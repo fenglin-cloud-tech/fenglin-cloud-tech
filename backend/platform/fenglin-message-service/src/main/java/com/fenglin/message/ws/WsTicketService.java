@@ -1,12 +1,14 @@
 package com.fenglin.message.ws;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
@@ -17,21 +19,27 @@ import java.util.concurrent.ConcurrentHashMap;
  * WebSocket 握手票据：浏览器 WebSocket API 不能设置 Authorization 头，
  * 改为先调用已鉴权的 HTTP 接口领取短时票据，再把它放到握手 query。
  * 票据绑定租户、用户、端别与随机 jti，并用 HMAC-SHA256 签名，不裸传身份；
- * 握手校验通过即消费 jti，同一张票据只能握手一次。
+ * 握手校验通过即用 Redis SETNX + TTL 原子消费 jti，同一张票据跨实例也只能握手一次。
+ * Redis 不可用时退回本实例内存去重，并通过 {@link WsRedisFallback} 显式标记降级。
  */
 @Component
 public class WsTicketService {
 
     private static final long TTL_SECONDS = 60;
     private static final String HMAC_ALGORITHM = "HmacSHA256";
+    private static final String JTI_KEY_PREFIX = "fenglin:ws:ticket:jti:";
     private static final int CONSUMED_CLEANUP_THRESHOLD = 256;
 
     private final byte[] signingKey;
+    private final StringRedisTemplate redis;
+    private final WsRedisFallback fallback;
 
-    /** jti -> 过期时间（秒）；握手成功后写入，用于拒绝票据重放 */
-    private final Map<String, Long> consumed = new ConcurrentHashMap<>();
+    /** Redis 降级时的本实例兜底：jti -> 过期时间（秒） */
+    private final Map<String, Long> consumedLocal = new ConcurrentHashMap<>();
 
-    public WsTicketService(@Value("${fenglin.message.ws-ticket-secret:}") String secret) {
+    public WsTicketService(@Value("${fenglin.message.ws-ticket-secret:}") String secret,
+                           StringRedisTemplate redis,
+                           WsRedisFallback fallback) {
         if (secret == null || secret.isBlank()) {
             // 明确失败：随机密钥会让多实例间的票据互不认账，且重启后已签发票据全部失效
             throw new IllegalStateException(
@@ -39,6 +47,8 @@ public class WsTicketService {
                             + "注入各实例一致的密钥（本地开发请激活 dev profile）");
         }
         this.signingKey = secret.getBytes(StandardCharsets.UTF_8);
+        this.redis = redis;
+        this.fallback = fallback;
     }
 
     public String issue(long tenantId, long userId, String clientType) {
@@ -93,12 +103,28 @@ public class WsTicketService {
         return TTL_SECONDS;
     }
 
-    /** 消费 jti：首次写入返回 true，重复使用返回 false。 */
+    /**
+     * 消费 jti：Redis SETNX 原子占位，首次返回 true，重复使用（含其它实例已用过）返回 false。
+     * 键 TTL 取票据剩余有效期，过期自动清理，不需要额外清理任务。
+     */
     private boolean consume(String jti, long expiresAt, long now) {
-        if (consumed.size() > CONSUMED_CLEANUP_THRESHOLD) {
-            consumed.values().removeIf(expiry -> expiry < now);
+        long ttlSeconds = Math.max(1, expiresAt - now);
+        try {
+            Boolean firstUse = redis.opsForValue()
+                    .setIfAbsent(JTI_KEY_PREFIX + jti, "1", Duration.ofSeconds(ttlSeconds));
+            fallback.success();
+            return Boolean.TRUE.equals(firstUse);
+        } catch (RuntimeException ex) {
+            fallback.failure("ticket-replay", ex);
+            return consumeLocal(jti, expiresAt, now);
         }
-        return consumed.putIfAbsent(jti, expiresAt) == null;
+    }
+
+    private boolean consumeLocal(String jti, long expiresAt, long now) {
+        if (consumedLocal.size() > CONSUMED_CLEANUP_THRESHOLD) {
+            consumedLocal.values().removeIf(expiry -> expiry < now);
+        }
+        return consumedLocal.putIfAbsent(jti, expiresAt) == null;
     }
 
     private String sign(String body) {
