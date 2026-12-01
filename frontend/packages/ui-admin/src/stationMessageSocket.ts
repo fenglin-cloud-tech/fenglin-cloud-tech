@@ -1,14 +1,27 @@
 import { onBeforeUnmount, watch } from 'vue'
-import { ElNotification } from 'element-plus'
-import { messageApi } from '@/api'
-import { useAuthStore } from '@/stores/auth'
+import { messageApi } from '@fenglin/api-client'
+
+export interface StationMessagePayload {
+  type?: string
+  message_id?: number | string
+  title?: string
+  content?: string
+  [key: string]: unknown
+}
+
+export interface StationMessageSocketOptions {
+  /** 当前登录用户 ID；登录后返回非空值，登出后返回空值即自动断开 */
+  userId: () => string | number | null | undefined
+  /** 收到推送时的提示逻辑，由各端按自身视觉实现 */
+  onMessage: (payload: StationMessagePayload) => void
+}
 
 /**
- * 站内信实时通道：用一次性票据建立 /ws/messages 长连接。
- * 收到消息后弹通知并派发 fenglin:station-message 事件，消息中心页面可监听刷新列表。
+ * 站内信实时通道：向已鉴权接口领取一次性票据，再建立 /ws/messages 长连接。
+ * 管理端、员工门户、开发者门户共用这一套票据与连接逻辑，不各自维护协议实现。
+ * 断线后每 5 秒重连；登出（userId 变为空）或组件卸载时主动断开。
  */
-export function useStationMessageSocket(): void {
-  const auth = useAuthStore()
+export function useStationMessageSocket(options: StationMessageSocketOptions): void {
   let socket: WebSocket | null = null
   let heartbeat: number | undefined
   let retryTimer: number | undefined
@@ -44,7 +57,7 @@ export function useStationMessageSocket(): void {
   }
 
   async function connect(): Promise<void> {
-    if (disposed || !auth.user) return
+    if (disposed || !options.userId()) return
     closeSocket()
     try {
       const ticket = await messageApi.wsTicket()
@@ -60,20 +73,13 @@ export function useStationMessageSocket(): void {
       }
       socket.onmessage = (event) => {
         if (event.data === 'pong') return
-        let payload: Record<string, unknown>
+        let payload: StationMessagePayload
         try {
-          payload = JSON.parse(String(event.data)) as Record<string, unknown>
+          payload = JSON.parse(String(event.data)) as StationMessagePayload
         } catch {
           return
         }
-        const title = typeof payload.title === 'string' ? payload.title : ''
-        const content = typeof payload.content === 'string' ? payload.content : ''
-        ElNotification({
-          title: title || '新站内信',
-          message: content || title || '您有一条新消息',
-          type: 'info',
-          duration: 6000,
-        })
+        options.onMessage(payload)
         window.dispatchEvent(new CustomEvent('fenglin:station-message', { detail: payload }))
       }
       socket.onclose = () => scheduleReconnect()
@@ -83,18 +89,13 @@ export function useStationMessageSocket(): void {
     }
   }
 
-  const stop = watch(
-    // /sso/userinfo 实际以 sub 返回用户 ID，user_id 仅在部分网关返回，二者取其一
-    () => auth.user?.user_id ?? auth.user?.sub,
-    (userId) => {
-      if (userId) {
-        void connect()
-      } else {
-        closeSocket()
-      }
-    },
-    { immediate: true },
-  )
+  const stop = watch(options.userId, (userId) => {
+    if (userId) {
+      void connect()
+    } else {
+      closeSocket()
+    }
+  }, { immediate: true })
 
   onBeforeUnmount(() => {
     disposed = true

@@ -15,6 +15,7 @@ export default defineConfig({
     port: 5175,
     proxy: {
       '/api': { target: gateway, changeOrigin: true },
+      '/ws': { target: gateway, changeOrigin: true, ws: true },
       '/openapi': { target: gateway, changeOrigin: true },
       '/actuator': { target: gateway, changeOrigin: true },
     },

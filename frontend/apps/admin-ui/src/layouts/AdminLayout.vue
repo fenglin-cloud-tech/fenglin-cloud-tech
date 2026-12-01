@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElScrollbar } from 'element-plus'
+import { ElMessage, ElNotification, ElScrollbar } from 'element-plus'
 import {
   Aim,
   AlarmClock,
@@ -43,7 +43,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useTenantStore } from '@/stores/tenant'
 import { adminMenu } from '@/config/menu'
 import { describeError } from '@/utils/error'
-import { useStationMessageSocket } from '@/composables/useStationMessageSocket'
+import { useStationMessageSocket } from '@fenglin/ui-admin'
 
 const iconMap = {
   Aim,
@@ -87,7 +87,19 @@ const tenantChanging = ref(false)
 const menuScrollRef = ref<InstanceType<typeof ElScrollbar> | null>(null)
 
 // 登录后建立站内信 WebSocket，收到推送弹通知（连接失败自动重试，不影响页面其他功能）
-useStationMessageSocket()
+useStationMessageSocket({
+  userId: () => auth.user?.user_id ?? auth.user?.sub,
+  onMessage: (payload) => {
+    const title = typeof payload.title === 'string' ? payload.title : ''
+    const content = typeof payload.content === 'string' ? payload.content : ''
+    ElNotification({
+      title: title || '新站内信',
+      message: content || title || '您有一条新消息',
+      type: 'info',
+      duration: 6000,
+    })
+  },
+})
 
 const activeMenu = computed(() => route.path)
 const currentTitle = computed(() => String(route.meta.title ?? '中台管理台'))

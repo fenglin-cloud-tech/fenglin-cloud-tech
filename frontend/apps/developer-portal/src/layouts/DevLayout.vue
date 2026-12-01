@@ -1,14 +1,30 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElNotification } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
+import { useStationMessageSocket } from '@fenglin/ui-admin'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
 const activeMenu = computed(() => (route.path.startsWith('/apps') ? '/apps' : route.path))
+
+// 开发者门户站内信实时通道：与员工门户、管理端共用同一套票据与 /ws/messages
+useStationMessageSocket({
+  userId: () => auth.userId,
+  onMessage: (payload) => {
+    const title = typeof payload.title === 'string' ? payload.title : ''
+    const content = typeof payload.content === 'string' ? payload.content : ''
+    ElNotification({
+      title: title || '新站内信',
+      message: content || title || '您有一条新消息',
+      type: 'info',
+      duration: 6000,
+    })
+  },
+})
 
 async function handleLogout() {
   await auth.logout()

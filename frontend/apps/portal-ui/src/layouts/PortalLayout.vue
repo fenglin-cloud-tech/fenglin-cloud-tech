@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElNotification } from 'element-plus'
 import {
   ArrowDown,
   Aim,
@@ -33,6 +33,7 @@ import {
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import { authApi } from '@fenglin/api-client'
+import { useStationMessageSocket } from '@fenglin/ui-admin'
 
 const route = useRoute()
 const router = useRouter()
@@ -41,6 +42,21 @@ const permissionVisible = ref(false)
 const passwordVisible = ref(false)
 const passwordSaving = ref(false)
 const passwordForm = ref({ oldPassword: '', newPassword: '', confirmPassword: '' })
+
+// 员工门户站内信实时通道：与管理端共用票据与 /ws/messages，登出或卸载时自动断开
+useStationMessageSocket({
+  userId: () => auth.userId,
+  onMessage: (payload) => {
+    const title = typeof payload.title === 'string' ? payload.title : ''
+    const content = typeof payload.content === 'string' ? payload.content : ''
+    ElNotification({
+      title: title || '新站内信',
+      message: content || title || '您有一条新消息',
+      type: 'info',
+      duration: 6000,
+    })
+  },
+})
 
 const navItems = [
   { path: '/overview', title: '我的工作台', icon: Grid, perm: '' },
