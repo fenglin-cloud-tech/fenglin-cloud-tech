@@ -46,6 +46,7 @@ const passwordForm = ref({ oldPassword: '', newPassword: '', confirmPassword: ''
 // 员工门户站内信实时通道：与管理端共用票据与 /ws/messages，登出或卸载时自动断开
 useStationMessageSocket({
   userId: () => auth.userId,
+  clientType: 'PORTAL',
   onMessage: (payload) => {
     const title = typeof payload.title === 'string' ? payload.title : ''
     const content = typeof payload.content === 'string' ? payload.content : ''

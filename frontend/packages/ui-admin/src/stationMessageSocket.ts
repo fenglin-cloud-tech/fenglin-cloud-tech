@@ -12,6 +12,8 @@ export interface StationMessagePayload {
 export interface StationMessageSocketOptions {
   /** 当前登录用户 ID；登录后返回非空值，登出后返回空值即自动断开 */
   userId: () => string | number | null | undefined
+  /** 当前端别，决定票据用途；服务端会与登录身份携带的端别比对 */
+  clientType: 'ADMIN' | 'PORTAL'
   /** 收到推送时的提示逻辑，由各端按自身视觉实现 */
   onMessage: (payload: StationMessagePayload) => void
 }
@@ -60,7 +62,7 @@ export function useStationMessageSocket(options: StationMessageSocketOptions): v
     if (disposed || !options.userId()) return
     closeSocket()
     try {
-      const ticket = await messageApi.wsTicket()
+      const ticket = await messageApi.wsTicket(options.clientType)
       if (disposed) return
       const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws'
       socket = new WebSocket(

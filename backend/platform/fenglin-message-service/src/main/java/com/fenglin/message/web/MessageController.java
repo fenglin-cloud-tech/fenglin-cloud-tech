@@ -1,6 +1,8 @@
 package com.fenglin.message.web;
 
 import com.fenglin.common.core.ApiResponse;
+import com.fenglin.common.core.BizException;
+import com.fenglin.common.core.CommonErrorCode;
 import com.fenglin.common.security.PermissionGuard;
 import com.fenglin.common.tenant.TenantContext;
 import com.fenglin.message.service.MessageService;
@@ -8,6 +10,7 @@ import com.fenglin.message.web.dto.MessageListResult;
 import com.fenglin.message.web.dto.PreferenceRequest;
 import com.fenglin.message.web.dto.PreferenceView;
 import com.fenglin.message.web.dto.ReadResult;
+import com.fenglin.message.web.dto.WsTicketRequest;
 import com.fenglin.message.web.dto.WsTicketResult;
 import com.fenglin.message.ws.WsTicketService;
 import jakarta.validation.Valid;
@@ -21,11 +24,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @RestController
 public class MessageController {
 
     private static final String PREFERENCE_PERMISSION = "biz:message:preference:manage";
+    private static final Set<String> CLIENT_TYPES = Set.of("ADMIN", "PORTAL");
 
     private final MessageService messageService;
     private final WsTicketService wsTicketService;
@@ -36,17 +42,28 @@ public class MessageController {
     }
 
     /**
-     * 站内信 WebSocket 握手票据：身份取自网关注入的租户/用户上下文，票据绑定两者且 60 秒过期。
-     * 浏览器无法在 WebSocket 握手里设置 Authorization，因此用一次性票据替代裸传 user_id/tenant_id。
+     * 站内信 WebSocket 握手票据：身份取自网关注入的租户/用户上下文，票据绑定租户、用户、端别且 60 秒过期。
+     * 调用方必须显式声明端别，且必须与网关注入的端别一致，避免同一登录身份替其它端取票；
+     * 浏览器无法在 WebSocket 握手里设置 Authorization，因此用一次性票据替代裸传身份。
      */
     @PostMapping("/api/hub/v1/messages/ws-ticket")
-    public ApiResponse<WsTicketResult> wsTicket() {
+    public ApiResponse<WsTicketResult> wsTicket(@Valid @RequestBody WsTicketRequest request) {
         TenantContext.Snapshot snapshot = TenantContext.get();
         if (snapshot == null || snapshot.userId() == null) {
-            throw new com.fenglin.common.core.BizException(
-                    com.fenglin.common.core.CommonErrorCode.UNAUTHORIZED, "缺少用户上下文");
+            throw new BizException(CommonErrorCode.UNAUTHORIZED, "缺少用户上下文");
         }
-        String ticket = wsTicketService.issue(TenantContext.requireTenantId(), snapshot.userId());
+        String declared = request.clientType().trim().toUpperCase(Locale.ROOT);
+        if (!CLIENT_TYPES.contains(declared)) {
+            throw new BizException(CommonErrorCode.BAD_REQUEST, "client_type 不合法，仅支持 ADMIN / PORTAL");
+        }
+        String actual = snapshot.clientType();
+        if (actual == null || actual.isBlank()) {
+            throw new BizException(CommonErrorCode.FORBIDDEN, "缺少可信端别");
+        }
+        if (!actual.equalsIgnoreCase(declared)) {
+            throw new BizException(CommonErrorCode.FORBIDDEN, "端别与登录身份不一致");
+        }
+        String ticket = wsTicketService.issue(TenantContext.requireTenantId(), snapshot.userId(), declared);
         return ApiResponse.success(new WsTicketResult(ticket, wsTicketService.ttlSeconds()));
     }
 

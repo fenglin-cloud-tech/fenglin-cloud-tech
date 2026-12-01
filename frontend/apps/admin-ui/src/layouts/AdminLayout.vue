@@ -89,6 +89,7 @@ const menuScrollRef = ref<InstanceType<typeof ElScrollbar> | null>(null)
 // 登录后建立站内信 WebSocket，收到推送弹通知（连接失败自动重试，不影响页面其他功能）
 useStationMessageSocket({
   userId: () => auth.user?.user_id ?? auth.user?.sub,
+  clientType: 'ADMIN',
   onMessage: (payload) => {
     const title = typeof payload.title === 'string' ? payload.title : ''
     const content = typeof payload.content === 'string' ? payload.content : ''

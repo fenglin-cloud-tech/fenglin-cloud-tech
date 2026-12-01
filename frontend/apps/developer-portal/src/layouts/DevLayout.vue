@@ -14,6 +14,7 @@ const activeMenu = computed(() => (route.path.startsWith('/apps') ? '/apps' : ro
 // 开发者门户站内信实时通道：与员工门户、管理端共用同一套票据与 /ws/messages
 useStationMessageSocket({
   userId: () => auth.userId,
+  clientType: 'PORTAL',
   onMessage: (payload) => {
     const title = typeof payload.title === 'string' ? payload.title : ''
     const content = typeof payload.content === 'string' ? payload.content : ''
