@@ -6,6 +6,13 @@ server:
 spring:
   application:
     name: fenglin-message-service
+  # 站内信广播与在线状态走 Redis 发布订阅，多实例共享；Redis 不可用时自动退回单实例本地广播
+  data:
+    redis:
+      host: ${FENGLIN_REDIS_HOST:localhost}
+      port: ${FENGLIN_REDIS_PORT:6379}
+      timeout: 500ms
+      connect-timeout: 500ms
   jackson:
     property-naming-strategy: SNAKE_CASE
     default-property-inclusion: non_null
@@ -37,6 +44,8 @@ fenglin:
   audit:
     endpoint: ${FENGLIN_AUDIT_ENDPOINT:http://localhost:18087/internal/v1/audit/logs}
   message:
+    # WebSocket 握手票据签名密钥：所有实例必须一致，缺失即启动失败；本地 dev 值见 application-dev.yml
+    ws-ticket-secret: ${FENGLIN_WS_TICKET_SECRET:}
     dedup-window: PT24H
     max-retry: 6
     retry-interval: PT30S

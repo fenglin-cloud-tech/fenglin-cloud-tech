@@ -1,7 +1,5 @@
 package com.fenglin.message.ws;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -9,7 +7,6 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
@@ -25,7 +22,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class WsTicketService {
 
-    private static final Logger log = LoggerFactory.getLogger(WsTicketService.class);
     private static final long TTL_SECONDS = 60;
     private static final String HMAC_ALGORITHM = "HmacSHA256";
     private static final int CONSUMED_CLEANUP_THRESHOLD = 256;
@@ -37,14 +33,12 @@ public class WsTicketService {
 
     public WsTicketService(@Value("${fenglin.message.ws-ticket-secret:}") String secret) {
         if (secret == null || secret.isBlank()) {
-            byte[] random = new byte[32];
-            new SecureRandom().nextBytes(random);
-            this.signingKey = random;
-            log.warn("未配置 fenglin.message.ws-ticket-secret，已生成本实例随机密钥；"
-                    + "多实例部署时必须通过环境变量配置统一密钥，否则跨实例票据无法校验");
-        } else {
-            this.signingKey = secret.getBytes(StandardCharsets.UTF_8);
+            // 明确失败：随机密钥会让多实例间的票据互不认账，且重启后已签发票据全部失效
+            throw new IllegalStateException(
+                    "未配置 fenglin.message.ws-ticket-secret；请通过环境变量 FENGLIN_WS_TICKET_SECRET "
+                            + "注入各实例一致的密钥（本地开发请激活 dev profile）");
         }
+        this.signingKey = secret.getBytes(StandardCharsets.UTF_8);
     }
 
     public String issue(long tenantId, long userId, String clientType) {

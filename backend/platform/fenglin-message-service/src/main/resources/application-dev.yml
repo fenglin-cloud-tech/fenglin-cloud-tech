@@ -1,0 +1,5 @@
+# 本地开发 profile：给出统一的票据签名密钥，保证本机多实例/重启后票据仍可校验。
+# 生产环境不激活 dev，必须通过 FENGLIN_WS_TICKET_SECRET 注入；缺失时服务启动失败，不会随机生成。
+fenglin:
+  message:
+    ws-ticket-secret: ${FENGLIN_WS_TICKET_SECRET:fenglin-local-dev-ws-ticket-secret}
