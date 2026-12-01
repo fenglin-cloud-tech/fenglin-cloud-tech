@@ -9,6 +9,71 @@ export interface StationMessagePayload {
   [key: string]: unknown
 }
 
+const LEADER_LOCK_NAME = 'fenglin:station-message-leader'
+const LEASE_KEY = 'fenglin:station-message-leader-lease'
+const LEASE_TTL_MS = 6000
+const LEASE_RENEW_MS = 2000
+
+/**
+ * 主标签选举：同一浏览器同时打开多个标签时，只让主标签弹提示，避免一条消息重复提醒。
+ * 优先使用 Web Locks（标签关闭即释放，其它标签立刻接管）；不支持时退回 localStorage 租约。
+ */
+let leadershipStarted = false
+let isLeader = false
+
+function startLeaderElection(): void {
+  if (leadershipStarted) return
+  leadershipStarted = true
+  const locks = (navigator as Navigator & { locks?: LockManager }).locks
+  if (locks) {
+    locks
+      .request(LEADER_LOCK_NAME, () => new Promise<void>(() => {
+        isLeader = true
+      }))
+      .catch(() => startLeaseElection())
+    return
+  }
+  startLeaseElection()
+}
+
+function startLeaseElection(): void {
+  const leaseId = `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  const tick = () => {
+    const now = Date.now()
+    let current: { id: string; at: number } | null = null
+    try {
+      const raw = window.localStorage.getItem(LEASE_KEY)
+      current = raw ? (JSON.parse(raw) as { id: string; at: number }) : null
+    } catch {
+      current = null
+    }
+    if (!current || current.id === leaseId || now - current.at > LEASE_TTL_MS) {
+      try {
+        window.localStorage.setItem(LEASE_KEY, JSON.stringify({ id: leaseId, at: now }))
+      } catch {
+        // localStorage 不可用时退化为每个标签各自提示
+      }
+      isLeader = true
+    } else {
+      isLeader = false
+    }
+  }
+  tick()
+  window.setInterval(tick, LEASE_RENEW_MS)
+  window.addEventListener('storage', (event) => {
+    if (event.key === LEASE_KEY) tick()
+  })
+  window.addEventListener('beforeunload', () => {
+    try {
+      const raw = window.localStorage.getItem(LEASE_KEY)
+      const current = raw ? (JSON.parse(raw) as { id: string }) : null
+      if (current?.id === leaseId) window.localStorage.removeItem(LEASE_KEY)
+    } catch {
+      // 忽略退出清理失败
+    }
+  })
+}
+
 export interface StationMessageSocketOptions {
   /** 当前登录用户 ID；登录后返回非空值，登出后返回空值即自动断开 */
   userId: () => string | number | null | undefined
@@ -24,6 +89,7 @@ export interface StationMessageSocketOptions {
  * 断线后每 5 秒重连；登出（userId 变为空）或组件卸载时主动断开。
  */
 export function useStationMessageSocket(options: StationMessageSocketOptions): void {
+  startLeaderElection()
   let socket: WebSocket | null = null
   let heartbeat: number | undefined
   let retryTimer: number | undefined
@@ -81,7 +147,8 @@ export function useStationMessageSocket(options: StationMessageSocketOptions): v
         } catch {
           return
         }
-        options.onMessage(payload)
+        // 仅主标签弹提示；所有标签仍派发数据事件，供未读角标等使用
+        if (isLeader) options.onMessage(payload)
         window.dispatchEvent(new CustomEvent('fenglin:station-message', { detail: payload }))
       }
       socket.onclose = () => scheduleReconnect()
