@@ -46,6 +46,9 @@ fenglin:
   message:
     # WebSocket 握手票据签名密钥：所有实例必须一致，缺失即启动失败；本地 dev 值见 application-dev.yml
     ws-ticket-secret: ${FENGLIN_WS_TICKET_SECRET:}
+    # 在线集合 TTL 决定实例崩溃后的“假在线”上限（默认 30s），刷新间隔默认 10s；可按需继续压缩
+    ws-online-ttl: ${FENGLIN_WS_ONLINE_TTL:PT30S}
+    ws-online-refresh-ms: ${FENGLIN_WS_ONLINE_REFRESH_MS:10000}
     dedup-window: PT24H
     max-retry: 6
     retry-interval: PT30S
