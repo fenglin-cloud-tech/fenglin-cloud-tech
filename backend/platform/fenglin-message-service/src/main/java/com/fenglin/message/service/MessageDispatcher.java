@@ -19,17 +19,24 @@ public class MessageDispatcher {
     public DispatchResult dispatch(long tenantId, long receiverId, String channel,
                                    long messageId, String title, String content) {
         return switch (channel) {
-            case "STATION" -> new DispatchResult("SENT", "DELIVERED", null);
+            case "STATION" -> {
+                // 站内信落库即视为成功；若用户在线，顺带实时推一份，推送失败不影响站内信状态
+                webSocketHandler.push(tenantId, receiverId, payload(messageId, title, content));
+                yield new DispatchResult("SENT", "DELIVERED", null);
+            }
             case "WS" -> {
-                String payload = "{\"message_id\":" + messageId + ",\"title\":"
-                        + quote(title) + ",\"content\":" + quote(content) + "}";
-                if (webSocketHandler.push(tenantId, receiverId, payload)) {
+                if (webSocketHandler.push(tenantId, receiverId, payload(messageId, title, content))) {
                     yield new DispatchResult("SENT", "DELIVERED", null);
                 }
                 yield new DispatchResult("FAILED", "FAILED", "WS 会话离线");
             }
             default -> new DispatchResult("FAILED", "FAILED", "通道适配器未实现: " + channel);
         };
+    }
+
+    private String payload(long messageId, String title, String content) {
+        return "{\"type\":\"MESSAGE\",\"message_id\":" + messageId + ",\"title\":"
+                + quote(title) + ",\"content\":" + quote(content) + "}";
     }
 
     private String quote(String value) {

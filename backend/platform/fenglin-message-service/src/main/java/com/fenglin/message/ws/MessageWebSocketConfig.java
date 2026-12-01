@@ -10,13 +10,18 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 public class MessageWebSocketConfig implements WebSocketConfigurer {
 
     private final MessageWebSocketHandler handler;
+    private final WsTicketHandshakeInterceptor ticketInterceptor;
 
-    public MessageWebSocketConfig(MessageWebSocketHandler handler) {
+    public MessageWebSocketConfig(MessageWebSocketHandler handler,
+                                  WsTicketHandshakeInterceptor ticketInterceptor) {
         this.handler = handler;
+        this.ticketInterceptor = ticketInterceptor;
     }
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(handler, "/ws/messages").setAllowedOriginPatterns("*");
+        registry.addHandler(handler, "/ws/messages")
+                .addInterceptors(ticketInterceptor)
+                .setAllowedOriginPatterns("*");
     }
 }

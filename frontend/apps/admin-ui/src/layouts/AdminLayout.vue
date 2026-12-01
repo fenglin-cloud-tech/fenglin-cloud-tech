@@ -43,6 +43,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useTenantStore } from '@/stores/tenant'
 import { adminMenu } from '@/config/menu'
 import { describeError } from '@/utils/error'
+import { useStationMessageSocket } from '@/composables/useStationMessageSocket'
 
 const iconMap = {
   Aim,
@@ -84,6 +85,9 @@ const auth = useAuthStore()
 const tenantStore = useTenantStore()
 const tenantChanging = ref(false)
 const menuScrollRef = ref<InstanceType<typeof ElScrollbar> | null>(null)
+
+// 登录后建立站内信 WebSocket，收到推送弹通知（连接失败自动重试，不影响页面其他功能）
+useStationMessageSocket()
 
 const activeMenu = computed(() => route.path)
 const currentTitle = computed(() => String(route.meta.title ?? '中台管理台'))

@@ -34,7 +34,8 @@ public class RateLimitGlobalFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
-        if (path.startsWith("/actuator/")) {
+        if (path.startsWith("/actuator/") || path.equals("/ws/messages")) {
+            // WebSocket 握手不是业务读写请求，且连接建立后不经过网关过滤器链，单独不纳入 HTTP QPS 限流
             return chain.filter(exchange);
         }
         GatewayPrincipal principal = exchange.getAttribute(AuthGlobalFilter.PRINCIPAL_ATTRIBUTE);

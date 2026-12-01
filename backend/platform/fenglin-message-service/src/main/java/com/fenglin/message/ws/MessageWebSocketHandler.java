@@ -1,72 +1,86 @@
 package com.fenglin.message.ws;
 
 import org.springframework.stereotype.Component;
+import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Pattern;
 
 /**
- * 站内 WS 推送：网关暂未定义 WS 路由与令牌传递契约（缺口），
- * 首版以 handshake 查询参数 tenant_id/user_id 标识会话，由调用方保证来源可信。
+ * 站内信实时推送：连接身份由 {@link WsTicketHandshakeInterceptor} 校验票据后写入会话属性，
+ * 本类不再从 query 参数读取 tenant_id/user_id，避免客户端裸传身份。
+ * 同一用户允许多端/多标签页同时在线，推送时向该用户全部会话广播。
  */
 @Component
 public class MessageWebSocketHandler extends TextWebSocketHandler {
 
-    private static final Pattern NUMERIC = Pattern.compile("\\d{1,19}");
-    private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
+    private static final int SEND_TIME_LIMIT_MS = 5000;
+    private static final int BUFFER_SIZE_LIMIT = 64 * 1024;
+
+    /** key = tenantId:userId，value = sessionId -> session */
+    private final Map<String, Map<String, WebSocketSession>> sessions = new ConcurrentHashMap<>();
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
-        String tenantId = query(session, "tenant_id");
-        String userId = query(session, "user_id");
-        if (tenantId == null || userId == null || !NUMERIC.matcher(tenantId).matches()
-                || !NUMERIC.matcher(userId).matches()) {
-            session.close();
+        Object tenant = session.getAttributes().get(WsTicketHandshakeInterceptor.ATTR_TENANT_ID);
+        Object user = session.getAttributes().get(WsTicketHandshakeInterceptor.ATTR_USER_ID);
+        if (!(tenant instanceof Number tenantId) || !(user instanceof Number userId)) {
+            session.close(CloseStatus.POLICY_VIOLATION.withReason("缺少握手身份"));
             return;
         }
-        sessions.put(key(Long.parseLong(tenantId), Long.parseLong(userId)), session);
+        WebSocketSession guarded = new ConcurrentWebSocketSessionDecorator(
+                session, SEND_TIME_LIMIT_MS, BUFFER_SIZE_LIMIT);
+        sessions.computeIfAbsent(key(tenantId.longValue(), userId.longValue()), ignored -> new ConcurrentHashMap<>())
+                .put(session.getId(), guarded);
     }
 
     @Override
-    public void afterConnectionClosed(WebSocketSession session, org.springframework.web.socket.CloseStatus status) {
-        sessions.entrySet().removeIf(entry -> entry.getValue().getId().equals(session.getId()));
+    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
+        // 心跳：客户端定时发 ping，服务端回 pong，便于连接保活与前端判断链路存活
+        if ("ping".equalsIgnoreCase(message.getPayload().trim())) {
+            session.sendMessage(new TextMessage("pong"));
+        }
+    }
+
+    @Override
+    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        sessions.forEach((key, userSessions) -> {
+            userSessions.remove(session.getId());
+            if (userSessions.isEmpty()) {
+                sessions.remove(key, userSessions);
+            }
+        });
     }
 
     public boolean isOnline(long tenantId, long userId) {
-        WebSocketSession session = sessions.get(key(tenantId, userId));
-        return session != null && session.isOpen();
+        Map<String, WebSocketSession> userSessions = sessions.get(key(tenantId, userId));
+        return userSessions != null && userSessions.values().stream().anyMatch(WebSocketSession::isOpen);
     }
 
     public boolean push(long tenantId, long userId, String payload) {
-        WebSocketSession session = sessions.get(key(tenantId, userId));
-        if (session == null || !session.isOpen()) {
+        Map<String, WebSocketSession> userSessions = sessions.get(key(tenantId, userId));
+        if (userSessions == null || userSessions.isEmpty()) {
             return false;
         }
-        try {
-            session.sendMessage(new TextMessage(payload));
-            return true;
-        } catch (Exception e) {
-            sessions.remove(key(tenantId, userId));
-            return false;
-        }
-    }
-
-    private String query(WebSocketSession session, String name) {
-        String query = session.getUri() == null ? null : session.getUri().getQuery();
-        if (query == null) {
-            return null;
-        }
-        for (String part : query.split("&")) {
-            String[] pair = part.split("=", 2);
-            if (pair.length == 2 && pair[0].equals(name)) {
-                return pair[1];
+        boolean sent = false;
+        for (Map.Entry<String, WebSocketSession> entry : userSessions.entrySet()) {
+            WebSocketSession session = entry.getValue();
+            if (!session.isOpen()) {
+                userSessions.remove(entry.getKey());
+                continue;
+            }
+            try {
+                session.sendMessage(new TextMessage(payload));
+                sent = true;
+            } catch (Exception e) {
+                userSessions.remove(entry.getKey());
             }
         }
-        return null;
+        return sent;
     }
 
     private String key(long tenantId, long userId) {

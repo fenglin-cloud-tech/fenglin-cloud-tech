@@ -42,7 +42,11 @@ public class AiPortalController {
             @RequestHeader(value = "X-User-Id", required = false) Long userId,
             @RequestHeader(value = "X-Caller-Product", required = false) String callerProduct,
             @RequestHeader(value = "X-Secret-Level", required = false) Integer secretLevel,
-            @RequestBody RagRequest request) {
+            @RequestBody RagRequest request,
+            jakarta.servlet.http.HttpServletResponse response) {
+        // SSE 长流：禁止中间代理缓冲，否则客户端会攒够缓冲区才收到事件
+        response.setHeader("Cache-Control", "no-cache");
+        response.setHeader("X-Accel-Buffering", "no");
         PermissionGuard.require(permissions, RAG_PERMISSION);
         TenantContext.Snapshot context = TenantContext.get();
         return ragService.stream(request, TenantContext.requireTenantId(), operator(userId),

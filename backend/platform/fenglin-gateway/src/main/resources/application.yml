@@ -41,6 +41,12 @@ spring:
           uri: ${FENGLIN_MESSAGE_URI:http://localhost:18085}
           predicates:
             - Path=/api/hub/v1/messages/**,/api/hub/v1/admin/message/**,/internal/v1/message/**
+        # 站内信实时推送：浏览器 WebSocket 无法带 Authorization 头，
+        # 握手改用 message-service 签发的一次性短时票据（ticket）鉴权，网关只做协议升级转发。
+        - id: fenglin-message-ws
+          uri: ${FENGLIN_MESSAGE_WS_URI:ws://localhost:18085}
+          predicates:
+            - Path=/ws/messages
         - id: fenglin-file-service
           uri: ${FENGLIN_FILE_URI:http://localhost:18086}
           predicates:
@@ -69,6 +75,11 @@ spring:
           uri: ${FENGLIN_AI_URI:http://localhost:18094}
           predicates:
             - Path=/api/hub/v1/ai/**,/api/hub/v1/admin/ai/**
+          # SSE 长流：全局 30s 是普通接口的响应读超时，这里只对本路由放宽到 300s
+          # （下游 SseEmitter 120s，留足模型生成与网络抖动余量），不影响其他路由。
+          metadata:
+            response-timeout: 300000
+            connect-timeout: 3000
         - id: fenglin-crm-service
           uri: ${FENGLIN_CRM_URI:http://localhost:18095}
           predicates:
@@ -101,6 +112,10 @@ spring:
           uri: ${FENGLIN_INTELLIGENCE_URI:http://localhost:18102}
           predicates:
             - Path=/api/intelligence/v1/**
+          # 云智 Copilot SSE 下游 SseEmitter 为 180s，仅本路由放宽到 300s
+          metadata:
+            response-timeout: 300000
+            connect-timeout: 3000
         - id: fenglin-legal-service
           uri: ${FENGLIN_LEGAL_URI:http://localhost:18101}
           predicates:

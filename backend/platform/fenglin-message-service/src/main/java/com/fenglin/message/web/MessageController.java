@@ -2,11 +2,14 @@ package com.fenglin.message.web;
 
 import com.fenglin.common.core.ApiResponse;
 import com.fenglin.common.security.PermissionGuard;
+import com.fenglin.common.tenant.TenantContext;
 import com.fenglin.message.service.MessageService;
 import com.fenglin.message.web.dto.MessageListResult;
 import com.fenglin.message.web.dto.PreferenceRequest;
 import com.fenglin.message.web.dto.PreferenceView;
 import com.fenglin.message.web.dto.ReadResult;
+import com.fenglin.message.web.dto.WsTicketResult;
+import com.fenglin.message.ws.WsTicketService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,9 +28,26 @@ public class MessageController {
     private static final String PREFERENCE_PERMISSION = "biz:message:preference:manage";
 
     private final MessageService messageService;
+    private final WsTicketService wsTicketService;
 
-    public MessageController(MessageService messageService) {
+    public MessageController(MessageService messageService, WsTicketService wsTicketService) {
         this.messageService = messageService;
+        this.wsTicketService = wsTicketService;
+    }
+
+    /**
+     * 站内信 WebSocket 握手票据：身份取自网关注入的租户/用户上下文，票据绑定两者且 60 秒过期。
+     * 浏览器无法在 WebSocket 握手里设置 Authorization，因此用一次性票据替代裸传 user_id/tenant_id。
+     */
+    @PostMapping("/api/hub/v1/messages/ws-ticket")
+    public ApiResponse<WsTicketResult> wsTicket() {
+        TenantContext.Snapshot snapshot = TenantContext.get();
+        if (snapshot == null || snapshot.userId() == null) {
+            throw new com.fenglin.common.core.BizException(
+                    com.fenglin.common.core.CommonErrorCode.UNAUTHORIZED, "缺少用户上下文");
+        }
+        String ticket = wsTicketService.issue(TenantContext.requireTenantId(), snapshot.userId());
+        return ApiResponse.success(new WsTicketResult(ticket, wsTicketService.ttlSeconds()));
     }
 
     @GetMapping("/api/hub/v1/messages")

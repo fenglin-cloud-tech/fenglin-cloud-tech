@@ -58,6 +58,13 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
 
     private static final String SHARE_PREFIX = "/api/collab/v1/docs/shared/";
 
+    /**
+     * 站内信 WebSocket 握手路径。浏览器 WebSocket API 不能设置 Authorization 头，
+     * 因此网关不做 JWT 校验，改由 message-service 在握手阶段校验一次性短时票据（ticket）。
+     * 票据由已鉴权的 POST /api/hub/v1/messages/ws-ticket 签发，绑定租户与用户，60 秒过期。
+     */
+    private static final String WS_MESSAGE_PATH = "/ws/messages";
+
     private final JwtVerifier jwtVerifier;
     private final RevocationChecker revocationChecker;
     private final TokenVersionChecker tokenVersionChecker;
@@ -77,6 +84,9 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
+        if (WS_MESSAGE_PATH.equals(path)) {
+            return chain.filter(exchange);
+        }
         String authorization = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
         if (isPublic(path)) {
             boolean optionalShareAuth = path.startsWith(SHARE_PREFIX)

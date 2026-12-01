@@ -73,7 +73,11 @@ public class CopilotController {
     public org.springframework.web.servlet.mvc.method.annotation.SseEmitter streamMessage(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,
             @PathVariable long id,
-            @RequestBody Map<String, Object> body) {
+            @RequestBody Map<String, Object> body,
+            jakarta.servlet.http.HttpServletResponse response) {
+        // SSE 长流：禁止中间代理缓冲，否则客户端会攒够缓冲区才收到事件
+        response.setHeader("Cache-Control", "no-cache");
+        response.setHeader("X-Accel-Buffering", "no");
         PermissionGuard.require(permissions, "ai:chat:rag");
         return service.streamMessage(id, body);
     }

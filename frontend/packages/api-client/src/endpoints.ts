@@ -276,6 +276,10 @@ export const messageApi = {
   list(params: { status?: string; channel?: string; page?: number; size?: number }) {
     return get<MessageListResult>('/api/hub/v1/messages', params)
   },
+  /** 站内信 WebSocket 握手票据：一次性、60 秒过期，避免在 WS query 里裸传 user_id/tenant_id。 */
+  wsTicket() {
+    return post<{ ticket: string; expires_in: number }>('/api/hub/v1/messages/ws-ticket')
+  },
   read(id: string | number) {
     return post<unknown>(`/api/hub/v1/messages/${id}:read`)
   },
