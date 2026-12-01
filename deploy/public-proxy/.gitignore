@@ -1,0 +1,7 @@
+# 构建产物与运行时资源：由 build.sh 从仓库其它目录拷贝生成
+dist/
+public/
+node_modules/
+
+# 实际部署配置含真实域名/密钥，只保留 example
+execution-config.json

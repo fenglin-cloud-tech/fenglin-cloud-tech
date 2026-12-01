@@ -1,0 +1,13 @@
+{
+  "name": "fenglin-public-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Serve a built frontend from public/ and reverse proxy /api to the public backend origin on the same origin.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}
