@@ -1,6 +1,7 @@
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { elementPlusManualChunks } from '../../scripts/element-plus-chunks.mjs'
 
 const gateway = process.env.FENGLIN_GATEWAY ?? 'http://localhost:18080'
 
@@ -22,6 +23,9 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    chunkSizeWarningLimit: 1500,
+    chunkSizeWarningLimit: 500,
+    rollupOptions: {
+      output: { manualChunks: elementPlusManualChunks },
+    },
   },
 })
