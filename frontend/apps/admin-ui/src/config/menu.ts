@@ -114,6 +114,15 @@ export const adminMenu: AdminMenuItem[] = [
     requiredPermission: 'platform:gateway:route:manage',
   },
   {
+    path: '/mdm/partners',
+    name: 'mdm-partners',
+    title: '主数据管理',
+    module: '主数据 MDM',
+    icon: 'Connection',
+    requiredPermission: 'platform:mdm:partner:view',
+    hiddenWhenDenied: true,
+  },
+  {
     path: '/crm/leads',
     name: 'crm-leads',
     title: '线索管理',

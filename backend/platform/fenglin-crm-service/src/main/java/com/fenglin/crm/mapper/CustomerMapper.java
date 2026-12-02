@@ -18,6 +18,8 @@ public interface CustomerMapper {
             + "region_code AS \"regionCode\", grade AS \"grade\", segment AS \"segment\", owner_id AS \"ownerId\", "
             + "csm_id AS \"csmId\", dept_id AS \"deptId\", mobile_tail AS \"mobileTail\", "
             + "annual_revenue AS \"annualRevenue\", arr AS \"arr\", status AS \"status\", "
+            + "partner_id AS \"partnerId\", partner_verified AS \"partnerVerified\", "
+            + "partner_verify_note AS \"partnerVerifyNote\", "
             + "(EXTRACT(EPOCH FROM created_at) * 1000)::bigint AS \"createdMs\" ";
 
     String FILTERS = " AND (CAST(#{keyword,jdbcType=VARCHAR} AS varchar) IS NULL "
@@ -33,11 +35,13 @@ public interface CustomerMapper {
 
     @Insert("INSERT INTO crm_customer (id, tenant_id, customer_no, name, short_name, uscc, industry, scale, "
             + "region_code, grade, segment, owner_id, csm_id, dept_id, mobile_enc, mobile_hash, mobile_tail, "
-            + "annual_revenue, arr, status, source_lead_id, remark, created_by, updated_by) "
+            + "annual_revenue, arr, status, source_lead_id, remark, created_by, updated_by, "
+            + "partner_id, partner_verified, partner_verify_note) "
             + "VALUES (#{id}, #{tenantId}, #{customerNo}, #{name}, #{shortName}, #{uscc}, #{industry}, #{scale}, "
             + "#{regionCode}, #{grade}, #{segment}, #{ownerId}, #{csmId}, #{deptId}, #{mobileEnc}, #{mobileHash}, "
             + "#{mobileTail}, #{annualRevenue}, #{arr}, 'ACTIVE', #{sourceLeadId}, #{remark}, #{operatorId}, "
-            + "#{operatorId})")
+            + "#{operatorId}, #{partnerId,jdbcType=BIGINT}, #{partnerVerified}, "
+            + "#{partnerVerifyNote,jdbcType=VARCHAR})")
     int insert(@Param("id") long id, @Param("tenantId") long tenantId, @Param("customerNo") String customerNo,
                @Param("name") String name, @Param("shortName") String shortName, @Param("uscc") String uscc,
                @Param("industry") String industry, @Param("scale") String scale,
@@ -47,7 +51,9 @@ public interface CustomerMapper {
                @Param("mobileHash") String mobileHash, @Param("mobileTail") String mobileTail,
                @Param("annualRevenue") BigDecimal annualRevenue,
                @Param("arr") BigDecimal arr, @Param("sourceLeadId") Long sourceLeadId,
-               @Param("remark") String remark, @Param("operatorId") long operatorId);
+               @Param("remark") String remark, @Param("operatorId") long operatorId,
+               @Param("partnerId") Long partnerId, @Param("partnerVerified") boolean partnerVerified,
+               @Param("partnerVerifyNote") String partnerVerifyNote);
 
     @Select("SELECT " + VIEW_COLUMNS + " FROM crm_customer WHERE id = #{id} AND tenant_id = #{tenantId} "
             + "AND deleted = 0")

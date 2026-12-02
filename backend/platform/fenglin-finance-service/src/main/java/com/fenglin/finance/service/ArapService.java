@@ -67,7 +67,9 @@ public class ArapService {
                     Rows.lng(row, "customerId"), Rows.str(row, "customerName"), Rows.str(row, "sourceType"),
                     Rows.lng(row, "projectId"), Rows.str(row, "currencyCode"), Rows.dec(row, "amount"),
                     Rows.dec(row, "settledAmount"), Rows.dec(row, "outstanding"), Rows.str(row, "billDate"),
-                    Rows.str(row, "dueDate"), Rows.str(row, "agingBucket"), Rows.str(row, "status")));
+                    Rows.str(row, "dueDate"), Rows.str(row, "agingBucket"), Rows.str(row, "status"),
+                    Rows.lng(row, "partnerId"), Rows.bool(row, "partnerVerified"),
+                    Rows.str(row, "partnerVerifyNote")));
         }
         return views;
     }
@@ -80,7 +82,9 @@ public class ArapService {
                     Rows.lng(row, "supplierId"), Rows.str(row, "supplierName"), Rows.str(row, "sourceType"),
                     Rows.lng(row, "projectId"), Rows.str(row, "currencyCode"), Rows.dec(row, "amount"),
                     Rows.dec(row, "settledAmount"), Rows.dec(row, "outstanding"), Rows.str(row, "billDate"),
-                    Rows.str(row, "dueDate"), Rows.str(row, "status")));
+                    Rows.str(row, "dueDate"), Rows.str(row, "status"),
+                    Rows.lng(row, "partnerId"), Rows.bool(row, "partnerVerified"),
+                    Rows.str(row, "partnerVerifyNote")));
         }
         return views;
     }
@@ -95,7 +99,7 @@ public class ArapService {
         String arNo = "AR-" + String.format("%06d", commonsMapper.nextArNo());
         arapMapper.insertReceivable(id, tenantId, arNo, customerId, customerName, sourceType, sourceBizId,
                 projectId, contractNo, currencyCode, FinanceContext.amount(amount), billDate, dueDate,
-                FinanceContext.userId());
+                null, false, "未关联主数据", FinanceContext.userId());
         return id;
     }
 
@@ -109,7 +113,7 @@ public class ArapService {
         String apNo = "AP-" + String.format("%06d", commonsMapper.nextApNo());
         arapMapper.insertPayable(id, tenantId, apNo, supplierId, supplierName, sourceType, sourceBizId,
                 projectId, currencyCode, FinanceContext.amount(amount), billDate, dueDate, null,
-                FinanceContext.userId());
+                null, false, "未关联主数据", FinanceContext.userId());
         return id;
     }
 
@@ -134,7 +138,8 @@ public class ArapService {
         String receiptNo = "RC-" + String.format("%06d", commonsMapper.nextReceiptNo());
         arapMapper.insertReceipt(receiptId, tenantId, receiptNo, request.customerId(), currency,
                 FinanceContext.amount(request.amount()), request.payMethod() == null ? "BANK" : request.payMethod(),
-                request.bankAccountId(), date, key, FinanceContext.userId());
+                request.bankAccountId(), date, key, request.partnerId(), request.partnerId() != null,
+                request.partnerId() == null ? "未关联主数据" : null, FinanceContext.userId());
         List<WriteOffResult> writeOffs = allocateReceivables(tenantId, request.receivableIds(),
                 FinanceContext.amount(request.amount()), date, "RECEIPT", receiptId, currency);
         long ledgerId = defaultLedgerId(tenantId);
@@ -177,7 +182,8 @@ public class ArapService {
         String paymentNo = "PM-" + String.format("%06d", commonsMapper.nextPaymentNo());
         arapMapper.insertPayment(paymentId, tenantId, paymentNo, request.supplierId(), currency,
                 FinanceContext.amount(request.amount()), request.payMethod() == null ? "BANK" : request.payMethod(),
-                request.bankAccountId(), date, key, FinanceContext.userId());
+                request.bankAccountId(), date, key, request.partnerId(), request.partnerId() != null,
+                request.partnerId() == null ? "未关联主数据" : null, FinanceContext.userId());
         List<WriteOffResult> writeOffs = allocatePayables(tenantId, request.payableIds(),
                 FinanceContext.amount(request.amount()), date, "PAYMENT", paymentId, currency);
         long ledgerId = defaultLedgerId(tenantId);
@@ -413,7 +419,9 @@ public class ArapService {
                 .map(row -> new ReceiptView(Rows.lngVal(row, "id"), Rows.str(row, "receiptNo"),
                         Rows.lng(row, "customerId"), Rows.str(row, "currencyCode"), FinanceContext.amount(Rows.dec(row, "amount")),
                         Rows.str(row, "payMethod"), Rows.str(row, "receiptDate"), Rows.str(row, "status"),
-                        Rows.lng(row, "voucherId"), Rows.instant(row, "createdAt")))
+                        Rows.lng(row, "voucherId"), Rows.instant(row, "createdAt"),
+                        Rows.lng(row, "partnerId"), Rows.bool(row, "partnerVerified"),
+                        Rows.str(row, "partnerVerifyNote")))
                 .toList();
     }
 
@@ -426,7 +434,9 @@ public class ArapService {
                 .map(row -> new PaymentView(Rows.lngVal(row, "id"), Rows.str(row, "paymentNo"),
                         Rows.lng(row, "supplierId"), Rows.str(row, "currencyCode"), FinanceContext.amount(Rows.dec(row, "amount")),
                         Rows.str(row, "payMethod"), Rows.str(row, "paymentDate"), Rows.str(row, "status"),
-                        Rows.lng(row, "voucherId"), Rows.instant(row, "createdAt")))
+                        Rows.lng(row, "voucherId"), Rows.instant(row, "createdAt"),
+                        Rows.lng(row, "partnerId"), Rows.bool(row, "partnerVerified"),
+                        Rows.str(row, "partnerVerifyNote")))
                 .toList();
     }
 

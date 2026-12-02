@@ -54,13 +54,14 @@ public final class CrmDtos {
     public record CustomerCreateRequest(String name, String shortName, String uscc, String industry, String scale,
                                         String regionCode, String grade, String segment, Long ownerId, Long csmId,
                                         String mobile, BigDecimal annualRevenue, BigDecimal arr, String remark,
-                                        Long sourceLeadId) {
+                                        Long sourceLeadId, Long partnerId) {
     }
 
     public record CustomerView(long customerId, String customerNo, String name, String shortName, String uscc,
                                String industry, String scale, String regionCode, String grade, String segment,
                                Long ownerId, Long csmId, Long deptId, String mobileMasked, BigDecimal annualRevenue,
-                               BigDecimal arr, String status, Instant createdAt) {
+                               BigDecimal arr, String status, Instant createdAt, Long partnerId,
+                               Boolean partnerVerified, String partnerVerifyNote) {
     }
 
     public record CustomerDetailView(CustomerView customer, List<ContactView> contacts,

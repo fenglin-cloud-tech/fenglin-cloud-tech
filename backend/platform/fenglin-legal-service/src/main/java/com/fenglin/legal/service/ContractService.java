@@ -527,6 +527,7 @@ public class ContractService {
             }
         }
         String mobile = LegalContext.string(body.get("contact_mobile"));
+        Long partnerId = LegalContext.longValue(body.get("partner_id"));
         long id = IdWorker.getId();
         contractMapper.insertParty(id, tenantId, name, uscc, usccHash,
                 LegalContext.string(body.get("contact_name")),
@@ -535,13 +536,17 @@ public class ContractService {
                 LegalContext.string(body.get("email")), LegalContext.string(body.get("legal_rep")),
                 LegalContext.string(body.get("address")),
                 defaultIfNull(LegalContext.string(body.get("risk_level")), "LOW"),
-                LegalContext.string(body.get("remark")), userId);
+                LegalContext.string(body.get("remark")), partnerId, partnerId != null,
+                partnerId == null ? "未关联主数据" : null, userId);
         audit.low("party.create", "CONTRACT_PARTY", id);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("id", id);
         result.put("name", name);
         result.put("uscc", uscc);
         result.put("contact_mobile_tail", crypto.tail(mobile));
+        result.put("partner_id", partnerId);
+        result.put("partner_verified", partnerId != null);
+        result.put("partner_verify_note", partnerId == null ? "未关联主数据" : null);
         result.put("duplicated", false);
         return result;
     }

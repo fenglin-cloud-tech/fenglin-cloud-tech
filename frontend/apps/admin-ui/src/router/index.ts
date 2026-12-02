@@ -27,6 +27,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'lowcode', name: 'lowcode', component: () => import('@/views/LowcodeView.vue'), meta: { title: '低代码' } },
       { path: 'ai', name: 'ai', component: () => import('@/views/AiView.vue'), meta: { title: 'AI 中台' } },
       { path: 'gateway', name: 'gateway', component: () => import('@/views/GatewayView.vue'), meta: { title: '网关治理' } },
+      { path: 'mdm/partners', name: 'mdm-partners', component: () => import('@/views/MdmPartnersView.vue'), meta: { title: '主数据管理' } },
       { path: 'crm/leads', name: 'crm-leads', component: () => import('@/views/crm/LeadsView.vue'), meta: { title: '线索管理' } },
       { path: 'crm/customers', name: 'crm-customers', component: () => import('@/views/crm/CustomersView.vue'), meta: { title: '客户管理' } },
       { path: 'crm/opportunities', name: 'crm-opportunities', component: () => import('@/views/crm/OpportunitiesView.vue'), meta: { title: '商机管理' } },

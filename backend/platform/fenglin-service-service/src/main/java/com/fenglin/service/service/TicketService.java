@@ -135,6 +135,11 @@ public class TicketService {
         row.put("extJson", ServiceMaps.json(body.get("ext")));
         row.put("aiCategory", ServiceContext.string(body.get("ai_category")));
         row.put("aiConfidence", body.get("ai_confidence"));
+        Long partnerId = body.get("partner_id") == null ? null
+                : ServiceContext.requireLong(body.get("partner_id"));
+        row.put("partnerId", partnerId);
+        row.put("partnerVerified", partnerId != null);
+        row.put("partnerVerifyNote", partnerId == null ? "未关联主数据" : null);
         row.put("userId", userId);
         ticketMapper.insert(row);
         ticketMapper.insertSlaTimer(IdWorker.getId(), tenantId, id, policyId, responseDue, resolveDue, userId);

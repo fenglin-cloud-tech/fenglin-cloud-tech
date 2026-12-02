@@ -154,22 +154,24 @@ public final class FinanceDtos {
     public record ReceivableView(long id, String arNo, Long customerId, String customerName, String sourceType,
                                  Long projectId, String currencyCode, BigDecimal amount, BigDecimal settledAmount,
                                  BigDecimal outstanding, String billDate, String dueDate, String agingBucket,
-                                 String status) {
+                                 String status, Long partnerId, Boolean partnerVerified,
+                                 String partnerVerifyNote) {
     }
 
     public record PayableView(long id, String apNo, Long supplierId, String supplierName, String sourceType,
                               Long projectId, String currencyCode, BigDecimal amount, BigDecimal settledAmount,
-                              BigDecimal outstanding, String billDate, String dueDate, String status) {
+                              BigDecimal outstanding, String billDate, String dueDate, String status,
+                              Long partnerId, Boolean partnerVerified, String partnerVerifyNote) {
     }
 
     public record ReceiptCreateRequest(Long customerId, String customerName, String currencyCode,
                                        BigDecimal amount, String payMethod, Long bankAccountId,
-                                       LocalDate receiptDate, List<Long> receivableIds) {
+                                       LocalDate receiptDate, List<Long> receivableIds, Long partnerId) {
     }
 
     public record PaymentCreateRequest(Long supplierId, String supplierName, String currencyCode,
                                        BigDecimal amount, String payMethod, Long bankAccountId,
-                                       LocalDate paymentDate, List<Long> payableIds) {
+                                       LocalDate paymentDate, List<Long> payableIds, Long partnerId) {
     }
 
     public record WriteOffResult(long id, String writeOffNo, long sourceId, BigDecimal amount) {
@@ -182,12 +184,14 @@ public final class FinanceDtos {
 
     public record ReceiptView(long id, String receiptNo, Long customerId, String currencyCode, BigDecimal amount,
                               String payMethod, String receiptDate, String status, Long voucherId,
-                              Instant createdAt) {
+                              Instant createdAt, Long partnerId, Boolean partnerVerified,
+                              String partnerVerifyNote) {
     }
 
     public record PaymentView(long id, String paymentNo, Long supplierId, String currencyCode, BigDecimal amount,
                               String payMethod, String paymentDate, String status, Long voucherId,
-                              Instant createdAt) {
+                              Instant createdAt, Long partnerId, Boolean partnerVerified,
+                              String partnerVerifyNote) {
     }
 
     public record WriteOffRequest(BigDecimal amount, LocalDate writeOffDate) {

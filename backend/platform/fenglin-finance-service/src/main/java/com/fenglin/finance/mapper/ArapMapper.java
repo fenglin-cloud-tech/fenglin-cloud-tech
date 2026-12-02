@@ -20,11 +20,13 @@ public interface ArapMapper {
     @Insert("""
             INSERT INTO fin_receivable
                 (id, tenant_id, ar_no, customer_id, customer_name, source_type, source_biz_id, project_id,
-                 contract_no, currency_code, amount, settled_amount, bill_date, due_date, status, created_by)
+                 contract_no, currency_code, amount, settled_amount, bill_date, due_date, status,
+                 partner_id, partner_verified, partner_verify_note, created_by)
             VALUES (#{id}, #{tenantId}, #{arNo}, #{customerId,jdbcType=BIGINT}, #{customerName,jdbcType=VARCHAR},
                     #{sourceType}, #{sourceBizId,jdbcType=BIGINT}, #{projectId,jdbcType=BIGINT},
                     #{contractNo,jdbcType=VARCHAR}, #{currencyCode}, #{amount}, 0, #{billDate}, #{dueDate},
-                    'OPEN', #{userId})
+                    'OPEN', #{partnerId,jdbcType=BIGINT}, #{partnerVerified},
+                    #{partnerVerifyNote,jdbcType=VARCHAR}, #{userId})
             """)
     void insertReceivable(@Param("id") long id, @Param("tenantId") long tenantId,
                           @Param("arNo") String arNo, @Param("customerId") Long customerId,
@@ -32,7 +34,9 @@ public interface ArapMapper {
                           @Param("sourceBizId") Long sourceBizId, @Param("projectId") Long projectId,
                           @Param("contractNo") String contractNo, @Param("currencyCode") String currencyCode,
                           @Param("amount") BigDecimal amount, @Param("billDate") LocalDate billDate,
-                          @Param("dueDate") LocalDate dueDate, @Param("userId") long userId);
+                          @Param("dueDate") LocalDate dueDate, @Param("partnerId") Long partnerId,
+                          @Param("partnerVerified") boolean partnerVerified,
+                          @Param("partnerVerifyNote") String partnerVerifyNote, @Param("userId") long userId);
 
     @Select("""
             SELECT id AS "id", ar_no AS "arNo", customer_id AS "customerId", customer_name AS "customerName",
@@ -40,7 +44,8 @@ public interface ArapMapper {
                    contract_no AS "contractNo", currency_code AS "currencyCode", amount AS "amount",
                    settled_amount AS "settledAmount", (amount - settled_amount) AS "outstanding",
                    bill_date::text AS "billDate", due_date::text AS "dueDate", aging_bucket AS "agingBucket",
-                   status AS "status"
+                   status AS "status", partner_id AS "partnerId", partner_verified AS "partnerVerified",
+                   partner_verify_note AS "partnerVerifyNote"
             FROM fin_receivable
             WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
             """)
@@ -51,7 +56,8 @@ public interface ArapMapper {
                    source_type AS "sourceType", project_id AS "projectId", currency_code AS "currencyCode",
                    amount AS "amount", settled_amount AS "settledAmount", (amount - settled_amount) AS "outstanding",
                    bill_date::text AS "billDate", due_date::text AS "dueDate", aging_bucket AS "agingBucket",
-                   status AS "status"
+                   status AS "status", partner_id AS "partnerId", partner_verified AS "partnerVerified",
+                   partner_verify_note AS "partnerVerifyNote"
             FROM fin_receivable
             WHERE tenant_id = #{tenantId} AND deleted = 0
               AND (CAST(#{status,jdbcType=VARCHAR} AS text) IS NULL OR status = #{status})
@@ -83,11 +89,13 @@ public interface ArapMapper {
     @Insert("""
             INSERT INTO fin_payable
                 (id, tenant_id, ap_no, supplier_id, supplier_name, source_type, source_biz_id, project_id,
-                 currency_code, amount, settled_amount, bill_date, due_date, planned_pay_date, status, created_by)
+                 currency_code, amount, settled_amount, bill_date, due_date, planned_pay_date, status,
+                 partner_id, partner_verified, partner_verify_note, created_by)
             VALUES (#{id}, #{tenantId}, #{apNo}, #{supplierId,jdbcType=BIGINT}, #{supplierName,jdbcType=VARCHAR},
                     #{sourceType}, #{sourceBizId,jdbcType=BIGINT}, #{projectId,jdbcType=BIGINT},
                     #{currencyCode}, #{amount}, 0, #{billDate}, #{dueDate}, #{plannedPayDate,jdbcType=DATE},
-                    'OPEN', #{userId})
+                    'OPEN', #{partnerId,jdbcType=BIGINT}, #{partnerVerified},
+                    #{partnerVerifyNote,jdbcType=VARCHAR}, #{userId})
             """)
     void insertPayable(@Param("id") long id, @Param("tenantId") long tenantId,
                        @Param("apNo") String apNo, @Param("supplierId") Long supplierId,
@@ -95,14 +103,17 @@ public interface ArapMapper {
                        @Param("sourceBizId") Long sourceBizId, @Param("projectId") Long projectId,
                        @Param("currencyCode") String currencyCode, @Param("amount") BigDecimal amount,
                        @Param("billDate") LocalDate billDate, @Param("dueDate") LocalDate dueDate,
-                       @Param("plannedPayDate") LocalDate plannedPayDate, @Param("userId") long userId);
+                       @Param("plannedPayDate") LocalDate plannedPayDate, @Param("partnerId") Long partnerId,
+                       @Param("partnerVerified") boolean partnerVerified,
+                       @Param("partnerVerifyNote") String partnerVerifyNote, @Param("userId") long userId);
 
     @Select("""
             SELECT id AS "id", ap_no AS "apNo", supplier_id AS "supplierId", supplier_name AS "supplierName",
                    source_type AS "sourceType", source_biz_id AS "sourceBizId", project_id AS "projectId",
                    currency_code AS "currencyCode", amount AS "amount", settled_amount AS "settledAmount",
                    (amount - settled_amount) AS "outstanding", bill_date::text AS "billDate",
-                   due_date::text AS "dueDate", status AS "status"
+                   due_date::text AS "dueDate", status AS "status", partner_id AS "partnerId",
+                   partner_verified AS "partnerVerified", partner_verify_note AS "partnerVerifyNote"
             FROM fin_payable
             WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
             """)
@@ -112,7 +123,9 @@ public interface ArapMapper {
             SELECT id AS "id", ap_no AS "apNo", supplier_id AS "supplierId", supplier_name AS "supplierName",
                    source_type AS "sourceType", project_id AS "projectId", currency_code AS "currencyCode",
                    amount AS "amount", settled_amount AS "settledAmount", (amount - settled_amount) AS "outstanding",
-                   bill_date::text AS "billDate", due_date::text AS "dueDate", status AS "status"
+                   bill_date::text AS "billDate", due_date::text AS "dueDate", status AS "status",
+                   partner_id AS "partnerId", partner_verified AS "partnerVerified",
+                   partner_verify_note AS "partnerVerifyNote"
             FROM fin_payable
             WHERE tenant_id = #{tenantId} AND deleted = 0
               AND (CAST(#{status,jdbcType=VARCHAR} AS text) IS NULL OR status = #{status})
@@ -144,17 +157,20 @@ public interface ArapMapper {
     @Insert("""
             INSERT INTO fin_receipt
                 (id, tenant_id, receipt_no, customer_id, currency_code, amount, pay_method, bank_account_id,
-                 receipt_date, status, idempotency_key, created_by)
+                 receipt_date, status, idempotency_key, partner_id, partner_verified,
+                 partner_verify_note, created_by)
             VALUES (#{id}, #{tenantId}, #{receiptNo}, #{customerId,jdbcType=BIGINT}, #{currencyCode}, #{amount},
                     #{payMethod}, #{bankAccountId,jdbcType=BIGINT}, #{receiptDate}, 'DRAFT',
-                    #{idempotencyKey,jdbcType=VARCHAR}, #{userId})
+                    #{idempotencyKey,jdbcType=VARCHAR}, #{partnerId,jdbcType=BIGINT}, #{partnerVerified},
+                    #{partnerVerifyNote,jdbcType=VARCHAR}, #{userId})
             """)
     void insertReceipt(@Param("id") long id, @Param("tenantId") long tenantId,
                        @Param("receiptNo") String receiptNo, @Param("customerId") Long customerId,
                        @Param("currencyCode") String currencyCode, @Param("amount") BigDecimal amount,
                        @Param("payMethod") String payMethod, @Param("bankAccountId") Long bankAccountId,
                        @Param("receiptDate") LocalDate receiptDate, @Param("idempotencyKey") String idempotencyKey,
-                       @Param("userId") long userId);
+                       @Param("partnerId") Long partnerId, @Param("partnerVerified") boolean partnerVerified,
+                       @Param("partnerVerifyNote") String partnerVerifyNote, @Param("userId") long userId);
 
     @Update("""
             UPDATE fin_receipt SET status = 'CONFIRMED', voucher_id = #{voucherId}, version = version + 1
@@ -166,7 +182,9 @@ public interface ArapMapper {
     @Select("""
             SELECT id AS "id", receipt_no AS "receiptNo", customer_id AS "customerId",
                    currency_code AS "currencyCode", amount AS "amount", pay_method AS "payMethod",
-                   receipt_date::text AS "receiptDate", voucher_id AS "voucherId", status AS "status"
+                   receipt_date::text AS "receiptDate", voucher_id AS "voucherId", status AS "status",
+                   partner_id AS "partnerId", partner_verified AS "partnerVerified",
+                   partner_verify_note AS "partnerVerifyNote"
             FROM fin_receipt WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
             """)
     Map<String, Object> findReceipt(@Param("tenantId") long tenantId, @Param("id") long id);
@@ -174,17 +192,20 @@ public interface ArapMapper {
     @Insert("""
             INSERT INTO fin_payment
                 (id, tenant_id, payment_no, supplier_id, currency_code, amount, pay_method, bank_account_id,
-                 payment_date, status, idempotency_key, created_by)
+                 payment_date, status, idempotency_key, partner_id, partner_verified,
+                 partner_verify_note, created_by)
             VALUES (#{id}, #{tenantId}, #{paymentNo}, #{supplierId,jdbcType=BIGINT}, #{currencyCode}, #{amount},
                     #{payMethod}, #{bankAccountId,jdbcType=BIGINT}, #{paymentDate}, 'DRAFT',
-                    #{idempotencyKey,jdbcType=VARCHAR}, #{userId})
+                    #{idempotencyKey,jdbcType=VARCHAR}, #{partnerId,jdbcType=BIGINT}, #{partnerVerified},
+                    #{partnerVerifyNote,jdbcType=VARCHAR}, #{userId})
             """)
     void insertPayment(@Param("id") long id, @Param("tenantId") long tenantId,
                        @Param("paymentNo") String paymentNo, @Param("supplierId") Long supplierId,
                        @Param("currencyCode") String currencyCode, @Param("amount") BigDecimal amount,
                        @Param("payMethod") String payMethod, @Param("bankAccountId") Long bankAccountId,
                        @Param("paymentDate") LocalDate paymentDate, @Param("idempotencyKey") String idempotencyKey,
-                       @Param("userId") long userId);
+                       @Param("partnerId") Long partnerId, @Param("partnerVerified") boolean partnerVerified,
+                       @Param("partnerVerifyNote") String partnerVerifyNote, @Param("userId") long userId);
 
     @Update("""
             UPDATE fin_payment SET status = 'CONFIRMED', voucher_id = #{voucherId}, version = version + 1
@@ -196,7 +217,9 @@ public interface ArapMapper {
     @Select("""
             SELECT id AS "id", payment_no AS "paymentNo", supplier_id AS "supplierId",
                    currency_code AS "currencyCode", amount AS "amount", pay_method AS "payMethod",
-                   payment_date::text AS "paymentDate", voucher_id AS "voucherId", status AS "status"
+                   payment_date::text AS "paymentDate", voucher_id AS "voucherId", status AS "status",
+                   partner_id AS "partnerId", partner_verified AS "partnerVerified",
+                   partner_verify_note AS "partnerVerifyNote"
             FROM fin_payment WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
             """)
     Map<String, Object> findPayment(@Param("tenantId") long tenantId, @Param("id") long id);
@@ -233,7 +256,9 @@ public interface ArapMapper {
             SELECT r.id AS "id", r.receipt_no AS "receiptNo", r.customer_id AS "customerId",
                    r.currency_code AS "currencyCode", r.amount AS "amount", r.pay_method AS "payMethod",
                    to_char(r.receipt_date, 'YYYY-MM-DD') AS "receiptDate", r.voucher_id AS "voucherId",
-                   r.status AS "status", extract(epoch FROM r.created_at) * 1000 AS "createdAt"
+                   r.status AS "status", extract(epoch FROM r.created_at) * 1000 AS "createdAt",
+                   r.partner_id AS "partnerId", r.partner_verified AS "partnerVerified",
+                   r.partner_verify_note AS "partnerVerifyNote"
             FROM fin_receipt r
             WHERE r.tenant_id = #{tenantId} AND r.deleted = 0
               AND (CAST(#{status,jdbcType=VARCHAR} AS text) IS NULL OR r.status = #{status})
@@ -252,7 +277,9 @@ public interface ArapMapper {
             SELECT p.id AS "id", p.payment_no AS "paymentNo", p.supplier_id AS "supplierId",
                    p.currency_code AS "currencyCode", p.amount AS "amount", p.pay_method AS "payMethod",
                    to_char(p.payment_date, 'YYYY-MM-DD') AS "paymentDate", p.voucher_id AS "voucherId",
-                   p.status AS "status", extract(epoch FROM p.created_at) * 1000 AS "createdAt"
+                   p.status AS "status", extract(epoch FROM p.created_at) * 1000 AS "createdAt",
+                   p.partner_id AS "partnerId", p.partner_verified AS "partnerVerified",
+                   p.partner_verify_note AS "partnerVerifyNote"
             FROM fin_payment p
             WHERE p.tenant_id = #{tenantId} AND p.deleted = 0
               AND (CAST(#{status,jdbcType=VARCHAR} AS text) IS NULL OR p.status = #{status})

@@ -106,10 +106,12 @@ public class PartnerService {
         return view(requirePartner(tenantId, id));
     }
 
+    @Transactional
     public PartnerView disable(long id) {
         return changeStatus(id, "DISABLED");
     }
 
+    @Transactional
     public PartnerView enable(long id) {
         return changeStatus(id, "ENABLED");
     }

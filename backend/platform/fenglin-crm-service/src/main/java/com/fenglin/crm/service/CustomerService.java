@@ -79,7 +79,9 @@ public class CustomerService {
                 request.industry(), request.scale(), request.regionCode(), request.grade(), request.segment(),
                 request.ownerId() == null ? userId : request.ownerId(), request.csmId(), null,
                 pii.encryptMobile(tenantId, "crm_customer", mobile), mobileHash, pii.mobileTail(mobile),
-                request.annualRevenue(), request.arr(), request.sourceLeadId(), request.remark(), userId);
+                request.annualRevenue(), request.arr(), request.sourceLeadId(), request.remark(), userId,
+                request.partnerId(), request.partnerId() != null,
+                request.partnerId() == null ? "未关联主数据" : null);
         audit.publish("CRM_CUSTOMER_CREATED", "CREATE", "crm_customer", id, "MEDIUM");
         return toView(requireCustomer(tenantId, id));
     }
@@ -212,7 +214,8 @@ public class CustomerService {
                 Rows.str(row, "segment"), Rows.lng(row, "ownerId"), Rows.lng(row, "csmId"),
                 Rows.lng(row, "deptId"), pii.maskByTail(Rows.str(row, "mobileTail")),
                 Rows.dec(row, "annualRevenue"), Rows.dec(row, "arr"), Rows.str(row, "status"),
-                Rows.instant(row, "createdMs"));
+                Rows.instant(row, "createdMs"), Rows.lng(row, "partnerId"),
+                Rows.bool(row, "partnerVerified"), Rows.str(row, "partnerVerifyNote"));
     }
 
     private ContactView toContactView(Map<String, Object> row) {

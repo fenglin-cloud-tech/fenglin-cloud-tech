@@ -170,7 +170,7 @@ public class LeadService {
         CustomerCreateRequest customerRequest = new CustomerCreateRequest(
                 name, null, null, Rows.str(row, "industry"), null, Rows.str(row, "regionCode"),
                 Rows.str(row, "grade"), null, Rows.lng(row, "ownerId"), null, mobile,
-                null, null, "由线索 " + Rows.str(row, "leadNo") + " 转换", id);
+                null, null, "由线索 " + Rows.str(row, "leadNo") + " 转换", id, null);
         var customer = customerService.create(customerRequest);
 
         Long contactId = null;

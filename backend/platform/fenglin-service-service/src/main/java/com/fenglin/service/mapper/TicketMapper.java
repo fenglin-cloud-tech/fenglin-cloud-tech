@@ -21,12 +21,14 @@ public interface TicketMapper {
                 (id, tenant_id, ticket_no, title, description, ticket_type, catalog_id, catalog_item_id,
                  priority, impact, urgency, source, requester_id, requester_dept_id, contact_enc, contact_hash,
                  assignee_id, assignee_group_id, status, sla_policy_id, sla_response_due_at, sla_resolve_due_at,
-                 tags, ext_json, ai_category, ai_confidence, created_by)
+                 tags, ext_json, ai_category, ai_confidence, partner_id, partner_verified,
+                 partner_verify_note, created_by)
             VALUES
                 (#{id}, #{tenantId}, #{ticketNo}, #{title}, #{description}, #{ticketType}, #{catalogId}, #{catalogItemId},
                  #{priority}, #{impact}, #{urgency}, #{source}, #{requesterId}, #{requesterDeptId}, #{contactEnc}, #{contactHash},
                  #{assigneeId}, #{assigneeGroupId}, #{status}, #{slaPolicyId}, #{responseDueAt}, #{resolveDueAt},
-                 #{tags}::jsonb, #{extJson}::jsonb, #{aiCategory}, #{aiConfidence}, #{userId})
+                 #{tags}::jsonb, #{extJson}::jsonb, #{aiCategory}, #{aiConfidence},
+                 #{partnerId,jdbcType=BIGINT}, #{partnerVerified}, #{partnerVerifyNote,jdbcType=VARCHAR}, #{userId})
             """)
     void insert(Map<String, Object> row);
 
@@ -37,6 +39,8 @@ public interface TicketMapper {
                    t.sla_response_due_at, t.sla_resolve_due_at, t.first_response_at, t.resolved_at, t.closed_at,
                    t.reopen_count, t.escalation_level, t.kb_article_id, t.ai_category, t.ai_confidence,
                    t.tags::text AS tags, t.ext_json::text AS ext_json,
+                   t.partner_id AS partner_id, t.partner_verified AS partner_verified,
+                   t.partner_verify_note AS partner_verify_note,
                    t.created_by, t.created_at, t.updated_at
             FROM svc_ticket t
             WHERE t.id = #{id} AND t.tenant_id = #{tenantId} AND t.deleted = 0
@@ -47,7 +51,9 @@ public interface TicketMapper {
             <script>
             SELECT t.id, t.ticket_no, t.title, t.ticket_type, t.catalog_item_id, t.priority, t.source,
                    t.requester_id, t.assignee_id, t.assignee_group_id, t.status,
-                   t.sla_resolve_due_at, t.resolved_at, t.closed_at, t.created_at, t.updated_at
+                   t.sla_resolve_due_at, t.resolved_at, t.closed_at, t.created_at, t.updated_at,
+                   t.partner_id AS partner_id, t.partner_verified AS partner_verified,
+                   t.partner_verify_note AS partner_verify_note
             FROM svc_ticket t
             WHERE t.tenant_id = #{tenantId} AND t.deleted = 0
             <if test="status != null">AND t.status = #{status}</if>

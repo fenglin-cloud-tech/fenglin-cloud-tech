@@ -334,10 +334,12 @@ public interface ContractMapper {
     @Insert("""
             INSERT INTO legal_contract_party (id, tenant_id, name, uscc, uscc_hash, contact_name,
                 contact_mobile_enc, contact_mobile_hash, contact_mobile_tail, email, legal_rep, address,
-                risk_level, status, remark, created_by, updated_by)
+                risk_level, status, remark, partner_id, partner_verified, partner_verify_note,
+                created_by, updated_by)
             VALUES (#{id}, #{tenantId}, #{name}, #{uscc}, #{usccHash}, #{contactName},
                 #{mobileEnc}, #{mobileHash}, #{mobileTail}, #{email}, #{legalRep}, #{address},
-                #{riskLevel}, 'ACTIVE', #{remark}, #{userId}, #{userId})
+                #{riskLevel}, 'ACTIVE', #{remark}, #{partnerId,jdbcType=BIGINT}, #{partnerVerified},
+                #{partnerVerifyNote,jdbcType=VARCHAR}, #{userId}, #{userId})
             """)
     void insertParty(@Param("id") long id, @Param("tenantId") long tenantId, @Param("name") String name,
                      @Param("uscc") String uscc, @Param("usccHash") String usccHash,
@@ -345,11 +347,14 @@ public interface ContractMapper {
                      @Param("mobileHash") String mobileHash, @Param("mobileTail") String mobileTail,
                      @Param("email") String email, @Param("legalRep") String legalRep,
                      @Param("address") String address, @Param("riskLevel") String riskLevel,
-                     @Param("remark") String remark, @Param("userId") long userId);
+                     @Param("remark") String remark, @Param("partnerId") Long partnerId,
+                     @Param("partnerVerified") boolean partnerVerified,
+                     @Param("partnerVerifyNote") String partnerVerifyNote, @Param("userId") long userId);
 
     @Select("""
             SELECT id, name, uscc, uscc_hash, contact_name, contact_mobile_enc, contact_mobile_tail,
-                   email, legal_rep, address, risk_level, status, remark, created_at
+                   email, legal_rep, address, risk_level, status, remark, created_at,
+                   partner_id, partner_verified, partner_verify_note
             FROM legal_contract_party WHERE tenant_id = #{tenantId} AND uscc_hash = #{usccHash} AND deleted = 0
             """)
     Map<String, Object> findPartyByUsccHash(@Param("tenantId") long tenantId, @Param("usccHash") String usccHash);
@@ -357,7 +362,7 @@ public interface ContractMapper {
     @Select("""
             <script>
             SELECT id, name, uscc, contact_name, contact_mobile_tail, email, legal_rep, address,
-                   risk_level, status, created_at
+                   risk_level, status, created_at, partner_id, partner_verified, partner_verify_note
             FROM legal_contract_party WHERE tenant_id = #{tenantId} AND deleted = 0
               <if test="keyword != null and keyword != ''">AND name ILIKE '%' || #{keyword} || '%'</if>
             ORDER BY id DESC LIMIT #{size} OFFSET #{offset}
