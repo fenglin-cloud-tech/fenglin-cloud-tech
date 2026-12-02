@@ -11,6 +11,7 @@ import TableRow from '@tiptap/extension-table-row'
 import TableHeader from '@tiptap/extension-table-header'
 import TableCell from '@tiptap/extension-table-cell'
 import Collaboration from '@tiptap/extension-collaboration'
+import CollaborationCursor from '@tiptap/extension-collaboration-cursor'
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import * as Y from 'yjs'
 import { ElMessage } from 'element-plus'
@@ -41,6 +42,13 @@ const status = ref<'connecting' | 'connected' | 'disconnected' | 'error'>('conne
 const role = ref<'EDITOR' | 'VIEWER'>('VIEWER')
 const error = ref('')
 const peerCount = ref(1)
+type CollabPeer = { clientId: number; name: string; color: string }
+const peers = ref<CollabPeer[]>([])
+const CURSOR_COLORS = ['#f56c6c', '#e6a23c', '#67c23a', '#409eff', '#9b59b6', '#16a085']
+const localUser = {
+  name: props.userName || '协作者',
+  color: CURSOR_COLORS[Math.floor(Math.random() * CURSOR_COLORS.length)],
+}
 const linkUrl = ref('')
 const uploading = ref(false)
 
@@ -161,11 +169,24 @@ onMounted(async () => {
       },
     })
     provider.value = p
-    p.setAwarenessField('user', { name: props.userName || '协作者', docId: props.docId })
+    p.setAwarenessField('user', localUser)
 
     const updatePeers = () => {
       const states = p.awareness?.getStates()
-      peerCount.value = states ? states.size : 1
+      if (!states) {
+        peers.value = []
+        peerCount.value = 1
+        return
+      }
+      const list: CollabPeer[] = []
+      states.forEach((state, clientId) => {
+        const user = state?.user as { name?: string; color?: string } | undefined
+        if (user) {
+          list.push({ clientId, name: user.name || '协作者', color: user.color || '#909399' })
+        }
+      })
+      peers.value = list
+      peerCount.value = Math.max(list.length, 1)
     }
     if (p.awareness) {
       p.awareness.on('change', updatePeers)
@@ -191,6 +212,7 @@ onMounted(async () => {
         TableHeader,
         TableCell,
         Collaboration.configure({ document: ydoc }),
+        CollaborationCursor.configure({ provider: p, user: localUser }),
       ],
       editorProps: {
         attributes: {
@@ -224,6 +246,11 @@ onBeforeUnmount(() => {
       <el-tag size="small" :type="readonly ? 'info' : 'success'">{{ readonly ? 'VIEWER' : 'EDITOR' }}</el-tag>
       <span class="fl-muted">{{ readonly ? '当前为只读' : '可编辑' }}</span>
       <span class="fl-muted">在线 {{ peerCount }} 人</span>
+      <span v-if="peers.length" class="collab-peers">
+        <span v-for="peer in peers" :key="peer.clientId" class="collab-peer">
+          <i class="collab-peer__dot" :style="{ background: peer.color }"></i>{{ peer.name }}
+        </span>
+      </span>
       <span class="fl-muted">自动保存（防抖约 1 秒）</span>
     </div>
     <el-alert v-if="error" type="error" :closable="false" show-icon :title="error" style="margin-bottom: 8px" />
@@ -383,5 +410,44 @@ onBeforeUnmount(() => {
 .collab-rich__host :deep(.collab-rich__body a) {
   color: var(--fl-color-primary, #409eff);
   text-decoration: underline;
+}
+.collab-peers {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.collab-peer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.collab-peer__dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.collab-rich__host :deep(.collaboration-cursor__caret) {
+  position: relative;
+  margin-left: -1px;
+  margin-right: -1px;
+  border-left: 1px solid #0d0d0d;
+  border-right: 1px solid #0d0d0d;
+  word-break: normal;
+  pointer-events: none;
+}
+.collab-rich__host :deep(.collaboration-cursor__label) {
+  position: absolute;
+  top: -1.4em;
+  left: -1px;
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px 3px 3px 0;
+  color: #fff;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: normal;
+  white-space: nowrap;
+  user-select: none;
 }
 </style>

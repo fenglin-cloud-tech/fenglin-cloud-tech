@@ -193,3 +193,56 @@ collab_document_version: version_no=2..3, version_type=AUTO, content_format=RICH
 - awareness 光标仍未接入（遗留项 8），批次 2 处理。
 - 并发上限与活跃协同期旧 PUT 拒绝（遗留项 4/6）批次 5 处理。
 - Yjs 快照持久化（遗留项 2）批次 3 处理，需先确认 DDL 方案。
+
+## 六、批次 2 追加：协同光标与在线用户（awareness）
+
+日期：2026-12-02
+范围：两个会话可见彼此的彩色光标/选区与在线用户列表；不改后端协议，不新增表。
+
+### 1. 实现内容
+
+- 前端两个协同编辑器（`CollabPlainEditor.vue`、`CollabRichEditor.vue`）接入 `@tiptap/extension-collaboration-cursor@2.27.3`。
+- awareness `user` 字段携带 `name` 与随机 `color`（6 色候选），远端光标与标签按用户颜色渲染。
+- 顶栏在“在线 N 人”旁展示在线用户列表（彩色圆点 + 用户名），随 awareness `change` 事件实时更新。
+- 补充 `.collaboration-cursor__caret` / `.collaboration-cursor__label` 样式。
+
+### 2. 验证结果
+
+工具：Playwright（headless Chromium），两个独立 BrowserContext，同一账号 admin 两个会话，打开富文本文档 `0caf31fe-5f7f-4b29-a574-c51064e5a9f5`。
+
+| 检查项 | 结果 |
+| --- | --- |
+| A 会话在线人数显示 2 | PASS |
+| B 会话在线人数显示 2 | PASS |
+| 双方在线用户列表各有 2 个条目 | PASS |
+| 两个用户颜色不同 | PASS（`rgb(230,162,60)` / `rgb(245,108,108)`） |
+| A 聚焦后 B 看到 A 的彩色光标与名字 | PASS |
+| B 聚焦后 A 看到 B 的彩色光标与名字 | PASS |
+
+关键结果（`evidence/b2-awareness-e2e-result.json`）：
+
+```json
+{
+  "checks": {
+    "onlineTwoOnA": true,
+    "onlineTwoOnB": true,
+    "peerChipsTwoOnA": true,
+    "peerChipsTwoOnB": true,
+    "coloredPeerDots": true,
+    "bSeesACursor": true,
+    "aSeesBCursor": true,
+    "cursorLabeled": true,
+    "cursorColored": true
+  }
+}
+```
+
+截图：
+
+- `evidence/b2-01-a-sees-b-cursor.png`：A 会话中看到 B 的彩色光标。
+- `evidence/b2-02-b-sees-a-cursor.png`：B 会话中看到 A 的彩色光标。
+
+### 3. 本批次结论
+
+- 遗留项 8（awareness 光标）已关闭；在线人数、用户列表与远端光标均实时可见。
+- 同一账号多开时用户名相同，依靠颜色区分；如需显示“谁在编辑”的更强标识，后续可将会话短标识并入 awareness 用户名。

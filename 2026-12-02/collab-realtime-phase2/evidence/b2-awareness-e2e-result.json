@@ -1,0 +1,50 @@
+{
+  "title": "COL-07 富文本协同验证",
+  "barA": "实时协同已连接\nEDITOR\n可编辑\n在线 2 人\n系统管理员\n系统管理员\n自动保存（防抖约 1 秒）",
+  "barB": "实时协同已连接\nEDITOR\n可编辑\n在线 2 人\n系统管理员\n系统管理员\n自动保存（防抖约 1 秒）",
+  "peersA": [
+    {
+      "name": "系统管理员",
+      "color": "rgb(230, 162, 60)"
+    },
+    {
+      "name": "系统管理员",
+      "color": "rgb(245, 108, 108)"
+    }
+  ],
+  "peersB": [
+    {
+      "name": "系统管理员",
+      "color": "rgb(245, 108, 108)"
+    },
+    {
+      "name": "系统管理员",
+      "color": "rgb(230, 162, 60)"
+    }
+  ],
+  "bSeesACursor": [
+    {
+      "caretBorder": "rgb(230, 162, 60)",
+      "label": "系统管理员",
+      "labelBg": "rgb(230, 162, 60)"
+    }
+  ],
+  "aSeesBCursor": [
+    {
+      "caretBorder": "rgb(245, 108, 108)",
+      "label": "系统管理员",
+      "labelBg": "rgb(245, 108, 108)"
+    }
+  ],
+  "checks": {
+    "onlineTwoOnA": true,
+    "onlineTwoOnB": true,
+    "peerChipsTwoOnA": true,
+    "peerChipsTwoOnB": true,
+    "coloredPeerDots": true,
+    "bSeesACursor": true,
+    "aSeesBCursor": true,
+    "cursorLabeled": true,
+    "cursorColored": true
+  }
+}
