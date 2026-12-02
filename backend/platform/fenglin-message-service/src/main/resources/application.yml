@@ -63,6 +63,13 @@ management:
     health:
       probes:
         enabled: true
+      # 需要展示 wsRedis 的降级明细（仅服务内部端口，网关不对外路由 /actuator）
+      show-details: always
+  health:
+    # Redis 只影响站内信 WS 跨实例广播，故障时自动退回本实例推送，不应把整体健康拖为 DOWN；
+    # 该软依赖由 wsRedis 指示器单独表达（见 WsRedisHealthIndicator）
+    redis:
+      enabled: false
 
 info:
   app:

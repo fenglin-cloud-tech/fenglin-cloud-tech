@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -58,6 +59,18 @@ public class WsRedisFallback {
 
     public boolean isDegraded() {
         return degraded.get();
+    }
+
+    /** 按操作类型导出的累计失败次数快照，供健康指示器展示，不参与判定。 */
+    public Map<String, Double> errorCounts() {
+        Map<String, Double> snapshot = new LinkedHashMap<>();
+        errorCounters.forEach((operation, counter) -> {
+            double count = counter.count();
+            if (count > 0) {
+                snapshot.put(operation, count);
+            }
+        });
+        return snapshot;
     }
 
     private Counter errorCounter(String operation) {
