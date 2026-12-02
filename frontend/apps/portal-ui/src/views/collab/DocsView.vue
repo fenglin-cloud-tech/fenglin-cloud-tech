@@ -761,16 +761,6 @@ onMounted(() => {
                 <span v-if="!presenceConnected" class="presence-warn">实时连接中断，正在重连…</span>
                 <span v-else-if="presenceError" class="presence-warn">{{ presenceError }}</span>
               </div>
-              <div class="fl-toolbar">
-                <el-input
-                  v-model="detailForm.title"
-                  readonly
-                  maxlength="128"
-                  placeholder="文档标题"
-                  style="flex: 1"
-                />
-              </div>
-
               <CollabPlainEditor
                 v-if="isPlainDoc"
                 :key="`plain-${detailDoc.doc_id}`"
@@ -788,7 +778,7 @@ onMounted(() => {
                 :upload-image="auth.can('biz:collab:doc:edit') ? uploadRichImage : undefined"
               />
               <div class="fl-muted" style="margin-top: 8px">
-                {{ isPlainDoc ? '纯文本' : '富文本' }}协同模式：正文由 Tiptap + Yjs 实时同步，停止输入约 1 秒后自动写回现有正文存储；标题与版本在协同模式下只读。
+                {{ isPlainDoc ? '纯文本' : '富文本' }}协同模式：标题与正文由 Tiptap + Yjs 实时同步，停止输入约 1 秒后自动写回现有存储；版本在协同模式下只读。
               </div>
             </el-tab-pane>
 

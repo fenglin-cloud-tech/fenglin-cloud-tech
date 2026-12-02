@@ -72,7 +72,8 @@ public class CollabRtInternalController {
         }
         return ApiResponse.success(docService.saveRtDocument(tenantId, userId, docId,
                 request == null ? null : request.content(),
-                request == null ? null : request.contentFormat()));
+                request == null ? null : request.contentFormat(),
+                request == null ? null : request.title()));
     }
 
     /** collab-rt 加载 Yjs 状态：无状态时 state 为空，由 Node 按正文物化。 */

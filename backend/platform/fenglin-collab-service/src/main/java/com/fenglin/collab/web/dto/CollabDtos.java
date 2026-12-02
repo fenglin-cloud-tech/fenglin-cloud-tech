@@ -132,8 +132,8 @@ public final class CollabDtos {
                             int currentVersion) {
     }
 
-    /** collab-rt 防抖写回：正文按文档原格式整体覆盖，由 collab-service 重新加密并按 checkpoint 策略生成版本。 */
-    public record RtSaveRequest(String content, String contentFormat) {
+    /** collab-rt 防抖写回：正文按文档原格式整体覆盖，标题可选；由 collab-service 重新加密并按 checkpoint 策略生成版本。 */
+    public record RtSaveRequest(String content, String contentFormat, String title) {
     }
 
     public record RtSaveResult(int currentVersion, int bytes) {

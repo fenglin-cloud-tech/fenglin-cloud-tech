@@ -233,14 +233,23 @@ public class DocService {
     }
 
     /**
-     * collab-rt 防抖写回：整体覆盖纯文本正文，current_version+1 并按现有粒度落一条 AUTO 版本。
+     * collab-rt 防抖写回：整体覆盖正文，可选同步标题（空标题不下发、保持原值），
+     * current_version+1 并按现有粒度落一条 AUTO 版本。
      *
      * <p>内部接口已由共享 token 鉴权，这里仍按票据中的用户复核 EDIT 权限，避免 Node 侧越权写库。</p>
      */
     @Transactional
     public RtSaveResult saveRtDocument(long tenantId, long userId, String docId, String content,
-                                       String clientFormat) {
+                                       String clientFormat, String title) {
         String body = content == null ? "" : content;
+        String normalizedTitle = title == null ? null : title.trim();
+        if (normalizedTitle != null && normalizedTitle.isEmpty()) {
+            normalizedTitle = null;
+        }
+        if (normalizedTitle != null && normalizedTitle.length() > 256) {
+            throw new BizException(CollabErrorCode.PARAM_INVALID, "文档标题不能超过 256 个字符");
+        }
+        String nextTitle = normalizedTitle;
         return TenantScope.callAs(tenantId, userId, () -> {
             Map<String, Object> locked = docMapper.lockDocument(tenantId, docId);
             if (locked == null) {
@@ -258,7 +267,7 @@ public class DocService {
             int newVersion = currentVersion + 1;
             String cipher = crypto.encrypt(tenantId, "collab_document", "content", body);
             String hash = crypto.hash(tenantId, body);
-            if (docMapper.overwriteContent(tenantId, docId, cipher, hash, format, newVersion,
+            if (docMapper.overwriteContent(tenantId, docId, nextTitle, cipher, hash, format, newVersion,
                     currentVersion, userId) == 0) {
                 throw new BizException(CollabErrorCode.STATE_CONFLICT, "文档已被其他协作者修改");
             }

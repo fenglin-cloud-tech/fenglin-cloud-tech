@@ -8,6 +8,7 @@ import { HocuspocusProvider } from '@hocuspocus/provider'
 import * as Y from 'yjs'
 import { collabApi } from '@fenglin/api-client'
 import { describeError } from '@/utils/error'
+import CollabTitleBar from '@/components/CollabTitleBar.vue'
 
 const props = defineProps<{
   docId: string
@@ -18,6 +19,7 @@ const props = defineProps<{
 const host = ref<HTMLElement | null>(null)
 const editor = shallowRef<Editor | null>(null)
 const provider = shallowRef<HocuspocusProvider | null>(null)
+const ydocRef = shallowRef<Y.Doc | null>(null)
 const status = ref<'connecting' | 'connected' | 'disconnected' | 'error'>('connecting')
 const role = ref<'EDITOR' | 'VIEWER'>('VIEWER')
 const reason = ref('')
@@ -51,6 +53,7 @@ onMounted(async () => {
     role.value = ticket.role
     reason.value = ticket.reason ?? ''
     const ydoc = new Y.Doc()
+    ydocRef.value = ydoc
     const url = `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/ws/collab/v1/rt`
     const p = new HocuspocusProvider({
       url,
@@ -138,6 +141,7 @@ onBeforeUnmount(() => {
   provider.value?.destroy()
   editor.value = null
   provider.value = null
+  ydocRef.value = null
 })
 </script>
 
@@ -157,6 +161,7 @@ onBeforeUnmount(() => {
       <span class="fl-muted">自动保存（防抖约 1 秒）</span>
     </div>
     <el-alert v-if="error" type="error" :closable="false" show-icon :title="error" style="margin-bottom: 8px" />
+    <CollabTitleBar :doc="ydocRef" :readonly="readonly" />
     <div ref="host" class="collab-editor"></div>
   </div>
 </template>

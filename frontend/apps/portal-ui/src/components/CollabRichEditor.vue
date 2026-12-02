@@ -18,6 +18,7 @@ import { ElMessage } from 'element-plus'
 import { collabApi } from '@fenglin/api-client'
 import { sanitizeHref } from '@fenglin/ui-admin'
 import { describeError } from '@/utils/error'
+import CollabTitleBar from '@/components/CollabTitleBar.vue'
 
 /**
  * COL-07 二期：富文本 Tiptap + Yjs 协同编辑。
@@ -38,6 +39,7 @@ const host = ref<HTMLElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const editor = shallowRef<Editor | null>(null)
 const provider = shallowRef<HocuspocusProvider | null>(null)
+const ydocRef = shallowRef<Y.Doc | null>(null)
 const status = ref<'connecting' | 'connected' | 'disconnected' | 'error'>('connecting')
 const role = ref<'EDITOR' | 'VIEWER'>('VIEWER')
 const error = ref('')
@@ -152,6 +154,7 @@ onMounted(async () => {
     const ticket = await collabApi.docs.rtTicket(props.docId, 'PORTAL')
     role.value = ticket.role
     const ydoc = new Y.Doc()
+    ydocRef.value = ydoc
     const url = `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/ws/collab/v1/rt`
     const p = new HocuspocusProvider({
       url,
@@ -235,6 +238,7 @@ onBeforeUnmount(() => {
   provider.value?.destroy()
   editor.value = null
   provider.value = null
+  ydocRef.value = null
 })
 </script>
 
@@ -254,6 +258,8 @@ onBeforeUnmount(() => {
       <span class="fl-muted">自动保存（防抖约 1 秒）</span>
     </div>
     <el-alert v-if="error" type="error" :closable="false" show-icon :title="error" style="margin-bottom: 8px" />
+
+    <CollabTitleBar :doc="ydocRef" :readonly="readonly" />
 
     <div v-if="!readonly" class="rich-toolbar">
       <el-button size="small" @mousedown.prevent="chain()?.setParagraph().run()">正文</el-button>

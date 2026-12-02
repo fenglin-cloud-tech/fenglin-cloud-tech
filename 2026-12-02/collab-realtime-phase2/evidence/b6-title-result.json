@@ -1,0 +1,43 @@
+{
+  "docId": "faade62d-82ca-4752-a65c-28b1c495c531",
+  "originalTitle": "COL-07 批次3 Yjs恢复验证-1796200200998",
+  "checks": {
+    "titleEditableByA": true,
+    "bSeesATitle": true,
+    "aSeesBTitle": true,
+    "persistedTitle": true,
+    "dbTitle": true,
+    "storeCarriesTitle": true
+  },
+  "titleInitial": "COL-07 批次3 Yjs恢复验证-1796200200998",
+  "titleSeenByB": "标题协同-A-1796201936276",
+  "titleSeenByA": "标题协同-B-1796201936276",
+  "loginCode": "0",
+  "detail": {
+    "code": "0",
+    "message": "OK",
+    "data": {
+      "doc_id": "faade62d-82ca-4752-a65c-28b1c495c531",
+      "title": "标题协同-B-1796201936276",
+      "doc_type": "RICH",
+      "content_format": "PLAIN",
+      "secret_level": "INTERNAL",
+      "current_version": 6,
+      "status": "DRAFT",
+      "owner_id": "9101",
+      "my_permission": "MANAGE",
+      "content": "批次三-编辑一批次三-编辑二批次三-编辑三",
+      "watermark_enabled": false,
+      "share_scope": "PRIVATE",
+      "updated_at": "2026-12-02T08:59:05.917Z"
+    },
+    "request_id": "1711062a-1d19-4a97-9970-11705cb3a9e5",
+    "timestamp": "2026-12-02T08:59:10.922846Z"
+  },
+  "dbTitle": "标题协同-B-1796201936276",
+  "storeLogs": [
+    "[collab-rt] store doc=faade62d-82ca-4752-a65c-28b1c495c531 format=PLAIN version=5 bytes=57 titleBytes=20",
+    "[collab-rt] store doc=faade62d-82ca-4752-a65c-28b1c495c531 format=PLAIN version=6 bytes=57 titleBytes=20"
+  ],
+  "lastStoreTitleBytes": 20
+}

@@ -8,6 +8,8 @@ import { proseMirrorToRichDoc, richDocToProseMirror } from './richdoc.js'
 import { schema } from './schema.js'
 
 const FIELD = 'default'
+/** 标题与正文共用同一个 Y.Doc，保证标题编辑也走实时同步与同一防抖写回。 */
+const TITLE_FIELD = 'title'
 
 const isProduction = process.env.NODE_ENV === 'production'
 
@@ -212,6 +214,11 @@ const server = Server.configure({
       }
       console.log(`[collab-rt] load doc=${room.docId} tenant=${room.tenantId} format=${format} from=content bytes=${(payload.content ?? '').length}`)
     }
+    // 标题存在同一个 Y.Doc 里；旧状态没有标题时按正文事实补齐，客户端连接后即可编辑。
+    const titleText = doc.getText(TITLE_FIELD)
+    if (titleText.length === 0 && payload.title) {
+      titleText.insert(0, payload.title)
+    }
     return doc
   },
   async onStoreDocument({ documentName, document, context }) {
@@ -232,10 +239,13 @@ const server = Server.configure({
     } else {
       content = fragmentToPlainText(document)
     }
+    // 标题为空时不下发，避免把空标题覆盖到既有文档；空标题在客户端失焦时会恢复。
+    const title = document.getText(TITLE_FIELD).toString().trim()
     try {
       const result = await callCollab(`${DOC_PATH}/${room.docId}/rt/save`, room.tenantId, userId,
-        { content, content_format: format })
-      console.log(`[collab-rt] store doc=${room.docId} format=${format} version=${result.current_version} bytes=${result.bytes}`)
+        { content, content_format: format, title: title || undefined })
+      console.log(`[collab-rt] store doc=${room.docId} format=${format} version=${result.current_version}`
+        + ` bytes=${result.bytes} titleBytes=${title.length}`)
     } catch (err) {
       // 写回失败不能拖垮房间；本地 Y.Doc 仍在，下次防抖会重试。
       console.error(`[collab-rt] store failed doc=${room.docId}: ${err.message}`)
