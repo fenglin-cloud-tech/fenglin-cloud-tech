@@ -24,8 +24,8 @@ import {
   type CollabDocFolder,
   type CollabDocVersion,
 } from '@fenglin/api-client'
-import RichDocEditor from '@/components/RichDocEditor.vue'
 import CollabPlainEditor from '@/components/CollabPlainEditor.vue'
+import CollabRichEditor from '@/components/CollabRichEditor.vue'
 import { describeError } from '@/utils/error'
 import { useCollabPresence } from '@/composables/useCollabPresence'
 import { useAuthStore } from '@/stores/auth'
@@ -764,90 +764,32 @@ onMounted(() => {
               <div class="fl-toolbar">
                 <el-input
                   v-model="detailForm.title"
-                  :readonly="isPlainDoc || !editing"
+                  readonly
                   maxlength="128"
                   placeholder="文档标题"
                   style="flex: 1"
                 />
-                <template v-if="canEdit && !isPlainDoc">
-                  <el-button
-                    v-if="!editing"
-                    v-perm="'biz:collab:doc:edit'"
-                    type="primary"
-                    plain
-                    @click="startEdit"
-                  >
-                    编辑
-                  </el-button>
-                  <template v-else>
-                    <el-button @click="cancelEdit">取消</el-button>
-                    <el-button v-perm="'biz:collab:doc:edit'" type="primary" :loading="detailSaving" @click="saveDetail">
-                      保存
-                    </el-button>
-                  </template>
-                </template>
               </div>
 
               <CollabPlainEditor
                 v-if="isPlainDoc"
-                :key="detailDoc.doc_id"
+                :key="`plain-${detailDoc.doc_id}`"
                 :doc-id="String(detailDoc.doc_id)"
                 :tenant-id="auth.tenantId ?? ''"
                 :user-name="auth.displayName"
               />
-              <div v-if="isPlainDoc" class="fl-muted" style="margin-top: 8px">
-                纯文本协同模式：正文由 Tiptap + Yjs 实时同步，停止输入约 1 秒后自动写回现有正文存储；标题与版本在协同模式下只读。
+              <CollabRichEditor
+                v-else
+                :key="`rich-${detailDoc.doc_id}`"
+                :doc-id="String(detailDoc.doc_id)"
+                :tenant-id="auth.tenantId ?? ''"
+                :user-name="auth.displayName"
+                :resolve-image="resolveImage"
+                :upload-image="auth.can('biz:collab:doc:edit') ? uploadRichImage : undefined"
+              />
+              <div class="fl-muted" style="margin-top: 8px">
+                {{ isPlainDoc ? '纯文本' : '富文本' }}协同模式：正文由 Tiptap + Yjs 实时同步，停止输入约 1 秒后自动写回现有正文存储；标题与版本在协同模式下只读。
               </div>
-
-              <template v-if="!isPlainDoc">
-                <el-radio-group
-                  v-if="editing"
-                  v-model="editFormat"
-                  size="small"
-                  style="margin-top: 8px"
-                  @change="switchFormat"
-                >
-                  <el-radio-button value="PLAIN">纯文本</el-radio-button>
-                  <el-radio-button value="RICH_JSON">富文本</el-radio-button>
-                </el-radio-group>
-                <template v-if="editing">
-                  <RichDocEditor
-                    v-if="editFormat === 'RICH_JSON'"
-                    v-model="richModel"
-                    :resolve-image="resolveImage"
-                    :upload-image="auth.can('biz:collab:doc:edit') ? uploadRichImage : undefined"
-                    style="margin-top: 12px"
-                  />
-                  <el-input
-                    v-else
-                    v-model="detailForm.content"
-                    type="textarea"
-                    :rows="18"
-                    placeholder="暂无正文"
-                    style="margin-top: 12px"
-                  />
-                </template>
-                <template v-else>
-                  <RichDocContent v-if="richView" :model="richView" :resolve-image="resolveImage" class="detail-rich" />
-                  <el-input
-                    v-else
-                    v-model="detailForm.content"
-                    type="textarea"
-                    :rows="18"
-                    readonly
-                    placeholder="暂无正文"
-                    style="margin-top: 12px"
-                  />
-                </template>
-                <div class="fl-muted" style="margin-top: 8px">
-                  <template v-if="(editing ? editFormat : detailDoc?.content_format) === 'RICH_JSON'">
-                    富文本正文以结构化 JSON 保存；渲染只做文本插值，标签与属性在保存前被剥离。
-                  </template>
-                  <template v-else>
-                    纯文本正文；保存携带当前版本号 {{ detailDoc.current_version }} 做乐观锁校验。
-                  </template>
-                </div>
-              </template>
             </el-tab-pane>
 
             <el-tab-pane label="版本" name="versions">

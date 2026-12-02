@@ -1,0 +1,22 @@
+{
+  "title": "COL-07 富文本协同验证",
+  "docId": "0caf31fe-5f7f-4b29-a574-c51064e5a9f5",
+  "contentFormat": "RICH_JSON",
+  "bStrong": 2,
+  "afterAOnB": "富文本协同基线\n\n列表项A端富文本-1700",
+  "afterBOnA": "富文本协同基线\n\n列表项A端富文本-1700B端富文本-1701",
+  "persistedVersion": 3,
+  "persistedIsRichDoc": true,
+  "persistedText": "{\"version\":1,\"blocks\":[{\"type\":\"paragraph\",\"runs\":[{\"text\":\"富文本协同基线\",\"bold\":true}]},{\"type\":\"bullet\",\"level\":0,\"runs\":[{\"text\":\"列表项A端富文本-1700B端富文本-1701\",\"bold\":true}]}]}",
+  "afterReload": "富文本协同基线\n\n列表项A端富文本-1700B端富文本-1701",
+  "reloadStrong": 2,
+  "checks": {
+    "formatSynced": true,
+    "bSawA": true,
+    "aSawB": true,
+    "persistedRichDoc": true,
+    "persistedBoth": true,
+    "reloadKeeps": true,
+    "reloadFormat": true
+  }
+}

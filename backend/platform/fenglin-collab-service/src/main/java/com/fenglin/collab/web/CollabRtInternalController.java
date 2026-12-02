@@ -63,7 +63,8 @@ public class CollabRtInternalController {
             throw new BizException(CommonErrorCode.UNAUTHORIZED, "缺少 collab-rt 写入用户");
         }
         return ApiResponse.success(docService.saveRtDocument(tenantId, userId, docId,
-                request == null ? null : request.content()));
+                request == null ? null : request.content(),
+                request == null ? null : request.contentFormat()));
     }
 
     private void requireInternal(String token, Long tenantId) {

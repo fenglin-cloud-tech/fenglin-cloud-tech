@@ -103,3 +103,93 @@ collab_document_version: version_no=2..5，均为 AUTO PLAIN
 6. 协同会话进行中，旧版 `PUT /api/collab/v1/docs/{docId}` 未被拒绝；当前仅靠前端隐藏入口规避。
 7. 协同模式标题只读；标题编辑未纳入协同。
 8. 光标/选区在线展示（awareness 光标）未接入，仅显示在线人数。
+
+## 五、批次 1 追加：富文本实时协同验证
+
+日期：2026-12-02
+范围：`RICH_JSON` 文档进入实时协同，结构化富文本（段落/列表/加粗等）双向同步并写回，不新增表。
+
+### 1. 实现内容
+
+- Node（`backend/collab-rt`）
+  - 新增 `src/schema.js`：Tiptap/ProseMirror schema（StarterKit 关闭 history，含 Underline、Link、Image（扩展 fileId/width/height）、Table/Row/Header/Cell）。
+  - 新增 `src/richdoc.js`：`RichDoc ↔ ProseMirror` 双向转换。
+  - `server.js`：`onLoadDocument` 对 `RICH_JSON` 用 ProseMirror 文档播种 Y.Doc；`onStoreDocument` 按房间格式序列化，富文本写回 `RichDoc` JSON。
+- Java（collab-service）
+  - `rt-ticket` 不再把富文本降级为 `VIEWER`；`saveRtDocument` 接受文档自身格式并校验，`overwriteContent` 写入真实 `content_format`。
+  - `RtSaveRequest(content, contentFormat)`，内部控制器透传格式；格式不一致返回 `STATE_CONFLICT`。
+- 前端（portal-ui）
+  - 新增 `CollabRichEditor.vue`：Tiptap + Yjs + Hocuspocus 工具栏（标题/加粗/斜体/下划线/列表/引用/代码/表格/图片/链接）。
+  - `DocsView`：`PLAIN` 走 `CollabPlainEditor`，`RICH_JSON` 走 `CollabRichEditor`；协同模式下标题只读。
+
+### 2. 验证环境
+
+- Java：iam(18082)、auth(18081)、tenant(18083)、collab-service(18096，重新打包)、gateway(18080)。
+- Node：collab-rt(18120，新代码)。
+- 前端：portal-ui dev(5174)。
+- 依赖：新增 tiptap 2.27.3 相关包及 `y-prosemirror`。
+
+### 3. 验证结果
+
+测试文档：`0caf31fe-5f7f-4b29-a574-c51064e5a9f5`（COL-07 富文本协同验证，`content_format=RICH_JSON`，初值 `current_version=2`）。
+工具：Playwright（headless Chromium），两个独立 BrowserContext，同一账号 admin 两个会话。
+
+| 检查项 | 结果 |
+| --- | --- |
+| 富文本正常进入协同（不再降级 VIEWER） | PASS |
+| A 全选加粗，B 端实时看到 `strong` | PASS（B 端 `strong` 数 2） |
+| A 输入，B 实时看到 | PASS |
+| B 输入，A 实时看到 | PASS |
+| 详情接口格式仍为 `RICH_JSON` | PASS |
+| 落库内容为 `RichDoc` 结构（含 `blocks` 数组） | PASS |
+| 双方文本均持久化 | PASS |
+| 刷新重开后内容与格式仍在 | PASS（重载后 `strong` 数 2） |
+
+关键结果（`evidence/b1-rich-e2e-result.json`）：
+
+```json
+{
+  "contentFormat": "RICH_JSON",
+  "bStrong": 2,
+  "persistedVersion": 3,
+  "persistedIsRichDoc": true,
+  "checks": {
+    "formatSynced": true,
+    "bSawA": true,
+    "aSawB": true,
+    "persistedRichDoc": true,
+    "persistedBoth": true,
+    "reloadKeeps": true,
+    "reloadFormat": true
+  }
+}
+```
+
+落库内容（详情接口 `content`）：
+
+```json
+{"version":1,"blocks":[{"type":"paragraph","runs":[{"text":"富文本协同基线","bold":true}]},{"type":"bullet","level":0,"runs":[{"text":"列表项A端富文本-1700B端富文本-1701","bold":true}]}]}
+```
+
+数据库实测：
+
+```text
+collab_document: current_version=3, content_format=RICH_JSON, status=DRAFT
+collab_document_version: version_no=2..3, version_type=AUTO, content_format=RICH_JSON, editor_id=9101
+```
+
+截图：
+
+- `evidence/b1-01-both-connected.png`：两个会话打开富文本文档，均连接成功。
+- `evidence/b1-02-after-both-edit.png`：A 会话看到双方文本与加粗格式。
+- `evidence/b1-03-b-after-both-edit.png`：B 会话看到双方文本与加粗格式。
+- `evidence/b1-04-after-reload.png`：A 刷新重开后正文与加粗格式仍在。
+
+### 4. 本批次结论
+
+- 遗留项 1 中“富文本协同暂不支持”已在本批次关闭；纯文本与富文本均进入实时协同。
+- 富文本首次进入房间时由存量 `RichDoc` 惰性物化为 Y.Doc；解析失败按空文档打开并告警。
+- 版本密度问题（遗留项 3）仍未处理，批次 4 将按时间 checkpoint 收敛。
+- awareness 光标仍未接入（遗留项 8），批次 2 处理。
+- 并发上限与活跃协同期旧 PUT 拒绝（遗留项 4/6）批次 5 处理。
+- Yjs 快照持久化（遗留项 2）批次 3 处理，需先确认 DDL 方案。

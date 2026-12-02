@@ -282,13 +282,14 @@ public interface DocMapper {
             UPDATE collab_document
             SET content_cipher = #{contentCipher,jdbcType=VARCHAR},
                 content_hash = #{contentHash,jdbcType=VARCHAR},
-                content_format = 'PLAIN',
+                content_format = #{contentFormat},
                 current_version = #{newVersion}, status = 'DRAFT', updated_by = #{userId}
             WHERE tenant_id = #{tenantId} AND id = CAST(#{docId} AS uuid) AND deleted = 0
               AND current_version = #{expectedVersion}
             """)
     int overwriteContent(@Param("tenantId") long tenantId, @Param("docId") String docId,
                          @Param("contentCipher") String contentCipher, @Param("contentHash") String contentHash,
+                         @Param("contentFormat") String contentFormat,
                          @Param("newVersion") int newVersion,
                          @Param("expectedVersion") int expectedVersion, @Param("userId") long userId);
 

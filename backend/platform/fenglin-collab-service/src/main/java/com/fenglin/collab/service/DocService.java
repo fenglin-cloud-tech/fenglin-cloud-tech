@@ -180,7 +180,7 @@ public class DocService {
 
     // ---------- COL-07 二期：实时协同最小闭环 ----------
 
-    /** 实时协同访问判定：EDIT/MANAGE → EDITOR；READ/COMMENT → VIEWER；富文本暂不做协同写回，降级 VIEWER。 */
+    /** 实时协同访问判定：EDIT/MANAGE → EDITOR；READ/COMMENT → VIEWER。 */
     public record RtAccess(String role, boolean readonly, String reason, int limit) {
     }
 
@@ -195,14 +195,8 @@ public class DocService {
         }
         boolean editable = "EDIT".equals(permission) || "MANAGE".equals(permission);
         String role = editable ? "EDITOR" : "VIEWER";
-        String reason = null;
-        if (editable && !"PLAIN".equals(docFormat(doc))) {
-            // 本轮只做纯文本最小闭环：富文本不进入协同写回，避免把 RICH_JSON 拍平成纯文本。
-            role = "VIEWER";
-            reason = "RICH_FORMAT";
-        }
         int limit = settingService.docPolicy().maxConcurrentEditors();
-        return new RtAccess(role, "VIEWER".equals(role), reason, limit);
+        return new RtAccess(role, "VIEWER".equals(role), null, limit);
     }
 
     /**
@@ -225,8 +219,9 @@ public class DocService {
      * <p>内部接口已由共享 token 鉴权，这里仍按票据中的用户复核 EDIT 权限，避免 Node 侧越权写库。</p>
      */
     @Transactional
-    public RtSaveResult saveRtDocument(long tenantId, long userId, String docId, String content) {
-        String plain = content == null ? "" : content;
+    public RtSaveResult saveRtDocument(long tenantId, long userId, String docId, String content,
+                                       String clientFormat) {
+        String body = content == null ? "" : content;
         return TenantScope.callAs(tenantId, userId, () -> {
             Map<String, Object> locked = docMapper.lockDocument(tenantId, docId);
             if (locked == null) {
@@ -234,21 +229,23 @@ public class DocService {
             }
             Map<String, Object> full = requireDoc(tenantId, docId);
             requirePermission(resolvePermission(tenantId, full, userId), "EDIT");
-            if (!"PLAIN".equals(docFormat(full))) {
-                throw new BizException(CollabErrorCode.PARAM_INVALID, "仅纯文本文档支持实时协同写回");
+            String format = docFormat(full);
+            if (clientFormat != null && !clientFormat.isBlank()
+                    && !normalizeContentFormat(clientFormat).equals(format)) {
+                throw new BizException(CollabErrorCode.STATE_CONFLICT, "文档格式已变化，请重新打开后再编辑");
             }
-            validateContent(plain, "PLAIN");
+            validateContent(body, format);
             int currentVersion = Rows.intVal(locked, "currentVersion");
             int newVersion = currentVersion + 1;
-            String cipher = crypto.encrypt(tenantId, "collab_document", "content", plain);
-            String hash = crypto.hash(tenantId, plain);
-            if (docMapper.overwriteContent(tenantId, docId, cipher, hash, newVersion, currentVersion, userId) == 0) {
+            String cipher = crypto.encrypt(tenantId, "collab_document", "content", body);
+            String hash = crypto.hash(tenantId, body);
+            if (docMapper.overwriteContent(tenantId, docId, cipher, hash, format, newVersion,
+                    currentVersion, userId) == 0) {
                 throw new BizException(CollabErrorCode.STATE_CONFLICT, "文档已被其他协作者修改");
             }
-            docMapper.insertVersion(IdWorker.getId(), tenantId, docId, newVersion, cipher, "PLAIN", userId, "AUTO");
+            docMapper.insertVersion(IdWorker.getId(), tenantId, docId, newVersion, cipher, format, userId, "AUTO");
             audit.publish("COLLAB_DOC_RT_SAVED", "UPDATE", "collab_document", docId, "LOW");
-            return new RtSaveResult(newVersion,
-                    plain.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
+            return new RtSaveResult(newVersion, body.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
         });
     }
 

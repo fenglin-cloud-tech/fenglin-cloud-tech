@@ -127,13 +127,13 @@ public final class CollabDtos {
                                  int editorCount, int limit, String reason) {
     }
 
-    /** collab-rt 加载文档：正文为解密后明文，content_format=PLAIN 时才允许协同编辑。 */
+    /** collab-rt 加载文档：正文为解密后明文，content_format 决定 PLAIN / RICH_JSON 的物化方式。 */
     public record RtDocView(String docId, String title, String content, String contentFormat,
                             int currentVersion) {
     }
 
-    /** collab-rt 防抖写回：正文按纯文本整体覆盖，由 collab-service 重新加密并生成版本。 */
-    public record RtSaveRequest(String content) {
+    /** collab-rt 防抖写回：正文按文档原格式整体覆盖，由 collab-service 重新加密并按 checkpoint 策略生成版本。 */
+    public record RtSaveRequest(String content, String contentFormat) {
     }
 
     public record RtSaveResult(int currentVersion, int bytes) {

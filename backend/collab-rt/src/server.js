@@ -1,7 +1,12 @@
 import { Server } from '@hocuspocus/server'
 import * as Y from 'yjs'
+import { prosemirrorJSONToYDoc, yDocToProsemirrorJSON } from 'y-prosemirror'
 import { verifyRtTicket } from './ticket.js'
 import { fragmentToPlainText, seedFragmentFromPlainText } from './text.js'
+import { proseMirrorToRichDoc, richDocToProseMirror } from './richdoc.js'
+import { schema } from './schema.js'
+
+const FIELD = 'default'
 
 const isProduction = process.env.NODE_ENV === 'production'
 
@@ -24,6 +29,9 @@ const INTERNAL_TOKEN = requiredEnv('FENGLIN_RT_INTERNAL_TOKEN', 'fenglin-local-d
 const STORE_DEBOUNCE_MS = Number(process.env.FENGLIN_RT_STORE_DEBOUNCE_MS || 1000)
 const STORE_MAX_DEBOUNCE_MS = Number(process.env.FENGLIN_RT_STORE_MAX_DEBOUNCE_MS || 3000)
 const DOC_PATH = '/internal/v1/collab/docs'
+/** 房间正文格式由加载接口决定，写回时按同一格式序列化；房间销毁即清理。 */
+const roomFormats = new Map()
+const roomKey = (room) => `${room.tenantId}_${room.docId.toLowerCase()}`
 
 /** 房间名 = ${tenantId}_${docId}，前端与票据必须一致；docId 为 UUID。 */
 function parseRoom(documentName) {
@@ -88,10 +96,24 @@ const server = Server.configure({
       throw new Error('非法文档房间名')
     }
     const payload = await callCollab(`${DOC_PATH}/${room.docId}/rt/load`, room.tenantId, null, {})
-    const doc = new Y.Doc()
-    // 存量纯文本文档首次进入房间时惰性物化为 Yjs state，正文原样保留。
-    seedFragmentFromPlainText(doc, payload.content ?? '')
-    console.log(`[collab-rt] load doc=${room.docId} tenant=${room.tenantId} bytes=${(payload.content ?? '').length}`)
+    // 网关/Jackson 统一 snake_case 输出，内部接口同样遵循。
+    const format = payload.content_format === 'RICH_JSON' ? 'RICH_JSON' : 'PLAIN'
+    roomFormats.set(roomKey(room), format)
+    let doc
+    if (format === 'RICH_JSON') {
+      // 存量 RichDoc 首次进入房间时惰性物化为 ProseMirror/Yjs；解析失败时退回空文档。
+      let richDoc = { version: 1, blocks: [] }
+      try {
+        richDoc = JSON.parse(payload.content || '{}')
+      } catch {
+        console.warn(`[collab-rt] load doc=${room.docId}: 富文本 JSON 解析失败，按空文档打开`)
+      }
+      doc = prosemirrorJSONToYDoc(schema, richDocToProseMirror(richDoc), FIELD)
+    } else {
+      doc = new Y.Doc()
+      seedFragmentFromPlainText(doc, payload.content ?? '')
+    }
+    console.log(`[collab-rt] load doc=${room.docId} tenant=${room.tenantId} format=${format} bytes=${(payload.content ?? '').length}`)
     return doc
   },
   async onStoreDocument({ documentName, document, context }) {
@@ -105,9 +127,27 @@ const server = Server.configure({
       console.warn(`[collab-rt] skip store doc=${room.docId}: 无写入用户上下文`)
       return
     }
-    const content = fragmentToPlainText(document)
-    const result = await callCollab(`${DOC_PATH}/${room.docId}/rt/save`, room.tenantId, userId, { content })
-    console.log(`[collab-rt] store doc=${room.docId} version=${result.currentVersion} bytes=${result.bytes}`)
+    const format = roomFormats.get(roomKey(room)) || 'PLAIN'
+    let content
+    if (format === 'RICH_JSON') {
+      content = JSON.stringify(proseMirrorToRichDoc(yDocToProsemirrorJSON(document, FIELD)))
+    } else {
+      content = fragmentToPlainText(document)
+    }
+    try {
+      const result = await callCollab(`${DOC_PATH}/${room.docId}/rt/save`, room.tenantId, userId,
+        { content, content_format: format })
+      console.log(`[collab-rt] store doc=${room.docId} format=${format} version=${result.current_version} bytes=${result.bytes}`)
+    } catch (err) {
+      // 写回失败不能拖垮房间；本地 Y.Doc 仍在，下次防抖会重试。
+      console.error(`[collab-rt] store failed doc=${room.docId}: ${err.message}`)
+    }
+  },
+  async onDestroyDocument({ documentName }) {
+    const room = parseRoom(documentName)
+    if (room) {
+      roomFormats.delete(roomKey(room))
+    }
   },
 })
 
