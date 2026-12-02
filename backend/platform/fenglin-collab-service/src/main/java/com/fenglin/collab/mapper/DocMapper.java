@@ -317,6 +317,16 @@ public interface DocMapper {
     Map<String, Object> findVersion(@Param("tenantId") long tenantId, @Param("docId") String docId,
                                     @Param("versionNo") int versionNo);
 
+    /** 最近一条快照版本的创建时间（毫秒），用于按时间 checkpoint 控制版本密度。 */
+    @Select("""
+            SELECT (EXTRACT(EPOCH FROM created_at) * 1000)::bigint
+            FROM collab_document_version
+            WHERE tenant_id = #{tenantId} AND document_id = CAST(#{docId} AS uuid) AND deleted = 0
+            ORDER BY version_no DESC
+            LIMIT 1
+            """)
+    Long latestVersionCreatedAt(@Param("tenantId") long tenantId, @Param("docId") String docId);
+
     @Select("""
             SELECT version_no AS "versionNo", editor_id AS "editorId", version_type AS "versionType",
                    (EXTRACT(EPOCH FROM created_at) * 1000)::bigint AS "createdAt"

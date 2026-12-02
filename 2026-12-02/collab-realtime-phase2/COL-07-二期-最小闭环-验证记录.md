@@ -246,3 +246,51 @@ collab_document_version: version_no=2..3, version_type=AUTO, content_format=RICH
 
 - 遗留项 8（awareness 光标）已关闭；在线人数、用户列表与远端光标均实时可见。
 - 同一账号多开时用户名相同，依靠颜色区分；如需显示“谁在编辑”的更强标识，后续可将会话短标识并入 awareness 用户名。
+
+## 七、批次 4 追加：版本收敛（时间 checkpoint）
+
+日期：2026-12-02
+范围：实时协同每次写回仍推进 `current_version`，但仅按时间间隔生成快照版本；不新增表、不改表结构。
+
+### 1. 实现内容
+
+- `DocService.saveRtDocument`：写回后查询最近一条 `collab_document_version.created_at`。
+  - 距上次快照 ≥ `fenglin.collab.rt.checkpoint-interval-seconds`（默认 300 秒）或尚无快照时，插入一条 `AUTO` 版本。
+  - 间隔内的写回只更新正文与 `current_version`，不插入版本行。
+- `DocMapper.latestVersionCreatedAt`：按 `version_no DESC LIMIT 1` 取最近快照毫秒时间。
+- 间隔通过配置项覆盖，默认 300 秒，无需改库。
+
+### 2. 验证结果
+
+测试文档：`0caf31fe-5f7f-4b29-a574-c51064e5a9f5`（`RICH_JSON`）。
+方式：直接调用内部写回接口；验证时临时将间隔覆盖为 10 秒（默认仍为 300 秒）。
+
+| 检查项 | 结果 |
+| --- | --- |
+| 连续 4 次写回每次都推进 `current_version` | PASS（3 → 4 → 5 → 6 → 7） |
+| 4 次写回只新增 1 条快照 | PASS（新增 `version_no=4`） |
+| 间隔前不再新增快照 | PASS（`5/6/7` 无版本行） |
+| 超过间隔后再写回新增 1 条快照 | PASS（`version_no=8`） |
+
+关键结果（`evidence/b4-checkpoint-result.json`）：
+
+```json
+{
+  "before": { "currentVersion": 3, "versions": ["2|AUTO", "3|AUTO"] },
+  "burst": { "saves": 4, "currentVersions": [4, 5, 6, 7], "versions": ["2|AUTO", "3|AUTO", "4|AUTO"] },
+  "checkpoint": { "version": 8, "afterVersion": 8, "versions": ["2|AUTO", "3|AUTO", "4|AUTO", "8|AUTO"] },
+  "checks": {
+    "everySaveAdvancesVersion": true,
+    "burstAddsSingleSnapshot": true,
+    "checkpointAddsSingleSnapshot": true,
+    "burstSnapshotIsFirstBurstVersion": true,
+    "checkpointSnapshotIsCheckpointVersion": true
+  }
+}
+```
+
+### 3. 本批次结论
+
+- 遗留项 3（每次防抖写回都生成版本）已关闭；版本密度由时间 checkpoint 控制。
+- 快照版本号可能不连续（如 4 之后直接 8），版本列表按快照展示，回滚语义不变。
+- 手动版本、回滚等既有链路未改动。

@@ -1,0 +1,43 @@
+{
+  "docId": "0caf31fe-5f7f-4b29-a574-c51064e5a9f5",
+  "intervalSeconds": 10,
+  "before": {
+    "currentVersion": 3,
+    "versions": [
+      "2|AUTO",
+      "3|AUTO"
+    ]
+  },
+  "burst": {
+    "saves": 4,
+    "currentVersions": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "afterVersion": 7,
+    "versions": [
+      "2|AUTO",
+      "3|AUTO",
+      "4|AUTO"
+    ]
+  },
+  "checkpoint": {
+    "version": 8,
+    "afterVersion": 8,
+    "versions": [
+      "2|AUTO",
+      "3|AUTO",
+      "4|AUTO",
+      "8|AUTO"
+    ]
+  },
+  "checks": {
+    "everySaveAdvancesVersion": true,
+    "burstAddsSingleSnapshot": true,
+    "checkpointAddsSingleSnapshot": true,
+    "burstSnapshotIsFirstBurstVersion": true,
+    "checkpointSnapshotIsCheckpointVersion": true
+  }
+}

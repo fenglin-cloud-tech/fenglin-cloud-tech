@@ -32,6 +32,7 @@ import com.fenglin.common.core.BizException;
 import com.fenglin.common.core.PageResult;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,10 +64,13 @@ public class DocService {
     private final ObjectMapper objectMapper;
     private final DocImageTokenIssuer imageTokenIssuer;
     private final ImageAssetTokenService assetTokenService;
+    /** 实时协同快照版本的时间间隔；两次 checkpoint 之间的写回只推进 current_version，不新增快照。 */
+    private final long rtCheckpointIntervalSeconds;
 
     public DocService(DocMapper docMapper, CollabCrypto crypto, CollabAudit audit,
                       CollabSettingService settingService, ObjectMapper objectMapper,
-                      DocImageTokenIssuer imageTokenIssuer, ImageAssetTokenService assetTokenService) {
+                      DocImageTokenIssuer imageTokenIssuer, ImageAssetTokenService assetTokenService,
+                      @Value("${fenglin.collab.rt.checkpoint-interval-seconds:300}") long rtCheckpointIntervalSeconds) {
         this.docMapper = docMapper;
         this.crypto = crypto;
         this.audit = audit;
@@ -74,6 +78,7 @@ public class DocService {
         this.objectMapper = objectMapper;
         this.imageTokenIssuer = imageTokenIssuer;
         this.assetTokenService = assetTokenService;
+        this.rtCheckpointIntervalSeconds = rtCheckpointIntervalSeconds;
     }
 
     @Transactional
@@ -243,7 +248,12 @@ public class DocService {
                     currentVersion, userId) == 0) {
                 throw new BizException(CollabErrorCode.STATE_CONFLICT, "文档已被其他协作者修改");
             }
-            docMapper.insertVersion(IdWorker.getId(), tenantId, docId, newVersion, cipher, format, userId, "AUTO");
+            // 每次写回都推进 current_version；快照版本按时间 checkpoint 落库，避免高频编辑产生大量版本。
+            Long lastSnapshotAt = docMapper.latestVersionCreatedAt(tenantId, docId);
+            if (lastSnapshotAt == null
+                    || System.currentTimeMillis() - lastSnapshotAt >= rtCheckpointIntervalSeconds * 1000L) {
+                docMapper.insertVersion(IdWorker.getId(), tenantId, docId, newVersion, cipher, format, userId, "AUTO");
+            }
             audit.publish("COLLAB_DOC_RT_SAVED", "UPDATE", "collab_document", docId, "LOW");
             return new RtSaveResult(newVersion, body.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
         });
