@@ -2,7 +2,8 @@ import crypto from 'node:crypto'
 
 /**
  * 校验 collab-service 签发的实时协同票据（HMAC-SHA256，5 分钟可复用）。
- * 票据格式：base64url(v1:tenant:user:role:docId:exp:jti).base64url(hmac)
+ * 票据格式：base64url(v2:tenant:user:role:docId:exp:limit:jti).base64url(hmac)
+ * limit 为签发时的最大协同编辑人数，用于 Node 侧并发控制。
  */
 export function verifyRtTicket(ticket, secret) {
   if (!ticket || typeof ticket !== 'string') {
@@ -27,7 +28,7 @@ export function verifyRtTicket(ticket, secret) {
   } catch {
     return null
   }
-  if (parts.length !== 7 || parts[0] !== 'v1') {
+  if (parts.length !== 8 || parts[0] !== 'v2') {
     return null
   }
   const tenantId = Number(parts[1])
@@ -36,13 +37,15 @@ export function verifyRtTicket(ticket, secret) {
   const role = parts[3]
   const docId = parts[4]
   const expiresAt = Number(parts[5])
+  const limit = Number(parts[6])
   if (!Number.isSafeInteger(tenantId) || !/^\d+$/.test(userId)
       || !Number.isSafeInteger(expiresAt) || !docId
+      || !Number.isInteger(limit) || limit < 1
       || (role !== 'EDITOR' && role !== 'VIEWER')) {
     return null
   }
   if (expiresAt < Math.floor(Date.now() / 1000)) {
     return null
   }
-  return { tenantId, userId, role, docId }
+  return { tenantId, userId, role, docId, limit }
 }

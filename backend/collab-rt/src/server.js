@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { Server } from '@hocuspocus/server'
 import * as Y from 'yjs'
 import { prosemirrorJSONToYDoc, yDocToProsemirrorJSON } from 'y-prosemirror'
@@ -32,6 +33,49 @@ const DOC_PATH = '/internal/v1/collab/docs'
 /** 房间正文格式由加载接口决定，写回时按同一格式序列化；房间销毁即清理。 */
 const roomFormats = new Map()
 const roomKey = (room) => `${room.tenantId}_${room.docId.toLowerCase()}`
+
+/** 每房间的 EDITOR 连接集合，用于 maxConcurrentEditors 限流。 */
+const roomEditors = new Map()
+/** 每房间的活跃会话心跳，房间存在 EDITOR 时每 30 秒续期一次 Redis 标记。 */
+const roomHeartbeats = new Map()
+const SESSION_HEARTBEAT_MS = 30000
+const SESSION_TTL_SECONDS = 90
+
+function editorsOf(room) {
+  const key = roomKey(room)
+  let set = roomEditors.get(key)
+  if (!set) {
+    set = new Set()
+    roomEditors.set(key, set)
+  }
+  return set
+}
+
+function touchSession(room, userId) {
+  callCollab(`${DOC_PATH}/${room.docId}/rt/session`, room.tenantId, userId,
+    { user_id: userId, ttl_seconds: SESSION_TTL_SECONDS })
+    .catch((err) => console.warn(`[collab-rt] session touch failed doc=${room.docId}: ${err.message}`))
+}
+
+function startHeartbeat(room, userId) {
+  const key = roomKey(room)
+  if (roomHeartbeats.has(key)) {
+    return
+  }
+  touchSession(room, userId)
+  const timer = setInterval(() => touchSession(room, userId), SESSION_HEARTBEAT_MS)
+  timer.unref?.()
+  roomHeartbeats.set(key, timer)
+}
+
+function stopHeartbeat(room) {
+  const key = roomKey(room)
+  const timer = roomHeartbeats.get(key)
+  if (timer) {
+    clearInterval(timer)
+    roomHeartbeats.delete(key)
+  }
+}
 
 /** 房间名 = ${tenantId}_${docId}，前端与票据必须一致；docId 为 UUID。 */
 function parseRoom(documentName) {
@@ -84,10 +128,36 @@ const server = Server.configure({
     }
     // VIEWER 只收不发：Hocuspocus 会拒绝该连接发来的文档更新。
     connection.readOnly = identity.role !== 'EDITOR'
+    const connectionId = randomUUID()
+    if (identity.role === 'EDITOR') {
+      const editors = editorsOf(room)
+      if (editors.size >= identity.limit) {
+        throw new Error(`协同编辑人数已达上限（${identity.limit}），请稍后重试`)
+      }
+      editors.add(connectionId)
+      startHeartbeat(room, identity.userId)
+    }
     return {
       tenantId: identity.tenantId,
       userId: identity.userId,
       role: identity.role,
+      connectionId,
+    }
+  },
+  async onDisconnect({ documentName, context }) {
+    const room = parseRoom(documentName)
+    if (!room || !context || !context.connectionId) {
+      return
+    }
+    const key = roomKey(room)
+    const editors = roomEditors.get(key)
+    if (!editors) {
+      return
+    }
+    editors.delete(context.connectionId)
+    if (editors.size === 0) {
+      roomEditors.delete(key)
+      stopHeartbeat(room)
     }
   },
   async onLoadDocument({ documentName }) {
@@ -146,7 +216,10 @@ const server = Server.configure({
   async onDestroyDocument({ documentName }) {
     const room = parseRoom(documentName)
     if (room) {
-      roomFormats.delete(roomKey(room))
+      const key = roomKey(room)
+      roomFormats.delete(key)
+      roomEditors.delete(key)
+      stopHeartbeat(room)
     }
   },
 })

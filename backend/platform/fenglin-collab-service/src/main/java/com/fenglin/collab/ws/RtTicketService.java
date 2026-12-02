@@ -16,7 +16,8 @@ import java.util.UUID;
  * COL-07 二期实时协同票据：与一次性 ws-ticket 不同，票据 5 分钟内可重复使用（支持断线重连），
  * 并携带 EDITOR / VIEWER 角色。签名密钥独立配置，collab-rt（Node）只做验签，不接触数据加密密钥。
  *
- * <p>票据格式：base64url(v1:tenant:user:role:docId:exp:jti).HMAC-SHA256</p>
+ * <p>票据格式：base64url(v2:tenant:user:role:docId:exp:limit:jti).HMAC-SHA256；
+ * limit 为签发时的最大协同编辑人数，由 collab-rt 在建立 EDITOR 连接时强制。</p>
  */
 @Component
 public class RtTicketService {
@@ -38,11 +39,12 @@ public class RtTicketService {
         this.signingKey = secret.getBytes(StandardCharsets.UTF_8);
     }
 
-    public String issue(long tenantId, long userId, String role, String docId) {
+    public String issue(long tenantId, long userId, String role, String docId, int limit) {
         String safeRole = ROLES.contains(role) ? role : ROLE_VIEWER;
+        int safeLimit = Math.max(1, Math.min(limit, 1000));
         long expiresAt = Instant.now().getEpochSecond() + TTL_SECONDS;
-        String payload = "v1:" + tenantId + ":" + userId + ":" + safeRole + ":" + docId + ":"
-                + expiresAt + ":" + UUID.randomUUID();
+        String payload = "v2:" + tenantId + ":" + userId + ":" + safeRole + ":" + docId + ":"
+                + expiresAt + ":" + safeLimit + ":" + UUID.randomUUID();
         String body = Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(payload.getBytes(StandardCharsets.UTF_8));
         return body + "." + sign(body);
@@ -66,7 +68,7 @@ public class RtTicketService {
         try {
             String payload = new String(Base64.getUrlDecoder().decode(body), StandardCharsets.UTF_8);
             String[] parts = payload.split(":", -1);
-            if (parts.length != 7 || !"v1".equals(parts[0])) {
+            if (parts.length != 8 || !"v2".equals(parts[0])) {
                 return null;
             }
             long tenantId = Long.parseLong(parts[1]);
@@ -74,10 +76,12 @@ public class RtTicketService {
             String role = parts[3];
             String docId = parts[4];
             long expiresAt = Long.parseLong(parts[5]);
-            if (!ROLES.contains(role) || docId.isBlank() || expiresAt < Instant.now().getEpochSecond()) {
+            int limit = Integer.parseInt(parts[6]);
+            if (!ROLES.contains(role) || docId.isBlank() || limit < 1
+                    || expiresAt < Instant.now().getEpochSecond()) {
                 return null;
             }
-            return new Identity(tenantId, userId, role, docId);
+            return new Identity(tenantId, userId, role, docId, limit);
         } catch (RuntimeException ex) {
             return null;
         }
@@ -98,6 +102,6 @@ public class RtTicketService {
         }
     }
 
-    public record Identity(long tenantId, long userId, String role, String docId) {
+    public record Identity(long tenantId, long userId, String role, String docId, int limit) {
     }
 }

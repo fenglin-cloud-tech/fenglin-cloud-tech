@@ -294,3 +294,67 @@ collab_document_version: version_no=2..3, version_type=AUTO, content_format=RICH
 - 遗留项 3（每次防抖写回都生成版本）已关闭；版本密度由时间 checkpoint 控制。
 - 快照版本号可能不连续（如 4 之后直接 8），版本列表按快照展示，回滚语义不变。
 - 手动版本、回滚等既有链路未改动。
+
+## 八、批次 5 追加：并发编辑上限与活跃协同期拒绝旧版 PUT
+
+日期：2026-12-02
+范围：`max_concurrent_editors` 在协同侧强制生效；活跃协同期间拒绝旧版整篇 PUT；不新增表。
+
+### 1. 实现内容
+
+- rt-ticket 升级为 v2：`v2:tenant:user:role:docId:exp:limit:jti`，`limit` 随签名票据下发。
+  - Java `RtTicketService` 签发与校验同步升级；Node `ticket.js` 只验签并读取 `limit`。
+- Node 并发控制：
+  - `onAuthenticate` 对 `EDITOR` 按房间维护连接集合，集合大小达到 `limit` 时抛错拒绝连接；`VIEWER` 不占名额。
+  - `onDisconnect` / `onDestroyDocument` 清理连接与心跳。
+- 活跃会话标记：
+  - 新增内部接口 `POST /internal/v1/collab/docs/{docId}/rt/session`，写入 Redis key `collab:rt:active:{tenant}:{docId}`，TTL 默认 90 秒。
+  - Node 在房间存在 EDITOR 时每 30 秒续期一次；Redis 不可用时 Java 侧退回旧链路，不阻塞协同写回。
+- 旧版 PUT 防护：`DocService.update` 在写入正文前检查活跃标记，命中时返回 `STATE_CONFLICT`。
+
+### 2. 验证结果
+
+测试文档：`0caf31fe-5f7f-4b29-a574-c51064e5a9f5`（`RICH_JSON`）。
+方式：临时将文档策略 `max_concurrent_editors` 调为 1，Playwright 两个独立会话打开同一文档；验证后恢复原值 50。
+
+| 检查项 | 结果 |
+| --- | --- |
+| rt-ticket 载荷携带 limit=1 | PASS（解码 `v2:9001:9101:EDITOR:...:1:...`） |
+| 第一个会话以 EDITOR 正常连接 | PASS（在线 1 人） |
+| 第二个会话被拒绝 | PASS（显示“实时协同不可用”） |
+| Node 记录超限原因 | PASS（`[onAuthenticate] 协同编辑人数已达上限（1）`） |
+| 房间内 EDITOR 仍为 1 | PASS |
+| 活跃协同期间旧版 PUT 被拒绝 | PASS（HTTP 409，`2000004`） |
+| Redis 标记过期后旧版 PUT 恢复可用 | PASS（等待 TTL 后 HTTP 200，版本 12） |
+| 验证后策略恢复原值 | PASS（`max_concurrent_editors=50`） |
+
+关键结果（`evidence/b5-concurrency-result.json`）：
+
+```json
+{
+  "ticketPayload": "v2:9001:9101:EDITOR:0caf31fe-...:1:...",
+  "limitRejectLog": "[onAuthenticate] 协同编辑人数已达上限（1），请稍后重试",
+  "putWhileActive": { "status": 409, "code": "2000004", "message": "文档正在实时协同编辑中，请关闭协同会话后再整篇保存" },
+  "checks": {
+    "ticketCarriesLimit": true,
+    "firstEditorConnected": true,
+    "secondEditorRejected": true,
+    "secondEditorErrorMentionsLimit": true,
+    "activeRoomShowsOneEditor": true,
+    "putRejectedWhileActive": true,
+    "putAllowedAfterTtl": true,
+    "policyRestored": true
+  }
+}
+```
+
+截图：
+
+- `evidence/b5-01-limit-reject.png`：A 会话以 EDITOR 连接，在线 1 人。
+- `evidence/b5-02-limit-reject-b.png`：B 会话被拒绝，显示“实时协同不可用”。
+
+### 3. 本批次结论
+
+- 遗留项 4（并发上限未强制）与遗留项 6（活跃协同期旧 PUT 未拒绝）已关闭。
+- 超限客户端由 Hocuspocus 统一回落为 `permission-denied`，具体“人数已达上限”原因记录在 Node 日志；如需在界面展示具体原因，可在后续版本由服务端下发错误码。
+- 活跃标记 TTL 为 90 秒，关闭协同后最迟约 90 秒恢复旧版 PUT；期间前端仍以协同编辑器为唯一写入入口。

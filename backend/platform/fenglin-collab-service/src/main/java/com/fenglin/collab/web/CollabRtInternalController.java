@@ -1,9 +1,11 @@
 package com.fenglin.collab.web;
 
 import com.fenglin.collab.service.DocService;
+import com.fenglin.collab.support.RtActiveSessionService;
 import com.fenglin.collab.web.dto.CollabDtos.RtDocView;
 import com.fenglin.collab.web.dto.CollabDtos.RtSaveRequest;
 import com.fenglin.collab.web.dto.CollabDtos.RtSaveResult;
+import com.fenglin.collab.web.dto.CollabDtos.RtSessionRequest;
 import com.fenglin.common.core.ApiResponse;
 import com.fenglin.common.core.BizException;
 import com.fenglin.common.core.CommonErrorCode;
@@ -29,9 +31,11 @@ import java.security.MessageDigest;
 public class CollabRtInternalController {
 
     private final DocService docService;
+    private final RtActiveSessionService activeSessionService;
     private final byte[] internalToken;
 
     public CollabRtInternalController(DocService docService,
+                                      RtActiveSessionService activeSessionService,
                                       @Value("${fenglin.collab.rt-internal-token:}") String token) {
         if (token == null || token.isBlank()) {
             throw new IllegalStateException(
@@ -39,6 +43,7 @@ public class CollabRtInternalController {
                             + "注入与 collab-rt 一致的内部调用令牌（本地开发请激活 dev profile）");
         }
         this.docService = docService;
+        this.activeSessionService = activeSessionService;
         this.internalToken = token.getBytes(StandardCharsets.UTF_8);
     }
 
@@ -65,6 +70,24 @@ public class CollabRtInternalController {
         return ApiResponse.success(docService.saveRtDocument(tenantId, userId, docId,
                 request == null ? null : request.content(),
                 request == null ? null : request.contentFormat()));
+    }
+
+    /**
+     * 活跃协同会话续期：collab-rt 房间内存在 EDITOR 时每 30 秒调用一次，
+     * 写入带 TTL 的 Redis 标记；标记存在期间旧版整篇 PUT 会被拒绝。
+     */
+    @PostMapping("/session")
+    public ApiResponse<Void> session(
+            @RequestHeader(value = "X-Rt-Internal-Token", required = false) String token,
+            @RequestHeader(value = "X-Rt-Tenant-Id", required = false) Long tenantId,
+            @PathVariable("docId") String docId,
+            @RequestBody(required = false) RtSessionRequest request) {
+        requireInternal(token, tenantId);
+        if (request == null || request.userId() == null) {
+            throw new BizException(CommonErrorCode.BAD_REQUEST, "缺少实时协同会话用户");
+        }
+        activeSessionService.touch(tenantId, docId, request.userId(), request.ttlSeconds());
+        return ApiResponse.success(null);
     }
 
     private void requireInternal(String token, Long tenantId) {

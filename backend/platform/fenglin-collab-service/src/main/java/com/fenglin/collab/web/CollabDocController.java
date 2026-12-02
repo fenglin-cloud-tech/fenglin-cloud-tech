@@ -108,7 +108,7 @@ public class CollabDocController {
         requireClientType(snapshot, request == null ? null : request.clientType());
         DocService.RtAccess access = docService.resolveRtAccess(docId);
         String ticket = rtTicketService.issue(TenantContext.requireTenantId(), snapshot.userId(),
-                access.role(), docId);
+                access.role(), docId, access.limit());
         return ApiResponse.success(new RtTicketResult(ticket, rtTicketService.ttlSeconds(), access.role(),
                 access.readonly(), 0, access.limit(), access.reason()));
     }

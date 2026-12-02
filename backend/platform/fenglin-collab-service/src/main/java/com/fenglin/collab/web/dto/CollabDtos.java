@@ -139,6 +139,10 @@ public final class CollabDtos {
     public record RtSaveResult(int currentVersion, int bytes) {
     }
 
+    /** collab-rt 活跃会话续期：房间内存在 EDITOR 时定期调用，ttlSeconds 省略时服务端默认 90 秒。 */
+    public record RtSessionRequest(Long userId, Integer ttlSeconds) {
+    }
+
     public record CommentCreateRequest(String content, Long parentId, Map<String, Object> anchor,
                                        List<Long> mentionIds) {
     }

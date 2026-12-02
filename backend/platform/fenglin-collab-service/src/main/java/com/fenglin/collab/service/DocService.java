@@ -8,6 +8,7 @@ import com.fenglin.collab.support.CollabContext;
 import com.fenglin.collab.support.CollabCrypto;
 import com.fenglin.collab.support.ImageAssetTokenService;
 import com.fenglin.collab.support.Rows;
+import com.fenglin.collab.support.RtActiveSessionService;
 import com.fenglin.collab.support.TenantScope;
 import com.fenglin.collab.web.dto.CollabDtos.CollaboratorRequest;
 import com.fenglin.collab.web.dto.CollabDtos.CollaboratorView;
@@ -64,12 +65,14 @@ public class DocService {
     private final ObjectMapper objectMapper;
     private final DocImageTokenIssuer imageTokenIssuer;
     private final ImageAssetTokenService assetTokenService;
+    private final RtActiveSessionService activeSessionService;
     /** 实时协同快照版本的时间间隔；两次 checkpoint 之间的写回只推进 current_version，不新增快照。 */
     private final long rtCheckpointIntervalSeconds;
 
     public DocService(DocMapper docMapper, CollabCrypto crypto, CollabAudit audit,
                       CollabSettingService settingService, ObjectMapper objectMapper,
                       DocImageTokenIssuer imageTokenIssuer, ImageAssetTokenService assetTokenService,
+                      RtActiveSessionService activeSessionService,
                       @Value("${fenglin.collab.rt.checkpoint-interval-seconds:300}") long rtCheckpointIntervalSeconds) {
         this.docMapper = docMapper;
         this.crypto = crypto;
@@ -78,6 +81,7 @@ public class DocService {
         this.objectMapper = objectMapper;
         this.imageTokenIssuer = imageTokenIssuer;
         this.assetTokenService = assetTokenService;
+        this.activeSessionService = activeSessionService;
         this.rtCheckpointIntervalSeconds = rtCheckpointIntervalSeconds;
     }
 
@@ -269,6 +273,11 @@ public class DocService {
         }
         Map<String, Object> full = requireDoc(tenantId, docId);
         requirePermission(resolvePermission(tenantId, full, userId), "EDIT");
+        // 活跃协同期间拒绝旧版整篇 PUT，避免与实时协同互相覆盖。
+        if (request != null && request.content() != null && activeSessionService.isActive(tenantId, docId)) {
+            throw new BizException(CollabErrorCode.STATE_CONFLICT,
+                    "文档正在实时协同编辑中，请关闭协同会话后再整篇保存");
+        }
         // 更新正文必须携带客户端持有的版本号，禁止省略版本导致后写静默覆盖先写。
         if (request != null && request.content() != null && request.version() == null) {
             throw new BizException(CollabErrorCode.PARAM_INVALID, "更新正文必须携带 version（客户端当前持有的文档版本）");
