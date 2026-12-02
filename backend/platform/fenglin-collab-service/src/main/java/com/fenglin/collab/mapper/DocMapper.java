@@ -169,6 +169,33 @@ public interface DocMapper {
                         @Param("keyword") String keyword);
 
     /**
+     * OPEN-06 二期：平台运维跨租户只读，目标租户内文档全量可见（仍受 RLS 与 tenant_id 约束）。
+     */
+    @Select("""
+            SELECT d.id AS "docId", d.title AS "title", d.doc_type AS "docType",
+                   d.content_format AS "contentFormat", d.owner_id AS "ownerId",
+                   d.current_version AS "currentVersion", d.secret_level AS "secretLevel",
+                   d.share_scope AS "shareScope", d.status AS "status", CAST(d.folder_id AS varchar) AS "folderId",
+                   (EXTRACT(EPOCH FROM d.updated_at) * 1000)::bigint AS "updatedAt"
+            FROM collab_document d
+            WHERE d.tenant_id = #{tenantId} AND d.deleted = 0
+              AND (CAST(#{keyword,jdbcType=VARCHAR} AS varchar) IS NULL OR d.title ILIKE '%' || #{keyword} || '%')
+            ORDER BY d.updated_at DESC
+            LIMIT #{size} OFFSET #{offset}
+            """)
+    List<Map<String, Object>> listDocumentsForOps(@Param("tenantId") long tenantId,
+                                                  @Param("keyword") String keyword,
+                                                  @Param("offset") int offset, @Param("size") int size);
+
+    @Select("""
+            SELECT count(1)
+            FROM collab_document d
+            WHERE d.tenant_id = #{tenantId} AND d.deleted = 0
+              AND (CAST(#{keyword,jdbcType=VARCHAR} AS varchar) IS NULL OR d.title ILIKE '%' || #{keyword} || '%')
+            """)
+    long countDocumentsForOps(@Param("tenantId") long tenantId, @Param("keyword") String keyword);
+
+    /**
      * 员工自助：只返回 owner_id 等于当前登录用户的文档。
      */
     @Select("""

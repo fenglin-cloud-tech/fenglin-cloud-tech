@@ -30,16 +30,18 @@ public class PlatformAccessAuditor {
                              long homeTenantId, String switchId, String decision,
                              ServerHttpRequest request, String requestId) {
         String path = request.getURI().getPath();
+        String domain = PlatformAccessPolicy.domainOf(path);
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("home_tenant_id", homeTenantId);
         detail.put("target_tenant_id", targetTenantId);
         detail.put("switch_id", switchId);
         detail.put("operator_id", operatorId);
+        detail.put("domain", domain == null ? "platform" : domain);
         detail.put("method", request.getMethod().name());
         detail.put("path", path);
         detail.put("query", request.getURI().getQuery());
         detail.put("decision", decision);
-        detail.put("scope", "PLATFORM_GOVERNANCE_READ_ONLY");
+        detail.put("scope", "PLATFORM_CROSS_TENANT_READ_ONLY");
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("event_type", "PLATFORM_CROSS_TENANT_ACCESS");

@@ -20,17 +20,25 @@ public final class TenantContext {
     }
 
     public static void set(Long tenantId, Long userId, String clientType, String requestId, boolean crossTenant) {
+        set(tenantId, userId, clientType, requestId, crossTenant, false);
+    }
+
+    /**
+     * @param platformOps 是否为 OPEN-06 平台运维跨租户只读请求（网关注入 X-Platform-Ops=on）
+     */
+    public static void set(Long tenantId, Long userId, String clientType, String requestId,
+                           boolean crossTenant, boolean platformOps) {
         if (tenantId != null && tenantId <= 0) {
             throw new IllegalArgumentException("tenantId must be positive");
         }
-        HOLDER.set(new Snapshot(tenantId, userId, clientType, requestId, crossTenant));
+        HOLDER.set(new Snapshot(tenantId, userId, clientType, requestId, crossTenant, platformOps));
     }
 
     /**
      * 平台审计作用域：仅由审计服务内部写入/平台运维只读入口设置，业务代码不得调用。
      */
     public static void setPlatform(String requestId) {
-        HOLDER.set(new Snapshot(PLATFORM_TENANT_ID, null, "SYSTEM", requestId, false));
+        HOLDER.set(new Snapshot(PLATFORM_TENANT_ID, null, "SYSTEM", requestId, false, false));
     }
 
     public static void restore(Snapshot snapshot) {
@@ -63,10 +71,20 @@ public final class TenantContext {
         return snapshot != null && snapshot.crossTenant();
     }
 
+    /**
+     * 平台运维跨租户只读：由网关注入的 X-Platform-Ops=on 解析得到。
+     * 业务侧只能据此放宽“租户内数据可见范围”，不得据此放行写操作。
+     */
+    public static boolean isPlatformOps() {
+        Snapshot snapshot = HOLDER.get();
+        return snapshot != null && snapshot.platformOps();
+    }
+
     public static void clear() {
         HOLDER.remove();
     }
 
-    public record Snapshot(Long tenantId, Long userId, String clientType, String requestId, boolean crossTenant) {
+    public record Snapshot(Long tenantId, Long userId, String clientType, String requestId,
+                           boolean crossTenant, boolean platformOps) {
     }
 }

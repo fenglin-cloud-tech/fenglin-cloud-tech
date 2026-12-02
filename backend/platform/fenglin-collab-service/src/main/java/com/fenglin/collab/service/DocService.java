@@ -101,10 +101,16 @@ public class DocService {
         long userId = CollabContext.userId();
         int safePage = CollabContext.page(page);
         int safeSize = CollabContext.size(size);
-        List<DocView> records = docMapper
-                .listDocuments(tenantId, userId, keyword, (safePage - 1) * safeSize, safeSize)
+        boolean platformOps = CollabContext.isPlatformOps();
+        int offset = (safePage - 1) * safeSize;
+        List<DocView> records = (platformOps
+                ? docMapper.listDocumentsForOps(tenantId, keyword, offset, safeSize)
+                : docMapper.listDocuments(tenantId, userId, keyword, offset, safeSize))
                 .stream().map(row -> toDocView(row, tenantId, userId, false)).toList();
-        return PageResult.of(records, docMapper.countDocuments(tenantId, userId, keyword), safePage, safeSize);
+        long total = platformOps
+                ? docMapper.countDocumentsForOps(tenantId, keyword)
+                : docMapper.countDocuments(tenantId, userId, keyword);
+        return PageResult.of(records, total, safePage, safeSize);
     }
 
     /**
@@ -143,9 +149,11 @@ public class DocService {
         long tenantId = CollabContext.tenantId();
         long userId = CollabContext.userId();
         Map<String, Object> doc = requireDoc(tenantId, docId);
-        String permission = resolvePermission(tenantId, doc, userId);
-        if (permission == null) {
-            throw new BizException(CollabErrorCode.DOC_NO_PERMISSION);
+        if (!CollabContext.isPlatformOps()) {
+            String permission = resolvePermission(tenantId, doc, userId);
+            if (permission == null) {
+                throw new BizException(CollabErrorCode.DOC_NO_PERMISSION);
+            }
         }
         return toDocView(doc, tenantId, userId, true);
     }
@@ -189,7 +197,9 @@ public class DocService {
         long tenantId = CollabContext.tenantId();
         long userId = CollabContext.userId();
         Map<String, Object> doc = requireDoc(tenantId, docId);
-        requirePermission(resolvePermission(tenantId, doc, userId), "READ");
+        if (!CollabContext.isPlatformOps()) {
+            requirePermission(resolvePermission(tenantId, doc, userId), "READ");
+        }
         int safePage = CollabContext.page(page);
         int safeSize = CollabContext.size(size);
         List<DocVersionView> records = docMapper

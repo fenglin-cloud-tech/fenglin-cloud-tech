@@ -28,11 +28,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * OPEN-06 一期：平台运维身份与跨租户只读切换。
+ * OPEN-06：平台运维身份与跨租户只读切换。
  *
- * <p>一期范围（B）：只放行平台治理域（租户、组织、用户、角色、审计、配置、订阅），
- * 八个业务域由网关按路径白名单直接拒绝；写操作全部拒绝。平台运维白名单为全局表，
- * 不自动升级存量 PLATFORM_ADMIN。</p>
+ * <p>一期只放行平台治理域；二期把八个业务域纳入只读范围，但写操作仍在网关按方法拒绝。
+ * 平台运维白名单为全局表，不自动升级存量 PLATFORM_ADMIN。</p>
  */
 @Service
 public class PlatformAccessService {
@@ -41,20 +40,6 @@ public class PlatformAccessService {
     private static final String STATUS_ACTIVE = "ACTIVE";
     private static final String USER_STATUS_ACTIVE = "ACTIVE";
     private static final String PLATFORM_ROLE_CODE = "PLATFORM_OPS";
-
-    /**
-     * 平台治理域权限前缀：目标租户 TENANT_ADMIN 权限中只保留这些前缀。
-     * 业务域前缀（如 tenant:legal:*、tenant:service:*）不在此列，从权限面就收敛。
-     */
-    private static final List<String> GOVERNANCE_PERMISSION_PREFIXES = List.of(
-            "platform:tenant:",
-            "platform:audit:",
-            "platform:billing:",
-            "platform:subscription",
-            "tenant:iam:",
-            "hub:iam:",
-            "hub:audit:"
-    );
 
     private final PlatformOperatorMapper operatorMapper;
     private final PermissionQueryMapper permissionQueryMapper;
@@ -97,34 +82,22 @@ public class PlatformAccessService {
     }
 
     /**
-     * 目标租户的治理域权限：TENANT_ADMIN 权限按治理域前缀收敛 + 切换权限。
+     * 目标租户的跨租户只读权限：治理域按读类后缀收敛，业务域下发 TENANT_ADMIN 业务权限
+     * （GET 接口既可能用 view/read，也可能用 manage/design 命名），高敏 PII/金额权限默认剔除。
      * RLS 由当前 X-Tenant-Id（目标租户）承担。
      */
     @Transactional(readOnly = true)
-    public List<String> governancePermissions(long targetTenantId) {
+    public List<String> crossTenantReadPermissions(long targetTenantId) {
         List<String> permissions = new ArrayList<>(permissionQueryMapper
                 .findRolePermissionCodes(targetTenantId, "TENANT_ADMIN"));
-        permissions.removeIf(code -> GOVERNANCE_PERMISSION_PREFIXES.stream()
-                .noneMatch(code::startsWith) || !isReadOnlyGovernancePermission(code));
+        permissions.removeIf(code -> !CrossTenantPermissionPolicy.isCrossTenantReadable(code));
         if (!permissions.contains(SWITCH_PERMISSION)) {
             permissions.add(SWITCH_PERMISSION);
         }
         return List.copyOf(permissions);
     }
 
-    /**
-     * 治理域内仍只下发只读权限点：读/查类后缀，加上组织树 GET 所需的 {@code tenant:iam:org:manage}。
-     * 其余 manage/write/create/update 一律不下发，写权限二期再开。
-     */
-    private boolean isReadOnlyGovernancePermission(String code) {
-        if ("tenant:iam:org:manage".equals(code)) {
-            return true;
-        }
-        return code.endsWith(":read") || code.endsWith(":view")
-                || code.endsWith(":list") || code.endsWith(":query");
-    }
-
-    /** 网关权限解析的平台分支：白名单 + 目标租户 ACTIVE 才返回治理域权限。 */
+    /** 网关权限解析的平台分支：白名单 + 目标租户 ACTIVE 才返回跨租户只读权限。 */
     @Transactional(readOnly = true)
     public List<String> permissionsForTarget(long userId, long targetTenantId) {
         if (!isActiveOperator(userId)) {
@@ -135,7 +108,7 @@ public class PlatformAccessService {
                 || !STATUS_ACTIVE.equals(target.getStatus())) {
             return List.of();
         }
-        return governancePermissions(targetTenantId);
+        return crossTenantReadPermissions(targetTenantId);
     }
 
     public List<String> roleCodes() {

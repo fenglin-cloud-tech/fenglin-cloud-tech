@@ -28,12 +28,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class GatewayFilterTest {
 
     private JwtVerifier verifier;
+    private PlatformAccessAuditor platformAccessAuditor;
     private AuthGlobalFilter authFilter;
 
     @BeforeEach
@@ -45,8 +48,11 @@ class GatewayFilterTest {
         when(permissionResolver.useClaim(any())).thenReturn(true);
         TokenVersionChecker tokenVersionChecker = mock(TokenVersionChecker.class);
         when(tokenVersionChecker.current(anyLong(), anyLong())).thenReturn(Mono.just(0L));
+        platformAccessAuditor = mock(PlatformAccessAuditor.class);
+        when(platformAccessAuditor.record(anyLong(), anyLong(), any(), anyLong(), any(), any(),
+                any(), anyString())).thenReturn(Mono.empty());
         authFilter = new AuthGlobalFilter(verifier, revocationChecker, tokenVersionChecker, permissionResolver,
-                mock(PlatformAccessAuditor.class));
+                platformAccessAuditor);
     }
 
     @Test
@@ -190,6 +196,75 @@ class GatewayFilterTest {
             return Mono.empty();
         }).block();
         assertThat(plainForwarded.get().getRequest().getHeaders().getFirst("X-Gray-Route")).isNull();
+    }
+
+    @Test
+    void platformOpsCanReadBusinessDomainAndIsAudited() throws Exception {
+        when(verifier.verify("platform-token")).thenReturn(platformClaims());
+        MockServerWebExchange exchange = exchange(MockServerHttpRequest.get("/api/crm/v1/customers")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer platform-token"));
+        AtomicBoolean downstream = new AtomicBoolean();
+        authFilter.filter(exchange, chain(downstream)).block();
+
+        assertThat(downstream).isTrue();
+        verify(platformAccessAuditor).record(eq(1002L), eq(2001L), any(), eq(1001L), eq("switch-1"),
+                eq("ALLOW"), any(), anyString());
+    }
+
+    @Test
+    void platformOpsWriteIsDeniedBeforeDownstream() throws Exception {
+        when(verifier.verify("platform-token")).thenReturn(platformClaims());
+        MockServerWebExchange exchange = exchange(MockServerHttpRequest.post("/api/crm/v1/customers")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer platform-token"));
+        AtomicBoolean downstream = new AtomicBoolean();
+        authFilter.filter(exchange, chain(downstream)).block();
+
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(downstream).isFalse();
+        verify(platformAccessAuditor).record(eq(1002L), eq(2001L), any(), eq(1001L), eq("switch-1"),
+                eq("DENY"), any(), anyString());
+    }
+
+    @Test
+    void platformOpsCannotReadOutsideWhitelistedDomains() throws Exception {
+        when(verifier.verify("platform-token")).thenReturn(platformClaims());
+        MockServerWebExchange exchange = exchange(MockServerHttpRequest.get("/api/file/v1/files/1")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer platform-token"));
+        AtomicBoolean downstream = new AtomicBoolean();
+        authFilter.filter(exchange, chain(downstream)).block();
+
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(downstream).isFalse();
+    }
+
+    @Test
+    void platformOpsCannotReadBusinessInternalEndpoints() throws Exception {
+        when(verifier.verify("platform-token")).thenReturn(platformClaims());
+        MockServerWebExchange exchange = exchange(
+                MockServerHttpRequest.get("/api/crm/v1/internal/quotations/1/approval")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer platform-token"));
+        AtomicBoolean downstream = new AtomicBoolean();
+        authFilter.filter(exchange, chain(downstream)).block();
+
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(downstream).isFalse();
+    }
+
+    private JWTClaimsSet platformClaims() {
+        return new JWTClaimsSet.Builder()
+                .subject("2001")
+                .issuer("https://hub.test")
+                .expirationTime(Date.from(Instant.now().plusSeconds(60)))
+                .claim("token_use", "access")
+                .claim("tenant_id", 1002L)
+                .claim("tenant_code", "target")
+                .claim("client_type", "ADMIN")
+                .claim("roles", List.of("PLATFORM_OPS"))
+                .claim("platform_ops", true)
+                .claim("act_home_tenant_id", 1001L)
+                .claim("switch_id", "switch-1")
+                .claim("name", "平台运维")
+                .build();
     }
 
     private MockServerWebExchange run(RateLimitGlobalFilter filter, GatewayFilterChain chain,

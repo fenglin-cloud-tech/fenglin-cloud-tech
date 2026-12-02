@@ -384,7 +384,7 @@ public class AuthService {
             throw new BizException(CommonErrorCode.UNAUTHORIZED, "令牌已撤销");
         }
         // OPEN-06：平台切换令牌不读取目标租户的 hub_user（用户属于 home 租户），
-        // 身份取自签名 claims，权限按目标租户治理域现算。
+        // 身份取自签名 claims，权限按目标租户跨租户只读口径现算。
         if (Boolean.TRUE.equals(claims.getClaim("platform_ops"))) {
             if (!platformAccessService.isActiveOperator(userId)) {
                 throw new BizException(CommonErrorCode.UNAUTHORIZED, "平台运维身份已失效");
@@ -398,7 +398,7 @@ public class AuthService {
                     (String) claims.getClaim("tenant_code"),
                     clientType,
                     platformAccessService.roleCodes(),
-                    platformAccessService.governancePermissions(tenantId));
+                    platformAccessService.crossTenantReadPermissions(tenantId));
         }
         UserEntity user = userMapper.selectById(userId);
         if (user == null || !STATUS_ACTIVE.equals(user.getStatus())) {

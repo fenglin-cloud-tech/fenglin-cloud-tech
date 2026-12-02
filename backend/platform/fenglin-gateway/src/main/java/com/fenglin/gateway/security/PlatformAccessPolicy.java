@@ -2,23 +2,26 @@ package com.fenglin.gateway.security;
 
 import org.springframework.http.HttpMethod;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * OPEN-06 一期：平台切换令牌的跨租户只读边界。
+ * OPEN-06 跨租户只读边界：平台切换令牌只能读取平台治理域与八个业务域。
  *
- * <p>采用<b>正向白名单</b>：只有列出的平台治理域路径可跨租户访问；业务域与其他路径一律拒绝。
- * 业务域前缀仅用于生成更明确的错误提示，不参与放行判断，避免未来新增业务域时默认漏放。</p>
+ * <p>采用<b>正向白名单</b>：只有列出的路径可跨租户访问，且方法必须是安全方法
+ * （GET/HEAD/OPTIONS）。写、删、审批等变更操作在网关直接拒绝，不会进入下游服务。</p>
+ *
+ * <p>二期把八个业务域纳入只读范围，但仍保持两条硬边界：
+ * 业务域内的 {@code /internal/} 内部接口不开放；非安全方法一律拒绝。</p>
  */
 public final class PlatformAccessPolicy {
 
     public static final String READ_ONLY_MESSAGE =
-            "平台切换令牌为只读：仅允许跨租户查看平台治理域数据（租户/组织/用户/角色/审计/配置/订阅）";
-    public static final String BUSINESS_DOMAIN_MESSAGE =
-            "业务域数据不属于一期跨租户只读范围（八个业务域跨租户读为二期，需重新评审可见范围与脱敏）";
-    public static final String GOVERNANCE_MESSAGE =
-            "跨租户只读范围仅限平台治理域（租户/组织/用户/角色/审计/配置/订阅）";
+            "平台切换令牌为只读：仅允许跨租户查询平台治理域与八个业务域（云销/云协/云才/云财/云研/云服/云法/云智）";
+    public static final String OUT_OF_SCOPE_MESSAGE =
+            "跨租户只读范围仅限平台治理域与八个业务域的查询接口";
 
     private static final Set<String> SAFE_METHODS = Set.of(
             HttpMethod.GET.name(), HttpMethod.HEAD.name(), HttpMethod.OPTIONS.name());
@@ -39,16 +42,21 @@ public final class PlatformAccessPolicy {
             "/api/hub/v1/sso/userinfo"
     );
 
-    private static final List<String> BUSINESS_PREFIXES = List.of(
-            "/api/crm/",
-            "/api/collab/",
-            "/api/talent/",
-            "/api/finance/",
-            "/api/rnd/",
-            "/api/service/",
-            "/api/legal/",
-            "/api/intelligence/"
-    );
+    /** 业务域前缀 → 审计域标识。顺序与网关路由保持一致，便于审计直接读取域名。 */
+    private static final Map<String, String> BUSINESS_PREFIXES = new LinkedHashMap<>();
+
+    static {
+        BUSINESS_PREFIXES.put("/api/crm/", "crm");
+        BUSINESS_PREFIXES.put("/api/collab/", "collab");
+        BUSINESS_PREFIXES.put("/api/talent/", "talent");
+        BUSINESS_PREFIXES.put("/api/finance/", "finance");
+        BUSINESS_PREFIXES.put("/api/rnd/", "rnd");
+        BUSINESS_PREFIXES.put("/api/service/", "service");
+        BUSINESS_PREFIXES.put("/api/legal/", "legal");
+        BUSINESS_PREFIXES.put("/api/intelligence/", "intelligence");
+    }
+
+    private static final String INTERNAL_SEGMENT = "/internal/";
 
     private PlatformAccessPolicy() {
     }
@@ -66,6 +74,33 @@ public final class PlatformAccessPolicy {
     }
 
     public static boolean isBusinessDomainPath(String path) {
-        return path != null && BUSINESS_PREFIXES.stream().anyMatch(path::startsWith);
+        return domainOf(path) != null;
+    }
+
+    /**
+     * 跨租户只读可访问路径：平台治理域或八个业务域，且不能是业务域内部接口。
+     * 这里只判断路径，方法由 {@link #isSafeMethod(String)} 单独判断。
+     */
+    public static boolean isCrossTenantReadablePath(String path) {
+        if (path == null) {
+            return false;
+        }
+        if (isGovernancePath(path)) {
+            return true;
+        }
+        return isBusinessDomainPath(path) && !path.contains(INTERNAL_SEGMENT);
+    }
+
+    /** 审计用：把请求路径映射成域名；治理域返回 platform。 */
+    public static String domainOf(String path) {
+        if (path == null) {
+            return null;
+        }
+        for (Map.Entry<String, String> entry : BUSINESS_PREFIXES.entrySet()) {
+            if (path.startsWith(entry.getKey())) {
+                return entry.getValue();
+            }
+        }
+        return null;
     }
 }

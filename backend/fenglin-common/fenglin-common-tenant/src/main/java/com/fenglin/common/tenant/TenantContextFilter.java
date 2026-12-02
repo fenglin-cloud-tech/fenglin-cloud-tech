@@ -68,12 +68,14 @@ public class TenantContextFilter extends OncePerRequestFilter {
             return;
         }
         boolean crossTenant = "on".equalsIgnoreCase(trimToNull(request.getHeader(TenantHeaders.CROSS_TENANT)));
+        boolean platformOps = !platformScope
+                && "on".equalsIgnoreCase(trimToNull(request.getHeader(TenantHeaders.PLATFORM_OPS)));
 
         try {
             if (platformScope) {
                 TenantContext.setPlatform(requestId);
             } else {
-                TenantContext.set(tenantId, userId, clientType, requestId, crossTenant);
+                TenantContext.set(tenantId, userId, clientType, requestId, crossTenant, platformOps);
             }
             filterChain.doFilter(request, response);
         } finally {

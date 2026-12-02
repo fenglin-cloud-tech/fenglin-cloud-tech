@@ -24,6 +24,11 @@ public final class CollabContext {
         return snapshot.userId();
     }
 
+    /** 平台运维跨租户只读：可见目标租户全量管理数据，但写操作仍被网关拦截。 */
+    public static boolean isPlatformOps() {
+        return TenantContext.isPlatformOps();
+    }
+
     public static int page(Integer page) {
         return page == null || page < 1 ? 1 : page;
     }

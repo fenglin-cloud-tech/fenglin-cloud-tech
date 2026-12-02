@@ -28,8 +28,9 @@ import java.util.UUID;
  * 统一鉴权（F-GW-02/03）：JWT 本地验签、端别校验、租户一致性校验，并把可信身份注入下游请求头。
  * 下游服务不得信任客户端裸传的 X-Tenant-Id / X-Permissions，一律以网关注入为准。
  *
- * <p>OPEN-06 一期：带 {@code platform_ops} 的切换令牌只允许安全方法 + 正向白名单内的平台治理域路径；
- * 每个跨租户请求先写审计（tenant_id=目标租户）再放行，审计不可用时跨租户请求 503。</p>
+ * <p>OPEN-06：带 {@code platform_ops} 的切换令牌只允许安全方法 + 正向白名单内的平台治理域与
+ * 八个业务域查询路径；每个跨租户请求先写审计（tenant_id=目标租户）再放行，
+ * 审计不可用时跨租户请求 503。</p>
  */
 @Component
 public class AuthGlobalFilter implements GlobalFilter, Ordered {
@@ -175,12 +176,10 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
                         resolvedHomeTenantId, resolvedSwitchId, requestId,
                         PlatformAccessPolicy.READ_ONLY_MESSAGE, "METHOD_NOT_SAFE");
             }
-            if (!PlatformAccessPolicy.isGovernancePath(path)) {
-                String message = PlatformAccessPolicy.isBusinessDomainPath(path)
-                        ? PlatformAccessPolicy.BUSINESS_DOMAIN_MESSAGE
-                        : PlatformAccessPolicy.GOVERNANCE_MESSAGE;
+            if (!PlatformAccessPolicy.isCrossTenantReadablePath(path)) {
                 return denyPlatformRequest(exchange, resolvedTenantId, resolvedUserId, resolvedOperatorName,
-                        resolvedHomeTenantId, resolvedSwitchId, requestId, message, "OUT_OF_GOVERNANCE_SCOPE");
+                        resolvedHomeTenantId, resolvedSwitchId, requestId,
+                        PlatformAccessPolicy.OUT_OF_SCOPE_MESSAGE, "OUT_OF_CROSS_TENANT_SCOPE");
             }
         }
 
@@ -285,6 +284,13 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
             headers.set("X-Request-Id", requestId);
             // 平台审计作用域只允许内部审计链路使用，外部请求一律剥离
             headers.remove("X-Audit-Scope");
+            // 平台运维标记只能由网关在验签后写入，先剥离客户端伪造值
+            headers.remove("X-Platform-Ops");
+            headers.remove("X-Platform-Operator-Id");
+            headers.remove("X-Platform-Home-Tenant-Id");
+            headers.remove("X-Tenant-Switch-Id");
+            headers.remove("X-Read-Only-Mode");
+            headers.remove("X-Cross-Tenant");
             if (platformOps) {
                 headers.set("X-Platform-Ops", "on");
                 headers.set("X-Platform-Operator-Id", String.valueOf(principal.userId()));
@@ -294,7 +300,7 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
                 if (switchId != null) {
                     headers.set("X-Tenant-Switch-Id", switchId);
                 }
-                headers.set("X-Read-Only-Mode", "PLATFORM_GOVERNANCE");
+                headers.set("X-Read-Only-Mode", "PLATFORM_CROSS_TENANT_READ_ONLY");
             }
         }).build();
 
