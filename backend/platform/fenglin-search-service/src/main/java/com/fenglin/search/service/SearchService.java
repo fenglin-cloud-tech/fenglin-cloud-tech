@@ -9,6 +9,8 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.fenglin.common.core.BizException;
 import com.fenglin.common.core.CommonErrorCode;
 import com.fenglin.common.tenant.TenantContext;
+import com.fenglin.search.config.HybridProperties;
+import com.fenglin.search.embedding.EmbeddingProvider;
 import com.fenglin.search.mapper.SearchQueryLogMapper;
 import com.fenglin.search.web.dto.SearchGroup;
 import com.fenglin.search.web.dto.SearchQueryRequest;
@@ -31,6 +33,9 @@ import java.util.Set;
 /**
  * HUB-API-901/902：统一检索与全局建议。
  * 数据权限兜底：强制注入 tenant_id 与 secret_level 过滤；P2 尚无文档级数据权限模型，按租户+密级收敛。
+ *
+ * <p>PLAT-26 二期：{@code mode=HYBRID} 走“关键词召回 + 向量 knn 召回 + 加权 RRF 融合”；
+ * 向量/模型不可用时自动降级为纯关键词，不返回 5xx。
  */
 @Service
 public class SearchService {
@@ -42,12 +47,21 @@ public class SearchService {
     private final ElasticsearchClient client;
     private final SearchQueryLogMapper queryLogMapper;
     private final String indexPrefix;
+    private final EmbeddingProvider embeddingProvider;
+    private final HybridRanker hybridRanker;
+    private final HybridProperties hybridProperties;
 
     public SearchService(ElasticsearchClient client,
                          SearchQueryLogMapper queryLogMapper,
+                         EmbeddingProvider embeddingProvider,
+                         HybridRanker hybridRanker,
+                         HybridProperties hybridProperties,
                          @Value("${fenglin.search.index-prefix:hub}") String indexPrefix) {
         this.client = client;
         this.queryLogMapper = queryLogMapper;
+        this.embeddingProvider = embeddingProvider;
+        this.hybridRanker = hybridRanker;
+        this.hybridProperties = hybridProperties;
         this.indexPrefix = indexPrefix;
     }
 
@@ -70,7 +84,7 @@ public class SearchService {
             List<SearchRecord> records = new ArrayList<>();
             String index = indexPrefix + "_" + domain;
             if (indexExists(index)) {
-                totalHits += searchDomain(index, keyword, tenantId, maxSecretLevel, page, size, records);
+                totalHits += searchByMode(index, keyword, tenantId, maxSecretLevel, mode, page, size, records);
             }
             groups.add(new SearchGroup(domain, records));
         }
@@ -121,11 +135,55 @@ public class SearchService {
         return new SuggestResponse(suggestions.stream().limit(max).toList());
     }
 
-    private int searchDomain(String index, String keyword, long tenantId, int maxSecretLevel,
+    private int searchByMode(String index, String keyword, long tenantId, int maxSecretLevel,
+                             String mode, int page, int size, List<SearchRecord> records) {
+        if ("HYBRID".equals(mode) && embeddingProvider.isEnabled()) {
+            return searchHybrid(index, keyword, tenantId, maxSecretLevel, page, size, records);
+        }
+        KeywordResult result = keywordHits(index, keyword, tenantId, maxSecretLevel,
+                (page - 1) * size, size);
+        records.addAll(result.docs().stream().map(this::toRecord).toList());
+        return result.total();
+    }
+
+    /**
+     * 混合检索：关键词召回 + 向量召回 + RRF 融合。
+     * 任一向量环节失败（向量化不可用 / knn 报错）都退回纯关键词结果。
+     */
+    private int searchHybrid(String index, String keyword, long tenantId, int maxSecretLevel,
                              int page, int size, List<SearchRecord> records) {
+        int candidate = hybridProperties.candidateSize(size);
+        int offset = (page - 1) * size;
+        KeywordResult keywordResult = keywordHits(index, keyword, tenantId, maxSecretLevel, 0, candidate);
+
+        float[] queryVector = queryVector(keyword);
+        if (queryVector == null) {
+            log.warn("向量化不可用，检索降级为纯关键词：index={}", index);
+            addSlice(keywordResult.docs(), offset, size, records);
+            return keywordResult.total();
+        }
+        List<RankedDoc> vectorDocs;
+        try {
+            vectorDocs = knnHits(index, queryVector, tenantId, maxSecretLevel, candidate);
+        } catch (IOException | RuntimeException ex) {
+            log.warn("向量召回失败，检索降级为纯关键词：index={} error={}", index, ex.getMessage());
+            addSlice(keywordResult.docs(), offset, size, records);
+            return keywordResult.total();
+        }
+        List<RankedDoc> fused = hybridRanker.rank(keywordResult.docs(), () -> vectorDocs, offset, size);
+        records.addAll(fused.stream().map(this::toRecord).toList());
+        return Math.max(keywordResult.total(), fused.size());
+    }
+
+    private void addSlice(List<RankedDoc> docs, int offset, int size, List<SearchRecord> records) {
+        records.addAll(HybridRanker.slice(docs, offset, size).stream().map(this::toRecord).toList());
+    }
+
+    private KeywordResult keywordHits(String index, String keyword, long tenantId, int maxSecretLevel,
+                                      int from, int size) {
         SearchRequest.Builder builder = new SearchRequest.Builder()
                 .index(index)
-                .from((page - 1) * size)
+                .from(from)
                 .size(size);
         builder.query(q -> q.bool(b -> b
                 .must(m -> m.multiMatch(mm -> mm.query(keyword).fields("title^2", "content")))
@@ -134,23 +192,71 @@ public class SearchService {
         builder.highlight(h -> h.fields("title", f -> f).fields("content", f -> f));
         try {
             SearchResponse<Map> response = client.search(builder.build(), Map.class);
+            List<RankedDoc> docs = new ArrayList<>(response.hits().hits().size());
             for (Hit<Map> hit : response.hits().hits()) {
-                Map<String, Object> source = hit.source();
-                String highlight = firstHighlight(hit, "title");
-                if (highlight == null) {
-                    highlight = firstHighlight(hit, "content");
-                }
-                records.add(new SearchRecord(
-                        source == null ? null : String.valueOf(source.get("doc_id")),
-                        source == null ? null : String.valueOf(source.get("title")),
-                        highlight,
-                        hit.score() == null ? 0d : hit.score()));
+                docs.add(toRankedDoc(hit));
             }
-            return response.hits().total() == null ? records.size() : (int) response.hits().total().value();
+            int total = response.hits().total() == null ? docs.size() : (int) response.hits().total().value();
+            return new KeywordResult(docs, total);
         } catch (IOException | RuntimeException ex) {
             log.warn("统一检索失败：index={}", index, ex);
-            return 0;
+            return new KeywordResult(List.of(), 0);
         }
+    }
+
+    private List<RankedDoc> knnHits(String index, float[] queryVector, long tenantId,
+                                    int maxSecretLevel, int k) throws IOException {
+        List<Float> vector = new ArrayList<>(queryVector.length);
+        for (float value : queryVector) {
+            vector.add(value);
+        }
+        int numCandidates = Math.max(hybridProperties.getNumCandidates(), k);
+        SearchRequest request = new SearchRequest.Builder()
+                .index(index)
+                .size(k)
+                .knn(kn -> kn
+                        .field("embedding")
+                        .queryVector(vector)
+                        .k(k)
+                        .numCandidates(numCandidates)
+                        .filter(f -> f.bool(b -> b
+                                .filter(f2 -> f2.term(t -> t.field("tenant_id").value(tenantId)))
+                                .filter(f2 -> f2.range(r -> r.field("secret_level")
+                                        .lte(JsonData.of(maxSecretLevel)))))))
+                .build();
+        SearchResponse<Map> response = client.search(request, Map.class);
+        List<RankedDoc> docs = new ArrayList<>(response.hits().hits().size());
+        for (Hit<Map> hit : response.hits().hits()) {
+            docs.add(toRankedDoc(hit));
+        }
+        return docs;
+    }
+
+    private float[] queryVector(String keyword) {
+        List<float[]> vectors = embeddingProvider.embed(List.of(keyword));
+        if (vectors.size() != 1 || vectors.get(0) == null
+                || vectors.get(0).length != embeddingProvider.dimensions()) {
+            return null;
+        }
+        return vectors.get(0);
+    }
+
+    private RankedDoc toRankedDoc(Hit<Map> hit) {
+        Map<String, Object> source = hit.source();
+        String highlight = firstHighlight(hit, "title");
+        if (highlight == null) {
+            highlight = firstHighlight(hit, "content");
+        }
+        return new RankedDoc(
+                source == null ? null : String.valueOf(source.get("doc_id")),
+                source == null ? null : String.valueOf(source.get("title")),
+                highlight,
+                hit.score() == null ? 0d : hit.score());
+    }
+
+    private SearchRecord toRecord(RankedDoc doc) {
+        return new SearchRecord(doc.docId(), doc.title(), doc.highlight(),
+                Math.round(doc.score() * 10000d) / 10000d);
     }
 
     private String firstHighlight(Hit<Map> hit, String field) {
@@ -197,5 +303,8 @@ public class SearchService {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "不支持的检索模式: " + mode);
         }
         return normalized;
+    }
+
+    private record KeywordResult(List<RankedDoc> docs, int total) {
     }
 }

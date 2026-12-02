@@ -40,6 +40,26 @@ fenglin:
     intelligence-export-url: ${FENGLIN_INTELLIGENCE_EXPORT_URL:http://localhost:18102}
     index-task-job-enabled: ${FENGLIN_SEARCH_INDEX_JOB_ENABLED:true}
     index-task-poll-interval-ms: ${FENGLIN_SEARCH_INDEX_POLL_INTERVAL_MS:5000}
+    # PLAT-26 二期：向量化。provider=local 为离线确定性占位；生产切 http 指向真实 embedding 模型。
+    # 切换 provider/模型导致维度变化后，必须对目标域执行 FULL 重建索引。
+    embedding:
+      enabled: ${FENGLIN_SEARCH_EMBEDDING_ENABLED:true}
+      provider: ${FENGLIN_SEARCH_EMBEDDING_PROVIDER:local}
+      endpoint: ${FENGLIN_SEARCH_EMBEDDING_ENDPOINT:}
+      model: ${FENGLIN_SEARCH_EMBEDDING_MODEL:bge-large-zh}
+      dimensions: ${FENGLIN_SEARCH_EMBEDDING_DIMENSIONS:256}
+      timeout-ms: ${FENGLIN_SEARCH_EMBEDDING_TIMEOUT_MS:3000}
+      batch-size: ${FENGLIN_SEARCH_EMBEDDING_BATCH_SIZE:32}
+      max-chars: ${FENGLIN_SEARCH_EMBEDDING_MAX_CHARS:1000}
+      index-domains: intelligence
+    # 关键词 + 向量融合（加权 RRF），权重可调。
+    hybrid:
+      rrf-k: ${FENGLIN_SEARCH_HYBRID_RRF_K:60}
+      keyword-weight: ${FENGLIN_SEARCH_HYBRID_KEYWORD_WEIGHT:1.0}
+      vector-weight: ${FENGLIN_SEARCH_HYBRID_VECTOR_WEIGHT:1.0}
+      candidate-multiplier: ${FENGLIN_SEARCH_HYBRID_CANDIDATE_MULTIPLIER:5}
+      num-candidates: ${FENGLIN_SEARCH_HYBRID_NUM_CANDIDATES:200}
+      max-candidates: ${FENGLIN_SEARCH_HYBRID_MAX_CANDIDATES:200}
 
 management:
   endpoints:

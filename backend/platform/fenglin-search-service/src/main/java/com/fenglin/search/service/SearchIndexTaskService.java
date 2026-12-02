@@ -7,6 +7,8 @@ import com.fenglin.common.audit.AuditSink;
 import com.fenglin.common.core.BizException;
 import com.fenglin.common.core.CommonErrorCode;
 import com.fenglin.common.tenant.TenantContext;
+import com.fenglin.search.config.SearchEmbeddingProperties;
+import com.fenglin.search.embedding.EmbeddingProvider;
 import com.fenglin.search.mapper.SearchIndexTaskMapper;
 import com.fenglin.search.web.dto.IndexTaskRequest;
 import com.fenglin.search.web.dto.IndexTaskView;
@@ -51,6 +53,8 @@ public class SearchIndexTaskService {
     /** PLAT-26：各业务域内部导出基址（一期云服，二期云智）。 */
     private final String serviceExportUrl;
     private final String intelligenceExportUrl;
+    private final EmbeddingProvider embeddingProvider;
+    private final SearchEmbeddingProperties embeddingProperties;
     private final RestClient restClient = RestClient.create();
 
     public SearchIndexTaskService(ElasticsearchClient client,
@@ -58,6 +62,8 @@ public class SearchIndexTaskService {
                                   AuditSink auditSink,
                                   PlatformTransactionManager transactionManager,
                                   DataSource dataSource,
+                                  EmbeddingProvider embeddingProvider,
+                                  SearchEmbeddingProperties embeddingProperties,
                                   @Value("${fenglin.search.index-prefix:hub}") String indexPrefix,
                                   @Value("${fenglin.search.service-export-url:http://localhost:18100}") String serviceExportUrl,
                                   @Value("${fenglin.search.intelligence-export-url:http://localhost:18102}") String intelligenceExportUrl) {
@@ -66,6 +72,8 @@ public class SearchIndexTaskService {
         this.auditSink = auditSink;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.dataSource = dataSource;
+        this.embeddingProvider = embeddingProvider;
+        this.embeddingProperties = embeddingProperties;
         this.indexPrefix = indexPrefix;
         this.serviceExportUrl = stripSlash(serviceExportUrl);
         this.intelligenceExportUrl = stripSlash(intelligenceExportUrl);
@@ -144,13 +152,27 @@ public class SearchIndexTaskService {
         if (client.indices().exists(e -> e.index(index)).value()) {
             client.indices().delete(d -> d.index(index));
         }
-        client.indices().create(c -> c.index(index).mappings(m -> m
-                .properties("doc_id", p -> p.keyword(k -> k))
-                .properties("tenant_id", p -> p.long_(l -> l))
-                .properties("title", p -> p.text(t -> t.analyzer("cjk")))
-                .properties("content", p -> p.text(t -> t.analyzer("cjk")))
-                .properties("secret_level", p -> p.integer(i -> i))
-                .properties("updated_at", p -> p.date(d -> d))));
+        int dimensions = Math.max(embeddingProperties.getDimensions(), 1);
+        boolean withVector = embeddingProvider.isEnabled();
+        client.indices().create(c -> {
+            c.index(index).mappings(m -> {
+                m.properties("doc_id", p -> p.keyword(k -> k))
+                        .properties("tenant_id", p -> p.long_(l -> l))
+                        .properties("title", p -> p.text(t -> t.analyzer("cjk")))
+                        .properties("content", p -> p.text(t -> t.analyzer("cjk")))
+                        .properties("secret_level", p -> p.integer(i -> i))
+                        .properties("updated_at", p -> p.date(d -> d));
+                // PLAT-26 二期：向量字段，维度必须与 embedding 提供方一致
+                if (withVector) {
+                    m.properties("embedding", p -> p.denseVector(d -> d
+                            .dims(dimensions)
+                            .index(true)
+                            .similarity("cosine")));
+                }
+                return m;
+            });
+            return c;
+        });
     }
 
     private void safeMarkFailed(long taskId, String message) {
@@ -191,6 +213,7 @@ public class SearchIndexTaskService {
             log.info("索引 {} 暂无接入数据源，跳过灌数", index);
             return;
         }
+        attachEmbeddings(indexName, docs);
         client.deleteByQuery(d -> d.index(index)
                 .query(q -> q.term(t -> t.field("tenant_id").value(tenantId))));
         for (Map<String, Object> doc : docs) {
@@ -201,6 +224,55 @@ public class SearchIndexTaskService {
             client.index(i -> i.index(index).id(String.valueOf(source.get("doc_id"))).document(source));
         }
         log.info("索引 {} 灌入 {} 条文档", index, docs.size());
+    }
+
+    /**
+     * PLAT-26 二期：为目标域文档生成向量并写入 source。
+     * 向量化失败只记 WARN，文档仍按关键词入库（检索侧随后自动降级）。
+     */
+    private void attachEmbeddings(String indexName, List<Map<String, Object>> docs) {
+        if (docs.isEmpty() || !embeddingProvider.isEnabled()
+                || !embeddingProperties.indexesDomain(indexName)) {
+            return;
+        }
+        List<String> texts = new ArrayList<>(docs.size());
+        for (Map<String, Object> doc : docs) {
+            texts.add(truncate(textOf(doc), embeddingProperties.getMaxChars()));
+        }
+        List<float[]> vectors = embeddingProvider.embed(texts);
+        if (vectors.size() != docs.size()) {
+            log.warn("向量化不可用，索引 {} 本轮仅写关键词（{} 条）", indexName, docs.size());
+            return;
+        }
+        int maxChars = embeddingProperties.getMaxChars();
+        for (int i = 0; i < docs.size(); i++) {
+            docs.get(i).put("embedding", toFloatList(vectors.get(i)));
+        }
+        log.info("索引 {} 写入 {} 条向量（维度 {}，单条上限 {} 字符）",
+                indexName, docs.size(), embeddingProvider.dimensions(), maxChars);
+    }
+
+    private String textOf(Map<String, Object> doc) {
+        Object title = doc.get("title");
+        Object content = doc.get("content");
+        return (title == null ? "" : String.valueOf(title)) + "\n"
+                + (content == null ? "" : String.valueOf(content));
+    }
+
+    private String truncate(String text, int maxChars) {
+        if (text == null) {
+            return "";
+        }
+        int limit = Math.max(maxChars, 1);
+        return text.length() <= limit ? text : text.substring(0, limit);
+    }
+
+    private List<Float> toFloatList(float[] vector) {
+        List<Float> values = new ArrayList<>(vector.length);
+        for (float value : vector) {
+            values.add(value);
+        }
+        return values;
     }
 
     @SuppressWarnings("unchecked")

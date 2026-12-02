@@ -7,6 +7,7 @@ import com.fenglin.common.audit.AuditEvent;
 import com.fenglin.common.audit.AuditSink;
 import com.fenglin.common.test.EmbeddedPostgresSupport;
 import com.fenglin.search.service.SearchIndexTaskJob;
+import com.sun.net.httpserver.HttpServer;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,9 +27,13 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,6 +59,34 @@ class SearchIntegrationTest {
     private static final String DOMAIN_INDEX = "hub_hub";
     private static final String JDBC_URL;
     private static final List<AuditEvent> AUDIT_EVENTS = new CopyOnWriteArrayList<>();
+    private static final HttpServer EXPORT_STUB;
+    private static final long COMPARE_TENANT = 7409L;
+
+    /**
+     * PLAT-26 二期对比语料（本仓自造的、可复现的云智分块语料，非真实业务数据）。
+     * 每行：[doc_id, title, content]。
+     */
+    private static final List<String[]> CORPUS = List.of(
+            new String[]{"fin-travel", "差旅报销标准", "出差住宿费用上限每晚五百元，超标需审批。"},
+            new String[]{"fin-claim", "费用报销流程", "费用发生后三十天内提交单据，经主管审批后由财务付款。"},
+            new String[]{"fin-invoice", "发票与票据要求", "报销须提供合规发票，票据抬头必须与公司一致。"},
+            new String[]{"hr-leave", "年假与休假规定", "员工每年可休年假五天，申请休假需提前提交。"},
+            new String[]{"hr-salary", "薪资发放说明", "工资于每月十日发放，薪酬明细可在员工自助查询。"},
+            new String[]{"it-deploy", "系统上线发布规范", "生产部署上线前需完成安全评审与回滚预案。"},
+            new String[]{"proc-buy", "采购管理办法", "采购金额超五万需三家供应商比价，签订合同后执行。"},
+            new String[]{"hr-attend", "考勤打卡制度", "员工每日上下班打卡，迟到早退按考勤规则处理。"},
+            new String[]{"sec-data", "数据保密要求", "涉密数据不得外传，保密要求纳入合规培训。"}
+    );
+
+    /** 评测查询集：query 与相关文档使用同义表述，构造“关键词漏召回、向量能召回”的场景。 */
+    private static final List<QueryCase> QUERY_CASES = List.of(
+            new QueryCase("出行开支最高额度是多少", "fin-travel"),
+            new QueryCase("带薪假期能休几天", "hr-leave"),
+            new QueryCase("系统发布前要做什么审查", "it-deploy"),
+            new QueryCase("购置物品要几家厂商对比价格", "proc-buy"),
+            new QueryCase("费用凭据有什么要求", "fin-invoice"),
+            new QueryCase("差旅报销标准", "fin-travel")
+    );
 
     static {
         EmbeddedPostgresSupport postgres = EmbeddedPostgresSupport.start();
@@ -65,6 +98,40 @@ class SearchIntegrationTest {
                 .locations("classpath:db/migration")
                 .load()
                 .migrate();
+        EXPORT_STUB = startExportStub();
+    }
+
+    private static HttpServer startExportStub() {
+        try {
+            HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            server.createContext("/internal/search-export", exchange -> {
+                exchange.getRequestBody().readAllBytes();
+                String body = exportBody();
+                byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, bytes.length);
+                exchange.getResponseBody().write(bytes);
+                exchange.close();
+            });
+            server.start();
+            return server;
+        } catch (IOException ex) {
+            throw new IllegalStateException("云智检索导出桩启动失败", ex);
+        }
+    }
+
+    private static String exportBody() {
+        StringBuilder items = new StringBuilder();
+        for (int i = 0; i < CORPUS.size(); i++) {
+            if (i > 0) {
+                items.append(",");
+            }
+            String[] row = CORPUS.get(i);
+            items.append("{\"doc_id\":\"").append(row[0]).append("\",\"title\":\"").append(row[1])
+                    .append("\",\"content\":\"").append(row[2]).append("\",\"secret_level\":0}");
+        }
+        return "{\"code\":\"0\",\"message\":\"success\",\"data\":{\"items\":[" + items
+                + "],\"next_cursor\":null,\"has_more\":false}}";
     }
 
     @DynamicPropertySource
@@ -74,6 +141,19 @@ class SearchIntegrationTest {
         registry.add("spring.datasource.username", () -> "postgres");
         registry.add("spring.datasource.password", () -> "");
         registry.add("spring.datasource.hikari.connection-init-sql", () -> "SET ROLE fl_app");
+        registry.add("fenglin.search.intelligence-export-url",
+                () -> "http://127.0.0.1:" + EXPORT_STUB.getAddress().getPort());
+        // 默认用离线确定性向量跑对比；-Dfenglin.embedding.http=true 可切到真实外部 embedding 模型。
+        final boolean httpEmbedding = Boolean.parseBoolean(
+                System.getProperty("fenglin.embedding.http", "false"));
+        registry.add("fenglin.search.embedding.provider", () -> httpEmbedding ? "http" : "local");
+        registry.add("fenglin.search.embedding.endpoint", () -> System.getProperty(
+                "fenglin.embedding.endpoint", "http://127.0.0.1:11434/v1/embeddings"));
+        registry.add("fenglin.search.embedding.model", () -> System.getProperty(
+                "fenglin.embedding.model", "bge-m3"));
+        registry.add("fenglin.search.embedding.dimensions", () -> System.getProperty(
+                "fenglin.embedding.dimensions", httpEmbedding ? "1024" : "256"));
+        registry.add("fenglin.search.embedding.timeout-ms", () -> httpEmbedding ? "60000" : "3000");
     }
 
     @TestConfiguration
@@ -111,6 +191,9 @@ class SearchIntegrationTest {
         }
         deleteIndex(DOMAIN_INDEX);
         deleteIndex("hub_" + TENANT_A + "_crm_lead");
+        // 索引任务物理名为 {prefix}_{indexName}（非租户维度），需一并清理，保证用例可重复执行
+        deleteIndex("hub_crm_lead");
+        deleteIndex("hub_intelligence");
         seedDocument("D1", TENANT_A, "差旅报销标准", "差旅报销制度与标准说明", 0);
         seedDocument("D2", TENANT_A, "差旅申请流程", "差旅申请流程指引", 2);
         seedDocument("D3", TENANT_B, "差旅报销标准", "差旅报销制度", 0);
@@ -200,6 +283,104 @@ class SearchIntegrationTest {
 
         assertThat(read(get("/api/hub/v1/admin/search/analytics?type=HOT", TENANT_B, MANAGE_PERMISSION)
                 .getBody()).get("data").get("items")).isEmpty();
+    }
+
+    @Test
+    void comparesKeywordVersusHybridOnReproducibleCorpus() {
+        ResponseEntity<String> created = createIndexTask(COMPARE_TENANT, "intelligence", "FULL");
+        assertThat(created.getStatusCode().value()).isEqualTo(200);
+        long taskId = read(created.getBody()).get("data").get("task_id").asLong();
+
+        assertThat(indexTaskJob.runOnce()).isGreaterThanOrEqualTo(1);
+
+        JsonNode task = read(get("/api/hub/v1/admin/search/index-tasks/" + taskId,
+                COMPARE_TENANT, MANAGE_PERMISSION).getBody()).get("data");
+        assertThat(task.get("status").asText()).isEqualTo("SUCCEEDED");
+        assertThat(task.get("doc_count").asLong()).isEqualTo(CORPUS.size());
+
+        int bm25Hit1 = 0;
+        int hybridHit1 = 0;
+        int bm25Hit3 = 0;
+        int hybridHit3 = 0;
+        double bm25Mrr = 0d;
+        double hybridMrr = 0d;
+        StringBuilder table = new StringBuilder("\n[PLAT-26 二期] 纯关键词 vs hybrid 命中对比\n")
+                .append(String.format("%-24s %-12s %-8s %-8s%n", "query", "relevant", "BM25", "HYBRID"));
+
+        for (QueryCase queryCase : QUERY_CASES) {
+            List<String> bm25 = queryDocIds(COMPARE_TENANT, "BM25", queryCase.query());
+            List<String> hybrid = queryDocIds(COMPARE_TENANT, "HYBRID", queryCase.query());
+            int bm25Rank = rankOf(bm25, queryCase.relevant());
+            int hybridRank = rankOf(hybrid, queryCase.relevant());
+            bm25Mrr += reciprocal(bm25Rank);
+            hybridMrr += reciprocal(hybridRank);
+            if (bm25Rank == 1) {
+                bm25Hit1++;
+            }
+            if (hybridRank == 1) {
+                hybridHit1++;
+            }
+            if (bm25Rank >= 1 && bm25Rank <= 3) {
+                bm25Hit3++;
+            }
+            if (hybridRank >= 1 && hybridRank <= 3) {
+                hybridHit3++;
+            }
+            table.append(String.format("%-24s %-12s %-8s %-8s%n", queryCase.query(),
+                    queryCase.relevant(), rankText(bm25Rank), rankText(hybridRank)));
+        }
+        int total = QUERY_CASES.size();
+        table.append(String.format("Hit@1: BM25=%d/%d, HYBRID=%d/%d%n", bm25Hit1, total, hybridHit1, total));
+        table.append(String.format("Hit@3: BM25=%d/%d, HYBRID=%d/%d%n", bm25Hit3, total, hybridHit3, total));
+        table.append(String.format("MRR@10: BM25=%.4f, HYBRID=%.4f%n", bm25Mrr / total, hybridMrr / total));
+        System.out.println(table);
+
+        boolean httpEmbedding = Boolean.parseBoolean(System.getProperty("fenglin.embedding.http", "false"));
+        if (!httpEmbedding) {
+            // 离线确定性向量基线：同义改写场景应显著优于纯关键词
+            assertThat(hybridMrr).isGreaterThan(bm25Mrr);
+            assertThat(hybridHit3).isGreaterThanOrEqualTo(bm25Hit3);
+        } else {
+            assertThat(hybridMrr).isGreaterThan(0d);
+        }
+    }
+
+    private List<String> queryDocIds(long tenantId, String mode, String keyword) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("query", keyword);
+        body.put("domains", List.of("intelligence"));
+        body.put("mode", mode);
+        body.put("page", 1);
+        body.put("size", 10);
+        ResponseEntity<String> response = restTemplate.exchange(
+                "http://localhost:" + port + "/api/hub/v1/search/query",
+                HttpMethod.POST, new HttpEntity<>(body, headers(tenantId, QUERY_PERMISSION, 0)), String.class);
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        List<String> ids = new ArrayList<>();
+        for (JsonNode group : read(response.getBody()).get("data").get("groups")) {
+            if ("intelligence".equals(group.get("domain").asText())) {
+                for (JsonNode record : group.get("records")) {
+                    ids.add(record.get("doc_id").asText());
+                }
+            }
+        }
+        return ids;
+    }
+
+    private static int rankOf(List<String> ids, String docId) {
+        int index = ids.indexOf(docId);
+        return index < 0 ? 0 : index + 1;
+    }
+
+    private static double reciprocal(int rank) {
+        return rank <= 0 ? 0d : 1d / rank;
+    }
+
+    private static String rankText(int rank) {
+        return rank <= 0 ? "miss" : String.valueOf(rank);
+    }
+
+    private record QueryCase(String query, String relevant) {
     }
 
     // ---------- helpers ----------
