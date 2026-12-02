@@ -1,6 +1,7 @@
 package com.fenglin.collab.web;
 
 import com.fenglin.collab.service.DocService;
+import com.fenglin.collab.ws.CollabWsTicketService;
 import com.fenglin.collab.web.dto.CollabDtos.CollaboratorRequest;
 import com.fenglin.collab.web.dto.CollabDtos.CollaboratorView;
 import com.fenglin.collab.web.dto.CollabDtos.CommentCreateRequest;
@@ -18,9 +19,14 @@ import com.fenglin.collab.web.dto.CollabDtos.FolderResult;
 import com.fenglin.collab.web.dto.CollabDtos.FolderView;
 import com.fenglin.collab.web.dto.CollabDtos.ShareLinkRequest;
 import com.fenglin.collab.web.dto.CollabDtos.ShareLinkView;
+import com.fenglin.collab.web.dto.CollabDtos.WsTicketRequest;
+import com.fenglin.collab.web.dto.CollabDtos.WsTicketResult;
 import com.fenglin.common.core.ApiResponse;
+import com.fenglin.common.core.BizException;
+import com.fenglin.common.core.CommonErrorCode;
 import com.fenglin.common.core.PageResult;
 import com.fenglin.common.security.PermissionGuard;
+import com.fenglin.common.tenant.TenantContext;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,7 +39,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 文档接口（API-DOC-001/002/003/004/005/006/007/008/009/010/011/012/013）。
@@ -48,11 +56,45 @@ public class CollabDocController {
     private static final String COMMENT = "biz:collab:doc:comment";
     private static final String MANAGE = "biz:collab:doc:manage";
     private static final String SELF_SHARE = "biz:collab:doc:self:share";
+    private static final Set<String> CLIENT_TYPES = Set.of("ADMIN", "PORTAL");
 
     private final DocService docService;
+    private final CollabWsTicketService wsTicketService;
 
-    public CollabDocController(DocService docService) {
+    public CollabDocController(DocService docService, CollabWsTicketService wsTicketService) {
         this.docService = docService;
+        this.wsTicketService = wsTicketService;
+    }
+
+    /**
+     * 文档房间 WebSocket 握手票据：身份取自网关注入的租户/用户上下文，票据绑定文档、端别且 60 秒过期、
+     * 只能握手一次；浏览器无法在 WebSocket 握手里设置 Authorization，因此用一次性票据替代裸传身份。
+     */
+    @PostMapping("/{docId}/ws-ticket")
+    public ApiResponse<WsTicketResult> wsTicket(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("docId") String docId,
+            @RequestBody(required = false) WsTicketRequest request) {
+        PermissionGuard.requireAny(permissions, READ, SELF_READ);
+        TenantContext.Snapshot snapshot = TenantContext.get();
+        if (snapshot == null || snapshot.userId() == null) {
+            throw new BizException(CommonErrorCode.UNAUTHORIZED, "缺少用户上下文");
+        }
+        String declared = request == null || request.clientType() == null
+                ? null : request.clientType().trim().toUpperCase(Locale.ROOT);
+        if (declared == null || !CLIENT_TYPES.contains(declared)) {
+            throw new BizException(CommonErrorCode.BAD_REQUEST, "client_type 不合法，仅支持 ADMIN / PORTAL");
+        }
+        String actual = snapshot.clientType();
+        if (actual == null || actual.isBlank()) {
+            throw new BizException(CommonErrorCode.FORBIDDEN, "缺少可信端别");
+        }
+        if (!actual.equalsIgnoreCase(declared)) {
+            throw new BizException(CommonErrorCode.FORBIDDEN, "端别与登录身份不一致");
+        }
+        docService.assertReadable(docId);
+        String ticket = wsTicketService.issue(TenantContext.requireTenantId(), snapshot.userId(), declared, docId);
+        return ApiResponse.success(new WsTicketResult(ticket, wsTicketService.ttlSeconds()));
     }
 
     @PostMapping

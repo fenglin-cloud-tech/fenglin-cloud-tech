@@ -6,6 +6,13 @@ server:
 spring:
   application:
     name: fenglin-collab-service
+  # 文档在线状态：握手票据去重与跨实例广播走 Redis；不可用时自动退回本实例，不影响文档主链
+  data:
+    redis:
+      host: ${FENGLIN_REDIS_HOST:localhost}
+      port: ${FENGLIN_REDIS_PORT:6379}
+      timeout: 500ms
+      connect-timeout: 500ms
   jackson:
     property-naming-strategy: SNAKE_CASE
     default-property-inclusion: non_null
@@ -41,9 +48,15 @@ fenglin:
     workflow-timeout-ms: 3000
     # 群成员上限（IM-R01）
     group-member-limit: 2000
-    # 文档在线协同上限（DOC-R01），首版为锁编辑 + 版本，不做 CRDT
+    # 文档在线协同上限（DOC-R01），首版为在线状态 + 版本冲突提示，不做 OT/CRDT
     max-concurrent-editors: 50
     pii-salt-secret: ${FENGLIN_COLLAB_PII_SALT_SECRET:fenglin-collab-pii-salt-dev}
+    # 文档房间 WebSocket 握手票据签名密钥：所有实例必须一致，缺失即启动失败；本地 dev 值见 application-dev.yml
+    ws-ticket-secret: ${FENGLIN_WS_TICKET_SECRET:}
+    # 在线集合 TTL 决定实例崩溃后的“假在线”上限（默认 30s），刷新间隔默认 10s
+    ws-online-ttl: ${FENGLIN_COLLAB_WS_ONLINE_TTL:PT30S}
+    ws-online-refresh-ms: ${FENGLIN_COLLAB_WS_ONLINE_REFRESH_MS:10000}
+    ws-subscribe-retry-ms: ${FENGLIN_COLLAB_WS_SUBSCRIBE_RETRY_MS:5000}
   crypto:
     # 本地/测试密钥，生产由 KMS 注入
     data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}

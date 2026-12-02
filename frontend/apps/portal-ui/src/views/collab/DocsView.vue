@@ -15,6 +15,7 @@ import {
   type RichDoc,
 } from '@fenglin/ui-admin'
 import {
+  ApiError,
   collabApi,
   type CollabCollaborator,
   type CollabComment,
@@ -25,6 +26,7 @@ import {
 } from '@fenglin/api-client'
 import RichDocEditor from '@/components/RichDocEditor.vue'
 import { describeError } from '@/utils/error'
+import { useCollabPresence } from '@/composables/useCollabPresence'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -66,6 +68,34 @@ const originalContent = ref('')
 const richModel = ref<RichDoc>(emptyRichDoc())
 // 新上传图片的临时地址（带 5 分钟 asset_token）；已保存图片用详情返回的 image_tokens 解析。
 const imageOverrides = reactive<Record<string, string>>({})
+
+// 文档在线状态：仅在详情抽屉打开时连接，关闭或切换文档即断开，避免幽灵在线。
+const {
+  members: presenceMembers,
+  connected: presenceConnected,
+  error: presenceError,
+} = useCollabPresence({
+  docId: () => (drawerVisible.value && detailDoc.value ? detailDoc.value.doc_id : null),
+  userId: () => auth.userId,
+})
+
+const otherOnlineCount = computed(() =>
+  presenceMembers.value.filter((member) => String(member.user_id) !== String(auth.userId)).length,
+)
+
+function presenceLabel(userId: string) {
+  return String(userId) === String(auth.userId) ? '我' : `用户 ${userId}`
+}
+
+// 保存版本冲突：服务端已拒绝写入，这里只提供可操作的下一步，不自动覆盖。
+const conflictVisible = ref(false)
+const conflictState = reactive({
+  title: '',
+  localVersion: 0,
+  latestVersion: 0,
+  localContent: '',
+  localFormat: 'PLAIN' as CollabDocContentFormat,
+})
 
 function resolveImage(fileId: string) {
   if (imageOverrides[fileId]) return imageOverrides[fileId]
@@ -359,6 +389,66 @@ function switchFormat(next: string | number | boolean) {
   }
 }
 
+function isVersionConflict(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 409 || error.code === '2000004')
+}
+
+async function showConflict(localContent: string, localFormat: CollabDocContentFormat): Promise<void> {
+  if (!detailDoc.value) return
+  conflictState.title = detailForm.title.trim() || detailDoc.value.title
+  conflictState.localVersion = detailDoc.value.current_version
+  conflictState.localContent = localContent
+  conflictState.localFormat = localFormat
+  conflictState.latestVersion = detailDoc.value.current_version
+  conflictVisible.value = true
+  detailError.value = '文档已被其他协作者更新，本次保存已被阻止，对方内容未被覆盖。'
+  try {
+    const latest = await collabApi.docs.detail(detailDoc.value.doc_id)
+    conflictState.latestVersion = latest.current_version
+  } catch {
+    // 拉取最新版本失败时仍保留冲突提示，用户可选择下载本地副本
+  }
+}
+
+function downloadLocalCopy(): void {
+  const extension = conflictState.localFormat === 'RICH_JSON' ? 'json' : 'txt'
+  const type = conflictState.localFormat === 'RICH_JSON'
+    ? 'application/json;charset=utf-8'
+    : 'text/plain;charset=utf-8'
+  const safeTitle = conflictState.title.replace(/[\\/:*?"<>|]/g, '_') || '文档'
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  const blob = new Blob([conflictState.localContent], { type })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = `${safeTitle}-本地副本-${stamp}.${extension}`
+  anchor.click()
+  URL.revokeObjectURL(url)
+  ElMessage.success('本地副本已下载，可先保存再重新加载最新版本')
+}
+
+async function reloadAfterConflict(): Promise<void> {
+  if (!detailDoc.value) return
+  try {
+    const latest = await collabApi.docs.detail(detailDoc.value.doc_id)
+    detailDoc.value = latest
+    detailForm.title = latest.title
+    detailForm.content = latest.content ?? ''
+    originalContent.value = latest.content ?? ''
+    const format: CollabDocContentFormat = latest.content_format === 'RICH_JSON' ? 'RICH_JSON' : 'PLAIN'
+    originalFormat.value = format
+    editFormat.value = format
+    richModel.value = parseRichContent(latest.content, format) ?? plainToRichDoc(detailForm.content)
+    editing.value = false
+    detailError.value = ''
+    conflictVisible.value = false
+    ElMessage.success(`已重新加载最新版本 v${latest.current_version}`)
+    await load()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
 async function saveDetail() {
   if (!detailDoc.value) return
   if (!detailForm.title.trim()) {
@@ -389,7 +479,11 @@ async function saveDetail() {
     ElMessage.success('文档已保存')
     await load()
   } catch (err) {
-    detailError.value = describeError(err)
+    if (isVersionConflict(err)) {
+      await showConflict(payload, format)
+    } else {
+      detailError.value = describeError(err)
+    }
   } finally {
     detailSaving.value = false
   }
@@ -646,6 +740,23 @@ onMounted(() => {
 
           <el-tabs v-model="activeTab" style="margin-top: 16px" @tab-change="onTabChange">
             <el-tab-pane label="正文" name="content">
+              <div class="presence-bar">
+                <span class="presence-dot" :class="{ 'is-online': presenceConnected }"></span>
+                <span class="presence-title">在线协同</span>
+                <el-tag
+                  v-for="member in presenceMembers"
+                  :key="member.user_id"
+                  size="small"
+                  :type="String(member.user_id) === String(auth.userId) ? 'success' : 'info'"
+                >
+                  {{ presenceLabel(member.user_id) }}
+                  <template v-if="member.connections > 1"> ×{{ member.connections }}</template>
+                </el-tag>
+                <span v-if="otherOnlineCount === 0" class="fl-muted">当前仅你在线</span>
+                <span v-else class="fl-muted">另有 {{ otherOnlineCount }} 人正在查看</span>
+                <span v-if="!presenceConnected" class="presence-warn">实时连接中断，正在重连…</span>
+                <span v-else-if="presenceError" class="presence-warn">{{ presenceError }}</span>
+              </div>
               <div class="fl-toolbar">
                 <el-input v-model="detailForm.title" :readonly="!editing" maxlength="128" placeholder="文档标题" style="flex: 1" />
                 <template v-if="canEdit">
@@ -792,6 +903,32 @@ onMounted(() => {
         </template>
       </div>
     </el-drawer>
+
+    <el-dialog
+      v-model="conflictVisible"
+      title="文档已被他人更新"
+      width="560px"
+      :close-on-click-modal="false"
+    >
+      <el-alert
+        type="warning"
+        :closable="false"
+        show-icon
+        title="本次保存未写入，对方内容未被覆盖。"
+        style="margin-bottom: 12px"
+      />
+      <p>
+        你持有的版本：v{{ conflictState.localVersion }}；服务器当前版本：v{{ conflictState.latestVersion }}。
+      </p>
+      <p class="fl-muted">
+        建议先下载本地副本保留修改，再重新加载最新版本继续编辑；直接重新加载会丢弃当前未保存内容。
+      </p>
+      <template #footer>
+        <el-button @click="conflictVisible = false">继续编辑</el-button>
+        <el-button @click="downloadLocalCopy">下载本地副本</el-button>
+        <el-button type="primary" @click="reloadAfterConflict">重新加载最新版本</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -824,5 +961,33 @@ onMounted(() => {
   display: flex;
   justify-content: flex-end;
   margin-top: 8px;
+}
+.presence-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border: 1px solid var(--fl-color-border-light, #ebeef5);
+  border-radius: 4px;
+  background: var(--fl-color-fill-light, #fafafa);
+  font-size: 12px;
+}
+.presence-title {
+  font-weight: 600;
+  color: var(--fl-color-text-primary);
+}
+.presence-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fl-color-text-placeholder, #c0c4cc);
+}
+.presence-dot.is-online {
+  background: var(--el-color-success, #67c23a);
+}
+.presence-warn {
+  color: var(--el-color-warning, #e6a23c);
 }
 </style>

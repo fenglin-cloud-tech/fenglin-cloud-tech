@@ -334,6 +334,29 @@ export interface CollabDocFolder {
   doc_count?: number
 }
 
+/** 文档房间 WebSocket 不能带 Authorization，先领一次性票据再握手。 */
+export interface CollabWsTicket {
+  ticket: string
+  expires_in: number
+}
+
+/** 文档房间在线成员：同一用户多端/多标签合并为一条。 */
+export interface CollabPresenceMember {
+  user_id: string
+  connections: number
+}
+
+export interface CollabPresenceFrame {
+  type: 'presence_snapshot' | 'presence_update' | 'pong' | 'error'
+  doc_id?: string
+  members?: CollabPresenceMember[]
+  online_count?: number
+  self_user_id?: string
+  code?: string
+  message?: string
+  server_time?: string
+}
+
 export interface CollabNotification {  notification_id: string
   category: string
   title: string
@@ -468,6 +491,9 @@ export const collabApi = {
     },
     detail(docId: CollabId) {
       return get<CollabDoc>(`/api/collab/v1/docs/${docId}`)
+    },
+    wsTicket(docId: CollabId, clientType: 'ADMIN' | 'PORTAL' = 'PORTAL') {
+      return post<CollabWsTicket>(`/api/collab/v1/docs/${docId}/ws-ticket`, { client_type: clientType })
     },
     update(
       docId: CollabId,

@@ -158,6 +158,23 @@ public class DocService {
         return toDocView(doc, tenantId, userId, true);
     }
 
+    /**
+     * 文档读权限校验（供 WebSocket 握手使用）：租户与用户由调用方显式传入，
+     * 不依赖请求线程上下文，但查询仍强制携带 tenant_id 受 RLS 与应用层双重约束。
+     */
+    @Transactional(readOnly = true)
+    public void assertReadable(long tenantId, long userId, String docId) {
+        Map<String, Object> doc = requireDoc(tenantId, docId);
+        if (resolvePermission(tenantId, doc, userId) == null) {
+            throw new BizException(CollabErrorCode.DOC_NO_PERMISSION);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public void assertReadable(String docId) {
+        assertReadable(CollabContext.tenantId(), CollabContext.userId(), docId);
+    }
+
     @Transactional
     public DocView update(String docId, DocUpdateRequest request) {
         long tenantId = CollabContext.tenantId();
@@ -168,6 +185,10 @@ public class DocService {
         }
         Map<String, Object> full = requireDoc(tenantId, docId);
         requirePermission(resolvePermission(tenantId, full, userId), "EDIT");
+        // 更新正文必须携带客户端持有的版本号，禁止省略版本导致后写静默覆盖先写。
+        if (request != null && request.content() != null && request.version() == null) {
+            throw new BizException(CollabErrorCode.PARAM_INVALID, "更新正文必须携带 version（客户端当前持有的文档版本）");
+        }
         int currentVersion = Rows.intVal(doc, "currentVersion");
         if (request != null && request.version() != null && request.version() != currentVersion) {
             throw new BizException(CollabErrorCode.STATE_CONFLICT,

@@ -66,6 +66,12 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
      */
     private static final String WS_MESSAGE_PATH = "/ws/messages";
 
+    /**
+     * 云协文档房间 WebSocket 前缀：同站内信，握手无法携带 Authorization，
+     * 网关不做 JWT 校验，由 collab-service 校验一次性票据并复核文档读权限。
+     */
+    private static final String WS_COLLAB_PREFIX = "/ws/collab/v1/";
+
     private final JwtVerifier jwtVerifier;
     private final RevocationChecker revocationChecker;
     private final TokenVersionChecker tokenVersionChecker;
@@ -85,7 +91,7 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
-        if (WS_MESSAGE_PATH.equals(path)) {
+        if (WS_MESSAGE_PATH.equals(path) || path.startsWith(WS_COLLAB_PREFIX)) {
             return chain.filter(exchange);
         }
         String authorization = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);

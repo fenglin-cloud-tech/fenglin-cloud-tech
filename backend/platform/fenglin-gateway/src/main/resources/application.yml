@@ -88,6 +88,11 @@ spring:
           uri: ${FENGLIN_COLLAB_URI:http://localhost:18096}
           predicates:
             - Path=/api/collab/v1/**,/internal/v1/collab/**
+        # 云协文档在线状态：握手用 collab-service 签发的一次性票据鉴权，网关只做协议升级转发
+        - id: fenglin-collab-ws
+          uri: ${FENGLIN_COLLAB_WS_URI:ws://localhost:18096}
+          predicates:
+            - Path=/ws/collab/v1/**
         - id: fenglin-talent-service
           uri: ${FENGLIN_TALENT_URI:http://localhost:18097}
           predicates:

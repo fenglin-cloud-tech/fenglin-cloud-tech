@@ -115,6 +115,13 @@ public final class CollabDtos {
     public record FolderMoveResult(String folderId, String docId) {
     }
 
+    /** 文档房间 WebSocket 握手票据请求：端别必须与登录身份一致。 */
+    public record WsTicketRequest(String clientType) {
+    }
+
+    public record WsTicketResult(String ticket, long expiresIn) {
+    }
+
     public record CommentCreateRequest(String content, Long parentId, Map<String, Object> anchor,
                                        List<Long> mentionIds) {
     }

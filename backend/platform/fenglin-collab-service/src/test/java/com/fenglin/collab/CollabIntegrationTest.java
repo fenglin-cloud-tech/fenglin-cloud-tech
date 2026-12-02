@@ -25,18 +25,31 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.client.standard.StandardWebSocketClient;
+import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -94,6 +107,7 @@ class CollabIntegrationTest {
         registry.add("spring.datasource.username", () -> "postgres");
         registry.add("spring.datasource.password", () -> "");
         registry.add("spring.datasource.hikari.connection-init-sql", () -> "SET ROLE fl_collab_app");
+        registry.add("fenglin.collab.ws-ticket-secret", () -> "collab-integration-ws-ticket-secret");
     }
 
     @TestConfiguration
@@ -362,6 +376,110 @@ class CollabIntegrationTest {
         assertThat(queryString("SELECT content_cipher FROM fenglin_collab.collab_document WHERE id = '"
                 + docId + "'")).doesNotContain("协作者修订");
         assertThat(AUDIT_EVENTS).anyMatch(event -> "COLLAB_DOC_ROLLED_BACK".equals(event.eventType()));
+    }
+
+    // ---------- 文档实时在线状态 + 版本冲突 ----------
+
+    @Test
+    void broadcastsDocumentPresenceAndBlocksStaleVersionOverwrite() throws Exception {
+        JsonNode created = read(post("/api/collab/v1/docs", TENANT_A, USER_OWNER, ALL_PERMISSIONS,
+                Map.of("title", "实时协同验证", "doc_type", "RICH", "secret_level", "INTERNAL"))
+                .getBody()).get("data");
+        String docId = created.get("doc_id").asText();
+        read(post("/api/collab/v1/docs/" + docId + "/collaborators", TENANT_A, USER_OWNER, ALL_PERMISSIONS,
+                Map.of("subject_type", "USER", "subject_id", USER_EDITOR, "permission", "EDIT")).getBody());
+
+        BlockingQueue<JsonNode> ownerMessages = new LinkedBlockingQueue<>();
+        String ownerTicket = wsTicket(docId, TENANT_A, USER_OWNER);
+        WebSocketSession owner = connectPresence(docId, ownerTicket, ownerMessages);
+        try {
+            assertThat(awaitMemberIds(ownerMessages, ids -> ids.contains(USER_OWNER)))
+                    .containsExactly(USER_OWNER);
+
+            BlockingQueue<JsonNode> editorMessages = new LinkedBlockingQueue<>();
+            String editorTicket = wsTicket(docId, TENANT_A, USER_EDITOR);
+            WebSocketSession editor = connectPresence(docId, editorTicket, editorMessages);
+            try {
+                assertThat(awaitMemberIds(ownerMessages,
+                        ids -> ids.contains(USER_OWNER) && ids.contains(USER_EDITOR)))
+                        .containsExactlyInAnyOrder(USER_OWNER, USER_EDITOR);
+                assertThat(awaitMemberIds(editorMessages,
+                        ids -> ids.contains(USER_OWNER) && ids.contains(USER_EDITOR)))
+                        .containsExactlyInAnyOrder(USER_OWNER, USER_EDITOR);
+
+                // 所有者先保存到 v2；编辑器仍持 v1 保存必须收到 409，且不能覆盖 v2 正文。
+                JsonNode saved = read(exchange(HttpMethod.PUT, "/api/collab/v1/docs/" + docId, TENANT_A,
+                        USER_OWNER, ALL_PERMISSIONS, Map.of("content", "所有者最新正文", "version", 1))
+                        .getBody()).get("data");
+                assertThat(saved.get("current_version").asInt()).isEqualTo(2);
+                ResponseEntity<String> stale = exchange(HttpMethod.PUT, "/api/collab/v1/docs/" + docId, TENANT_A,
+                        USER_EDITOR, ALL_PERMISSIONS, Map.of("content", "编辑器旧版本覆盖", "version", 1));
+                assertThat(stale.getStatusCode().value()).isEqualTo(409);
+                assertThat(read(stale.getBody()).get("code").asText()).isEqualTo("2000004");
+                JsonNode latest = read(get("/api/collab/v1/docs/" + docId, TENANT_A, USER_OWNER, ALL_PERMISSIONS)
+                        .getBody()).get("data");
+                assertThat(latest.get("current_version").asInt()).isEqualTo(2);
+                assertThat(latest.get("content").asText()).isEqualTo("所有者最新正文");
+
+                // 正文更新省略 version 视为非法请求，不能静默覆盖。
+                ResponseEntity<String> missingVersion = exchange(HttpMethod.PUT, "/api/collab/v1/docs/" + docId,
+                        TENANT_A, USER_EDITOR, ALL_PERMISSIONS, Map.of("content", "缺版本覆盖"));
+                assertThat(missingVersion.getStatusCode().value()).isEqualTo(400);
+                assertThat(read(missingVersion.getBody()).get("code").asText()).isEqualTo("2000001");
+            } finally {
+                editor.close();
+            }
+
+            // 关闭编辑器连接后，所有者在线列表必须移除该成员（断线不留下幽灵在线）。
+            assertThat(awaitMemberIds(ownerMessages, ids -> !ids.contains(USER_EDITOR)))
+                    .containsExactly(USER_OWNER);
+        } finally {
+            owner.close();
+        }
+
+        // 跨租户：不属于该租户的文档拿不到票据，握手更不可能建立。
+        ResponseEntity<String> crossTenant = post("/api/collab/v1/docs/" + docId + "/ws-ticket",
+                TENANT_B, USER_OWNER, ALL_PERMISSIONS, Map.of("client_type", "ADMIN"));
+        assertThat(crossTenant.getStatusCode().value()).isEqualTo(404);
+    }
+
+    private String wsTicket(String docId, long tenantId, long userId) {
+        JsonNode data = read(post("/api/collab/v1/docs/" + docId + "/ws-ticket", tenantId, userId,
+                ALL_PERMISSIONS, Map.of("client_type", "ADMIN")).getBody()).get("data");
+        assertThat(data.get("ticket").asText()).isNotBlank();
+        return data.get("ticket").asText();
+    }
+
+    private WebSocketSession connectPresence(String docId, String ticket, BlockingQueue<JsonNode> messages)
+            throws Exception {
+        StandardWebSocketClient client = new StandardWebSocketClient();
+        String url = "ws://localhost:" + port + "/ws/collab/v1/docs/" + docId
+                + "?ticket=" + URLEncoder.encode(ticket, StandardCharsets.UTF_8);
+        return client.execute(new TextWebSocketHandler() {
+            @Override
+            protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
+                messages.add(objectMapper.readTree(message.getPayload()));
+            }
+        }, url).get(5, TimeUnit.SECONDS);
+    }
+
+    private Set<Long> awaitMemberIds(BlockingQueue<JsonNode> messages, Predicate<Set<Long>> condition)
+            throws InterruptedException {
+        long deadline = System.nanoTime() + Duration.ofSeconds(8).toNanos();
+        Set<Long> latest = new LinkedHashSet<>();
+        while (System.nanoTime() < deadline) {
+            JsonNode message = messages.poll(200, TimeUnit.MILLISECONDS);
+            if (message == null || !message.path("members").isArray()) {
+                continue;
+            }
+            Set<Long> ids = new LinkedHashSet<>();
+            message.path("members").forEach(member -> ids.add(member.path("user_id").asLong()));
+            latest = ids;
+            if (condition.test(ids)) {
+                return ids;
+            }
+        }
+        return latest;
     }
 
     // ---------- COL-07 富文本正文格式 ----------
