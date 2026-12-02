@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   openApiPortal,
   type PortalAppView,
   type PortalQuotaRequestView,
   type PortalQuotaView,
 } from '@fenglin/api-client'
-import { GapNotice, PageHeader, formatDateTime } from '@fenglin/ui-admin'
+import { EmptyGuide, GapNotice, PageHeader, formatDateTime } from '@fenglin/ui-admin'
 import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
 
 const route = useRoute()
+const router = useRouter()
 const auth = useAuthStore()
 
 const apps = ref<PortalAppView[]>([])
@@ -207,7 +208,15 @@ function statusTag(status: PortalQuotaView['limit_status']) {
         <span>已超限：<strong>{{ exceededCount }}</strong></span>
       </div>
 
-      <el-empty v-if="!apps.length" description="暂无应用，请先在「我的应用」创建并等待审核。" />
+      <EmptyGuide
+        v-if="!apps.length"
+        title="还没有可查看配额的应用"
+        hint="配额按应用维度维护；先创建应用并等待平台审核启用，再回到本页查看日配额、QPS 与限流状态。"
+        action-text="去我的应用"
+        secondary-text="查看接入指引"
+        @action="router.push('/apps')"
+        @secondary="router.push('/guide')"
+      />
       <el-table v-else :data="rows" v-loading="loading" border stripe size="small">
         <el-table-column prop="api_path" label="接口路径" min-width="240" show-overflow-tooltip />
         <el-table-column label="QPS 上限" width="110">
@@ -231,7 +240,16 @@ function statusTag(status: PortalQuotaView['limit_status']) {
           </template>
         </el-table-column>
         <el-table-column prop="used_date" label="统计日期" width="120" />
-        <template #empty><el-empty description="该应用暂无配额配置" /></template>
+        <template #empty>
+          <EmptyGuide
+            title="该应用暂无配额配置"
+            hint="配额由平台运营在管理端维护；如现有配额不足，可点击右上角「申请配额」提交申请。"
+            action-text="刷新配额"
+            secondary-text="查看接口文档"
+            @action="loadQuotas"
+            @secondary="router.push('/docs')"
+          />
+        </template>
       </el-table>
     </el-card>
 
@@ -270,7 +288,14 @@ function statusTag(status: PortalQuotaView['limit_status']) {
         <el-table-column label="提交时间" width="150">
           <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
         </el-table-column>
-        <template #empty><el-empty description="暂无申请记录" /></template>
+        <template #empty>
+          <EmptyGuide
+            title="还没有配额申请记录"
+            hint="当现有配额不足时，可在本页选择应用后提交配额申请；审批通过后上方配额与用量会自动更新。"
+            action-text="刷新申请"
+            @action="loadRequests"
+          />
+        </template>
       </el-table>
       <div class="pager">
         <el-pagination

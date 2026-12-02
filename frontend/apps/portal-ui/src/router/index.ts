@@ -291,6 +291,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/legal/MyEvidenceView.vue'),
         meta: { title: '我的存证', perm: 'legal:evidence:view' },
       },
+      {
+        path: '403',
+        name: 'forbidden',
+        component: () => import('@/views/ForbiddenView.vue'),
+        meta: { title: '无权访问' },
+      },
     ],
   },
   { path: '/:pathMatch(.*)*', redirect: '/overview' },
@@ -315,6 +321,11 @@ router.beforeEach(async (to) => {
       auth.reset()
       return { name: 'login', query: { redirect: to.fullPath } }
     }
+  }
+  const required = to.meta.perm as string | string[] | undefined
+  if (required && !auth.can(required)) {
+    const perm = Array.isArray(required) ? required.join(' / ') : required
+    return { name: 'forbidden', query: { from: to.fullPath, perm } }
   }
   return true
 })

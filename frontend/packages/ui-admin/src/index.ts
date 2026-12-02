@@ -1,4 +1,5 @@
 export { default as PageHeader } from './components/PageHeader.vue'
+export { default as EmptyGuide } from './components/EmptyGuide.vue'
 export { default as GapNotice } from './components/GapNotice.vue'
 export { default as IdInput } from './components/IdInput.vue'
 export { default as StatCard } from './components/StatCard.vue'

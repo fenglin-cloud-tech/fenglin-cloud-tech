@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { CrmActivityDialog } from '@fenglin/ui-admin'
+import { useRouter } from 'vue-router'
+import { CrmActivityDialog, EmptyGuide } from '@fenglin/ui-admin'
 import { crmApi, type CrmId, type LeadView } from '@fenglin/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
 
 const auth = useAuthStore()
+const router = useRouter()
 const rows = ref<LeadView[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -129,6 +131,16 @@ onMounted(load)
             <el-button v-perm="'crm:activity:create'" link type="success" @click="openActivity(row)">跟进</el-button>
           </template>
         </el-table-column>
+        <template #empty>
+          <EmptyGuide
+            title="还没有分配给您的线索"
+            hint="线索由销售主管在管理端「线索管理」中分配，或由市场活动自动流转；分配后点击刷新即可查看。"
+            action-text="刷新线索"
+            secondary-text="返回我的工作台"
+            @action="load"
+            @secondary="router.replace('/overview')"
+          />
+        </template>
       </el-table>
 
       <el-pagination

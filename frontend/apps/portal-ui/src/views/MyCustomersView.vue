@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { CrmActivityDialog } from '@fenglin/ui-admin'
+import { useRouter } from 'vue-router'
+import { CrmActivityDialog, EmptyGuide } from '@fenglin/ui-admin'
 import { crmApi, type CrmId, type CustomerDetailView, type CustomerView } from '@fenglin/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
 
 const auth = useAuthStore()
+const router = useRouter()
 const rows = ref<CustomerView[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -97,6 +99,16 @@ onMounted(load)
             <el-button v-perm="'crm:activity:create'" link type="success" @click="openActivity(row)">跟进</el-button>
           </template>
         </el-table-column>
+        <template #empty>
+          <EmptyGuide
+            title="还没有归属您的客户"
+            hint="客户通常由线索转化或管理员在「客户管理」中指派；如需承接客户，请联系销售主管分配后再刷新。"
+            action-text="刷新客户"
+            secondary-text="查看我的线索"
+            @action="load"
+            @secondary="router.replace('/my-leads')"
+          />
+        </template>
       </el-table>
 
       <el-pagination

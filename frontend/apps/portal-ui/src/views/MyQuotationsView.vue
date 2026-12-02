@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { crmApi, type ContractChangeView, type ContractListItemView, type ContractView, type QuotationListItemView, type QuotationView } from '@fenglin/api-client'
+import { EmptyGuide } from '@fenglin/ui-admin'
 import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
 
 const auth = useAuthStore()
+const router = useRouter()
 const tab = ref<'quotations' | 'contracts'>('quotations')
 
 const quotations = ref<QuotationListItemView[]>([])
@@ -250,6 +253,16 @@ onMounted(() => {
                 <el-button link type="primary" @click="openQuotation(row)">详情</el-button>
               </template>
             </el-table-column>
+            <template #empty>
+              <EmptyGuide
+                title="还没有报价记录"
+                hint="报价由商机推进生成，审批通过后可转为合同；可先到「我的商机」选择可推进项目，或点击右上角新建报价。"
+                action-text="刷新报价"
+                secondary-text="查看我的商机"
+                @action="loadQuotations"
+                @secondary="router.replace('/my-opportunities')"
+              />
+            </template>
           </el-table>
 
           <el-pagination
@@ -339,6 +352,16 @@ onMounted(() => {
                 <el-button link type="primary" @click="openContract(row)">详情</el-button>
               </template>
             </el-table-column>
+            <template #empty>
+              <EmptyGuide
+                title="还没有合同"
+                hint="报价审批通过并完成签署后可转为合同；合同生成后这里会显示金额、起止日期与状态。"
+                action-text="刷新合同"
+                secondary-text="查看我的报价"
+                @action="loadContracts"
+                @secondary="tab = 'quotations'"
+              />
+            </template>
           </el-table>
 
           <el-pagination

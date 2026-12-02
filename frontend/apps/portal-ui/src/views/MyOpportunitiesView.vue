@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { crmApi, type OpportunityView, type StageLogView } from '@fenglin/api-client'
-import { formatMoney } from '@fenglin/ui-admin'
+import { EmptyGuide, formatMoney } from '@fenglin/ui-admin'
 import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
 
 const auth = useAuthStore()
+const router = useRouter()
 const rows = ref<OpportunityView[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -165,6 +167,16 @@ onMounted(load)
             <el-button v-perm="'crm:opportunity:manage'" link type="warning" @click="openStage(row)">推进阶段</el-button>
           </template>
         </el-table-column>
+        <template #empty>
+          <EmptyGuide
+            title="还没有进行中的商机"
+            hint="商机从客户或线索推进产生；可先到「我的客户」选择客户建立商机，推进后这里会显示阶段与赢率。"
+            action-text="刷新商机"
+            secondary-text="查看我的客户"
+            @action="load"
+            @secondary="router.replace('/my-customers')"
+          />
+        </template>
       </el-table>
 
       <el-pagination

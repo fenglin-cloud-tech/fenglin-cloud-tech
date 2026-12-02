@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { openApiPortal, type OpenApiCallLogView, type PortalAppView } from '@fenglin/api-client'
-import { GapNotice, PageHeader } from '@fenglin/ui-admin'
+import { EmptyGuide, GapNotice, PageHeader } from '@fenglin/ui-admin'
 import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
 
 const route = useRoute()
+const router = useRouter()
 const auth = useAuthStore()
 
 const apps = ref<PortalAppView[]>([])
@@ -172,7 +173,15 @@ function statusTag(code: number) {
         <span class="muted" v-if="selectedApp">今日调用 {{ selectedApp.call_today }}</span>
       </div>
 
-      <el-empty v-if="!apps.length" description="暂无应用，请先在「我的应用」创建并等待审核。" />
+      <EmptyGuide
+        v-if="!apps.length"
+        title="还没有可查询的应用"
+        hint="调用日志按应用维度归属；先创建应用并等待平台审核启用，再回到本页查看调用明细与导出。"
+        action-text="去我的应用"
+        secondary-text="查看接入指引"
+        @action="router.push('/apps')"
+        @secondary="router.push('/guide')"
+      />
       <template v-else>
         <el-table :data="rows" v-loading="loading" border stripe size="small">
           <el-table-column label="调用时间" width="180">
@@ -189,7 +198,16 @@ function statusTag(code: number) {
           <el-table-column prop="latency_ms" label="耗时(ms)" width="100" />
           <el-table-column prop="app_key" label="AppKey" min-width="180" show-overflow-tooltip />
           <el-table-column prop="request_id" label="Request ID" min-width="200" show-overflow-tooltip />
-          <template #empty><el-empty description="暂无调用记录" /></template>
+          <template #empty>
+            <EmptyGuide
+              title="当前筛选条件下暂无调用记录"
+              hint="可放宽接口路径、HTTP 状态或时间条件后重试；若仍为空，请确认应用已发起过调用。"
+              action-text="重置筛选"
+              secondary-text="刷新"
+              @action="reset"
+              @secondary="loadLogs"
+            />
+          </template>
         </el-table>
 
         <div class="pager">

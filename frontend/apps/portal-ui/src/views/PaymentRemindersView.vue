@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { crmApi, type PaymentReminderView } from '@fenglin/api-client'
-import { formatMoney } from '@fenglin/ui-admin'
+import { EmptyGuide, formatMoney } from '@fenglin/ui-admin'
 import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
 
 const auth = useAuthStore()
+const router = useRouter()
 const rows = ref<PaymentReminderView[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -99,6 +101,16 @@ onMounted(load)
         <el-table-column label="催收状态" width="110">
           <template #default="{ row }">{{ flagLabel(row.collection_flag) }}</template>
         </el-table-column>
+        <template #empty>
+          <EmptyGuide
+            title="当前时间窗口内没有待跟进回款"
+            hint="回款提醒按当前账号负责的合同计划生成；如果刚接手客户，请联系管理员在合同中更新负责人，或放宽未来天数后再查看。"
+            action-text="刷新提醒"
+            secondary-text="查看我的合同"
+            @action="load"
+            @secondary="router.replace('/my-quotations')"
+          />
+        </template>
       </el-table>
 
       <el-pagination

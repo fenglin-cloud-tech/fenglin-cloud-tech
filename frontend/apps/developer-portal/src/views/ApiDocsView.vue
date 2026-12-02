@@ -7,11 +7,13 @@ import {
   type PortalAppView,
   type SandboxCallResult,
 } from '@fenglin/api-client'
-import { GapNotice, PageHeader } from '@fenglin/ui-admin'
+import { useRouter } from 'vue-router'
+import { GapNotice, PageHeader, EmptyGuide } from '@fenglin/ui-admin'
 import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
 
 const auth = useAuthStore()
+const router = useRouter()
 
 const apps = ref<PortalAppView[]>([])
 const selectedAppId = ref('')
@@ -243,7 +245,16 @@ onMounted(loadApps)
             <span v-else class="muted">无权限</span>
           </template>
         </el-table-column>
-        <template #empty><el-empty description="暂无已发布接口" /></template>
+        <template #empty>
+          <EmptyGuide
+            title="暂无已发布接口"
+            hint="平台发布开放接口后会自动出现在这里；可先查看「接入指引」完成签名与联调准备，或稍后刷新。"
+            action-text="刷新接口"
+            secondary-text="查看接入指引"
+            @action="loadDocs"
+            @secondary="router.push('/guide')"
+          />
+        </template>
       </el-table>
       <p v-if="!canSandbox" class="muted">缺少 biz:openapi:sandbox:call，只能查看文档，不能发起联调。</p>
     </el-card>

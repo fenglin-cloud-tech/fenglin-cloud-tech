@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { openApiPortal, type OpenAppCreateResponse, type PortalAppView } from '@fenglin/api-client'
-import { GapNotice, PageHeader } from '@fenglin/ui-admin'
+import { GapNotice, PageHeader, EmptyGuide } from '@fenglin/ui-admin'
 import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
 
@@ -148,7 +148,16 @@ onMounted(load)
         </template>
       </el-table-column>
       <template #empty>
-        <el-empty description="暂无应用。创建后需等待平台审核。" />
+        <EmptyGuide
+          :title="canView ? '还没有创建应用' : '当前账号无权查看应用'"
+          :hint="canView
+            ? '创建应用后可获取 AppKey / AppSecret、订阅接口并查看调用日志；新应用需要平台审核通过后才会启用。'
+            : '请先查看接入指引了解所需权限，或联系平台管理员为账号授予 biz:openapi:portal:view。'"
+          :action-text="canManage ? '创建应用' : '查看接入指引'"
+          secondary-text="刷新"
+          @action="canManage ? openCreate() : router.push('/guide')"
+          @secondary="load"
+        />
       </template>
     </el-table>
 
