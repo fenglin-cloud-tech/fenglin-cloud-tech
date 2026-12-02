@@ -27,6 +27,9 @@ import com.fenglin.collab.web.dto.CollabDtos.FolderResult;
 import com.fenglin.collab.web.dto.CollabDtos.FolderView;
 import com.fenglin.collab.web.dto.CollabDtos.RtDocView;
 import com.fenglin.collab.web.dto.CollabDtos.RtSaveResult;
+import com.fenglin.collab.web.dto.CollabDtos.RtStateSaveResult;
+import com.fenglin.collab.web.dto.CollabDtos.RtStateUpdateView;
+import com.fenglin.collab.web.dto.CollabDtos.RtStateView;
 import com.fenglin.collab.web.dto.CollabDtos.ShareLinkRequest;
 import com.fenglin.collab.web.dto.CollabDtos.ShareLinkView;
 import com.fenglin.common.core.BizException;
@@ -40,6 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -57,6 +61,12 @@ public class DocService {
     private static final Set<String> CONTENT_FORMATS = Set.of("PLAIN", "RICH_JSON");
     /** 富文本 JSON 上限；只做接口层校验，不给 content_cipher 列设长度上限。 */
     private static final int MAX_CONTENT_BYTES = 2 * 1024 * 1024;
+    /** Yjs 完整状态上限 4 MiB（Base64 解码后计）。 */
+    private static final int MAX_RT_STATE_BYTES = 4 * 1024 * 1024;
+    /** Yjs 单条增量上限 1 MiB（Base64 解码后计）。 */
+    private static final int MAX_RT_UPDATE_BYTES = 1024 * 1024;
+    /** 保留在状态快照之后的增量条数；更早的由写回路径回收。 */
+    private static final int KEEP_RT_UPDATES = 50;
 
     private final DocMapper docMapper;
     private final CollabCrypto crypto;
@@ -261,6 +271,75 @@ public class DocService {
             audit.publish("COLLAB_DOC_RT_SAVED", "UPDATE", "collab_document", docId, "LOW");
             return new RtSaveResult(newVersion, body.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
         });
+    }
+
+    /** 加载 Yjs 状态与快照之后的增量；无状态时返回空视图，由 Node 按正文惰性物化。 */
+    @Transactional(readOnly = true)
+    public RtStateView loadRtState(long tenantId, String docId) {
+        return TenantScope.call(tenantId, () -> {
+            requireDoc(tenantId, docId);
+            Map<String, Object> row = docMapper.findDocState(tenantId, docId);
+            if (row == null) {
+                return new RtStateView(null, 0, List.of());
+            }
+            long lastSeq = Rows.lng(row, "lastSeq");
+            String state = crypto.decrypt(tenantId, "collab_doc_state", "state", Rows.str(row, "stateCipher"));
+            List<RtStateUpdateView> updates = docMapper
+                    .listDocUpdatesAfter(tenantId, docId, lastSeq, KEEP_RT_UPDATES).stream()
+                    .map(item -> new RtStateUpdateView(Rows.lng(item, "seq"),
+                            crypto.decrypt(tenantId, "collab_doc_update", "update",
+                                    Rows.str(item, "updateCipher"))))
+                    .toList();
+            return new RtStateView(state, lastSeq, updates);
+        });
+    }
+
+    /** 写回 Yjs 完整状态与本次增量；超限拒绝，写回成功后回收旧增量。 */
+    @Transactional
+    public RtStateSaveResult saveRtState(long tenantId, long userId, String docId, String state, String update) {
+        byte[] stateBytes = decodeBase64(state, MAX_RT_STATE_BYTES, "Yjs 状态");
+        byte[] updateBytes = update == null || update.isBlank() ? null
+                : decodeBase64(update, MAX_RT_UPDATE_BYTES, "Yjs 增量");
+        // 统一按 Base64 字符串加密；hash 使用同一 Base64 文本，读取后可校验一致性。
+        return TenantScope.callAs(tenantId, userId, () -> {
+            Map<String, Object> locked = docMapper.lockDocument(tenantId, docId);
+            if (locked == null) {
+                throw new BizException(CollabErrorCode.RESOURCE_NOT_FOUND, "文档不存在");
+            }
+            Map<String, Object> full = requireDoc(tenantId, docId);
+            requirePermission(resolvePermission(tenantId, full, userId), "EDIT");
+            long seq = docMapper.maxDocUpdateSeq(tenantId, docId);
+            if (updateBytes != null) {
+                seq = seq + 1;
+                String updateCipher = crypto.encrypt(tenantId, "collab_doc_update", "update", update);
+                docMapper.insertDocUpdate(IdWorker.getId(), tenantId, docId, seq, updateCipher,
+                        updateBytes.length, userId);
+            }
+            String stateCipher = crypto.encrypt(tenantId, "collab_doc_state", "state", state);
+            docMapper.upsertDocState(IdWorker.getId(), tenantId, docId, stateCipher,
+                    crypto.hash(tenantId, state), stateBytes.length, seq, userId);
+            if (seq > KEEP_RT_UPDATES) {
+                docMapper.deleteDocUpdatesUpTo(tenantId, docId, seq - KEEP_RT_UPDATES);
+            }
+            return new RtStateSaveResult(seq, stateBytes.length);
+        });
+    }
+
+    private byte[] decodeBase64(String value, int maxBytes, String label) {
+        if (value == null || value.isBlank()) {
+            throw new BizException(CollabErrorCode.PARAM_INVALID, label + "不能为空");
+        }
+        byte[] decoded;
+        try {
+            decoded = Base64.getDecoder().decode(value);
+        } catch (IllegalArgumentException ex) {
+            throw new BizException(CollabErrorCode.PARAM_INVALID, label + "不是合法的 Base64");
+        }
+        if (decoded.length > maxBytes) {
+            throw new BizException(CollabErrorCode.PARAM_INVALID,
+                    label + "超过上限 " + (maxBytes / 1024 / 1024) + " MiB");
+        }
+        return decoded;
     }
 
     @Transactional

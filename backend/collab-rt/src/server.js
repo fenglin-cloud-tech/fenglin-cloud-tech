@@ -32,6 +32,8 @@ const STORE_MAX_DEBOUNCE_MS = Number(process.env.FENGLIN_RT_STORE_MAX_DEBOUNCE_M
 const DOC_PATH = '/internal/v1/collab/docs'
 /** 房间正文格式由加载接口决定，写回时按同一格式序列化；房间销毁即清理。 */
 const roomFormats = new Map()
+/** 上次写回 Yjs 状态时的 state vector，用于计算增量 update。 */
+const roomVectors = new Map()
 const roomKey = (room) => `${room.tenantId}_${room.docId.toLowerCase()}`
 
 /** 每房间的 EDITOR 连接集合，用于 maxConcurrentEditors 限流。 */
@@ -168,22 +170,48 @@ const server = Server.configure({
     const payload = await callCollab(`${DOC_PATH}/${room.docId}/rt/load`, room.tenantId, null, {})
     // 网关/Jackson 统一 snake_case 输出，内部接口同样遵循。
     const format = payload.content_format === 'RICH_JSON' ? 'RICH_JSON' : 'PLAIN'
-    roomFormats.set(roomKey(room), format)
-    let doc
-    if (format === 'RICH_JSON') {
-      // 存量 RichDoc 首次进入房间时惰性物化为 ProseMirror/Yjs；解析失败时退回空文档。
-      let richDoc = { version: 1, blocks: [] }
-      try {
-        richDoc = JSON.parse(payload.content || '{}')
-      } catch {
-        console.warn(`[collab-rt] load doc=${room.docId}: 富文本 JSON 解析失败，按空文档打开`)
+    const key = roomKey(room)
+    roomFormats.set(key, format)
+
+    // 优先恢复 Yjs 状态与增量；无状态或读取失败时按正文惰性物化。
+    let doc = null
+    let loadedFromState = false
+    try {
+      const view = await callCollab(`${DOC_PATH}/${room.docId}/rt/state/load`, room.tenantId, null, {})
+      if (view && view.state) {
+        doc = new Y.Doc()
+        Y.applyUpdate(doc, Buffer.from(view.state, 'base64'))
+        const updates = Array.isArray(view.updates) ? view.updates : []
+        for (const item of updates) {
+          if (item && item.update) {
+            Y.applyUpdate(doc, Buffer.from(item.update, 'base64'))
+          }
+        }
+        roomVectors.set(key, Y.encodeStateVector(doc))
+        loadedFromState = true
+        console.log(`[collab-rt] load doc=${room.docId} tenant=${room.tenantId} format=${format}`
+          + ` from=yjs-state lastSeq=${view.last_seq} updates=${updates.length}`)
       }
-      doc = prosemirrorJSONToYDoc(schema, richDocToProseMirror(richDoc), FIELD)
-    } else {
-      doc = new Y.Doc()
-      seedFragmentFromPlainText(doc, payload.content ?? '')
+    } catch (err) {
+      console.warn(`[collab-rt] load state failed doc=${room.docId}: ${err.message}`)
     }
-    console.log(`[collab-rt] load doc=${room.docId} tenant=${room.tenantId} format=${format} bytes=${(payload.content ?? '').length}`)
+
+    if (!loadedFromState) {
+      if (format === 'RICH_JSON') {
+        // 存量 RichDoc 首次进入房间时惰性物化为 ProseMirror/Yjs；解析失败时退回空文档。
+        let richDoc = { version: 1, blocks: [] }
+        try {
+          richDoc = JSON.parse(payload.content || '{}')
+        } catch {
+          console.warn(`[collab-rt] load doc=${room.docId}: 富文本 JSON 解析失败，按空文档打开`)
+        }
+        doc = prosemirrorJSONToYDoc(schema, richDocToProseMirror(richDoc), FIELD)
+      } else {
+        doc = new Y.Doc()
+        seedFragmentFromPlainText(doc, payload.content ?? '')
+      }
+      console.log(`[collab-rt] load doc=${room.docId} tenant=${room.tenantId} format=${format} from=content bytes=${(payload.content ?? '').length}`)
+    }
     return doc
   },
   async onStoreDocument({ documentName, document, context }) {
@@ -212,12 +240,29 @@ const server = Server.configure({
       // 写回失败不能拖垮房间；本地 Y.Doc 仍在，下次防抖会重试。
       console.error(`[collab-rt] store failed doc=${room.docId}: ${err.message}`)
     }
+
+    try {
+      const key = roomKey(room)
+      const prevVector = roomVectors.get(key)
+      const state = Buffer.from(Y.encodeStateAsUpdate(document)).toString('base64')
+      const update = prevVector
+        ? Buffer.from(Y.encodeStateAsUpdate(document, prevVector)).toString('base64')
+        : null
+      const saved = await callCollab(`${DOC_PATH}/${room.docId}/rt/state/save`, room.tenantId, userId,
+        { state, update })
+      roomVectors.set(key, Y.encodeStateVector(document))
+      console.log(`[collab-rt] store state doc=${room.docId} seq=${saved.seq} bytes=${saved.state_bytes}`)
+    } catch (err) {
+      // 状态写回失败时正文已落库，房间不中断；下次写回会携带完整状态重试。
+      console.error(`[collab-rt] store state failed doc=${room.docId}: ${err.message}`)
+    }
   },
   async onDestroyDocument({ documentName }) {
     const room = parseRoom(documentName)
     if (room) {
       const key = roomKey(room)
       roomFormats.delete(key)
+      roomVectors.delete(key)
       roomEditors.delete(key)
       stopHeartbeat(room)
     }

@@ -1,0 +1,55 @@
+{
+  "title": "COL-07 批次3 Yjs恢复验证-1796200200998",
+  "checks": {
+    "docCreated": true,
+    "edit1PersistedState": true,
+    "stateSnapshotCaptured": true,
+    "updateRowsRecorded": true,
+    "contentHasAllEdits": true
+  },
+  "docId": "faade62d-82ca-4752-a65c-28b1c495c531",
+  "createResponse": {
+    "code": "0",
+    "message": "OK",
+    "data": {
+      "doc_id": "faade62d-82ca-4752-a65c-28b1c495c531",
+      "title": "COL-07 批次3 Yjs恢复验证-1796200200998",
+      "doc_type": "RICH",
+      "content_format": "PLAIN",
+      "secret_level": "INTERNAL",
+      "current_version": 1,
+      "status": "DRAFT",
+      "owner_id": "9101",
+      "my_permission": "MANAGE",
+      "watermark_enabled": false,
+      "share_scope": "PRIVATE",
+      "updated_at": "2026-12-02T08:30:00.899Z"
+    },
+    "request_id": "c1ea6137-b9fe-4f85-8d6d-8f37b9f745b7",
+    "timestamp": "2026-12-02T08:30:01.181253200Z"
+  },
+  "afterEdit1State": "0|71",
+  "snapshotAfterEdit2": {
+    "lastSeq": 1,
+    "stateBytes": 90
+  },
+  "updatesAfterEdit2": "1:36",
+  "stateAfterEdit3": "2|109",
+  "updatesAfterEdit3": "1:36\n2:36",
+  "contentText": "批次三-编辑一批次三-编辑二批次三-编辑三",
+  "detail": {
+    "doc_id": "faade62d-82ca-4752-a65c-28b1c495c531",
+    "title": "COL-07 批次3 Yjs恢复验证-1796200200998",
+    "doc_type": "RICH",
+    "content_format": "PLAIN",
+    "secret_level": "INTERNAL",
+    "current_version": 4,
+    "status": "DRAFT",
+    "owner_id": "9101",
+    "my_permission": "MANAGE",
+    "content": "批次三-编辑一批次三-编辑二批次三-编辑三",
+    "watermark_enabled": false,
+    "share_scope": "PRIVATE",
+    "updated_at": "2026-12-02T08:30:17.718Z"
+  }
+}

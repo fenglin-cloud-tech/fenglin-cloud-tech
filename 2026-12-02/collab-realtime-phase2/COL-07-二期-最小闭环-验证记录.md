@@ -358,3 +358,75 @@ collab_document_version: version_no=2..3, version_type=AUTO, content_format=RICH
 - 遗留项 4（并发上限未强制）与遗留项 6（活跃协同期旧 PUT 未拒绝）已关闭。
 - 超限客户端由 Hocuspocus 统一回落为 `permission-denied`，具体“人数已达上限”原因记录在 Node 日志；如需在界面展示具体原因，可在后续版本由服务端下发错误码。
 - 活跃标记 TTL 为 90 秒，关闭协同后最迟约 90 秒恢复旧版 PUT；期间前端仍以协同编辑器为唯一写入入口。
+
+## 九、批次 3 追加：Yjs 状态持久化（已执行 DDL）
+
+日期：2026-12-02
+范围：新增 `collab_doc_state` / `collab_doc_update`，Node 重启后可恢复协同状态并回放增量；不改动既有表。
+前置：DDL 方案已经确认，迁移编号核对为 `V1_0_18`（dev 库最大版本 `1.0.17`）。
+
+### 1. 实现内容
+
+- 迁移：`V1_0_18__create_collab_doc_rt_state.sql`
+  - 两张新表、唯一约束、大小/序号 CHECK、增量序号与时间索引。
+  - 两表 `ENABLE + FORCE ROW LEVEL SECURITY`，策略复用 `current_tenant_id()`；授权 `fl_collab_app` 读写；状态表更新时间触发器。
+  - SQL 使用 `IF NOT EXISTS` / `DROP ... IF EXISTS`，可重复执行。
+- Java：
+  - `DocMapper` 新增状态 upsert、增量写入、按 seq 回放查询、旧增量回收、最大 seq 查询。
+  - `DocService` 新增 `loadRtState` / `saveRtState`：状态与增量 Base64 后加密（AAD 绑定租户与表名），状态上限 4 MiB、单增量上限 1 MiB、保留最近 50 条增量；写回复核 EDIT 权限。
+  - 内部接口：`POST /rt/state/load`、`POST /rt/state/save`。
+- Node：
+  - `onLoadDocument` 优先读取 Yjs 状态并回放增量；无状态时回退正文惰性物化。
+  - `onStoreDocument` 在正文写回后写完整状态与增量（用上次 state vector 计算 diff），失败只告警、下次自愈。
+  - 房间销毁时清理 state vector。
+
+### 2. 迁移执行与结构核对
+
+| 检查项 | 结果 |
+| --- | --- |
+| Flyway `V1_0_18` 执行 | PASS（`success=t`） |
+| 迁移 SQL 连续执行两次 | PASS（无报错，幂等） |
+| 两表 RLS 启用与强制 | PASS（`relrowsecurity=t`, `relforcerowsecurity=t`） |
+| 租户策略 | PASS（`p_collab_doc_state_tenant`、`p_collab_doc_update_tenant`） |
+| `fl_collab_app` 授权 | PASS（SELECT/INSERT/UPDATE/DELETE） |
+| 唯一约束与 CHECK | PASS（`uk_doc_state`、`uk_doc_update_seq`、大小/序号约束） |
+
+### 3. 重启恢复验证
+
+测试文档：`faade62d-82ca-4752-a65c-28b1c495c531`（新建，`doc_type=RICH`，实际 `content_format=PLAIN`，状态持久化与格式无关）。
+
+第一阶段（重启前）：
+
+| 步骤 | 结果 |
+| --- | --- |
+| 编辑一后首次写回 | `state last_seq=0, 71B`（首次只落完整状态） |
+| 编辑二后写回 | `state last_seq=1, 90B`；增量 `seq=1` 36B |
+| 编辑三后写回 | `state last_seq=2, 109B`；增量 `seq=2` 36B |
+| 正文版本 | `current_version=4`，正文含三段编辑 |
+
+为验证增量回放，将状态行回退到编辑二后的快照 `S2`（`last_seq=1`），保留增量 `seq=1,2`，随后重启 Java 与 Node。
+
+第二阶段（重启后）：
+
+| 检查项 | 结果 |
+| --- | --- |
+| Node 从 Yjs 状态加载 | PASS（`from=yjs-state lastSeq=1 updates=1`） |
+| 快照滞后检测 | PASS（加载 `S2` 并回放 `seq=2`） |
+| 恢复后的编辑器正文 | PASS（“批次三-编辑一/二/三”全部存在） |
+| 正文事实仍完整 | PASS（详情 `content` 含三段编辑，版本 4） |
+| 状态与增量行 | PASS（`state=1|90`，增量 `1:36`、`2:36`） |
+| 密文无明文泄漏 | PASS（状态/增量均不含“批次”，`state_hash` 长度 64） |
+
+证据：
+
+- `evidence/b3-phase1.json`：编辑、状态快照与增量。
+- `evidence/b3-phase2.json`：重启后加载日志、恢复文本与库内状态。
+- `evidence/b3-01-before-restart.png`：重启前编辑结果。
+- `evidence/b3-02-after-restart.png`：重启后恢复结果。
+
+### 4. 本批次结论
+
+- 遗留项 2（Yjs 快照持久化）已关闭；Node 重启后可以同时恢复完整状态与滞后增量，不丢内容。
+- 状态滞后时按 `last_seq` 回放增量；无状态时自动回退正文物化，兼容存量数据。
+- 保留最近 50 条增量，下一批不涉及；后续如需按容量动态调整，只需改 `KEEP_RT_UPDATES`。
+- 回滚仅需删除两张新表，正文与版本主链不受影响（见方案文档第七节）。

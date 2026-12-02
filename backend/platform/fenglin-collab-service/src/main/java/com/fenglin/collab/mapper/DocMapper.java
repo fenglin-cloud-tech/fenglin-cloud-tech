@@ -1,5 +1,6 @@
 package com.fenglin.collab.mapper;
 
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -326,6 +327,72 @@ public interface DocMapper {
             LIMIT 1
             """)
     Long latestVersionCreatedAt(@Param("tenantId") long tenantId, @Param("docId") String docId);
+
+    // ---------- COL-07 二期批次 3：Yjs 状态持久化 ----------
+
+    @Select("""
+            SELECT state_cipher AS "stateCipher", state_bytes AS "stateBytes", last_seq AS "lastSeq"
+            FROM collab_doc_state
+            WHERE tenant_id = #{tenantId} AND document_id = CAST(#{docId} AS uuid) AND deleted = 0
+            """)
+    Map<String, Object> findDocState(@Param("tenantId") long tenantId, @Param("docId") String docId);
+
+    @Insert("""
+            INSERT INTO collab_doc_state
+                (id, tenant_id, document_id, state_cipher, state_hash, state_bytes, last_seq, created_by, updated_by)
+            VALUES (#{id}, #{tenantId}, CAST(#{docId} AS uuid), #{stateCipher}, #{stateHash}, #{stateBytes},
+                    #{lastSeq}, #{userId}, #{userId})
+            ON CONFLICT (tenant_id, document_id) DO UPDATE
+            SET state_cipher = EXCLUDED.state_cipher,
+                state_hash = EXCLUDED.state_hash,
+                state_bytes = EXCLUDED.state_bytes,
+                last_seq = GREATEST(collab_doc_state.last_seq, EXCLUDED.last_seq),
+                updated_by = EXCLUDED.updated_by,
+                updated_at = now(),
+                deleted = 0,
+                version = collab_doc_state.version + 1
+            """)
+    void upsertDocState(@Param("id") long id, @Param("tenantId") long tenantId,
+                        @Param("docId") String docId, @Param("stateCipher") String stateCipher,
+                        @Param("stateHash") String stateHash, @Param("stateBytes") long stateBytes,
+                        @Param("lastSeq") long lastSeq, @Param("userId") long userId);
+
+    @Select("""
+            SELECT COALESCE(MAX(seq), 0) FROM collab_doc_update
+            WHERE tenant_id = #{tenantId} AND document_id = CAST(#{docId} AS uuid) AND deleted = 0
+            """)
+    long maxDocUpdateSeq(@Param("tenantId") long tenantId, @Param("docId") String docId);
+
+    @Insert("""
+            INSERT INTO collab_doc_update
+                (id, tenant_id, document_id, seq, update_cipher, update_bytes, author_id)
+            VALUES (#{id}, #{tenantId}, CAST(#{docId} AS uuid), #{seq}, #{updateCipher}, #{updateBytes}, #{userId})
+            ON CONFLICT (tenant_id, document_id, seq) DO NOTHING
+            """)
+    void insertDocUpdate(@Param("id") long id, @Param("tenantId") long tenantId,
+                         @Param("docId") String docId, @Param("seq") long seq,
+                         @Param("updateCipher") String updateCipher, @Param("updateBytes") int updateBytes,
+                         @Param("userId") long userId);
+
+    @Select("""
+            SELECT seq, update_cipher AS "updateCipher"
+            FROM collab_doc_update
+            WHERE tenant_id = #{tenantId} AND document_id = CAST(#{docId} AS uuid)
+              AND deleted = 0 AND seq > #{afterSeq}
+            ORDER BY seq
+            LIMIT #{limit}
+            """)
+    List<Map<String, Object>> listDocUpdatesAfter(@Param("tenantId") long tenantId,
+                                                  @Param("docId") String docId,
+                                                  @Param("afterSeq") long afterSeq,
+                                                  @Param("limit") int limit);
+
+    @Delete("""
+            DELETE FROM collab_doc_update
+            WHERE tenant_id = #{tenantId} AND document_id = CAST(#{docId} AS uuid) AND seq <= #{seq}
+            """)
+    int deleteDocUpdatesUpTo(@Param("tenantId") long tenantId, @Param("docId") String docId,
+                             @Param("seq") long seq);
 
     @Select("""
             SELECT version_no AS "versionNo", editor_id AS "editorId", version_type AS "versionType",

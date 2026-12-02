@@ -143,6 +143,20 @@ public final class CollabDtos {
     public record RtSessionRequest(Long userId, Integer ttlSeconds) {
     }
 
+    /** collab-rt 加载 Yjs 状态：state 为完整状态 Base64；updates 为 last_seq 之后按 seq 排序的增量。 */
+    public record RtStateView(String state, long lastSeq, List<RtStateUpdateView> updates) {
+    }
+
+    public record RtStateUpdateView(long seq, String update) {
+    }
+
+    /** collab-rt 写回 Yjs 状态：state 必填；update 为本次自上次写回以来的增量，首次可为空。 */
+    public record RtStateSaveRequest(String state, String update) {
+    }
+
+    public record RtStateSaveResult(long seq, int stateBytes) {
+    }
+
     public record CommentCreateRequest(String content, Long parentId, Map<String, Object> anchor,
                                        List<Long> mentionIds) {
     }

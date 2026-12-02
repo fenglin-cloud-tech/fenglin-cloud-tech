@@ -1,0 +1,43 @@
+{
+  "docId": "faade62d-82ca-4752-a65c-28b1c495c531",
+  "title": "COL-07 批次3 Yjs恢复验证-1796200200998",
+  "checks": {
+    "loadedFromYjsState": true,
+    "stateLagDetected": true,
+    "contentRestored": true,
+    "persistedContentKept": true,
+    "updateRowsPresent": true
+  },
+  "restoredText": "批次三-编辑一批次三-编辑二批次三-编辑三",
+  "loadLog": "[collab-rt] load doc=faade62d-82ca-4752-a65c-28b1c495c531 tenant=9001 format=PLAIN from=yjs-state lastSeq=1 updates=1",
+  "allLoadLogs": [
+    "[collab-rt] load doc=faade62d-82ca-4752-a65c-28b1c495c531 tenant=9001 format=PLAIN from=yjs-state lastSeq=1 updates=1"
+  ],
+  "storeStateLogs": [],
+  "stateRow": "1|90",
+  "updateRows": "1:36\n2:36",
+  "detail": {
+    "code": "0",
+    "message": "OK",
+    "data": {
+      "doc_id": "faade62d-82ca-4752-a65c-28b1c495c531",
+      "title": "COL-07 批次3 Yjs恢复验证-1796200200998",
+      "doc_type": "RICH",
+      "content_format": "PLAIN",
+      "secret_level": "INTERNAL",
+      "current_version": 4,
+      "status": "DRAFT",
+      "owner_id": "9101",
+      "my_permission": "MANAGE",
+      "content": "批次三-编辑一批次三-编辑二批次三-编辑三",
+      "watermark_enabled": false,
+      "share_scope": "PRIVATE",
+      "updated_at": "2026-12-02T08:30:17.718Z"
+    },
+    "request_id": "9f64ff3a-cf8a-427a-86a9-d68741856454",
+    "timestamp": "2026-12-02T08:32:00.194958Z"
+  },
+  "loadedFromState": true,
+  "loadedLastSeq": 1,
+  "loadedUpdates": 1
+}

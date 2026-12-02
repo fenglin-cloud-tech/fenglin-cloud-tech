@@ -6,6 +6,9 @@ import com.fenglin.collab.web.dto.CollabDtos.RtDocView;
 import com.fenglin.collab.web.dto.CollabDtos.RtSaveRequest;
 import com.fenglin.collab.web.dto.CollabDtos.RtSaveResult;
 import com.fenglin.collab.web.dto.CollabDtos.RtSessionRequest;
+import com.fenglin.collab.web.dto.CollabDtos.RtStateSaveRequest;
+import com.fenglin.collab.web.dto.CollabDtos.RtStateSaveResult;
+import com.fenglin.collab.web.dto.CollabDtos.RtStateView;
 import com.fenglin.common.core.ApiResponse;
 import com.fenglin.common.core.BizException;
 import com.fenglin.common.core.CommonErrorCode;
@@ -70,6 +73,33 @@ public class CollabRtInternalController {
         return ApiResponse.success(docService.saveRtDocument(tenantId, userId, docId,
                 request == null ? null : request.content(),
                 request == null ? null : request.contentFormat()));
+    }
+
+    /** collab-rt 加载 Yjs 状态：无状态时 state 为空，由 Node 按正文物化。 */
+    @PostMapping("/state/load")
+    public ApiResponse<RtStateView> loadState(
+            @RequestHeader(value = "X-Rt-Internal-Token", required = false) String token,
+            @RequestHeader(value = "X-Rt-Tenant-Id", required = false) Long tenantId,
+            @PathVariable("docId") String docId) {
+        requireInternal(token, tenantId);
+        return ApiResponse.success(docService.loadRtState(tenantId, docId));
+    }
+
+    /** collab-rt 写回 Yjs 状态与增量；按票据用户复核 EDIT 权限。 */
+    @PostMapping("/state/save")
+    public ApiResponse<RtStateSaveResult> saveState(
+            @RequestHeader(value = "X-Rt-Internal-Token", required = false) String token,
+            @RequestHeader(value = "X-Rt-Tenant-Id", required = false) Long tenantId,
+            @RequestHeader(value = "X-Rt-User-Id", required = false) Long userId,
+            @PathVariable("docId") String docId,
+            @RequestBody(required = false) RtStateSaveRequest request) {
+        requireInternal(token, tenantId);
+        if (userId == null) {
+            throw new BizException(CommonErrorCode.UNAUTHORIZED, "缺少 collab-rt 写入用户");
+        }
+        return ApiResponse.success(docService.saveRtState(tenantId, userId, docId,
+                request == null ? null : request.state(),
+                request == null ? null : request.update()));
     }
 
     /**
