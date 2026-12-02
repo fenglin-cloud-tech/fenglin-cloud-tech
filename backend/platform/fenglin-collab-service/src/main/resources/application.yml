@@ -53,6 +53,9 @@ fenglin:
     pii-salt-secret: ${FENGLIN_COLLAB_PII_SALT_SECRET:fenglin-collab-pii-salt-dev}
     # 文档房间 WebSocket 握手票据签名密钥：所有实例必须一致，缺失即启动失败；本地 dev 值见 application-dev.yml
     ws-ticket-secret: ${FENGLIN_WS_TICKET_SECRET:}
+    # COL-07 二期实时协同：可续期票据（含 EDITOR/VIEWER 角色）与 collab-rt 内部接口共享密钥
+    rt-ticket-secret: ${FENGLIN_RT_TICKET_SECRET:}
+    rt-internal-token: ${FENGLIN_RT_INTERNAL_TOKEN:}
     # 在线集合 TTL 决定实例崩溃后的“假在线”上限（默认 30s），刷新间隔默认 10s
     ws-online-ttl: ${FENGLIN_COLLAB_WS_ONLINE_TTL:PT30S}
     ws-online-refresh-ms: ${FENGLIN_COLLAB_WS_ONLINE_REFRESH_MS:10000}

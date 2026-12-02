@@ -15,9 +15,17 @@ public final class TenantScope {
     }
 
     public static <T> T call(long tenantId, Supplier<T> action) {
+        return callAs(tenantId, null, action);
+    }
+
+    /**
+     * 内部链路（collab-rt → collab-service）按票据还原租户与用户：
+     * 租户只来自已验签的票据，不接受客户端裸传的 X-Tenant-Id。
+     */
+    public static <T> T callAs(long tenantId, Long userId, Supplier<T> action) {
         TenantContext.Snapshot previous = TenantContext.get();
         try {
-            TenantContext.set(tenantId, null, "SYSTEM", RequestContext.requestId(), false);
+            TenantContext.set(tenantId, userId, "SYSTEM", RequestContext.requestId(), false);
             return action.get();
         } finally {
             TenantContext.restore(previous);

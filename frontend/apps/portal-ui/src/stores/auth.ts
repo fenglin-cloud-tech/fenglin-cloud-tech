@@ -13,6 +13,7 @@ export const useAuthStore = defineStore('portal-auth', {
     displayName: (state) => state.user?.real_name || state.user?.name || state.user?.username || '未登录',
     // 雪花 ID 以字符串下发，直接透传避免 Number() 精度丢失
     userId: (state) => state.user?.user_id ?? state.user?.sub,
+    tenantId: (state) => state.user?.tenant_id ?? null,
   },
   actions: {
     async login(payload: { tenant_code: string; username: string; password: string }) {

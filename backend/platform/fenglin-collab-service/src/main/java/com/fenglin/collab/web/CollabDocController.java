@@ -2,6 +2,7 @@ package com.fenglin.collab.web;
 
 import com.fenglin.collab.service.DocService;
 import com.fenglin.collab.ws.CollabWsTicketService;
+import com.fenglin.collab.ws.RtTicketService;
 import com.fenglin.collab.web.dto.CollabDtos.CollaboratorRequest;
 import com.fenglin.collab.web.dto.CollabDtos.CollaboratorView;
 import com.fenglin.collab.web.dto.CollabDtos.CommentCreateRequest;
@@ -17,6 +18,7 @@ import com.fenglin.collab.web.dto.CollabDtos.FolderMoveResult;
 import com.fenglin.collab.web.dto.CollabDtos.FolderRequest;
 import com.fenglin.collab.web.dto.CollabDtos.FolderResult;
 import com.fenglin.collab.web.dto.CollabDtos.FolderView;
+import com.fenglin.collab.web.dto.CollabDtos.RtTicketResult;
 import com.fenglin.collab.web.dto.CollabDtos.ShareLinkRequest;
 import com.fenglin.collab.web.dto.CollabDtos.ShareLinkView;
 import com.fenglin.collab.web.dto.CollabDtos.WsTicketRequest;
@@ -60,10 +62,13 @@ public class CollabDocController {
 
     private final DocService docService;
     private final CollabWsTicketService wsTicketService;
+    private final RtTicketService rtTicketService;
 
-    public CollabDocController(DocService docService, CollabWsTicketService wsTicketService) {
+    public CollabDocController(DocService docService, CollabWsTicketService wsTicketService,
+                               RtTicketService rtTicketService) {
         this.docService = docService;
         this.wsTicketService = wsTicketService;
+        this.rtTicketService = rtTicketService;
     }
 
     /**
@@ -80,8 +85,36 @@ public class CollabDocController {
         if (snapshot == null || snapshot.userId() == null) {
             throw new BizException(CommonErrorCode.UNAUTHORIZED, "缺少用户上下文");
         }
-        String declared = request == null || request.clientType() == null
-                ? null : request.clientType().trim().toUpperCase(Locale.ROOT);
+        String declared = requireClientType(snapshot, request == null ? null : request.clientType());
+        docService.assertReadable(docId);
+        String ticket = wsTicketService.issue(TenantContext.requireTenantId(), snapshot.userId(), declared, docId);
+        return ApiResponse.success(new WsTicketResult(ticket, wsTicketService.ttlSeconds()));
+    }
+
+    /**
+     * COL-07 二期：实时协同票据。角色由文档数据权限决定（EDIT/MANAGE → EDITOR，其余 VIEWER），
+     * 票据 5 分钟内可复用，支持断线重连；collab-rt 只验签，不接触数据密钥。
+     */
+    @PostMapping("/{docId}/rt-ticket")
+    public ApiResponse<RtTicketResult> rtTicket(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("docId") String docId,
+            @RequestBody(required = false) WsTicketRequest request) {
+        PermissionGuard.requireAny(permissions, READ, SELF_READ);
+        TenantContext.Snapshot snapshot = TenantContext.get();
+        if (snapshot == null || snapshot.userId() == null) {
+            throw new BizException(CommonErrorCode.UNAUTHORIZED, "缺少用户上下文");
+        }
+        requireClientType(snapshot, request == null ? null : request.clientType());
+        DocService.RtAccess access = docService.resolveRtAccess(docId);
+        String ticket = rtTicketService.issue(TenantContext.requireTenantId(), snapshot.userId(),
+                access.role(), docId);
+        return ApiResponse.success(new RtTicketResult(ticket, rtTicketService.ttlSeconds(), access.role(),
+                access.readonly(), 0, access.limit(), access.reason()));
+    }
+
+    private String requireClientType(TenantContext.Snapshot snapshot, String declaredRaw) {
+        String declared = declaredRaw == null ? null : declaredRaw.trim().toUpperCase(Locale.ROOT);
         if (declared == null || !CLIENT_TYPES.contains(declared)) {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "client_type 不合法，仅支持 ADMIN / PORTAL");
         }
@@ -92,9 +125,7 @@ public class CollabDocController {
         if (!actual.equalsIgnoreCase(declared)) {
             throw new BizException(CommonErrorCode.FORBIDDEN, "端别与登录身份不一致");
         }
-        docService.assertReadable(docId);
-        String ticket = wsTicketService.issue(TenantContext.requireTenantId(), snapshot.userId(), declared, docId);
-        return ApiResponse.success(new WsTicketResult(ticket, wsTicketService.ttlSeconds()));
+        return declared;
     }
 
     @PostMapping

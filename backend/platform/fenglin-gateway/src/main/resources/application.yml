@@ -88,6 +88,13 @@ spring:
           uri: ${FENGLIN_COLLAB_URI:http://localhost:18096}
           predicates:
             - Path=/api/collab/v1/**,/internal/v1/collab/**
+        # COL-07 二期实时协同：独立 Node 服务 collab-rt（Hocuspocus），
+        # 握手用 collab-service 签发的可续期 rt-ticket 鉴权；order=-1 保证先于通用云协 WS 路由匹配。
+        - id: fenglin-collab-rt-ws
+          uri: ${FENGLIN_COLLAB_RT_WS_URI:ws://localhost:18120}
+          predicates:
+            - Path=/ws/collab/v1/rt
+          order: -1
         # 云协文档在线状态：握手用 collab-service 签发的一次性票据鉴权，网关只做协议升级转发
         - id: fenglin-collab-ws
           uri: ${FENGLIN_COLLAB_WS_URI:ws://localhost:18096}

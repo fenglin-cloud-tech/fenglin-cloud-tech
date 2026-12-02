@@ -122,6 +122,23 @@ public final class CollabDtos {
     public record WsTicketResult(String ticket, long expiresIn) {
     }
 
+    /** COL-07 二期：实时协同票据，role=EDITOR/VIEWER，5 分钟内可复用。 */
+    public record RtTicketResult(String ticket, long expiresIn, String role, boolean readonly,
+                                 int editorCount, int limit, String reason) {
+    }
+
+    /** collab-rt 加载文档：正文为解密后明文，content_format=PLAIN 时才允许协同编辑。 */
+    public record RtDocView(String docId, String title, String content, String contentFormat,
+                            int currentVersion) {
+    }
+
+    /** collab-rt 防抖写回：正文按纯文本整体覆盖，由 collab-service 重新加密并生成版本。 */
+    public record RtSaveRequest(String content) {
+    }
+
+    public record RtSaveResult(int currentVersion, int bytes) {
+    }
+
     public record CommentCreateRequest(String content, Long parentId, Map<String, Object> anchor,
                                        List<Long> mentionIds) {
     }

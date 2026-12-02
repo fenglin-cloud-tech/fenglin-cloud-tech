@@ -8,6 +8,7 @@ import com.fenglin.collab.support.CollabContext;
 import com.fenglin.collab.support.CollabCrypto;
 import com.fenglin.collab.support.ImageAssetTokenService;
 import com.fenglin.collab.support.Rows;
+import com.fenglin.collab.support.TenantScope;
 import com.fenglin.collab.web.dto.CollabDtos.CollaboratorRequest;
 import com.fenglin.collab.web.dto.CollabDtos.CollaboratorView;
 import com.fenglin.collab.web.dto.CollabDtos.CommentCreateRequest;
@@ -23,6 +24,8 @@ import com.fenglin.collab.web.dto.CollabDtos.FolderMoveResult;
 import com.fenglin.collab.web.dto.CollabDtos.FolderRequest;
 import com.fenglin.collab.web.dto.CollabDtos.FolderResult;
 import com.fenglin.collab.web.dto.CollabDtos.FolderView;
+import com.fenglin.collab.web.dto.CollabDtos.RtDocView;
+import com.fenglin.collab.web.dto.CollabDtos.RtSaveResult;
 import com.fenglin.collab.web.dto.CollabDtos.ShareLinkRequest;
 import com.fenglin.collab.web.dto.CollabDtos.ShareLinkView;
 import com.fenglin.common.core.BizException;
@@ -173,6 +176,80 @@ public class DocService {
     @Transactional(readOnly = true)
     public void assertReadable(String docId) {
         assertReadable(CollabContext.tenantId(), CollabContext.userId(), docId);
+    }
+
+    // ---------- COL-07 二期：实时协同最小闭环 ----------
+
+    /** 实时协同访问判定：EDIT/MANAGE → EDITOR；READ/COMMENT → VIEWER；富文本暂不做协同写回，降级 VIEWER。 */
+    public record RtAccess(String role, boolean readonly, String reason, int limit) {
+    }
+
+    @Transactional(readOnly = true)
+    public RtAccess resolveRtAccess(String docId) {
+        long tenantId = CollabContext.tenantId();
+        long userId = CollabContext.userId();
+        Map<String, Object> doc = requireDoc(tenantId, docId);
+        String permission = resolvePermission(tenantId, doc, userId);
+        if (permission == null) {
+            throw new BizException(CollabErrorCode.DOC_NO_PERMISSION);
+        }
+        boolean editable = "EDIT".equals(permission) || "MANAGE".equals(permission);
+        String role = editable ? "EDITOR" : "VIEWER";
+        String reason = null;
+        if (editable && !"PLAIN".equals(docFormat(doc))) {
+            // 本轮只做纯文本最小闭环：富文本不进入协同写回，避免把 RICH_JSON 拍平成纯文本。
+            role = "VIEWER";
+            reason = "RICH_FORMAT";
+        }
+        int limit = settingService.docPolicy().maxConcurrentEditors();
+        return new RtAccess(role, "VIEWER".equals(role), reason, limit);
+    }
+
+    /**
+     * collab-rt 房间加载：租户由内部链路的已验签票据传入，不依赖请求头。
+     * 存量纯文本文档在这里惰性物化为 Yjs 初始内容，正文原样返回，不做格式改写。
+     */
+    @Transactional(readOnly = true)
+    public RtDocView loadRtDocument(long tenantId, String docId) {
+        return TenantScope.call(tenantId, () -> {
+            Map<String, Object> doc = requireDoc(tenantId, docId);
+            String content = crypto.decrypt(tenantId, "collab_document", "content", Rows.str(doc, "contentCipher"));
+            return new RtDocView(docId, Rows.str(doc, "title"), content == null ? "" : content,
+                    docFormat(doc), Rows.intVal(doc, "currentVersion"));
+        });
+    }
+
+    /**
+     * collab-rt 防抖写回：整体覆盖纯文本正文，current_version+1 并按现有粒度落一条 AUTO 版本。
+     *
+     * <p>内部接口已由共享 token 鉴权，这里仍按票据中的用户复核 EDIT 权限，避免 Node 侧越权写库。</p>
+     */
+    @Transactional
+    public RtSaveResult saveRtDocument(long tenantId, long userId, String docId, String content) {
+        String plain = content == null ? "" : content;
+        return TenantScope.callAs(tenantId, userId, () -> {
+            Map<String, Object> locked = docMapper.lockDocument(tenantId, docId);
+            if (locked == null) {
+                throw new BizException(CollabErrorCode.RESOURCE_NOT_FOUND, "文档不存在");
+            }
+            Map<String, Object> full = requireDoc(tenantId, docId);
+            requirePermission(resolvePermission(tenantId, full, userId), "EDIT");
+            if (!"PLAIN".equals(docFormat(full))) {
+                throw new BizException(CollabErrorCode.PARAM_INVALID, "仅纯文本文档支持实时协同写回");
+            }
+            validateContent(plain, "PLAIN");
+            int currentVersion = Rows.intVal(locked, "currentVersion");
+            int newVersion = currentVersion + 1;
+            String cipher = crypto.encrypt(tenantId, "collab_document", "content", plain);
+            String hash = crypto.hash(tenantId, plain);
+            if (docMapper.overwriteContent(tenantId, docId, cipher, hash, newVersion, currentVersion, userId) == 0) {
+                throw new BizException(CollabErrorCode.STATE_CONFLICT, "文档已被其他协作者修改");
+            }
+            docMapper.insertVersion(IdWorker.getId(), tenantId, docId, newVersion, cipher, "PLAIN", userId, "AUTO");
+            audit.publish("COLLAB_DOC_RT_SAVED", "UPDATE", "collab_document", docId, "LOW");
+            return new RtSaveResult(newVersion,
+                    plain.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
+        });
     }
 
     @Transactional

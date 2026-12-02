@@ -1,0 +1,17 @@
+{
+  "name": "@fenglin/collab-rt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "COL-07 二期实时协同服务：Hocuspocus + Yjs，只做协议与房间，不直连数据库、不持数据密钥",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "@hocuspocus/server": "^2.15.3",
+    "yjs": "^13.6.20"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

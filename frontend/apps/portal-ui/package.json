@@ -17,10 +17,15 @@
     "@fenglin/shared": "workspace:*",
     "@fenglin/ui-admin": "workspace:*",
     "@fenglin/ui-portal": "workspace:*",
+    "@hocuspocus/provider": "2.15.3",
+    "@tiptap/extension-collaboration": "2.11.7",
+    "@tiptap/starter-kit": "2.11.7",
+    "@tiptap/vue-3": "2.11.7",
     "element-plus": "2.8.8",
     "pinia": "2.2.4",
     "vue": "3.4.38",
-    "vue-router": "4.4.5"
+    "vue-router": "4.4.5",
+    "yjs": "13.6.20"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "5.2.1",

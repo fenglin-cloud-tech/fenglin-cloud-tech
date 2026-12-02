@@ -3,3 +3,6 @@
 fenglin:
   collab:
     ws-ticket-secret: ${FENGLIN_WS_TICKET_SECRET:fenglin-local-dev-ws-ticket-secret}
+    # 本地联调：collab-rt 进程需使用相同取值（见 backend/collab-rt/package.json 启动脚本）
+    rt-ticket-secret: ${FENGLIN_RT_TICKET_SECRET:fenglin-local-dev-rt-ticket-secret}
+    rt-internal-token: ${FENGLIN_RT_INTERNAL_TOKEN:fenglin-local-dev-rt-internal-token}

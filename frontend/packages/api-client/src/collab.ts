@@ -340,6 +340,17 @@ export interface CollabWsTicket {
   expires_in: number
 }
 
+/** COL-07 二期实时协同票据：5 分钟可复用，role 决定 collab-rt 是否允许写入。 */
+export interface CollabRtTicket {
+  ticket: string
+  expires_in: number
+  role: 'EDITOR' | 'VIEWER'
+  readonly: boolean
+  editor_count: number
+  limit: number
+  reason?: string
+}
+
 /** 文档房间在线成员：同一用户多端/多标签合并为一条。 */
 export interface CollabPresenceMember {
   user_id: string
@@ -494,6 +505,9 @@ export const collabApi = {
     },
     wsTicket(docId: CollabId, clientType: 'ADMIN' | 'PORTAL' = 'PORTAL') {
       return post<CollabWsTicket>(`/api/collab/v1/docs/${docId}/ws-ticket`, { client_type: clientType })
+    },
+    rtTicket(docId: CollabId, clientType: 'ADMIN' | 'PORTAL' = 'PORTAL') {
+      return post<CollabRtTicket>(`/api/collab/v1/docs/${docId}/rt-ticket`, { client_type: clientType })
     },
     update(
       docId: CollabId,

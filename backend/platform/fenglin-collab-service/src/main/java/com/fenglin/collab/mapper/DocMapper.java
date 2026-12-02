@@ -274,6 +274,24 @@ public interface DocMapper {
                       @Param("newVersion") int newVersion,
                       @Param("expectedVersion") int expectedVersion, @Param("userId") long userId);
 
+    /**
+     * COL-07 二期实时协同写回：正文整体覆盖（允许清空），不改标题，不做 COALESCE，
+     * 否则空正文会把上一次的内容保留下来。仍以 current_version 做乐观校验。
+     */
+    @Update("""
+            UPDATE collab_document
+            SET content_cipher = #{contentCipher,jdbcType=VARCHAR},
+                content_hash = #{contentHash,jdbcType=VARCHAR},
+                content_format = 'PLAIN',
+                current_version = #{newVersion}, status = 'DRAFT', updated_by = #{userId}
+            WHERE tenant_id = #{tenantId} AND id = CAST(#{docId} AS uuid) AND deleted = 0
+              AND current_version = #{expectedVersion}
+            """)
+    int overwriteContent(@Param("tenantId") long tenantId, @Param("docId") String docId,
+                         @Param("contentCipher") String contentCipher, @Param("contentHash") String contentHash,
+                         @Param("newVersion") int newVersion,
+                         @Param("expectedVersion") int expectedVersion, @Param("userId") long userId);
+
     @Insert("""
             INSERT INTO collab_document_version
                 (id, tenant_id, document_id, version_no, content_cipher, content_format, editor_id, version_type,
