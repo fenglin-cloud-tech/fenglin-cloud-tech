@@ -67,13 +67,14 @@ public class AuthService {
     private final AuthProperties properties;
     private final AuditSink auditSink;
     private final PlatformAccessService platformAccessService;
+    private final MfaService mfaService;
 
     public AuthService(TenantMapper tenantMapper, UserMapper userMapper, AccountMapper accountMapper,
                        LoginSessionMapper loginSessionMapper, RefreshTokenMapper refreshTokenMapper,
                        RevocationMapper revocationMapper, PermissionQueryMapper permissionQueryMapper,
                        JwtKeyProvider keyProvider,
                        JwtTokenService jwtTokenService, AuthProperties properties, AuditSink auditSink,
-                       PlatformAccessService platformAccessService) {
+                       PlatformAccessService platformAccessService, MfaService mfaService) {
         this.tenantMapper = tenantMapper;
         this.userMapper = userMapper;
         this.accountMapper = accountMapper;
@@ -86,13 +87,14 @@ public class AuthService {
         this.properties = properties;
         this.auditSink = auditSink;
         this.platformAccessService = platformAccessService;
+        this.mfaService = mfaService;
     }
 
     /**
      * 口令登录。失败计数/锁定需要落库，因此 BizException 不触发回滚。
      */
     @Transactional(noRollbackFor = BizException.class)
-    public TokenPayload login(LoginRequest request) {
+    public LoginResult login(LoginRequest request) {
         String rawClientType = request.clientType();
         String clientType = rawClientType == null ? "" : rawClientType.trim().toUpperCase();
         if (!CLIENT_TYPES.contains(clientType)) {
@@ -148,16 +150,58 @@ public class AuthService {
         }
 
         accountMapper.resetFailState(tenant.getId(), user.getId());
-        userMapper.touchLastLogin(tenant.getId(), user.getId());
 
-        String sessionId = newSession(tenant, user, clientType, request.deviceId());
-        JwtTokenService.IssuedToken access = issueAccessToken(tenant, user, clientType, sessionId, now);
-        JwtTokenService.IssuedToken refresh = jwtTokenService.refreshToken(tenant, user, clientType, sessionId, now);
-        JwtTokenService.IssuedToken idToken = jwtTokenService.idToken(tenant, user, clientType, sessionId, now);
-        storeRefreshToken(tenant, user, sessionId, clientType, refresh, now);
+        // OPEN-06 P2-1：已绑定 MFA 先走二步挑战；命中强制范围但未绑定则只签发绑定令牌。
+        if (user.getMfaEnabled() != null && user.getMfaEnabled() == 1) {
+            return new LoginResult(null,
+                    mfaService.createLoginChallenge(tenant, user, account, clientType, request.deviceId()));
+        }
+        if (mfaService.requiresEnrollment(user)) {
+            return new LoginResult(null,
+                    mfaService.createEnrollmentChallenge(tenant, user, clientType, request.deviceId()));
+        }
 
-        boolean pwdResetRequired = isPasswordResetRequired(account, now);
+        TokenPayload payload = completeLogin(tenant, user, account, clientType, request.deviceId(),
+                List.of("pwd"), null, now);
         audit(tenant.getId(), user.getId(), clientType, "LOGIN_SUCCESS", "PASSWORD");
+        return new LoginResult(payload, null);
+    }
+
+    /** OPEN-06 P2-1：登录二步验证成功后创建会话并签发带 amr/mfa_at 的令牌。 */
+    @Transactional(noRollbackFor = BizException.class)
+    public TokenPayload verifyMfa(String mfaToken, String code, String method) {
+        MfaService.ChallengeVerified verified = mfaService.verifyLoginChallenge(mfaToken, code, method);
+        TenantEntity tenant = tenantMapper.selectById(verified.tenantId());
+        UserEntity user = userMapper.selectById(verified.userId());
+        if (tenant == null || user == null || !STATUS_ACTIVE.equals(user.getStatus())) {
+            throw new BizException(AuthErrorCode.INVALID_CREDENTIALS, "用户或租户不可用");
+        }
+        AccountEntity account = accountMapper.selectOne(Wrappers.<AccountEntity>lambdaQuery()
+                .eq(AccountEntity::getTenantId, verified.tenantId())
+                .eq(AccountEntity::getUserId, verified.userId())
+                .eq(AccountEntity::getDeleted, 0));
+        if (account == null) {
+            throw new BizException(AuthErrorCode.INVALID_CREDENTIALS, "账号不可用");
+        }
+        Instant now = Instant.now();
+        TenantContext.set(verified.tenantId(), verified.userId(), verified.clientType(), null, false);
+        TokenPayload payload = completeLogin(tenant, user, account, verified.clientType(),
+                verified.deviceId(), verified.amr(), now.getEpochSecond(), now);
+        audit(verified.tenantId(), verified.userId(), verified.clientType(), "LOGIN_SUCCESS",
+                verified.recoveryUsed() ? "MFA_RECOVERY" : "MFA_TOTP");
+        return payload;
+    }
+
+    private TokenPayload completeLogin(TenantEntity tenant, UserEntity user, AccountEntity account,
+                                       String clientType, String deviceId, List<String> amr,
+                                       Long mfaAt, Instant now) {
+        userMapper.touchLastLogin(tenant.getId(), user.getId());
+        String sessionId = newSession(tenant, user, clientType, deviceId);
+        JwtTokenService.IssuedToken access = issueAccessToken(tenant, user, clientType, sessionId, amr, mfaAt, now);
+        JwtTokenService.IssuedToken refresh = jwtTokenService.refreshToken(tenant, user, clientType, sessionId, amr, mfaAt, now);
+        JwtTokenService.IssuedToken idToken = jwtTokenService.idToken(tenant, user, clientType, sessionId, amr, mfaAt, now);
+        storeRefreshToken(tenant, user, sessionId, clientType, refresh, now);
+        boolean pwdResetRequired = isPasswordResetRequired(account, now);
         return new TokenPayload(access.token(), "Bearer", properties.getAccessTokenTtl().toSeconds(),
                 refresh.token(), idToken.token(), "openid profile", sessionId, pwdResetRequired);
     }
@@ -211,9 +255,11 @@ public class AuthService {
         if (refreshTokenMapper.revokeByHash(tenantId, tokenHash) != 1) {
             throw new BizException(AuthErrorCode.REFRESH_TOKEN_INVALID, "refresh token 轮换冲突");
         }
-        JwtTokenService.IssuedToken access = issueAccessToken(tenant, user, clientType, sessionId, now);
-        JwtTokenService.IssuedToken refresh = jwtTokenService.refreshToken(tenant, user, clientType, sessionId, now);
-        JwtTokenService.IssuedToken idToken = jwtTokenService.idToken(tenant, user, clientType, sessionId, now);
+        List<String> amr = optionalStringListClaim(claims, "amr");
+        Long mfaAt = optionalLongClaim(claims, "mfa_at");
+        JwtTokenService.IssuedToken access = issueAccessToken(tenant, user, clientType, sessionId, amr, mfaAt, now);
+        JwtTokenService.IssuedToken refresh = jwtTokenService.refreshToken(tenant, user, clientType, sessionId, amr, mfaAt, now);
+        JwtTokenService.IssuedToken idToken = jwtTokenService.idToken(tenant, user, clientType, sessionId, amr, mfaAt, now);
         storeRefreshToken(tenant, user, sessionId, clientType, refresh, now);
         extendSession(session, now);
         audit(tenantId, userId, clientType, "TOKEN_REFRESH", "REFRESH_OK");
@@ -445,12 +491,14 @@ public class AuthService {
      * include-permissions=true 时额外写入全量权限（灰度回滚路径）。
      */
     private JwtTokenService.IssuedToken issueAccessToken(TenantEntity tenant, UserEntity user,
-                                                         String clientType, String sessionId, Instant now) {
+                                                         String clientType, String sessionId,
+                                                         List<String> amr, Long mfaAt, Instant now) {
         List<String> roles = permissionQueryMapper.findRoleCodes(user.getId());
         long pv = user.getPermissionVersion() == null ? 0L : user.getPermissionVersion();
         List<String> permissions = properties.getJwt().isIncludePermissions()
                 ? permissionQueryMapper.findPermissionCodes(user.getId()) : null;
-        return jwtTokenService.accessToken(tenant, user, clientType, sessionId, roles, pv, permissions, now);
+        return jwtTokenService.accessToken(tenant, user, clientType, sessionId, roles, pv, permissions,
+                amr, mfaAt, now);
     }
 
     /**
@@ -592,6 +640,22 @@ public class AuthService {
         }
     }
 
+    private Long optionalLongClaim(JWTClaimsSet claims, String name) {
+        try {
+            return claims.getLongClaim(name);
+        } catch (ParseException e) {
+            return null;
+        }
+    }
+
+    private List<String> optionalStringListClaim(JWTClaimsSet claims, String name) {
+        try {
+            return claims.getStringListClaim(name);
+        } catch (ParseException e) {
+            return List.of();
+        }
+    }
+
     private void audit(Long tenantId, Long userId, String clientType, String action, String reason) {
         auditSink.publish(new AuditEvent(
                 UUID.randomUUID().toString(),
@@ -606,5 +670,9 @@ public class AuthService {
                 "AUTH",
                 reason,
                 Instant.now()));
+    }
+
+    /** OPEN-06 P2-1：口令登录结果，要么是令牌，要么是需要完成的 MFA 步骤。 */
+    public record LoginResult(TokenPayload token, MfaService.MfaChallenge mfa) {
     }
 }

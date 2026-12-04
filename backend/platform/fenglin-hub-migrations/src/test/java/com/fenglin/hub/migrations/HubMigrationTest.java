@@ -33,6 +33,7 @@ class HubMigrationTest {
             "hub_role", "hub_permission", "hub_role_permission", "hub_user_role",
             "hub_data_scope", "hub_field_permission", "hub_menu", "hub_dict_type", "hub_dict_item", "hub_param",
             "hub_login_session", "hub_sso_config", "hub_auth_token", "hub_auth_revocation",
+            "hub_auth_mfa_challenge", "hub_auth_mfa_recovery_code",
             "hub_audit_export_task", "hub_audit_alert_rule",
             "hub_search_index_task", "hub_search_query_log",
             "hub_open_app", "hub_app_key", "hub_api_quota", "hub_api_call_log",
@@ -113,6 +114,8 @@ class HubMigrationTest {
         assertThat(rowLevelSecurityOf("hub_account")).isTrue();
         assertThat(rowLevelSecurityOf("hub_login_session")).isTrue();
         assertThat(rowLevelSecurityOf("hub_auth_token")).isTrue();
+        assertThat(rowLevelSecurityOf("hub_auth_mfa_challenge")).isTrue();
+        assertThat(rowLevelSecurityOf("hub_auth_mfa_recovery_code")).isTrue();
         assertThat(rowLevelSecurityOf("hub_open_app")).isTrue();
         assertThat(rowLevelSecurityOf("hub_app_key")).isTrue();
         assertThat(rowLevelSecurityOf("hub_api_quota")).isTrue();

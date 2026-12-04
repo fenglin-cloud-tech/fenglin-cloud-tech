@@ -43,6 +43,23 @@ public class AuthSessionClient {
                 .toBodilessEntity();
     }
 
+    /** OPEN-06 P2-1：管理员重置普通用户 MFA（清密钥/恢复码、吊销会话、递增令牌版本）。 */
+    @SuppressWarnings("unchecked")
+    public boolean resetMfa(long tenantId, long userId, long operatorId) {
+        Map<String, Object> body = restClient.post()
+                .uri("/internal/v1/auth/users/{userId}/mfa:reset", userId)
+                .header(TenantHeaders.TENANT_ID, String.valueOf(tenantId))
+                .header("X-Operator-Id", String.valueOf(operatorId))
+                .retrieve()
+                .body(Map.class);
+        Object data = body == null ? null : body.get("data");
+        if (data instanceof Map<?, ?> map) {
+            Object reset = map.get("reset");
+            return reset instanceof Boolean value && value;
+        }
+        return false;
+    }
+
     /** PLAT-22：生成一次性口令重置链接（管理员线下转交）。 */
     @SuppressWarnings("unchecked")
     public PasswordResetLink createPasswordResetLink(long tenantId, long userId, long operatorId) {

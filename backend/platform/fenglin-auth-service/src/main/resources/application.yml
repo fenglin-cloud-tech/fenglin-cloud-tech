@@ -63,6 +63,27 @@ fenglin:
     # OPEN-06：平台跨租户只读切换令牌有效期（不签发 refresh）
     platform-switch:
       ttl: ${FENGLIN_PLATFORM_SWITCH_TTL:PT30M}
+    # OPEN-06 二期 P2-1：TOTP MFA。enforced=false 为快速回滚开关。
+    mfa:
+      enforced: ${FENGLIN_MFA_ENFORCED:true}
+      challenge-ttl: ${FENGLIN_MFA_CHALLENGE_TTL:PT5M}
+      enroll-token-ttl: ${FENGLIN_MFA_ENROLL_TOKEN_TTL:PT10M}
+      enroll-auth-window: ${FENGLIN_MFA_ENROLL_AUTH_WINDOW:PT5M}
+      max-fail-count: ${FENGLIN_MFA_MAX_FAIL_COUNT:5}
+      lock-duration: ${FENGLIN_MFA_LOCK_DURATION:PT15M}
+      step-window: ${FENGLIN_MFA_STEP_WINDOW:1}
+      recovery-code-count: ${FENGLIN_MFA_RECOVERY_CODE_COUNT:10}
+      recovery-pepper: ${FENGLIN_MFA_RECOVERY_PEPPER:fenglin-local-dev-mfa-recovery-pepper}
+      # 为空表示暂不强制；到点后 lazy 生效，避免上线瞬间阻断存量账号
+      tenant-admin-enforce-from: ${FENGLIN_MFA_TENANT_ADMIN_ENFORCE_FROM:}
+      all-users-enforce-from: ${FENGLIN_MFA_ALL_USERS_ENFORCE_FROM:}
+      high-risk-enforce-from: ${FENGLIN_MFA_HIGH_RISK_ENFORCE_FROM:}
+      high-risk-permission-prefixes:
+        - "finance:"
+        - "legal:"
+        - "talent:payroll:"
+        - "crm:pii"
+        - "platform:"
   crypto:
     # 与 IAM 使用同一数据密钥，仅用于解密 hub_user.email_enc（生产由 KMS 注入）
     data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}

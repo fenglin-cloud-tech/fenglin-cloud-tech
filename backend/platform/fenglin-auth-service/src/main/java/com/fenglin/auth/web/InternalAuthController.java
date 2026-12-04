@@ -1,6 +1,7 @@
 package com.fenglin.auth.web;
 
 import com.fenglin.auth.service.AuthService;
+import com.fenglin.auth.service.MfaService;
 import com.fenglin.auth.service.PasswordResetService;
 import com.fenglin.auth.web.dto.PrincipalPermissionPayload;
 import com.fenglin.common.core.ApiResponse;
@@ -25,10 +26,13 @@ public class InternalAuthController {
 
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
+    private final MfaService mfaService;
 
-    public InternalAuthController(AuthService authService, PasswordResetService passwordResetService) {
+    public InternalAuthController(AuthService authService, PasswordResetService passwordResetService,
+                                  MfaService mfaService) {
         this.authService = authService;
         this.passwordResetService = passwordResetService;
+        this.mfaService = mfaService;
     }
 
     @GetMapping("/revocations/{jti}")
@@ -76,6 +80,16 @@ public class InternalAuthController {
             @RequestHeader(TenantHeaders.TENANT_ID) long tenantId,
             @PathVariable long userId) {
         return ApiResponse.success(Map.of("token_version", authService.bumpTokenVersion(tenantId, userId)));
+    }
+
+    /** OPEN-06 P2-1：IAM 管理员重置普通用户 MFA；清密钥、作废恢复码、吊销会话并递增令牌版本。 */
+    @PostMapping("/users/{userId}/mfa:reset")
+    public ApiResponse<Map<String, Boolean>> resetUserMfa(
+            @RequestHeader(TenantHeaders.TENANT_ID) long tenantId,
+            @RequestHeader(value = "X-Operator-Id", required = false) Long operatorId,
+            @PathVariable long userId) {
+        return ApiResponse.success(Map.of("reset",
+                mfaService.adminReset(tenantId, userId, operatorId == null ? 0L : operatorId)));
     }
 
     /** PLAT-22：管理员生成一次性重置链接（无 SMTP 时的兜底，由管理员线下转交）。 */

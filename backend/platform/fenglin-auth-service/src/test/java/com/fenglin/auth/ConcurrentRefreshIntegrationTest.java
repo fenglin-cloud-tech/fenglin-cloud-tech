@@ -91,7 +91,8 @@ class ConcurrentRefreshIntegrationTest {
 
     @Test
     void concurrentRefreshSucceedsOnceWithoutKillingSession() throws Exception {
-        TokenPayload login = authService.login(new LoginRequest("fenglin", "admin", PASSWORD, "ADMIN", null, null));
+        TokenPayload login = authService.login(
+                new LoginRequest("fenglin", "admin", PASSWORD, "ADMIN", null, null)).token();
         String refreshToken = login.refreshToken();
 
         int threads = 10;

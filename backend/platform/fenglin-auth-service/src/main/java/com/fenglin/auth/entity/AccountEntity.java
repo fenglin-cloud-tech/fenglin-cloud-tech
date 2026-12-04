@@ -19,6 +19,13 @@ public class AccountEntity {
     private Integer failCount;
     private Instant lockedUntil;
     private String mfaSecretEnc;
+    /** OPEN-06 二期 P2-1：MFA 绑定确认时间 */
+    private Instant mfaConfirmedAt;
+    /** 最近一次成功 TOTP 步数，防重放 */
+    private Long mfaLastStep;
+    private Integer mfaFailCount;
+    private Instant mfaLockedUntil;
+    private Instant mfaRecoveryGeneratedAt;
     private Integer pwdResetRequired;
     private Integer deleted;
     private Integer version;
@@ -85,6 +92,46 @@ public class AccountEntity {
 
     public void setMfaSecretEnc(String mfaSecretEnc) {
         this.mfaSecretEnc = mfaSecretEnc;
+    }
+
+    public Instant getMfaConfirmedAt() {
+        return mfaConfirmedAt;
+    }
+
+    public void setMfaConfirmedAt(Instant mfaConfirmedAt) {
+        this.mfaConfirmedAt = mfaConfirmedAt;
+    }
+
+    public Long getMfaLastStep() {
+        return mfaLastStep;
+    }
+
+    public void setMfaLastStep(Long mfaLastStep) {
+        this.mfaLastStep = mfaLastStep;
+    }
+
+    public Integer getMfaFailCount() {
+        return mfaFailCount;
+    }
+
+    public void setMfaFailCount(Integer mfaFailCount) {
+        this.mfaFailCount = mfaFailCount;
+    }
+
+    public Instant getMfaLockedUntil() {
+        return mfaLockedUntil;
+    }
+
+    public void setMfaLockedUntil(Instant mfaLockedUntil) {
+        this.mfaLockedUntil = mfaLockedUntil;
+    }
+
+    public Instant getMfaRecoveryGeneratedAt() {
+        return mfaRecoveryGeneratedAt;
+    }
+
+    public void setMfaRecoveryGeneratedAt(Instant mfaRecoveryGeneratedAt) {
+        this.mfaRecoveryGeneratedAt = mfaRecoveryGeneratedAt;
     }
 
     public Integer getPwdResetRequired() {

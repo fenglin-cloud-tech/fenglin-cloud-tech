@@ -28,4 +28,12 @@ public interface UserMapper extends BaseMapper<UserEntity> {
              WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
             """)
     Long findTokenVersion(@Param("tenantId") Long tenantId, @Param("id") Long id);
+
+    /** OPEN-06 P2-1：启用/关闭登录 MFA 标记。 */
+    @Update("""
+            UPDATE hub_user SET mfa_enabled = #{enabled}, updated_at = now()
+             WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
+            """)
+    int setMfaEnabled(@Param("tenantId") Long tenantId, @Param("id") Long id,
+                      @Param("enabled") int enabled);
 }

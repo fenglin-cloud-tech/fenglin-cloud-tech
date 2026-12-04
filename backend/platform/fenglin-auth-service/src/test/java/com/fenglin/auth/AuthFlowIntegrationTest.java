@@ -87,7 +87,8 @@ class AuthFlowIntegrationTest {
         restTemplate.getRestTemplate().setRequestFactory(new JdkClientHttpRequestFactory());
         try (Connection connection = ownerConnection(); Statement statement = connection.createStatement()) {
             statement.execute("""
-                    TRUNCATE fenglin_hub.hub_auth_revocation, fenglin_hub.hub_auth_token,
+                    TRUNCATE fenglin_hub.hub_auth_mfa_challenge, fenglin_hub.hub_auth_mfa_recovery_code,
+                             fenglin_hub.hub_auth_revocation, fenglin_hub.hub_auth_token,
                              fenglin_hub.hub_login_session, fenglin_hub.hub_user_role,
                              fenglin_hub.hub_role_permission, fenglin_hub.hub_user,
                              fenglin_hub.hub_account, fenglin_hub.hub_role,

@@ -51,6 +51,8 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
             "/api/hub/v1/sso/token:revoke",
             "/api/hub/v1/sso/password/forgot",
             "/api/hub/v1/sso/password/reset",
+            // OPEN-06 P2-1：MFA 绑定/二步验证使用认证服务自校验的专用令牌，网关不重复鉴权
+            "/api/hub/v1/sso/mfa",
             // COL-07：分享页与图片代理使用短期令牌自校验，未登录可访问；
             // 分享详情若携带 Bearer，仍走正常鉴权以兼容旧的 UUID 链接。
             "/api/collab/v1/docs/shared/",

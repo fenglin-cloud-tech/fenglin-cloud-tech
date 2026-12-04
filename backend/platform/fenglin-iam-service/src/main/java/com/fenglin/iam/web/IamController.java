@@ -51,6 +51,7 @@ public class IamController {
     private static final String MANAGE_ROLE_PERMISSION = "tenant:iam:role:manage";
     private static final String ASSIGN_ROLE_PERMISSION = "tenant:iam:role:assign";
     private static final String MANAGE_ORG_PERMISSION = "tenant:iam:org:manage";
+    private static final String RESET_MFA_PERMISSION = "tenant:iam:user:mfa:reset";
 
     private final IamService iamService;
 
@@ -97,6 +98,20 @@ public class IamController {
             @RequestBody(required = false) ResetPasswordRequest request) {
         PermissionGuard.require(permissions, UPDATE_USER_PERMISSION);
         return ApiResponse.success(iamService.resetPassword(id, request));
+    }
+
+    /**
+     * OPEN-06 P2-1：管理员重置普通用户 MFA；返回是否确实重置了已启用的 MFA。
+     * 平台运维账号的 MFA 重置不在本接口范围（需 P2-2 平台审批链）。
+     */
+    @PostMapping("/api/hub/v1/admin/users/{id}/mfa:reset")
+    public ApiResponse<Map<String, Boolean>> resetMfa(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestHeader(value = "X-User-Id", required = false) Long operatorId,
+            @PathVariable long id) {
+        PermissionGuard.require(permissions, RESET_MFA_PERMISSION);
+        return ApiResponse.success(Map.of("reset",
+                iamService.resetMfa(id, operatorId == null ? 0L : operatorId)));
     }
 
     /**

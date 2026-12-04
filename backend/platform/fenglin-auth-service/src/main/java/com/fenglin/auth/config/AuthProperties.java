@@ -32,6 +32,12 @@ public class AuthProperties {
     private final PasswordReset passwordReset = new PasswordReset();
     /** OPEN-06 平台跨租户只读切换令牌有效期（不换绑 refresh） */
     private final PlatformSwitch platformSwitch = new PlatformSwitch();
+    /** OPEN-06 二期 P2-1：TOTP MFA 与强制范围配置 */
+    private final Mfa mfa = new Mfa();
+
+    public Mfa getMfa() {
+        return mfa;
+    }
 
     public PlatformSwitch getPlatformSwitch() {
         return platformSwitch;
@@ -242,6 +248,140 @@ public class AuthProperties {
 
         public void setTtl(Duration ttl) {
             this.ttl = ttl;
+        }
+    }
+
+    /**
+     * OPEN-06 二期 P2-1：TOTP 首期实现。
+     * <p>{@code enforced=false} 是快速回滚开关；平台运维在 enforced=true 时始终强制绑定。
+     * 租户管理员/全员/高风险按可选的生效时间点 lazy 判定，未配置生效时间即不强制，
+     * 避免上线瞬间阻断存量账号。</p>
+     */
+    public static class Mfa {
+        private boolean enforced = true;
+        private Duration challengeTtl = Duration.ofMinutes(5);
+        private Duration enrollTokenTtl = Duration.ofMinutes(10);
+        /** 绑定/关闭等敏感操作要求登录时间在窗口内 */
+        private Duration enrollAuthWindow = Duration.ofMinutes(5);
+        private int maxFailCount = 5;
+        private Duration lockDuration = Duration.ofMinutes(15);
+        /** TOTP 允许的步数漂移（±stepWindow） */
+        private int stepWindow = 1;
+        private int recoveryCodeCount = 10;
+        /** 恢复码 HMAC pepper，生产必须由环境变量覆盖 */
+        private String recoveryPepper = "fenglin-local-dev-mfa-recovery-pepper";
+        /** 到达该时间后租户管理员强制绑定；为空表示暂不强制 */
+        private java.time.Instant tenantAdminEnforceFrom;
+        /** 到达该时间后全部用户强制绑定；为空表示暂不强制 */
+        private java.time.Instant allUsersEnforceFrom;
+        /** 到达该时间后高风险权限用户强制绑定；为空表示暂不强制 */
+        private java.time.Instant highRiskEnforceFrom;
+        /** 命中任一前缀即视为高风险权限 */
+        private List<String> highRiskPermissionPrefixes = new ArrayList<>(List.of(
+                "finance:", "legal:", "talent:payroll:", "crm:pii", "platform:"));
+
+        public boolean isEnforced() {
+            return enforced;
+        }
+
+        public void setEnforced(boolean enforced) {
+            this.enforced = enforced;
+        }
+
+        public Duration getChallengeTtl() {
+            return challengeTtl;
+        }
+
+        public void setChallengeTtl(Duration challengeTtl) {
+            this.challengeTtl = challengeTtl;
+        }
+
+        public Duration getEnrollTokenTtl() {
+            return enrollTokenTtl;
+        }
+
+        public void setEnrollTokenTtl(Duration enrollTokenTtl) {
+            this.enrollTokenTtl = enrollTokenTtl;
+        }
+
+        public Duration getEnrollAuthWindow() {
+            return enrollAuthWindow;
+        }
+
+        public void setEnrollAuthWindow(Duration enrollAuthWindow) {
+            this.enrollAuthWindow = enrollAuthWindow;
+        }
+
+        public int getMaxFailCount() {
+            return maxFailCount;
+        }
+
+        public void setMaxFailCount(int maxFailCount) {
+            this.maxFailCount = maxFailCount;
+        }
+
+        public Duration getLockDuration() {
+            return lockDuration;
+        }
+
+        public void setLockDuration(Duration lockDuration) {
+            this.lockDuration = lockDuration;
+        }
+
+        public int getStepWindow() {
+            return stepWindow;
+        }
+
+        public void setStepWindow(int stepWindow) {
+            this.stepWindow = stepWindow;
+        }
+
+        public int getRecoveryCodeCount() {
+            return recoveryCodeCount;
+        }
+
+        public void setRecoveryCodeCount(int recoveryCodeCount) {
+            this.recoveryCodeCount = recoveryCodeCount;
+        }
+
+        public String getRecoveryPepper() {
+            return recoveryPepper;
+        }
+
+        public void setRecoveryPepper(String recoveryPepper) {
+            this.recoveryPepper = recoveryPepper;
+        }
+
+        public java.time.Instant getTenantAdminEnforceFrom() {
+            return tenantAdminEnforceFrom;
+        }
+
+        public void setTenantAdminEnforceFrom(java.time.Instant tenantAdminEnforceFrom) {
+            this.tenantAdminEnforceFrom = tenantAdminEnforceFrom;
+        }
+
+        public java.time.Instant getAllUsersEnforceFrom() {
+            return allUsersEnforceFrom;
+        }
+
+        public void setAllUsersEnforceFrom(java.time.Instant allUsersEnforceFrom) {
+            this.allUsersEnforceFrom = allUsersEnforceFrom;
+        }
+
+        public java.time.Instant getHighRiskEnforceFrom() {
+            return highRiskEnforceFrom;
+        }
+
+        public void setHighRiskEnforceFrom(java.time.Instant highRiskEnforceFrom) {
+            this.highRiskEnforceFrom = highRiskEnforceFrom;
+        }
+
+        public List<String> getHighRiskPermissionPrefixes() {
+            return highRiskPermissionPrefixes;
+        }
+
+        public void setHighRiskPermissionPrefixes(List<String> highRiskPermissionPrefixes) {
+            this.highRiskPermissionPrefixes = highRiskPermissionPrefixes;
         }
     }
 

@@ -17,6 +17,10 @@ public class JwtTokenService {
     public static final String USE_ACCESS = "access";
     public static final String USE_REFRESH = "refresh";
     public static final String USE_ID = "id";
+    /** OPEN-06 P2-1：登录二步挑战令牌（仅用于 /sso/mfa:verify） */
+    public static final String USE_MFA_CHALLENGE = "mfa_challenge";
+    /** OPEN-06 P2-1：强制绑定场景的短期令牌（仅用于绑定/确认 MFA） */
+    public static final String USE_MFA_ENROLL = "mfa_enroll";
 
     private final JwtKeyProvider keyProvider;
     private final AuthProperties properties;
@@ -32,7 +36,7 @@ public class JwtTokenService {
      */
     public IssuedToken accessToken(TenantEntity tenant, UserEntity user, String clientType,
                                    String sessionId, List<String> roles, long permissionVersion,
-                                   List<String> permissions, Instant now) {
+                                   List<String> permissions, List<String> amr, Long mfaAt, Instant now) {
         Instant expiresAt = now.plus(properties.getAccessTokenTtl());
         String jti = UUID.randomUUID().toString().replace("-", "");
         JWTClaimsSet.Builder builder = baseClaims(tenant, user, clientType, sessionId, now, expiresAt)
@@ -44,6 +48,34 @@ public class JwtTokenService {
                 .claim("tv", user.getTokenVersion() == null ? 0L : user.getTokenVersion());
         if (permissions != null) {
             builder.claim("permissions", permissions);
+        }
+        applyAmr(builder, amr, mfaAt);
+        return new IssuedToken(keyProvider.sign(builder.build()), jti, expiresAt);
+    }
+
+    /** OPEN-06 P2-1：签发只用于 MFA 挑战/强制绑定的短时令牌，不含业务权限。 */
+    public IssuedToken mfaToken(TenantEntity tenant, UserEntity user, String clientType,
+                                String challengeId, String deviceId, String tokenUse,
+                                java.time.Duration ttl, Instant now) {
+        Instant expiresAt = now.plus(ttl);
+        String jti = UUID.randomUUID().toString().replace("-", "");
+        JWTClaimsSet.Builder builder = new JWTClaimsSet.Builder()
+                .issuer(properties.getIssuer())
+                .subject(String.valueOf(user.getId()))
+                .audience(List.of(clientType == null ? "ADMIN" : clientType))
+                .issueTime(Date.from(now))
+                .expirationTime(Date.from(expiresAt))
+                .jwtID(jti)
+                .claim("token_use", tokenUse)
+                .claim("tenant_id", tenant.getId())
+                .claim("tenant_code", tenant.getCode())
+                .claim("client_type", clientType)
+                .claim("username", user.getUsername());
+        if (challengeId != null) {
+            builder.claim("challenge_id", challengeId);
+        }
+        if (deviceId != null) {
+            builder.claim("device_id", deviceId);
         }
         return new IssuedToken(keyProvider.sign(builder.build()), jti, expiresAt);
     }
@@ -83,26 +115,39 @@ public class JwtTokenService {
     }
 
     public IssuedToken refreshToken(TenantEntity tenant, UserEntity user, String clientType,
-                                    String sessionId, Instant now) {        Instant expiresAt = now.plus(properties.getRefreshTokenTtl());
+                                    String sessionId, List<String> amr, Long mfaAt, Instant now) {
+        Instant expiresAt = now.plus(properties.getRefreshTokenTtl());
         String jti = UUID.randomUUID().toString().replace("-", "");
-        JWTClaimsSet claims = baseClaims(tenant, user, clientType, sessionId, now, expiresAt)
+        JWTClaimsSet.Builder builder = baseClaims(tenant, user, clientType, sessionId, now, expiresAt)
                 .jwtID(jti)
-                .claim("token_use", USE_REFRESH)
-                .build();
-        return new IssuedToken(keyProvider.sign(claims), jti, expiresAt);
+                .claim("token_use", USE_REFRESH);
+        applyAmr(builder, amr, mfaAt);
+        return new IssuedToken(keyProvider.sign(builder.build()), jti, expiresAt);
     }
 
     public IssuedToken idToken(TenantEntity tenant, UserEntity user, String clientType,
-                               String sessionId, Instant now) {
+                               String sessionId, List<String> amr, Long mfaAt, Instant now) {
         Instant expiresAt = now.plus(properties.getAccessTokenTtl());
         String jti = UUID.randomUUID().toString().replace("-", "");
-        JWTClaimsSet claims = baseClaims(tenant, user, clientType, sessionId, now, expiresAt)
+        JWTClaimsSet.Builder builder = baseClaims(tenant, user, clientType, sessionId, now, expiresAt)
                 .jwtID(jti)
                 .claim("token_use", USE_ID)
                 .claim("name", displayName(user))
-                .claim("auth_time", now.getEpochSecond())
-                .build();
-        return new IssuedToken(keyProvider.sign(claims), jti, expiresAt);
+                .claim("auth_time", now.getEpochSecond());
+        applyAmr(builder, amr, mfaAt);
+        if (amr != null && amr.stream().anyMatch(a -> "totp".equals(a) || "recovery".equals(a))) {
+            builder.claim("acr", "mfa");
+        }
+        return new IssuedToken(keyProvider.sign(builder.build()), jti, expiresAt);
+    }
+
+    private void applyAmr(JWTClaimsSet.Builder builder, List<String> amr, Long mfaAt) {
+        if (amr != null && !amr.isEmpty()) {
+            builder.claim("amr", amr);
+        }
+        if (mfaAt != null) {
+            builder.claim("mfa_at", mfaAt);
+        }
     }
 
     private JWTClaimsSet.Builder baseClaims(TenantEntity tenant, UserEntity user, String clientType,

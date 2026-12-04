@@ -489,6 +489,19 @@ public class IamService {
         return new ResetPasswordResult(userId, generated);
     }
 
+    /**
+     * OPEN-06 P2-1：管理员重置普通用户 MFA。认证服务负责清密钥/恢复码、吊销会话并递增令牌版本；
+     * IAM 只做用户存在性校验与权限/审计记录。
+     */
+    @Transactional
+    public boolean resetMfa(long userId, long operatorId) {
+        long tenantId = TenantContext.requireTenantId();
+        requireUser(tenantId, userId);
+        boolean reset = authSessionClient.resetMfa(tenantId, userId, operatorId);
+        audit("IAM_USER_MFA_RESET", "USER", String.valueOf(userId));
+        return reset;
+    }
+
     /** PLAT-22：管理员生成一次性口令重置链接（无 SMTP 时的兜底），由管理员线下转交。 */
     @Transactional
     public AuthSessionClient.PasswordResetLink createPasswordResetLink(long userId, long operatorId) {

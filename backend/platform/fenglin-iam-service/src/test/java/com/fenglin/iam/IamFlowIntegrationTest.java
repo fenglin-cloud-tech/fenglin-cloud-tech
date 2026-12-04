@@ -34,10 +34,12 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * IAM 用户/角色/权限/菜单集成测试：内嵌真实 PostgreSQL + 完整迁移，应用以 fl_app 执行（RLS 生效）。
@@ -129,6 +131,27 @@ class IamFlowIntegrationTest {
                      WHERE tenant_id = 1101 AND user_id = 2001
                     """);
         }
+    }
+
+    @Test
+    void resetUserMfaRequiresPermissionAndDelegatesToAuthService() {
+        when(authSessionClient.resetMfa(TENANT_A, USER_ADMIN_A, USER_ADMIN_A)).thenReturn(true);
+
+        HttpResult ok = post("/api/hub/v1/admin/users/" + USER_ADMIN_A + "/mfa:reset", Map.of(),
+                Map.of("X-Tenant-Id", String.valueOf(TENANT_A),
+                        "X-Permissions", "tenant:iam:user:mfa:reset",
+                        "X-User-Id", String.valueOf(USER_ADMIN_A)));
+        assertThat(ok.status()).isEqualTo(200);
+        assertThat(ok.body().get("data").get("reset").asBoolean()).isTrue();
+        verify(authSessionClient).resetMfa(TENANT_A, USER_ADMIN_A, USER_ADMIN_A);
+
+        ArgumentCaptor<AuditEvent> audit = ArgumentCaptor.forClass(AuditEvent.class);
+        verify(auditSink).publish(audit.capture());
+        assertThat(audit.getValue().action()).isEqualTo("IAM_USER_MFA_RESET");
+
+        HttpResult forbidden = post("/api/hub/v1/admin/users/" + USER_ADMIN_A + "/mfa:reset", Map.of(),
+                Map.of("X-Tenant-Id", String.valueOf(TENANT_A)));
+        assertThat(forbidden.status()).isEqualTo(403);
     }
 
     @Test

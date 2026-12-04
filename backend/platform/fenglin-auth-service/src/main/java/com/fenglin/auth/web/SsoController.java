@@ -2,6 +2,7 @@ package com.fenglin.auth.web;
 
 import com.fenglin.auth.config.AuthErrorCode;
 import com.fenglin.auth.service.AuthService;
+import com.fenglin.auth.service.MfaService;
 import com.fenglin.auth.service.PasswordResetService;
 import com.fenglin.auth.service.PlatformAccessService;
 import com.fenglin.auth.web.dto.ChangePasswordRequest;
@@ -10,6 +11,8 @@ import com.fenglin.auth.web.dto.ForgotPasswordRequest;
 import com.fenglin.auth.web.dto.LoginRequest;
 import com.fenglin.auth.web.dto.LogoutPayload;
 import com.fenglin.auth.web.dto.LogoutRequest;
+import com.fenglin.auth.web.dto.MfaCodeRequest;
+import com.fenglin.auth.web.dto.MfaVerifyRequest;
 import com.fenglin.auth.web.dto.RefreshRequest;
 import com.fenglin.auth.web.dto.ResetPasswordRequest;
 import com.fenglin.auth.web.dto.RevokeRequest;
@@ -19,8 +22,11 @@ import com.fenglin.auth.web.dto.TokenRequest;
 import com.fenglin.auth.web.dto.UserInfoPayload;
 import com.fenglin.common.core.ApiResponse;
 import com.fenglin.common.core.BizException;
+import com.fenglin.common.core.RequestContext;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,6 +34,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -39,18 +47,74 @@ public class SsoController {
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
     private final PlatformAccessService platformAccessService;
+    private final MfaService mfaService;
 
     public SsoController(AuthService authService, PasswordResetService passwordResetService,
-                         PlatformAccessService platformAccessService) {
+                         PlatformAccessService platformAccessService, MfaService mfaService) {
         this.authService = authService;
         this.passwordResetService = passwordResetService;
         this.platformAccessService = platformAccessService;
+        this.mfaService = mfaService;
     }
 
-    /** 首方口令登录（契约缺口，见 LoginRequest 注释） */
+    /**
+     * 首方口令登录（契约缺口，见 LoginRequest 注释）。
+     * OPEN-06 P2-1：需要 MFA 时返回 401 + mfa_token；强制未绑定返回 401 + enroll 令牌。
+     */
     @PostMapping("/login")
-    public ApiResponse<TokenPayload> login(@Valid @RequestBody LoginRequest request) {
-        return ApiResponse.success(authService.login(request));
+    public ResponseEntity<ApiResponse<?>> login(@Valid @RequestBody LoginRequest request) {
+        AuthService.LoginResult result = authService.login(request);
+        if (result.mfa() != null) {
+            AuthErrorCode code = result.mfa().enrollmentRequired()
+                    ? AuthErrorCode.MFA_ENROLLMENT_REQUIRED : AuthErrorCode.MFA_REQUIRED;
+            ApiResponse<MfaService.MfaChallenge> body = new ApiResponse<>(code.code(),
+                    result.mfa().enrollmentRequired() ? "当前账号需要先绑定 MFA" : code.message(),
+                    result.mfa(), RequestContext.requestId(), Instant.now());
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .header("X-MFA-Token", result.mfa().mfaToken())
+                    .body(body);
+        }
+        return ResponseEntity.ok(ApiResponse.success(result.token()));
+    }
+
+    /** OPEN-06 P2-1：登录二步验证（TOTP 或恢复码）。 */
+    @PostMapping("/mfa:verify")
+    public ApiResponse<TokenPayload> verifyMfa(@Valid @RequestBody MfaVerifyRequest request) {
+        return ApiResponse.success(authService.verifyMfa(request.mfaToken(), request.code(), request.method()));
+    }
+
+    /** OPEN-06 P2-1：生成 TOTP 密钥与 otpauth URI（仅返回一次）。 */
+    @PostMapping("/mfa/totp:enroll")
+    public ApiResponse<MfaService.Enrollment> enrollMfa(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        return ApiResponse.success(mfaService.startEnrollment(extractBearer(authorization)));
+    }
+
+    /** OPEN-06 P2-1：校验 6 位码并启用 MFA，返回 10 个一次性恢复码。 */
+    @PostMapping("/mfa/totp:confirm")
+    public ApiResponse<Map<String, List<String>>> confirmMfa(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            @Valid @RequestBody MfaCodeRequest request) {
+        return ApiResponse.success(Map.of("recovery_codes",
+                mfaService.confirmEnrollment(extractBearer(authorization), request.code())));
+    }
+
+    /** OPEN-06 P2-1：关闭 MFA，需要当前 TOTP/恢复码验证。 */
+    @PostMapping("/mfa:toggle")
+    public ApiResponse<Map<String, Boolean>> toggleMfa(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            @Valid @RequestBody MfaCodeRequest request) {
+        mfaService.disable(extractBearer(authorization), request.code(), request.method());
+        return ApiResponse.success(Map.of("disabled", true));
+    }
+
+    /** OPEN-06 P2-1：重新生成恢复码，旧批次全部作废。 */
+    @PostMapping("/mfa/recovery-codes:regenerate")
+    public ApiResponse<Map<String, List<String>>> regenerateRecoveryCodes(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            @Valid @RequestBody MfaCodeRequest request) {
+        return ApiResponse.success(Map.of("recovery_codes",
+                mfaService.regenerateRecoveryCodes(extractBearer(authorization), request.code(), request.method())));
     }
 
     /** HUB-API-104 令牌端点，P1 支持 grant_type=refresh_token */
