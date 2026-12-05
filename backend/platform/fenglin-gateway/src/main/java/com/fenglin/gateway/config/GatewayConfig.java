@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fenglin.gateway.security.JwtVerifier;
 import com.fenglin.gateway.security.PermissionResolver;
 import com.fenglin.gateway.security.PlatformAccessAuditor;
+import com.fenglin.gateway.security.PlatformWriteGuard;
 import com.fenglin.gateway.security.RevocationChecker;
 import com.fenglin.gateway.security.TokenVersionChecker;
 import com.nimbusds.jose.jwk.source.JWKSource;
@@ -57,6 +58,15 @@ public class GatewayConfig {
                 .baseUrl(properties.getPlatformAccess().getAuditInternalUri())
                 .build();
         return new PlatformAccessAuditor(webClient, properties.getPlatformAccess().getTimeout());
+    }
+
+    @Bean
+    public PlatformWriteGuard platformWriteGuard(GatewayProperties properties,
+                                                 WebClient.Builder webClientBuilder) {
+        WebClient webClient = webClientBuilder
+                .baseUrl(properties.getPlatformAccess().getAuthInternalUri())
+                .build();
+        return new PlatformWriteGuard(webClient, properties.getPlatformAccess().getTimeout());
     }
 
     @Bean

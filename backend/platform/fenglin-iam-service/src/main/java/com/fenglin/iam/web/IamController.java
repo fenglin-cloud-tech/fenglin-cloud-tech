@@ -6,6 +6,7 @@ import com.fenglin.common.core.PageResult;
 import com.fenglin.common.security.PermissionGuard;
 import com.fenglin.iam.client.AuthSessionClient;
 import com.fenglin.iam.service.IamService;
+import com.fenglin.iam.service.PlatformWriteExecutionService;
 import com.fenglin.iam.web.dto.AddOrgMemberRequest;
 import com.fenglin.iam.web.dto.AssignRolesRequest;
 import com.fenglin.iam.web.dto.CreateOrgRequest;
@@ -82,10 +83,19 @@ public class IamController {
     @PutMapping("/api/hub/v1/admin/users/{id}")
     public ApiResponse<UserView> updateUser(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestHeader(value = "X-User-Id", required = false) Long operatorId,
+            @RequestHeader(value = "X-Platform-Write", required = false) String platformWrite,
+            @RequestHeader(value = "X-Platform-Write-Execution-Id", required = false) Long executionId,
+            @RequestHeader(value = "X-Platform-Write-Grant-Id", required = false) Long grantId,
+            @RequestHeader(value = "X-Platform-Write-Ticket", required = false) String writeTicket,
+            @RequestHeader(value = "X-Platform-Write-Action", required = false) String writeAction,
+            @RequestHeader(value = "X-Mfa-At", required = false) Long mfaAt,
             @PathVariable long id,
             @Valid @RequestBody UpdateUserProfileRequest request) {
         PermissionGuard.require(permissions, UPDATE_USER_PERMISSION);
-        return ApiResponse.success(iamService.updateUserProfile(id, request));
+        return ApiResponse.success(iamService.updateUserProfile(id, request,
+                PlatformWriteExecutionService.context(platformWrite, executionId, grantId,
+                        writeTicket, writeAction, operatorId, mfaAt)));
     }
 
     /**
@@ -108,10 +118,18 @@ public class IamController {
     public ApiResponse<Map<String, Boolean>> resetMfa(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,
             @RequestHeader(value = "X-User-Id", required = false) Long operatorId,
+            @RequestHeader(value = "X-Platform-Write", required = false) String platformWrite,
+            @RequestHeader(value = "X-Platform-Write-Execution-Id", required = false) Long executionId,
+            @RequestHeader(value = "X-Platform-Write-Grant-Id", required = false) Long grantId,
+            @RequestHeader(value = "X-Platform-Write-Ticket", required = false) String writeTicket,
+            @RequestHeader(value = "X-Platform-Write-Action", required = false) String writeAction,
+            @RequestHeader(value = "X-Mfa-At", required = false) Long mfaAt,
             @PathVariable long id) {
         PermissionGuard.require(permissions, RESET_MFA_PERMISSION);
         return ApiResponse.success(Map.of("reset",
-                iamService.resetMfa(id, operatorId == null ? 0L : operatorId)));
+                iamService.resetMfa(id, operatorId == null ? 0L : operatorId,
+                        PlatformWriteExecutionService.context(platformWrite, executionId, grantId,
+                                writeTicket, writeAction, operatorId, mfaAt))));
     }
 
     /**

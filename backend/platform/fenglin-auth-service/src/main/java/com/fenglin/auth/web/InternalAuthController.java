@@ -3,12 +3,17 @@ package com.fenglin.auth.web;
 import com.fenglin.auth.service.AuthService;
 import com.fenglin.auth.service.MfaService;
 import com.fenglin.auth.service.PasswordResetService;
+import com.fenglin.auth.service.PlatformWriteService;
 import com.fenglin.auth.web.dto.PrincipalPermissionPayload;
+import com.fenglin.auth.web.dto.WriteAuthorizeRequest;
+import com.fenglin.auth.web.dto.WriteAuthorizeResponse;
+import com.fenglin.auth.web.dto.WriteFinalizeRequest;
 import com.fenglin.common.core.ApiResponse;
 import com.fenglin.common.tenant.TenantHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,12 +32,14 @@ public class InternalAuthController {
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
     private final MfaService mfaService;
+    private final PlatformWriteService platformWriteService;
 
     public InternalAuthController(AuthService authService, PasswordResetService passwordResetService,
-                                  MfaService mfaService) {
+                                  MfaService mfaService, PlatformWriteService platformWriteService) {
         this.authService = authService;
         this.passwordResetService = passwordResetService;
         this.mfaService = mfaService;
+        this.platformWriteService = platformWriteService;
     }
 
     @GetMapping("/revocations/{jti}")
@@ -102,5 +109,20 @@ public class InternalAuthController {
         String ip = forwardedFor == null ? null : forwardedFor.split(",")[0].trim();
         return ApiResponse.success(passwordResetService.createAdminLink(tenantId, userId,
                 operatorId == null ? 0L : operatorId, ip));
+    }
+
+    /** OPEN-06 二期 2.1：网关写令牌授权（动作目录、工单、审批完整性、原子消费与执行记录）。 */
+    @PostMapping("/platform-write/authorize")
+    public ApiResponse<WriteAuthorizeResponse> authorizeWrite(@RequestBody WriteAuthorizeRequest request) {
+        return ApiResponse.success(platformWriteService.authorize(request));
+    }
+
+    /** OPEN-06 二期 2.1：网关下游非 2xx 时回填执行失败。 */
+    @PostMapping("/platform-write/executions/{id}:finalize")
+    public ApiResponse<Map<String, Boolean>> finalizeWriteExecution(
+            @PathVariable long id,
+            @RequestBody(required = false) WriteFinalizeRequest request) {
+        String message = request == null ? null : request.errorMessage();
+        return ApiResponse.success(Map.of("finalized", platformWriteService.finalizeFailure(id, message)));
     }
 }

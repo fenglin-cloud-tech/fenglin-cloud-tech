@@ -165,7 +165,8 @@ public class SsoController {
             throw new BizException(AuthErrorCode.INVALID_PARAMETER, "target_tenant_id 不能为空");
         }
         return ApiResponse.success(platformAccessService.switchTenant(
-                extractBearer(authorization), request.targetTenantId(), request.reason()));
+                extractBearer(authorization), request.targetTenantId(), request.reason(),
+                request.grantId(), request.mode()));
     }
 
     /** HUB-API-108 用户信息 */

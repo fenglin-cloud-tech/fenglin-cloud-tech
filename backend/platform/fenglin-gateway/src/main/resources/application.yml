@@ -24,11 +24,11 @@ spring:
         - id: fenglin-auth-service
           uri: ${FENGLIN_AUTH_URI:http://localhost:18081}
           predicates:
-            - Path=/api/hub/v1/sso/**,/.well-known/**,/api/hub/v1/admin/platform-operators/**
+            - Path=/api/hub/v1/sso/**,/.well-known/**,/api/hub/v1/admin/platform-operators/**,/api/hub/v1/admin/platform-write-grants/**,/api/hub/v1/admin/platform-write-actions
         - id: fenglin-iam-service
           uri: ${FENGLIN_IAM_URI:http://localhost:18082}
           predicates:
-            - Path=/api/hub/v1/admin/users/**,/api/hub/v1/admin/roles/**,/api/hub/v1/admin/permissions/**,/api/hub/v1/admin/menus/**,/api/hub/v1/admin/dicts/**,/api/hub/v1/admin/params/**,/api/hub/v1/admin/orgs/**,/internal/v1/iam/**
+            - Path=/api/hub/v1/admin/users/**,/api/hub/v1/admin/roles/**,/api/hub/v1/admin/permissions/**,/api/hub/v1/admin/menus/**,/api/hub/v1/admin/dicts/**,/api/hub/v1/admin/params/**,/api/hub/v1/admin/orgs/**,/api/hub/v1/admin/platform-write-executions/**,/internal/v1/iam/**
         - id: fenglin-tenant-service
           uri: ${FENGLIN_TENANT_URI:http://localhost:18083}
           predicates:
@@ -157,9 +157,10 @@ fenglin:
       read-qps: 500
       write-qps: 100
       image-qps: 300
-    # OPEN-06：跨租户访问审计（写目标租户；失败则跨租户请求 503）
+    # OPEN-06：跨租户访问审计（写目标租户；失败则跨租户请求 503）；写授权回源 auth
     platform-access:
       audit-internal-uri: ${FENGLIN_AUDIT_INTERNAL_URI:http://localhost:18087}
+      auth-internal-uri: ${FENGLIN_AUTH_INTERNAL_URI:http://localhost:18081}
       timeout: ${FENGLIN_PLATFORM_AUDIT_TIMEOUT:2s}
     gray:
       enabled: true

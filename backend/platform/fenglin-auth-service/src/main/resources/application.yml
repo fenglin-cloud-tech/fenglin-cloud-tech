@@ -60,9 +60,11 @@ fenglin:
       mail-password: ${FENGLIN_SMTP_PASSWORD:}
       mail-from: ${FENGLIN_SMTP_FROM:no-reply@fenglincloud.com}
       mail-ssl: ${FENGLIN_SMTP_SSL:true}
-    # OPEN-06：平台跨租户只读切换令牌有效期（不签发 refresh）
+    # OPEN-06：平台跨租户切换令牌有效期（不签发 refresh）；写令牌 15 分钟、单次
     platform-switch:
       ttl: ${FENGLIN_PLATFORM_SWITCH_TTL:PT30M}
+      write-ttl: ${FENGLIN_PLATFORM_WRITE_TTL:PT15M}
+      write-mfa-fresh: ${FENGLIN_PLATFORM_WRITE_MFA_FRESH:PT10M}
     # OPEN-06 二期 P2-1：TOTP MFA。enforced=false 为快速回滚开关。
     mfa:
       enforced: ${FENGLIN_MFA_ENFORCED:true}

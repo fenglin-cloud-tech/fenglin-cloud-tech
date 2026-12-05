@@ -15,7 +15,7 @@ public interface UserMapper {
     @Select("""
             SELECT u.id, u.tenant_id, u.employee_no, u.username, u.nickname, u.real_name,
                    u.mobile_enc, u.primary_org_id, u.primary_position_id, u.employee_id,
-                   u.status, u.created_at, u.platform_protected,
+                   u.status, u.created_at, u.platform_protected, u.mfa_enabled,
                    (SELECT o.name FROM hub_org o
                      WHERE o.tenant_id = u.tenant_id AND o.id = u.primary_org_id AND o.deleted = 0)
                        AS primary_org_name
@@ -28,7 +28,7 @@ public interface UserMapper {
             <script>
             SELECT u.id, u.tenant_id, u.employee_no, u.username, u.nickname, u.real_name,
                    u.mobile_enc, u.primary_org_id, u.primary_position_id, u.employee_id,
-                   u.status, u.created_at, u.platform_protected,
+                   u.status, u.created_at, u.platform_protected, u.mfa_enabled,
                    (SELECT o.name FROM hub_org o
                      WHERE o.tenant_id = u.tenant_id AND o.id = u.primary_org_id AND o.deleted = 0)
                        AS primary_org_name

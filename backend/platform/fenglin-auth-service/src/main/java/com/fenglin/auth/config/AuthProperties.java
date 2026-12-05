@@ -241,6 +241,10 @@ public class AuthProperties {
      */
     public static class PlatformSwitch {
         private Duration ttl = Duration.ofMinutes(30);
+        /** OPEN-06 二期 2.1：单次写令牌有效期 */
+        private Duration writeTtl = Duration.ofMinutes(15);
+        /** 签发写令牌时允许的 MFA 新鲜度 */
+        private Duration writeMfaFresh = Duration.ofMinutes(10);
 
         public Duration getTtl() {
             return ttl;
@@ -248,6 +252,22 @@ public class AuthProperties {
 
         public void setTtl(Duration ttl) {
             this.ttl = ttl;
+        }
+
+        public Duration getWriteTtl() {
+            return writeTtl;
+        }
+
+        public void setWriteTtl(Duration writeTtl) {
+            this.writeTtl = writeTtl;
+        }
+
+        public Duration getWriteMfaFresh() {
+            return writeMfaFresh;
+        }
+
+        public void setWriteMfaFresh(Duration writeMfaFresh) {
+            this.writeMfaFresh = writeMfaFresh;
         }
     }
 

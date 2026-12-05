@@ -7,5 +7,7 @@ import jakarta.validation.constraints.NotNull;
  */
 public record TenantSwitchRequest(
         @NotNull Long targetTenantId,
-        String reason) {
+        String reason,
+        Long grantId,
+        String mode) {
 }

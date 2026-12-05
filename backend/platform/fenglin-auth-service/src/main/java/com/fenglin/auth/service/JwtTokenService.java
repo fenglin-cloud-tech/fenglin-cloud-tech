@@ -114,6 +114,49 @@ public class JwtTokenService {
         return new IssuedToken(keyProvider.sign(claims), jti, expiresAt);
     }
 
+    /**
+     * OPEN-06 二期 2.1：跨租户写令牌（15 分钟、单次）。
+     * <p>claim 携带 grant_id/ticket_no/write_actions/write_target_tenant/pov/mfa_at，
+     * 网关据此调用 auth 内部写授权；tenant_id 指向目标租户，roles 固定 PLATFORM_OPS。</p>
+     */
+    public IssuedToken platformWriteToken(TenantEntity targetTenant, UserEntity operator,
+                                          long homeTenantId, String switchId, long grantId,
+                                          String ticketNo, String actionCode, String pov,
+                                          long mfaAt, Instant now) {
+        Instant expiresAt = now.plus(properties.getPlatformSwitch().getWriteTtl());
+        String jti = UUID.randomUUID().toString().replace("-", "");
+        JWTClaimsSet claims = new JWTClaimsSet.Builder()
+                .issuer(properties.getIssuer())
+                .subject(String.valueOf(operator.getId()))
+                .audience(List.of("ADMIN"))
+                .issueTime(Date.from(now))
+                .expirationTime(Date.from(expiresAt))
+                .jwtID(jti)
+                .claim("token_use", USE_ACCESS)
+                .claim("scope", "openid profile")
+                .claim("tenant_id", targetTenant.getId())
+                .claim("tenant_code", targetTenant.getCode())
+                .claim("client_type", "ADMIN")
+                .claim("employee_no", operator.getEmployeeNo())
+                .claim("roles", List.of("PLATFORM_OPS"))
+                .claim("pv", operator.getPermissionVersion() == null ? 0L : operator.getPermissionVersion())
+                .claim("tv", operator.getTokenVersion() == null ? 0L : operator.getTokenVersion())
+                .claim("platform_ops", true)
+                .claim("platform_write", true)
+                .claim("act_home_tenant_id", homeTenantId)
+                .claim("switch_id", switchId)
+                .claim("grant_id", grantId)
+                .claim("ticket_no", ticketNo)
+                .claim("write_actions", List.of(actionCode))
+                .claim("write_target_tenant", targetTenant.getId())
+                .claim("pov", pov)
+                .claim("mfa_at", mfaAt)
+                .claim("username", operator.getUsername())
+                .claim("name", displayName(operator))
+                .build();
+        return new IssuedToken(keyProvider.sign(claims), jti, expiresAt);
+    }
+
     public IssuedToken refreshToken(TenantEntity tenant, UserEntity user, String clientType,
                                     String sessionId, List<String> amr, Long mfaAt, Instant now) {
         Instant expiresAt = now.plus(properties.getRefreshTokenTtl());

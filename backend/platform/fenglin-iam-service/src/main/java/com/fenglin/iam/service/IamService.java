@@ -71,11 +71,13 @@ public class IamService {
     private final TalentEmployeeClient talentEmployeeClient;
     private final AuthSessionClient authSessionClient;
     private final AuditSink auditSink;
+    private final PlatformWriteExecutionService platformWriteExecutionService;
 
     public IamService(UserMapper userMapper, AccountMapper accountMapper, RoleMapper roleMapper,
                       PermissionMapper permissionMapper, MenuMapper menuMapper, TenantMapper tenantMapper,
                       OrgMapper orgMapper, IamCrypto iamCrypto, TalentEmployeeClient talentEmployeeClient,
-                      AuthSessionClient authSessionClient, AuditSink auditSink) {
+                      AuthSessionClient authSessionClient, AuditSink auditSink,
+                      PlatformWriteExecutionService platformWriteExecutionService) {
         this.userMapper = userMapper;
         this.accountMapper = accountMapper;
         this.roleMapper = roleMapper;
@@ -87,6 +89,7 @@ public class IamService {
         this.talentEmployeeClient = talentEmployeeClient;
         this.authSessionClient = authSessionClient;
         this.auditSink = auditSink;
+        this.platformWriteExecutionService = platformWriteExecutionService;
     }
 
     @Transactional
@@ -359,9 +362,12 @@ public class IamService {
     }
 
     @Transactional
-    public UserView updateUserProfile(long userId, UpdateUserProfileRequest request) {
+    public UserView updateUserProfile(long userId, UpdateUserProfileRequest request,
+                                      PlatformWriteExecutionService.PlatformWriteContext writeContext) {
         long tenantId = TenantContext.requireTenantId();
         Map<String, Object> user = requireUser(tenantId, userId);
+        boolean platformWrite = writeContext != null;
+        String beforeStatus = (String) user.get("status");
 
         boolean nicknameSet = request.nickname() != null;
         String nickname = nicknameSet ? normalize(request.nickname()) : null;
@@ -403,9 +409,24 @@ public class IamService {
                 throw new BizException(CommonErrorCode.BAD_REQUEST, "status 仅支持 ACTIVE/DISABLED/LOCKED");
             }
         }
-        // OPEN-06 P2-2：平台受保护账号的登录凭据与状态只能走平台任命/罢免流程。
+        // OPEN-06 P2-2：平台受保护账号的登录凭据与状态只能走平台任命/罢免流程；
+        // 2.1 跨租户写上下文已在网关/认证服务完成工单校验，这里放行且只允许停用。
         if (status != null || mobileSet || emailSet) {
-            requireNotPlatformProtected(tenantId, userId, user, "USER_UPDATE");
+            if (platformWrite) {
+                if (!PlatformWriteExecutionService.ACTION_USER_DISABLE.equals(writeContext.actionCode())
+                        || !"DISABLED".equals(status)) {
+                    throw new BizException(CommonErrorCode.BAD_REQUEST,
+                            "跨租户写仅允许停用账号（iam.user.disable）");
+                }
+                if (nicknameSet || employeeNoSet || mobileSet || emailSet
+                        || request.primaryOrgId() != null || request.employeeId() != null
+                        || Boolean.TRUE.equals(request.unbindEmployeeId())) {
+                    throw new BizException(CommonErrorCode.BAD_REQUEST,
+                            "跨租户写只允许变更账号状态，不能同时修改资料或凭据");
+                }
+            } else {
+                requireNotPlatformProtected(tenantId, userId, user, "USER_UPDATE");
+            }
         }
 
         boolean primaryOrgIdSet = request.primaryOrgId() != null;
@@ -463,7 +484,11 @@ public class IamService {
         if (status != null && !status.equals(user.get("status"))) {
             userMapper.bumpPermissionVersion(tenantId, userId);
         }
-        audit("IAM_USER_UPDATED", "USER", String.valueOf(userId));
+        if (platformWrite) {
+            platformWriteExecutionService.recordSuccess(writeContext, userId, beforeStatus, status);
+        } else {
+            audit("IAM_USER_UPDATED", "USER", String.valueOf(userId));
+        }
         return toUserView(tenantId, requireUser(tenantId, userId), roleMapper.listRoleCodes(tenantId, userId));
     }
 
@@ -500,12 +525,26 @@ public class IamService {
      * IAM 只做用户存在性校验与权限/审计记录。
      */
     @Transactional
-    public boolean resetMfa(long userId, long operatorId) {
+    public boolean resetMfa(long userId, long operatorId,
+                            PlatformWriteExecutionService.PlatformWriteContext writeContext) {
         long tenantId = TenantContext.requireTenantId();
         Map<String, Object> user = requireUser(tenantId, userId);
-        requireNotPlatformProtected(tenantId, userId, user, "MFA_RESET");
+        boolean platformWrite = writeContext != null;
+        if (platformWrite) {
+            if (!PlatformWriteExecutionService.ACTION_USER_MFA_RESET.equals(writeContext.actionCode())) {
+                throw new BizException(CommonErrorCode.BAD_REQUEST,
+                        "跨租户写动作与 MFA 重置不一致");
+            }
+        } else {
+            requireNotPlatformProtected(tenantId, userId, user, "MFA_RESET");
+        }
+        String beforeMfa = String.valueOf(user.get("mfa_enabled"));
         boolean reset = authSessionClient.resetMfa(tenantId, userId, operatorId);
-        audit("IAM_USER_MFA_RESET", "USER", String.valueOf(userId));
+        if (platformWrite) {
+            platformWriteExecutionService.recordSuccess(writeContext, userId, beforeMfa, "0");
+        } else {
+            audit("IAM_USER_MFA_RESET", "USER", String.valueOf(userId));
+        }
         return reset;
     }
 

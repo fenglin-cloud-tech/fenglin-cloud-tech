@@ -60,7 +60,12 @@ public class AuthService {
             PlatformOperatorAdminService.PERM_APPOINT_APPROVE,
             PlatformOperatorAdminService.PERM_REVOKE,
             PlatformOperatorAdminService.PERM_READ,
-            PlatformOperatorAdminService.PERM_MFA_RESET);
+            PlatformOperatorAdminService.PERM_MFA_RESET,
+            PlatformWriteService.PERM_REQUEST,
+            PlatformWriteService.PERM_APPROVE,
+            PlatformWriteService.PERM_REVOKE,
+            PlatformWriteService.PERM_READ,
+            PlatformWriteService.PERM_ROLLBACK);
 
     private final TenantMapper tenantMapper;
     private final UserMapper userMapper;

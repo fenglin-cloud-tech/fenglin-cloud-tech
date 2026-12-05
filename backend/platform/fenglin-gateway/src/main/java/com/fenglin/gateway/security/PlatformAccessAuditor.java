@@ -29,6 +29,13 @@ public class PlatformAccessAuditor {
     public Mono<Void> record(long targetTenantId, long operatorId, String operatorName,
                              long homeTenantId, String switchId, String decision,
                              ServerHttpRequest request, String requestId) {
+        return record(targetTenantId, operatorId, operatorName, homeTenantId, switchId, decision,
+                "PLATFORM_CROSS_TENANT_READ_ONLY", request, requestId);
+    }
+
+    public Mono<Void> record(long targetTenantId, long operatorId, String operatorName,
+                             long homeTenantId, String switchId, String decision, String scope,
+                             ServerHttpRequest request, String requestId) {
         String path = request.getURI().getPath();
         String domain = PlatformAccessPolicy.domainOf(path);
         Map<String, Object> detail = new LinkedHashMap<>();
@@ -41,7 +48,7 @@ public class PlatformAccessAuditor {
         detail.put("path", path);
         detail.put("query", request.getURI().getQuery());
         detail.put("decision", decision);
-        detail.put("scope", "PLATFORM_CROSS_TENANT_READ_ONLY");
+        detail.put("scope", scope);
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("event_type", "PLATFORM_CROSS_TENANT_ACCESS");

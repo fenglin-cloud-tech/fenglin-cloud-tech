@@ -6,6 +6,7 @@ import com.fenglin.gateway.security.PermissionResolutionException;
 import com.fenglin.gateway.security.PermissionResolver;
 import com.fenglin.gateway.security.PlatformAccessAuditor;
 import com.fenglin.gateway.security.PlatformAccessPolicy;
+import com.fenglin.gateway.security.PlatformWriteGuard;
 import com.fenglin.gateway.security.ResolvedPermissions;
 import com.fenglin.gateway.security.RevocationChecker;
 import com.fenglin.gateway.security.TokenVersionChecker;
@@ -79,15 +80,17 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
     private final TokenVersionChecker tokenVersionChecker;
     private final PermissionResolver permissionResolver;
     private final PlatformAccessAuditor platformAccessAuditor;
+    private final PlatformWriteGuard platformWriteGuard;
 
     public AuthGlobalFilter(JwtVerifier jwtVerifier, RevocationChecker revocationChecker,
                             TokenVersionChecker tokenVersionChecker, PermissionResolver permissionResolver,
-                            PlatformAccessAuditor platformAccessAuditor) {
+                            PlatformAccessAuditor platformAccessAuditor, PlatformWriteGuard platformWriteGuard) {
         this.jwtVerifier = jwtVerifier;
         this.revocationChecker = revocationChecker;
         this.tokenVersionChecker = tokenVersionChecker;
         this.permissionResolver = permissionResolver;
         this.platformAccessAuditor = platformAccessAuditor;
+        this.platformWriteGuard = platformWriteGuard;
     }
 
     @Override
@@ -124,9 +127,16 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
         List<String> claimRoles;
         List<String> claimPermissions;
         boolean platformOps;
+        boolean platformWrite;
         Long actHomeTenantId;
         String switchId;
         String operatorName;
+        Long writeGrantId;
+        String writeTicket;
+        List<String> writeActions;
+        Long writeTargetTenant;
+        String writePov;
+        Long mfaAt;
         try {
             if (!"access".equals(claims.getStringClaim("token_use"))) {
                 return GatewayResponses.error(exchange, HttpStatus.UNAUTHORIZED, "FL-COMMON-0401", "令牌类型不匹配");
@@ -147,9 +157,16 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
             claimRoles = safeList(claims.getStringListClaim("roles"));
             claimPermissions = safeList(claims.getStringListClaim("permissions"));
             platformOps = Boolean.TRUE.equals(claims.getClaim("platform_ops"));
+            platformWrite = Boolean.TRUE.equals(claims.getClaim("platform_write"));
             actHomeTenantId = claims.getLongClaim("act_home_tenant_id");
             switchId = claims.getStringClaim("switch_id");
             operatorName = claims.getStringClaim("name");
+            writeGrantId = claims.getLongClaim("grant_id");
+            writeTicket = claims.getStringClaim("ticket_no");
+            writeActions = safeList(claims.getStringListClaim("write_actions"));
+            writeTargetTenant = claims.getLongClaim("write_target_tenant");
+            writePov = claims.getStringClaim("pov");
+            mfaAt = claims.getLongClaim("mfa_at");
         } catch (Exception e) {
             return GatewayResponses.error(exchange, HttpStatus.UNAUTHORIZED, "FL-COMMON-0401", "令牌声明不合法");
         }
@@ -171,12 +188,34 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
         final Long resolvedHomeTenantId = actHomeTenantId;
         final String resolvedSwitchId = switchId;
         final String resolvedOperatorName = operatorName;
+        final boolean resolvedPlatformWrite = platformWrite;
+        final Long resolvedWriteGrantId = writeGrantId;
+        final String resolvedWriteTicket = writeTicket;
+        final String resolvedWriteAction = writeActions.isEmpty() ? null : writeActions.get(0);
+        final Long resolvedWriteTargetTenant = writeTargetTenant;
+        final String resolvedWritePov = writePov;
+        final Long resolvedMfaAt = mfaAt;
         String jti = claims.getJWTID();
+        final String resolvedJti = jti;
         final long claimedVersion = accessTokenVersion == null ? 0L : accessTokenVersion;
         final String requestId = resolveRequestId(exchange);
         // 切换令牌的 token_version 属于 home 租户；目标租户下查不到该用户，不能按目标租户校验
         final long versionTenantId = resolvedPlatformOps && resolvedHomeTenantId != null
                 ? resolvedHomeTenantId : resolvedTenantId;
+
+        if (resolvedPlatformWrite) {
+            if (resolvedWriteGrantId == null || resolvedWriteAction == null
+                    || resolvedWriteTargetTenant == null
+                    || resolvedWriteTargetTenant.longValue() != resolvedTenantId) {
+                return GatewayResponses.error(exchange, HttpStatus.UNAUTHORIZED,
+                        "FL-COMMON-0401", "写令牌声明不完整");
+            }
+            return handlePlatformWrite(exchange, chain, claims, resolvedTenantId, resolvedUserId,
+                    resolvedTenantCode, resolvedClientType, resolvedHomeTenantId, resolvedSwitchId,
+                    resolvedOperatorName, resolvedWriteGrantId, resolvedWriteTicket, resolvedWriteAction,
+                    resolvedWriteTargetTenant, resolvedWritePov, resolvedMfaAt, resolvedJti,
+                    versionTenantId, claimedVersion, requestId);
+        }
 
         if (resolvedPlatformOps) {
             if (!PlatformAccessPolicy.isSafeMethod(exchange.getRequest().getMethod().name())) {
@@ -224,6 +263,147 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
                                         "FL-COMMON-0503", "审计服务不可用，跨租户访问已阻断"));
             });
         });
+    }
+
+    /**
+     * 写令牌分支：网关不信任令牌直接放行，先调用 auth 内部授权（动作目录/工单/审批/原子消费），
+     * 成功后才注入可信写上下文；下游非 2xx 时回填执行失败。
+     */
+    private Mono<Void> handlePlatformWrite(ServerWebExchange exchange, GatewayFilterChain chain,
+                                           JWTClaimsSet claims, long tenantId, long userId,
+                                           String tenantCode, String clientType, Long homeTenantId,
+                                           String switchId, String operatorName, Long grantId,
+                                           String ticket, String actionCode, Long targetTenant,
+                                           String pov, Long mfaAt, String jti, long versionTenantId,
+                                           long claimedVersion, String requestId) {
+        return tokenVersionChecker.current(versionTenantId, userId).flatMap(current -> {
+            if (current >= 0 && current != claimedVersion) {
+                return GatewayResponses.error(exchange, HttpStatus.UNAUTHORIZED,
+                        "FL-COMMON-0401", "登录状态已失效，请重新登录");
+            }
+            return revocationChecker.isRevoked(jti, tenantId).flatMap(revoked -> {
+                if (Boolean.TRUE.equals(revoked)) {
+                    return GatewayResponses.error(exchange, HttpStatus.UNAUTHORIZED,
+                            "FL-COMMON-0401", "令牌已撤销");
+                }
+                return platformWriteGuard.authorize(grantId, actionCode, userId, tenantId,
+                                exchange.getRequest().getMethod().name(),
+                                exchange.getRequest().getURI().getPath(), requestId, jti, switchId, pov)
+                        .onErrorResume(ex -> {
+                            log.error("OPEN-06 写授权服务不可用，写请求已阻断 tenant={} user={} path={} 原因={}",
+                                    tenantId, userId, exchange.getRequest().getURI().getPath(), ex.toString());
+                            return Mono.error(new WriteGuardUnavailableException(ex));
+                        })
+                        .flatMap(authorized -> {
+                            if (!authorized.authorized()) {
+                                return denyWriteRequest(exchange, tenantId, userId, operatorName,
+                                        homeTenantId, switchId, requestId,
+                                        authorized.message() == null ? "跨租户写授权被拒" : authorized.message())
+                                        .then(GatewayResponses.error(exchange, HttpStatus.FORBIDDEN,
+                                                "FL-COMMON-0403", authorized.message() == null
+                                                        ? "跨租户写授权被拒" : authorized.message()));
+                            }
+                            ServerWebExchange mutated = writeExchange(exchange, tenantId, userId,
+                                    tenantCode, clientType, homeTenantId, switchId, requestId,
+                                    grantId, ticket, actionCode, authorized.executionId(),
+                                    authorized.requiredPermission(), mfaAt);
+                            return chain.filter(mutated)
+                                    .then(Mono.defer(() -> finalizeWriteFailure(exchange,
+                                            authorized.executionId())));
+                        })
+                        .onErrorResume(WriteGuardUnavailableException.class, ex -> {
+                            exchange.getResponse().getHeaders().set(HttpHeaders.RETRY_AFTER, "1");
+                            return GatewayResponses.error(exchange, HttpStatus.SERVICE_UNAVAILABLE,
+                                    "FL-COMMON-0503", "写授权服务暂不可用，写请求已阻断");
+                        })
+                        .onErrorResume(AuditUnavailableException.class, ex ->
+                                GatewayResponses.error(exchange, HttpStatus.SERVICE_UNAVAILABLE,
+                                        "FL-COMMON-0503", "审计服务不可用，写请求已阻断"));
+            });
+        });
+    }
+
+    /** 写请求交给下游的上下文：只注入授权返回的下游权限，不再下发跨租户只读权限集。 */
+    private ServerWebExchange writeExchange(ServerWebExchange exchange, long tenantId, long userId,
+                                            String tenantCode, String clientType, Long homeTenantId,
+                                            String switchId, String requestId, Long grantId,
+                                            String ticket, String actionCode, Long executionId,
+                                            String requiredPermission, Long mfaAt) {
+        String permission = requiredPermission == null ? "" : requiredPermission;
+        ServerHttpRequest mutated = exchange.getRequest().mutate().headers(headers -> {
+            headers.set(HEADER_TENANT_ID, String.valueOf(tenantId));
+            headers.set(HEADER_USER_ID, String.valueOf(userId));
+            headers.set(HEADER_CLIENT_TYPE, clientType);
+            headers.set(HEADER_PERMISSIONS, permission);
+            headers.set("X-Request-Id", requestId);
+            headers.remove("X-Audit-Scope");
+            headers.remove("X-Platform-Ops");
+            headers.remove("X-Platform-Operator-Id");
+            headers.remove("X-Platform-Home-Tenant-Id");
+            headers.remove("X-Tenant-Switch-Id");
+            headers.remove("X-Read-Only-Mode");
+            headers.remove("X-Cross-Tenant");
+            headers.remove("X-Platform-Write");
+            headers.remove("X-Platform-Write-Grant-Id");
+            headers.remove("X-Platform-Write-Ticket");
+            headers.remove("X-Platform-Write-Action");
+            headers.remove("X-Platform-Write-Execution-Id");
+            headers.remove("X-Mfa-At");
+            headers.set("X-Platform-Ops", "on");
+            headers.set("X-Platform-Operator-Id", String.valueOf(userId));
+            if (homeTenantId != null) {
+                headers.set("X-Platform-Home-Tenant-Id", String.valueOf(homeTenantId));
+            }
+            if (switchId != null) {
+                headers.set("X-Tenant-Switch-Id", switchId);
+            }
+            headers.set("X-Platform-Write", "on");
+            headers.set("X-Platform-Write-Grant-Id", String.valueOf(grantId));
+            if (ticket != null) {
+                headers.set("X-Platform-Write-Ticket", ticket);
+            }
+            headers.set("X-Platform-Write-Action", actionCode);
+            if (executionId != null) {
+                headers.set("X-Platform-Write-Execution-Id", String.valueOf(executionId));
+            }
+            if (mfaAt != null) {
+                headers.set("X-Mfa-At", String.valueOf(mfaAt));
+            }
+        }).build();
+        exchange.getAttributes().put(PRINCIPAL_ATTRIBUTE, new GatewayPrincipal(tenantId, userId,
+                tenantCode, clientType, List.of("PLATFORM_OPS"), List.of(permission)));
+        return exchange.mutate().request(mutated).build();
+    }
+
+    /** 下游返回非 2xx 时把执行记录标记 FAILED；回填失败不影响响应。 */
+    private Mono<Void> finalizeWriteFailure(ServerWebExchange exchange, Long executionId) {
+        var status = exchange.getResponse().getStatusCode();
+        if (executionId == null || status == null || !status.isError()) {
+            return Mono.empty();
+        }
+        return platformWriteGuard.finalizeFailure(executionId, "downstream status " + status.value())
+                .onErrorResume(ex -> {
+                    log.warn("OPEN-06 写执行记录失败回填异常 execution={} 原因={}",
+                            executionId, ex.toString());
+                    return Mono.empty();
+                });
+    }
+
+    private Mono<Void> denyWriteRequest(ServerWebExchange exchange, long tenantId, long userId,
+                                        String operatorName, Long homeTenantId, String switchId,
+                                        String requestId, String message) {
+        return platformAccessAuditor.record(tenantId, userId, operatorName,
+                        homeTenantId == null ? tenantId : homeTenantId, switchId, "DENY",
+                        "PLATFORM_CROSS_TENANT_WRITE", exchange.getRequest(), requestId)
+                .onErrorResume(ex -> {
+                    log.error("OPEN-06 写拒绝审计失败 tenant={} user={} path={} 原因={}",
+                            tenantId, userId, exchange.getRequest().getURI().getPath(), ex.toString());
+                    return Mono.error(new AuditUnavailableException(ex));
+                })
+                .doOnSuccess(ignored -> log.warn(
+                        "OPEN-06 拒绝跨租户写请求 tenant={} user={} method={} path={} 原因={}",
+                        tenantId, userId, exchange.getRequest().getMethod(),
+                        exchange.getRequest().getURI().getPath(), message));
     }
 
     /** 跨租户请求先审计再放行；审计失败阻断为 503，不进入下游。 */
@@ -352,6 +532,13 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
     /** 审计不可用哨兵：仅用于把跨租户请求映射为 503。 */
     private static final class AuditUnavailableException extends RuntimeException {
         private AuditUnavailableException(Throwable cause) {
+            super(cause);
+        }
+    }
+
+    /** 写授权服务不可用哨兵：写请求 fail-close 为 503。 */
+    private static final class WriteGuardUnavailableException extends RuntimeException {
+        private WriteGuardUnavailableException(Throwable cause) {
             super(cause);
         }
     }

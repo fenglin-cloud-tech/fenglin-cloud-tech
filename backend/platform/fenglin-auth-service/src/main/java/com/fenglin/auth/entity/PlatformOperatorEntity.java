@@ -18,6 +18,7 @@ public class PlatformOperatorEntity {
     private Long userId;
     private Long homeTenantId;
     private String status;
+    private Integer writeEnabled;
     private Instant effectiveAt;
     private Instant expireAt;
     private Long appointmentId;
@@ -56,6 +57,14 @@ public class PlatformOperatorEntity {
 
     public String getStatus() {
         return status;
+    }
+
+    public Integer getWriteEnabled() {
+        return writeEnabled;
+    }
+
+    public void setWriteEnabled(Integer writeEnabled) {
+        this.writeEnabled = writeEnabled;
     }
 
     public void setStatus(String status) {

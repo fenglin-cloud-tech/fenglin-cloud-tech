@@ -62,6 +62,7 @@ public class GatewayProperties {
      */
     public static class PlatformAccess {
         private String auditInternalUri = "http://localhost:18087";
+        private String authInternalUri = "http://localhost:18081";
         private Duration timeout = Duration.ofSeconds(2);
 
         public String getAuditInternalUri() {
@@ -70,6 +71,14 @@ public class GatewayProperties {
 
         public void setAuditInternalUri(String auditInternalUri) {
             this.auditInternalUri = auditInternalUri;
+        }
+
+        public String getAuthInternalUri() {
+            return authInternalUri;
+        }
+
+        public void setAuthInternalUri(String authInternalUri) {
+            this.authInternalUri = authInternalUri;
         }
 
         public Duration getTimeout() {
