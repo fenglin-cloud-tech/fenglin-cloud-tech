@@ -1,18 +1,33 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { GapNotice, PageHeader, ID_COLUMN_WIDTH } from '@fenglin/ui-admin'
-import { rndApi, type RndId, type RndProduct, type RndRelation, type RndRequirement } from '@fenglin/api-client'
+import {
+  rndApi,
+  type RndId,
+  type RndProduct,
+  type RndRelation,
+  type RndRequirement,
+  type RndStatus,
+} from '@fenglin/api-client'
 import { describeError } from '@/utils/error'
 
 const products = ref<RndProduct[]>([])
 const requirements = ref<RndRequirement[]>([])
+const statuses = ref<RndStatus[]>([])
 const selectedProductId = ref<RndId | ''>('')
 const statusFilter = ref('')
 const assigneeFilter = ref('')
 const keywordFilter = ref('')
 const loading = ref(false)
 const error = ref('')
+
+const statusVisible = ref(false)
+const statusSaving = ref(false)
+const statusError = ref('')
+const statusEditingId = ref<RndId | ''>('')
+const statusForm = reactive({ status_code: '', status_name: '', category: 'todo', color: '#409EFF', sort_no: 1 })
+
 
 const relationVisible = ref(false)
 const relationLoading = ref(false)
@@ -43,7 +58,7 @@ const transitions: Record<string, string[]> = {
   DONE: ['CLOSED'],
 }
 
-const statusLabels: Record<string, string> = {
+const defaultStatusLabels: Record<string, string> = {
   TODO: '待处理',
   REVIEWING: '评审中',
   REVIEWED: '已评审',
@@ -51,6 +66,20 @@ const statusLabels: Record<string, string> = {
   DOING: '进行中',
   DONE: '已完成',
   CLOSED: '已关闭',
+}
+
+const statusLabels = computed<Record<string, string>>(() => {
+  const labels = { ...defaultStatusLabels }
+  for (const item of statuses.value) {
+    labels[item.status_code] = item.status_name
+  }
+  return labels
+})
+
+const categoryLabels: Record<string, string> = {
+  todo: '未开始',
+  doing: '进行中',
+  done: '已完成',
 }
 
 const gapItems = [
@@ -63,7 +92,7 @@ const filteredRequirements = computed(() =>
 )
 
 function statusLabel(value?: string) {
-  return value ? statusLabels[value] ?? value : '-'
+  return value ? statusLabels.value[value] ?? value : '-'
 }
 
 function statusType(value?: string) {
@@ -79,10 +108,29 @@ async function loadProducts() {
     if (!selectedProductId.value && products.value.length) {
       selectedProductId.value = products.value[0].id
     }
+    await loadStatuses()
     await loadRequirements()
   } catch (err) {
     error.value = describeError(err)
   }
+}
+
+async function loadStatuses() {
+  if (!selectedProductId.value) {
+    statuses.value = []
+    return
+  }
+  try {
+    statuses.value = await rndApi.products.statuses(selectedProductId.value)
+  } catch {
+    statuses.value = []
+  }
+}
+
+async function onProductChange() {
+  statusFilter.value = ''
+  await loadStatuses()
+  await loadRequirements()
 }
 
 async function loadRequirements() {
@@ -197,6 +245,92 @@ async function submitRelation() {
   }
 }
 
+function openStatusDialog() {
+  statusVisible.value = true
+  resetStatusForm()
+  void loadStatuses()
+}
+
+function resetStatusForm() {
+  statusEditingId.value = ''
+  Object.assign(statusForm, {
+    status_code: '',
+    status_name: '',
+    category: 'todo',
+    color: '#409EFF',
+    sort_no: statuses.value.length + 1,
+  })
+  statusError.value = ''
+}
+
+function editStatus(row: RndStatus) {
+  statusEditingId.value = row.id
+  Object.assign(statusForm, {
+    status_code: row.status_code,
+    status_name: row.status_name,
+    category: row.category || 'todo',
+    color: row.color || '#409EFF',
+    sort_no: row.sort_no ?? statuses.value.length + 1,
+  })
+  statusError.value = ''
+}
+
+async function submitStatus() {
+  if (!selectedProductId.value) return
+  if (!statusForm.status_name.trim() || (!statusEditingId.value && !statusForm.status_code.trim())) {
+    statusError.value = '请填写状态名称与编码'
+    return
+  }
+  statusSaving.value = true
+  statusError.value = ''
+  try {
+    if (statusEditingId.value) {
+      await rndApi.products.updateStatus(selectedProductId.value, statusEditingId.value, {
+        status_name: statusForm.status_name.trim(),
+        category: statusForm.category,
+        color: statusForm.color || undefined,
+        sort_no: statusForm.sort_no,
+      })
+      ElMessage.success('状态已更新')
+    } else {
+      await rndApi.products.createStatus(selectedProductId.value, {
+        status_code: statusForm.status_code.trim().toUpperCase(),
+        status_name: statusForm.status_name.trim(),
+        category: statusForm.category,
+        color: statusForm.color || undefined,
+        sort_no: statusForm.sort_no,
+      })
+      ElMessage.success('状态已新增')
+    }
+    await loadStatuses()
+    await loadRequirements()
+    resetStatusForm()
+  } catch (err) {
+    statusError.value = describeError(err)
+  } finally {
+    statusSaving.value = false
+  }
+}
+
+async function removeStatus(row: RndStatus) {
+  if (!selectedProductId.value) return
+  try {
+    await ElMessageBox.confirm(`确认删除状态「${row.status_name}」？已被需求引用或为默认入口的状态不允许删除。`, '删除状态', {
+      type: 'warning',
+    })
+  } catch {
+    return
+  }
+  try {
+    await rndApi.products.deleteStatus(selectedProductId.value, row.id)
+    ElMessage.success('状态已删除')
+    await loadStatuses()
+    await loadRequirements()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
 onMounted(loadProducts)
 </script>
 
@@ -208,9 +342,10 @@ onMounted(loadProducts)
       description="需求创建、状态流转与评审；数据来自 /api/rnd/v1/requirements。"
     >
       <template #actions>
-        <el-select v-model="selectedProductId" placeholder="选择产品" style="width: 220px" @change="loadRequirements">
+        <el-select v-model="selectedProductId" placeholder="选择产品" style="width: 220px" @change="onProductChange">
           <el-option v-for="product in products" :key="product.id" :label="`${product.product_code} ${product.name}`" :value="product.id" />
         </el-select>
+        <el-button v-perm="'tenant:devops:status:manage'" @click="openStatusDialog">状态方案</el-button>
         <el-input v-model="keywordFilter" placeholder="标题/编号关键字" clearable style="width: 170px" @change="loadRequirements" />
         <el-input v-model="assigneeFilter" placeholder="负责人ID" clearable style="width: 140px" @change="loadRequirements" />
         <el-select v-model="statusFilter" placeholder="全部状态" clearable style="width: 140px" @change="loadRequirements">
@@ -292,6 +427,54 @@ onMounted(loadProducts)
         <el-table-column prop="relation_type" label="类型" width="110" />
       </el-table>
       <el-empty v-if="!relationLoading && !relations.length" description="暂无关联需求" :image-size="60" />
+    </el-dialog>
+
+    <el-dialog v-model="statusVisible" :title="`需求状态方案 · ${selectedProductId || '-'}`" width="680px">
+      <el-alert type="info" :closable="false" show-icon style="margin-bottom: 12px"
+        title="编码在产品内唯一且创建后不可修改；TODO 为需求创建默认入口不可删除；已被需求引用或为最后一个状态时禁止删除。" />
+      <el-alert v-if="statusError" type="error" :closable="false" show-icon :title="statusError" style="margin-bottom: 12px" />
+
+      <el-table :data="statuses" border stripe size="small" max-height="260">
+        <el-table-column prop="status_code" label="编码" width="130" />
+        <el-table-column prop="status_name" label="名称" min-width="130" />
+        <el-table-column label="类别" width="100">
+          <template #default="{ row }">{{ categoryLabels[row.category] ?? row.category }}</template>
+        </el-table-column>
+        <el-table-column label="颜色" width="90">
+          <template #default="{ row }">
+            <span :style="{ display: 'inline-block', width: '16px', height: '16px', background: row.color || '#ccc', borderRadius: '3px' }" />
+          </template>
+        </el-table-column>
+        <el-table-column prop="sort_no" label="排序" width="80" />
+        <el-table-column label="操作" width="140">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="editStatus(row)">编辑</el-button>
+            <el-button link type="danger" @click="removeStatus(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <el-divider content-position="left">{{ statusEditingId ? '编辑状态' : '新增状态' }}</el-divider>
+      <el-form label-width="90px">
+        <el-form-item label="编码" required>
+          <el-input v-model="statusForm.status_code" :disabled="!!statusEditingId" placeholder="如 BLOCKED，创建后不可改" maxlength="32" />
+        </el-form-item>
+        <el-form-item label="名称" required><el-input v-model="statusForm.status_name" maxlength="64" /></el-form-item>
+        <el-form-item label="类别">
+          <el-select v-model="statusForm.category" style="width: 100%">
+            <el-option label="未开始" value="todo" />
+            <el-option label="进行中" value="doing" />
+            <el-option label="已完成" value="done" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="颜色"><el-color-picker v-model="statusForm.color" /></el-form-item>
+        <el-form-item label="排序"><el-input-number v-model="statusForm.sort_no" :min="1" :max="999" /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button v-if="statusEditingId" @click="resetStatusForm">取消编辑</el-button>
+        <el-button @click="statusVisible = false">关闭</el-button>
+        <el-button type="primary" :loading="statusSaving" @click="submitStatus">{{ statusEditingId ? '保存' : '新增' }}</el-button>
+      </template>
     </el-dialog>
 
     <el-dialog v-model="createVisible" title="新建需求" width="580px">

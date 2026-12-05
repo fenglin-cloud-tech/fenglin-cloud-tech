@@ -496,6 +496,19 @@ export const rndApi = {
     statuses(id: RndId) {
       return get<RndStatus[]>(`${BASE}/products/${id}/statuses`)
     },
+    createStatus(id: RndId, body: { status_code: string; status_name: string; category: string; color?: string; sort_no?: number }) {
+      return post<RndStatus>(`${BASE}/products/${id}/statuses`, body)
+    },
+    updateStatus(
+      id: RndId,
+      statusId: RndId,
+      body: { status_name?: string; category?: string; color?: string; sort_no?: number },
+    ) {
+      return put<RndStatus>(`${BASE}/products/${id}/statuses/${statusId}`, body)
+    },
+    deleteStatus(id: RndId, statusId: RndId) {
+      return request<void>(`${BASE}/products/${id}/statuses/${statusId}`, { method: 'DELETE' })
+    },
   },
   requirements: {
     list(params: {

@@ -19,6 +19,10 @@ public enum RndErrorCode implements ErrorCode {
     REQUIREMENT_STATUS_INVALID("4102001", "需求状态不存在或不属于该产品", 400),
     REQUIREMENT_TRANSITION_INVALID("4102002", "需求状态流转不允许", 409),
     REQUIREMENT_ALREADY_REVIEWING("4102003", "需求已在评审中", 409),
+    STATUS_CODE_DUPLICATED("4102004", "需求状态编码已存在", 409),
+    STATUS_IN_USE("4102005", "需求状态已被需求引用，不能删除", 409),
+    STATUS_DEFAULT_PROTECTED("4102006", "默认入口状态 TODO 不能删除", 409),
+    STATUS_LAST_REMAINING("4102007", "至少需保留一个需求状态", 409),
 
     SPRINT_DATE_INVALID("4103001", "迭代起止日期不合法", 400),
     SPRINT_STATE_INVALID("4103002", "迭代状态不允许该操作", 409),

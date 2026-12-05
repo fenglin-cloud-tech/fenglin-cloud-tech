@@ -140,6 +140,62 @@ public interface ProductMapper {
     Map<String, Object> findStatus(@Param("tenantId") long tenantId, @Param("productId") long productId,
                                    @Param("code") String code);
 
+    // ---------- 需求状态方案维护（RND-10） ----------
+
+    @Insert("""
+            INSERT INTO devops_requirement_status
+                (id, tenant_id, product_id, status_code, status_name, category, color, sort_no, created_by)
+            VALUES (#{id}, #{tenantId}, #{productId}, #{statusCode}, #{statusName}, #{category},
+                    #{color,jdbcType=VARCHAR}, #{sortNo}, #{userId})
+            """)
+    void insertStatus(@Param("id") long id, @Param("tenantId") long tenantId, @Param("productId") long productId,
+                      @Param("statusCode") String statusCode, @Param("statusName") String statusName,
+                      @Param("category") String category, @Param("color") String color,
+                      @Param("sortNo") int sortNo, @Param("userId") long userId);
+
+    @Select("""
+            SELECT id AS "id", status_code AS "statusCode", status_name AS "statusName",
+                   category AS "category", color AS "color", sort_no AS "sortNo"
+            FROM devops_requirement_status
+            WHERE tenant_id = #{tenantId} AND product_id = #{productId} AND id = #{id} AND deleted = 0
+            """)
+    Map<String, Object> findStatusById(@Param("tenantId") long tenantId, @Param("productId") long productId,
+                                       @Param("id") long id);
+
+    @Select("""
+            SELECT count(1) FROM devops_requirement_status
+            WHERE tenant_id = #{tenantId} AND product_id = #{productId} AND status_code = #{code}
+              AND deleted = 0 AND id <> #{excludeId}
+            """)
+    long countStatusByCode(@Param("tenantId") long tenantId, @Param("productId") long productId,
+                           @Param("code") String code, @Param("excludeId") long excludeId);
+
+    @Select("SELECT count(1) FROM devops_requirement_status "
+            + "WHERE tenant_id = #{tenantId} AND product_id = #{productId} AND deleted = 0")
+    long countStatuses(@Param("tenantId") long tenantId, @Param("productId") long productId);
+
+    @Select("SELECT count(1) FROM devops_requirement "
+            + "WHERE tenant_id = #{tenantId} AND status_id = #{statusId} AND deleted = 0")
+    long countRequirementsByStatus(@Param("tenantId") long tenantId, @Param("statusId") long statusId);
+
+    @Update("""
+            UPDATE devops_requirement_status
+            SET status_name = #{statusName}, category = #{category}, color = #{color,jdbcType=VARCHAR},
+                sort_no = #{sortNo}, updated_by = #{userId}, updated_at = now(), version = version + 1
+            WHERE tenant_id = #{tenantId} AND product_id = #{productId} AND id = #{id} AND deleted = 0
+            """)
+    int updateStatus(@Param("tenantId") long tenantId, @Param("productId") long productId, @Param("id") long id,
+                     @Param("statusName") String statusName, @Param("category") String category,
+                     @Param("color") String color, @Param("sortNo") int sortNo, @Param("userId") long userId);
+
+    @Update("""
+            UPDATE devops_requirement_status SET deleted = 1, updated_by = #{userId}, updated_at = now(),
+                   version = version + 1
+            WHERE tenant_id = #{tenantId} AND product_id = #{productId} AND id = #{id} AND deleted = 0
+            """)
+    int deleteStatus(@Param("tenantId") long tenantId, @Param("productId") long productId, @Param("id") long id,
+                     @Param("userId") long userId);
+
     @Select("SELECT count(1) FROM devops_product WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0")
     long countProduct(@Param("tenantId") long tenantId, @Param("id") long id);
 

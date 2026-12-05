@@ -10,6 +10,7 @@ import com.fenglin.rnd.web.dto.RndDtos.MemberView;
 import com.fenglin.rnd.web.dto.RndDtos.ProductCreateRequest;
 import com.fenglin.rnd.web.dto.RndDtos.ProductUpdateRequest;
 import com.fenglin.rnd.web.dto.RndDtos.ProductView;
+import com.fenglin.rnd.web.dto.RndDtos.StatusSaveRequest;
 import com.fenglin.rnd.web.dto.RndDtos.StatusView;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,6 +33,7 @@ import java.util.List;
 public class RndProductController {
 
     private static final String MANAGE = "tenant:devops:product:manage";
+    private static final String STATUS_MANAGE = "tenant:devops:status:manage";
     private static final String MEMBER_MANAGE = "tenant:devops:member:manage";
     private static final String VIEW = "biz:devops:product:view";
     private static final String MEMBER_VIEW = "biz:devops:member:view";
@@ -131,5 +133,37 @@ public class RndProductController {
             @PathVariable("id") long id) {
         PermissionGuard.require(permissions, VIEW);
         return ApiResponse.success(productService.listStatuses(id));
+    }
+
+    /**
+     * 需求状态方案维护（RND-10）：编码在产品内唯一，TODO 为默认入口不可删除。
+     */
+    @PostMapping("/{id}/statuses")
+    public ApiResponse<StatusView> createStatus(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id,
+            @RequestBody StatusSaveRequest request) {
+        PermissionGuard.require(permissions, STATUS_MANAGE);
+        return ApiResponse.success(productService.createStatus(id, request));
+    }
+
+    @PutMapping("/{id}/statuses/{statusId}")
+    public ApiResponse<StatusView> updateStatus(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id,
+            @PathVariable("statusId") long statusId,
+            @RequestBody StatusSaveRequest request) {
+        PermissionGuard.require(permissions, STATUS_MANAGE);
+        return ApiResponse.success(productService.updateStatus(id, statusId, request));
+    }
+
+    @DeleteMapping("/{id}/statuses/{statusId}")
+    public ApiResponse<Void> deleteStatus(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id,
+            @PathVariable("statusId") long statusId) {
+        PermissionGuard.require(permissions, STATUS_MANAGE);
+        productService.deleteStatus(id, statusId);
+        return ApiResponse.success();
     }
 }

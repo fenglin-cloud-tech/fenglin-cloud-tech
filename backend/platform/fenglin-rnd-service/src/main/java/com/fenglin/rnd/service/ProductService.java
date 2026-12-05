@@ -14,6 +14,7 @@ import com.fenglin.rnd.web.dto.RndDtos.MemberView;
 import com.fenglin.rnd.web.dto.RndDtos.ProductCreateRequest;
 import com.fenglin.rnd.web.dto.RndDtos.ProductUpdateRequest;
 import com.fenglin.rnd.web.dto.RndDtos.ProductView;
+import com.fenglin.rnd.web.dto.RndDtos.StatusSaveRequest;
 import com.fenglin.rnd.web.dto.RndDtos.StatusView;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -182,6 +183,98 @@ public class ProductService {
                         Rows.str(row, "statusName"), Rows.str(row, "category"), Rows.str(row, "color"),
                         Rows.intg(row, "sortNo")))
                 .toList();
+    }
+
+    /**
+     * 新增需求状态方案项：编码在产品内唯一，类别限定 todo/doing/done。
+     */
+    @Transactional
+    public StatusView createStatus(long productId, StatusSaveRequest request) {
+        long tenantId = RndContext.tenantId();
+        long userId = RndContext.userId();
+        requireProduct(tenantId, productId);
+        String code = normalizeStatusCode(request.statusCode());
+        String name = RndContext.requireText(request.statusName(), "statusName");
+        String category = normalizeCategory(request.category());
+        if (productMapper.countStatusByCode(tenantId, productId, code, 0L) > 0) {
+            throw new BizException(RndErrorCode.STATUS_CODE_DUPLICATED);
+        }
+        long id = IdWorker.getId();
+        int sortNo = request.sortNo() == null ? (int) productMapper.countStatuses(tenantId, productId) + 1
+                : request.sortNo();
+        productMapper.insertStatus(id, tenantId, productId, code, name, category,
+                RndContext.text(request.color()), sortNo, userId);
+        audit.publish("REQUIREMENT_STATUS_CREATED", "create", "devops_requirement_status", id, "low");
+        return toStatusView(productMapper.findStatusById(tenantId, productId, id));
+    }
+
+    /**
+     * 编辑需求状态方案项：编码不可变，仅允许调整名称、类别、颜色与排序。
+     */
+    @Transactional
+    public StatusView updateStatus(long productId, long statusId, StatusSaveRequest request) {
+        long tenantId = RndContext.tenantId();
+        long userId = RndContext.userId();
+        requireProduct(tenantId, productId);
+        Map<String, Object> row = productMapper.findStatusById(tenantId, productId, statusId);
+        if (row == null) {
+            throw new BizException(RndErrorCode.REQUIREMENT_STATUS_INVALID);
+        }
+        String name = request.statusName() == null ? Rows.str(row, "statusName")
+                : RndContext.requireText(request.statusName(), "statusName");
+        String category = request.category() == null ? Rows.str(row, "category")
+                : normalizeCategory(request.category());
+        String color = request.color() == null ? Rows.str(row, "color") : RndContext.text(request.color());
+        int sortNo = request.sortNo() == null ? Rows.intVal(row, "sortNo") : request.sortNo();
+        productMapper.updateStatus(tenantId, productId, statusId, name, category, color, sortNo, userId);
+        audit.publish("REQUIREMENT_STATUS_UPDATED", "update", "devops_requirement_status", statusId, "low");
+        return toStatusView(productMapper.findStatusById(tenantId, productId, statusId));
+    }
+
+    /**
+     * 删除需求状态方案项：TODO 为需求创建入口，且已被需求引用或为最后一项时禁止删除。
+     */
+    @Transactional
+    public void deleteStatus(long productId, long statusId) {
+        long tenantId = RndContext.tenantId();
+        long userId = RndContext.userId();
+        requireProduct(tenantId, productId);
+        Map<String, Object> row = productMapper.findStatusById(tenantId, productId, statusId);
+        if (row == null) {
+            throw new BizException(RndErrorCode.REQUIREMENT_STATUS_INVALID);
+        }
+        if ("TODO".equals(Rows.str(row, "statusCode"))) {
+            throw new BizException(RndErrorCode.STATUS_DEFAULT_PROTECTED);
+        }
+        if (productMapper.countStatuses(tenantId, productId) <= 1) {
+            throw new BizException(RndErrorCode.STATUS_LAST_REMAINING);
+        }
+        if (productMapper.countRequirementsByStatus(tenantId, statusId) > 0) {
+            throw new BizException(RndErrorCode.STATUS_IN_USE);
+        }
+        productMapper.deleteStatus(tenantId, productId, statusId, userId);
+        audit.publish("REQUIREMENT_STATUS_DELETED", "delete", "devops_requirement_status", statusId, "low");
+    }
+
+    private static StatusView toStatusView(Map<String, Object> row) {
+        return new StatusView(Rows.lng(row, "id"), Rows.str(row, "statusCode"), Rows.str(row, "statusName"),
+                Rows.str(row, "category"), Rows.str(row, "color"), Rows.intg(row, "sortNo"));
+    }
+
+    private static String normalizeStatusCode(String value) {
+        String code = RndContext.requireText(value, "statusCode").toUpperCase();
+        if (!code.matches("[A-Z][A-Z0-9_]{0,31}")) {
+            throw new BizException(RndErrorCode.PARAM_INVALID);
+        }
+        return code;
+    }
+
+    private static String normalizeCategory(String value) {
+        String category = RndContext.requireText(value, "category").toLowerCase();
+        if (!List.of("todo", "doing", "done").contains(category)) {
+            throw new BizException(RndErrorCode.PARAM_INVALID);
+        }
+        return category;
     }
 
     public void requireProduct(long tenantId, long productId) {

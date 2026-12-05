@@ -33,6 +33,13 @@ public final class RndDtos {
                              Integer sortNo) {
     }
 
+    /**
+     * 需求状态方案新增/编辑请求：编码仅在新增时可指定，编辑时保持不变。
+     */
+    public record StatusSaveRequest(String statusCode, String statusName, String category, String color,
+                                    Integer sortNo) {
+    }
+
     public record RequirementCreateRequest(Long productId, String title, String reqType, String priority,
                                            Long assigneeId, Long sprintId, Long parentId, BigDecimal estimateHours,
                                            String acceptanceCriteria, String planStartAt, String planEndAt) {
