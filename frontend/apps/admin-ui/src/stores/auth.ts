@@ -27,8 +27,16 @@ export const useAuthStore = defineStore('auth', {
       await this.loadMenus()
     },
     /** OPEN-06 P2-1：登录分流；需要 MFA 时只返回挑战，不保存令牌。 */
-    loginMfaAware(payload: { tenant_code: string; username: string; password: string; client_type: string }) {
-      return authApi.loginMfaAware(payload)
+    async loginMfaAware(payload: { tenant_code: string; username: string; password: string; client_type: string }) {
+      const result = await authApi.loginMfaAware(payload)
+      if (result.kind === 'token') {
+        saveTokens(result.token)
+        this.switchedTenantId = null
+        saveSwitchedTenant(null)
+        await this.loadUserInfo()
+        await this.loadMenus()
+      }
+      return result
     },
     async completeMfaLogin(mfaToken: string, code: string, method: 'TOTP' | 'RECOVERY_CODE') {
       const token = await authApi.mfaVerify(mfaToken, code, method)
