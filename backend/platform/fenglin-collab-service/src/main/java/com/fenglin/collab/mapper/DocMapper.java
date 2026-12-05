@@ -413,6 +413,16 @@ public interface DocMapper {
             """)
     long countVersions(@Param("tenantId") long tenantId, @Param("docId") String docId);
 
+    /** COL-19：判定孤儿图片时，需把当前正文与全部历史版本并集视为"存活引用"。 */
+    @Select("""
+            SELECT version_no AS "versionNo", content_cipher AS "contentCipher",
+                   content_format AS "contentFormat"
+            FROM collab_document_version
+            WHERE tenant_id = #{tenantId} AND document_id = CAST(#{docId} AS uuid) AND deleted = 0
+            """)
+    List<Map<String, Object>> listVersionContents(@Param("tenantId") long tenantId,
+                                                  @Param("docId") String docId);
+
     @Insert("""
             INSERT INTO collab_document_collaborator
                 (id, tenant_id, document_id, subject_type, subject_id, permission, granted_by, created_by)

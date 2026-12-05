@@ -1,9 +1,12 @@
 package com.fenglin.collab.web;
 
+import com.fenglin.collab.service.DocImageOrphanService;
 import com.fenglin.collab.service.DocImageService;
 import com.fenglin.collab.support.ImageAssetTokenService;
 import com.fenglin.collab.support.ImageAssetTokenService.AssetToken;
 import com.fenglin.collab.support.TenantScope;
+import com.fenglin.collab.web.dto.CollabDtos.DocImageOrphanSummaryView;
+import com.fenglin.collab.web.dto.CollabDtos.DocImageStatusRequest;
 import com.fenglin.collab.web.dto.CollabDtos.DocImageUploadView;
 import com.fenglin.common.core.ApiResponse;
 import com.fenglin.common.core.BizException;
@@ -13,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -34,13 +38,42 @@ import org.springframework.web.multipart.MultipartFile;
 public class CollabDocImageController {
 
     private static final String EDIT = "biz:collab:doc:edit";
+    private static final String DOC_POLICY = "tenant:collab:doc:policy";
 
     private final DocImageService imageService;
+    private final DocImageOrphanService orphanService;
     private final ImageAssetTokenService tokenService;
 
-    public CollabDocImageController(DocImageService imageService, ImageAssetTokenService tokenService) {
+    public CollabDocImageController(DocImageService imageService, DocImageOrphanService orphanService,
+                                    ImageAssetTokenService tokenService) {
         this.imageService = imageService;
+        this.orphanService = orphanService;
         this.tokenService = tokenService;
+    }
+
+    /**
+     * COL-19 孤儿图片识别报表：默认宽限期 7 天，只输出清单与汇总，不删除任何文件。
+     */
+    @GetMapping("/image-orphans")
+    public ApiResponse<DocImageOrphanSummaryView> imageOrphans(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestParam(value = "graceDays", defaultValue = "7") int graceDays,
+            @RequestParam(value = "limit", defaultValue = "500") int limit) {
+        PermissionGuard.require(permissions, DOC_POLICY);
+        return ApiResponse.success(orphanService.scan(graceDays, limit));
+    }
+
+    /**
+     * 人工标记孤儿图片状态：ORPHAN_CONFIRMED 标记待清理，AVAILABLE 恢复；不做物理删除。
+     */
+    @PostMapping("/image-orphans/{imageId}/status")
+    public ApiResponse<Void> markImageOrphan(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("imageId") long imageId,
+            @RequestBody DocImageStatusRequest request) {
+        PermissionGuard.require(permissions, DOC_POLICY);
+        orphanService.mark(imageId, request == null ? null : request.status());
+        return ApiResponse.success();
     }
 
     @PostMapping(value = "/{docId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

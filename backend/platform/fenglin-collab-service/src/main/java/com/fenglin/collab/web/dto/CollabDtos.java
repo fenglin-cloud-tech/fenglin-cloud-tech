@@ -501,4 +501,21 @@ public final class CollabDtos {
                                 BigDecimal weightApproval, BigDecimal weightOkr, int anonymityThreshold,
                                 BigDecimal keyConnectorTopRatio, String profileVisibleScope) {
     }
+
+    // ---------- COL-19 文档图片孤儿识别 ----------
+
+    /** 孤儿图片条目：仅用于报表与人工确认，不触发物理删除。 */
+    public record DocImageOrphanView(long imageId, long fileId, String docId, String docTitle, String mime,
+                                     long sizeBytes, String status, String createdAt, long ageDays) {
+    }
+
+    /** 孤儿识别汇总：宽限期、候选/已扫描文档数、孤儿数量与占用字节数。 */
+    public record DocImageOrphanSummaryView(int graceDays, long candidateImages, long scannedDocs,
+                                            long orphanImages, long orphanBytes, List<DocImageOrphanView> orphans,
+                                            String generatedAt) {
+    }
+
+    /** 孤儿标记请求：仅允许 ORPHAN_CONFIRMED（人工确认）与 AVAILABLE（恢复）。 */
+    public record DocImageStatusRequest(String status) {
+    }
 }
