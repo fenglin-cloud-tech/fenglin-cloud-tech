@@ -53,6 +53,11 @@ fenglin:
     max-retry: 6
     retry-interval: PT30S
     partition-maintenance-enabled: true
+    # PLAT-45：ws-ticket 取票限流（固定 60 秒窗口，Redis 多实例计数，不可用时本实例降级）
+    ws-ticket-rate-limit:
+      enabled: ${FENGLIN_WS_TICKET_RATE_LIMIT_ENABLED:true}
+      user-per-minute: ${FENGLIN_WS_TICKET_USER_PER_MINUTE:10}
+      tenant-per-minute: ${FENGLIN_WS_TICKET_TENANT_PER_MINUTE:100}
 
 management:
   endpoints:

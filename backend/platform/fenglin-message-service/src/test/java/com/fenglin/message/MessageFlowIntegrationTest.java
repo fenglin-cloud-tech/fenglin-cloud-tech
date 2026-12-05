@@ -60,6 +60,8 @@ class MessageFlowIntegrationTest {
         registry.add("spring.datasource.hikari.connection-init-sql", () -> "SET ROLE fl_app");
         registry.add("fenglin.message.retry-job-enabled", () -> "false");
         registry.add("fenglin.message.ws-ticket-secret", () -> "integration-test-ws-ticket-secret");
+        registry.add("fenglin.message.ws-ticket-rate-limit.user-per-minute", () -> "3");
+        registry.add("fenglin.message.ws-ticket-rate-limit.tenant-per-minute", () -> "4");
         registry.add("fenglin.message.partition-maintenance-enabled", () -> "true");
         registry.add("fenglin.db.ddl.url", () -> JDBC_URL);
         registry.add("fenglin.db.ddl.username", () -> "postgres");
@@ -219,6 +221,34 @@ class MessageFlowIntegrationTest {
         }
     }
 
+    @Test
+    void wsTicketIsRateLimitedPerUserAndTenant() {
+        // 用纳秒片段生成唯一租户/用户，避免同一分钟内重复执行或本地 Redis 残留计数干扰
+        long base = System.nanoTime() % 1_000_000;
+        long tenantA = 2_000_000 + base;
+        long userA = 3_000_000 + base;
+
+        for (int i = 0; i < 3; i++) {
+            assertThat(wsTicket(tenantA, userA, "PORTAL").status()).isEqualTo(200);
+        }
+        HttpResult userLimited = wsTicket(tenantA, userA, "PORTAL");
+        assertThat(userLimited.status()).isEqualTo(429);
+        assertThat(userLimited.body().get("code").asText()).isEqualTo("FL-COMMON-0429");
+        assertThat(userLimited.retryAfter()).isNotBlank();
+
+        long tenantB = tenantA + 1;
+        long userB = userA + 1;
+        long userC = userA + 2;
+        for (int i = 0; i < 3; i++) {
+            assertThat(wsTicket(tenantB, userB, "PORTAL").status()).isEqualTo(200);
+        }
+        // 第 4 次在租户窗口内仍放行，第 5 次触发租户限流（用户 B 自身仅 2 次）
+        assertThat(wsTicket(tenantB, userC, "PORTAL").status()).isEqualTo(200);
+        HttpResult tenantLimited = wsTicket(tenantB, userC, "PORTAL");
+        assertThat(tenantLimited.status()).isEqualTo(429);
+        assertThat(tenantLimited.body().get("code").asText()).isEqualTo("FL-COMMON-0429");
+    }
+
     private void createTemplate(long tenantId, String code, String channel) {
         HttpResult result = exchange(HttpMethod.POST, "/api/hub/v1/admin/message/templates",
                 templateBody(code), tenantId, USER_A, "tenant:message:template:manage");
@@ -256,6 +286,19 @@ class MessageFlowIntegrationTest {
         return exchange(HttpMethod.POST, path, body, tenantId, userId, null);
     }
 
+    private HttpResult wsTicket(long tenantId, long userId, String clientType) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("X-Tenant-Id", String.valueOf(tenantId));
+        headers.set("X-User-Id", String.valueOf(userId));
+        headers.set("X-Client-Type", clientType);
+        ResponseEntity<String> response = restTemplate.exchange(
+                "http://localhost:" + port + "/api/hub/v1/messages/ws-ticket",
+                HttpMethod.POST, new HttpEntity<>(Map.of("client_type", clientType), headers), String.class);
+        return new HttpResult(response.getStatusCode().value(), read(response.getBody()),
+                response.getHeaders().getFirst("Retry-After"));
+    }
+
     private HttpResult exchange(HttpMethod method, String path, Object body,
                                 long tenantId, Long userId, String permissions) {
         HttpHeaders headers = new HttpHeaders();
@@ -269,7 +312,8 @@ class MessageFlowIntegrationTest {
         }
         ResponseEntity<String> response = restTemplate.exchange("http://localhost:" + port + path,
                 method, new HttpEntity<>(body, headers), String.class);
-        return new HttpResult(response.getStatusCode().value(), read(response.getBody()));
+        return new HttpResult(response.getStatusCode().value(), read(response.getBody()),
+                response.getHeaders().getFirst("Retry-After"));
     }
 
     private JsonNode read(String body) {
@@ -280,6 +324,6 @@ class MessageFlowIntegrationTest {
         }
     }
 
-    private record HttpResult(int status, JsonNode body) {
+    private record HttpResult(int status, JsonNode body, String retryAfter) {
     }
 }

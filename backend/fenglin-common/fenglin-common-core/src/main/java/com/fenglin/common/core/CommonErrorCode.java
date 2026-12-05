@@ -11,6 +11,7 @@ public enum CommonErrorCode implements ErrorCode {
     NOT_ACCEPTABLE("FL-COMMON-0406", "不支持的响应类型", 406),
     CONFLICT("FL-COMMON-0409", "资源状态冲突", 409),
     UNSUPPORTED_MEDIA_TYPE("FL-COMMON-0415", "不支持的请求内容类型", 415),
+    TOO_MANY_REQUESTS("FL-COMMON-0429", "请求过于频繁", 429),
     TENANT_REQUIRED("FL-COMMON-0421", "缺少有效的租户上下文", 400),
     TENANT_TRANSACTION_REQUIRED("FL-COMMON-0422", "租户查询必须在事务内执行", 500),
     AUDIT_UNAVAILABLE("FL-COMMON-0503", "审计服务不可用，操作已阻断", 503),

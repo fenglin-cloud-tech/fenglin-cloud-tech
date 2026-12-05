@@ -12,7 +12,9 @@ import com.fenglin.message.web.dto.PreferenceView;
 import com.fenglin.message.web.dto.ReadResult;
 import com.fenglin.message.web.dto.WsTicketRequest;
 import com.fenglin.message.web.dto.WsTicketResult;
+import com.fenglin.message.ws.WsTicketRateLimiter;
 import com.fenglin.message.ws.WsTicketService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -35,10 +37,13 @@ public class MessageController {
 
     private final MessageService messageService;
     private final WsTicketService wsTicketService;
+    private final WsTicketRateLimiter wsTicketRateLimiter;
 
-    public MessageController(MessageService messageService, WsTicketService wsTicketService) {
+    public MessageController(MessageService messageService, WsTicketService wsTicketService,
+                             WsTicketRateLimiter wsTicketRateLimiter) {
         this.messageService = messageService;
         this.wsTicketService = wsTicketService;
+        this.wsTicketRateLimiter = wsTicketRateLimiter;
     }
 
     /**
@@ -47,7 +52,8 @@ public class MessageController {
      * 浏览器无法在 WebSocket 握手里设置 Authorization，因此用一次性票据替代裸传身份。
      */
     @PostMapping("/api/hub/v1/messages/ws-ticket")
-    public ApiResponse<WsTicketResult> wsTicket(@Valid @RequestBody WsTicketRequest request) {
+    public ApiResponse<WsTicketResult> wsTicket(@Valid @RequestBody WsTicketRequest request,
+                                                HttpServletResponse response) {
         TenantContext.Snapshot snapshot = TenantContext.get();
         if (snapshot == null || snapshot.userId() == null) {
             throw new BizException(CommonErrorCode.UNAUTHORIZED, "缺少用户上下文");
@@ -63,7 +69,17 @@ public class MessageController {
         if (!actual.equalsIgnoreCase(declared)) {
             throw new BizException(CommonErrorCode.FORBIDDEN, "端别与登录身份不一致");
         }
-        String ticket = wsTicketService.issue(TenantContext.requireTenantId(), snapshot.userId(), declared);
+        long tenantId = TenantContext.requireTenantId();
+        WsTicketRateLimiter.Decision decision = wsTicketRateLimiter.acquire(tenantId, snapshot.userId());
+        if (!decision.allowed()) {
+            wsTicketRateLimiter.auditDenied(decision);
+            response.setHeader("Retry-After", String.valueOf(decision.retryAfterSeconds()));
+            String reason = "TENANT".equals(decision.scope())
+                    ? "租户取票请求过于频繁，请稍后再试"
+                    : "取票请求过于频繁，请稍后再试";
+            throw new BizException(CommonErrorCode.TOO_MANY_REQUESTS, reason);
+        }
+        String ticket = wsTicketService.issue(tenantId, snapshot.userId(), declared);
         return ApiResponse.success(new WsTicketResult(ticket, wsTicketService.ttlSeconds()));
     }
 
