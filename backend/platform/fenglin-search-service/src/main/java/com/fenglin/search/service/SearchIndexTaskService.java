@@ -1,6 +1,7 @@
 package com.fenglin.search.service;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.json.JsonData;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.fenglin.common.audit.AuditEvent;
 import com.fenglin.common.audit.AuditSink;
@@ -55,6 +56,7 @@ public class SearchIndexTaskService {
     private final String intelligenceExportUrl;
     private final EmbeddingProvider embeddingProvider;
     private final SearchEmbeddingProperties embeddingProperties;
+    private final IndexVectorGuard vectorGuard;
     private final RestClient restClient = RestClient.create();
 
     public SearchIndexTaskService(ElasticsearchClient client,
@@ -64,6 +66,7 @@ public class SearchIndexTaskService {
                                   DataSource dataSource,
                                   EmbeddingProvider embeddingProvider,
                                   SearchEmbeddingProperties embeddingProperties,
+                                  IndexVectorGuard vectorGuard,
                                   @Value("${fenglin.search.index-prefix:hub}") String indexPrefix,
                                   @Value("${fenglin.search.service-export-url:http://localhost:18100}") String serviceExportUrl,
                                   @Value("${fenglin.search.intelligence-export-url:http://localhost:18102}") String intelligenceExportUrl) {
@@ -74,6 +77,7 @@ public class SearchIndexTaskService {
         this.dataSource = dataSource;
         this.embeddingProvider = embeddingProvider;
         this.embeddingProperties = embeddingProperties;
+        this.vectorGuard = vectorGuard;
         this.indexPrefix = indexPrefix;
         this.serviceExportUrl = stripSlash(serviceExportUrl);
         this.intelligenceExportUrl = stripSlash(intelligenceExportUrl);
@@ -89,8 +93,12 @@ public class SearchIndexTaskService {
         String taskType = normalizeTaskType(request.taskType());
         long tenantId = TenantContext.requireTenantId();
 
-        if ("INCREMENTAL".equals(taskType) && !indexExists(physicalIndex(indexName))) {
-            throw new BizException(CommonErrorCode.NOT_FOUND, "0008001 索引不存在: " + indexName);
+        if ("INCREMENTAL".equals(taskType)) {
+            if (!indexExists(physicalIndex(indexName))) {
+                throw new BizException(CommonErrorCode.NOT_FOUND, "0008001 索引不存在: " + indexName);
+            }
+            // AI-17：维度/模型不一致时拒绝增量写入，提示走 FULL 重建
+            vectorGuard.assertWritable(indexName);
         }
         Map<String, Object> active = taskMapper.findActiveTask(tenantId, indexName, taskType);
         if (active != null) {
@@ -134,6 +142,9 @@ public class SearchIndexTaskService {
                 if ("FULL".equals(task.get("task_type"))) {
                     ensureIndex(physical);
                     ingest(physical, indexName, tenantId);
+                } else {
+                    // AI-17：执行前再校验一次，避免创建后配置变化导致写入错误维度
+                    vectorGuard.assertWritable(indexName);
                 }
                 client.indices().refresh(r -> r.index(physical));
                 long count = client.count(c -> c.index(physical)).count();
@@ -164,6 +175,11 @@ public class SearchIndexTaskService {
                         .properties("updated_at", p -> p.date(d -> d));
                 // PLAT-26 二期：向量字段，维度必须与 embedding 提供方一致
                 if (withVector) {
+                    // AI-17：把模型标识写进 _meta，供后续增量任务校验“换模型”场景
+                    m.meta(Map.of(
+                            IndexVectorGuard.META_MODEL, JsonData.of(embeddingProperties.getModel()),
+                            IndexVectorGuard.META_DIMENSIONS, JsonData.of(dimensions),
+                            IndexVectorGuard.META_PROVIDER, JsonData.of(embeddingProperties.getProvider())));
                     m.properties("embedding", p -> p.denseVector(d -> d
                             .dims(dimensions)
                             .index(true)
