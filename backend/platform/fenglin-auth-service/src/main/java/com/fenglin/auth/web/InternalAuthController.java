@@ -5,10 +5,13 @@ import com.fenglin.auth.service.MfaService;
 import com.fenglin.auth.service.PasswordResetService;
 import com.fenglin.auth.service.PlatformWriteService;
 import com.fenglin.auth.web.dto.PrincipalPermissionPayload;
+import com.fenglin.auth.web.dto.PrincipalProfilePayload;
 import com.fenglin.auth.web.dto.WriteAuthorizeRequest;
 import com.fenglin.auth.web.dto.WriteAuthorizeResponse;
 import com.fenglin.auth.web.dto.WriteFinalizeRequest;
 import com.fenglin.common.core.ApiResponse;
+import com.fenglin.common.core.BizException;
+import com.fenglin.common.core.CommonErrorCode;
 import com.fenglin.common.tenant.TenantHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -71,6 +76,25 @@ public class InternalAuthController {
             @PathVariable long userId,
             @RequestParam(required = false) Long pv) {
         return ApiResponse.success(authService.permissionsOf(userId));
+    }
+
+    /** COL-21：云协在线成员批量解析姓名/头像，仅返回展示字段。 */
+    @GetMapping("/principals:batch")
+    public ApiResponse<List<PrincipalProfilePayload>> principalProfiles(
+            @RequestHeader(TenantHeaders.TENANT_ID) long tenantId,
+            @RequestParam("userIds") String userIds) {
+        List<Long> ids;
+        try {
+            ids = Arrays.stream(userIds.split(","))
+                    .map(String::trim)
+                    .filter(value -> !value.isEmpty())
+                    .map(Long::valueOf)
+                    .distinct()
+                    .toList();
+        } catch (NumberFormatException ex) {
+            throw new BizException(CommonErrorCode.BAD_REQUEST, "userIds 必须是逗号分隔的数字");
+        }
+        return ApiResponse.success(authService.profilesOf(tenantId, ids));
     }
 
     /** PLAT-22：网关比对的权威用户令牌版本（每次请求实时查询，不做缓存）。 */

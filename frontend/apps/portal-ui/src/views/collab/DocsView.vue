@@ -23,6 +23,7 @@ import {
   type CollabDocContentFormat,
   type CollabDocFolder,
   type CollabDocVersion,
+  type CollabPresenceMember,
 } from '@fenglin/api-client'
 import CollabPlainEditor from '@/components/CollabPlainEditor.vue'
 import CollabRichEditor from '@/components/CollabRichEditor.vue'
@@ -84,8 +85,13 @@ const otherOnlineCount = computed(() =>
   presenceMembers.value.filter((member) => String(member.user_id) !== String(auth.userId)).length,
 )
 
-function presenceLabel(userId: string) {
-  return String(userId) === String(auth.userId) ? '我' : `用户 ${userId}`
+function presenceLabel(member: CollabPresenceMember) {
+  if (String(member.user_id) === String(auth.userId)) return '我'
+  return member.display_name?.trim() || `用户 ${member.user_id}`
+}
+
+function presenceInitial(member: CollabPresenceMember) {
+  return presenceLabel(member).slice(0, 1)
 }
 
 // 保存版本冲突：服务端已拒绝写入，这里只提供可操作的下一步，不自动覆盖。
@@ -753,7 +759,11 @@ onMounted(() => {
                   size="small"
                   :type="String(member.user_id) === String(auth.userId) ? 'success' : 'info'"
                 >
-                  {{ presenceLabel(member.user_id) }}
+                  <span class="presence-avatar">
+                    <el-avatar v-if="member.avatar_url" :size="16" :src="member.avatar_url" />
+                    <template v-else>{{ presenceInitial(member) }}</template>
+                  </span>
+                  {{ presenceLabel(member) }}
                   <template v-if="member.connections > 1"> ×{{ member.connections }}</template>
                 </el-tag>
                 <span v-if="otherOnlineCount === 0" class="fl-muted">当前仅你在线</span>
@@ -945,5 +955,18 @@ onMounted(() => {
 }
 .presence-warn {
   color: var(--el-color-warning, #e6a23c);
+}
+.presence-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--el-color-primary-light-8, #ecf5ff);
+  color: var(--el-color-primary);
+  font-size: 10px;
+  vertical-align: middle;
 }
 </style>

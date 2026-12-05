@@ -428,6 +428,31 @@ class AuthFlowIntegrationTest {
         assertThat(PasswordPolicy.matches(PASSWORD, accountHash())).isTrue();
     }
 
+    @Test
+    void internalPrincipalProfilesReturnDisplayNameAndAvatarWithinTenant() throws Exception {
+        try (Connection connection = ownerConnection(); Statement statement = connection.createStatement()) {
+            statement.execute("""
+                    UPDATE fenglin_hub.hub_user
+                       SET avatar = 'https://cdn.example.com/u/2001.png'
+                     WHERE tenant_id = 1001 AND id = 2001
+                    """);
+        }
+        HttpResult response = get("/internal/v1/auth/principals:batch?userIds=2001,9999",
+                Map.of("X-Tenant-Id", "1001"));
+        assertThat(response.status()).isEqualTo(200);
+        JsonNode data = response.body().path("data");
+        assertThat(data).hasSize(1);
+        assertThat(data.get(0).path("user_id").asLong()).isEqualTo(2001L);
+        assertThat(data.get(0).path("display_name").asText()).isEqualTo("系统管理员");
+        assertThat(data.get(0).path("avatar_url").asText()).isEqualTo("https://cdn.example.com/u/2001.png");
+
+        // COL-21：内部接口同样受租户隔离，B 租户查不到 A 租户用户
+        HttpResult crossTenant = get("/internal/v1/auth/principals:batch?userIds=2001",
+                Map.of("X-Tenant-Id", "1002"));
+        assertThat(crossTenant.status()).isEqualTo(200);
+        assertThat(crossTenant.body().path("data")).isEmpty();
+    }
+
     private String accountHash() throws Exception {
         try (Connection connection = ownerConnection(); Statement statement = connection.createStatement();
              ResultSet rs = statement.executeQuery(

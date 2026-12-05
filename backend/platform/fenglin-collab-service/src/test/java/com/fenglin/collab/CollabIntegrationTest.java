@@ -108,6 +108,8 @@ class CollabIntegrationTest {
         registry.add("spring.datasource.password", () -> "");
         registry.add("spring.datasource.hikari.connection-init-sql", () -> "SET ROLE fl_collab_app");
         registry.add("fenglin.collab.ws-ticket-secret", () -> "collab-integration-ws-ticket-secret");
+        registry.add("fenglin.collab.rt-ticket-secret", () -> "collab-integration-rt-ticket-secret");
+        registry.add("fenglin.collab.rt-internal-token", () -> "collab-integration-rt-internal-token");
     }
 
     @TestConfiguration

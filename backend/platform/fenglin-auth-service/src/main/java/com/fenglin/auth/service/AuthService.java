@@ -22,6 +22,7 @@ import com.fenglin.auth.web.dto.ChangePasswordResult;
 import com.fenglin.auth.web.dto.LoginRequest;
 import com.fenglin.auth.web.dto.LogoutPayload;
 import com.fenglin.auth.web.dto.PrincipalPermissionPayload;
+import com.fenglin.auth.web.dto.PrincipalProfilePayload;
 import com.fenglin.auth.web.dto.TokenPayload;
 import com.fenglin.auth.web.dto.UserInfoPayload;
 import com.fenglin.common.audit.AuditEvent;
@@ -41,6 +42,7 @@ import java.text.ParseException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
@@ -647,6 +649,24 @@ public class AuthService {
         return account.getPasswordUpdatedAt()
                 .plus(properties.getPasswordMaxAgeDays(), ChronoUnit.DAYS)
                 .isBefore(now);
+    }
+
+    /**
+     * COL-21：批量返回用户展示信息（姓名/昵称 + 头像），供内部服务解析在线成员。
+     * 显式按 tenant_id 过滤，单次最多 200 个 ID，避免被放大查询。
+     */
+    @Transactional(readOnly = true)
+    public List<PrincipalProfilePayload> profilesOf(long tenantId, Collection<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return List.of();
+        }
+        List<Long> ids = userIds.stream().filter(id -> id != null).distinct().limit(200).toList();
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return userMapper.findProfiles(tenantId, ids).stream()
+                .map(user -> new PrincipalProfilePayload(user.getId(), displayName(user), user.getAvatar()))
+                .toList();
     }
 
     private String displayName(UserEntity user) {

@@ -355,6 +355,10 @@ export interface CollabRtTicket {
 export interface CollabPresenceMember {
   user_id: string
   connections: number
+  /** COL-21：后端解析的姓名/昵称，缺失时前端按“用户 ID”回退 */
+  display_name?: string
+  /** COL-21：头像地址，缺失时前端用首字母回退 */
+  avatar_url?: string
 }
 
 export interface CollabPresenceFrame {

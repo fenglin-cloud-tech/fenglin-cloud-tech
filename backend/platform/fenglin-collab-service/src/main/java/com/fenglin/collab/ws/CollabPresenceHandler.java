@@ -2,6 +2,7 @@ package com.fenglin.collab.ws;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fenglin.collab.service.UserProfileClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -43,13 +44,16 @@ public class CollabPresenceHandler extends TextWebSocketHandler {
 
     private final CollabPresenceRegistry registry;
     private final CollabPresenceBroadcaster broadcaster;
+    private final UserProfileClient userProfileClient;
     private final ObjectMapper objectMapper;
 
     public CollabPresenceHandler(CollabPresenceRegistry registry,
                                  CollabPresenceBroadcaster broadcaster,
+                                 UserProfileClient userProfileClient,
                                  ObjectMapper objectMapper) {
         this.registry = registry;
         this.broadcaster = broadcaster;
+        this.userProfileClient = userProfileClient;
         this.objectMapper = objectMapper;
     }
 
@@ -151,12 +155,22 @@ public class CollabPresenceHandler extends TextWebSocketHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("type", type);
         body.put("doc_id", docIdOf(room));
+        List<CollabPresenceRegistry.PresenceMember> presenceMembers = registry.members(room);
+        Map<Long, UserProfileClient.Profile> profiles = userProfileClient.profiles(tenantIdOf(room),
+                presenceMembers.stream().map(CollabPresenceRegistry.PresenceMember::userId).toList());
         List<Map<String, Object>> members = new ArrayList<>();
-        for (CollabPresenceRegistry.PresenceMember member : registry.members(room)) {
+        for (CollabPresenceRegistry.PresenceMember member : presenceMembers) {
             Map<String, Object> item = new LinkedHashMap<>();
             // 用户 ID 以字符串下发，避免前端 Number 精度丢失
             item.put("user_id", String.valueOf(member.userId()));
             item.put("connections", member.connections());
+            UserProfileClient.Profile profile = profiles.get(member.userId());
+            if (profile != null) {
+                item.put("display_name", profile.displayName());
+                if (profile.avatarUrl() != null && !profile.avatarUrl().isBlank()) {
+                    item.put("avatar_url", profile.avatarUrl());
+                }
+            }
             members.add(item);
         }
         body.put("members", members);
@@ -221,6 +235,18 @@ public class CollabPresenceHandler extends TextWebSocketHandler {
     private String docIdOf(String room) {
         int idx = room.indexOf(':');
         return idx < 0 ? room : room.substring(idx + 1);
+    }
+
+    private long tenantIdOf(String room) {
+        int idx = room.indexOf(':');
+        if (idx <= 0) {
+            return 0L;
+        }
+        try {
+            return Long.parseLong(room.substring(0, idx));
+        } catch (NumberFormatException ex) {
+            return 0L;
+        }
     }
 
     private record SessionIdentity(long tenantId, long userId, String docId) {

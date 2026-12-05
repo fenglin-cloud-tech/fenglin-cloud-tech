@@ -7,6 +7,9 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+import java.util.Collection;
+import java.util.List;
+
 @Mapper
 public interface UserMapper extends BaseMapper<UserEntity> {
 
@@ -22,6 +25,17 @@ public interface UserMapper extends BaseMapper<UserEntity> {
              WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
             """)
     int incrementTokenVersion(@Param("tenantId") Long tenantId, @Param("id") Long id);
+
+    /** COL-21：按租户批量取在线成员展示信息（只读、显式租户条件）。 */
+    @Select("""
+            <script>
+            SELECT id, tenant_id, username, nickname, real_name, avatar FROM hub_user
+             WHERE tenant_id = #{tenantId} AND deleted = 0
+               AND id IN
+               <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+            </script>
+            """)
+    List<UserEntity> findProfiles(@Param("tenantId") long tenantId, @Param("ids") Collection<Long> ids);
 
     @Select("""
             SELECT token_version FROM hub_user

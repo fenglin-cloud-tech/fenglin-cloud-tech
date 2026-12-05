@@ -16,6 +16,8 @@ public class UserEntity {
     private String username;
     private String nickname;
     private String realName;
+    /** COL-21：在线成员展示头像；库列已存在，历史数据多为空，前端回退首字母。 */
+    private String avatar;
     private String mobileEnc;
     private String emailEnc;
     private Long primaryOrgId;
@@ -79,6 +81,14 @@ public class UserEntity {
 
     public void setRealName(String realName) {
         this.realName = realName;
+    }
+
+    public String getAvatar() {
+        return avatar;
+    }
+
+    public void setAvatar(String avatar) {
+        this.avatar = avatar;
     }
 
     public String getMobileEnc() {
