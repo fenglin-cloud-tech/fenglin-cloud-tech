@@ -17,5 +17,6 @@ public record UserView(
         String nickname,
         String mobileMasked,
         String primaryOrgName,
-        @JsonSerialize(using = ToStringSerializer.class) Long employeeId) {
+        @JsonSerialize(using = ToStringSerializer.class) Long employeeId,
+        boolean platformProtected) {
 }

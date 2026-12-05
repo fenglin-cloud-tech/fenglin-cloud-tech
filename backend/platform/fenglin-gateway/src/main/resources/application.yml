@@ -24,7 +24,7 @@ spring:
         - id: fenglin-auth-service
           uri: ${FENGLIN_AUTH_URI:http://localhost:18081}
           predicates:
-            - Path=/api/hub/v1/sso/**,/.well-known/**
+            - Path=/api/hub/v1/sso/**,/.well-known/**,/api/hub/v1/admin/platform-operators/**
         - id: fenglin-iam-service
           uri: ${FENGLIN_IAM_URI:http://localhost:18082}
           predicates:

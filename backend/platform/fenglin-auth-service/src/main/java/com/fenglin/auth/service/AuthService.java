@@ -54,6 +54,13 @@ public class AuthService {
     private static final String SESSION_ONLINE = "ONLINE";
     private static final String SESSION_LOGOUT = "LOGOUT";
     private static final String SESSION_KICKED = "KICKED";
+    /** OPEN-06 P2-2：平台运维动态权限子集；安全审批权限只能走角色授予。 */
+    private static final java.util.List<String> PLATFORM_OPERATOR_PERMISSIONS = java.util.List.of(
+            PlatformOperatorAdminService.PERM_APPOINT_REQUEST,
+            PlatformOperatorAdminService.PERM_APPOINT_APPROVE,
+            PlatformOperatorAdminService.PERM_REVOKE,
+            PlatformOperatorAdminService.PERM_READ,
+            PlatformOperatorAdminService.PERM_MFA_RESET);
 
     private final TenantMapper tenantMapper;
     private final UserMapper userMapper;
@@ -452,6 +459,7 @@ public class AuthService {
         }
         List<String> permissions = new ArrayList<>(permissionQueryMapper.findPermissionCodes(userId));
         appendSwitchPermission(userId, permissions);
+        appendOperatorPermissions(userId, permissions);
         return new UserInfoPayload(
                 String.valueOf(user.getId()),
                 user.getUsername(),
@@ -517,6 +525,7 @@ public class AuthService {
             }
             List<String> permissions = new ArrayList<>(permissionQueryMapper.findPermissionCodes(userId));
             appendSwitchPermission(userId, permissions);
+            appendOperatorPermissions(userId, permissions);
             return new PrincipalPermissionPayload(userId, pv,
                     permissionQueryMapper.findRoleCodes(userId), permissions);
         }
@@ -533,6 +542,21 @@ public class AuthService {
         if (platformAccessService.isActiveOperator(userId)
                 && !permissions.contains(PlatformAccessService.SWITCH_PERMISSION)) {
             permissions.add(PlatformAccessService.SWITCH_PERMISSION);
+        }
+    }
+
+    /**
+     * OPEN-06 P2-2：启用中的平台运维动态获得任命/审批/罢免/MFA 重置/名单读取权限。
+     * 安全审批 permission 不在此列，只能通过租户角色授予，保证“运维”和“安全审批人”分离。
+     */
+    private void appendOperatorPermissions(long userId, List<String> permissions) {
+        if (!platformAccessService.isActiveOperator(userId)) {
+            return;
+        }
+        for (String code : PLATFORM_OPERATOR_PERMISSIONS) {
+            if (!permissions.contains(code)) {
+                permissions.add(code);
+            }
         }
     }
 

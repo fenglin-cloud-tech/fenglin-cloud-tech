@@ -18,8 +18,13 @@ public class PlatformOperatorEntity {
     private Long userId;
     private Long homeTenantId;
     private String status;
+    private Instant effectiveAt;
     private Instant expireAt;
+    private Long appointmentId;
     private Long grantedBy;
+    private Instant revokedAt;
+    private Long revokedBy;
+    private String revokeReason;
     private Instant createdAt;
     private Instant updatedAt;
     private Integer deleted;
@@ -57,12 +62,52 @@ public class PlatformOperatorEntity {
         this.status = status;
     }
 
+    public Instant getEffectiveAt() {
+        return effectiveAt;
+    }
+
+    public void setEffectiveAt(Instant effectiveAt) {
+        this.effectiveAt = effectiveAt;
+    }
+
     public Instant getExpireAt() {
         return expireAt;
     }
 
     public void setExpireAt(Instant expireAt) {
         this.expireAt = expireAt;
+    }
+
+    public Long getAppointmentId() {
+        return appointmentId;
+    }
+
+    public void setAppointmentId(Long appointmentId) {
+        this.appointmentId = appointmentId;
+    }
+
+    public Instant getRevokedAt() {
+        return revokedAt;
+    }
+
+    public void setRevokedAt(Instant revokedAt) {
+        this.revokedAt = revokedAt;
+    }
+
+    public Long getRevokedBy() {
+        return revokedBy;
+    }
+
+    public void setRevokedBy(Long revokedBy) {
+        this.revokedBy = revokedBy;
+    }
+
+    public String getRevokeReason() {
+        return revokeReason;
+    }
+
+    public void setRevokeReason(String revokeReason) {
+        this.revokeReason = revokeReason;
     }
 
     public Long getGrantedBy() {

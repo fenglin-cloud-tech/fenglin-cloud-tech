@@ -36,6 +36,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -152,6 +153,59 @@ class IamFlowIntegrationTest {
         HttpResult forbidden = post("/api/hub/v1/admin/users/" + USER_ADMIN_A + "/mfa:reset", Map.of(),
                 Map.of("X-Tenant-Id", String.valueOf(TENANT_A)));
         assertThat(forbidden.status()).isEqualTo(403);
+    }
+
+    @Test
+    void platformProtectedAccountBlocksTenantAdminCredentialChanges() throws Exception {
+        try (Connection connection = ownerConnection(); Statement statement = connection.createStatement()) {
+            statement.execute("""
+                    UPDATE fenglin_hub.hub_user SET platform_protected = 1
+                     WHERE tenant_id = 1101 AND id = 2001
+                    """);
+        }
+        Map<String, String> updateHeaders = Map.of("X-Tenant-Id", String.valueOf(TENANT_A),
+                "X-Permissions", "tenant:iam:user:update",
+                "X-User-Id", String.valueOf(USER_ADMIN_A));
+
+        HttpResult disable = exchange(HttpMethod.PUT,
+                "/api/hub/v1/admin/users/" + USER_ADMIN_A,
+                Map.of("status", "DISABLED"), headers(updateHeaders));
+        assertThat(disable.status()).isEqualTo(409);
+        assertThat(disable.body().get("code").asText()).isEqualTo("FL-COMMON-0409");
+
+        HttpResult resetPassword = post(
+                "/api/hub/v1/admin/users/" + USER_ADMIN_A + "/reset-password",
+                Map.of(), updateHeaders);
+        assertThat(resetPassword.status()).isEqualTo(409);
+
+        HttpResult resetMfa = post(
+                "/api/hub/v1/admin/users/" + USER_ADMIN_A + "/mfa:reset", Map.of(),
+                Map.of("X-Tenant-Id", String.valueOf(TENANT_A),
+                        "X-Permissions", "tenant:iam:user:mfa:reset",
+                        "X-User-Id", String.valueOf(USER_ADMIN_A)));
+        assertThat(resetMfa.status()).isEqualTo(409);
+
+        HttpResult roles = exchange(HttpMethod.PUT,
+                "/api/hub/v1/admin/users/" + USER_ADMIN_A + "/roles",
+                Map.of("items", List.of()),
+                headers(Map.of("X-Tenant-Id", String.valueOf(TENANT_A),
+                        "X-Permissions", ASSIGN_ROLE_PERMISSION,
+                        "X-User-Id", String.valueOf(USER_ADMIN_A))));
+        assertThat(roles.status()).isEqualTo(409);
+
+        // 非凭据字段（昵称）仍允许租户管理员维护
+        HttpResult nickname = exchange(HttpMethod.PUT,
+                "/api/hub/v1/admin/users/" + USER_ADMIN_A,
+                Map.of("nickname", "平台管理员"), headers(updateHeaders));
+        assertThat(nickname.status()).isEqualTo(200);
+        assertThat(nickname.body().get("data").get("platform_protected").asBoolean()).isTrue();
+
+        verify(authSessionClient, never()).resetMfa(anyLong(), anyLong(), anyLong());
+        verify(authSessionClient, never()).revokeAllSessions(anyLong(), anyLong());
+        ArgumentCaptor<AuditEvent> audit = ArgumentCaptor.forClass(AuditEvent.class);
+        verify(auditSink, atLeastOnce()).publish(audit.capture());
+        assertThat(audit.getAllValues()).anyMatch(e ->
+                "PLATFORM_PROTECTED_USER_BLOCKED".equals(e.action()) && "HIGH".equals(e.riskLevel()));
     }
 
     @Test

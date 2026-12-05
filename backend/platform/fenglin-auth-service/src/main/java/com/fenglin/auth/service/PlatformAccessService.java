@@ -73,12 +73,16 @@ public class PlatformAccessService {
 
     @Transactional(readOnly = true)
     public PlatformOperatorEntity activeOperator(long userId) {
+        Instant now = Instant.now();
         return operatorMapper.selectOne(Wrappers.<PlatformOperatorEntity>lambdaQuery()
                 .eq(PlatformOperatorEntity::getUserId, userId)
                 .eq(PlatformOperatorEntity::getStatus, STATUS_ACTIVE)
                 .eq(PlatformOperatorEntity::getDeleted, 0)
+                .isNull(PlatformOperatorEntity::getRevokedAt)
+                .and(w -> w.isNull(PlatformOperatorEntity::getEffectiveAt)
+                        .or().le(PlatformOperatorEntity::getEffectiveAt, now))
                 .and(w -> w.isNull(PlatformOperatorEntity::getExpireAt)
-                        .or().gt(PlatformOperatorEntity::getExpireAt, Instant.now())));
+                        .or().gt(PlatformOperatorEntity::getExpireAt, now)));
     }
 
     /**

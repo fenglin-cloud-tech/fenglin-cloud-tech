@@ -36,4 +36,15 @@ public interface UserMapper extends BaseMapper<UserEntity> {
             """)
     int setMfaEnabled(@Param("tenantId") Long tenantId, @Param("id") Long id,
                       @Param("enabled") int enabled);
+
+    /** OPEN-06 P2-2：任命生效/罢免时设置平台受保护账号标记，IAM 据此阻断租户侧凭据操作。 */
+    @Update("""
+            UPDATE hub_user
+               SET platform_protected = #{protectedFlag},
+                   platform_protected_at = now(),
+                   updated_at = now()
+             WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
+            """)
+    int setPlatformProtected(@Param("tenantId") Long tenantId, @Param("id") Long id,
+                             @Param("protectedFlag") int protectedFlag);
 }

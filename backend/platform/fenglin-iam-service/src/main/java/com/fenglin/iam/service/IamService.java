@@ -224,7 +224,8 @@ public class IamService {
     @Transactional
     public UserView assignRoles(long userId, AssignRolesRequest request) {
         long tenantId = TenantContext.requireTenantId();
-        requireUser(tenantId, userId);
+        Map<String, Object> user = requireUser(tenantId, userId);
+        requireNotPlatformProtected(tenantId, userId, user, "USER_ROLES_ASSIGN");
         List<AssignRolesRequest.Item> items = request.items() == null ? List.of() : request.items();
         for (AssignRolesRequest.Item item : items) {
             requireRole(tenantId, item.roleId());
@@ -402,6 +403,10 @@ public class IamService {
                 throw new BizException(CommonErrorCode.BAD_REQUEST, "status 仅支持 ACTIVE/DISABLED/LOCKED");
             }
         }
+        // OPEN-06 P2-2：平台受保护账号的登录凭据与状态只能走平台任命/罢免流程。
+        if (status != null || mobileSet || emailSet) {
+            requireNotPlatformProtected(tenantId, userId, user, "USER_UPDATE");
+        }
 
         boolean primaryOrgIdSet = request.primaryOrgId() != null;
         if (primaryOrgIdSet) {
@@ -469,7 +474,8 @@ public class IamService {
     @Transactional
     public ResetPasswordResult resetPassword(long userId, ResetPasswordRequest request) {
         long tenantId = TenantContext.requireTenantId();
-        requireUser(tenantId, userId);
+        Map<String, Object> user = requireUser(tenantId, userId);
+        requireNotPlatformProtected(tenantId, userId, user, "PASSWORD_RESET");
 
         String rawPassword = normalize(request == null ? null : request.password());
         String generated = null;
@@ -496,7 +502,8 @@ public class IamService {
     @Transactional
     public boolean resetMfa(long userId, long operatorId) {
         long tenantId = TenantContext.requireTenantId();
-        requireUser(tenantId, userId);
+        Map<String, Object> user = requireUser(tenantId, userId);
+        requireNotPlatformProtected(tenantId, userId, user, "MFA_RESET");
         boolean reset = authSessionClient.resetMfa(tenantId, userId, operatorId);
         audit("IAM_USER_MFA_RESET", "USER", String.valueOf(userId));
         return reset;
@@ -506,7 +513,8 @@ public class IamService {
     @Transactional
     public AuthSessionClient.PasswordResetLink createPasswordResetLink(long userId, long operatorId) {
         long tenantId = TenantContext.requireTenantId();
-        requireUser(tenantId, userId);
+        Map<String, Object> user = requireUser(tenantId, userId);
+        requireNotPlatformProtected(tenantId, userId, user, "PASSWORD_RESET_LINK");
         AuthSessionClient.PasswordResetLink link = authSessionClient.createPasswordResetLink(tenantId, userId, operatorId);
         audit("IAM_PASSWORD_RESET_LINK_GENERATED", "USER", String.valueOf(userId));
         return link;
@@ -574,6 +582,29 @@ public class IamService {
             throw new BizException(IamErrorCode.IAM_USER_NOT_FOUND);
         }
         return row;
+    }
+
+    /**
+     * OPEN-06 P2-2：平台受保护账号只能由平台任命/罢免流程变更。
+     * 先写 HIGH 审计再返回 409；审计失败按 fail-closed 阻断。
+     */
+    private void requireNotPlatformProtected(long tenantId, long userId, Map<String, Object> user,
+                                             String attemptedAction) {
+        if (!isPlatformProtected(user)) {
+            return;
+        }
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("user_id", userId);
+        detail.put("attempted_action", attemptedAction);
+        detail.put("operator_id", operatorId());
+        audit("PLATFORM_PROTECTED_USER_BLOCKED", "USER", String.valueOf(userId), detail);
+        throw new BizException(CommonErrorCode.CONFLICT,
+                "平台受保护账号，租户管理员不能停用、改凭据、重置 MFA 或调整角色");
+    }
+
+    private boolean isPlatformProtected(Map<String, Object> user) {
+        Object flag = user.get("platform_protected");
+        return flag instanceof Number number && number.intValue() == 1;
     }
 
     private Map<String, Object> requireOrg(long tenantId, long orgId) {
@@ -679,7 +710,8 @@ public class IamService {
                 (String) row.get("nickname"),
                 iamCrypto.maskPhone(mobile),
                 (String) row.get("primary_org_name"),
-                toLong(row.get("employee_id")));
+                toLong(row.get("employee_id")),
+                isPlatformProtected(row));
     }
 
     /** 内部接口：返回账号绑定的员工 ID，未绑定返回 null。 */

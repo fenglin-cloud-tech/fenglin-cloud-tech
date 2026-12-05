@@ -23,6 +23,9 @@ public class UserEntity {
     private String userType;
     private String status;
     private Integer mfaEnabled;
+    /** OPEN-06 P2-2：平台受保护账号，租户管理员不得停用/改凭据/重置 MFA/改角色 */
+    private Integer platformProtected;
+    private Instant platformProtectedAt;
     private Instant lastLoginAt;
     private Integer deleted;
     private Integer version;
@@ -132,6 +135,22 @@ public class UserEntity {
 
     public void setMfaEnabled(Integer mfaEnabled) {
         this.mfaEnabled = mfaEnabled;
+    }
+
+    public Integer getPlatformProtected() {
+        return platformProtected;
+    }
+
+    public void setPlatformProtected(Integer platformProtected) {
+        this.platformProtected = platformProtected;
+    }
+
+    public Instant getPlatformProtectedAt() {
+        return platformProtectedAt;
+    }
+
+    public void setPlatformProtectedAt(Instant platformProtectedAt) {
+        this.platformProtectedAt = platformProtectedAt;
     }
 
     public Instant getLastLoginAt() {
