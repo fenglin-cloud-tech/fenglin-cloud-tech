@@ -7,7 +7,9 @@ import com.fenglin.common.core.BizException;
 import com.fenglin.common.core.CommonErrorCode;
 import com.fenglin.common.core.PageResult;
 import com.fenglin.common.core.RequestContext;
+import com.fenglin.common.security.FieldVisibilityPolicy;
 import com.fenglin.common.security.PermissionGuard;
+import com.fenglin.common.tenant.TenantContext;
 import com.lowagie.text.Document;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
@@ -74,11 +76,6 @@ public class PayrollService {
             "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc,0",
             "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc,0"
     };
-
-    /**
-     * 薪酬金额字段级权限：未持有时所有金额返回 null，并以 amountMasked=true 标记。
-     */
-    private static final String AMOUNT_VIEW = "talent:payroll:amount:view";
 
     private final PayrollMapper payrollMapper;
     private final TalentAudit audit;
@@ -597,7 +594,9 @@ public class PayrollService {
     }
 
     private boolean amountVisible(String permissions) {
-        return PermissionGuard.has(permissions, AMOUNT_VIEW);
+        // PLAT-44：跨租户请求强制脱敏，权限点不能突破；同租户仍需 amount:view。
+        return FieldVisibilityPolicy.visible(permissions, FieldVisibilityPolicy.FieldGroup.PAYROLL,
+                TenantContext.isCrossTenant());
     }
 
     private PayItemView toItemView(Map<String, Object> row, boolean amountVisible) {

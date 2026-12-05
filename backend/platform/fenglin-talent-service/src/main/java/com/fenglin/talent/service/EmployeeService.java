@@ -23,6 +23,8 @@ import com.fenglin.talent.web.dto.TalentDtos.EmployeeUpdateResult;
 import com.fenglin.talent.web.dto.TalentDtos.HeadcountReport;
 import com.fenglin.talent.web.dto.TalentDtos.NameRef;
 import com.fenglin.talent.web.dto.TalentDtos.OrgHeadcount;
+import com.fenglin.common.security.FieldVisibilityPolicy;
+import com.fenglin.common.tenant.TenantContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -92,13 +94,15 @@ public class EmployeeService {
     }
 
     @Transactional(readOnly = true)
-    public EmployeeDetail detail(long id) {
+    public EmployeeDetail detail(long id, String permissions) {
         long tenantId = TalentContext.tenantId();
         Map<String, Object> row = employeeMapper.findEmployee(tenantId, id);
         if (row == null) {
             throw new BizException(TalentErrorCode.RESOURCE_NOT_FOUND, "员工不存在");
         }
-        return toDetail(tenantId, row);
+        boolean contactVisible = FieldVisibilityPolicy.visible(permissions,
+                FieldVisibilityPolicy.FieldGroup.CONTACT, TenantContext.isCrossTenant());
+        return toDetail(tenantId, row, contactVisible);
     }
 
     /**
@@ -113,14 +117,15 @@ public class EmployeeService {
         if (row == null) {
             throw new BizException(TalentErrorCode.RESOURCE_NOT_FOUND, "员工不存在");
         }
-        return toDetail(tenantId, row);
+        return toDetail(tenantId, row, true);
     }
 
-    private EmployeeDetail toDetail(long tenantId, Map<String, Object> row) {
+    private EmployeeDetail toDetail(long tenantId, Map<String, Object> row, boolean contactVisible) {
+        String email = Rows.str(row, "email");
         return new EmployeeDetail(
                 Rows.lngVal(row, "id"), Rows.str(row, "empNo"), Rows.str(row, "name"), Rows.str(row, "gender"),
                 Rows.date(row, "birthDate"), maskedPhone(tenantId, row), maskedIdCard(tenantId, row),
-                Rows.str(row, "email"),
+                contactVisible ? email : FieldVisibilityPolicy.maskEmail(email),
                 new NameRef(Rows.lng(row, "orgId"), Rows.str(row, "orgName")),
                 ref(Rows.lng(row, "positionId"), Rows.str(row, "positionName")),
                 ref(Rows.lng(row, "gradeId"), Rows.str(row, "gradeName")),

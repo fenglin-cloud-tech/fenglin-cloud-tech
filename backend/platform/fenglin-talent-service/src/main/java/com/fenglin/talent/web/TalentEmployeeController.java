@@ -79,7 +79,7 @@ public class TalentEmployeeController {
             @RequestHeader(value = "X-Permissions", required = false) String permissions,
             @PathVariable("id") long id) {
         PermissionGuard.require(permissions, VIEW);
-        return ApiResponse.success(employeeService.detail(id));
+        return ApiResponse.success(employeeService.detail(id, permissions));
     }
 
     @PostMapping
