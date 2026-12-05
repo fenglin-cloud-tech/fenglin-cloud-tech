@@ -1,4 +1,4 @@
-import { download, get, post, postForm, put, request } from './http'
+import { ApiError, download, get, post, postForm, put, request } from './http'
 import type {
   AlertRuleItem,
   AlertRuleView,
@@ -21,9 +21,13 @@ import type {
   FileQuotaView,
   IndexTaskView,
   LoginRequest,
+  LoginStartResult,
   LowcodeAppView,
   LowcodeVersionView,
   MenuNode,
+  MfaEnrollmentView,
+  MfaRecoveryCodesView,
+  MfaStatusView,
   MessageChannelRequest,
   MessageChannelView,
   MessageListResult,
@@ -114,6 +118,67 @@ export const authApi = {
       skipAuth: true,
     })
   },
+  /** OPEN-06 P2-1：识别 401 响应中的二步验证/强制绑定挑战，供登录页分流。 */
+  async loginMfaAware(body: LoginRequest): Promise<LoginStartResult> {
+    let response: Response
+    try {
+      response = await fetch('/api/hub/v1/sso/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+    } catch (error) {
+      throw new ApiError(`网络请求失败：${(error as Error).message}`, 'NETWORK_ERROR', 0)
+    }
+    const payload = await response.json().catch(() => null) as
+      | { code?: string; message?: string; data?: Record<string, unknown>; request_id?: string }
+      | null
+    const data = payload?.data
+    if (response.ok && payload?.code === '0' && data?.access_token) {
+      return { kind: 'token', token: data as unknown as TokenPayload }
+    }
+    if (response.status === 401 && (payload?.code === '0001003' || payload?.code === '0001005')
+      && typeof data?.mfa_token === 'string') {
+      return {
+        kind: 'mfa',
+        mfaToken: data.mfa_token,
+        enrollmentRequired: payload.code === '0001005' || Boolean(data.enrollment_required),
+        expiresIn: Number(data.expires_in ?? 300),
+      }
+    }
+    throw new ApiError(payload?.message || `登录失败（HTTP ${response.status}）`,
+      payload?.code || 'LOGIN_FAILED', response.status, payload?.request_id)
+  },
+  mfaStatus() {
+    return get<MfaStatusView>('/api/hub/v1/sso/mfa:status')
+  },
+  /** token 为空时使用当前登录令牌；强制绑定场景传 enroll token。 */
+  mfaEnroll(token?: string) {
+    return request<MfaEnrollmentView>('/api/hub/v1/sso/mfa/totp:enroll', {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
+  },
+  mfaConfirm(code: string, token?: string) {
+    return request<MfaRecoveryCodesView>('/api/hub/v1/sso/mfa/totp:confirm', {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      body: JSON.stringify({ code }),
+    })
+  },
+  mfaVerify(mfaToken: string, code: string, method: 'TOTP' | 'RECOVERY_CODE' = 'TOTP') {
+    return request<TokenPayload>('/api/hub/v1/sso/mfa:verify', {
+      method: 'POST',
+      body: JSON.stringify({ mfa_token: mfaToken, code, method }),
+      skipAuth: true,
+    })
+  },
+  mfaDisable(code: string, method: 'TOTP' | 'RECOVERY_CODE' = 'TOTP') {
+    return post<{ disabled: boolean }>('/api/hub/v1/sso/mfa:toggle', { code, method })
+  },
+  mfaRegenerateRecoveryCodes(code: string, method: 'TOTP' | 'RECOVERY_CODE' = 'TOTP') {
+    return post<MfaRecoveryCodesView>('/api/hub/v1/sso/mfa/recovery-codes:regenerate', { code, method })
+  },
   userinfo() {
     return get<UserInfo>('/api/hub/v1/sso/userinfo')
   },
@@ -189,6 +254,10 @@ export const iamApi = {
     return post<{ token: string; reset_url: string; expires_at: string }>(
       `/api/hub/v1/admin/users/${userId}/password-reset-link`,
     )
+  },
+  /** OPEN-06 P2-1：管理员重置普通用户 MFA（需 tenant:iam:user:mfa:reset）。 */
+  resetUserMfa(userId: string | number) {
+    return post<{ reset: boolean }>(`/api/hub/v1/admin/users/${userId}/mfa:reset`)
   },
   orgTree() {
     return get<OrgNode[]>('/api/hub/v1/admin/orgs/tree')

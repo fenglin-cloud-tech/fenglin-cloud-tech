@@ -179,6 +179,21 @@ public class MfaService {
         return false;
     }
 
+    /** 个人安全设置：查询当前账号 MFA 状态与剩余恢复码数量。 */
+    @Transactional(readOnly = true)
+    public MfaStatus status(String rawToken) {
+        Principal principal = resolvePrincipal(rawToken, false, false);
+        UserEntity user = requireActiveUser(principal);
+        AccountEntity account = requireAccount(principal);
+        Long remaining = recoveryCodeMapper.selectCount(Wrappers.<MfaRecoveryCodeEntity>lambdaQuery()
+                .eq(MfaRecoveryCodeEntity::getTenantId, principal.tenantId())
+                .eq(MfaRecoveryCodeEntity::getUserId, principal.userId())
+                .eq(MfaRecoveryCodeEntity::getDeleted, 0)
+                .isNull(MfaRecoveryCodeEntity::getUsedAt));
+        return new MfaStatus(user.getMfaEnabled() != null && user.getMfaEnabled() == 1,
+                remaining == null ? 0 : remaining, account.getMfaConfirmedAt());
+    }
+
     /** 绑定第一步：生成 TOTP 密钥并加密落库，返回一次性的 otpauth URI。 */
     @Transactional(noRollbackFor = BizException.class)
     public Enrollment startEnrollment(String rawToken) {
@@ -645,6 +660,9 @@ public class MfaService {
     }
 
     public record Enrollment(String secret, String otpauthUri, String issuer, String account) {
+    }
+
+    public record MfaStatus(boolean enabled, long recoveryCodesRemaining, Instant confirmedAt) {
     }
 
     public record ChallengeVerified(long tenantId, long userId, String clientType, String deviceId,

@@ -291,7 +291,8 @@ watch(
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item disabled>租户：{{ auth.user?.tenant_code ?? auth.user?.tenant_id ?? '-' }}</el-dropdown-item>
-                <el-dropdown-item divided @click="handleLogout">退出登录</el-dropdown-item>
+                <el-dropdown-item divided @click="router.push('/security')">账号安全</el-dropdown-item>
+                <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>

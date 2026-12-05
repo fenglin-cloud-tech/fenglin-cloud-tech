@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Lock, OfficeBuilding, User } from '@element-plus/icons-vue'
+import { Lock, OfficeBuilding, User, Key } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
+import { authApi, type MfaEnrollmentView } from '@/api'
 
 const router = useRouter()
 const route = useRoute()
@@ -17,7 +18,33 @@ const form = reactive({
 const loading = ref(false)
 const error = ref('')
 
+type Step = 'password' | 'mfa' | 'enroll'
+const step = ref<Step>('password')
+const mfaToken = ref('')
+const code = ref('')
+const method = ref<'TOTP' | 'RECOVERY_CODE'>('TOTP')
+const enrollment = ref<MfaEnrollmentView | null>(null)
+const recoveryCodes = ref<string[]>([])
+const recoveryDialog = ref(false)
+
+const stepTitle = computed(() => {
+  if (step.value === 'enroll') return '绑定动态口令'
+  if (step.value === 'mfa') return '二次验证'
+  return '管理端登录'
+})
+const stepHint = computed(() => {
+  if (step.value === 'enroll') return '该账号属于强制 MFA 范围，请先用认证器完成绑定。'
+  if (step.value === 'mfa') return '请输入认证器中的 6 位动态码，或改用一次性恢复码。'
+  return '使用平台/租户管理员账号登录，客户端类型固定为 ADMIN。'
+})
+
 async function submit() {
+  if (step.value === 'enroll') return confirmEnrollment()
+  if (step.value === 'mfa') return submitMfa()
+  return submitPassword()
+}
+
+async function submitPassword() {
   if (!form.tenant_code || !form.username || !form.password) {
     error.value = '请输入租户编码、用户名与密码'
     return
@@ -25,15 +52,107 @@ async function submit() {
   loading.value = true
   error.value = ''
   try {
-    await auth.login({ ...form, client_type: 'ADMIN' })
-    ElMessage.success('登录成功')
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/overview'
-    await router.replace(redirect)
+    const result = await auth.loginMfaAware({ ...form, client_type: 'ADMIN' })
+    if (result.kind === 'token') {
+      await finishLogin()
+      return
+    }
+    mfaToken.value = result.mfaToken
+    code.value = ''
+    method.value = 'TOTP'
+    if (result.enrollmentRequired) {
+      step.value = 'enroll'
+      await beginEnrollment()
+    } else {
+      step.value = 'mfa'
+    }
   } catch (err) {
     error.value = (err as Error).message
   } finally {
     loading.value = false
   }
+}
+
+async function beginEnrollment() {
+  loading.value = true
+  error.value = ''
+  try {
+    enrollment.value = await authApi.mfaEnroll(mfaToken.value)
+    code.value = ''
+  } catch (err) {
+    error.value = (err as Error).message
+  } finally {
+    loading.value = false
+  }
+}
+
+async function confirmEnrollment() {
+  if (!/^\d{6}$/.test(code.value)) {
+    error.value = '请输入 6 位动态码'
+    return
+  }
+  loading.value = true
+  error.value = ''
+  try {
+    const result = await authApi.mfaConfirm(code.value, mfaToken.value)
+    recoveryCodes.value = result.recovery_codes
+    recoveryDialog.value = true
+    ElMessage.success('MFA 绑定成功')
+  } catch (err) {
+    error.value = (err as Error).message
+  } finally {
+    loading.value = false
+  }
+}
+
+async function continueAfterEnroll() {
+  recoveryDialog.value = false
+  step.value = 'password'
+  await submitPassword()
+}
+
+async function submitMfa() {
+  if (!code.value.trim()) {
+    error.value = method.value === 'TOTP' ? '请输入 6 位动态码' : '请输入恢复码'
+    return
+  }
+  loading.value = true
+  error.value = ''
+  try {
+    await auth.completeMfaLogin(mfaToken.value, code.value.trim(), method.value)
+    await finishLogin()
+  } catch (err) {
+    error.value = (err as Error).message
+  } finally {
+    loading.value = false
+  }
+}
+
+async function finishLogin() {
+  ElMessage.success('登录成功')
+  const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/overview'
+  await router.replace(redirect)
+}
+
+function switchMethod() {
+  method.value = method.value === 'TOTP' ? 'RECOVERY_CODE' : 'TOTP'
+  code.value = ''
+  error.value = ''
+}
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    ElMessage.success('已复制')
+  } catch {
+    ElMessage.warning('复制失败，请手动选择文本复制')
+  }
+}
+
+function backToPassword() {
+  step.value = 'password'
+  code.value = ''
+  error.value = ''
 }
 </script>
 
@@ -50,7 +169,7 @@ async function submit() {
         <ul>
           <li>统一登录与令牌刷新（对接 auth 服务真实接口）</li>
           <li>租户上下文、菜单与按钮级权限码收敛</li>
-          <li>管理端接口经网关 18080 转发，契约缺口页面内显式标注</li>
+          <li>平台运维强制动态口令，审计 fail-closed</li>
         </ul>
       </div>
       <div class="login-hero__footer">丰麟云枢 · 0 到 1 建设方案 P3 前端</div>
@@ -58,12 +177,12 @@ async function submit() {
 
     <section class="login-panel">
       <div class="login-card">
-        <h2>管理端登录</h2>
-        <p class="fl-muted">使用平台/租户管理员账号登录，客户端类型固定为 ADMIN。</p>
+        <h2>{{ stepTitle }}</h2>
+        <p class="fl-muted">{{ stepHint }}</p>
 
         <el-alert v-if="error" type="error" :closable="false" show-icon class="login-error" :title="error" />
 
-        <el-form label-position="top" @submit.prevent="submit">
+        <el-form v-if="step === 'password'" label-position="top" @submit.prevent="submit">
           <el-form-item label="租户编码">
             <el-input v-model="form.tenant_code" :prefix-icon="OfficeBuilding" placeholder="例如 fenglin" />
           </el-form-item>
@@ -83,14 +202,88 @@ async function submit() {
           <el-button type="primary" class="login-submit" :loading="loading" @click="submit">登录</el-button>
         </el-form>
 
+        <el-form v-else-if="step === 'mfa'" label-position="top" @submit.prevent="submit">
+          <el-form-item :label="method === 'TOTP' ? '动态验证码' : '恢复码'">
+            <el-input
+              v-model="code"
+              :maxlength="method === 'TOTP' ? 6 : 9"
+              :placeholder="method === 'TOTP' ? '认证器 6 位数字' : '例如 ABCD-EFGH'"
+              :prefix-icon="Key"
+              autofocus
+              @keyup.enter="submit"
+            />
+          </el-form-item>
+          <el-button type="primary" class="login-submit" :loading="loading" @click="submit">
+            {{ method === 'TOTP' ? '验证并登录' : '使用恢复码登录' }}
+          </el-button>
+          <div class="login-links">
+            <el-button link type="primary" @click="switchMethod">
+              {{ method === 'TOTP' ? '使用一次性恢复码' : '使用动态验证码' }}
+            </el-button>
+            <el-button link @click="backToPassword">返回账号密码登录</el-button>
+          </div>
+        </el-form>
+
+        <div v-else class="enroll-panel">
+          <el-alert
+            type="warning"
+            :closable="false"
+            show-icon
+            title="平台运维账号必须绑定 MFA 后才能登录"
+            description="请用支持 TOTP 的认证器（如飞书、Google Authenticator、1Password）扫描或手动录入密钥。"
+          />
+          <template v-if="enrollment">
+            <div class="enroll-secret">
+              <div class="enroll-secret__label">手动录入密钥</div>
+              <div class="enroll-secret__value">
+                <code>{{ enrollment.secret }}</code>
+                <el-button link type="primary" @click="copyText(enrollment.secret)">复制</el-button>
+              </div>
+            </div>
+            <el-form label-position="top" @submit.prevent="submit">
+              <el-form-item label="认证器当前 6 位动态码">
+                <el-input
+                  v-model="code"
+                  maxlength="6"
+                  placeholder="000000"
+                  :prefix-icon="Key"
+                  autofocus
+                  @keyup.enter="submit"
+                />
+              </el-form-item>
+              <el-button type="primary" class="login-submit" :loading="loading" @click="submit">
+                确认绑定
+              </el-button>
+            </el-form>
+          </template>
+          <el-skeleton v-else :rows="3" animated />
+        </div>
+
         <div class="login-note">
           <strong>接口说明</strong>
-          <span>POST /api/hub/v1/sso/login → access_token / refresh_token</span>
+          <span>POST /api/hub/v1/sso/login → access_token 或 mfa_token</span>
+          <span>POST /api/hub/v1/sso/mfa:verify → access_token / refresh_token</span>
           <span>GET /api/hub/v1/sso/userinfo → permissions / tenant_id</span>
-          <span>GET /api/hub/v1/admin/menus?clientType=ADMIN → 菜单（可能不可用）</span>
         </div>
       </div>
     </section>
+
+    <el-dialog v-model="recoveryDialog" title="保存恢复码" width="560px" :close-on-click-modal="false"
+      :show-close="false">
+      <el-alert
+        type="warning"
+        :closable="false"
+        show-icon
+        title="恢复码只显示一次"
+        description="每个恢复码只能使用一次。请立即保存到安全位置，关闭后无法再次查看。"
+      />
+      <div class="recovery-grid">
+        <code v-for="item in recoveryCodes" :key="item">{{ item }}</code>
+      </div>
+      <template #footer>
+        <el-button type="primary" @click="continueAfterEnroll">我已保存，继续登录</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -181,6 +374,52 @@ async function submit() {
 .login-submit {
   width: 100%;
   margin-top: 8px;
+}
+.login-links {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.enroll-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.enroll-secret {
+  padding: 12px 14px;
+  border: 1px dashed var(--fl-color-border);
+  border-radius: var(--fl-radius-10);
+  background: #f8fbff;
+}
+.enroll-secret__label {
+  font-size: 12px;
+  color: var(--fl-color-text-secondary);
+  margin-bottom: 6px;
+}
+.enroll-secret__value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  word-break: break-all;
+}
+.enroll-secret__value code {
+  font-size: 15px;
+  letter-spacing: 1px;
+  color: var(--fl-color-text-primary);
+}
+.recovery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.recovery-grid code {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #f4f7fc;
+  text-align: center;
+  letter-spacing: 1px;
 }
 .login-note {
   display: flex;

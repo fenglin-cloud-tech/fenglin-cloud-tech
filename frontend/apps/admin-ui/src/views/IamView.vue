@@ -124,6 +124,7 @@ const canManageRole = computed(() => auth.can('tenant:iam:role:manage'))
 const canAssignRole = computed(() => auth.can('tenant:iam:role:assign'))
 const canManageOrg = computed(() => auth.can('tenant:iam:org:manage'))
 const canUpdateUser = computed(() => auth.can('tenant:iam:user:update'))
+const canResetMfa = computed(() => auth.can('tenant:iam:user:mfa:reset'))
 
 const allPermissions = computed(() =>
   Object.entries(permissionGroups.value).flatMap(([domain, nodes]) => {
@@ -438,6 +439,29 @@ async function createResetLink(row: UserView) {
   }
 }
 
+const resetMfaLoadingId = ref<string | number | null>(null)
+
+async function resetUserMfa(row: UserView) {
+  try {
+    await ElMessageBox.confirm(
+      `确认重置用户「${row.username}」的 MFA？其动态口令与恢复码将全部作废，所有会话立即失效。`,
+      '重置 MFA',
+      { type: 'warning', confirmButtonText: '确认重置', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  resetMfaLoadingId.value = row.user_id
+  try {
+    await iamApi.resetUserMfa(row.user_id)
+    ElMessage.success(`已重置 ${row.username} 的 MFA`)
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  } finally {
+    resetMfaLoadingId.value = null
+  }
+}
+
 async function copyResetLink() {
   if (!resetLink.value?.reset_url) return
   try {
@@ -565,7 +589,7 @@ onMounted(async () => {
                   </template>
                 </el-table-column>
                 <el-table-column prop="status" label="状态" width="90" />
-                <el-table-column label="操作" width="220" fixed="right">
+                <el-table-column label="操作" width="310" fixed="right">
                   <template #default="{ row }">
                     <el-button v-perm="'tenant:iam:user:update'" link type="primary" @click="openEditUser(row)">编辑资料</el-button>
                     <el-button v-perm="'tenant:iam:role:assign'" link type="primary" @click="openAssign(row)">分配角色</el-button>
@@ -576,6 +600,13 @@ onMounted(async () => {
                       :loading="resetLinkLoading"
                       @click="createResetLink(row)"
                     >重置链接</el-button>
+                    <el-button
+                      v-if="canResetMfa"
+                      link
+                      type="danger"
+                      :loading="resetMfaLoadingId === row.user_id"
+                      @click="resetUserMfa(row)"
+                    >重置 MFA</el-button>
                   </template>
                 </el-table-column>
               </el-table>

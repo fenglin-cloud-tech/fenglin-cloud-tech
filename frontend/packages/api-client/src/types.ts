@@ -9,6 +9,28 @@ export interface LoginRequest {
   client_type: string
 }
 
+/** OPEN-06 P2-1：登录返回令牌，或需要完成的 MFA 步骤。 */
+export type LoginStartResult =
+  | { kind: 'token'; token: TokenPayload }
+  | { kind: 'mfa'; mfaToken: string; enrollmentRequired: boolean; expiresIn: number }
+
+export interface MfaEnrollmentView {
+  secret: string
+  otpauth_uri: string
+  issuer?: string
+  account?: string
+}
+
+export interface MfaStatusView {
+  enabled: boolean
+  recovery_codes_remaining: number
+  confirmed_at?: string
+}
+
+export interface MfaRecoveryCodesView {
+  recovery_codes: string[]
+}
+
 export interface TenantView {
   id: string
   code: string

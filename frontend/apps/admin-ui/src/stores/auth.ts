@@ -26,6 +26,18 @@ export const useAuthStore = defineStore('auth', {
       await this.loadUserInfo()
       await this.loadMenus()
     },
+    /** OPEN-06 P2-1：登录分流；需要 MFA 时只返回挑战，不保存令牌。 */
+    loginMfaAware(payload: { tenant_code: string; username: string; password: string; client_type: string }) {
+      return authApi.loginMfaAware(payload)
+    },
+    async completeMfaLogin(mfaToken: string, code: string, method: 'TOTP' | 'RECOVERY_CODE') {
+      const token = await authApi.mfaVerify(mfaToken, code, method)
+      saveTokens(token)
+      this.switchedTenantId = null
+      saveSwitchedTenant(null)
+      await this.loadUserInfo()
+      await this.loadMenus()
+    },
     /** OPEN-06：平台身份切到目标租户，拿到 30 分钟只读令牌（refresh 仍属 home 租户）。 */
     async switchTenant(targetTenantId: string | number, reason?: string) {
       const token = await authApi.switchTenant({ target_tenant_id: targetTenantId, reason })

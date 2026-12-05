@@ -83,6 +83,13 @@ public class SsoController {
         return ApiResponse.success(authService.verifyMfa(request.mfaToken(), request.code(), request.method()));
     }
 
+    /** OPEN-06 P2-1：个人安全设置查询 MFA 状态。 */
+    @GetMapping("/mfa:status")
+    public ApiResponse<MfaService.MfaStatus> mfaStatus(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        return ApiResponse.success(mfaService.status(extractBearer(authorization)));
+    }
+
     /** OPEN-06 P2-1：生成 TOTP 密钥与 otpauth URI（仅返回一次）。 */
     @PostMapping("/mfa/totp:enroll")
     public ApiResponse<MfaService.Enrollment> enrollMfa(
