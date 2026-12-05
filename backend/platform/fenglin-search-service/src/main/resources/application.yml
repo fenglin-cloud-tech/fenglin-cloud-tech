@@ -40,6 +40,9 @@ fenglin:
     intelligence-export-url: ${FENGLIN_INTELLIGENCE_EXPORT_URL:http://localhost:18102}
     index-task-job-enabled: ${FENGLIN_SEARCH_INDEX_JOB_ENABLED:true}
     index-task-poll-interval-ms: ${FENGLIN_SEARCH_INDEX_POLL_INTERVAL_MS:5000}
+    # AI-16：定期全量对账，清理增量游标无法感知的软删除残留；关闭后仅靠增量更新
+    index-reconcile-enabled: ${FENGLIN_SEARCH_INDEX_RECONCILE_ENABLED:true}
+    index-reconcile-interval-ms: ${FENGLIN_SEARCH_INDEX_RECONCILE_INTERVAL_MS:3600000}
     # PLAT-26 二期：向量化。provider=local 为离线确定性占位；生产切 http 指向真实 embedding 模型。
     # 切换 provider/模型导致维度变化后，必须对目标域执行 FULL 重建索引。
     embedding:

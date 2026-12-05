@@ -44,6 +44,8 @@ public class SearchIndexTaskService {
 
     private static final Logger log = LoggerFactory.getLogger(SearchIndexTaskService.class);
     private static final Pattern INDEX_NAME = Pattern.compile("^[a-z][a-z0-9_]{0,63}$");
+    /** AI-16：云智域增量索引用 (updated_at, id) 游标，并把版本写入 ai_vector_index_meta。 */
+    private static final String DOMAIN_INTELLIGENCE = "intelligence";
 
     private final ElasticsearchClient client;
     private final SearchIndexTaskMapper taskMapper;
@@ -57,6 +59,7 @@ public class SearchIndexTaskService {
     private final EmbeddingProvider embeddingProvider;
     private final SearchEmbeddingProperties embeddingProperties;
     private final IndexVectorGuard vectorGuard;
+    private final VectorIndexMetaClient vectorIndexMeta;
     private final RestClient restClient = RestClient.create();
 
     public SearchIndexTaskService(ElasticsearchClient client,
@@ -67,6 +70,7 @@ public class SearchIndexTaskService {
                                   EmbeddingProvider embeddingProvider,
                                   SearchEmbeddingProperties embeddingProperties,
                                   IndexVectorGuard vectorGuard,
+                                  VectorIndexMetaClient vectorIndexMeta,
                                   @Value("${fenglin.search.index-prefix:hub}") String indexPrefix,
                                   @Value("${fenglin.search.service-export-url:http://localhost:18100}") String serviceExportUrl,
                                   @Value("${fenglin.search.intelligence-export-url:http://localhost:18102}") String intelligenceExportUrl) {
@@ -78,6 +82,7 @@ public class SearchIndexTaskService {
         this.embeddingProvider = embeddingProvider;
         this.embeddingProperties = embeddingProperties;
         this.vectorGuard = vectorGuard;
+        this.vectorIndexMeta = vectorIndexMeta;
         this.indexPrefix = indexPrefix;
         this.serviceExportUrl = stripSlash(serviceExportUrl);
         this.intelligenceExportUrl = stripSlash(intelligenceExportUrl);
@@ -139,16 +144,28 @@ public class SearchIndexTaskService {
                 }
                 String indexName = (String) task.get("index_name");
                 String physical = physicalIndex(indexName);
-                if ("FULL".equals(task.get("task_type"))) {
+                String taskType = (String) task.get("task_type");
+                IngestResult result = null;
+                if ("FULL".equals(taskType)) {
                     ensureIndex(physical);
-                    ingest(physical, indexName, tenantId);
+                    List<Map<String, Object>> docs = ingest(physical, indexName, tenantId);
+                    if (DOMAIN_INTELLIGENCE.equals(indexName)) {
+                        result = new IngestResult(docs.size(), cursorOf(docs, VectorIndexMetaClient.Cursor.EMPTY));
+                    }
                 } else {
                     // AI-17：执行前再校验一次，避免创建后配置变化导致写入错误维度
                     vectorGuard.assertWritable(indexName);
+                    if (DOMAIN_INTELLIGENCE.equals(indexName)) {
+                        result = incremental(physical, indexName, tenantId);
+                    }
                 }
                 client.indices().refresh(r -> r.index(physical));
                 long count = client.count(c -> c.index(physical)).count();
-                transactionTemplate.executeWithoutResult(status -> taskMapper.markSucceeded(taskId, count));
+                if (result != null) {
+                    writeMeta(tenantId, physical, taskType, result, count);
+                }
+                long finalCount = count;
+                transactionTemplate.executeWithoutResult(status -> taskMapper.markSucceeded(taskId, finalCount));
             } catch (IOException | RuntimeException ex) {
                 log.error("索引任务执行失败：taskId={} tenant={}", taskId, tenantId, ex);
                 safeMarkFailed(taskId, ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage());
@@ -217,29 +234,108 @@ public class SearchIndexTaskService {
      * hub 域同库直读；service 域经云服内部导出拉取（一期）；
      * intelligence 域经云智内部导出拉取（二期）。
      */
-    private void ingest(String index, String indexName, long tenantId) throws IOException {
+    private List<Map<String, Object>> ingest(String index, String indexName, long tenantId) throws IOException {
         List<Map<String, Object>> docs;
         if ("hub".equals(indexName)) {
             docs = loadHubUsers(tenantId);
         } else if ("service".equals(indexName)) {
             docs = loadServiceDocs(tenantId);
-        } else if ("intelligence".equals(indexName)) {
+        } else if (DOMAIN_INTELLIGENCE.equals(indexName)) {
             docs = fetchExportDocs(intelligenceExportUrl, null, tenantId, "云智检索导出");
         } else {
             log.info("索引 {} 暂无接入数据源，跳过灌数", index);
-            return;
+            return List.of();
         }
         attachEmbeddings(indexName, docs);
         client.deleteByQuery(d -> d.index(index)
                 .query(q -> q.term(t -> t.field("tenant_id").value(tenantId))));
         for (Map<String, Object> doc : docs) {
-            Map<String, Object> source = new HashMap<>(doc);
-            source.put("tenant_id", tenantId);
-            source.put("updated_at", Instant.now().toString());
-            source.putIfAbsent("secret_level", 0);
-            client.index(i -> i.index(index).id(String.valueOf(source.get("doc_id"))).document(source));
+            indexDoc(index, tenantId, doc);
         }
         log.info("索引 {} 灌入 {} 条文档", index, docs.size());
+        return docs;
+    }
+
+    /**
+     * AI-16：按 ai_vector_index_meta 中的 (updated_at, id) 游标拉取云智变更分块并逐条 upsert。
+     * 首次增量且无元数据时按全量种子处理；软删除分块不在增量范围，由定期对账清理。
+     */
+    private IngestResult incremental(String index, String indexName, long tenantId) throws IOException {
+        VectorIndexMetaClient.Cursor cursor = vectorIndexMeta.cursor(tenantId, index);
+        List<Map<String, Object>> docs = cursor.present()
+                ? fetchExportDocsIncremental(intelligenceExportUrl, tenantId, cursor.updatedAt(), cursor.id())
+                : fetchExportDocs(intelligenceExportUrl, null, tenantId, "云智检索导出");
+        if (docs.isEmpty()) {
+            log.info("索引 {} 增量无变更，游标保持 {} / {}", index, cursor.updatedAt(), cursor.id());
+            return new IngestResult(0, cursor);
+        }
+        attachEmbeddings(indexName, docs);
+        for (Map<String, Object> doc : docs) {
+            indexDoc(index, tenantId, doc);
+        }
+        VectorIndexMetaClient.Cursor next = cursorOf(docs, cursor);
+        log.info("索引 {} 增量写入 {} 条文档，游标推进到 {} / {}", index, docs.size(), next.updatedAt(), next.id());
+        return new IngestResult(docs.size(), next);
+    }
+
+    private void indexDoc(String index, long tenantId, Map<String, Object> doc) throws IOException {
+        Map<String, Object> source = new HashMap<>(doc);
+        // chunk_id 只用于增量游标，不写入检索索引
+        source.remove("chunk_id");
+        source.put("tenant_id", tenantId);
+        if (source.get("updated_at") == null) {
+            source.put("updated_at", Instant.now().toString());
+        }
+        source.putIfAbsent("secret_level", 0);
+        client.index(i -> i.index(index).id(String.valueOf(source.get("doc_id"))).document(source));
+    }
+
+    private VectorIndexMetaClient.Cursor cursorOf(List<Map<String, Object>> docs,
+                                                  VectorIndexMetaClient.Cursor fallback) {
+        VectorIndexMetaClient.Cursor best = fallback == null ? VectorIndexMetaClient.Cursor.EMPTY : fallback;
+        for (Map<String, Object> doc : docs) {
+            Object updatedAt = doc.get("updated_at");
+            if (updatedAt == null) {
+                continue;
+            }
+            String value = String.valueOf(updatedAt);
+            long id = parseLong(doc.get("chunk_id"));
+            if (best.updatedAt() == null || value.compareTo(best.updatedAt()) > 0
+                    || (value.equals(best.updatedAt()) && id > best.id())) {
+                best = new VectorIndexMetaClient.Cursor(value, id);
+            }
+        }
+        return best;
+    }
+
+    private long parseLong(Object value) {
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        if (value == null) {
+            return 0L;
+        }
+        try {
+            return Long.parseLong(String.valueOf(value));
+        } catch (NumberFormatException ex) {
+            return 0L;
+        }
+    }
+
+    private void writeMeta(long tenantId, String collection, String mode, IngestResult result, long vectorCount) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("last_mode", mode);
+        params.put("changed_docs", result.changed());
+        if (result.cursor() != null && result.cursor().present()) {
+            params.put("cursor_updated_at", result.cursor().updatedAt());
+            params.put("cursor_id", result.cursor().id());
+        }
+        vectorIndexMeta.upsert(tenantId, collection, vectorCount, "READY", params);
+        log.info("AI-16 向量索引元数据已更新：collection={} mode={} changed={} vector_count={}",
+                collection, mode, result.changed(), vectorCount);
+    }
+
+    private record IngestResult(int changed, VectorIndexMetaClient.Cursor cursor) {
     }
 
     /**
@@ -338,9 +434,55 @@ public class SearchIndexTaskService {
             if (!Boolean.TRUE.equals(data.get("has_more")) || data.get("next_cursor") == null) {
                 break;
             }
-            cursor = ((Number) data.get("next_cursor")).longValue();
+            cursor = parseLong(data.get("next_cursor"));
         }
         log.info("{} 拉取 {} 条", label, docs.size());
+        return docs;
+    }
+
+    /** AI-16：按 (updated_at, id) 复合游标增量拉取云智导出，游标随每页响应推进。 */
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> fetchExportDocsIncremental(String baseUrl, long tenantId,
+                                                                 String afterUpdatedAt, long afterId) {
+        List<Map<String, Object>> docs = new ArrayList<>();
+        String cursorUpdatedAt = afterUpdatedAt;
+        long cursorId = afterId;
+        for (int page = 0; page < 100; page++) {
+            // ISO-8601 的 ':' 在 query 中合法，直接传递避免 RestClient 二次编码
+            String uri = baseUrl + "/internal/search-export?limit=200"
+                    + "&updated_after=" + cursorUpdatedAt
+                    + "&after_id=" + cursorId;
+            Map<String, Object> body;
+            try {
+                body = restClient.get().uri(uri)
+                        .header("X-Tenant-Id", String.valueOf(tenantId))
+                        .header("X-Client-Type", "SYSTEM")
+                        .retrieve()
+                        .body(Map.class);
+            } catch (RuntimeException ex) {
+                throw new IllegalStateException("云智增量检索导出失败: " + ex.getMessage(), ex);
+            }
+            Map<String, Object> data = body == null ? null : (Map<String, Object>) body.get("data");
+            if (data == null) {
+                break;
+            }
+            Object items = data.get("items");
+            if (items instanceof List<?> list) {
+                for (Object item : list) {
+                    if (item instanceof Map<?, ?> map) {
+                        docs.add((Map<String, Object>) map);
+                    }
+                }
+            }
+            Object nextUpdatedAt = data.get("next_updated_at");
+            Object nextCursor = data.get("next_cursor");
+            if (!Boolean.TRUE.equals(data.get("has_more")) || nextUpdatedAt == null || nextCursor == null) {
+                break;
+            }
+            cursorUpdatedAt = String.valueOf(nextUpdatedAt);
+            cursorId = parseLong(nextCursor);
+        }
+        log.info("云智增量检索导出拉取 {} 条", docs.size());
         return docs;
     }
 

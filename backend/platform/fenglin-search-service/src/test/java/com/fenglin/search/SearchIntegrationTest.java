@@ -48,6 +48,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
                 "fenglin.search.index-task-job-enabled=false",
+                "fenglin.search.index-reconcile-enabled=false",
                 "fenglin.search.es-uri=http://localhost:9200"
         })
 class SearchIntegrationTest {
@@ -61,6 +62,10 @@ class SearchIntegrationTest {
     private static final List<AuditEvent> AUDIT_EVENTS = new CopyOnWriteArrayList<>();
     private static final HttpServer EXPORT_STUB;
     private static final long COMPARE_TENANT = 7409L;
+    private static final ObjectMapper STUB_MAPPER = new ObjectMapper();
+    /** AI-16：桩内保存的 ai_vector_index_meta.index_params 与最近一次写入请求。 */
+    private static final Map<String, Object> STUB_META_PARAMS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile Map<String, Object> STUB_LAST_META_POST = new HashMap<>();
 
     /**
      * PLAT-26 二期对比语料（本仓自造的、可复现的云智分块语料，非真实业务数据）。
@@ -101,23 +106,51 @@ class SearchIntegrationTest {
         EXPORT_STUB = startExportStub();
     }
 
+    @SuppressWarnings("unchecked")
     private static HttpServer startExportStub() {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             server.createContext("/internal/search-export", exchange -> {
                 exchange.getRequestBody().readAllBytes();
-                String body = exportBody();
-                byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-                exchange.getResponseHeaders().set("Content-Type", "application/json");
-                exchange.sendResponseHeaders(200, bytes.length);
-                exchange.getResponseBody().write(bytes);
-                exchange.close();
+                respond(exchange, exportBody());
+            });
+            server.createContext("/internal/vector-index-meta", exchange -> {
+                if ("POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+                    byte[] raw = exchange.getRequestBody().readAllBytes();
+                    Map<?, ?> body = STUB_MAPPER.readValue(raw, Map.class);
+                    Object params = body.get("index_params");
+                    if (params instanceof Map<?, ?> map) {
+                        map.forEach((key, value) -> STUB_META_PARAMS.put(String.valueOf(key), value));
+                    }
+                    STUB_LAST_META_POST = (Map<String, Object>) body;
+                    StringBuilder json = new StringBuilder("{\"code\":\"0\",\"message\":\"success\",\"data\":{")
+                            .append("\"collection_name\":\"").append(body.get("collection_name"))
+                            .append("\",\"vector_count\":").append(body.get("vector_count"))
+                            .append(",\"index_params\":").append(STUB_MAPPER.writeValueAsString(STUB_META_PARAMS))
+                            .append("}}");
+                    respond(exchange, json.toString());
+                } else {
+                    boolean known = !STUB_META_PARAMS.isEmpty();
+                    String data = known
+                            ? "{\"collection_name\":\"hub_intelligence\",\"index_params\":"
+                            + STUB_MAPPER.writeValueAsString(STUB_META_PARAMS) + "}"
+                            : "null";
+                    respond(exchange, "{\"code\":\"0\",\"message\":\"success\",\"data\":" + data + "}");
+                }
             });
             server.start();
             return server;
         } catch (IOException ex) {
             throw new IllegalStateException("云智检索导出桩启动失败", ex);
         }
+    }
+
+    private static void respond(com.sun.net.httpserver.HttpExchange exchange, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set("Content-Type", "application/json");
+        exchange.sendResponseHeaders(200, bytes.length);
+        exchange.getResponseBody().write(bytes);
+        exchange.close();
     }
 
     private static String exportBody() {
@@ -127,11 +160,13 @@ class SearchIntegrationTest {
                 items.append(",");
             }
             String[] row = CORPUS.get(i);
-            items.append("{\"doc_id\":\"").append(row[0]).append("\",\"title\":\"").append(row[1])
-                    .append("\",\"content\":\"").append(row[2]).append("\",\"secret_level\":0}");
+            items.append("{\"doc_id\":\"").append(row[0]).append("\",\"chunk_id\":").append(1000 + i)
+                    .append(",\"title\":\"").append(row[1]).append("\",\"content\":\"").append(row[2])
+                    .append("\",\"secret_level\":0,\"updated_at\":\"2026-11-08T00:00:0")
+                    .append(i).append(".000000Z\"}");
         }
         return "{\"code\":\"0\",\"message\":\"success\",\"data\":{\"items\":[" + items
-                + "],\"next_cursor\":null,\"has_more\":false}}";
+                + "],\"next_cursor\":null,\"next_updated_at\":null,\"has_more\":false}}";
     }
 
     @DynamicPropertySource
@@ -181,10 +216,15 @@ class SearchIntegrationTest {
     @Autowired
     private SearchIndexTaskJob indexTaskJob;
 
+    @Autowired
+    private com.fenglin.search.service.SearchIndexReconcileJob reconcileJob;
+
     @BeforeEach
     void resetData() throws Exception {
         restTemplate.getRestTemplate().setRequestFactory(new JdkClientHttpRequestFactory());
         AUDIT_EVENTS.clear();
+        STUB_META_PARAMS.clear();
+        STUB_LAST_META_POST = new HashMap<>();
         try (Connection connection = DriverManager.getConnection(JDBC_URL, "postgres", "");
              Statement statement = connection.createStatement()) {
             statement.execute("TRUNCATE fenglin_hub.hub_search_index_task, fenglin_hub.hub_search_query_log");
@@ -343,6 +383,58 @@ class SearchIntegrationTest {
         } else {
             assertThat(hybridMrr).isGreaterThan(0d);
         }
+    }
+
+    @Test
+    void incrementallyUpdatesIntelligenceIndexAndPersistsCursor() {
+        long fullTaskId = read(createIndexTask(COMPARE_TENANT, "intelligence", "FULL").getBody())
+                .get("data").get("task_id").asLong();
+        assertThat(indexTaskJob.runOnce()).isGreaterThanOrEqualTo(1);
+        JsonNode full = read(get("/api/hub/v1/admin/search/index-tasks/" + fullTaskId,
+                COMPARE_TENANT, MANAGE_PERMISSION).getBody()).get("data");
+        assertThat(full.get("status").asText()).isEqualTo("SUCCEEDED");
+        assertThat(STUB_META_PARAMS.get("cursor_id")).isNotNull();
+        STUB_LAST_META_POST = new HashMap<>();
+
+        ResponseEntity<String> created = createIndexTask(COMPARE_TENANT, "intelligence", "INCREMENTAL");
+        assertThat(created.getStatusCode().value()).isEqualTo(200);
+        long taskId = read(created.getBody()).get("data").get("task_id").asLong();
+        assertThat(indexTaskJob.runOnce()).isGreaterThanOrEqualTo(1);
+
+        JsonNode task = read(get("/api/hub/v1/admin/search/index-tasks/" + taskId,
+                COMPARE_TENANT, MANAGE_PERMISSION).getBody()).get("data");
+        assertThat(task.get("status").asText()).isEqualTo("SUCCEEDED");
+        assertThat(task.get("doc_count").asLong()).isEqualTo(CORPUS.size());
+
+        Map<?, ?> params = (Map<?, ?>) STUB_LAST_META_POST.get("index_params");
+        assertThat(params.get("last_mode")).isEqualTo("INCREMENTAL");
+        assertThat(((Number) params.get("changed_docs")).intValue()).isEqualTo(CORPUS.size());
+        assertThat(((Number) params.get("cursor_id")).longValue()).isEqualTo(1008L);
+        assertThat(params.get("cursor_updated_at")).isEqualTo("2026-11-08T00:00:08.000000Z");
+    }
+
+    @Test
+    void reconcileRemovesStaleVectorDocuments() throws Exception {
+        long taskId = read(createIndexTask(COMPARE_TENANT, "intelligence", "FULL").getBody())
+                .get("data").get("task_id").asLong();
+        assertThat(indexTaskJob.runOnce()).isGreaterThanOrEqualTo(1);
+        JsonNode task = read(get("/api/hub/v1/admin/search/index-tasks/" + taskId,
+                COMPARE_TENANT, MANAGE_PERMISSION).getBody()).get("data");
+        assertThat(task.get("status").asText()).isEqualTo("SUCCEEDED");
+
+        Map<String, Object> stale = new HashMap<>();
+        stale.put("doc_id", "stale-doc");
+        stale.put("tenant_id", COMPARE_TENANT);
+        stale.put("title", "已软删除文档");
+        stale.put("content", "源端已删除，索引仍需存在直到对账");
+        stale.put("secret_level", 0);
+        client.index(i -> i.index("hub_intelligence").id("stale-doc").document(stale));
+        client.indices().refresh(r -> r.index("hub_intelligence"));
+
+        assertThat(reconcileJob.runOnce()).isGreaterThanOrEqualTo(1);
+        assertThat(client.exists(e -> e.index("hub_intelligence").id("stale-doc")).value()).isFalse();
+        assertThat(client.exists(e -> e.index("hub_intelligence").id("fin-travel")).value()).isTrue();
+        assertThat(STUB_META_PARAMS.get("last_mode")).isEqualTo("RECONCILE");
     }
 
     private List<String> queryDocIds(long tenantId, String mode, String keyword) {

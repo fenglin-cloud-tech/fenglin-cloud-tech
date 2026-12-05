@@ -384,7 +384,8 @@ public interface KnowledgeMapper {
     long countChunksInRange(@Param("tenantId") long tenantId, @Param("from") String from, @Param("to") String to);
 
     // ---------- PLAT-26 二期：内部检索导出 ----------
-    @Select("SELECT c.id AS chunk_id, c.document_id, c.content, c.sec_level, c.section_path, d.title, d.doc_type "
+    @Select("SELECT c.id AS chunk_id, c.document_id, c.content, c.sec_level, c.section_path, d.title, d.doc_type, "
+            + "to_char(c.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US') || 'Z' AS updated_at "
             + "FROM ai_document_chunk c "
             + "JOIN ai_document d ON d.id = c.document_id AND d.deleted = 0 "
             + "JOIN ai_knowledge_base kb ON kb.id = c.knowledge_base_id AND kb.deleted = 0 "
@@ -394,4 +395,51 @@ public interface KnowledgeMapper {
     List<Map<String, Object>> exportSearchChunks(@Param("tenantId") long tenantId,
                                                  @Param("after") long after,
                                                  @Param("limit") int limit);
+
+    /**
+     * AI-16：按 (updated_at, id) 复合游标增量导出，供 search-service 只处理变更分块。
+     * 软删除分块不会出现在结果中，由定期全量对账负责清理索引残留。
+     */
+    @Select("SELECT c.id AS chunk_id, c.document_id, c.content, c.sec_level, c.section_path, d.title, d.doc_type, "
+            + "to_char(c.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US') || 'Z' AS updated_at "
+            + "FROM ai_document_chunk c "
+            + "JOIN ai_document d ON d.id = c.document_id AND d.deleted = 0 "
+            + "JOIN ai_knowledge_base kb ON kb.id = c.knowledge_base_id AND kb.deleted = 0 "
+            + "WHERE c.tenant_id = #{tenantId} AND c.deleted = 0 AND d.index_status = 'INDEXED' "
+            + "AND (kb.scope_type IS NULL OR kb.scope_type <> 'PRIVATE') "
+            + "AND (CAST(#{afterUpdatedAt,jdbcType=VARCHAR} AS varchar) IS NULL "
+            + "     OR c.updated_at > CAST(#{afterUpdatedAt,jdbcType=VARCHAR} AS timestamptz) "
+            + "     OR (c.updated_at = CAST(#{afterUpdatedAt,jdbcType=VARCHAR} AS timestamptz) "
+            + "         AND c.id > #{afterId})) "
+            + "ORDER BY c.updated_at, c.id LIMIT #{limit}")
+    List<Map<String, Object>> exportSearchChunksIncremental(@Param("tenantId") long tenantId,
+                                                            @Param("afterUpdatedAt") String afterUpdatedAt,
+                                                            @Param("afterId") long afterId,
+                                                            @Param("limit") int limit);
+
+    // ---------- AI-16：向量索引元数据（复用既有 ai_vector_index_meta，不新建表） ----------
+    @Select("SELECT id, tenant_id, collection_name, embedding_model, dimension, vector_count, status, "
+            + "index_params::text AS index_params FROM ai_vector_index_meta "
+            + "WHERE tenant_id = #{tenantId} AND collection_name = #{collectionName} AND deleted = 0")
+    Map<String, Object> findVectorIndexMeta(@Param("tenantId") long tenantId,
+                                            @Param("collectionName") String collectionName);
+
+    @Insert("INSERT INTO ai_vector_index_meta (id, tenant_id, host_product, collection_name, embedding_model, "
+            + "dimension, metric_type, index_type, index_params, vector_count, status, created_by, updated_by) "
+            + "VALUES (#{id}, #{tenantId}, #{hostProduct}, #{collectionName}, #{embeddingModel}, #{dimension}, "
+            + "'COSINE', 'HNSW', CAST(#{indexParams} AS jsonb), #{vectorCount}, #{status}, #{userId}, #{userId}) "
+            + "ON CONFLICT (tenant_id, collection_name) WHERE deleted = 0 DO UPDATE SET "
+            + "embedding_model = EXCLUDED.embedding_model, dimension = EXCLUDED.dimension, "
+            + "index_params = COALESCE(ai_vector_index_meta.index_params, '{}'::jsonb) || EXCLUDED.index_params, "
+            + "vector_count = EXCLUDED.vector_count, status = EXCLUDED.status, updated_by = EXCLUDED.updated_by, "
+            + "updated_at = now(), version = ai_vector_index_meta.version + 1")
+    void upsertVectorIndexMeta(@Param("id") long id, @Param("tenantId") long tenantId,
+                               @Param("hostProduct") String hostProduct,
+                               @Param("collectionName") String collectionName,
+                               @Param("embeddingModel") String embeddingModel,
+                               @Param("dimension") int dimension,
+                               @Param("indexParams") String indexParams,
+                               @Param("vectorCount") long vectorCount,
+                               @Param("status") String status,
+                               @Param("userId") long userId);
 }
