@@ -51,6 +51,20 @@ fenglin:
     export-dir: ${FENGLIN_AUDIT_EXPORT_DIR:${java.io.tmpdir}/fenglin-audit-export}
     export-job-enabled: ${FENGLIN_AUDIT_EXPORT_JOB_ENABLED:true}
     export-poll-interval-ms: ${FENGLIN_AUDIT_EXPORT_POLL_INTERVAL_MS:5000}
+    # 2.4 审计保留/归档：按保留策略归档旧月分区并在 7 天后悔窗口后清理
+    retention:
+      enabled: ${FENGLIN_AUDIT_RETENTION_ENABLED:true}
+      cron: "0 30 2 * * *"
+      # 本地冷存储目录（非 WORM 时使用，归档记录会显式标记 FILESYSTEM_DEV）
+      archive-dir: ${FENGLIN_AUDIT_ARCHIVE_DIR:${java.io.tmpdir}/fenglin-audit-archive}
+      regret-days: ${FENGLIN_AUDIT_ARCHIVE_REGRET_DAYS:7}
+      # 先探测 MinIO 桶 Object Lock；未启用/不可达时降级本地冷存储，不伪装 WORM
+      object-lock-enabled: ${FENGLIN_AUDIT_ARCHIVE_OBJECT_LOCK:true}
+      minio:
+        endpoint: ${FENGLIN_MINIO_ENDPOINT:}
+        access-key: ${FENGLIN_MINIO_ACCESS_KEY:minioadmin}
+        secret-key: ${FENGLIN_MINIO_SECRET_KEY:minioadmin123}
+        bucket: ${FENGLIN_AUDIT_ARCHIVE_BUCKET:fenglin-audit-archive}
 
 management:
   endpoints:

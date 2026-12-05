@@ -113,6 +113,11 @@ public class AuditService {
         return auditChainService.verify(tenantId, from, to);
     }
 
+    @Transactional(readOnly = true)
+    public ChainVerifyResult verifyChain(long tenantId, Instant from, Instant to, boolean includeArchiveDetails) {
+        return auditChainService.verify(tenantId, from, to, includeArchiveDetails);
+    }
+
     /**
      * 平台级审计只读：仅 OPEN-06 平台运维白名单成员可访问，避免任意租户的 PLATFORM_ADMIN 读到平台事件。
      */

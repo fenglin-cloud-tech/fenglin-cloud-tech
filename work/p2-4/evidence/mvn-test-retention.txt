@@ -1,0 +1,568 @@
+[INFO] Scanning for projects...
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] fenglin-cloud                                                      [pom]
+[INFO] fenglin-common                                                     [pom]
+[INFO] fenglin-common-core                                                [jar]
+[INFO] fenglin-common-web                                                 [jar]
+[INFO] fenglin-common-tenant                                              [jar]
+[INFO] fenglin-common-test                                                [jar]
+[INFO] fenglin-common-mybatis                                             [jar]
+[INFO] fenglin-common-security                                            [jar]
+[INFO] fenglin-common-audit                                               [jar]
+[INFO] fenglin-starter                                                    [pom]
+[INFO] fenglin-starter-web                                                [jar]
+[INFO] fenglin-starter-mybatis                                            [jar]
+[INFO] fenglin-starter-observability                                      [jar]
+[INFO] fenglin-hub-migrations                                             [jar]
+[INFO] fenglin-audit-service                                              [jar]
+[INFO] 
+[INFO] ---------------------< com.fenglin:fenglin-cloud >----------------------
+[INFO] Building fenglin-cloud 0.1.0-SNAPSHOT                             [1/15]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] ---------------------< com.fenglin:fenglin-common >---------------------
+[INFO] Building fenglin-common 0.1.0-SNAPSHOT                            [2/15]
+[INFO]   from fenglin-common\pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] ------------------< com.fenglin:fenglin-common-core >-------------------
+[INFO] Building fenglin-common-core 0.1.0-SNAPSHOT                       [3/15]
+[INFO]   from fenglin-common\fenglin-common-core\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ fenglin-common-core ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-common\fenglin-common-core\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ fenglin-common-core ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ fenglin-common-core ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-common\fenglin-common-core\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ fenglin-common-core ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ fenglin-common-core ---
+[INFO] 
+[INFO] -------------------< com.fenglin:fenglin-common-web >-------------------
+[INFO] Building fenglin-common-web 0.1.0-SNAPSHOT                        [4/15]
+[INFO]   from fenglin-common\fenglin-common-web\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ fenglin-common-web ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ fenglin-common-web ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ fenglin-common-web ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-common\fenglin-common-web\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ fenglin-common-web ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ fenglin-common-web ---
+[INFO] 
+[INFO] -----------------< com.fenglin:fenglin-common-tenant >------------------
+[INFO] Building fenglin-common-tenant 0.1.0-SNAPSHOT                     [5/15]
+[INFO]   from fenglin-common\fenglin-common-tenant\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ fenglin-common-tenant ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ fenglin-common-tenant ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ fenglin-common-tenant ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-common\fenglin-common-tenant\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ fenglin-common-tenant ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ fenglin-common-tenant ---
+[INFO] 
+[INFO] ------------------< com.fenglin:fenglin-common-test >-------------------
+[INFO] Building fenglin-common-test 0.1.0-SNAPSHOT                       [6/15]
+[INFO]   from fenglin-common\fenglin-common-test\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ fenglin-common-test ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-common\fenglin-common-test\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ fenglin-common-test ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ fenglin-common-test ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-common\fenglin-common-test\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ fenglin-common-test ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ fenglin-common-test ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] -----------------< com.fenglin:fenglin-common-mybatis >-----------------
+[INFO] Building fenglin-common-mybatis 0.1.0-SNAPSHOT                    [7/15]
+[INFO]   from fenglin-common\fenglin-common-mybatis\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ fenglin-common-mybatis ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ fenglin-common-mybatis ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ fenglin-common-mybatis ---
+[INFO] Copying 0 resource from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ fenglin-common-mybatis ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ fenglin-common-mybatis ---
+[INFO] 
+[INFO] ----------------< com.fenglin:fenglin-common-security >-----------------
+[INFO] Building fenglin-common-security 0.1.0-SNAPSHOT                   [8/15]
+[INFO]   from fenglin-common\fenglin-common-security\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ fenglin-common-security ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-common\fenglin-common-security\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ fenglin-common-security ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ fenglin-common-security ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-common\fenglin-common-security\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ fenglin-common-security ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ fenglin-common-security ---
+[INFO] 
+[INFO] ------------------< com.fenglin:fenglin-common-audit >------------------
+[INFO] Building fenglin-common-audit 0.1.0-SNAPSHOT                      [9/15]
+[INFO]   from fenglin-common\fenglin-common-audit\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ fenglin-common-audit ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ fenglin-common-audit ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ fenglin-common-audit ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-common\fenglin-common-audit\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ fenglin-common-audit ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ fenglin-common-audit ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --------------------< com.fenglin:fenglin-starter >---------------------
+[INFO] Building fenglin-starter 0.1.0-SNAPSHOT                          [10/15]
+[INFO]   from fenglin-starter\pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] ------------------< com.fenglin:fenglin-starter-web >-------------------
+[INFO] Building fenglin-starter-web 0.1.0-SNAPSHOT                      [11/15]
+[INFO]   from fenglin-starter\fenglin-starter-web\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ fenglin-starter-web ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-starter\fenglin-starter-web\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ fenglin-starter-web ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ fenglin-starter-web ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-starter\fenglin-starter-web\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ fenglin-starter-web ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ fenglin-starter-web ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] ----------------< com.fenglin:fenglin-starter-mybatis >-----------------
+[INFO] Building fenglin-starter-mybatis 0.1.0-SNAPSHOT                  [12/15]
+[INFO]   from fenglin-starter\fenglin-starter-mybatis\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ fenglin-starter-mybatis ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-starter\fenglin-starter-mybatis\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ fenglin-starter-mybatis ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ fenglin-starter-mybatis ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-starter\fenglin-starter-mybatis\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ fenglin-starter-mybatis ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ fenglin-starter-mybatis ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] -------------< com.fenglin:fenglin-starter-observability >--------------
+[INFO] Building fenglin-starter-observability 0.1.0-SNAPSHOT            [13/15]
+[INFO]   from fenglin-starter\fenglin-starter-observability\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ fenglin-starter-observability ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-starter\fenglin-starter-observability\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ fenglin-starter-observability ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ fenglin-starter-observability ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\fenglin-starter\fenglin-starter-observability\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ fenglin-starter-observability ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ fenglin-starter-observability ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] -----------------< com.fenglin:fenglin-hub-migrations >-----------------
+[INFO] Building fenglin-hub-migrations 0.1.0-SNAPSHOT                   [14/15]
+[INFO]   from platform\fenglin-hub-migrations\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ fenglin-hub-migrations ---
+[INFO] Copying 60 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ fenglin-hub-migrations ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ fenglin-hub-migrations ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\platform\fenglin-hub-migrations\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ fenglin-hub-migrations ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ fenglin-hub-migrations ---
+[INFO] 
+[INFO] -----------------< com.fenglin:fenglin-audit-service >------------------
+[INFO] Building fenglin-audit-service 0.1.0-SNAPSHOT                    [15/15]
+[INFO]   from platform\fenglin-audit-service\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ fenglin-audit-service ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ fenglin-audit-service ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ fenglin-audit-service ---
+[INFO] skip non existing resourceDirectory E:\fenglin-cloud-tech\backend\platform\fenglin-audit-service\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ fenglin-audit-service ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 10 source files with javac [debug parameters release 17] to target\test-classes
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ fenglin-audit-service ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.fenglin.audit.AuditRetentionIntegrationTest
+12:17:03.006 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.fenglin.audit.AuditServiceApplication for test class com.fenglin.audit.AuditRetentionIntegrationTest
+12:17:03.297 [main] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- Detected a Windows x86_64 system
+12:17:03.299 [main] INFO io.zonky.test.db.postgres.embedded.DefaultPostgresBinaryResolver -- Detected distribution: 'Unknown'
+12:17:03.299 [main] INFO io.zonky.test.db.postgres.embedded.DefaultPostgresBinaryResolver -- System specific postgres binaries found: 'postgres-windows-x86_64.txz'
+12:17:03.365 [main] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- Postgres binaries at E:\fenglin-cloud-tech\backend\platform\fenglin-audit-service\target\embedded-pg\PG-d8b148c3302cd1edbcad833ece2bb055
+12:17:03.524 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- The files belonging to this database system will be owned by user "?????".
+12:17:03.524 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- This user must also own the server process.
+12:17:03.524 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- 
+12:17:03.525 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- The database cluster will be initialized with locale "Chinese (Simplified)_China.936".
+12:17:03.525 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- initdb: could not find suitable text search configuration for locale "Chinese (Simplified)_China.936"
+12:17:03.525 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- The default text search configuration will be set to "simple".
+12:17:03.525 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- 
+12:17:03.525 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- Data page checksums are disabled.
+12:17:03.525 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- 
+12:17:03.527 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- fixing permissions on existing directory C:/Users/?????/AppData/Local/Temp/epg8448955852688415303 ... ok
+12:17:03.536 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- creating subdirectories ... ok
+12:17:03.537 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- selecting dynamic shared memory implementation ... windows
+12:17:03.612 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- selecting default max_connections ... 100
+12:17:03.688 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- selecting default shared_buffers ... 128MB
+12:17:03.692 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- selecting default time zone ... Asia/Shanghai
+12:17:03.697 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- creating configuration files ... ok
+12:17:05.504 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- running bootstrap script ... ok
+12:17:07.924 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- performing post-bootstrap initialization ... ok
+12:17:11.914 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- syncing data to disk ... ok
+12:17:11.915 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- 
+12:17:11.915 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- Success. You can now start the database server using:
+12:17:11.915 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- 
+12:17:11.915 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres --     ^"E^:^\fenglin^-cloud^-tech^\backend^\platform^\fenglin^-audit^-service^\target^\embedded^-pg^\PG^-d8b148c3302cd1edbcad833ece2bb055^\bin^\pg^_ctl^" -D ^"C^:^\Users^\^?^?^?^?^?^?^\AppData^\Local^\Temp^\epg8448955852688415303^" -l logfile start
+12:17:11.915 [initdb:pid(27552)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- 
+12:17:11.922 [main] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- 51a8ed08-925b-4cb2-8ef4-314f8f98bd40 initdb completed in 00:00:08.553
+12:17:11.936 [main] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- 51a8ed08-925b-4cb2-8ef4-314f8f98bd40 postmaster started as Process[pid=6368, exitValue="not exited"] on port 5968.  Waiting up to PT10S for server startup to finish.
+12:17:12.316 [postgres:pid(6368)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- waiting for server to start....2026-12-05 12:17:12.317 CST [49896] ???:  ???????? PostgreSQL 15.8, compiled by Visual C++ build 1940, 64-bit
+12:17:12.322 [postgres:pid(6368)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- 2026-12-05 12:17:12.323 CST [49896] ???:  ???????IPv4???"127.0.0.1"????? 5968
+12:17:12.322 [postgres:pid(6368)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- 2026-12-05 12:17:12.323 CST [49896] ???:  ???????IPv6???"::1"????? 5968
+12:17:12.457 [postgres:pid(6368)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- 2026-12-05 12:17:12.457 CST [22908] ???:  ???????ι?????? 2026-12-05 12:17:07 CST
+12:17:12.509 [postgres:pid(6368)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- 2026-12-05 12:17:12.510 CST [49896] ???:  ??????????????????
+12:17:12.559 [postgres:pid(6368)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- 2026-12-05 12:17:12.560 CST [30896] ????????:  ?????????????
+12:17:12.582 [postgres:pid(6368)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres --  done
+12:17:12.582 [postgres:pid(6368)] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- server started
+12:17:12.809 [main] INFO io.zonky.test.db.postgres.embedded.EmbeddedPostgres -- 51a8ed08-925b-4cb2-8ef4-314f8f98bd40 postmaster startup finished in 00:00:00.883
+12:17:13.214 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://localhost:5968/postgres (PostgreSQL 15.8)
+12:17:13.309 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "fenglin_hub" ...
+12:17:13.317 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "fenglin_hub"."flyway_schema_history" ...
+12:17:13.488 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "fenglin_hub": null
+12:17:13.503 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.0 - init hub schema"
+12:17:13.511 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 模式 "fenglin_hub" 已存在, 跳过 (SQL State: 42P06 - Error Code: 0)
+12:17:13.562 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.1 - create tenant tables"
+12:17:13.657 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.2 - enable p0 rls"
+12:17:13.676 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.19 - create hub message preference"
+12:17:13.696 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.20 - create hub wf callback"
+12:17:13.716 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.21 - create hub webhook subscription"
+12:17:13.733 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.22 - create hub webhook delivery"
+12:17:13.756 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.23 - create hub ai model"
+12:17:13.776 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.24 - create hub ai prompt"
+12:17:13.788 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.25 - create hub gw route"
+12:17:13.809 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.26 - create hub gw gray rule"
+12:17:13.828 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.27 - create iam tables"
+12:17:13.976 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.28 - create auth tables"
+12:17:14.025 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.29 - enable p1 rls"
+12:17:14.044 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.30 - add menu permission and seed"
+12:17:14.067 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.31 - align p1 permission codes"
+12:17:14.075 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.32 - create audit tables"
+12:17:14.102 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.33 - add auth token expiry index"
+12:17:14.108 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.34 - add audit chain log unique"
+12:17:14.126 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.35 - add p2 dict param permissions"
+12:17:14.132 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.36 - create message tables"
+12:17:14.175 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.37 - create file tables"
+12:17:14.206 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.38 - create workflow tables"
+12:17:14.284 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.39 - create flowable engine schema"
+12:17:14.845 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.40 - create audit export task"
+12:17:14.880 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.41 - create audit alert rule"
+12:17:14.897 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.42 - create search tables"
+12:17:14.930 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.43 - create openapi tables"
+12:17:14.987 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.44 - create report tables"
+12:17:15.043 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.45 - create lowcode tables"
+12:17:15.133 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.46 - create ai tables"
+12:17:15.163 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.47 - add openapi portal permissions"
+12:17:15.183 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.48 - add platform admin role"
+12:17:15.205 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.49 - align platform admin permissions"
+12:17:15.213 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.50 - create openapi api doc"
+12:17:15.238 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.51 - create hub tenant key"
+12:17:15.256 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.52 - add hub user employee binding"
+12:17:15.267 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.53 - employee self service permissions"
+12:17:15.274 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.54 - add hub user permission version"
+12:17:15.280 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.55 - create api quota request"
+12:17:15.305 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.56 - create message channel"
+12:17:15.322 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.57 - force rls api quota request"
+12:17:15.327 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.58 - grant app privileges"
+12:17:15.337 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.59 - create job owner grants and policies"
+12:17:15.340 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 关系"fenglin_hub.hub_audit_export_task"的策略"p_hub_audit_export_task_job_owner"不存在，跳过
+12:17:15.340 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 关系"fenglin_hub.hub_audit_chain"的策略"p_hub_audit_chain_job_owner"不存在，跳过
+12:17:15.340 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 关系"fenglin_hub.hub_search_index_task"的策略"p_hub_search_index_task_job_owner"不存在，跳过
+12:17:15.340 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 关系"fenglin_hub.hub_message"的策略"p_hub_message_job_owner"不存在，跳过
+12:17:15.340 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 关系"fenglin_hub.hub_message_receipt"的策略"p_hub_message_receipt_job_owner"不存在，跳过
+12:17:15.340 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 关系"fenglin_hub.hub_audit_export_task"的策略"p_hub_audit_export_task_job_owner_select"不存在，跳过
+12:17:15.345 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 关系"fenglin_hub.hub_audit_chain"的策略"p_hub_audit_chain_job_owner_select"不存在，跳过
+12:17:15.345 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 关系"fenglin_hub.hub_search_index_task"的策略"p_hub_search_index_task_job_owner_select"不存在，跳过
+12:17:15.345 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 关系"fenglin_hub.hub_message"的策略"p_hub_message_job_owner_select"不存在，跳过
+12:17:15.347 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 关系"fenglin_hub.hub_message"的策略"p_hub_message_job_owner_update"不存在，跳过
+12:17:15.347 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 关系"fenglin_hub.hub_message_receipt"的策略"p_hub_message_receipt_job_owner_select"不存在，跳过
+12:17:15.347 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 关系"fenglin_hub.hub_message_receipt"的策略"p_hub_message_receipt_job_owner_insert"不存在，跳过
+12:17:15.364 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.60 - create job definer functions"
+12:17:15.378 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.61 - fix job complete message retry"
+12:17:15.385 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.62 - enable partition rls and copy policies"
+12:17:15.422 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.63 - migrate partition owner to ddl owner"
+12:17:15.432 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 分区属主迁移完成，本次变更 11 个对象
+12:17:15.436 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 属主自检通过：五张父表与全部子分区 owner = fl_ddl_owner
+12:17:15.437 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: 授权自检通过：fl_app / fl_platform_role 对五张父表的 DML 权限保留
+12:17:15.442 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.64 - grant employee asset view"
+12:17:15.449 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.65 - add open app review fields"
+12:17:15.455 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.66 - seed crm quotation callback"
+12:17:15.466 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.67 - seed mdm permissions"
+12:17:15.474 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.68 - create password reset token"
+12:17:15.489 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.69 - create platform operator"
+12:17:15.503 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.70 - audit platform scope"
+12:17:15.539 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.71 - create mfa tables"
+12:17:15.574 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.72 - platform operator appointment"
+12:17:15.619 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.73 - platform cross tenant write"
+12:17:15.685 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "fenglin_hub" to version "1.0.74 - audit retention"
+12:17:15.740 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 59 migrations to schema "fenglin_hub", now at version v1.0.74 (execution time 00:01.871s)
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::               (v3.2.12)
+
+2026-12-05T12:17:16.156+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.audit.AuditRetentionIntegrationTest  : Starting AuditRetentionIntegrationTest using Java 17.0.19 with PID 32236 (started by 张丰麟 in E:\fenglin-cloud-tech\backend\platform\fenglin-audit-service)
+2026-12-05T12:17:16.157+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.audit.AuditRetentionIntegrationTest  : No active profile set, falling back to 1 default profile: "default"
+2026-12-05T12:17:17.999+08:00  INFO 32236 --- [fenglin-audit-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 0 (http)
+2026-12-05T12:17:18.041+08:00  INFO 32236 --- [fenglin-audit-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-05T12:17:18.042+08:00  INFO 32236 --- [fenglin-audit-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.33]
+2026-12-05T12:17:18.236+08:00  INFO 32236 --- [fenglin-audit-service] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-12-05T12:17:18.237+08:00  INFO 32236 --- [fenglin-audit-service] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 2059 ms
+ _ _   |_  _ _|_. ___ _ |    _ 
+| | |\/|_)(_| | |_\  |_)||_|_\ 
+     /               |         
+                        3.5.7 
+2026-12-05T12:17:19.847+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.a.storage.AuditArchiveStorageConfig  : 审计归档使用本地冷存储（非 WORM），目录=C:\Users\张丰麟\AppData\Local\Temp\fenglin-audit-archive-test1064952756359508031
+2026-12-05T12:17:21.179+08:00  INFO 32236 --- [fenglin-audit-service] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoint(s) beneath base path '/actuator'
+2026-12-05T12:17:21.639+08:00  INFO 32236 --- [fenglin-audit-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 5984 (http) with context path ''
+2026-12-05T12:17:21.651+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.audit.AuditRetentionIntegrationTest  : Started AuditRetentionIntegrationTest in 5.867 seconds (process running for 19.816)
+2026-12-05T12:17:21.664+08:00  INFO 32236 --- [fenglin-audit-service] [   scheduling-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-05T12:17:21.778+08:00  INFO 32236 --- [fenglin-audit-service] [   scheduling-1] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@270d4fd3
+2026-12-05T12:17:21.783+08:00  INFO 32236 --- [fenglin-audit-service] [   scheduling-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-05T12:17:21.858+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.c.m.p.PartitionMaintenanceSupport    : 月分区 fenglin_hub.hub_audit_log_202612 就绪，从默认分区迁移 0 条记录
+2026-12-05T12:17:22.007+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.c.m.p.PartitionMaintenanceSupport    : 月分区 fenglin_hub.hub_audit_log_202701 就绪，从默认分区迁移 0 条记录
+2026-12-05T12:17:22.008+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.a.service.AuditPartitionMaintainer   : 审计月分区启动补建完成，新建 2 个分区
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+2026-12-05T12:17:22.875+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.c.m.p.PartitionMaintenanceSupport    : 月分区 fenglin_hub.hub_audit_log_202406 就绪，从默认分区迁移 0 条记录
+2026-12-05T12:17:24.547+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.c.m.p.PartitionMaintenanceSupport    : 月分区已退役：fenglin_hub.hub_audit_log_202406 -> hub_audit_log_202406_retired
+2026-12-05T12:17:24.820+08:00  INFO 32236 --- [fenglin-audit-service] [o-auto-1-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-05T12:17:24.821+08:00  INFO 32236 --- [fenglin-audit-service] [o-auto-1-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-05T12:17:24.821+08:00  INFO 32236 --- [fenglin-audit-service] [o-auto-1-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
+2026-12-05T12:17:25.074+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.c.m.p.PartitionMaintenanceSupport    : 月分区 fenglin_hub.hub_audit_log_202504 就绪，从默认分区迁移 0 条记录
+2026-12-05T12:17:26.649+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.c.m.p.PartitionMaintenanceSupport    : 月分区已退役：fenglin_hub.hub_audit_log_202504 -> hub_audit_log_202504_retired
+2026-12-05T12:17:26.781+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.c.m.p.PartitionMaintenanceSupport    : 月分区 fenglin_hub.hub_audit_log_202505 就绪，从默认分区迁移 0 条记录
+2026-12-05T12:17:27.709+08:00 ERROR 32236 --- [fenglin-audit-service] [           main] c.f.a.service.AuditRetirementService     : 归档月分区失败：month=202505 eventClass=STANDARD
+
+java.lang.IllegalStateException: 模拟对象存储失败
+	at com.fenglin.audit.AuditRetentionIntegrationTest$ToggleStorage.put(AuditRetentionIntegrationTest.java:394) ~[test-classes/:na]
+	at com.fenglin.audit.service.AuditArchiveService.archiveTenant(AuditArchiveService.java:125) ~[classes/:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[na:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77) ~[na:na]
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569) ~[na:na]
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:355) ~[spring-aop-6.1.15.jar:6.1.15]
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint(ReflectiveMethodInvocation.java:196) ~[spring-aop-6.1.15.jar:6.1.15]
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:163) ~[spring-aop-6.1.15.jar:6.1.15]
+	at org.springframework.aop.framework.CglibAopProxy$CglibMethodInvocation.proceed(CglibAopProxy.java:768) ~[spring-aop-6.1.15.jar:6.1.15]
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:379) ~[spring-tx-6.1.15.jar:6.1.15]
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119) ~[spring-tx-6.1.15.jar:6.1.15]
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184) ~[spring-aop-6.1.15.jar:6.1.15]
+	at org.springframework.aop.framework.CglibAopProxy$CglibMethodInvocation.proceed(CglibAopProxy.java:768) ~[spring-aop-6.1.15.jar:6.1.15]
+	at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:720) ~[spring-aop-6.1.15.jar:6.1.15]
+	at com.fenglin.audit.service.AuditArchiveService$$SpringCGLIB$$0.archiveTenant(<generated>) ~[classes/:na]
+	at com.fenglin.audit.service.AuditRetirementService.processMonth(AuditRetirementService.java:219) ~[classes/:na]
+	at com.fenglin.audit.service.AuditRetirementService.runOnce(AuditRetirementService.java:97) ~[classes/:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[na:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77) ~[na:na]
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569) ~[na:na]
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:355) ~[spring-aop-6.1.15.jar:6.1.15]
+	at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:716) ~[spring-aop-6.1.15.jar:6.1.15]
+	at com.fenglin.audit.service.AuditRetirementService$$SpringCGLIB$$0.runOnce(<generated>) ~[classes/:na]
+	at com.fenglin.audit.AuditRetentionIntegrationTest.retentionLifecycleArchivesDetachesPurgesAndRestores(AuditRetentionIntegrationTest.java:204) ~[test-classes/:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[na:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77) ~[na:na]
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569) ~[na:na]
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728) ~[junit-platform-commons-1.10.5.jar:1.10.5]
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69) ~[junit-jupiter-engine-5.10.5.jar:5.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:156) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54) ~[junit-platform-engine-1.10.5.jar:1.10.5]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198) ~[junit-platform-launcher-1.10.5.jar:1.10.5]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169) ~[junit-platform-launcher-1.10.5.jar:1.10.5]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93) ~[junit-platform-launcher-1.10.5.jar:1.10.5]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58) ~[junit-platform-launcher-1.10.5.jar:1.10.5]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141) ~[junit-platform-launcher-1.10.5.jar:1.10.5]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57) ~[junit-platform-launcher-1.10.5.jar:1.10.5]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103) ~[junit-platform-launcher-1.10.5.jar:1.10.5]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85) ~[junit-platform-launcher-1.10.5.jar:1.10.5]
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47) ~[junit-platform-launcher-1.10.5.jar:1.10.5]
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385) ~[surefire-booter-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162) ~[surefire-booter-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507) ~[surefire-booter-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495) ~[surefire-booter-3.2.5.jar:3.2.5]
+
+2026-12-05T12:17:28.799+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.c.m.p.PartitionMaintenanceSupport    : 月分区已退役：fenglin_hub.hub_audit_log_202505 -> hub_audit_log_202505_retired
+2026-12-05T12:17:28.902+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.c.m.p.PartitionMaintenanceSupport    : 已从退役分区恢复：fenglin_hub.hub_audit_log_202504
+2026-12-05T12:17:29.740+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.c.m.p.PartitionMaintenanceSupport    : 清除归档月链记录：partition_key=202406 rows=4
+2026-12-05T12:17:29.764+08:00  INFO 32236 --- [fenglin-audit-service] [           main] c.f.c.m.p.PartitionMaintenanceSupport    : 已删除退役分区：fenglin_hub.hub_audit_log_202406_retired
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 27.55 s -- in com.fenglin.audit.AuditRetentionIntegrationTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for fenglin-cloud 0.1.0-SNAPSHOT:
+[INFO] 
+[INFO] fenglin-cloud ...................................... SUCCESS [  0.000 s]
+[INFO] fenglin-common ..................................... SUCCESS [  0.000 s]
+[INFO] fenglin-common-core ................................ SUCCESS [  1.005 s]
+[INFO] fenglin-common-web ................................. SUCCESS [  0.800 s]
+[INFO] fenglin-common-tenant .............................. SUCCESS [  0.165 s]
+[INFO] fenglin-common-test ................................ SUCCESS [  0.115 s]
+[INFO] fenglin-common-mybatis ............................. SUCCESS [  0.371 s]
+[INFO] fenglin-common-security ............................ SUCCESS [  0.156 s]
+[INFO] fenglin-common-audit ............................... SUCCESS [  0.124 s]
+[INFO] fenglin-starter .................................... SUCCESS [  0.000 s]
+[INFO] fenglin-starter-web ................................ SUCCESS [  0.110 s]
+[INFO] fenglin-starter-mybatis ............................ SUCCESS [  0.078 s]
+[INFO] fenglin-starter-observability ...................... SUCCESS [  0.119 s]
+[INFO] fenglin-hub-migrations ............................. SUCCESS [  0.146 s]
+[INFO] fenglin-audit-service .............................. SUCCESS [ 36.189 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  40.019 s
+[INFO] Finished at: 2026-12-05T12:17:33+08:00
+[INFO] ------------------------------------------------------------------------

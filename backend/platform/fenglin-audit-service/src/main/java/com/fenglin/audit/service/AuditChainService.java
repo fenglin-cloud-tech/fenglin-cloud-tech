@@ -3,9 +3,11 @@ package com.fenglin.audit.service;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.fenglin.audit.mapper.AuditChainMapper;
 import com.fenglin.audit.mapper.AuditLogMapper;
+import com.fenglin.audit.web.dto.ArchivedMonthView;
 import com.fenglin.audit.web.dto.ChainVerifyResult;
 import com.fenglin.common.tenant.TenantContext;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -28,10 +30,13 @@ public class AuditChainService {
 
     private final AuditChainMapper auditChainMapper;
     private final AuditLogMapper auditLogMapper;
+    private final AuditArchiveQueryService archiveQueryService;
 
-    public AuditChainService(AuditChainMapper auditChainMapper, AuditLogMapper auditLogMapper) {
+    public AuditChainService(AuditChainMapper auditChainMapper, AuditLogMapper auditLogMapper,
+                             AuditArchiveQueryService archiveQueryService) {
         this.auditChainMapper = auditChainMapper;
         this.auditLogMapper = auditLogMapper;
+        this.archiveQueryService = archiveQueryService;
     }
 
     public void append(long logId, long tenantId, String partitionKey, String content) {
@@ -56,9 +61,31 @@ public class AuditChainService {
      * 基线（{@code CHAIN_BASELINE}）之前的缺口归为不可验证区间，基线之后的缺口直接判失败。
      * 链按月份独立串行（每月从 seq=1 起），因此逐月从头校验。
      */
+    @Transactional(readOnly = true)
     public ChainVerifyResult verify(long tenantId, Instant from, Instant to) {
+        return verify(tenantId, from, to, false);
+    }
+
+    /**
+     * 若区间包含已退役/已清除的月份，返回 ARCHIVED 与归档元数据（含链头），
+     * 绝不对不完整区间返回 PASS。includeArchiveDetails 仅平台运维调用时为 true。
+     */
+    @Transactional(readOnly = true)
+    public ChainVerifyResult verify(long tenantId, Instant from, Instant to, boolean includeArchiveDetails) {
         String fromKey = from == null ? "000000" : PARTITION_KEY.format(from);
         String toKey = to == null ? "999999" : PARTITION_KEY.format(to);
+
+        Long archiveTenantId = tenantId == TenantContext.PLATFORM_TENANT_ID ? null : tenantId;
+        List<ArchivedMonthView> archived = archiveQueryService.findArchivedMonths(
+                from, to, archiveTenantId, includeArchiveDetails);
+        if (!archived.isEmpty()) {
+            long archivedLogs = archived.stream().mapToLong(ArchivedMonthView::logCount).sum();
+            String months = archived.stream().map(ArchivedMonthView::partitionKey).distinct()
+                    .reduce((a, b) -> a + "," + b).orElse("");
+            return new ChainVerifyResult(tenantId, 0, archivedLogs, archivedLogs, false,
+                    ChainVerifyResult.ARCHIVED, null, null, null, null, null,
+                    "区间含已退役月份（" + months + "），在线链不完整，已返回归档元数据与链头", archived);
+        }
 
         List<Map<String, Object>> rows = auditChainMapper.findRows(tenantId, fromKey, toKey);
         long checked = rows.size();

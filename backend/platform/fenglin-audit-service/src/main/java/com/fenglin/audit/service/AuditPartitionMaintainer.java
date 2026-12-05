@@ -29,7 +29,7 @@ public class AuditPartitionMaintainer {
 
     private static final Logger log = LoggerFactory.getLogger(AuditPartitionMaintainer.class);
 
-    private static final PartitionSpec SPEC = new PartitionSpec(
+    static final PartitionSpec SPEC = new PartitionSpec(
             "fenglin_hub", "hub_audit_log", "hub_audit_log_default", "occurred_at",
             PartitionSpec.KeyType.TIMESTAMPTZ, 1, List.of("fl_app", "fl_platform_role"));
 

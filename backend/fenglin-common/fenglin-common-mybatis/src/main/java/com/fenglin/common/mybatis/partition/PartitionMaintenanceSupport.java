@@ -146,6 +146,158 @@ public class PartitionMaintenanceSupport {
         }
     }
 
+    /**
+     * 目标月份分区是否已经存在（不取得锁，只读）。
+     */
+    public boolean partitionExists(PartitionSpec spec, YearMonth month) {
+        String child = spec.childName(month.format(SUFFIX));
+        try (Connection connection = ownerConnection()) {
+            return exists(connection, spec, child);
+        } catch (SQLException ex) {
+            throw new IllegalStateException("查询月分区失败: " + spec.qualifiedParent() + " " + child, ex);
+        }
+    }
+
+    /**
+     * 目标月份在默认分区中的残留行数；退役前必须为 0，否则整月数据不完整，不能 DETACH。
+     */
+    public long countDefaultRows(PartitionSpec spec, YearMonth month) {
+        try (Connection connection = ownerConnection()) {
+            return countDefaultRows(connection, spec, month);
+        } catch (SQLException ex) {
+            throw new IllegalStateException("统计默认分区残留失败: " + spec.qualifiedParent() + " "
+                    + month.format(SUFFIX), ex);
+        }
+    }
+
+    /**
+     * 退役指定月份分区：单事务内 DETACH 并重命名为 {@code <child>_retired}。
+     * 未取得锁或分区不存在返回 false；DETACH/改名失败整体回滚，原分区保持在线。
+     */
+    public boolean retireMonth(PartitionSpec spec, YearMonth month) {
+        String suffix = month.format(SUFFIX);
+        String child = spec.childName(suffix);
+        String retired = retiredName(spec, suffix);
+        try (Connection connection = ownerConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                if (!tryLock(connection, spec)) {
+                    log.info("退役分区未取得锁，跳过本轮：{}.{} lockKey={}", spec.schema(), child, spec.lockKey());
+                    connection.rollback();
+                    return false;
+                }
+                if (!exists(connection, spec, child)) {
+                    connection.rollback();
+                    return false;
+                }
+                if (exists(connection, spec, retired)) {
+                    throw new IllegalStateException("已存在退役分区表，拒绝重复退役: "
+                            + spec.schema() + "." + retired);
+                }
+                try (Statement statement = connection.createStatement()) {
+                    statement.execute("ALTER TABLE " + spec.qualifiedParent()
+                            + " DETACH PARTITION " + spec.schema() + "." + child);
+                    statement.execute("ALTER TABLE " + spec.schema() + "." + child
+                            + " RENAME TO " + retired);
+                }
+                connection.commit();
+                log.info("月分区已退役：{}.{} -> {}", spec.schema(), child, retired);
+                return true;
+            } catch (SQLException | RuntimeException ex) {
+                connection.rollback();
+                throw ex;
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("退役月分区失败: " + spec.qualifiedParent() + " " + child, ex);
+        }
+    }
+
+    /**
+     * 清除指定月份的链记录并 DROP 已退役分区，两者在同一 DDL 事务内完成。
+     * 分区已不存在视为已完成（幂等）；未取得锁返回 false。
+     *
+     * @param qualifiedChainTable 链记录表全名（如 fenglin_hub.hub_audit_chain）
+     */
+    public boolean dropRetiredWithChain(PartitionSpec spec, YearMonth month, String qualifiedChainTable) {
+        if (!qualifiedChainTable.matches("[A-Za-z0-9_.]+")) {
+            throw new IllegalArgumentException("非法链表名: " + qualifiedChainTable);
+        }
+        String suffix = month.format(SUFFIX);
+        String retired = retiredName(spec, suffix);
+        try (Connection connection = ownerConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                if (!tryLock(connection, spec)) {
+                    connection.rollback();
+                    return false;
+                }
+                if (!exists(connection, spec, retired)) {
+                    connection.rollback();
+                    return true;
+                }
+                try (PreparedStatement delete = connection.prepareStatement(
+                        "DELETE FROM " + qualifiedChainTable + " WHERE partition_key = ?")) {
+                    delete.setString(1, suffix);
+                    int removed = delete.executeUpdate();
+                    log.info("清除归档月链记录：partition_key={} rows={}", suffix, removed);
+                }
+                try (Statement statement = connection.createStatement()) {
+                    statement.execute("DROP TABLE " + spec.schema() + "." + retired);
+                }
+                connection.commit();
+                log.info("已删除退役分区：{}.{}", spec.schema(), retired);
+                return true;
+            } catch (SQLException | RuntimeException ex) {
+                connection.rollback();
+                throw ex;
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("清理退役分区失败: " + spec.qualifiedParent() + " " + retired, ex);
+        }
+    }
+
+    /**
+     * 7 天后悔窗口内恢复：把 {@code <child>_retired} 改名并 ATTACH 回父表。
+     * 分区已在线或退役表不存在返回 false；失败整体回滚。
+     */
+    public boolean restoreRetired(PartitionSpec spec, YearMonth month) {
+        String suffix = month.format(SUFFIX);
+        String child = spec.childName(suffix);
+        String retired = retiredName(spec, suffix);
+        try (Connection connection = ownerConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                if (!tryLock(connection, spec)) {
+                    connection.rollback();
+                    return false;
+                }
+                if (!exists(connection, spec, retired) || exists(connection, spec, child)) {
+                    connection.rollback();
+                    return false;
+                }
+                try (Statement statement = connection.createStatement()) {
+                    statement.execute("ALTER TABLE " + spec.schema() + "." + retired
+                            + " RENAME TO " + child);
+                    statement.execute("ALTER TABLE " + spec.qualifiedParent()
+                            + " ATTACH PARTITION " + spec.schema() + "." + child
+                            + " " + bounds(spec, month));
+                }
+                connection.commit();
+                log.info("已从退役分区恢复：{}.{}", spec.schema(), child);
+                return true;
+            } catch (SQLException | RuntimeException ex) {
+                connection.rollback();
+                throw ex;
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("恢复退役分区失败: " + spec.qualifiedParent() + " " + child, ex);
+        }
+    }
+
+    private String retiredName(PartitionSpec spec, String suffix) {
+        return spec.childName(suffix) + "_retired";
+    }
+
     private boolean tryLock(Connection connection, PartitionSpec spec) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("SELECT pg_try_advisory_xact_lock(?, ?)")) {
             statement.setInt(1, LOCK_NAMESPACE);
@@ -216,6 +368,11 @@ public class PartitionMaintenanceSupport {
     }
 
     private String createPartitionSql(PartitionSpec spec, String child, YearMonth month) {
+        return "CREATE TABLE " + spec.schema() + "." + child + " PARTITION OF " + spec.qualifiedParent()
+                + " " + bounds(spec, month);
+    }
+
+    private String bounds(PartitionSpec spec, YearMonth month) {
         String from;
         String to;
         if (spec.keyType() == PartitionSpec.KeyType.TIMESTAMPTZ) {
@@ -225,8 +382,7 @@ public class PartitionMaintenanceSupport {
             from = DATE_BOUND.format(month.atDay(1));
             to = DATE_BOUND.format(month.plusMonths(1).atDay(1));
         }
-        return "CREATE TABLE " + spec.schema() + "." + child + " PARTITION OF " + spec.qualifiedParent()
-                + " FOR VALUES FROM ('" + from + "') TO ('" + to + "')";
+        return "FOR VALUES FROM ('" + from + "') TO ('" + to + "')";
     }
 
     private void grant(Connection connection, PartitionSpec spec, String child) throws SQLException {

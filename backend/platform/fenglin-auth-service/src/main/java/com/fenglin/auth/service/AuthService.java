@@ -65,7 +65,14 @@ public class AuthService {
             PlatformWriteService.PERM_APPROVE,
             PlatformWriteService.PERM_REVOKE,
             PlatformWriteService.PERM_READ,
-            PlatformWriteService.PERM_ROLLBACK);
+            PlatformWriteService.PERM_ROLLBACK,
+            // 2.4 审计保留/归档：仅平台运维动态下发，租户角色不持有
+            "platform:audit:retention:read",
+            "platform:audit:retention:manage",
+            "platform:audit:legal-hold:manage",
+            "platform:audit:archive:read",
+            "platform:audit:archive:run",
+            "platform:audit:archive:restore");
 
     private final TenantMapper tenantMapper;
     private final UserMapper userMapper;

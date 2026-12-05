@@ -1,15 +1,29 @@
 package com.fenglin.audit.web;
 
 import com.fenglin.audit.service.AuditAlertRuleService;
+import com.fenglin.audit.service.AuditArchiveQueryService;
+import com.fenglin.audit.service.AuditArchiveService;
 import com.fenglin.audit.service.AuditExportService;
+import com.fenglin.audit.service.AuditLegalHoldService;
+import com.fenglin.audit.service.AuditRetentionPolicyService;
+import com.fenglin.audit.service.AuditRetirementService;
 import com.fenglin.audit.service.AuditService;
 import com.fenglin.audit.web.dto.AlertRuleUpdateRequest;
 import com.fenglin.audit.web.dto.AlertRuleView;
+import com.fenglin.audit.web.dto.ArchiveView;
+import com.fenglin.audit.web.dto.ArchivedMonthView;
 import com.fenglin.audit.web.dto.AuditExportTaskView;
+import com.fenglin.audit.web.dto.AuditLogPageResult;
 import com.fenglin.audit.web.dto.AuditLogView;
 import com.fenglin.audit.web.dto.ChainVerifyResult;
 import com.fenglin.audit.web.dto.ExportAuditRequest;
+import com.fenglin.audit.web.dto.LegalHoldRequest;
+import com.fenglin.audit.web.dto.LegalHoldView;
 import com.fenglin.audit.web.dto.RecordAuditRequest;
+import com.fenglin.audit.web.dto.RestoreDrillResult;
+import com.fenglin.audit.web.dto.RetentionPolicyRequest;
+import com.fenglin.audit.web.dto.RetentionPolicyView;
+import com.fenglin.audit.web.dto.RetirementView;
 import com.fenglin.common.core.ApiResponse;
 import com.fenglin.common.core.BizException;
 import com.fenglin.common.core.CommonErrorCode;
@@ -45,16 +59,37 @@ public class AuditController {
     private static final String READ_PERMISSION = "hub:audit:read";
     private static final String EXPORT_PERMISSION = "platform:audit:export";
     private static final String ALERT_PERMISSION = "platform:audit:alert:manage";
+    private static final String RETENTION_READ = "platform:audit:retention:read";
+    private static final String RETENTION_MANAGE = "platform:audit:retention:manage";
+    private static final String LEGAL_HOLD_MANAGE = "platform:audit:legal-hold:manage";
+    private static final String ARCHIVE_READ = "platform:audit:archive:read";
+    private static final String ARCHIVE_RUN = "platform:audit:archive:run";
+    private static final String ARCHIVE_RESTORE = "platform:audit:archive:restore";
 
     private final AuditService auditService;
     private final AuditExportService auditExportService;
     private final AuditAlertRuleService auditAlertRuleService;
+    private final AuditRetentionPolicyService retentionPolicyService;
+    private final AuditLegalHoldService legalHoldService;
+    private final AuditArchiveService archiveService;
+    private final AuditArchiveQueryService archiveQueryService;
+    private final AuditRetirementService retirementService;
 
     public AuditController(AuditService auditService, AuditExportService auditExportService,
-                           AuditAlertRuleService auditAlertRuleService) {
+                           AuditAlertRuleService auditAlertRuleService,
+                           AuditRetentionPolicyService retentionPolicyService,
+                           AuditLegalHoldService legalHoldService,
+                           AuditArchiveService archiveService,
+                           AuditArchiveQueryService archiveQueryService,
+                           AuditRetirementService retirementService) {
         this.auditService = auditService;
         this.auditExportService = auditExportService;
         this.auditAlertRuleService = auditAlertRuleService;
+        this.retentionPolicyService = retentionPolicyService;
+        this.legalHoldService = legalHoldService;
+        this.archiveService = archiveService;
+        this.archiveQueryService = archiveQueryService;
+        this.retirementService = retirementService;
     }
 
     @PostMapping("/internal/v1/audit/logs")
@@ -66,7 +101,7 @@ public class AuditController {
     }
 
     @GetMapping("/api/hub/v1/admin/audits")
-    public ApiResponse<PageResult<AuditLogView>> list(
+    public ApiResponse<AuditLogPageResult> list(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,
             @RequestParam(required = false) String eventType,
             @RequestParam(required = false) Long operatorId,
@@ -79,11 +114,13 @@ public class AuditController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
         PermissionGuard.require(permissions, READ_PERMISSION);
+        long tenantId = TenantContext.requireTenantId();
         List<AuditLogView> records = auditService.list(eventType, operatorId, targetType, targetId,
                 requestId, result, from, to, page, size);
-        return ApiResponse.success(PageResult.of(records,
-                auditService.count(eventType, operatorId, targetType, targetId, requestId, result, from, to),
-                Math.max(page, 1), Math.min(Math.max(size, 1), 200)));
+        long total = auditService.count(eventType, operatorId, targetType, targetId, requestId, result, from, to);
+        List<ArchivedMonthView> archived = archiveQueryService.findArchivedMonths(from, to, tenantId, false);
+        return ApiResponse.success(new AuditLogPageResult(records, total,
+                Math.max(page, 1), Math.min(Math.max(size, 1), 200), archived));
     }
 
     @GetMapping("/api/hub/v1/admin/audits/{id}")
@@ -99,7 +136,7 @@ public class AuditController {
      * 查询期间把租户上下文切到保留租户 -1，RLS 只放行 tenant_id = -1 的行。
      */
     @GetMapping("/api/hub/v1/admin/audits:platform")
-    public ApiResponse<PageResult<AuditLogView>> listPlatform(
+    public ApiResponse<AuditLogPageResult> listPlatform(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,
             @RequestHeader(value = "X-User-Id", required = false) Long userId,
             @RequestParam(required = false) String eventType,
@@ -119,9 +156,11 @@ public class AuditController {
         try {
             List<AuditLogView> records = auditService.list(eventType, operatorId, targetType, targetId,
                     requestId, result, from, to, page, size);
-            return ApiResponse.success(PageResult.of(records,
-                    auditService.count(eventType, operatorId, targetType, targetId, requestId, result, from, to),
-                    Math.max(page, 1), Math.min(Math.max(size, 1), 200)));
+            long total = auditService.count(eventType, operatorId, targetType, targetId,
+                    requestId, result, from, to);
+            List<ArchivedMonthView> archived = archiveQueryService.findArchivedMonths(from, to, null, true);
+            return ApiResponse.success(new AuditLogPageResult(records, total,
+                    Math.max(page, 1), Math.min(Math.max(size, 1), 200), archived));
         } finally {
             TenantContext.restore(previous);
         }
@@ -141,7 +180,8 @@ public class AuditController {
         TenantContext.Snapshot previous = TenantContext.get();
         TenantContext.setPlatform(previous == null ? null : previous.requestId());
         try {
-            return ApiResponse.success(auditService.verifyChain(TenantContext.PLATFORM_TENANT_ID, from, to));
+            return ApiResponse.success(auditService.verifyChain(
+                    TenantContext.PLATFORM_TENANT_ID, from, to, true));
         } finally {
             TenantContext.restore(previous);
         }
@@ -261,5 +301,135 @@ public class AuditController {
             @RequestHeader(value = "X-Permissions", required = false) String permissions) {
         PermissionGuard.require(permissions, ALERT_PERMISSION);
         return ApiResponse.success(auditAlertRuleService.list());
+    }
+
+    // ------------------------------------------------------------------ 保留策略
+
+    @GetMapping("/api/hub/v1/admin/audit/retention-policies")
+    public ApiResponse<List<RetentionPolicyView>> listRetentionPolicies(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId) {
+        PermissionGuard.require(permissions, RETENTION_READ);
+        auditService.requirePlatformOperator(userId);
+        return ApiResponse.success(retentionPolicyService.list());
+    }
+
+    @PostMapping("/api/hub/v1/admin/audit/retention-policies")
+    public ApiResponse<RetentionPolicyView> upsertRetentionPolicy(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestBody RetentionPolicyRequest request) {
+        PermissionGuard.require(permissions, RETENTION_MANAGE);
+        auditService.requirePlatformOperator(userId);
+        return ApiResponse.success(retentionPolicyService.upsert(request, userId));
+    }
+
+    @PutMapping("/api/hub/v1/admin/audit/retention-policies/{id}")
+    public ApiResponse<RetentionPolicyView> updateRetentionPolicy(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @PathVariable long id,
+            @RequestBody RetentionPolicyRequest request) {
+        PermissionGuard.require(permissions, RETENTION_MANAGE);
+        auditService.requirePlatformOperator(userId);
+        return ApiResponse.success(retentionPolicyService.update(id, request));
+    }
+
+    // ------------------------------------------------------------------ legal hold
+
+    @GetMapping("/api/hub/v1/admin/audit/legal-holds")
+    public ApiResponse<List<LegalHoldView>> listLegalHolds(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestParam(required = false) String status) {
+        PermissionGuard.require(permissions, LEGAL_HOLD_MANAGE);
+        auditService.requirePlatformOperator(userId);
+        return ApiResponse.success(legalHoldService.list(status));
+    }
+
+    @PostMapping("/api/hub/v1/admin/audit/legal-holds")
+    public ApiResponse<LegalHoldView> createLegalHold(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestBody LegalHoldRequest request) {
+        PermissionGuard.require(permissions, LEGAL_HOLD_MANAGE);
+        auditService.requirePlatformOperator(userId);
+        return ApiResponse.success(legalHoldService.create(request, userId));
+    }
+
+    @PutMapping("/api/hub/v1/admin/audit/legal-holds/{id}:release")
+    public ApiResponse<LegalHoldView> releaseLegalHold(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @PathVariable long id,
+            @RequestParam(required = false) String reason) {
+        PermissionGuard.require(permissions, LEGAL_HOLD_MANAGE);
+        auditService.requirePlatformOperator(userId);
+        return ApiResponse.success(legalHoldService.release(id, userId, reason));
+    }
+
+    // ------------------------------------------------------------------ 归档/退役
+
+    @GetMapping("/api/hub/v1/admin/audit/archives")
+    public ApiResponse<List<ArchiveView>> listArchives(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestParam(required = false) String partitionKey,
+            @RequestParam(required = false) Long tenantId,
+            @RequestParam(required = false) String status) {
+        PermissionGuard.require(permissions, ARCHIVE_READ);
+        auditService.requirePlatformOperator(userId);
+        return ApiResponse.success(archiveService.list(partitionKey, tenantId, status));
+    }
+
+    @GetMapping("/api/hub/v1/admin/audit/partition-retirements")
+    public ApiResponse<List<RetirementView>> listRetirements(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestParam(required = false) String status) {
+        PermissionGuard.require(permissions, ARCHIVE_READ);
+        auditService.requirePlatformOperator(userId);
+        return ApiResponse.success(retirementService.list(status));
+    }
+
+    /**
+     * 手动执行一轮退役；partitionKey 为空时处理全部到期月份。
+     */
+    @PostMapping("/api/hub/v1/admin/audit/archives:run")
+    public ApiResponse<Map<String, Object>> runArchive(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestParam(required = false) String partitionKey) {
+        PermissionGuard.require(permissions, ARCHIVE_RUN);
+        auditService.requirePlatformOperator(userId);
+        if (partitionKey != null && !partitionKey.isBlank()) {
+            RetirementView view = retirementService.runMonth(partitionKey.trim(), userId);
+            return ApiResponse.success(Map.of("partition_key", view.partitionKey(), "status", view.status()));
+        }
+        AuditRetirementService.RunSummary summary = retirementService.runOnce(java.time.Instant.now());
+        return ApiResponse.success(Map.of("processed", summary.processed(), "purged", summary.purged()));
+    }
+
+    /**
+     * 7 天后悔窗口内恢复已退役月份。
+     */
+    @PostMapping("/api/hub/v1/admin/audit/partitions/{partitionKey}:restore")
+    public ApiResponse<RetirementView> restorePartition(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @PathVariable String partitionKey) {
+        PermissionGuard.require(permissions, ARCHIVE_RESTORE);
+        auditService.requirePlatformOperator(userId);
+        return ApiResponse.success(retirementService.restore(partitionKey, userId));
+    }
+
+    @PostMapping("/api/hub/v1/admin/audit/archives/{id}:restore-drill")
+    public ApiResponse<RestoreDrillResult> restoreDrill(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @PathVariable long id) {
+        PermissionGuard.require(permissions, ARCHIVE_RESTORE);
+        auditService.requirePlatformOperator(userId);
+        return ApiResponse.success(archiveService.restoreDrill(id, userId));
     }
 }
