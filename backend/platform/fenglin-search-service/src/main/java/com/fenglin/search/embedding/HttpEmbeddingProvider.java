@@ -34,11 +34,14 @@ public class HttpEmbeddingProvider implements EmbeddingProvider {
 
     private final SearchEmbeddingProperties properties;
     private final ObjectMapper objectMapper;
+    private final EmbeddingMeter embeddingMeter;
     private final HttpClient httpClient;
 
-    public HttpEmbeddingProvider(SearchEmbeddingProperties properties, ObjectMapper objectMapper) {
+    public HttpEmbeddingProvider(SearchEmbeddingProperties properties, ObjectMapper objectMapper,
+                                 EmbeddingMeter embeddingMeter) {
         this.properties = properties;
         this.objectMapper = objectMapper;
+        this.embeddingMeter = embeddingMeter;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofMillis(Math.max(properties.getTimeoutMs(), 500)))
                 .build();
@@ -90,6 +93,8 @@ public class HttpEmbeddingProvider implements EmbeddingProvider {
             log.warn("向量化请求构造失败，降级纯关键词：{}", ex.getMessage());
             return List.of();
         }
+        List<float[]> vectors;
+        Long usageTokens;
         try {
             HttpResponse<String> response = httpClient.send(request,
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
@@ -97,7 +102,9 @@ public class HttpEmbeddingProvider implements EmbeddingProvider {
                 log.warn("向量化服务返回 {}，降级纯关键词", response.statusCode());
                 return List.of();
             }
-            List<float[]> vectors = parse(response.body());
+            JsonNode root = objectMapper.readTree(response.body());
+            vectors = parse(root);
+            usageTokens = usageTokens(root);
             if (vectors.size() != batch.size()) {
                 log.warn("向量数量与文本数量不一致（{}/{}），降级纯关键词", vectors.size(), batch.size());
                 return List.of();
@@ -109,7 +116,6 @@ public class HttpEmbeddingProvider implements EmbeddingProvider {
                     return List.of();
                 }
             }
-            return vectors;
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             log.warn("向量化调用被中断，降级纯关键词");
@@ -118,10 +124,12 @@ public class HttpEmbeddingProvider implements EmbeddingProvider {
             log.warn("向量化服务不可用，降级纯关键词：{}", ex.getMessage());
             return List.of();
         }
+        // 上游 usage 优先；无 usage 时由计量组件按字符估算。超配额会从这里抛出，不降级。
+        embeddingMeter.record(properties.getModel(), batch, usageTokens);
+        return vectors;
     }
 
-    private List<float[]> parse(String body) throws Exception {
-        JsonNode root = objectMapper.readTree(body);
+    private List<float[]> parse(JsonNode root) {
         List<float[]> vectors = new ArrayList<>();
         JsonNode data = root.path("data");
         if (data.isArray()) {
@@ -137,6 +145,20 @@ public class HttpEmbeddingProvider implements EmbeddingProvider {
             }
         }
         return vectors;
+    }
+
+    /** OpenAI 兼容响应优先取 usage.prompt_tokens，其次 total_tokens；Ollama 原生响应无 usage。 */
+    private Long usageTokens(JsonNode root) {
+        JsonNode usage = root.path("usage");
+        if (!usage.isObject()) {
+            return null;
+        }
+        JsonNode prompt = usage.path("prompt_tokens");
+        if (prompt.isNumber()) {
+            return prompt.asLong();
+        }
+        JsonNode total = usage.path("total_tokens");
+        return total.isNumber() ? total.asLong() : null;
     }
 
     private float[] toVector(JsonNode node) {

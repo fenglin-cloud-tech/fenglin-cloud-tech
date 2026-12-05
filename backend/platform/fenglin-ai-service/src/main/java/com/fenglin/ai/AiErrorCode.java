@@ -6,6 +6,7 @@ public enum AiErrorCode implements ErrorCode {
 
     CAPABILITY_DENIED("0012001", "AI 能力未授权", 403),
     GUARDRAIL_BLOCKED("0012002", "内容命中护栏规则", 400),
+    QUOTA_EXCEEDED("0012003", "AI 用量超出配额", 429),
     MODEL_DEGRADED("0000008", "模型服务降级", 503),
     MODE_INCONSISTENT("0000005", "双模式配置不一致", 409);
 

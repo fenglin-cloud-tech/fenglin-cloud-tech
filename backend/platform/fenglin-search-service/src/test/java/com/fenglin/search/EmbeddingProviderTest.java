@@ -2,6 +2,7 @@ package com.fenglin.search;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fenglin.search.config.SearchEmbeddingProperties;
+import com.fenglin.search.embedding.EmbeddingMeter;
 import com.fenglin.search.embedding.HttpEmbeddingProvider;
 import com.fenglin.search.embedding.LocalHashEmbeddingProvider;
 import com.sun.net.httpserver.HttpServer;
@@ -23,7 +24,8 @@ class EmbeddingProviderTest {
     @Test
     void localProviderIsDeterministicAndNormalized() {
         SearchEmbeddingProperties properties = localProperties(128);
-        LocalHashEmbeddingProvider provider = new LocalHashEmbeddingProvider(properties);
+        LocalHashEmbeddingProvider provider = new LocalHashEmbeddingProvider(properties,
+                new EmbeddingMeter(properties, new ObjectMapper()));
 
         float[] first = provider.embed(List.of("差旅报销标准")).get(0);
         float[] second = provider.embed(List.of("差旅报销标准")).get(0);
@@ -36,7 +38,8 @@ class EmbeddingProviderTest {
     @Test
     void localProviderBridgesDomainSynonyms() {
         SearchEmbeddingProperties properties = localProperties(1024);
-        LocalHashEmbeddingProvider provider = new LocalHashEmbeddingProvider(properties);
+        LocalHashEmbeddingProvider provider = new LocalHashEmbeddingProvider(properties,
+                new EmbeddingMeter(properties, new ObjectMapper()));
 
         float[] query = provider.embed(List.of("出差费用上限")).get(0);
         float[] relevant = provider.embed(List.of("差旅报销标准说明")).get(0);
@@ -52,7 +55,8 @@ class EmbeddingProviderTest {
         properties.setEndpoint("http://127.0.0.1:1/v1/embeddings");
         properties.setTimeoutMs(500);
         properties.setDimensions(8);
-        HttpEmbeddingProvider provider = new HttpEmbeddingProvider(properties, new ObjectMapper());
+        HttpEmbeddingProvider provider = new HttpEmbeddingProvider(properties, new ObjectMapper(),
+                new EmbeddingMeter(properties, new ObjectMapper()));
 
         // 不可用时不抛异常，返回空列表，交由检索侧降级
         assertThat(provider.embed(List.of("差旅报销"))).isEmpty();
@@ -77,7 +81,8 @@ class EmbeddingProviderTest {
             properties.setEndpoint("http://127.0.0.1:" + server.getAddress().getPort() + "/v1/embeddings");
             properties.setTimeoutMs(2000);
             properties.setDimensions(4);
-            HttpEmbeddingProvider provider = new HttpEmbeddingProvider(properties, new ObjectMapper());
+            HttpEmbeddingProvider provider = new HttpEmbeddingProvider(properties, new ObjectMapper(),
+                    new EmbeddingMeter(properties, new ObjectMapper()));
 
             List<float[]> vectors = provider.embed(List.of("差旅报销"));
 

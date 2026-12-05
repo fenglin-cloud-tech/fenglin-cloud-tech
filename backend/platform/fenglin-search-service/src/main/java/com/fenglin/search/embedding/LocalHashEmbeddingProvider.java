@@ -56,9 +56,11 @@ public class LocalHashEmbeddingProvider implements EmbeddingProvider {
     private static final float CANONICAL_WEIGHT = 1.2f;
 
     private final SearchEmbeddingProperties properties;
+    private final EmbeddingMeter embeddingMeter;
 
-    public LocalHashEmbeddingProvider(SearchEmbeddingProperties properties) {
+    public LocalHashEmbeddingProvider(SearchEmbeddingProperties properties, EmbeddingMeter embeddingMeter) {
         this.properties = properties;
+        this.embeddingMeter = embeddingMeter;
     }
 
     @Override
@@ -80,6 +82,8 @@ public class LocalHashEmbeddingProvider implements EmbeddingProvider {
         for (String text : texts) {
             vectors.add(vectorize(text == null ? "" : text));
         }
+        // 本地占位实现没有上游 usage，按字符估算并标注 ESTIMATED
+        embeddingMeter.record(properties.getModel(), texts, null);
         return vectors;
     }
 

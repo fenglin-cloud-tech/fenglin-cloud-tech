@@ -52,6 +52,9 @@ fenglin:
       batch-size: ${FENGLIN_SEARCH_EMBEDDING_BATCH_SIZE:32}
       max-chars: ${FENGLIN_SEARCH_EMBEDDING_MAX_CHARS:1000}
       index-domains: intelligence
+      # AI-15：embedding 调用上报 AI 中台计量（host_product=intelligence、capability=EMBEDDING）
+      metering-url: ${FENGLIN_SEARCH_EMBEDDING_METERING_URL:http://localhost:18094/internal/ai/metering/embedding}
+      metering-timeout-ms: ${FENGLIN_SEARCH_EMBEDDING_METERING_TIMEOUT_MS:1500}
     # 关键词 + 向量融合（加权 RRF），权重可调。
     hybrid:
       rrf-k: ${FENGLIN_SEARCH_HYBRID_RRF_K:60}

@@ -88,6 +88,15 @@ public final class AiDtos {
     public record MeteringResult(List<MeteringRecord> records) {
     }
 
+    /** 内部计量：embedding 调用上报（token 优先取上游 usage，缺失时按字符估算）。 */
+    public record EmbeddingMeteringRequest(String model, Long tokenIn, String tokenSource) {
+    }
+
+    public record EmbeddingMeteringResult(String hostProduct, String capability, String mode,
+                                          String model, long tokenIn, long tokenOut,
+                                          String tokenSource, long monthUsed, long monthQuota) {
+    }
+
     // HUB-API-1308
     public record ModeValidateResult(String mode, boolean consistent, List<String> issues) {
     }

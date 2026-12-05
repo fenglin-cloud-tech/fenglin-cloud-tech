@@ -6,6 +6,7 @@ import com.fenglin.ai.mapper.AiGrantMapper;
 import com.fenglin.ai.mapper.AiMeteringMapper;
 import com.fenglin.ai.web.dto.AiDtos.GrantItem;
 import com.fenglin.ai.web.dto.AiDtos.GrantResult;
+import com.fenglin.ai.web.dto.AiDtos.EmbeddingMeteringResult;
 import com.fenglin.ai.web.dto.AiDtos.GrantView;
 import com.fenglin.ai.web.dto.AiDtos.MeteringRecord;
 import com.fenglin.ai.web.dto.AiDtos.MeteringResult;
@@ -36,9 +37,13 @@ import java.util.UUID;
 @Service
 public class AiGovernanceService {
 
-    private static final Set<String> CAPABILITIES = Set.of("RAG", "TEXT", "AGENT", "SEARCH");
+    private static final Set<String> CAPABILITIES = Set.of("RAG", "TEXT", "AGENT", "SEARCH", "EMBEDDING");
     private static final Set<String> BILLING_MODES = Set.of("TOKEN", "CALL", "SUBSCRIPTION");
     private static final String SELF_HOST = "hub";
+    /** AI-15：search-service 的向量化调用固定记在云智宿主下。 */
+    private static final String EMBEDDING_HOST = "intelligence";
+    private static final String EMBEDDING_CAPABILITY = "EMBEDDING";
+    private static final String EMBEDDING_MODE = "EMBEDDING";
 
     private final AiGrantMapper grantMapper;
     private final AiMeteringMapper meteringMapper;
@@ -147,6 +152,47 @@ public class AiGovernanceService {
                 BigDecimal.ZERO, operatorId);
     }
 
+    /**
+     * AI-15：embedding 调用计量 + 月 token 配额校验。
+     * 配额仅在已配置 EMBEDDING 授权且 quota_token_month &gt; 0 时生效；
+     * 超限直接抛 429，调用方不得静默降级为关键词。
+     */
+    @Transactional
+    public EmbeddingMeteringResult recordEmbeddingUsage(long tenantId, String model, long tokenIn,
+                                                        String tokenSource, Long operatorId) {
+        if (tokenIn < 0) {
+            throw new BizException(CommonErrorCode.BAD_REQUEST, "token_in 不能为负数");
+        }
+        String source = "ESTIMATED".equalsIgnoreCase(tokenSource) ? "ESTIMATED" : "USAGE";
+        long monthUsed = 0L;
+        long monthQuota = 0L;
+        Map<String, Object> grant = grantMapper.find(tenantId, EMBEDDING_HOST, EMBEDDING_CAPABILITY);
+        if (grant != null) {
+            if (intValue(grant.get("enabled")) != 1) {
+                throw new BizException(AiErrorCode.CAPABILITY_DENIED,
+                        "EMBEDDING 能力已停用，宿主产品: " + EMBEDDING_HOST);
+            }
+            monthQuota = longValue(grant.get("quota_token_month"));
+            if (monthQuota > 0 && tokenIn > 0) {
+                LocalDate firstDay = LocalDate.now().withDayOfMonth(1);
+                monthUsed = meteringMapper.sumTokens(tenantId, EMBEDDING_HOST, EMBEDDING_CAPABILITY,
+                        firstDay, LocalDate.now());
+                if (monthUsed + tokenIn > monthQuota) {
+                    throw new BizException(AiErrorCode.QUOTA_EXCEEDED,
+                            "EMBEDDING 月 token 配额不足：已用 " + monthUsed + "，本次 " + tokenIn
+                                    + "，配额 " + monthQuota);
+                }
+            }
+        }
+        if (tokenIn > 0) {
+            meteringMapper.upsert(IdWorker.getId(), tenantId, EMBEDDING_HOST, EMBEDDING_CAPABILITY,
+                    EMBEDDING_MODE, LocalDate.now(), 1, tokenIn, 0, BigDecimal.ZERO, operatorId);
+            monthUsed += tokenIn;
+        }
+        return new EmbeddingMeteringResult(EMBEDDING_HOST, EMBEDDING_CAPABILITY, EMBEDDING_MODE,
+                model, tokenIn, 0, source, monthUsed, monthQuota);
+    }
+
     @Transactional(readOnly = true)
     public ModeValidateResult validateMode() {
         long tenantId = TenantContext.requireTenantId();
@@ -160,10 +206,12 @@ public class AiGovernanceService {
         List<String> issues = new ArrayList<>();
         for (Map<String, Object> grant : grants) {
             String hostProduct = (String) grant.get("host_product");
-            if (SELF_HOST.equals(hostProduct) || intValue(grant.get("enabled")) != 1) {
+            String capability = (String) grant.get("capability");
+            // EMBEDDING 是宿主内部能力（计量口径固定 intelligence），不参与 hub 双模式一致性校验
+            if (SELF_HOST.equals(hostProduct) || intValue(grant.get("enabled")) != 1
+                    || EMBEDDING_CAPABILITY.equals(capability)) {
                 continue;
             }
-            String capability = (String) grant.get("capability");
             if (!selfEnabled.contains(capability)) {
                 issues.add("capability " + capability + " 在宿主 " + hostProduct
                         + " 已启用，但 standalone(hub) 未授权");

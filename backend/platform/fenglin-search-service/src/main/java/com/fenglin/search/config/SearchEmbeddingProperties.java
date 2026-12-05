@@ -47,6 +47,12 @@ public class SearchEmbeddingProperties {
     /** 哪些索引域写入向量；默认仅云智分块（PLAT-26 二期目标域）。 */
     private List<String> indexDomains = List.of("intelligence");
 
+    /** AI-15：AI 中台内部计量接口；为空则不计量。 */
+    private String meteringUrl = "http://localhost:18094/internal/ai/metering/embedding";
+
+    /** AI-15：计量上报超时（毫秒），超时只记 WARN，不阻断检索。 */
+    private int meteringTimeoutMs = 1500;
+
     public boolean isEnabled() {
         return enabled;
     }
@@ -121,5 +127,21 @@ public class SearchEmbeddingProperties {
 
     public boolean indexesDomain(String domain) {
         return indexDomains != null && indexDomains.contains(domain);
+    }
+
+    public String getMeteringUrl() {
+        return meteringUrl;
+    }
+
+    public void setMeteringUrl(String meteringUrl) {
+        this.meteringUrl = meteringUrl;
+    }
+
+    public int getMeteringTimeoutMs() {
+        return meteringTimeoutMs;
+    }
+
+    public void setMeteringTimeoutMs(int meteringTimeoutMs) {
+        this.meteringTimeoutMs = meteringTimeoutMs;
     }
 }

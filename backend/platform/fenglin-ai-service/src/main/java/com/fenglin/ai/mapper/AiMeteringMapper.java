@@ -57,4 +57,18 @@ public interface AiMeteringMapper {
                                    @Param("hostProduct") String hostProduct,
                                    @Param("from") LocalDate from,
                                    @Param("to") LocalDate to);
+
+    /** 统计区间内某能力的 token 用量（含输入与输出），用于月配额校验。 */
+    @Select("""
+            SELECT COALESCE(SUM(token_in + token_out), 0)
+              FROM hub_ai_metering
+             WHERE tenant_id = #{tenantId} AND host_product = #{hostProduct}
+               AND capability = #{capability} AND deleted = 0
+               AND stat_date >= #{from} AND stat_date <= #{to}
+            """)
+    long sumTokens(@Param("tenantId") long tenantId,
+                   @Param("hostProduct") String hostProduct,
+                   @Param("capability") String capability,
+                   @Param("from") LocalDate from,
+                   @Param("to") LocalDate to);
 }
