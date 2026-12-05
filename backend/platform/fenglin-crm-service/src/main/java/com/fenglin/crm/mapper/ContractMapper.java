@@ -180,6 +180,51 @@ public interface ContractMapper {
             + "AND (CAST(#{customerId,jdbcType=BIGINT} AS bigint) IS NULL OR c.customer_id = #{customerId})")
     long countOverduePlans(@Param("tenantId") long tenantId, @Param("customerId") Long customerId);
 
+    // ---------- 逾期催收汇总（CRM-08） ----------
+
+    @Select("SELECT COALESCE(SUM(p.amount - p.paid_amount), 0) AS \"totalRemaining\", "
+            + "count(1) AS \"planCount\", count(DISTINCT p.contract_id) AS \"contractCount\", "
+            + "count(DISTINCT c.customer_id) AS \"customerCount\" "
+            + "FROM crm_payment_plan p "
+            + "JOIN crm_service_contract c ON c.id = p.contract_id AND c.tenant_id = p.tenant_id AND c.deleted = 0 "
+            + "JOIN crm_customer cu ON cu.id = c.customer_id AND cu.tenant_id = c.tenant_id AND cu.deleted = 0 "
+            + "WHERE p.tenant_id = #{tenantId} AND p.deleted = 0 AND p.status <> 'PAID' "
+            + "AND p.due_date < CURRENT_DATE "
+            + "AND (CAST(#{customerId,jdbcType=BIGINT} AS bigint) IS NULL OR c.customer_id = #{customerId})")
+    Map<String, Object> overdueSummaryTotals(@Param("tenantId") long tenantId,
+                                             @Param("customerId") Long customerId);
+
+    @Select("SELECT CASE WHEN (CURRENT_DATE - p.due_date) <= 30 THEN '1-30' "
+            + "WHEN (CURRENT_DATE - p.due_date) <= 60 THEN '31-60' "
+            + "WHEN (CURRENT_DATE - p.due_date) <= 90 THEN '61-90' ELSE '90+' END AS \"bucket\", "
+            + "count(1) AS \"planCount\", COALESCE(SUM(p.amount - p.paid_amount), 0) AS \"amount\" "
+            + "FROM crm_payment_plan p "
+            + "JOIN crm_service_contract c ON c.id = p.contract_id AND c.tenant_id = p.tenant_id AND c.deleted = 0 "
+            + "JOIN crm_customer cu ON cu.id = c.customer_id AND cu.tenant_id = c.tenant_id AND cu.deleted = 0 "
+            + "WHERE p.tenant_id = #{tenantId} AND p.deleted = 0 AND p.status <> 'PAID' "
+            + "AND p.due_date < CURRENT_DATE "
+            + "AND (CAST(#{customerId,jdbcType=BIGINT} AS bigint) IS NULL OR c.customer_id = #{customerId}) "
+            + "GROUP BY 1 "
+            + "ORDER BY MIN(CASE WHEN (CURRENT_DATE - p.due_date) <= 30 THEN 1 "
+            + "WHEN (CURRENT_DATE - p.due_date) <= 60 THEN 2 "
+            + "WHEN (CURRENT_DATE - p.due_date) <= 90 THEN 3 ELSE 4 END)")
+    List<Map<String, Object>> overdueAgingBuckets(@Param("tenantId") long tenantId,
+                                                  @Param("customerId") Long customerId);
+
+    @Select("SELECT c.customer_id AS \"customerId\", cu.name AS \"customerName\", count(1) AS \"planCount\", "
+            + "COALESCE(SUM(p.amount - p.paid_amount), 0) AS \"amount\" "
+            + "FROM crm_payment_plan p "
+            + "JOIN crm_service_contract c ON c.id = p.contract_id AND c.tenant_id = p.tenant_id AND c.deleted = 0 "
+            + "JOIN crm_customer cu ON cu.id = c.customer_id AND cu.tenant_id = c.tenant_id AND cu.deleted = 0 "
+            + "WHERE p.tenant_id = #{tenantId} AND p.deleted = 0 AND p.status <> 'PAID' "
+            + "AND p.due_date < CURRENT_DATE "
+            + "AND (CAST(#{customerId,jdbcType=BIGINT} AS bigint) IS NULL OR c.customer_id = #{customerId}) "
+            + "GROUP BY c.customer_id, cu.name "
+            + "ORDER BY SUM(p.amount - p.paid_amount) DESC LIMIT #{limit}")
+    List<Map<String, Object>> overdueTopCustomers(@Param("tenantId") long tenantId,
+                                                  @Param("customerId") Long customerId,
+                                                  @Param("limit") int limit);
+
     @Update("UPDATE crm_payment_plan SET deleted = 1, updated_by = #{operatorId}, updated_at = now(), "
             + "version = version + 1 WHERE tenant_id = #{tenantId} AND contract_id = #{contractId} "
             + "AND deleted = 0 AND paid_amount = 0 AND status <> 'PAID'")

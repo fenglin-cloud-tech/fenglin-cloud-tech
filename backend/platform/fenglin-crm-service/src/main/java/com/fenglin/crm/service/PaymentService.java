@@ -9,7 +9,10 @@ import com.fenglin.crm.support.CrmAudit;
 import com.fenglin.crm.support.CrmContext;
 import com.fenglin.crm.support.Rows;
 import com.fenglin.crm.web.dto.CrmDtos.CollectionFlagRequest;
+import com.fenglin.crm.web.dto.CrmDtos.OverdueAgingBucketView;
+import com.fenglin.crm.web.dto.CrmDtos.OverdueCustomerView;
 import com.fenglin.crm.web.dto.CrmDtos.OverduePlanView;
+import com.fenglin.crm.web.dto.CrmDtos.OverdueSummaryView;
 import com.fenglin.crm.web.dto.CrmDtos.PaymentRecordView;
 import com.fenglin.crm.web.dto.CrmDtos.PaymentRegisterRequest;
 import com.fenglin.crm.web.dto.CrmDtos.PaymentReminderView;
@@ -124,6 +127,29 @@ public class PaymentService {
                 .toList();
         long total = contractMapper.countOverduePlans(tenantId, customerId);
         return PageResult.of(records, total, safePage, safeSize);
+    }
+
+    /**
+     * 逾期催收汇总：与逾期列表同口径（未结清且 due_date &lt; CURRENT_DATE），
+     * 输出未回款总额、计划/合同/客户数、账龄桶与客户 TOP5。
+     */
+    @Transactional(readOnly = true)
+    public OverdueSummaryView overdueSummary(Long customerId) {
+        long tenantId = CrmContext.tenantId();
+        Map<String, Object> totals = contractMapper.overdueSummaryTotals(tenantId, customerId);
+        BigDecimal totalRemaining = totals == null ? BigDecimal.ZERO : Rows.dec(totals, "totalRemaining");
+        long planCount = totals == null ? 0L : Rows.lngVal(totals, "planCount");
+        long contractCount = totals == null ? 0L : Rows.lngVal(totals, "contractCount");
+        long customerCount = totals == null ? 0L : Rows.lngVal(totals, "customerCount");
+        List<OverdueAgingBucketView> buckets = contractMapper.overdueAgingBuckets(tenantId, customerId).stream()
+                .map(row -> new OverdueAgingBucketView(Rows.str(row, "bucket"), Rows.lngVal(row, "planCount"),
+                        Rows.dec(row, "amount")))
+                .toList();
+        List<OverdueCustomerView> topCustomers = contractMapper.overdueTopCustomers(tenantId, customerId, 5).stream()
+                .map(row -> new OverdueCustomerView(Rows.lngVal(row, "customerId"), Rows.str(row, "customerName"),
+                        Rows.lngVal(row, "planCount"), Rows.dec(row, "amount")))
+                .toList();
+        return new OverdueSummaryView(totalRemaining, planCount, contractCount, customerCount, buckets, topCustomers);
     }
 
     /**

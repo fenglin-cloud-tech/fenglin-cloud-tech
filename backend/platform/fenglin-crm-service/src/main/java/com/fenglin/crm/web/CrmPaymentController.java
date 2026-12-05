@@ -7,6 +7,7 @@ import com.fenglin.crm.support.CrmContext;
 import com.fenglin.crm.service.PaymentService;
 import com.fenglin.crm.web.dto.CrmDtos.CollectionFlagRequest;
 import com.fenglin.crm.web.dto.CrmDtos.OverduePlanView;
+import com.fenglin.crm.web.dto.CrmDtos.OverdueSummaryView;
 import com.fenglin.crm.web.dto.CrmDtos.PaymentRecordView;
 import com.fenglin.crm.web.dto.CrmDtos.PaymentRegisterRequest;
 import com.fenglin.crm.web.dto.CrmDtos.PaymentReminderView;
@@ -61,6 +62,15 @@ public class CrmPaymentController {
             @RequestParam(value = "size", required = false) Integer size) {
         PermissionGuard.require(permissions, "crm:contract:view");
         return ApiResponse.success(paymentService.overdue(customerId, page, size));
+    }
+
+    /** 扩展：逾期催收汇总（金额、笔数、合同/客户数、账龄桶、客户 TOP5）。 */
+    @GetMapping("/api/crm/v1/payment-plans/overdue/summary")
+    public ApiResponse<OverdueSummaryView> overdueSummary(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestParam(value = "customerId", required = false) Long customerId) {
+        PermissionGuard.require(permissions, "crm:contract:view");
+        return ApiResponse.success(paymentService.overdueSummary(customerId));
     }
 
     /** 扩展：回款提醒（未结清且到期日不晚于未来 N 天，可按负责人过滤）。 */

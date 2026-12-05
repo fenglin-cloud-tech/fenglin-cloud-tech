@@ -104,6 +104,7 @@ import type {
   PaymentRegisterRequest,
   PaymentRecordView,
   OverduePlanView,
+  OverdueSummary,
   PaymentReminderView,
   CollectionFlagRequest,
   ActivityView,
@@ -746,8 +747,11 @@ export const crmApi = {
     records(contractId: CrmId) {
       return get<PaymentRecordView[]>(`/api/crm/v1/contracts/${contractId}/payments`)
     },
-    overdue(params: { customer_id?: CrmId; page?: number; size?: number }) {
+    overdue(params: { customerId?: CrmId; page?: number; size?: number }) {
       return get<PageResult<OverduePlanView>>('/api/crm/v1/payment-plans/overdue', params)
+    },
+    overdueSummary(params: { customerId?: CrmId } = {}) {
+      return get<OverdueSummary>('/api/crm/v1/payment-plans/overdue/summary', params)
     },
     reminders(params: { owner_id?: string | number; upcoming_days?: number; page?: number; size?: number }) {
       return get<PageResult<PaymentReminderView>>('/api/crm/v1/payment-plans/reminders', params)

@@ -2,14 +2,15 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { IdInput, PageHeader, GapNotice, formatMoney } from '@fenglin/ui-admin'
-import { crmApi, type OverduePlanView } from '@fenglin/api-client'
+import { crmApi, type OverduePlanView, type OverdueSummary } from '@fenglin/api-client'
 import { describeError } from '@/utils/error'
 
 const rows = ref<OverduePlanView[]>([])
+const summary = ref<OverdueSummary | null>(null)
 const total = ref(0)
 const loading = ref(false)
 const error = ref('')
-const query = reactive({ customer_id: undefined as string | undefined, page: 1, size: 10 })
+const query = reactive({ customerId: undefined as string | undefined, page: 1, size: 10 })
 
 const collectionVisible = ref(false)
 const collectionSaving = ref(false)
@@ -33,14 +34,24 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const result = await crmApi.payments.overdue(query)
-    rows.value = result.records
-    total.value = result.total
+    const [page, agg] = await Promise.all([
+      crmApi.payments.overdue(query),
+      crmApi.payments.overdueSummary({ customerId: query.customerId }),
+    ])
+    rows.value = page.records
+    total.value = page.total
+    summary.value = agg
   } catch (err) {
     error.value = describeError(err)
   } finally {
     loading.value = false
   }
+}
+
+function bucketType(bucket: string) {
+  if (bucket === '90+') return 'danger'
+  if (bucket === '61-90') return 'warning'
+  return 'info'
 }
 
 function openCollection(row: OverduePlanView) {
@@ -89,11 +100,50 @@ onMounted(load)
       ]"
     />
 
+    <div v-if="summary" class="overdue-summary">
+      <div class="stat">
+        <div class="label">逾期未回款</div>
+        <div class="value danger">{{ formatMoney(summary.total_remaining) }}</div>
+      </div>
+      <div class="stat">
+        <div class="label">逾期笔数</div>
+        <div class="value">{{ summary.plan_count }}</div>
+      </div>
+      <div class="stat">
+        <div class="label">涉及合同</div>
+        <div class="value">{{ summary.contract_count }}</div>
+      </div>
+      <div class="stat">
+        <div class="label">涉及客户</div>
+        <div class="value">{{ summary.customer_count }}</div>
+      </div>
+    </div>
+
+    <div v-if="summary" class="fl-card summary-detail">
+      <div class="section-title">账龄分布</div>
+      <div class="bucket-row">
+        <el-tag v-for="bucket in summary.buckets" :key="bucket.bucket" :type="bucketType(bucket.bucket)" size="large">
+          {{ bucket.bucket }} 天 · {{ bucket.plan_count }} 笔 · {{ formatMoney(bucket.amount) }}
+        </el-tag>
+        <span v-if="!summary.buckets.length" class="empty-text">暂无逾期账龄数据</span>
+      </div>
+      <template v-if="summary.top_customers.length">
+        <div class="section-title" style="margin-top: 16px">逾期客户 TOP5</div>
+        <el-table :data="summary.top_customers" size="small" border>
+          <el-table-column prop="customer_name" label="客户" min-width="180" />
+          <el-table-column prop="plan_count" label="逾期笔数" width="110" />
+          <el-table-column prop="amount" label="逾期未回款" width="160" align="right">
+            <template #default="{ row }">{{ formatMoney(row.amount) }}</template>
+          </el-table-column>
+        </el-table>
+      </template>
+    </div>
+
     <div class="fl-card">
       <div class="fl-toolbar">
-        <IdInput v-model="query.customer_id" placeholder="客户 ID" style="width: 150px" />
+        <IdInput v-model="query.customerId" placeholder="客户 ID" style="width: 150px" />
         <el-button type="primary" plain @click="query.page = 1; load()">查询</el-button>
-        <el-button @click="query.customer_id = undefined; query.page = 1; load()">重置</el-button>
+        <el-button @click="query.customerId = undefined; query.page = 1; load()">重置</el-button>
       </div>
 
       <el-alert v-if="error" type="error" :closable="false" show-icon :title="error" style="margin-bottom: 12px" />
@@ -158,3 +208,44 @@ onMounted(load)
     </el-dialog>
   </div>
 </template>
+
+<style scoped>
+.overdue-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.overdue-summary .stat {
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.overdue-summary .label {
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.overdue-summary .value {
+  font-size: 22px;
+  font-weight: 600;
+}
+.overdue-summary .value.danger {
+  color: var(--el-color-danger);
+}
+.summary-detail .section-title {
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+  margin-bottom: 10px;
+}
+.bucket-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.empty-text {
+  color: var(--el-text-color-placeholder);
+  font-size: 13px;
+}
+</style>

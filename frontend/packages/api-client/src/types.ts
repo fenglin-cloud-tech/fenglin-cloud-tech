@@ -1090,6 +1090,31 @@ export interface PaymentReminderView extends OverduePlanView {
   state: string
 }
 
+/** 逾期账龄桶：bucket=1-30/31-60/61-90/90+。 */
+export interface OverdueAgingBucket {
+  bucket: string
+  plan_count: number
+  amount?: number
+}
+
+/** 逾期客户 TOP N。 */
+export interface OverdueCustomer {
+  customer_id: CrmId
+  customer_name?: string
+  plan_count: number
+  amount?: number
+}
+
+/** 逾期催收汇总。 */
+export interface OverdueSummary {
+  total_remaining?: number
+  plan_count: number
+  contract_count: number
+  customer_count: number
+  buckets: OverdueAgingBucket[]
+  top_customers: OverdueCustomer[]
+}
+
 export interface CollectionFlagRequest {
   collection_flag: string
   note?: string

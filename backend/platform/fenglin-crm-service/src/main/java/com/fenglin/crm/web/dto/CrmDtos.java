@@ -211,6 +211,20 @@ public final class CrmDtos {
                                       String state, String collectionFlag, String collectionNote) {
     }
 
+    /** 逾期账龄桶：bucket=1-30/31-60/61-90/90+。 */
+    public record OverdueAgingBucketView(String bucket, long planCount, BigDecimal amount) {
+    }
+
+    /** 逾期客户 TOP N：按未回款金额降序。 */
+    public record OverdueCustomerView(long customerId, String customerName, long planCount, BigDecimal amount) {
+    }
+
+    /** 逾期催收汇总：金额、笔数、合同数、客户数、账龄分布与客户 TOP N。 */
+    public record OverdueSummaryView(BigDecimal totalRemaining, long planCount, long contractCount,
+                                     long customerCount, List<OverdueAgingBucketView> buckets,
+                                     List<OverdueCustomerView> topCustomers) {
+    }
+
     public record CollectionFlagRequest(String collectionFlag, String note) {
     }
 
