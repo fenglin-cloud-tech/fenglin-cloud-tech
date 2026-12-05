@@ -4,6 +4,7 @@ import com.fenglin.common.core.ApiResponse;
 import com.fenglin.common.core.PageResult;
 import com.fenglin.common.security.PermissionGuard;
 import com.fenglin.talent.service.PayrollService;
+import com.fenglin.talent.service.PayrollService.PayslipPdf;
 import com.fenglin.talent.web.dto.TalentDtos.ApprovalRequest;
 import com.fenglin.talent.web.dto.TalentDtos.MyPayslipPeriodView;
 import com.fenglin.talent.web.dto.TalentDtos.MyPayslipView;
@@ -14,6 +15,10 @@ import com.fenglin.talent.web.dto.TalentDtos.PayPeriodView;
 import com.fenglin.talent.web.dto.TalentDtos.PayrollRecordView;
 import com.fenglin.talent.web.dto.TalentDtos.PayslipSubmitResult;
 import com.fenglin.talent.web.dto.TalentDtos.PayslipView;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -122,6 +127,22 @@ public class TalentPayrollController {
             @RequestHeader(value = "X-Permissions", required = false) String permissions) {
         PermissionGuard.require(permissions, SELF_VIEW);
         return ApiResponse.success(payrollService.mySlipPeriods());
+    }
+
+    /**
+     * 员工自助工资条 PDF 下载：工资条 ID 只能命中本人记录，金额按 talent:payroll:amount:view 脱敏。
+     */
+    @GetMapping("/slips/my/{id}/pdf")
+    public ResponseEntity<byte[]> mySlipPdf(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id) {
+        PermissionGuard.require(permissions, SELF_VIEW);
+        PayslipPdf pdf = payrollService.mySlipPdf(id, permissions);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(pdf.filename()).build().toString())
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf.content());
     }
 
     @GetMapping("/slips")

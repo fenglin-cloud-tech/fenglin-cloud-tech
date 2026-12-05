@@ -919,6 +919,10 @@ export const talentApi = {
     mySlipPeriods() {
       return get<TalentMyPayslipPeriod[]>('/api/talent/v1/payroll/slips/my/periods')
     },
+    /** 员工自助工资条 PDF：仅本人记录，金额按权限脱敏。 */
+    mySlipPdf(id: TalentId) {
+      return download(`/api/talent/v1/payroll/slips/my/${id}/pdf`, `payslip-${id}.pdf`)
+    },
   },
 
   performance: {

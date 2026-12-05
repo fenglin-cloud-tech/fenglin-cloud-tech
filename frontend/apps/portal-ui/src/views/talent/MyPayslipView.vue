@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import { GapNotice, PageHeader } from '@fenglin/ui-admin'
 import {
   talentApi,
@@ -18,11 +19,12 @@ const loading = ref(false)
 const slipLoading = ref(false)
 const error = ref('')
 const slipError = ref('')
+const downloadingId = ref<TalentId | ''>('')
 
 const gapItems = [
   '本页调用员工自助接口 /payroll/slips/my，服务端只按当前登录用户返回本人工资条，不接收 employee_id 参数。',
   '金额字段需 talent:payroll:amount:view：未持有时服务端不返回金额字段并标记 amount_masked=true，页面显示“已脱敏”。',
-  '暂无工资条 PDF 下载接口，本页仅做在线查看；查看全员薪酬请走管理端薪酬页面。',
+  '工资条 PDF 由服务端生成，带“仅限本人查阅”水印；金额未授权时 PDF 内金额同样以 *** 脱敏。',
 ]
 
 const recStatusLabels: Record<string, string> = {
@@ -72,6 +74,18 @@ async function loadSlips() {
     mySlips.value = []
   } finally {
     slipLoading.value = false
+  }
+}
+
+async function downloadSlip(row: TalentMyPayslip) {
+  downloadingId.value = row.id
+  try {
+    await talentApi.payroll.mySlipPdf(row.id)
+    ElMessage.success('工资条 PDF 已开始下载')
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  } finally {
+    downloadingId.value = ''
   }
 }
 
@@ -140,6 +154,16 @@ onMounted(loadPeriods)
           <el-table-column label="状态" width="110">
             <template #default="{ row }">
               <el-tag size="small" type="info">{{ recStatusLabel(row.rec_status) }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="120" fixed="right">
+            <template #default="{ row }">
+              <el-button
+                link
+                type="primary"
+                :loading="downloadingId === row.id"
+                @click="downloadSlip(row)"
+              >下载 PDF</el-button>
             </template>
           </el-table-column>
         </el-table>

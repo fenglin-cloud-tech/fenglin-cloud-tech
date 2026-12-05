@@ -4,9 +4,24 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fenglin.common.core.BizException;
+import com.fenglin.common.core.CommonErrorCode;
 import com.fenglin.common.core.PageResult;
 import com.fenglin.common.core.RequestContext;
 import com.fenglin.common.security.PermissionGuard;
+import com.lowagie.text.Document;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.Rectangle;
+import com.lowagie.text.pdf.BaseFont;
+import com.lowagie.text.pdf.PdfContentByte;
+import com.lowagie.text.pdf.PdfGState;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfPageEventHelper;
+import com.lowagie.text.pdf.PdfWriter;
 import com.fenglin.talent.TalentErrorCode;
 import com.fenglin.talent.client.WorkflowClient;
 import com.fenglin.talent.mapper.PayrollMapper;
@@ -27,9 +42,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,6 +64,16 @@ import java.util.Map;
 public class PayrollService {
 
     private static final String BASE_ITEM_CODE = "BASE";
+
+    /**
+     * 工资条 PDF 中文字体候选：Windows 优先，其次常见 Linux CJK 字体；全部缺失时回退 Helvetica（英文模板）。
+     */
+    private static final String[] CJK_FONT_CANDIDATES = {
+            "C:/Windows/Fonts/msyh.ttc,0",
+            "C:/Windows/Fonts/simsun.ttc,0",
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc,0",
+            "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc,0"
+    };
 
     /**
      * 薪酬金额字段级权限：未持有时所有金额返回 null，并以 amountMasked=true 标记。
@@ -251,6 +279,175 @@ public class PayrollService {
                 .map(row -> new MyPayslipPeriodView(Rows.lngVal(row, "id"), Rows.str(row, "periodCode"),
                         Rows.date(row, "startDate"), Rows.date(row, "endDate"), Rows.date(row, "payDate")))
                 .toList();
+    }
+
+    /**
+     * 员工自助工资条 PDF：仅按令牌绑定的员工查询，金额权限不足时输出脱敏占位并加水印。
+     */
+    @Transactional(readOnly = true)
+    public PayslipPdf mySlipPdf(long id, String permissions) {
+        long tenantId = TalentContext.tenantId();
+        Long employeeId = employeeBindingService.currentEmployeeIdOrNull();
+        if (employeeId == null) {
+            throw new BizException(TalentErrorCode.EMPLOYEE_NOT_BOUND);
+        }
+        Map<String, Object> row = payrollMapper.findMySlipRecord(tenantId, employeeId, id);
+        if (row == null) {
+            throw new BizException(TalentErrorCode.RESOURCE_NOT_FOUND);
+        }
+        boolean amountVisible = amountVisible(permissions);
+        byte[] content = buildPayslipPdf(row, amountVisible);
+        String periodCode = Rows.str(row, "periodCode");
+        return new PayslipPdf(content, "payslip-" + (periodCode == null ? id : periodCode) + "-" + id + ".pdf");
+    }
+
+    /** 工资条 PDF 产物：文件名由服务端生成，避免前端拼接路径。 */
+    public record PayslipPdf(byte[] content, String filename) {
+    }
+
+    private byte[] buildPayslipPdf(Map<String, Object> row, boolean amountVisible) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        BaseFont cjkFont = loadCjkFont();
+        boolean cjk = cjkFont != null;
+        try {
+            BaseFont font = cjk ? cjkFont
+                    : BaseFont.createFont(BaseFont.HELVETICA, BaseFont.WINANSI, BaseFont.NOT_EMBEDDED);
+            String employeeName = Rows.str(row, "employeeName");
+            String displayName = cjk || employeeName == null ? employeeName : "EMP-" + Rows.lngVal(row, "employeeId");
+            String watermark = (cjk ? "工资条 · 仅限本人查阅 · " : "PAYSLIP CONFIDENTIAL · ")
+                    + (displayName == null ? "" : displayName);
+
+            Document document = new Document(PageSize.A4, 56, 56, 60, 56);
+            PdfWriter writer = PdfWriter.getInstance(document, out);
+            writer.setPageEvent(new PayslipWatermark(font, watermark));
+            document.open();
+
+            Paragraph title = new Paragraph(cjk ? "工资条" : "Payslip",
+                    new Font(font, 20, Font.BOLD, new java.awt.Color(38, 60, 92)));
+            title.setAlignment(Element.ALIGN_CENTER);
+            document.add(title);
+            Paragraph subtitle = new Paragraph(cjk ? "丰麟云才 · 薪酬自助" : "Fenglin Talent · Payroll Self-service",
+                    new Font(font, 10, Font.NORMAL, new java.awt.Color(120, 120, 120)));
+            subtitle.setAlignment(Element.ALIGN_CENTER);
+            subtitle.setSpacingAfter(18);
+            document.add(subtitle);
+
+            document.add(infoLine(cjk ? "薪资周期" : "Period", Rows.str(row, "periodCode"), font));
+            document.add(infoLine(cjk ? "考勤区间" : "Attendance",
+                    dateRange(Rows.str(row, "startDate"), Rows.str(row, "endDate")), font));
+            document.add(infoLine(cjk ? "发放日期" : "Pay date", Rows.str(row, "payDate"), font));
+            document.add(infoLine(cjk ? "员工" : "Employee",
+                    (displayName == null ? "-" : displayName)
+                            + (cjk ? "（" + Rows.lngVal(row, "employeeId") + "）" : ""), font));
+
+            PdfPTable table = new PdfPTable(2);
+            table.setWidthPercentage(100);
+            table.setSpacingBefore(16);
+            table.setWidths(new float[]{2.2f, 3.8f});
+            addPayslipRow(table, font, cjk ? "基本工资" : "Base salary", amountText(row, "baseSalary", amountVisible));
+            addPayslipRow(table, font, cjk ? "应发合计" : "Gross pay", amountText(row, "grossPay", amountVisible));
+            addPayslipRow(table, font, cjk ? "扣款合计" : "Deductions", amountText(row, "deductionTotal", amountVisible));
+            addPayslipRow(table, font, cjk ? "实发工资" : "Net pay", amountText(row, "netPay", amountVisible));
+            addPayslipRow(table, font, cjk ? "核算状态" : "Status", Rows.str(row, "recStatus"));
+            document.add(table);
+
+            if (!amountVisible) {
+                Paragraph masked = new Paragraph(cjk ? "金额已按权限脱敏，请联系薪酬管理员授权查看。"
+                                : "Amounts are masked by permission. Contact payroll admin for access.",
+                        new Font(font, 10, Font.NORMAL, new java.awt.Color(200, 80, 60)));
+                masked.setSpacingBefore(14);
+                document.add(masked);
+            }
+
+            Paragraph footer = new Paragraph(
+                    (cjk ? "本工资条由系统生成，仅限本人查阅，请勿外传。生成时间："
+                            : "Generated by system. Confidential. Generated at ")
+                            + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
+                    new Font(font, 8, Font.NORMAL, new java.awt.Color(150, 150, 150)));
+            footer.setSpacingBefore(20);
+            document.add(footer);
+
+            document.close();
+            return out.toByteArray();
+        } catch (Exception ex) {
+            throw new BizException(CommonErrorCode.INTERNAL_ERROR, "工资条 PDF 生成失败: " + ex.getMessage());
+        }
+    }
+
+    private Paragraph infoLine(String label, String value, BaseFont font) {
+        Paragraph line = new Paragraph(label + "：" + (value == null || value.isBlank() ? "-" : value),
+                new Font(font, 11, Font.NORMAL, new java.awt.Color(60, 60, 60)));
+        line.setSpacingAfter(6);
+        return line;
+    }
+
+    private void addPayslipRow(PdfPTable table, BaseFont font, String label, String value) {
+        PdfPCell labelCell = new PdfPCell(new Phrase(label,
+                new Font(font, 11, Font.BOLD, new java.awt.Color(60, 60, 60))));
+        labelCell.setBackgroundColor(new java.awt.Color(243, 246, 250));
+        labelCell.setPadding(8);
+        table.addCell(labelCell);
+        PdfPCell valueCell = new PdfPCell(new Phrase(value == null ? "-" : value,
+                new Font(font, 11, Font.NORMAL)));
+        valueCell.setPadding(8);
+        table.addCell(valueCell);
+    }
+
+    private String amountText(Map<String, Object> row, String key, boolean visible) {
+        if (!visible) {
+            return "***";
+        }
+        BigDecimal value = Rows.dec(row, key);
+        return value == null ? "-" : value.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    private String dateRange(String start, String end) {
+        if ((start == null || start.isBlank()) && (end == null || end.isBlank())) {
+            return null;
+        }
+        return (start == null ? "" : start) + " ~ " + (end == null ? "" : end);
+    }
+
+    private BaseFont loadCjkFont() {
+        for (String path : CJK_FONT_CANDIDATES) {
+            try {
+                return BaseFont.createFont(path, BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
+            } catch (Exception ignored) {
+                // 继续尝试下一个候选字体
+            }
+        }
+        return null;
+    }
+
+    private static final class PayslipWatermark extends PdfPageEventHelper {
+        private final BaseFont font;
+        private final String text;
+
+        private PayslipWatermark(BaseFont font, String text) {
+            this.font = font;
+            this.text = text;
+        }
+
+        @Override
+        public void onEndPage(PdfWriter writer, Document document) {
+            try {
+                PdfContentByte canvas = writer.getDirectContentUnder();
+                canvas.saveState();
+                PdfGState state = new PdfGState();
+                state.setFillOpacity(0.08f);
+                canvas.setGState(state);
+                canvas.beginText();
+                canvas.setFontAndSize(font, 34);
+                canvas.setColorFill(new java.awt.Color(110, 120, 130));
+                Rectangle page = document.getPageSize();
+                canvas.showTextAligned(Element.ALIGN_CENTER, text,
+                        page.getWidth() / 2, page.getHeight() / 2, 35);
+                canvas.endText();
+                canvas.restoreState();
+            } catch (Exception ignored) {
+                // 水印失败不影响工资条主体
+            }
+        }
     }
 
     // ---------- 发放单 ----------
