@@ -229,7 +229,7 @@ onMounted(load)
 
 <template>
   <div>
-    <PageHeader module="云客 CRM · 线索" title="线索管理" description="线索录入、分配、跟进与转客户；无线索删除/批量导入接口，页面不提供对应按钮。">
+    <PageHeader module="云销 CRM · 线索" title="线索管理" description="线索录入、分配、跟进与转客户；无线索删除/批量导入接口，页面不提供对应按钮。">
       <template #actions>
         <el-button v-perm="'crm:lead:create'" type="primary" @click="openCreate">录入线索</el-button>
         <el-button :loading="loading" @click="load">刷新</el-button>

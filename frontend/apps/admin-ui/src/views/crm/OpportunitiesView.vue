@@ -182,7 +182,7 @@ onMounted(load)
 
 <template>
   <div>
-    <PageHeader module="云客 CRM · 商机" title="商机管理" description="商机新建、阶段推进与阶段日志；阶段规则由后端校验（S3 需关键决策人，S4 需审批中/已批准报价）。">
+    <PageHeader module="云销 CRM · 商机" title="商机管理" description="商机新建、阶段推进与阶段日志；阶段规则由后端校验（S3 需关键决策人，S4 需审批中/已批准报价）。">
       <template #actions>
         <el-button v-perm="'crm:opportunity:manage'" type="primary" @click="openCreate">新建商机</el-button>
         <el-button :loading="loading" @click="load">刷新</el-button>

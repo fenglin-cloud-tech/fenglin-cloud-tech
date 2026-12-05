@@ -75,7 +75,7 @@ onMounted(load)
 
 <template>
   <div>
-    <PageHeader module="云客 CRM · 催收" title="逾期催收" description="查询租户内已逾期未结清的回款计划并登记催收标记；数据来自真实回款计划表。">
+    <PageHeader module="云销 CRM · 催收" title="逾期催收" description="查询租户内已逾期未结清的回款计划并登记催收标记；数据来自真实回款计划表。">
       <template #actions>
         <el-button :loading="loading" @click="load">刷新</el-button>
       </template>

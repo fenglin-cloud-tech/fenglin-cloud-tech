@@ -236,7 +236,7 @@ onMounted(load)
 
 <template>
   <div>
-    <PageHeader module="云客 CRM · 报价" title="报价管理" description="报价单创建、提交审批、审批状态回写与转合同；列表接口为本次后端补齐的只读扩展。">
+    <PageHeader module="云销 CRM · 报价" title="报价管理" description="报价单创建、提交审批、审批状态回写与转合同；列表接口为本次后端补齐的只读扩展。">
       <template #actions>
         <el-button v-perm="'crm:quotation:create'" type="primary" @click="openCreate">新建报价</el-button>
         <el-button :loading="loading" @click="load">刷新</el-button>

@@ -238,7 +238,7 @@ onMounted(load)
 
 <template>
   <div>
-    <PageHeader module="云客 CRM · 客户" title="客户管理" description="客户档案、联系人、归属变更与客户下商机/合同；客户查重接口后端已提供，UI 暂未接入。">
+    <PageHeader module="云销 CRM · 客户" title="客户管理" description="客户档案、联系人、归属变更与客户下商机/合同；客户查重接口后端已提供，UI 暂未接入。">
       <template #actions>
         <el-button v-perm="'crm:customer:create'" type="primary" @click="openCreate">新建客户</el-button>
         <el-button :loading="loading" @click="load">刷新</el-button>

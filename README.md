@@ -11,7 +11,7 @@
 | 产品 / 域 | 定位与主要能力 | 后端服务 | 数据库 | 交付文档目录 |
 |---|---|---|---|---|
 | 平台底座（丰麟云枢） | 网关、认证、身份权限、租户、工作流、消息、文件、审计、搜索、开放平台、报表、低代码、AI 中台、主数据 | 多个平台服务，见第 3 节 | `fenglin_hub`、`fenglin_mdm` | [00_丰麟云枢平台总纲_fenglin-cloud-Hub](丰麟云创科技有限公司项目文档/00_丰麟云枢平台总纲_fenglin-cloud-Hub) |
-| 云客（CRM） | 线索、客户、商机、报价、合同与回款计划 | `fenglin-crm-service` | `fenglin_crm` | [01_丰麟云销_fenglin-cloud-CRM](丰麟云创科技有限公司项目文档/01_丰麟云销_fenglin-cloud-CRM) |
+| 云销（CRM） | 线索、客户、商机、报价、合同与回款计划 | `fenglin-crm-service` | `fenglin_crm` | [01_丰麟云销_fenglin-cloud-CRM](丰麟云创科技有限公司项目文档/01_丰麟云销_fenglin-cloud-CRM) |
 | 云协 | IM、文档、日历、会议、OKR、审批、工作台、ONA | `fenglin-collab-service`、`fenglin-collab-rt` | `fenglin_collab` | [02_丰麟云协_fenglin-cloud-Collaborate](丰麟云创科技有限公司项目文档/02_丰麟云协_fenglin-cloud-Collaborate) |
 | 云才 | 组织人事、招聘、入转调离、培训、活水、敬业度、OKR、创新 | `fenglin-talent-service` | `fenglin_talent` | [03_丰麟云才_fenglin-cloud-Talent](丰麟云创科技有限公司项目文档/03_丰麟云才_fenglin-cloud-Talent) |
 | 云财 | 业财一体、项目成本、固定资产 / IT 资产、ESG 与双碳 | `fenglin-finance-service` | `fenglin_finance` | [04_丰麟云财_fenglin-cloud-Finance](丰麟云创科技有限公司项目文档/04_丰麟云财_fenglin-cloud-Finance) |
@@ -20,7 +20,7 @@
 | 云法 | 合同模板、合同、用印、签署、存证、履约、DLP | `fenglin-legal-service` | `fenglin_legal` | [07_丰麟云法_fenglin-cloud-Legal](丰麟云创科技有限公司项目文档/07_丰麟云法_fenglin-cloud-Legal) |
 | 云智 | 知识库 / RAG 业务侧、Copilot / Agent 编排、BI 分析 | `fenglin-intelligence-service` | `fenglin_intelligence` | [08_丰麟云智_fenglin-cloud-Intelligence](丰麟云创科技有限公司项目文档/08_丰麟云智_fenglin-cloud-Intelligence) |
 
-> 云客（CRM）在交付文档中沿用“丰麟云销”名称，目录与文档编号仍为 `01_丰麟云销_fenglin-cloud-CRM`。
+> CRM 业务域产品全称为“丰麟云销”，目录与文档编号为 `01_丰麟云销_fenglin-cloud-CRM`。
 
 ## 2. 技术栈与架构分层
 
@@ -58,7 +58,7 @@
 2. **网关层**：`fenglin-gateway` 负责路由、JWT 校验、权限解析、限流、灰度、WebSocket 协议升级与跨租户访问审计。
 3. **基础中台**：`fenglin-auth-service`、`fenglin-iam-service`、`fenglin-tenant-service`，提供认证、身份权限与租户能力。
 4. **能力中台**：工作流、消息、文件、审计、搜索、开放平台、报表、低代码、AI 中台、主数据服务。
-5. **业务域层**：云客、云协、云才、云财、云研、云服、云法、云智 8 个领域服务，各自持有独立数据库。
+5. **业务域层**：云销、云协、云才、云财、云研、云服、云法、云智 8 个领域服务，各自持有独立数据库。
 6. **公共基座**：`fenglin-common-*` 与 `fenglin-starter-*` 提供 Web、租户、MyBatis、加密、安全、审计、MQ、幂等、测试与可观测性封装；`fenglin-dependencies-bom` 统一版本基线。
 7. **数据层**：PostgreSQL 一域一库，Flyway 迁移模块独立持有 DDL；Redis、Elasticsearch、MinIO 作为共享中间件。
 
@@ -89,7 +89,7 @@
 
 | 模块 | 端口 | 职责 |
 |---|---|---|
-| `fenglin-crm-service` | 18095 | 云客（CRM）：线索、客户、商机、报价、合同、回款 |
+| `fenglin-crm-service` | 18095 | 云销（CRM）：线索、客户、商机、报价、合同、回款 |
 | `fenglin-collab-service` | 18096 | 云协：IM、文档、日历、会议、OKR、审批、工作台、ONA |
 | `fenglin-talent-service` | 18097 | 云才：组织人事、招聘、入转调离、培训、活水、敬业度、OKR、创新 |
 | `fenglin-finance-service` | 18098 | 云财：业财一体、项目成本、固定资产 / IT 资产、ESG 与双碳 |
@@ -405,7 +405,7 @@ fenglin-cloud-tech/
 | 文档 | 说明 |
 |---|---|
 | [00 平台总纲](丰麟云创科技有限公司项目文档/00_丰麟云枢平台总纲_fenglin-cloud-Hub) | 平台需求、架构、数据库、接口、部署、平台总体规范与统一标准、令牌瘦身设计等 14 份 |
-| [01 云销 / CRM](丰麟云创科技有限公司项目文档/01_丰麟云销_fenglin-cloud-CRM) | 云客（CRM）业务域 12 份标准文档 |
+| [01 云销 / CRM](丰麟云创科技有限公司项目文档/01_丰麟云销_fenglin-cloud-CRM) | 云销（CRM）业务域 12 份标准文档 |
 | [02 云协](丰麟云创科技有限公司项目文档/02_丰麟云协_fenglin-cloud-Collaborate) | 云协业务域 12 份标准文档 |
 | [03 云才](丰麟云创科技有限公司项目文档/03_丰麟云才_fenglin-cloud-Talent) | 云才业务域 12 份标准文档 |
 | [04 云财](丰麟云创科技有限公司项目文档/04_丰麟云财_fenglin-cloud-Finance) | 云财业务域 12 份标准文档 |

@@ -241,7 +241,7 @@ onMounted(load)
 
 <template>
   <div>
-    <PageHeader module="云客 CRM · 合同" title="合同管理" description="合同创建、变更、续签与回款计划查看；列表接口为本次后端补齐的只读扩展。">
+    <PageHeader module="云销 CRM · 合同" title="合同管理" description="合同创建、变更、续签与回款计划查看；列表接口为本次后端补齐的只读扩展。">
       <template #actions>
         <el-button v-perm="'crm:contract:manage'" type="primary" @click="openCreate">新建合同</el-button>
         <el-button :loading="loading" @click="load">刷新</el-button>

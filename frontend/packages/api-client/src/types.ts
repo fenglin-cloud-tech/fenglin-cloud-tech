@@ -673,7 +673,7 @@ export interface SandboxCallResult {
   body_truncated: boolean
 }
 
-// ---------- 云客 CRM（/api/crm/v1） ----------
+// ---------- 云销 CRM（/api/crm/v1） ----------
 
 /**
  * 雪花 ID 在前端一律用字符串承载：19 位超过 Number.MAX_SAFE_INTEGER，

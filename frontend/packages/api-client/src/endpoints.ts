@@ -570,7 +570,7 @@ export const openApiPortal = {
   },
 }
 
-/** 云客 CRM（全部经网关 /api/crm/v1，权限由网关注入 X-Permissions）。 */
+/** 云销 CRM（全部经网关 /api/crm/v1，权限由网关注入 X-Permissions）。 */
 export const crmApi = {
   leads: {
     list(params: { status?: string; owner_id?: string | number; keyword?: string; page?: number; size?: number }) {

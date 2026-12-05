@@ -1,4 +1,4 @@
--- 幂等授权：把 8 个业务域（云客 crm / 云协 collab / 云才 talent / 云财 finance /
+-- 幂等授权：把 8 个业务域（云销 crm / 云协 collab / 云才 talent / 云财 finance /
 -- 云效 devops / 云服 service / 云法 legal / 云智 ai）的权限点授予所有租户的 TENANT_ADMIN 角色。
 --
 -- 背景：各域 bootstrap 先于历史数据回灌执行，回灌会整体覆盖 hub_role_permission，

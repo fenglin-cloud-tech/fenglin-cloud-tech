@@ -10,7 +10,7 @@ export interface AdminMenuItem {
 }
 
 /**
- * 13 个中台管理页面 + 云客 CRM 业务域页面。菜单项与 UIUX 规范 A-02/A-03/A-09/A-16/A-18/A-19/A-20/
+ * 13 个中台管理页面 + 云销 CRM 业务域页面。菜单项与 UIUX 规范 A-02/A-03/A-09/A-16/A-18/A-19/A-20/
  * A-22/A-23/A-24/A-25/A-26 及网关治理页对齐；requiredPermission 缺失时菜单显示“受限”标识，
  * 页面内动作再按权限码收敛。
  */
@@ -126,7 +126,7 @@ export const adminMenu: AdminMenuItem[] = [
     path: '/crm/leads',
     name: 'crm-leads',
     title: '线索管理',
-    module: '云客 CRM',
+    module: '云销 CRM',
     icon: 'Aim',
     requiredPermission: 'crm:lead:view',
   },
@@ -134,7 +134,7 @@ export const adminMenu: AdminMenuItem[] = [
     path: '/crm/customers',
     name: 'crm-customers',
     title: '客户管理',
-    module: '云客 CRM',
+    module: '云销 CRM',
     icon: 'UserFilled',
     requiredPermission: 'crm:customer:view',
   },
@@ -142,7 +142,7 @@ export const adminMenu: AdminMenuItem[] = [
     path: '/crm/opportunities',
     name: 'crm-opportunities',
     title: '商机管理',
-    module: '云客 CRM',
+    module: '云销 CRM',
     icon: 'TrendCharts',
     requiredPermission: 'crm:opportunity:view',
   },
@@ -150,7 +150,7 @@ export const adminMenu: AdminMenuItem[] = [
     path: '/crm/quotations',
     name: 'crm-quotations',
     title: '报价管理',
-    module: '云客 CRM',
+    module: '云销 CRM',
     icon: 'Tickets',
     requiredPermission: 'crm:quotation:view',
   },
@@ -158,7 +158,7 @@ export const adminMenu: AdminMenuItem[] = [
     path: '/crm/contracts',
     name: 'crm-contracts',
     title: '合同管理',
-    module: '云客 CRM',
+    module: '云销 CRM',
     icon: 'DocumentChecked',
     requiredPermission: 'crm:contract:view',
   },
@@ -166,7 +166,7 @@ export const adminMenu: AdminMenuItem[] = [
     path: '/crm/payments',
     name: 'crm-payments',
     title: '回款管理',
-    module: '云客 CRM',
+    module: '云销 CRM',
     icon: 'Money',
     requiredPermission: 'crm:contract:view',
   },
@@ -174,7 +174,7 @@ export const adminMenu: AdminMenuItem[] = [
     path: '/crm/collections',
     name: 'crm-collections',
     title: '逾期催收',
-    module: '云客 CRM',
+    module: '云销 CRM',
     icon: 'AlarmClock',
     requiredPermission: 'crm:contract:view',
   },

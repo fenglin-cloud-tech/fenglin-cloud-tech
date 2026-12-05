@@ -99,7 +99,7 @@ onMounted(searchContracts)
 
 <template>
   <div>
-    <PageHeader module="云客 CRM · 回款" title="回款计划与登记" description="按合同查看回款计划与回款记录并登记到账；回款接口为 01 文档未定义的最小可用扩展。">
+    <PageHeader module="云销 CRM · 回款" title="回款计划与登记" description="按合同查看回款计划与回款记录并登记到账；回款接口为 01 文档未定义的最小可用扩展。">
       <template #actions>
         <el-button :loading="contractLoading" @click="searchContracts">刷新</el-button>
       </template>
