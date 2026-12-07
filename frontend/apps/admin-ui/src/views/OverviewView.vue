@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { PageHeader, GapNotice, StatCard } from '@fenglin/ui-admin'
-import { aiApi, auditApi, iamApi, lowcodeApi, messageApi, openApi, reportApi, tenantApi, workflowApi } from '@/api'
+import { aiApi, auditApi, iamApi, lowcodeApi, messageApi, openApi, platformBillingApi, reportApi, tenantApi, workflowApi } from '@/api'
 import { describeError } from '@/utils/error'
 import { adminMenu } from '@/config/menu'
 import { useAuthStore } from '@/stores/auth'
@@ -18,6 +18,7 @@ const auth = useAuthStore()
 const loading = ref(false)
 const cards = reactive<MetricCard[]>([
   { key: 'tenants', label: '租户总数', value: '—', hint: 'GET /admin/tenants', tone: 'default' },
+  { key: 'packages', label: '套餐数量', value: '—', hint: 'GET /admin/packages', tone: 'default' },
   { key: 'users', label: '用户总数', value: '—', hint: 'GET /admin/users', tone: 'default' },
   { key: 'audits', label: '审计事件', value: '—', hint: 'GET /admin/audits', tone: 'default' },
   { key: 'unread', label: '未读消息', value: '—', hint: 'GET /messages', tone: 'warning' },
@@ -46,18 +47,28 @@ async function refresh() {
   if (!canPlatformTenants) {
     find('tenants').value = '—'
     find('tenants').hint = '仅平台可见'
+    find('packages').value = '—'
+    find('packages').hint = '仅平台可见'
   }
   if (!canCallLogs) {
     find('aiCalls').hint = '开放平台调用日志仅平台可见'
   }
   const jobs: Array<{ key: string; task: Promise<void> }> = [
     ...(canPlatformTenants
-      ? [{
-          key: 'tenants',
-          task: tenantApi.list({ page: 1, size: 1 }).then((r) => {
-            find('tenants').value = String(r.total)
-          }),
-        }]
+      ? [
+          {
+            key: 'tenants',
+            task: tenantApi.list({ page: 1, size: 1 }).then((r) => {
+              find('tenants').value = String(r.total)
+            }),
+          },
+          {
+            key: 'packages',
+            task: platformBillingApi.packages().then((r) => {
+              find('packages').value = String(r.length)
+            }),
+          },
+        ]
       : []),
     {
       key: 'users',
@@ -138,8 +149,8 @@ onMounted(refresh)
 
     <GapNotice
       :items="[
-        '后端未提供统一运营概览聚合接口，本页通过租户、IAM、审计、消息、流程、低代码、报表、AI、开放平台 9 个真实接口聚合。',
-        '任一指标接口 403/404 时显示“不可用”，不使用模拟数据；租户套餐、账单、计量等运营接口当前后端未实现。',
+        '后端未提供统一运营概览聚合接口，本页通过租户、套餐、IAM、审计、消息、流程、低代码、报表、AI、开放平台等真实接口聚合。',
+        '任一指标接口 403/404 时显示“不可用”，不使用模拟数据；账单与计量按租户维度在“订阅与账单”“计量与配额”页查看。',
         '当前账号权限码：' + (auth.permissions.length
           ? `共 ${auth.permissions.length} 项（如 ${auth.permissions.slice(0, 5).join('、')}${auth.permissions.length > 5 ? ' 等' : ''}）`
           : '空') + '。',

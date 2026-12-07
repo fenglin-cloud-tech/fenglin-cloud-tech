@@ -109,6 +109,12 @@ import type {
   CollectionFlagRequest,
   ActivityView,
   ActivityCreateRequest,
+  PlatformPackageView,
+  PlatformMeteringView,
+  PlatformBillView,
+  GeneratePlatformBillRequest,
+  RegisterPlatformBillPaymentRequest,
+  UpdateBillInvoiceStatusRequest,
 } from './types'
 
 export const authApi = {
@@ -884,6 +890,51 @@ export const aiApi = {
   },
   validateMode() {
     return post<AiModeValidateResult>('/api/hub/v1/admin/ai/mode:validate')
+  },
+}
+
+/** 平台租户运营：套餐、计量、账单、缴费与 CSV 导出。 */
+export const platformBillingApi = {
+  packages() {
+    return get<PlatformPackageView[]>('/api/hub/v1/admin/packages')
+  },
+  metering(params: {
+    tenantId: string | number
+    metricCode?: string
+    from?: string
+    to?: string
+    page?: number
+    size?: number
+  }) {
+    return get<PageResult<PlatformMeteringView>>('/api/hub/v1/admin/metering', params)
+  },
+  bills(params: {
+    tenantId: string | number
+    period?: string
+    status?: string
+    page?: number
+    size?: number
+  }) {
+    return get<PageResult<PlatformBillView>>('/api/hub/v1/admin/billings', params)
+  },
+  bill(id: string | number, tenantId: string | number) {
+    return get<PlatformBillView>(`/api/hub/v1/admin/billings/${id}`, { tenantId })
+  },
+  generate(body: GeneratePlatformBillRequest) {
+    return post<PlatformBillView>('/api/hub/v1/admin/billings:generate', body)
+  },
+  registerPayment(id: string | number, body: RegisterPlatformBillPaymentRequest) {
+    return post<PlatformBillView>(`/api/hub/v1/admin/billings/${id}/payments`, body)
+  },
+  updateInvoiceStatus(id: string | number, body: UpdateBillInvoiceStatusRequest) {
+    return post<PlatformBillView>(`/api/hub/v1/admin/billings/${id}/invoice-status`, body)
+  },
+  exportBills(params: { tenantId: string | number; period?: string; status?: string }) {
+    const query = new URLSearchParams()
+    query.set('tenantId', String(params.tenantId))
+    if (params.period) query.set('period', params.period)
+    if (params.status) query.set('status', params.status)
+    return download(`/api/hub/v1/admin/billings:export?${query.toString()}`, 'billings.csv')
   },
 }
 

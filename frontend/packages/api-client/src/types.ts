@@ -1145,3 +1145,94 @@ export interface ActivityCreateRequest {
   next_plan?: string
   occurred_at?: string
 }
+
+// ---------- 平台计费域（套餐/计量/账单/缴费） ----------
+
+export interface PlatformPackageItemView {
+  id: string
+  item_code: string
+  item_name: string
+  quota: number
+  unit: string
+  unit_price: number
+}
+
+export interface PlatformPackageView {
+  id: string
+  code: string
+  name: string
+  description?: string
+  status: string
+  price_month: number
+  price_year: number
+  currency: string
+  items: PlatformPackageItemView[]
+}
+
+export interface PlatformMeteringView {
+  id: string
+  tenant_id: string
+  metric_code: string
+  quantity: number
+  source_type?: string
+  source_id?: string
+  occurred_at?: string
+}
+
+export interface PlatformBillItemView {
+  id: string
+  item_code: string
+  item_name: string
+  quantity: number
+  unit_price: number
+  amount: number
+}
+
+export interface PlatformBillPaymentView {
+  id: string
+  payment_no: string
+  amount: number
+  method: string
+  paid_at?: string
+  remark?: string
+  created_at?: string
+}
+
+export interface PlatformBillView {
+  id: string
+  tenant_id: string
+  bill_no: string
+  period: string
+  period_start: string
+  period_end: string
+  status: string
+  amount: number
+  paid_amount: number
+  outstanding_amount: number
+  currency: string
+  due_at?: string
+  paid_at?: string
+  invoice_status: string
+  created_at?: string
+  items: PlatformBillItemView[]
+  payments: PlatformBillPaymentView[]
+}
+
+export interface GeneratePlatformBillRequest {
+  tenant_id: string | number
+  period: string
+  force?: boolean
+}
+
+export interface RegisterPlatformBillPaymentRequest {
+  tenant_id: string | number
+  amount: number
+  method?: string
+  paid_at?: string
+  remark?: string
+}
+
+export interface UpdateBillInvoiceStatusRequest {
+  tenant_id: string | number
+  invoice_status: string
+}

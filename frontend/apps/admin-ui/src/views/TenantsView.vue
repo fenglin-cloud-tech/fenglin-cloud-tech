@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { PageHeader, GapNotice, ID_COLUMN_WIDTH } from '@fenglin/ui-admin'
 import { tenantApi, type CreateTenantRequest, type CreateTenantResult, type TenantView } from '@/api'
@@ -9,6 +10,7 @@ import { describeError } from '@/utils/error'
 
 const auth = useAuthStore()
 const tenantStore = useTenantStore()
+const router = useRouter()
 
 const rows = ref<TenantView[]>([])
 const total = ref(0)
@@ -111,6 +113,16 @@ async function openDetail(row: TenantView) {
   }
 }
 
+function openBilling(row: TenantView) {
+  detailVisible.value = false
+  void router.push({ path: '/platform/billing', query: { tenantId: row.id } })
+}
+
+function openMetering(row: TenantView) {
+  detailVisible.value = false
+  void router.push({ path: '/platform/metering', query: { tenantId: row.id } })
+}
+
 async function changeStatus(row: TenantView, action: 'SUSPEND' | 'RESUME' | 'CLOSE') {
   const actionText = { SUSPEND: '暂停', RESUME: '恢复', CLOSE: '关闭' }[action]
   try {
@@ -135,7 +147,7 @@ onMounted(() => {
 
 <template>
   <div>
-    <PageHeader module="租户中台 · A-03~A-08" title="租户管理" description="租户开通、状态变更与详情；套餐、账单、计量页面在后端未提供接口。">
+    <PageHeader module="租户中台 · A-03~A-08" title="租户管理" description="租户开通、状态变更与详情；套餐、账单、计量在独立运营页查看。">
       <template #actions>
         <el-button v-perm="'platform:tenant:manage'" type="primary" @click="openCreate">开通租户</el-button>
         <el-button :loading="loading" @click="load">刷新</el-button>
@@ -145,7 +157,7 @@ onMounted(() => {
     <GapNotice
       :items="[
         'HUB-API-201 开通租户：后端支持 code/adminPassword 缺省，初始管理员密码仅本次返回；契约未定义这两个字段。',
-        '租户套餐（A-05）、账单（A-06）、计量（A-07）后端未提供查询接口，本页不展示假数据。',
+        '套餐（A-06）、订阅与账单（A-07）、计量与配额（A-08）已提供独立运营页，可从详情抽屉直接跳转。',
         '租户切换：头部选择器仅切换管理视角；后端未提供令牌换发/租户模拟接口，业务接口仍按登录令牌租户隔离。',
         '当前账号写权限：' + (canManage ? 'platform:tenant:manage 已具备' : '缺少 platform:tenant:manage（开通/状态变更将返回 403）'),
       ]"
@@ -262,10 +274,14 @@ onMounted(() => {
           type="info"
           :closable="false"
           show-icon
-          title="套餐、账单、计量"
-          description="后端未提供对应查询接口，详情页仅展示租户主数据。"
+          title="租户运营"
+          description="账期出账、缴费登记、计量明细在独立运营页操作，跳转后自动带入当前租户。"
           style="margin-top: 16px"
         />
+        <div v-if="detail" class="fl-toolbar" style="margin-top: 12px">
+          <el-button type="primary" plain @click="openBilling(detail)">查看账单</el-button>
+          <el-button plain @click="openMetering(detail)">查看计量</el-button>
+        </div>
       </div>
     </el-drawer>
   </div>

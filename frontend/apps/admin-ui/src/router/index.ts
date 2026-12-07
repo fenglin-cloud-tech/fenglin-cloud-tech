@@ -16,6 +16,9 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: 'overview', name: 'overview', component: () => import('@/views/OverviewView.vue'), meta: { title: '运营概览' } },
       { path: 'tenants', name: 'tenants', component: () => import('@/views/TenantsView.vue'), meta: { title: '租户管理' } },
+      { path: 'platform/packages', name: 'platform-packages', component: () => import('@/views/PlatformPackagesView.vue'), meta: { title: '套餐管理' } },
+      { path: 'platform/billing', name: 'platform-billing', component: () => import('@/views/PlatformBillingView.vue'), meta: { title: '订阅与账单' } },
+      { path: 'platform/metering', name: 'platform-metering', component: () => import('@/views/PlatformMeteringView.vue'), meta: { title: '计量与配额' } },
       { path: 'iam', name: 'iam', component: () => import('@/views/IamView.vue'), meta: { title: '身份与权限' } },
       { path: 'security', name: 'security', component: () => import('@/views/SecurityView.vue'), meta: { title: '账号安全' } },
       { path: 'workflow', name: 'workflow', component: () => import('@/views/WorkflowView.vue'), meta: { title: '流程中心' } },
