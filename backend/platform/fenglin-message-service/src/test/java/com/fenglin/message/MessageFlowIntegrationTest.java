@@ -209,6 +209,47 @@ class MessageFlowIntegrationTest {
     }
 
     @Test
+    void templateCanBeDisabledReenabledAndDeleted() {
+        createTemplate(TENANT_A, "approval_todo", "STATION");
+
+        HttpResult disabled = exchange(HttpMethod.POST,
+                "/api/hub/v1/admin/message/templates/approval_todo/toggle?enabled=false",
+                null, TENANT_A, USER_A, "tenant:message:template:manage");
+        assertThat(disabled.status()).isEqualTo(200);
+        assertThat(disabled.body().get("data").get("status").asText()).isEqualTo("DISABLED");
+
+        HttpResult blocked = send(Map.of(
+                "template_code", "approval_todo",
+                "channels", List.of("STATION"),
+                "receivers", List.of(USER_A),
+                "params", Map.of("title", "报价审批")), TENANT_A);
+        assertThat(blocked.status()).isEqualTo(409);
+        assertThat(blocked.body().get("message").asText()).contains("已停用");
+
+        HttpResult enabled = exchange(HttpMethod.POST,
+                "/api/hub/v1/admin/message/templates/approval_todo/toggle?enabled=true",
+                null, TENANT_A, USER_A, "tenant:message:template:manage");
+        assertThat(enabled.status()).isEqualTo(200);
+        assertThat(enabled.body().get("data").get("status").asText()).isEqualTo("ENABLED");
+
+        HttpResult forbiddenDelete = exchange(HttpMethod.DELETE,
+                "/api/hub/v1/admin/message/templates/approval_todo", null, TENANT_A, USER_A, null);
+        assertThat(forbiddenDelete.status()).isEqualTo(403);
+
+        HttpResult deleted = exchange(HttpMethod.DELETE,
+                "/api/hub/v1/admin/message/templates/approval_todo",
+                null, TENANT_A, USER_A, "tenant:message:template:manage");
+        assertThat(deleted.status()).isEqualTo(200);
+        HttpResult list = get("/api/hub/v1/admin/message/templates", TENANT_A, USER_A);
+        assertThat(list.body().get("data")).isEmpty();
+
+        HttpResult missing = exchange(HttpMethod.DELETE,
+                "/api/hub/v1/admin/message/templates/approval_todo",
+                null, TENANT_A, USER_A, "tenant:message:template:manage");
+        assertThat(missing.status()).isEqualTo(404);
+    }
+
+    @Test
     void monthlyPartitionIsCreatedByMaintainer() throws Exception {
         String suffix = java.time.YearMonth.now(java.time.ZoneOffset.UTC)
                 .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMM"));

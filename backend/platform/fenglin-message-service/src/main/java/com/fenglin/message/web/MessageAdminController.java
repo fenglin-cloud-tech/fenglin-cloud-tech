@@ -47,6 +47,24 @@ public class MessageAdminController {
         return ApiResponse.success(templateService.upsert(request));
     }
 
+    @PostMapping("/api/hub/v1/admin/message/templates/{code}/toggle")
+    public ApiResponse<TemplateView> toggleTemplate(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("code") String code,
+            @RequestParam(value = "enabled", required = false, defaultValue = "true") boolean enabled) {
+        PermissionGuard.require(permissions, MANAGE_PERMISSION);
+        return ApiResponse.success(templateService.toggle(code, enabled));
+    }
+
+    @DeleteMapping("/api/hub/v1/admin/message/templates/{code}")
+    public ApiResponse<Void> deleteTemplate(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("code") String code) {
+        PermissionGuard.require(permissions, MANAGE_PERMISSION);
+        templateService.delete(code);
+        return ApiResponse.success(null);
+    }
+
     @GetMapping("/api/hub/v1/admin/message/channels")
     public ApiResponse<List<ChannelView>> listChannels(
             @RequestHeader(value = "X-Permissions", required = false) String permissions) {

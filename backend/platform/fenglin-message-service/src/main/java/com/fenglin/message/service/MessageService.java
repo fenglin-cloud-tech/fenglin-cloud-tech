@@ -72,6 +72,9 @@ public class MessageService {
         if (template == null) {
             throw new BizException(CommonErrorCode.NOT_FOUND, "消息模板不存在: " + request.templateCode());
         }
+        if (!"ENABLED".equals(template.get("status"))) {
+            throw new BizException(CommonErrorCode.CONFLICT, "消息模板已停用: " + request.templateCode());
+        }
         String title = render((String) template.get("title_tpl"), request.params(), "titleTpl");
         String content = render((String) template.get("content_tpl"), request.params(), "contentTpl");
         boolean forced = isForced(request.templateCode(), request.bizType());

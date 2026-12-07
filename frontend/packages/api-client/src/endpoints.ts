@@ -331,6 +331,16 @@ export const messageApi = {
   upsertTemplate(body: TemplateRequest) {
     return post<TemplateView>('/api/hub/v1/admin/message/templates', body)
   },
+  toggleTemplate(code: string, enabled: boolean) {
+    return post<TemplateView>(
+      `/api/hub/v1/admin/message/templates/${encodeURIComponent(code)}/toggle?enabled=${enabled}`,
+    )
+  },
+  deleteTemplate(code: string) {
+    return request<unknown>(`/api/hub/v1/admin/message/templates/${encodeURIComponent(code)}`, {
+      method: 'DELETE',
+    })
+  },
   channels() {
     return get<MessageChannelView[]>('/api/hub/v1/admin/message/channels')
   },

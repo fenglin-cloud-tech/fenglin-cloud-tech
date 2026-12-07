@@ -242,6 +242,29 @@ async function submitTemplate() {
   }
 }
 
+async function toggleTemplate(row: TemplateView) {
+  try {
+    await messageApi.toggleTemplate(row.code, row.status !== 'ENABLED')
+    ElMessage.success(row.status === 'ENABLED' ? '已停用' : '已启用')
+    await loadTemplates()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
+async function removeTemplate(row: TemplateView) {
+  try {
+    await ElMessageBox.confirm(`确认删除模板「${row.name}」？`, '删除模板', { type: 'warning' })
+    await messageApi.deleteTemplate(row.code)
+    ElMessage.success('已删除')
+    await loadTemplates()
+  } catch (err) {
+    if (err !== 'cancel') {
+      ElMessage.error(describeError(err))
+    }
+  }
+}
+
 async function markRead(row: MessageView) {
   try {
     await messageApi.read(row.message_id)
@@ -287,7 +310,7 @@ onMounted(() => {
     <GapNotice
       :items="[
         '消息模板 variables 字段：请求为字符串数组，响应为字符串（后端契约不一致），本页按实际响应兼容展示。',
-        '消息模板无删除/启用接口，仅支持按 code 幂等新增或覆盖。',
+        '停用的消息模板不会被发送流程使用（服务端返回 409）；删除为软删除。',
         '通知偏好需 biz:message:preference:manage 权限，缺少时保存返回 403。',
       ]"
     />
@@ -307,10 +330,20 @@ onMounted(() => {
             <el-table-column prop="title_tpl" label="标题模板" min-width="180" />
             <el-table-column prop="content_tpl" label="内容模板" min-width="220" show-overflow-tooltip />
             <el-table-column prop="locale" label="语言" width="90" />
-            <el-table-column prop="status" label="状态" width="100" />
-            <el-table-column label="操作" width="100" fixed="right">
+            <el-table-column label="状态" width="100">
+              <template #default="{ row }">
+                <el-tag :type="row.status === 'ENABLED' ? 'success' : 'info'" size="small">
+                  {{ row.status === 'ENABLED' ? '启用' : '停用' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="200" fixed="right">
               <template #default="{ row }">
                 <el-button link type="primary" @click="openTemplate(row)">编辑</el-button>
+                <el-button link :type="row.status === 'ENABLED' ? 'warning' : 'success'" @click="toggleTemplate(row)">
+                  {{ row.status === 'ENABLED' ? '停用' : '启用' }}
+                </el-button>
+                <el-button link type="danger" @click="removeTemplate(row)">删除</el-button>
               </template>
             </el-table-column>
           </el-table>

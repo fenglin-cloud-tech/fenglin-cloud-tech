@@ -4,6 +4,7 @@ import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 import java.util.Map;
@@ -57,4 +58,29 @@ public interface MessageTemplateMapper {
                @Param("locale") String locale,
                @Param("status") String status,
                @Param("operatorId") Long operatorId);
+
+    @Update("""
+            UPDATE hub_message_template
+               SET status = #{status},
+                   updated_by = #{operatorId,jdbcType=BIGINT},
+                   updated_at = now(),
+                   version = version + 1
+             WHERE tenant_id = #{tenantId} AND code = #{code} AND deleted = 0
+            """)
+    int updateStatus(@Param("tenantId") long tenantId,
+                     @Param("code") String code,
+                     @Param("status") String status,
+                     @Param("operatorId") Long operatorId);
+
+    @Update("""
+            UPDATE hub_message_template
+               SET deleted = 1,
+                   updated_by = #{operatorId,jdbcType=BIGINT},
+                   updated_at = now(),
+                   version = version + 1
+             WHERE tenant_id = #{tenantId} AND code = #{code} AND deleted = 0
+            """)
+    int softDelete(@Param("tenantId") long tenantId,
+                   @Param("code") String code,
+                   @Param("operatorId") Long operatorId);
 }
