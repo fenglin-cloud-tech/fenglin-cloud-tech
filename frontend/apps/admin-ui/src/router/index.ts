@@ -2,7 +2,42 @@ import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-rou
 import { getAccessToken } from '@fenglin/auth'
 import { useAuthStore } from '@/stores/auth'
 
+/**
+ * B4：后端菜单按 UIUX 26 页清单（/admin/**）下发，这里把规范路由重定向到管理台实际页面，
+ * 保证动态菜单点击后可落到真实页面，而不是 404。
+ */
+const adminPageRedirects: RouteRecordRaw[] = [
+  { path: '/admin/login', redirect: '/login' },
+  { path: '/admin/dashboard', redirect: '/overview' },
+  { path: '/admin/platform/tenants', redirect: '/tenants' },
+  { path: '/admin/platform/tenants/new', redirect: '/tenants' },
+  { path: '/admin/platform/tenants/:id', redirect: '/tenants' },
+  { path: '/admin/platform/packages', redirect: '/platform/packages' },
+  { path: '/admin/platform/billing', redirect: '/platform/billing' },
+  { path: '/admin/platform/metering', redirect: '/platform/metering' },
+  { path: '/admin/tenant/iam/orgs', redirect: '/iam' },
+  { path: '/admin/tenant/iam/users', redirect: '/iam' },
+  { path: '/admin/tenant/iam/positions', redirect: '/iam' },
+  { path: '/admin/tenant/iam/roles', redirect: '/iam' },
+  { path: '/admin/tenant/iam/data-scopes', redirect: '/iam' },
+  { path: '/admin/tenant/iam/field-permissions', redirect: '/iam' },
+  { path: '/admin/platform/iam/reviews', redirect: '/iam' },
+  { path: '/admin/tenant/workflow/definitions', redirect: '/workflow' },
+  { path: '/admin/tenant/workflow/monitor', redirect: '/workflow' },
+  { path: '/admin/tenant/message/templates', redirect: '/messages' },
+  { path: '/admin/tenant/file/policies', redirect: '/files' },
+  { path: '/admin/platform/audit/logs', redirect: '/audit' },
+  { path: '/admin/platform/audit/alerts', redirect: '/audit' },
+  { path: '/admin/platform/search/indexes', redirect: '/search' },
+  { path: '/admin/platform/openapi/apps', redirect: '/openapi' },
+  { path: '/admin/tenant/report/metrics', redirect: '/report' },
+  { path: '/admin/tenant/lowcode/apps/:id/design', redirect: '/lowcode' },
+  { path: '/admin/platform/ai', redirect: '/ai' },
+  { path: '/admin/platform/gateway/routes', redirect: '/gateway' },
+]
+
 const routes: RouteRecordRaw[] = [
+  ...adminPageRedirects,
   {
     path: '/login',
     name: 'login',

@@ -418,7 +418,10 @@ class IamFlowIntegrationTest {
 
         HttpResult wildcard = get("/api/hub/v1/admin/menus?clientType=ADMIN",
                 Map.of("X-Tenant-Id", String.valueOf(TENANT_A), "X-Permissions", "*"));
-        assertThat(wildcard.body().get("data")).hasSize(5);
+        // B4：菜单种子已补齐父节点并对齐 26 页清单（含网关扩展项），不再固定为 5 条
+        assertThat(wildcard.body().get("data").size()).isGreaterThanOrEqualTo(26);
+        assertThat(wildcard.body().get("data").toString()).contains("\"parent_code\":\"hub.iam\"");
+        assertThat(wildcard.body().get("data").toString()).contains("/admin/tenant/iam/users");
     }
 
     @Test

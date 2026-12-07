@@ -342,9 +342,21 @@ watch(
           <el-table-column prop="name" label="菜单" />
           <el-table-column prop="path" label="路径" />
           <el-table-column prop="permission_code" label="权限码" width="170" />
+          <el-table-column label="操作" width="80">
+            <template #default="{ row }">
+              <el-button
+                v-if="row.path && !row.path.includes(':')"
+                link
+                type="primary"
+                @click="router.push(row.path)"
+              >
+                打开
+              </el-button>
+            </template>
+          </el-table-column>
         </el-table>
         <p class="fl-muted">
-          说明：后端种子菜单仅包含部分模块且路径与 UIUX 26 页清单不完全一致，管理台以静态 13 页路由为准，菜单接口仅用于校验与展示。
+          后端菜单已按 UIUX 26 页清单补齐父节点与规范路径，点击「打开」由路由重定向到管理台实际页面；侧栏保留完整静态业务菜单。
         </p>
       </div>
     </el-drawer>
