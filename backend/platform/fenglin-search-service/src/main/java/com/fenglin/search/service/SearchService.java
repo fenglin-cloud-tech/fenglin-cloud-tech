@@ -1,6 +1,8 @@
 package com.fenglin.search.service;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch._types.FieldValue;
+import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.Hit;
@@ -75,6 +77,7 @@ public class SearchService {
         int page = request.page() == null || request.page() < 1 ? 1 : request.page();
         int size = request.size() == null ? 20 : Math.min(Math.max(request.size(), 1), 50);
         String keyword = request.query().trim();
+        List<Long> kbIds = normalizeKbIds(request.kbIds());
         Long tenantId = TenantContext.requireTenantId();
 
         long start = System.nanoTime();
@@ -84,7 +87,7 @@ public class SearchService {
             List<SearchRecord> records = new ArrayList<>();
             String index = indexPrefix + "_" + domain;
             if (indexExists(index)) {
-                totalHits += searchByMode(index, keyword, tenantId, maxSecretLevel, mode, page, size, records);
+                totalHits += searchByMode(index, keyword, tenantId, maxSecretLevel, mode, page, size, kbIds, records);
             }
             groups.add(new SearchGroup(domain, records));
         }
@@ -136,12 +139,12 @@ public class SearchService {
     }
 
     private int searchByMode(String index, String keyword, long tenantId, int maxSecretLevel,
-                             String mode, int page, int size, List<SearchRecord> records) {
+                             String mode, int page, int size, List<Long> kbIds, List<SearchRecord> records) {
         if ("HYBRID".equals(mode) && embeddingProvider.isEnabled()) {
-            return searchHybrid(index, keyword, tenantId, maxSecretLevel, page, size, records);
+            return searchHybrid(index, keyword, tenantId, maxSecretLevel, page, size, kbIds, records);
         }
         KeywordResult result = keywordHits(index, keyword, tenantId, maxSecretLevel,
-                (page - 1) * size, size);
+                (page - 1) * size, size, kbIds);
         records.addAll(result.docs().stream().map(this::toRecord).toList());
         return result.total();
     }
@@ -151,10 +154,10 @@ public class SearchService {
      * 任一向量环节失败（向量化不可用 / knn 报错）都退回纯关键词结果。
      */
     private int searchHybrid(String index, String keyword, long tenantId, int maxSecretLevel,
-                             int page, int size, List<SearchRecord> records) {
+                             int page, int size, List<Long> kbIds, List<SearchRecord> records) {
         int candidate = hybridProperties.candidateSize(size);
         int offset = (page - 1) * size;
-        KeywordResult keywordResult = keywordHits(index, keyword, tenantId, maxSecretLevel, 0, candidate);
+        KeywordResult keywordResult = keywordHits(index, keyword, tenantId, maxSecretLevel, 0, candidate, kbIds);
 
         float[] queryVector = queryVector(keyword);
         if (queryVector == null) {
@@ -164,7 +167,7 @@ public class SearchService {
         }
         List<RankedDoc> vectorDocs;
         try {
-            vectorDocs = knnHits(index, queryVector, tenantId, maxSecretLevel, candidate);
+            vectorDocs = knnHits(index, queryVector, tenantId, maxSecretLevel, candidate, kbIds);
         } catch (IOException | RuntimeException ex) {
             log.warn("向量召回失败，检索降级为纯关键词：index={} error={}", index, ex.getMessage());
             addSlice(keywordResult.docs(), offset, size, records);
@@ -180,15 +183,18 @@ public class SearchService {
     }
 
     private KeywordResult keywordHits(String index, String keyword, long tenantId, int maxSecretLevel,
-                                      int from, int size) {
+                                      int from, int size, List<Long> kbIds) {
         SearchRequest.Builder builder = new SearchRequest.Builder()
                 .index(index)
                 .from(from)
                 .size(size);
-        builder.query(q -> q.bool(b -> b
-                .must(m -> m.multiMatch(mm -> mm.query(keyword).fields("title^2", "content")))
-                .filter(f -> f.term(t -> t.field("tenant_id").value(tenantId)))
-                .filter(f -> f.range(r -> r.field("secret_level").lte(JsonData.of(maxSecretLevel))))));
+        builder.query(q -> q.bool(b -> {
+            b.must(m -> m.multiMatch(mm -> mm.query(keyword).fields("title^2", "content")))
+                    .filter(f -> f.term(t -> t.field("tenant_id").value(tenantId)))
+                    .filter(f -> f.range(r -> r.field("secret_level").lte(JsonData.of(maxSecretLevel))));
+            addKbFilter(b, kbIds);
+            return b;
+        }));
         builder.highlight(h -> h.fields("title", f -> f).fields("content", f -> f));
         try {
             SearchResponse<Map> response = client.search(builder.build(), Map.class);
@@ -205,7 +211,7 @@ public class SearchService {
     }
 
     private List<RankedDoc> knnHits(String index, float[] queryVector, long tenantId,
-                                    int maxSecretLevel, int k) throws IOException {
+                                    int maxSecretLevel, int k, List<Long> kbIds) throws IOException {
         List<Float> vector = new ArrayList<>(queryVector.length);
         for (float value : queryVector) {
             vector.add(value);
@@ -219,10 +225,13 @@ public class SearchService {
                         .queryVector(vector)
                         .k(k)
                         .numCandidates(numCandidates)
-                        .filter(f -> f.bool(b -> b
-                                .filter(f2 -> f2.term(t -> t.field("tenant_id").value(tenantId)))
-                                .filter(f2 -> f2.range(r -> r.field("secret_level")
-                                        .lte(JsonData.of(maxSecretLevel)))))))
+                        .filter(f -> f.bool(b -> {
+                            b.filter(f2 -> f2.term(t -> t.field("tenant_id").value(tenantId)))
+                                    .filter(f2 -> f2.range(r -> r.field("secret_level")
+                                            .lte(JsonData.of(maxSecretLevel))));
+                            addKbFilter(b, kbIds);
+                            return b;
+                        })))
                 .build();
         SearchResponse<Map> response = client.search(request, Map.class);
         List<RankedDoc> docs = new ArrayList<>(response.hits().hits().size());
@@ -278,6 +287,26 @@ public class SearchService {
 
     String physicalIndex(long tenantId, String indexName) {
         return indexPrefix + "_" + tenantId + "_" + indexName;
+    }
+
+    /** 知识库范围过滤：仅保留正数 ID；为空表示不限制。 */
+    private List<Long> normalizeKbIds(List<Long> kbIds) {
+        if (kbIds == null || kbIds.isEmpty()) {
+            return List.of();
+        }
+        return kbIds.stream().filter(id -> id != null && id > 0).distinct().toList();
+    }
+
+    /** ES 兜底路径下的知识库过滤：按索引中的 knowledge_base_id 收敛召回范围。 */
+    private void addKbFilter(BoolQuery.Builder builder, List<Long> kbIds) {
+        if (kbIds == null || kbIds.isEmpty()) {
+            return;
+        }
+        List<FieldValue> values = new ArrayList<>(kbIds.size());
+        for (Long id : kbIds) {
+            values.add(FieldValue.of(id));
+        }
+        builder.filter(f -> f.terms(t -> t.field("knowledge_base_id").terms(tv -> tv.value(values))));
     }
 
     private List<String> normalizeDomains(List<String> domains) {

@@ -29,13 +29,16 @@ public class SearchServiceClient {
     }
 
     public List<RetrievedDoc> search(long tenantId, Long userId, String query, String mode,
-                                     int size, int secretLevel) {
+                                     int size, int secretLevel, List<Long> kbIds) {
         Map<String, Object> body = new HashMap<>();
         body.put("query", query);
         body.put("domains", List.of("hub"));
         body.put("mode", mode);
         body.put("page", 1);
         body.put("size", Math.min(Math.max(size, 1), 50));
+        if (kbIds != null && !kbIds.isEmpty()) {
+            body.put("kb_ids", kbIds);
+        }
         try {
             Map<String, Object> response = restClient.post()
                     .uri("/api/hub/v1/search/query")

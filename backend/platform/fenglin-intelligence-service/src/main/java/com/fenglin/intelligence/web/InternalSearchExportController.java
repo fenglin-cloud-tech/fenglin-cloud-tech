@@ -68,7 +68,7 @@ public class InternalSearchExportController {
             if (section != null && !section.isBlank()) {
                 title = (title == null ? "" : title) + " · " + section;
             }
-            items.add(doc(Rows.lngVal(row, "chunk_id"), title,
+            items.add(doc(Rows.lngVal(row, "chunk_id"), Rows.lngVal(row, "knowledge_base_id"), title,
                     Rows.str(row, "content"), Rows.intVal(row, "sec_level"),
                     Rows.str(row, "updated_at")));
         }
@@ -143,12 +143,13 @@ public class InternalSearchExportController {
         }
     }
 
-    private Map<String, Object> doc(Long chunkId, String title, String content, int secretLevel,
-                                    String updatedAt) {
+    private Map<String, Object> doc(Long chunkId, long knowledgeBaseId, String title, String content,
+                                    int secretLevel, String updatedAt) {
         String docId = "ai-chunk:" + chunkId;
         Map<String, Object> doc = new LinkedHashMap<>();
         doc.put("doc_id", docId);
         doc.put("chunk_id", chunkId);
+        doc.put("knowledge_base_id", knowledgeBaseId);
         doc.put("title", title == null || title.isBlank() ? docId : title);
         doc.put("content", content == null ? "" : content);
         doc.put("secret_level", secretLevel);

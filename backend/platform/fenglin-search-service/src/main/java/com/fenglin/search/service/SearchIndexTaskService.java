@@ -186,6 +186,8 @@ public class SearchIndexTaskService {
             c.index(index).mappings(m -> {
                 m.properties("doc_id", p -> p.keyword(k -> k))
                         .properties("tenant_id", p -> p.long_(l -> l))
+                        // B19：知识库维度过滤，供 AI 混合检索按 kb_ids 收敛范围
+                        .properties("knowledge_base_id", p -> p.long_(l -> l))
                         .properties("title", p -> p.text(t -> t.analyzer("cjk")))
                         .properties("content", p -> p.text(t -> t.analyzer("cjk")))
                         .properties("secret_level", p -> p.integer(i -> i))

@@ -384,7 +384,8 @@ public interface KnowledgeMapper {
     long countChunksInRange(@Param("tenantId") long tenantId, @Param("from") String from, @Param("to") String to);
 
     // ---------- PLAT-26 二期：内部检索导出 ----------
-    @Select("SELECT c.id AS chunk_id, c.document_id, c.content, c.sec_level, c.section_path, d.title, d.doc_type, "
+    @Select("SELECT c.id AS chunk_id, c.document_id, c.knowledge_base_id, c.content, c.sec_level, "
+            + "c.section_path, d.title, d.doc_type, "
             + "to_char(c.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US') || 'Z' AS updated_at "
             + "FROM ai_document_chunk c "
             + "JOIN ai_document d ON d.id = c.document_id AND d.deleted = 0 "
@@ -400,7 +401,8 @@ public interface KnowledgeMapper {
      * AI-16：按 (updated_at, id) 复合游标增量导出，供 search-service 只处理变更分块。
      * 软删除分块不会出现在结果中，由定期全量对账负责清理索引残留。
      */
-    @Select("SELECT c.id AS chunk_id, c.document_id, c.content, c.sec_level, c.section_path, d.title, d.doc_type, "
+    @Select("SELECT c.id AS chunk_id, c.document_id, c.knowledge_base_id, c.content, c.sec_level, "
+            + "c.section_path, d.title, d.doc_type, "
             + "to_char(c.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US') || 'Z' AS updated_at "
             + "FROM ai_document_chunk c "
             + "JOIN ai_document d ON d.id = c.document_id AND d.deleted = 0 "

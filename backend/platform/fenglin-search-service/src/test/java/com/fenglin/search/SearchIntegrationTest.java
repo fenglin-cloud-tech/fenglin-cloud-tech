@@ -234,9 +234,9 @@ class SearchIntegrationTest {
         // 索引任务物理名为 {prefix}_{indexName}（非租户维度），需一并清理，保证用例可重复执行
         deleteIndex("hub_crm_lead");
         deleteIndex("hub_intelligence");
-        seedDocument("D1", TENANT_A, "差旅报销标准", "差旅报销制度与标准说明", 0);
-        seedDocument("D2", TENANT_A, "差旅申请流程", "差旅申请流程指引", 2);
-        seedDocument("D3", TENANT_B, "差旅报销标准", "差旅报销制度", 0);
+        seedDocument("D1", TENANT_A, "差旅报销标准", "差旅报销制度与标准说明", 0, 200L);
+        seedDocument("D2", TENANT_A, "差旅申请流程", "差旅申请流程指引", 2, 201L);
+        seedDocument("D3", TENANT_B, "差旅报销标准", "差旅报销制度", 0, 200L);
         client.indices().refresh(r -> r.index(DOMAIN_INDEX));
     }
 
@@ -263,6 +263,25 @@ class SearchIntegrationTest {
         assertThat(findGroup(otherTenant.get("groups"), "hub").get("records")).hasSize(1);
         assertThat(findGroup(otherTenant.get("groups"), "hub").get("records").get(0).get("doc_id").asText())
                 .isEqualTo("D3");
+    }
+
+    @Test
+    void filtersByKnowledgeBaseScopeInEsFallback() {
+        JsonNode kb200 = read(query(TENANT_A, QUERY_PERMISSION, 2, "差旅报销", List.of(200L)).getBody())
+                .get("data");
+        JsonNode records200 = findGroup(kb200.get("groups"), "hub").get("records");
+        assertThat(records200).hasSize(1);
+        assertThat(records200.get(0).get("doc_id").asText()).isEqualTo("D1");
+
+        JsonNode kb201 = read(query(TENANT_A, QUERY_PERMISSION, 2, "差旅报销", List.of(201L)).getBody())
+                .get("data");
+        JsonNode records201 = findGroup(kb201.get("groups"), "hub").get("records");
+        assertThat(records201).hasSize(1);
+        assertThat(records201.get(0).get("doc_id").asText()).isEqualTo("D2");
+
+        JsonNode both = read(query(TENANT_A, QUERY_PERMISSION, 2, "差旅报销", List.of(200L, 201L)).getBody())
+                .get("data");
+        assertThat(findGroup(both.get("groups"), "hub").get("records")).hasSize(2);
     }
 
     @Test
@@ -477,11 +496,12 @@ class SearchIntegrationTest {
 
     // ---------- helpers ----------
 
-    private void seedDocument(String docId, long tenantId, String title, String content, int secretLevel)
-            throws Exception {
+    private void seedDocument(String docId, long tenantId, String title, String content, int secretLevel,
+                              long knowledgeBaseId) throws Exception {
         Map<String, Object> document = new HashMap<>();
         document.put("doc_id", docId);
         document.put("tenant_id", tenantId);
+        document.put("knowledge_base_id", knowledgeBaseId);
         document.put("title", title);
         document.put("content", content);
         document.put("secret_level", secretLevel);
@@ -494,12 +514,20 @@ class SearchIntegrationTest {
     }
 
     private ResponseEntity<String> query(long tenantId, String permission, int secretLevel, String keyword) {
+        return query(tenantId, permission, secretLevel, keyword, null);
+    }
+
+    private ResponseEntity<String> query(long tenantId, String permission, int secretLevel, String keyword,
+                                         List<Long> kbIds) {
         Map<String, Object> body = new HashMap<>();
         body.put("query", keyword);
         body.put("domains", List.of("hub"));
         body.put("mode", "HYBRID");
         body.put("page", 1);
         body.put("size", 10);
+        if (kbIds != null) {
+            body.put("kb_ids", kbIds);
+        }
         return restTemplate.exchange("http://localhost:" + port + "/api/hub/v1/search/query",
                 HttpMethod.POST, new HttpEntity<>(body, headers(tenantId, permission, secretLevel)), String.class);
     }

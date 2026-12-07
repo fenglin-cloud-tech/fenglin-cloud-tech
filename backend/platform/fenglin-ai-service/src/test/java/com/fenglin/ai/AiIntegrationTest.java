@@ -51,6 +51,7 @@ class AiIntegrationTest {
     private static final String RAG_PERM = "ai:chat:rag";
     private static final String JDBC_URL;
     private static final List<AuditEvent> AUDIT_EVENTS = new CopyOnWriteArrayList<>();
+    private static final List<String> SEARCH_BODIES = new CopyOnWriteArrayList<>();
     private static final HttpServer SEARCH_STUB;
     private static final HttpServer MODEL_STUB;
 
@@ -74,6 +75,7 @@ class AiIntegrationTest {
             server.createContext("/api/hub/v1/search/query", exchange -> {
                 String body = new String(exchange.getRequestBody().readAllBytes(),
                         StandardCharsets.UTF_8);
+                SEARCH_BODIES.add(body);
                 String json = body.contains("\"HYBRID\"")
                         ? "{\"code\":\"0\",\"message\":\"success\",\"data\":{\"groups\":[{\"domain\":\"hub\","
                         + "\"records\":[{\"doc_id\":\"88002\",\"title\":\"旧版差旅规定\",\"score\":0.93},"
@@ -151,6 +153,7 @@ class AiIntegrationTest {
     void resetFixture() throws Exception {
         restTemplate.getRestTemplate().setRequestFactory(new JdkClientHttpRequestFactory());
         AUDIT_EVENTS.clear();
+        SEARCH_BODIES.clear();
         try (Connection connection = DriverManager.getConnection(JDBC_URL, "postgres", "");
              Statement statement = connection.createStatement()) {
             statement.execute("TRUNCATE fenglin_hub.hub_ai_model, fenglin_hub.hub_ai_prompt, "
@@ -250,6 +253,9 @@ class AiIntegrationTest {
         assertThat(data.get("records").get(0).get("score").asDouble()).isEqualTo(1.0d);
         assertThat(data.get("records").get(0).get("chunk_id").asText()).isNotBlank();
         assertThat(data.get("latency_ms").asLong()).isGreaterThanOrEqualTo(0);
+        // B19：kbIds 必须透传到检索服务，才能在两路召回中按知识库收敛
+        assertThat(SEARCH_BODIES).isNotEmpty();
+        assertThat(SEARCH_BODIES).allMatch(body -> body.contains("\"kb_ids\":[1001]"));
     }
 
     @Test

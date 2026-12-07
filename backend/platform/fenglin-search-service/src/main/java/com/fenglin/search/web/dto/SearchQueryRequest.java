@@ -10,5 +10,6 @@ public record SearchQueryRequest(
         List<String> domains,
         String mode,
         Integer page,
-        Integer size) {
+        Integer size,
+        List<Long> kbIds) {
 }

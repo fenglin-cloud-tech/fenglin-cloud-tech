@@ -143,7 +143,7 @@ public class RagService {
 
     private List<Citation> retrieve(long tenantId, Long userId, String question, int secretLevel) {
         List<RetrievedDoc> docs = searchClient.search(tenantId, userId, question, "HYBRID",
-                ragTopK, secretLevel);
+                ragTopK, secretLevel, null);
         List<Citation> citations = new ArrayList<>();
         for (RetrievedDoc doc : docs) {
             if (doc.score() < citationMinScore || doc.docId() == null) {

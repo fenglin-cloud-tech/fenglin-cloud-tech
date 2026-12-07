@@ -17,8 +17,8 @@ import java.util.Map;
 
 /**
  * HUB-API-1304 向量/混合检索。
- * 契约缺口：平台无独立向量库，vector 通道复用检索服务 HYBRID 模式（ES 兜底）；
- * kbIds 在 ES 兜底路径下无对应物理概念，当前仅透传、不参与过滤（已在 P3 收口标注）。
+ * 平台无独立向量库，vector 通道复用检索服务 HYBRID 模式（ES 兜底）；
+ * kbIds 由检索服务按索引中的 knowledge_base_id 过滤，两路召回均受同一知识库范围约束。
  */
 @Service
 public class HybridSearchService {
@@ -43,8 +43,10 @@ public class HybridSearchService {
         boolean rerank = request.rerank() == null || request.rerank();
 
         long start = System.nanoTime();
-        List<RetrievedDoc> fulltext = searchClient.search(tenantId, userId, query, "BM25", topK, secretLevel);
-        List<RetrievedDoc> vector = searchClient.search(tenantId, userId, query, "HYBRID", topK, secretLevel);
+        List<RetrievedDoc> fulltext = searchClient.search(tenantId, userId, query, "BM25", topK, secretLevel,
+                request.kbIds());
+        List<RetrievedDoc> vector = searchClient.search(tenantId, userId, query, "HYBRID", topK, secretLevel,
+                request.kbIds());
 
         Map<String, RetrievedDoc> docs = new LinkedHashMap<>();
         Map<String, Double> fused = new LinkedHashMap<>();
