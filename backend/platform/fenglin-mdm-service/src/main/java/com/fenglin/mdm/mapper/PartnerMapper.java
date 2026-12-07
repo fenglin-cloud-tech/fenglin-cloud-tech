@@ -44,6 +44,30 @@ public interface PartnerMapper {
                        @Param("dedupKey") String dedupKey, @Param("remark") String remark,
                        @Param("userId") long userId);
 
+    /**
+     * FIN-16 存量导入回填：只填空字段，既有非空值一律保留；partner_type 允许按并集上调。
+     */
+    @Update("""
+            UPDATE mdm_business_partner SET
+                short_name = CASE WHEN (short_name IS NULL OR short_name = '')
+                                  AND #{shortName,jdbcType=VARCHAR} IS NOT NULL
+                                  THEN #{shortName,jdbcType=VARCHAR} ELSE short_name END,
+                unified_credit_code = CASE WHEN (unified_credit_code IS NULL OR unified_credit_code = '')
+                                           AND #{creditCode,jdbcType=VARCHAR} IS NOT NULL
+                                           THEN #{creditCode,jdbcType=VARCHAR} ELSE unified_credit_code END,
+                remark = CASE WHEN (remark IS NULL OR remark = '')
+                              AND #{remark,jdbcType=VARCHAR} IS NOT NULL
+                              THEN #{remark,jdbcType=VARCHAR} ELSE remark END,
+                partner_type = #{partnerType},
+                updated_by = #{userId}, updated_at = now(), version = version + 1
+            WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
+              AND status IN ('ENABLED', 'DISABLED')
+            """)
+    int fillImportFields(@Param("tenantId") long tenantId, @Param("id") long id,
+                         @Param("shortName") String shortName, @Param("creditCode") String creditCode,
+                         @Param("remark") String remark, @Param("partnerType") String partnerType,
+                         @Param("userId") long userId);
+
     @Select("SELECT " + PARTNER_COLUMNS + " FROM mdm_business_partner"
             + " WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0")
     Map<String, Object> findPartner(@Param("tenantId") long tenantId, @Param("id") long id);
@@ -57,6 +81,13 @@ public interface PartnerMapper {
             + " AND deleted = 0 LIMIT 1")
     Map<String, Object> findByCreditCode(@Param("tenantId") long tenantId,
                                          @Param("creditCode") String creditCode);
+
+    @Select("SELECT " + PARTNER_COLUMNS + " FROM mdm_business_partner"
+            + " WHERE tenant_id = #{tenantId} AND source_domain = #{sourceDomain}"
+            + " AND source_ref = #{sourceRef} AND deleted = 0 AND status <> 'MERGED' LIMIT 1")
+    Map<String, Object> findBySource(@Param("tenantId") long tenantId,
+                                     @Param("sourceDomain") String sourceDomain,
+                                     @Param("sourceRef") String sourceRef);
 
     @Select("""
             SELECT id AS "id", partner_code AS "partnerCode", name AS "name",

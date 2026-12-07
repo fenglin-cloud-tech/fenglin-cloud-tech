@@ -12,6 +12,10 @@ import com.fenglin.mdm.web.dto.MdmDtos.MergeView;
 import com.fenglin.mdm.web.dto.MdmDtos.PartnerCandidate;
 import com.fenglin.mdm.web.dto.MdmDtos.PartnerCreateRequest;
 import com.fenglin.mdm.web.dto.MdmDtos.PartnerCreateResult;
+import com.fenglin.mdm.web.dto.MdmDtos.PartnerImportItem;
+import com.fenglin.mdm.web.dto.MdmDtos.PartnerImportPlanItem;
+import com.fenglin.mdm.web.dto.MdmDtos.PartnerImportRequest;
+import com.fenglin.mdm.web.dto.MdmDtos.PartnerImportSummaryView;
 import com.fenglin.mdm.web.dto.MdmDtos.PartnerView;
 import com.fenglin.mdm.web.dto.MdmDtos.ResolveView;
 import org.springframework.dao.DuplicateKeyException;
@@ -19,8 +23,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * 往来单位主数据服务：创建判重、别名、合并与撤销。
@@ -88,6 +95,215 @@ public class PartnerService {
             }
         }
         throw new BizException(MdmErrorCode.STATE_CONFLICT);
+    }
+
+    /**
+     * FIN-16 存量导入 dry-run：只读比对，不写库。
+     *
+     * 判定顺序：来源域+来源引用已存在 → UPDATE；业务域已绑定主数据 ID（existingPartnerId）→ 绑定 UPDATE；
+     * 统一社会信用代码命中 → SKIP；归一化名称命中 → SKIP；其余 → CREATE。
+     * 请求内同一来源引用重复 → CONFLICT；绑定与来源/信用代码指向不同单位 → CONFLICT。
+     * 旧字段保留：只记录本次可回填的空字段，既有无值不覆盖。
+     */
+    public PartnerImportSummaryView planImport(PartnerImportRequest request) {
+        long tenantId = MdmContext.tenantId();
+        List<PartnerImportItem> items = request == null || request.items() == null
+                ? List.of() : request.items();
+        Set<String> seenSources = new HashSet<>();
+        List<PartnerImportPlanItem> plans = new ArrayList<>();
+        int create = 0;
+        int update = 0;
+        int skip = 0;
+        int conflict = 0;
+        for (PartnerImportItem item : items) {
+            PartnerImportPlanItem plan = planImportItem(tenantId, item, seenSources);
+            plans.add(plan);
+            switch (plan.action()) {
+                case "CREATE" -> create++;
+                case "UPDATE" -> update++;
+                case "SKIP" -> skip++;
+                default -> conflict++;
+            }
+        }
+        return new PartnerImportSummaryView(items.size(), create, update, skip, conflict, plans);
+    }
+
+    /**
+     * FIN-16 存量导入执行：幂等 upsert，按来源域+来源引用判重，信用代码优先，
+     * 业务域已绑定的单位只做绑定校验与空字段回填，不新建主数据。
+     */
+    @Transactional
+    public PartnerImportSummaryView importPartners(PartnerImportRequest request) {
+        long tenantId = MdmContext.tenantId();
+        long userId = MdmContext.userId();
+        List<PartnerImportItem> items = request == null || request.items() == null
+                ? List.of() : request.items();
+        Set<String> seenSources = new HashSet<>();
+        List<PartnerImportPlanItem> results = new ArrayList<>();
+        int create = 0;
+        int update = 0;
+        int skip = 0;
+        int conflict = 0;
+        for (PartnerImportItem item : items) {
+            PartnerImportPlanItem plan = planImportItem(tenantId, item, seenSources);
+            switch (plan.action()) {
+                case "CREATE" -> {
+                    PartnerCreateResult created = create(importCreateRequest(item));
+                    if (created.duplicated()) {
+                        results.add(plan(item, "SKIP", "RACE_DUPLICATE",
+                                partnerMapper.findPartner(tenantId, created.partner().id()), null));
+                        skip++;
+                    } else {
+                        results.add(plan(item, "CREATE", "NEW",
+                                partnerMapper.findPartner(tenantId, created.partner().id()), null));
+                        create++;
+                    }
+                }
+                case "UPDATE" -> {
+                    Map<String, Object> existing = partnerMapper.findPartner(tenantId,
+                            plan.matchedPartnerId());
+                    if (existing == null) {
+                        results.add(plan(item, "CONFLICT", "BOUND_PARTNER_NOT_FOUND", null, null));
+                        conflict++;
+                        continue;
+                    }
+                    int rows = partnerMapper.fillImportFields(tenantId, plan.matchedPartnerId(),
+                            trimToNull(item.shortName()), trimToNull(item.unifiedCreditCode()),
+                            trimToNull(item.remark()),
+                            mergePartnerType(Rows.str(existing, "partnerType"), item.partnerType()), userId);
+                    if (rows == 0) {
+                        results.add(plan(item, "CONFLICT", "STATE_CONFLICT", null, null));
+                        conflict++;
+                    } else {
+                        results.add(plan);
+                        update++;
+                    }
+                }
+                case "SKIP" -> {
+                    results.add(plan);
+                    skip++;
+                }
+                default -> {
+                    results.add(plan);
+                    conflict++;
+                }
+            }
+        }
+        return new PartnerImportSummaryView(items.size(), create, update, skip, conflict, results);
+    }
+
+    private PartnerCreateRequest importCreateRequest(PartnerImportItem item) {
+        return new PartnerCreateRequest(item.name().trim(), trimToNull(item.shortName()),
+                trimToNull(item.unifiedCreditCode()), null, null, null, null,
+                item.partnerType(), item.sourceDomain().trim().toUpperCase(), item.sourceRef().trim(),
+                trimToNull(item.remark()));
+    }
+
+    private PartnerImportPlanItem planImportItem(long tenantId, PartnerImportItem item,
+                                                 Set<String> seenSources) {
+        if (item == null || isBlank(item.sourceDomain()) || isBlank(item.sourceRef())
+                || isBlank(item.name())) {
+            return plan(item, "CONFLICT", "INVALID", null, null);
+        }
+        String domain = item.sourceDomain().trim().toUpperCase();
+        String ref = item.sourceRef().trim();
+        String name = item.name().trim();
+        if (!seenSources.add(domain + '\u0000' + ref)) {
+            return plan(item, "CONFLICT", "DUPLICATE_SOURCE_REF", null, null);
+        }
+        String normalized = PartnerNameNormalizer.normalize(name);
+        if (normalized.isEmpty()) {
+            return plan(item, "CONFLICT", "INVALID", null, null);
+        }
+        Map<String, Object> bySource = partnerMapper.findBySource(tenantId, domain, ref);
+        Map<String, Object> byBound = null;
+        if (item.existingPartnerId() != null) {
+            byBound = partnerMapper.findPartner(tenantId, item.existingPartnerId());
+            if (byBound == null) {
+                return plan(item, "CONFLICT", "BOUND_PARTNER_NOT_FOUND", null, null);
+            }
+            if ("MERGED".equals(Rows.str(byBound, "status"))) {
+                return plan(item, "CONFLICT", "BOUND_PARTNER_MERGED", null, null);
+            }
+        }
+        Map<String, Object> byCredit = isBlank(item.unifiedCreditCode()) ? null
+                : partnerMapper.findByCreditCode(tenantId, item.unifiedCreditCode().trim());
+        if (bySource != null) {
+            if (byCredit != null && !samePartner(byCredit, bySource)) {
+                return plan(item, "CONFLICT", "SOURCE_CREDIT_CONFLICT", bySource, null);
+            }
+            if (byBound != null && !samePartner(byBound, bySource)) {
+                return plan(item, "CONFLICT", "SOURCE_BINDING_CONFLICT", bySource, null);
+            }
+            return plan(item, "UPDATE", "EXISTING_SOURCE", bySource, fillChanges(item, bySource));
+        }
+        if (byBound != null) {
+            if (byCredit != null && !samePartner(byCredit, byBound)) {
+                return plan(item, "CONFLICT", "BINDING_CREDIT_CONFLICT", byBound, null);
+            }
+            return plan(item, "UPDATE", "EXISTING_BINDING", byBound, fillChanges(item, byBound));
+        }
+        if (byCredit != null) {
+            return plan(item, "SKIP", "CREDIT_CODE_MATCH", byCredit, null);
+        }
+        Map<String, Object> byName = partnerMapper.findByDedup(tenantId,
+                PartnerNameNormalizer.dedupKey(tenantId, normalized));
+        if (byName != null) {
+            return plan(item, "SKIP", "NAME_MATCH", byName, null);
+        }
+        return plan(item, "CREATE", "NEW", null, null);
+    }
+
+    private static PartnerImportPlanItem plan(PartnerImportItem item, String action, String reason,
+                                              Map<String, Object> matched, List<String> changedFields) {
+        String domain = item == null ? null : trimToNull(item.sourceDomain());
+        String ref = item == null ? null : trimToNull(item.sourceRef());
+        String name = item == null ? null : trimToNull(item.name());
+        Long matchedId = matched == null ? null : Rows.lng(matched, "id");
+        String matchedCode = matched == null ? null : Rows.str(matched, "partnerCode");
+        String matchedName = matched == null ? null : Rows.str(matched, "name");
+        String matchedDomain = matched == null ? null : Rows.str(matched, "sourceDomain");
+        String matchedRef = matched == null ? null : Rows.str(matched, "sourceRef");
+        return new PartnerImportPlanItem(domain, ref, name, action, reason, matchedId, matchedCode,
+                matchedName, matchedDomain, matchedRef, changedFields);
+    }
+
+    private static boolean samePartner(Map<String, Object> left, Map<String, Object> right) {
+        return Objects.equals(Rows.lng(left, "id"), Rows.lng(right, "id"));
+    }
+
+    /** 旧字段保留：只回填既有为空的字段，未变更字段不列出。 */
+    private static List<String> fillChanges(PartnerImportItem item, Map<String, Object> existing) {
+        List<String> changed = new ArrayList<>();
+        if (isBlank(Rows.str(existing, "shortName")) && !isBlank(item.shortName())) {
+            changed.add("shortName");
+        }
+        if (isBlank(Rows.str(existing, "unifiedCreditCode")) && !isBlank(item.unifiedCreditCode())) {
+            changed.add("unifiedCreditCode");
+        }
+        if (isBlank(Rows.str(existing, "remark")) && !isBlank(item.remark())) {
+            changed.add("remark");
+        }
+        if (!Objects.equals(mergePartnerType(Rows.str(existing, "partnerType"), item.partnerType()),
+                Rows.str(existing, "partnerType"))) {
+            changed.add("partnerType");
+        }
+        return changed;
+    }
+
+    /** 导入不得收窄既有类型：BOTH 保持 BOTH，CUSTOMER 与 SUPPLIER 合并为 BOTH。 */
+    private static String mergePartnerType(String existing, String incoming) {
+        if (isBlank(incoming)) {
+            return existing;
+        }
+        String value = incoming.trim().toUpperCase();
+        if ("BOTH".equals(existing) || "BOTH".equals(value)) {
+            return "BOTH";
+        }
+        if (isBlank(existing) || existing.equals(value)) {
+            return value;
+        }
+        return "BOTH";
     }
 
     public List<PartnerView> list(String keyword, String status, int limit, int offset) {

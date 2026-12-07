@@ -9,6 +9,8 @@ import com.fenglin.mdm.web.dto.MdmDtos.MergeRequest;
 import com.fenglin.mdm.web.dto.MdmDtos.MergeView;
 import com.fenglin.mdm.web.dto.MdmDtos.PartnerCreateRequest;
 import com.fenglin.mdm.web.dto.MdmDtos.PartnerCreateResult;
+import com.fenglin.mdm.web.dto.MdmDtos.PartnerImportRequest;
+import com.fenglin.mdm.web.dto.MdmDtos.PartnerImportSummaryView;
 import com.fenglin.mdm.web.dto.MdmDtos.PartnerView;
 import com.fenglin.mdm.web.dto.MdmDtos.ResolveView;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -57,6 +59,22 @@ public class MdmPartnerController {
             @RequestBody PartnerCreateRequest request) {
         PermissionGuard.require(permissions, MANAGE);
         return ApiResponse.success(partnerService.create(request));
+    }
+
+    @PostMapping("/partners/import/dry-run")
+    public ApiResponse<PartnerImportSummaryView> importDryRun(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestBody PartnerImportRequest request) {
+        PermissionGuard.require(permissions, MANAGE);
+        return ApiResponse.success(partnerService.planImport(request));
+    }
+
+    @PostMapping("/partners/import")
+    public ApiResponse<PartnerImportSummaryView> importExecute(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestBody PartnerImportRequest request) {
+        PermissionGuard.require(permissions, MANAGE);
+        return ApiResponse.success(partnerService.importPartners(request));
     }
 
     @GetMapping("/partners/{id}")
