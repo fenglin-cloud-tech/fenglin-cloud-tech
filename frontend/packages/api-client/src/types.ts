@@ -200,6 +200,73 @@ export interface MonitorStatsResult {
   by_node: Array<{ node_key: string; avg_minutes: number; count: number }>
 }
 
+export interface WorkflowDraftRequest {
+  process_key: string
+  name?: string
+  category?: string
+  bpmn_xml: string
+  form_key?: string
+}
+
+export interface WorkflowDefinitionDetail extends DefinitionView {
+  bpmn_xml: string
+  updated_at?: string
+}
+
+export interface WorkflowValidationRequest {
+  process_key: string
+  bpmn_xml: string
+}
+
+export interface WorkflowValidationResult {
+  valid: boolean
+  errors: string[]
+  warnings: string[]
+  node_count: number
+  sequence_flow_count: number
+}
+
+export interface WorkflowStartRequest {
+  process_key: string
+  business_key?: string
+  business_type?: string
+  title?: string
+  form_data?: Record<string, unknown>
+}
+
+export interface WorkflowStartResult {
+  instance_id: string
+  instance_no: string
+  status: string
+  first_task_id?: string
+}
+
+export interface WorkflowInstanceNode {
+  node_key: string
+  node_name?: string
+  status: string
+  handler_id?: string
+  handler?: string
+  comment?: string
+  handled_at?: string
+}
+
+export interface WorkflowInstanceDetail {
+  instance_id: string
+  instance_no: string
+  process_key: string
+  def_version: number
+  status: string
+  result?: string
+  title?: string
+  business_key?: string
+  business_type?: string
+  initiator_id?: string
+  started_at?: string
+  ended_at?: string
+  nodes: WorkflowInstanceNode[]
+}
+
 export interface WorkflowPendingTask {
   task_id: string
   instance_id: string
@@ -509,6 +576,29 @@ export interface LowcodeVersionView {
   process_instance_id?: string
   published_at?: string
   schema?: unknown
+}
+
+export interface LowcodeAppUpdateRequest {
+  name?: string
+  app_type?: string
+  env?: string
+  schema: unknown
+  data_model?: unknown
+}
+
+export interface LowcodeSubmitResult {
+  record_id: string
+  record_no: string
+  status: string
+}
+
+export interface LowcodeRecordView {
+  id: string
+  record_no: string
+  data: Record<string, unknown>
+  status: string
+  submitted_by?: string
+  created_at?: string
 }
 
 export interface AiModelView {

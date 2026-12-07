@@ -28,6 +28,9 @@ import type {
   LoginRequest,
   LoginStartResult,
   LowcodeAppView,
+  LowcodeAppUpdateRequest,
+  LowcodeRecordView,
+  LowcodeSubmitResult,
   LowcodeVersionView,
   MenuNode,
   MfaEnrollmentView,
@@ -63,6 +66,13 @@ import type {
   WorkflowPendingTask,
   WorkflowHandleRequest,
   WorkflowHandleResult,
+  WorkflowDefinitionDetail,
+  WorkflowDraftRequest,
+  WorkflowInstanceDetail,
+  WorkflowStartRequest,
+  WorkflowStartResult,
+  WorkflowValidationRequest,
+  WorkflowValidationResult,
   DownloadResult,
   AiModelView,
   AiPromptView,
@@ -320,6 +330,33 @@ export const workflowApi = {
   },
   deploy(body: DeployDefinitionRequest) {
     return post<DefinitionView>('/api/hub/v1/admin/workflow/definitions', body)
+  },
+  saveDraft(body: WorkflowDraftRequest) {
+    return post<WorkflowDefinitionDetail>('/api/hub/v1/admin/workflow/definitions/draft', body)
+  },
+  draft(processKey: string) {
+    return get<WorkflowDefinitionDetail | null>('/api/hub/v1/admin/workflow/definitions/draft', { process_key: processKey })
+  },
+  validate(body: WorkflowValidationRequest) {
+    return post<WorkflowValidationResult>('/api/hub/v1/admin/workflow/definitions/validate', body)
+  },
+  versions(processKey: string) {
+    return get<DefinitionView[]>(`/api/hub/v1/admin/workflow/definitions/${encodeURIComponent(processKey)}/versions`)
+  },
+  rollback(definitionId: string | number) {
+    return post<DefinitionView>(`/api/hub/v1/admin/workflow/definitions/${definitionId}:rollback`)
+  },
+  start(body: WorkflowStartRequest) {
+    return post<WorkflowStartResult>('/api/hub/v1/workflow/instances', body)
+  },
+  instanceDetail(instanceId: string | number) {
+    return get<WorkflowInstanceDetail>(`/api/hub/v1/workflow/instances/${instanceId}`)
+  },
+  terminate(instanceId: string | number, reason?: string) {
+    return post<{ instance_id: string; status: string; result: string }>(
+      `/api/hub/v1/workflow/instances/${instanceId}:terminate`,
+      { reason },
+    )
   },
   stats(params: { from?: string; to?: string } = {}) {
     return get<MonitorStatsResult>('/api/hub/v1/admin/workflow/monitor/stats', params)
@@ -831,6 +868,21 @@ export const lowcodeApi = {
     env?: string
   }) {
     return post<LowcodeAppView>('/api/hub/v1/admin/lowcode/apps', body)
+  },
+  update(id: string | number, body: LowcodeAppUpdateRequest) {
+    return put<LowcodeAppView>(`/api/hub/v1/admin/lowcode/apps/${id}`, body)
+  },
+  submitData(code: string, data: Record<string, unknown>, idempotencyKey?: string) {
+    const headers: Record<string, string> = {}
+    if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey
+    return request<LowcodeSubmitResult>(`/api/hub/v1/lowcode/apps/${encodeURIComponent(code)}/data`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ data }),
+    })
+  },
+  records(code: string, params: { page?: number; size?: number } = {}) {
+    return get<PageResult<LowcodeRecordView>>(`/api/hub/v1/lowcode/apps/${encodeURIComponent(code)}/data`, params)
   },
   publish(id: string | number) {
     return post<{ app_id: string; env: string; status: string; process_instance_id?: string; version_no: number }>(
