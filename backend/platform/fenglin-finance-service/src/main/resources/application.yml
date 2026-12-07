@@ -31,6 +31,8 @@ fenglin:
   finance:
     workflow-service-url: ${FENGLIN_WORKFLOW_SERVICE_URL:http://localhost:18084}
     workflow-bootstrap-enabled: true
+    # 报销/碳排附件转发文件中台（HUB-API-701）
+    file-service-url: ${FENGLIN_FILE_SERVICE_URL:http://localhost:18086}
     # 凭证哈希链 HMAC 密钥，生产由 KMS 注入
     chain-secret: ${FENGLIN_FINANCE_CHAIN_SECRET:fenglin-finance-chain-dev}
   crypto:

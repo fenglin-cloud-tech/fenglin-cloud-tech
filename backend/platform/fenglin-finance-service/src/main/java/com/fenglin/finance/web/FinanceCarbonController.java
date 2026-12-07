@@ -6,6 +6,7 @@ import com.fenglin.finance.service.CarbonService;
 import com.fenglin.finance.support.FinanceContext;
 import com.fenglin.finance.web.dto.FinanceDtos.CarbonActivityCreateRequest;
 import com.fenglin.finance.web.dto.FinanceDtos.CarbonActivityView;
+import com.fenglin.finance.web.dto.FinanceDtos.AttachmentUploadView;
 import com.fenglin.finance.web.dto.FinanceDtos.CarbonCalculateRequest;
 import com.fenglin.finance.web.dto.FinanceDtos.CarbonCalculateResult;
 import com.fenglin.finance.web.dto.FinanceDtos.CarbonSourceView;
@@ -28,7 +29,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -69,6 +72,14 @@ public class FinanceCarbonController {
             @RequestParam(value = "activityType", required = false) String activityType) {
         PermissionGuard.require(permissions, CARBON_CALCULATE);
         return ApiResponse.success(carbonService.listFactors(scope, activityType));
+    }
+
+    @PostMapping(value = "/carbon/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<AttachmentUploadView> uploadAttachment(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestPart(value = "file", required = false) MultipartFile file) {
+        PermissionGuard.require(permissions, CARBON_SUBMIT);
+        return ApiResponse.success(carbonService.uploadAttachment(file));
     }
 
     @PostMapping("/carbon/activities")

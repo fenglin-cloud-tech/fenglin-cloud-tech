@@ -115,7 +115,7 @@ public interface CarbonMapper {
             SELECT id AS "id", activity_no AS "activityNo", org_id AS "orgId", dept_id AS "deptId",
                    activity_type AS "activityType", scope AS "scope", activity_date::text AS "activityDate",
                    period_code AS "periodCode", amount AS "amount", unit AS "unit", factor_id AS "factorId",
-                   data_source AS "dataSource", status AS "status"
+                   data_source AS "dataSource", evidence_file_id AS "evidenceFileId", status AS "status"
             FROM fin_carbon_activity
             WHERE tenant_id = #{tenantId} AND deleted = 0
               AND (CAST(#{periodCode,jdbcType=VARCHAR} AS text) IS NULL OR period_code = #{periodCode})
@@ -137,7 +137,7 @@ public interface CarbonMapper {
             SELECT id AS "id", activity_no AS "activityNo", org_id AS "orgId", dept_id AS "deptId",
                    activity_type AS "activityType", scope AS "scope", activity_date::text AS "activityDate",
                    period_code AS "periodCode", amount AS "amount", unit AS "unit", factor_id AS "factorId",
-                   data_source AS "dataSource", status AS "status"
+                   data_source AS "dataSource", evidence_file_id AS "evidenceFileId", status AS "status"
             FROM fin_carbon_activity
             WHERE tenant_id = #{tenantId} AND created_by = #{userId} AND deleted = 0
               AND (CAST(#{periodCode,jdbcType=VARCHAR} AS text) IS NULL OR period_code = #{periodCode})

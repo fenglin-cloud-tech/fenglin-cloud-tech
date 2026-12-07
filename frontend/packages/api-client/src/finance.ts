@@ -1,5 +1,5 @@
 import type { PageResult } from '@fenglin/shared'
-import { download, get, post, put, request } from './http'
+import { download, get, post, postForm, put, request } from './http'
 
 export type FinanceId = string
 
@@ -344,6 +344,13 @@ export interface FinanceExpenseActionResult {
   claim_no: string
   status: string
   workflow_instance_id?: string
+}
+
+/** 报销/碳排附件上传结果：文件已进入文件中台。 */
+export interface FinanceAttachmentUpload {
+  file_id: FinanceId
+  file_name: string
+  file_size: number
 }
 
 export interface FinanceBudget {
@@ -708,6 +715,7 @@ export interface FinanceCarbonActivity {
   unit: string
   factor_id?: FinanceId | null
   data_source?: string
+  evidence_file_id?: FinanceId | null
   status: string
   verified_by?: number | null
   locked_by?: number | null
@@ -1091,6 +1099,12 @@ export const financeApi = {
       }>
     }) {
       return post<FinanceExpense>(`${BASE}/expenses`, body)
+    },
+    /** 报销明细附件：先上传文件中台，再把返回 file_id 作为 attachment_id 提交。 */
+    uploadAttachment(file: File) {
+      const form = new FormData()
+      form.append('file', file)
+      return postForm<FinanceAttachmentUpload>(`${BASE}/expenses/attachments`, form)
     },
     submit(id: FinanceId) {
       return post<FinanceExpenseActionResult>(`${BASE}/expenses/${id}/submit`)
@@ -1602,6 +1616,12 @@ export const financeApi = {
       evidence_file_id?: FinanceId | null
     }) {
       return post<FinanceCarbonActivity>(`${BASE}/carbon/activities`, body)
+    },
+    /** 碳排证据附件：先上传文件中台，再把返回 file_id 作为 evidence_file_id 提交。 */
+    uploadAttachment(file: File) {
+      const form = new FormData()
+      form.append('file', file)
+      return postForm<FinanceAttachmentUpload>(`${BASE}/carbon/attachments`, form)
     },
     updateActivity(
       id: FinanceId,

@@ -2,7 +2,9 @@ package com.fenglin.finance.service;
 
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.fenglin.common.core.BizException;
+import com.fenglin.common.core.CommonErrorCode;
 import com.fenglin.finance.FinanceErrorCode;
+import com.fenglin.finance.client.FileServiceClient;
 import com.fenglin.finance.client.WorkflowClient;
 import com.fenglin.finance.mapper.CommonsMapper;
 import com.fenglin.finance.mapper.ExpenseMapper;
@@ -17,6 +19,7 @@ import com.fenglin.finance.web.dto.FinanceDtos.BudgetControlCheckRequest;
 import com.fenglin.finance.web.dto.FinanceDtos.BudgetControlResult;
 import com.fenglin.finance.web.dto.FinanceDtos.BudgetCreateRequest;
 import com.fenglin.finance.web.dto.FinanceDtos.BudgetRolloverRequest;
+import com.fenglin.finance.web.dto.FinanceDtos.AttachmentUploadView;
 import com.fenglin.finance.web.dto.FinanceDtos.BudgetView;
 import com.fenglin.finance.web.dto.FinanceDtos.ExpenseActionResult;
 import com.fenglin.finance.web.dto.FinanceDtos.ExpenseCreateRequest;
@@ -29,7 +32,9 @@ import com.fenglin.finance.web.dto.FinanceDtos.InvoiceView;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -56,10 +61,11 @@ public class ExpenseService {
     private final ArapService arapService;
     private final WorkflowClient workflowClient;
     private final FinanceAudit audit;
+    private final FileServiceClient fileClient;
 
     public ExpenseService(ExpenseMapper expenseMapper, CommonsMapper commonsMapper, LedgerMapper ledgerMapper,
                           VoucherMapper voucherMapper, VoucherService voucherService, ArapService arapService,
-                          WorkflowClient workflowClient, FinanceAudit audit) {
+                          WorkflowClient workflowClient, FinanceAudit audit, FileServiceClient fileClient) {
         this.expenseMapper = expenseMapper;
         this.commonsMapper = commonsMapper;
         this.ledgerMapper = ledgerMapper;
@@ -68,6 +74,7 @@ public class ExpenseService {
         this.arapService = arapService;
         this.workflowClient = workflowClient;
         this.audit = audit;
+        this.fileClient = fileClient;
     }
 
     @Transactional
@@ -105,11 +112,16 @@ public class ExpenseService {
                 FinanceContext.userId());
         int lineNo = 1;
         for (ExpenseItemRequest item : request.items()) {
-            expenseMapper.insertClaimItem(IdWorker.getId(), tenantId, id, lineNo++,
+            long itemId = IdWorker.getId();
+            expenseMapper.insertClaimItem(itemId, tenantId, id, lineNo++,
                     item.expenseDate() == null ? claimDate : item.expenseDate(), item.expenseCategory(),
                     item.subjectCode() == null || item.subjectCode().isBlank() ? "6602" : item.subjectCode(),
                     FinanceContext.amount(item.amount()), FinanceContext.amount(item.taxAmount()),
                     item.invoiceId(), item.attachmentId(), item.remark(), FinanceContext.userId());
+            if (item.attachmentId() != null) {
+                voucherMapper.insertAttachment(IdWorker.getId(), tenantId, "EXPENSE_ITEM", itemId,
+                        item.attachmentId(), null, null, FinanceContext.userId());
+            }
         }
         if (key != null) {
             commonsMapper.insertIdempotent(IdWorker.getId(), tenantId, key, "POST /api/finance/v1/expenses",
@@ -117,6 +129,23 @@ public class ExpenseService {
         }
         audit.publish("fin_expense.created", "CREATE", "fin_expense_claim", id, "LOW");
         return detail(id);
+    }
+
+    /**
+     * 员工端报销附件：由云财服务转发到文件中台，返回 fileId 供明细 attachment_id 引用。
+     */
+    public AttachmentUploadView uploadAttachment(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BizException(FinanceErrorCode.PARAM_INVALID, "附件不能为空");
+        }
+        try {
+            String fileName = file.getOriginalFilename() == null ? "attachment" : file.getOriginalFilename();
+            long fileId = fileClient.upload(FinanceContext.tenantId(), FinanceContext.userId(),
+                    fileName, file.getBytes(), file.getContentType(), "FIN_EXPENSE");
+            return new AttachmentUploadView(fileId, fileName, file.getSize());
+        } catch (IOException ex) {
+            throw new BizException(CommonErrorCode.INTERNAL_ERROR, "附件读取失败: " + ex.getMessage());
+        }
     }
 
     @Transactional

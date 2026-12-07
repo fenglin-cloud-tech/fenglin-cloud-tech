@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fenglin.common.audit.AuditEvent;
 import com.fenglin.common.audit.AuditSink;
 import com.fenglin.common.test.EmbeddedPostgresSupport;
+import com.fenglin.finance.client.FileServiceClient;
 import com.fenglin.finance.client.WorkflowClient;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +17,7 @@ import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -23,8 +25,11 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -33,6 +38,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -78,6 +84,8 @@ class FinanceIntegrationTest {
     private static final String JDBC_URL;
     private static final List<AuditEvent> AUDIT_EVENTS = new CopyOnWriteArrayList<>();
     private static final List<String> WORKFLOW_CALLS = new CopyOnWriteArrayList<>();
+    private static final List<String> FILE_UPLOADS = new CopyOnWriteArrayList<>();
+    private static final AtomicLong FILE_IDS = new AtomicLong(990000L);
 
     static {
         EmbeddedPostgresSupport postgres = EmbeddedPostgresSupport.start();
@@ -117,6 +125,27 @@ class FinanceIntegrationTest {
                 return "WF-" + businessKey;
             };
         }
+
+        @Bean
+        @Primary
+        FileServiceClient fakeFileServiceClient() {
+            return new FakeFileClient();
+        }
+    }
+
+    /** 文件中台替身：记录上传元数据并返回递增 fileId，不发起真实 HTTP。 */
+    static class FakeFileClient extends FileServiceClient {
+
+        FakeFileClient() {
+            super("http://localhost:1");
+        }
+
+        @Override
+        public long upload(long tenantId, long userId, String fileName, byte[] content, String contentType,
+                           String bizType) {
+            FILE_UPLOADS.add(bizType + ":" + fileName + ":" + content.length);
+            return FILE_IDS.incrementAndGet();
+        }
     }
 
     @LocalServerPort
@@ -132,6 +161,7 @@ class FinanceIntegrationTest {
     void resetData() throws Exception {
         AUDIT_EVENTS.clear();
         WORKFLOW_CALLS.clear();
+        FILE_UPLOADS.clear();
         execute("DO $$ DECLARE r record; BEGIN "
                 + "FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'fenglin_finance' "
                 + "AND tablename <> 'flyway_schema_history' LOOP "
@@ -262,6 +292,47 @@ class FinanceIntegrationTest {
         assertThat(queryString("SELECT executed_amount::text FROM fenglin_finance.fin_budget "
                 + "WHERE budget_no = '" + budgetNo + "'")).isEqualTo("600.0000");
         assertThat(ledgerId).isPositive();
+    }
+
+    @Test
+    void expenseAndCarbonAttachmentsAreForwardedToFileHub() throws Exception {
+        createLedger();
+        long expenseFileId = read(upload("/api/finance/v1/expenses/attachments", USER_MAKER, ALL_PERMISSIONS,
+                "差旅发票.txt", "expense-invoice").getBody()).get("data").get("file_id").asLong();
+        assertThat(expenseFileId).isEqualTo(990001L);
+
+        Map<String, Object> item = new java.util.LinkedHashMap<>();
+        item.put("expense_date", TODAY.toString());
+        item.put("expense_category", "交通");
+        item.put("subject_code", "6602");
+        item.put("amount", 120);
+        item.put("tax_amount", 0);
+        item.put("attachment_id", expenseFileId);
+        ResponseEntity<String> claim = post("/api/finance/v1/expenses", USER_MAKER, ALL_PERMISSIONS,
+                Map.of("applicant_id", USER_MAKER, "applicant_name", "张三", "dept_id", 1,
+                        "claim_type", "TRAVEL", "currency_code", "CNY", "claim_date", TODAY.toString(),
+                        "items", List.of(item)));
+        assertThat(claim.getStatusCode().is2xxSuccessful()).isTrue();
+        long claimId = read(claim.getBody()).get("data").get("id").asLong();
+        assertThat(queryLong("SELECT count(1) FROM fenglin_finance.fin_expense_claim_item WHERE claim_id = "
+                + claimId + " AND attachment_id = " + expenseFileId)).isEqualTo(1);
+        assertThat(queryLong("SELECT count(1) FROM fenglin_finance.fin_attachment WHERE biz_type = 'EXPENSE_ITEM' "
+                + "AND file_id = " + expenseFileId)).isEqualTo(1);
+
+        long carbonFileId = read(upload("/api/finance/v1/carbon/attachments", USER_MAKER, ALL_PERMISSIONS,
+                "电费单.txt", "carbon-evidence").getBody()).get("data").get("file_id").asLong();
+        assertThat(carbonFileId).isEqualTo(990002L);
+        ResponseEntity<String> activity = post("/api/finance/v1/carbon/activities", USER_MAKER, ALL_PERMISSIONS,
+                Map.of("activity_type", "ELECTRICITY", "scope", "SCOPE_2", "activity_date", TODAY.toString(),
+                        "amount", 100, "unit", "kWh", "data_source", "METER",
+                        "evidence_file_id", carbonFileId));
+        assertThat(activity.getStatusCode().is2xxSuccessful()).isTrue();
+        long activityId = read(activity.getBody()).get("data").get("id").asLong();
+        assertThat(read(activity.getBody()).get("data").get("evidence_file_id").asLong()).isEqualTo(carbonFileId);
+        assertThat(queryLong("SELECT count(1) FROM fenglin_finance.fin_attachment "
+                + "WHERE biz_type = 'CARBON_ACTIVITY' AND biz_id = " + activityId + " AND file_id = "
+                + carbonFileId)).isEqualTo(1);
+        assertThat(FILE_UPLOADS).contains("FIN_EXPENSE:差旅发票.txt:15", "FIN_CARBON:电费单.txt:15");
     }
 
     @Test
@@ -631,6 +702,21 @@ class FinanceIntegrationTest {
                                 "amount", new java.math.BigDecimal(debit)),
                         Map.of("summary", "实收资本", "subject_code", "4001", "direction", "CREDIT",
                                 "amount", new java.math.BigDecimal(credit))));
+    }
+
+    private ResponseEntity<String> upload(String path, long userId, String permissions, String fileName,
+                                          String content) {
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        body.add("file", new ByteArrayResource(content.getBytes(StandardCharsets.UTF_8)) {
+            @Override
+            public String getFilename() {
+                return fileName;
+            }
+        });
+        HttpHeaders headers = headers(userId, permissions, null);
+        headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+        return restTemplate.exchange("http://localhost:" + port + path, HttpMethod.POST,
+                new HttpEntity<>(body, headers), String.class);
     }
 
     private ResponseEntity<String> post(String path, long userId, String permissions, Object body) {

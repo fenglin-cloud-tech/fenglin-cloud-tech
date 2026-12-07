@@ -18,7 +18,7 @@ const editingId = ref<string | null>(null)
 const gapItems = [
   '待核验（SUBMITTED）碳活动可修改或撤销；已核验或已锁定的活动不可再改。',
   '排放因子列表 /carbon/factors 需要 biz:finance:carbon:calculate，员工端不提供因子下拉，由后端按 scope + activity_type 自动匹配因子。',
-  '缺证据附件上传接口，evidence_file_id 无法从员工端填写。',
+  '证据附件已支持直接上传文件中台（可选），upload 返回的 file_id 写入 evidence_file_id。',
 ]
 
 const statusLabels: Record<string, string> = {
@@ -56,6 +56,8 @@ const form = reactive({
   amount: '',
   unit: 'kWh',
   data_source: '',
+  evidence_file_id: undefined as string | undefined,
+  evidence_file_name: '',
 })
 
 async function loadActivities() {
@@ -82,6 +84,8 @@ function openCreate() {
   form.amount = ''
   form.unit = 'kWh'
   form.data_source = ''
+  form.evidence_file_id = undefined
+  form.evidence_file_name = ''
   dialogVisible.value = true
 }
 
@@ -93,7 +97,21 @@ function openEdit(row: FinanceCarbonActivity) {
   form.amount = String(row.amount)
   form.unit = row.unit
   form.data_source = row.data_source ?? ''
+  form.evidence_file_id = row.evidence_file_id ?? undefined
+  form.evidence_file_name = row.evidence_file_id ? '已上传证据附件' : ''
   dialogVisible.value = true
+}
+
+async function uploadEvidence(file: { raw?: File }) {
+  if (!file.raw) return
+  try {
+    const uploaded = await financeApi.carbon.uploadAttachment(file.raw)
+    form.evidence_file_id = uploaded.file_id
+    form.evidence_file_name = uploaded.file_name
+    ElMessage.success('证据附件已上传')
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
 }
 
 async function handleSubmit() {
@@ -110,6 +128,7 @@ async function handleSubmit() {
       amount: form.amount,
       unit: form.unit,
       data_source: form.data_source || undefined,
+      evidence_file_id: form.evidence_file_id || undefined,
     }
     if (editingId.value) {
       await financeApi.carbon.updateActivity(editingId.value, body)
@@ -175,6 +194,12 @@ onMounted(loadActivities)
             <template #default="{ row }">{{ qty(row.amount) }} {{ row.unit }}</template>
           </el-table-column>
           <el-table-column prop="data_source" label="数据来源" min-width="140" />
+          <el-table-column label="证据附件" width="110">
+            <template #default="{ row }">
+              <el-tag v-if="row.evidence_file_id" size="small" type="info">已上传</el-tag>
+              <span v-else class="fl-muted">-</span>
+            </template>
+          </el-table-column>
           <el-table-column label="状态" width="110">
             <template #default="{ row }">
               <el-tag size="small" :type="statusType(row.status)">{{ statusLabel(row.status) }}</el-tag>
@@ -224,6 +249,21 @@ onMounted(loadActivities)
         </el-form-item>
         <el-form-item label="数据来源">
           <el-input v-model="form.data_source" placeholder="例如 电费单 / 差旅平台导出" />
+        </el-form-item>
+        <el-form-item label="证据附件">
+          <el-upload :auto-upload="false" :show-file-list="false" :on-change="uploadEvidence">
+            <el-button>上传附件</el-button>
+          </el-upload>
+          <span v-if="form.evidence_file_name" class="fl-muted" style="margin-left: 8px">
+            {{ form.evidence_file_name }}
+            <el-button
+              link
+              type="danger"
+              @click="form.evidence_file_id = undefined; form.evidence_file_name = ''"
+            >
+              移除
+            </el-button>
+          </span>
         </el-form-item>
       </el-form>
       <template #footer>

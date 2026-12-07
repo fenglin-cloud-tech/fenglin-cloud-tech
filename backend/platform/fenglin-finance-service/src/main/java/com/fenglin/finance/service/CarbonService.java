@@ -3,12 +3,16 @@ package com.fenglin.finance.service;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fenglin.common.core.BizException;
+import com.fenglin.common.core.CommonErrorCode;
 import com.fenglin.finance.FinanceErrorCode;
+import com.fenglin.finance.client.FileServiceClient;
 import com.fenglin.finance.mapper.CarbonMapper;
 import com.fenglin.finance.mapper.CommonsMapper;
+import com.fenglin.finance.mapper.VoucherMapper;
 import com.fenglin.finance.support.FinanceAudit;
 import com.fenglin.finance.support.FinanceContext;
 import com.fenglin.finance.support.Rows;
+import com.fenglin.finance.web.dto.FinanceDtos.AttachmentUploadView;
 import com.fenglin.finance.web.dto.FinanceDtos.CarbonActivityCreateRequest;
 import com.fenglin.finance.web.dto.FinanceDtos.CarbonActivityView;
 import com.fenglin.finance.web.dto.FinanceDtos.CarbonCalculateRequest;
@@ -28,7 +32,9 @@ import com.fenglin.finance.web.dto.FinanceDtos.TargetCreateRequest;
 import com.fenglin.finance.web.dto.FinanceDtos.TargetView;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -50,15 +56,19 @@ public class CarbonService {
 
     private final CarbonMapper carbonMapper;
     private final CommonsMapper commonsMapper;
+    private final VoucherMapper voucherMapper;
     private final FinanceAudit audit;
     private final ObjectMapper objectMapper;
+    private final FileServiceClient fileClient;
 
-    public CarbonService(CarbonMapper carbonMapper, CommonsMapper commonsMapper, FinanceAudit audit,
-                         ObjectMapper objectMapper) {
+    public CarbonService(CarbonMapper carbonMapper, CommonsMapper commonsMapper, VoucherMapper voucherMapper,
+                         FinanceAudit audit, ObjectMapper objectMapper, FileServiceClient fileClient) {
         this.carbonMapper = carbonMapper;
         this.commonsMapper = commonsMapper;
+        this.voucherMapper = voucherMapper;
         this.audit = audit;
         this.objectMapper = objectMapper;
+        this.fileClient = fileClient;
     }
 
     @Transactional
@@ -104,8 +114,26 @@ public class CarbonService {
                 request.activityDate(), VoucherService.periodCode(request.activityDate()),
                 FinanceContext.amount(request.amount()), request.unit(), request.factorId(),
                 request.dataSource(), request.evidenceFileId(), FinanceContext.userId());
+        syncEvidenceAttachment(tenantId, id, request.evidenceFileId());
         audit.publish("fin_carbon_activity.created", "CREATE", "fin_carbon_activity", id, "LOW");
         return activityView(carbonMapper.findActivity(tenantId, id));
+    }
+
+    /**
+     * 员工端碳排证据附件：由云财服务转发到文件中台，返回 fileId 供 evidence_file_id 引用。
+     */
+    public AttachmentUploadView uploadAttachment(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BizException(FinanceErrorCode.PARAM_INVALID, "证据附件不能为空");
+        }
+        try {
+            String fileName = file.getOriginalFilename() == null ? "evidence" : file.getOriginalFilename();
+            long fileId = fileClient.upload(FinanceContext.tenantId(), FinanceContext.userId(),
+                    fileName, file.getBytes(), file.getContentType(), "FIN_CARBON");
+            return new AttachmentUploadView(fileId, fileName, file.getSize());
+        } catch (IOException ex) {
+            throw new BizException(CommonErrorCode.INTERNAL_ERROR, "证据附件读取失败: " + ex.getMessage());
+        }
     }
 
     /**
@@ -144,6 +172,7 @@ public class CarbonService {
         if (updated == 0) {
             throw new BizException(FinanceErrorCode.STATE_CONFLICT, "碳活动状态已变化，请刷新后重试");
         }
+        syncEvidenceAttachment(tenantId, id, request.evidenceFileId());
         audit.publish("fin_carbon_activity.updated", "UPDATE", "fin_carbon_activity", id, "LOW");
         return activityView(carbonMapper.findActivity(tenantId, id));
     }
@@ -549,13 +578,34 @@ public class CarbonService {
                 Rows.str(row, "effectiveTo"), Rows.str(row, "status"));
     }
 
+    /**
+     * 证据附件与碳活动保持一对一：fileId 变化时替换旧关联，未带附件则清空关联。
+     */
+    private void syncEvidenceAttachment(long tenantId, long activityId, Long fileId) {
+        List<Map<String, Object>> existing = voucherMapper.listAttachments(tenantId, "CARBON_ACTIVITY",
+                activityId);
+        boolean same = fileId != null && existing.stream()
+                .anyMatch(row -> Rows.lng(row, "fileId") != null && Rows.lng(row, "fileId").equals(fileId));
+        if (same) {
+            return;
+        }
+        for (Map<String, Object> row : existing) {
+            voucherMapper.deleteAttachment(tenantId, "CARBON_ACTIVITY", activityId,
+                    Rows.lngVal(row, "id"), FinanceContext.userId());
+        }
+        if (fileId != null) {
+            voucherMapper.insertAttachment(IdWorker.getId(), tenantId, "CARBON_ACTIVITY", activityId, fileId,
+                    null, null, FinanceContext.userId());
+        }
+    }
+
     private CarbonActivityView activityView(Map<String, Object> row) {
         return new CarbonActivityView(Rows.lngVal(row, "id"), Rows.str(row, "activityNo"),
                 Rows.lng(row, "orgId"), Rows.lng(row, "deptId"), Rows.str(row, "activityType"),
                 Rows.str(row, "scope"), Rows.str(row, "activityDate"), Rows.str(row, "periodCode"),
                 Rows.dec(row, "amount"), Rows.str(row, "unit"), Rows.lng(row, "factorId"),
-                Rows.str(row, "dataSource"), Rows.str(row, "status"), Rows.lng(row, "verifiedBy"),
-                Rows.lng(row, "lockedBy"));
+                Rows.str(row, "dataSource"), Rows.lng(row, "evidenceFileId"), Rows.str(row, "status"),
+                Rows.lng(row, "verifiedBy"), Rows.lng(row, "lockedBy"));
     }
 
     private TargetView targetView(Map<String, Object> row) {

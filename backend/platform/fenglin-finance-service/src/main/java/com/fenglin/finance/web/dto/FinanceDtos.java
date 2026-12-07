@@ -122,6 +122,10 @@ public final class FinanceDtos {
                                         Long uploadedBy, Instant createdAt) {
     }
 
+    /** 报销/碳排附件上传结果：文件已进入文件中台，业务侧用 fileId 关联。 */
+    public record AttachmentUploadView(long fileId, String fileName, long fileSize) {
+    }
+
     public record TrialBalanceLine(String subjectCode, String subjectName, String subjectCategory,
                                    String balanceDirection, BigDecimal openingDebit, BigDecimal openingCredit,
                                    BigDecimal periodDebit, BigDecimal periodCredit,
@@ -539,7 +543,7 @@ public final class FinanceDtos {
     public record CarbonActivityView(long id, String activityNo, Long orgId, Long deptId,
                                      String activityType, String scope, String activityDate, String periodCode,
                                      BigDecimal amount, String unit, Long factorId, String dataSource,
-                                     String status, Long verifiedBy, Long lockedBy) {
+                                     Long evidenceFileId, String status, Long verifiedBy, Long lockedBy) {
     }
 
     public record CarbonCalculateRequest(Long orgId, String periodCode, String scope, Boolean recalc) {

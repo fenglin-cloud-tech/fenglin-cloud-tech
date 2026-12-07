@@ -16,7 +16,7 @@ const dialogVisible = ref(false)
 const myExpenses = computed(() => expenses.value)
 
 const gapItems = [
-  '缺发票/附件上传接口：明细只能填写金额与备注，invoice_id / attachment_id 无法从员工端选择。',
+  '报销明细附件已支持直接上传文件中台（可选）；发票真伪查验仍依赖外部税务服务，暂不在员工端提供。',
 ]
 
 const statusLabels: Record<string, string> = {
@@ -56,6 +56,8 @@ const form = reactive({
       amount: '',
       tax_amount: '0',
       remark: '',
+      attachment_id: undefined as string | undefined,
+      attachment_name: '',
     },
   ],
 })
@@ -67,6 +69,8 @@ function addItem() {
     amount: '',
     tax_amount: '0',
     remark: '',
+    attachment_id: undefined as string | undefined,
+    attachment_name: '',
   })
 }
 
@@ -80,8 +84,32 @@ function resetForm() {
   form.claim_type = 'DAILY'
   form.currency_code = 'CNY'
   form.items = [
-    { expense_date: today, expense_category: 'TRAVEL', amount: '', tax_amount: '0', remark: '' },
+    {
+      expense_date: today,
+      expense_category: 'TRAVEL',
+      amount: '',
+      tax_amount: '0',
+      remark: '',
+      attachment_id: undefined as string | undefined,
+      attachment_name: '',
+    },
   ]
+}
+
+async function uploadAttachment(item: (typeof form.items)[number], file: { raw?: File }) {
+  if (!file.raw) return
+  try {
+    const uploaded = await financeApi.expenses.uploadAttachment(file.raw)
+    item.attachment_id = uploaded.file_id
+    item.attachment_name = uploaded.file_name
+    ElMessage.success('附件已上传')
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
+function attachmentHandler(item: (typeof form.items)[number]) {
+  return (file: { raw?: File }) => uploadAttachment(item, file)
 }
 
 const totalAmount = computed(() =>
@@ -122,6 +150,7 @@ async function handleCreate(submitAfterCreate: boolean) {
         expense_category: item.expense_category,
         amount: item.amount,
         tax_amount: item.tax_amount || '0',
+        attachment_id: item.attachment_id || undefined,
         remark: item.remark || undefined,
       })),
     })
@@ -248,6 +277,23 @@ onMounted(loadExpenses)
           </el-select>
           <el-input v-model="item.amount" placeholder="金额" style="width: 120px" />
           <el-input v-model="item.tax_amount" placeholder="税额" style="width: 110px" />
+          <el-upload
+            :auto-upload="false"
+            :show-file-list="false"
+            :on-change="attachmentHandler(item)"
+          >
+            <el-button link type="primary">附件</el-button>
+          </el-upload>
+          <span v-if="item.attachment_name" class="fl-muted" :title="item.attachment_name">
+            {{ item.attachment_name }}
+            <el-button
+              link
+              type="danger"
+              @click="item.attachment_id = undefined; item.attachment_name = ''"
+            >
+              移除
+            </el-button>
+          </span>
           <el-input v-model="item.remark" placeholder="备注" style="flex: 1" />
           <el-button link type="danger" :disabled="form.items.length <= 1" @click="removeItem(index)">
             删除
