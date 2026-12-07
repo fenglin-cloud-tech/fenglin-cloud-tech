@@ -25,7 +25,8 @@ class HubMigrationTest {
 
     private static final List<String> EXPECTED_TABLES = List.of(
             "hub_tenant", "hub_package", "hub_package_item", "hub_subscription",
-            "hub_metering", "hub_usage_daily", "hub_bill", "hub_bill_item", "hub_license",
+            "hub_metering", "hub_usage_daily", "hub_bill", "hub_bill_item", "hub_bill_payment",
+            "hub_license",
             "hub_message_preference", "hub_wf_callback", "hub_webhook_subscription",
             "hub_webhook_delivery", "hub_ai_model", "hub_ai_prompt",
             "hub_gw_route", "hub_gw_gray_rule",
@@ -92,6 +93,14 @@ class HubMigrationTest {
     }
 
     @Test
+    void billingPricingPaymentColumnsArePresent() throws Exception {
+        assertThat(columnsOf("hub_package_item")).contains("unit_price");
+        assertThat(columnsOf("hub_bill")).contains("invoice_status");
+        assertThat(columnsOf("hub_bill_payment"))
+                .contains("tenant_id", "bill_id", "payment_no", "amount", "method", "paid_at");
+    }
+
+    @Test
     void authTokenExpiryIndexIsPresent() throws Exception {
         try (Connection connection = connect();
              Statement statement = connection.createStatement();
@@ -133,6 +142,7 @@ class HubMigrationTest {
         assertThat(rowLevelSecurityOf("hub_lowcode_record")).isTrue();
         assertThat(rowLevelSecurityOf("hub_ai_capability_grant")).isTrue();
         assertThat(rowLevelSecurityOf("hub_ai_metering")).isTrue();
+        assertThat(rowLevelSecurityOf("hub_bill_payment")).isTrue();
         assertThat(rowLevelSecurityOf("hub_permission"))
                 .as("功能权限为平台全局表，不启用 RLS")
                 .isFalse();
