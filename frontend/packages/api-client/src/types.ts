@@ -485,6 +485,16 @@ export interface IndexTaskView {
   error_msg?: string
 }
 
+export interface IndexSummaryView {
+  index_name: string
+  physical_name: string
+  health?: string
+  status?: string
+  docs_count?: number | null
+  store_size?: string
+  creation_date?: string
+}
+
 export interface AnalyticsResponse {
   type: string
   items: Array<{ keyword: string; count: number }>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { IdInput, PageHeader, GapNotice } from '@fenglin/ui-admin'
 import { BarChart } from '@fenglin/charts'
-import { searchApi, type AnalyticsResponse, type IndexTaskView } from '@/api'
+import { searchApi, type AnalyticsResponse, type IndexSummaryView, type IndexTaskView } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
 
@@ -17,6 +17,10 @@ const taskError = ref('')
 const task = ref<IndexTaskView | null>(null)
 const taskId = ref<string | undefined>(undefined)
 const taskQuerying = ref(false)
+
+const indexes = ref<IndexSummaryView[]>([])
+const indexLoading = ref(false)
+const indexError = ref('')
 
 const analytics = ref<AnalyticsResponse | null>(null)
 const analyticsLoading = ref(false)
@@ -62,6 +66,55 @@ async function queryTask() {
   }
 }
 
+async function loadIndexes() {
+  if (!canManage.value) return
+  indexLoading.value = true
+  indexError.value = ''
+  try {
+    indexes.value = await searchApi.indexes()
+  } catch (err) {
+    indexes.value = []
+    indexError.value = describeError(err)
+  } finally {
+    indexLoading.value = false
+  }
+}
+
+async function rebuildIndex(row: IndexSummaryView) {
+  try {
+    await ElMessageBox.confirm(`确认全量重建索引 ${row.index_name}？将删除旧索引并重新灌数。`, '全量重建', {
+      type: 'warning',
+    })
+  } catch {
+    return
+  }
+  try {
+    task.value = await searchApi.rebuildIndex(row.index_name)
+    taskId.value = task.value.task_id
+    ElMessage.success(`重建任务已提交：${task.value.task_id}`)
+    await loadIndexes()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
+async function removeIndex(row: IndexSummaryView) {
+  try {
+    await ElMessageBox.confirm(`确认删除索引 ${row.index_name}（${row.physical_name}）？`, '删除索引', {
+      type: 'warning',
+    })
+  } catch {
+    return
+  }
+  try {
+    await searchApi.deleteIndex(row.index_name)
+    ElMessage.success(`索引 ${row.index_name} 已删除`)
+    await loadIndexes()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
 async function loadAnalytics() {
   // 检索分析为平台专属能力（platform:search:index:manage），缺权限不发起请求
   if (!canManage.value) return
@@ -100,13 +153,17 @@ async function runSearch() {
   }
 }
 
-onMounted(loadAnalytics)
+onMounted(() => {
+  void loadIndexes()
+  void loadAnalytics()
+})
 </script>
 
 <template>
   <div>
     <PageHeader module="搜索中台 · A-22" title="搜索中心" description="索引任务、检索分析与检索试验；租户与密级过滤由后端强制注入。">
       <template #actions>
+        <el-button :loading="indexLoading" @click="loadIndexes">刷新索引</el-button>
         <el-button @click="loadAnalytics">刷新分析</el-button>
       </template>
     </PageHeader>
@@ -114,11 +171,36 @@ onMounted(loadAnalytics)
     <GapNotice
       :items="[
         'HUB-API-903 仅定义索引任务创建，任务状态查询为契约缺口、由后端补充实现。',
-        '后端未提供索引列表、删除、重建全量索引的查询接口，本页只能按任务 ID 跟踪。',
+        '索引列表、删除与全量重建由后端补充的治理接口提供，FULL 重建会删除旧索引后重新灌数。',
         'HUB-API-901 检索需 biz:search:query 权限；HUB-API-904 分析需 platform:search:index:manage 权限。',
         '当前权限：索引管理=' + (canManage ? '具备' : '缺失') + '，检索=' + (canQuery ? '具备' : '缺失') + '。ES/OpenSearch 索引引擎由后端适配，前端不直连。',
       ]"
     />
+
+    <div class="fl-card" style="margin-bottom: 16px">
+      <div class="fl-section-title"><span>索引治理</span><span class="fl-muted">物理索引 / 文档数 / 重建与删除</span></div>
+      <el-alert v-if="indexError" type="error" :closable="false" show-icon :title="indexError" style="margin-bottom: 12px" />
+      <el-table :data="indexes" v-loading="indexLoading" border stripe size="small" empty-text="暂无索引">
+        <el-table-column prop="index_name" label="索引名" min-width="180" />
+        <el-table-column prop="physical_name" label="物理索引" min-width="200" show-overflow-tooltip />
+        <el-table-column label="健康" width="90">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.health === 'green' ? 'success' : row.health === 'yellow' ? 'warning' : 'danger'">
+              {{ row.health || '-' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="100" />
+        <el-table-column prop="docs_count" label="文档数" width="100" />
+        <el-table-column prop="store_size" label="存储" width="110" />
+        <el-table-column label="操作" width="170" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="rebuildIndex(row)">全量重建</el-button>
+            <el-button link type="danger" @click="removeIndex(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <div class="fl-grid fl-grid--2" style="margin-bottom: 16px">
       <div class="fl-card">

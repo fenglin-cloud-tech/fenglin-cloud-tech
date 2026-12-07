@@ -1,6 +1,7 @@
 package com.fenglin.search.service;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch.cat.IndicesResponse;
 import co.elastic.clients.json.JsonData;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.fenglin.common.audit.AuditEvent;
@@ -11,6 +12,7 @@ import com.fenglin.common.tenant.TenantContext;
 import com.fenglin.search.config.SearchEmbeddingProperties;
 import com.fenglin.search.embedding.EmbeddingProvider;
 import com.fenglin.search.mapper.SearchIndexTaskMapper;
+import com.fenglin.search.web.dto.IndexSummaryView;
 import com.fenglin.search.web.dto.IndexTaskRequest;
 import com.fenglin.search.web.dto.IndexTaskView;
 import org.slf4j.Logger;
@@ -115,6 +117,69 @@ public class SearchIndexTaskService {
                 "search", "CREATE", "LOW", tenantId, operatorId, "ADMIN", null,
                 "SEARCH_INDEX_TASK", String.valueOf(id), Instant.now()));
         return toView(taskMapper.findById(tenantId, id));
+    }
+
+    /**
+     * 索引治理：列出平台前缀下的全部物理索引，并还原为任务使用的逻辑索引名。
+     */
+    public List<IndexSummaryView> listIndices() {
+        try {
+            IndicesResponse response = client.cat().indices(c -> c.index(indexPrefix + "_*"));
+            return response.valueBody().stream()
+                    .map(row -> new IndexSummaryView(stripIndexPrefix(row.index()), row.index(),
+                            row.health(), row.status(), parseNullableLong(row.docsCount()),
+                            row.storeSize(), row.creationDateString()))
+                    .sorted((a, b) -> a.indexName().compareTo(b.indexName()))
+                    .toList();
+        } catch (IOException ex) {
+            throw new BizException(CommonErrorCode.INTERNAL_ERROR, "检索引擎不可用: " + ex.getMessage());
+        }
+    }
+
+    /**
+     * 删除物理索引；只允许删除平台前缀下的索引，避免误删 ES 其他业务索引。
+     */
+    @Transactional
+    public Map<String, Object> deleteIndex(String indexName, Long operatorId) {
+        String normalized = normalizeIndexName(indexName);
+        String physical = physicalIndex(normalized);
+        if (!indexExists(physical)) {
+            throw new BizException(CommonErrorCode.NOT_FOUND, "0008001 索引不存在: " + normalized);
+        }
+        try {
+            client.indices().delete(d -> d.index(physical));
+        } catch (IOException ex) {
+            throw new BizException(CommonErrorCode.INTERNAL_ERROR, "删除索引失败: " + ex.getMessage());
+        }
+        long tenantId = TenantContext.requireTenantId();
+        auditSink.publish(new AuditEvent(UUID.randomUUID().toString(), "SEARCH_INDEX_DELETED",
+                "search", "DELETE", "HIGH", tenantId, operatorId, "ADMIN", null,
+                "SEARCH_INDEX", normalized, Instant.now()));
+        return Map.of("index_name", normalized, "physical_name", physical, "deleted", true);
+    }
+
+    /**
+     * 全量重建：FULL 任务会删旧索引、按当前 mapping 重建并重新灌数。
+     */
+    @Transactional
+    public IndexTaskView rebuild(String indexName, Long operatorId) {
+        return create(new IndexTaskRequest(indexName, "FULL"), operatorId);
+    }
+
+    private String stripIndexPrefix(String physical) {
+        String prefix = indexPrefix + "_";
+        return physical != null && physical.startsWith(prefix) ? physical.substring(prefix.length()) : physical;
+    }
+
+    private Long parseNullableLong(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return Long.parseLong(value.trim());
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     @Transactional(readOnly = true)

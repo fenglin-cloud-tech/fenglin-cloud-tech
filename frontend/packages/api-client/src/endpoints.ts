@@ -24,6 +24,7 @@ import type {
   GatewayRuleRequest,
   GatewayRuleView,
   UpdateGatewayRouteRequest,
+  IndexSummaryView,
   IndexTaskView,
   LoginRequest,
   LoginStartResult,
@@ -507,6 +508,17 @@ export const searchApi = {
   },
   getIndexTask(taskId: string | number) {
     return get<IndexTaskView>(`/api/hub/v1/admin/search/index-tasks/${taskId}`)
+  },
+  indexes() {
+    return get<IndexSummaryView[]>('/api/hub/v1/admin/search/indexes')
+  },
+  deleteIndex(indexName: string) {
+    return request<Record<string, unknown>>(`/api/hub/v1/admin/search/indexes/${encodeURIComponent(indexName)}`, {
+      method: 'DELETE',
+    })
+  },
+  rebuildIndex(indexName: string) {
+    return post<IndexTaskView>(`/api/hub/v1/admin/search/indexes/${encodeURIComponent(indexName)}/rebuild`)
   },
   analytics(params: { type?: string; from?: string; to?: string }) {
     return get<AnalyticsResponse>('/api/hub/v1/admin/search/analytics', params)
