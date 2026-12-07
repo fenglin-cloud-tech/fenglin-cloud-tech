@@ -1,6 +1,8 @@
 package com.fenglin.gateway.filter;
 
 import com.fenglin.gateway.config.GatewayProperties;
+import com.fenglin.gateway.route.GatewaySnapshot;
+import com.fenglin.gateway.route.GatewaySnapshotStore;
 import com.fenglin.gateway.security.GatewayPrincipal;
 import com.fenglin.gateway.web.GatewayResponses;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -16,8 +18,11 @@ import reactor.core.publisher.Mono;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 租户 + 接口级限流骨架（F-GW-04）。P1 使用单节点内存窗口，阈值取自《接口文档》第 1 章：
- * 登录 50 QPS、列表 500 QPS、写 100 QPS。集群化时替换为 Redis 令牌桶（待办）。
+ * 租户 + 接口级限流（F-GW-04）。
+ *
+ * <p>先检查管理端下发的 RATE_LIMIT 规则（match_path 前缀 + method + qps/1 秒窗口），
+ * 再回落到按接口类别的内置阈值：登录 50 QPS、列表 500 QPS、写 100 QPS、图片 300 QPS。
+ * 单节点内存窗口，集群化时替换为 Redis 令牌桶（待办）。</p>
  */
 @Component
 public class RateLimitGlobalFilter implements GlobalFilter, Ordered {
@@ -25,10 +30,12 @@ public class RateLimitGlobalFilter implements GlobalFilter, Ordered {
     private static final String LOGIN_PATH = "/api/hub/v1/sso/login";
 
     private final GatewayProperties properties;
+    private final GatewaySnapshotStore snapshotStore;
     private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
 
-    public RateLimitGlobalFilter(GatewayProperties properties) {
+    public RateLimitGlobalFilter(GatewayProperties properties, GatewaySnapshotStore snapshotStore) {
         this.properties = properties;
+        this.snapshotStore = snapshotStore;
     }
 
     @Override
@@ -40,10 +47,30 @@ public class RateLimitGlobalFilter implements GlobalFilter, Ordered {
         }
         GatewayPrincipal principal = exchange.getAttribute(AuthGlobalFilter.PRINCIPAL_ATTRIBUTE);
         String tenant = principal == null ? "anonymous" : String.valueOf(principal.tenantId());
-        String category = category(exchange.getRequest());
-        String key = tenant + ":" + category;
 
-        int limit = limit(category);
+        for (GatewaySnapshot.RateLimitRule rule : snapshotStore.current().rateLimitRules()) {
+            if (!path.startsWith(rule.matchPath())) {
+                continue;
+            }
+            String method = exchange.getRequest().getMethod() == null
+                    ? null : exchange.getRequest().getMethod().name();
+            if (rule.method() != null && !rule.method().isBlank()
+                    && !rule.method().equalsIgnoreCase(method)) {
+                continue;
+            }
+            if (!allow(tenant + ":rule:" + rule.id(), rule.qps())) {
+                return tooManyRequests(exchange);
+            }
+        }
+
+        String category = category(exchange.getRequest());
+        if (!allow(tenant + ":" + category, limit(category))) {
+            return tooManyRequests(exchange);
+        }
+        return chain.filter(exchange);
+    }
+
+    private boolean allow(String key, int limit) {
         long second = System.currentTimeMillis() / 1000;
         Window window = windows.computeIfAbsent(key, ignored -> new Window());
         long current;
@@ -57,11 +84,12 @@ public class RateLimitGlobalFilter implements GlobalFilter, Ordered {
         if (windows.size() > 10_000) {
             windows.entrySet().removeIf(entry -> entry.getValue().second < second - 60);
         }
-        if (current > limit) {
-            exchange.getResponse().getHeaders().set("Retry-After", "1");
-            return GatewayResponses.error(exchange, HttpStatus.TOO_MANY_REQUESTS, "FL-COMMON-0429", "触发限流");
-        }
-        return chain.filter(exchange);
+        return current <= limit;
+    }
+
+    private Mono<Void> tooManyRequests(ServerWebExchange exchange) {
+        exchange.getResponse().getHeaders().set("Retry-After", "1");
+        return GatewayResponses.error(exchange, HttpStatus.TOO_MANY_REQUESTS, "FL-COMMON-0429", "触发限流");
     }
 
     private String category(ServerHttpRequest request) {

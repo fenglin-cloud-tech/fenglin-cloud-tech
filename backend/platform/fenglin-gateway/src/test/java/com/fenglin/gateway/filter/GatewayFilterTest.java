@@ -1,16 +1,21 @@
 package com.fenglin.gateway.filter;
 
 import com.fenglin.gateway.config.GatewayProperties;
+import com.fenglin.gateway.route.GatewaySnapshot;
+import com.fenglin.gateway.route.GatewaySnapshotStore;
 import com.fenglin.gateway.security.GatewayPrincipal;
 import com.fenglin.gateway.security.JwtVerifier;
 import com.fenglin.gateway.security.PermissionResolver;
 import com.fenglin.gateway.security.PlatformAccessAuditor;
+import com.fenglin.gateway.security.PlatformWriteGuard;
 import com.fenglin.gateway.security.RevocationChecker;
 import com.fenglin.gateway.security.TokenVersionChecker;
 import com.nimbusds.jwt.JWTClaimsSet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
+import org.springframework.cloud.gateway.route.Route;
+import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
@@ -18,6 +23,7 @@ import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.net.URI;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
@@ -52,7 +58,7 @@ class GatewayFilterTest {
         when(platformAccessAuditor.record(anyLong(), anyLong(), any(), anyLong(), any(), any(),
                 any(), anyString())).thenReturn(Mono.empty());
         authFilter = new AuthGlobalFilter(verifier, revocationChecker, tokenVersionChecker, permissionResolver,
-                platformAccessAuditor);
+                platformAccessAuditor, mock(PlatformWriteGuard.class));
     }
 
     @Test
@@ -149,7 +155,7 @@ class GatewayFilterTest {
     void rateLimitReturns429AfterThreshold() {
         GatewayProperties properties = new GatewayProperties();
         properties.getRateLimit().setReadQps(2);
-        RateLimitGlobalFilter rateLimit = new RateLimitGlobalFilter(properties);
+        RateLimitGlobalFilter rateLimit = new RateLimitGlobalFilter(properties, emptySnapshotStore());
         AtomicBoolean downstream = new AtomicBoolean();
         GatewayFilterChain chain = filtered -> {
             downstream.set(true);
@@ -177,7 +183,7 @@ class GatewayFilterTest {
         rule.setMatchValue("iam-canary");
         rule.setTargetTag("iam-canary");
         properties.getGray().getRules().add(rule);
-        GrayGlobalFilter grayFilter = new GrayGlobalFilter(properties);
+        GrayGlobalFilter grayFilter = new GrayGlobalFilter(properties, emptySnapshotStore());
 
         MockServerWebExchange exchange = exchange(MockServerHttpRequest.get("/api/hub/v1/admin/users")
                 .header("X-Gray-Tag", "iam-canary"));
@@ -196,6 +202,48 @@ class GatewayFilterTest {
             return Mono.empty();
         }).block();
         assertThat(plainForwarded.get().getRequest().getHeaders().getFirst("X-Gray-Route")).isNull();
+    }
+
+    @Test
+    void snapshotGrayRuleRewritesTargetUriAndAddsTag() {
+        GatewaySnapshotStore store = mock(GatewaySnapshotStore.class);
+        when(store.current()).thenReturn(new GatewaySnapshot("v1", List.of(), List.of(
+                new GatewaySnapshot.GrayRule(1L, "b1-echo-route", "X-Gray-Tag", "canary",
+                        "http://localhost:19002")), List.of()));
+        GrayGlobalFilter grayFilter = new GrayGlobalFilter(new GatewayProperties(), store);
+
+        MockServerWebExchange exchange = exchange(
+                MockServerHttpRequest.get("/api/collab/v1/docs/images/b1-echo?x=1")
+                        .header("X-Gray-Tag", "canary"));
+        exchange.getAttributes().put(ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR, Route.async()
+                .id("b1-echo-route").uri(URI.create("http://localhost:19001"))
+                .predicate(serverWebExchange -> true).build());
+        exchange.getAttributes().put(ServerWebExchangeUtils.GATEWAY_REQUEST_URL_ATTR,
+                URI.create("http://localhost:19001/api/collab/v1/docs/images/b1-echo?x=1"));
+        AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
+        grayFilter.filter(exchange, filtered -> {
+            forwarded.set(filtered);
+            return Mono.empty();
+        }).block();
+
+        assertThat(forwarded.get().getAttribute(ServerWebExchangeUtils.GATEWAY_REQUEST_URL_ATTR).toString())
+                .isEqualTo("http://localhost:19002/api/collab/v1/docs/images/b1-echo?x=1");
+        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-Gray-Route")).isEqualTo("canary");
+    }
+
+    @Test
+    void snapshotRateLimitRuleReturns429() {
+        GatewaySnapshotStore store = mock(GatewaySnapshotStore.class);
+        when(store.current()).thenReturn(new GatewaySnapshot("v1", List.of(), List.of(),
+                List.of(new GatewaySnapshot.RateLimitRule(7L, "/api/collab/v1/docs/images", "GET", 1))));
+        RateLimitGlobalFilter rateLimit = new RateLimitGlobalFilter(new GatewayProperties(), store);
+        GatewayFilterChain chain = filtered -> Mono.empty();
+
+        assertThat(run(rateLimit, chain, "/api/collab/v1/docs/images/b1-echo", 1001L)
+                .getResponse().getStatusCode()).isEqualTo(HttpStatus.OK);
+        MockServerWebExchange limited = run(rateLimit, chain, "/api/collab/v1/docs/images/b1-echo", 1001L);
+        assertThat(limited.getResponse().getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(limited.getResponse().getBodyAsString().block()).contains("FL-COMMON-0429");
     }
 
     @Test
@@ -265,6 +313,12 @@ class GatewayFilterTest {
                 .claim("switch_id", "switch-1")
                 .claim("name", "平台运维")
                 .build();
+    }
+
+    private GatewaySnapshotStore emptySnapshotStore() {
+        GatewaySnapshotStore store = mock(GatewaySnapshotStore.class);
+        when(store.current()).thenReturn(GatewaySnapshot.empty());
+        return store;
     }
 
     private MockServerWebExchange run(RateLimitGlobalFilter filter, GatewayFilterChain chain,

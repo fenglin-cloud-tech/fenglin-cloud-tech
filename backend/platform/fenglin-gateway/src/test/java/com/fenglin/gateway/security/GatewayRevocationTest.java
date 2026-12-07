@@ -110,7 +110,7 @@ class GatewayRevocationTest {
         when(tokenVersions.current(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyLong()))
                 .thenReturn(Mono.just(0L));
         AuthGlobalFilter filter = new AuthGlobalFilter(verifier, checker, tokenVersions, resolver,
-                mock(PlatformAccessAuditor.class));
+                mock(PlatformAccessAuditor.class), mock(com.fenglin.gateway.security.PlatformWriteGuard.class));
 
         MockServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest
                 .get("/api/hub/v1/admin/users")

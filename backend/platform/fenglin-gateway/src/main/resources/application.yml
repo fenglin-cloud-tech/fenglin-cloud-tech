@@ -32,7 +32,7 @@ spring:
         - id: fenglin-tenant-service
           uri: ${FENGLIN_TENANT_URI:http://localhost:18083}
           predicates:
-            - Path=/api/hub/v1/admin/tenants/**
+            - Path=/api/hub/v1/admin/tenants/**,/api/hub/v1/admin/gateway/**,/api/hub/v1/admin/packages/**,/api/hub/v1/admin/metering/**,/api/hub/v1/admin/billings/**
         - id: fenglin-workflow-service
           uri: ${FENGLIN_WORKFLOW_URI:http://localhost:18084}
           predicates:
@@ -137,6 +137,10 @@ fenglin:
   gateway:
     issuer: ${FENGLIN_AUTH_ISSUER:https://hub.fenglincloud.com}
     jwks-uri: ${FENGLIN_AUTH_JWKS_URI:http://localhost:18081/.well-known/jwks.json}
+    # B1：控制面（tenant-service）内部快照，网关按 version 变化热刷新路由与规则
+    control-plane-uri: ${FENGLIN_GATEWAY_CONTROL_PLANE_URI:http://localhost:18083}
+    control-plane-enabled: ${FENGLIN_GATEWAY_CONTROL_PLANE_ENABLED:true}
+    control-plane-interval-ms: 1000
     revocation:
       enabled: ${FENGLIN_GATEWAY_REVOCATION_ENABLED:true}
       cache-ttl: 30s

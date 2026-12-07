@@ -14,6 +14,10 @@ public class GatewayProperties {
 
     private String issuer = "https://hub.fenglincloud.com";
     private String jwksUri = "http://localhost:18081/.well-known/jwks.json";
+    /** 控制面（tenant-service）内部地址，网关按其拉取已发布路由与规则快照。 */
+    private String controlPlaneUri = "http://localhost:18083";
+    private boolean controlPlaneEnabled = true;
+    private long controlPlaneIntervalMs = 1000;
     private final RateLimit rateLimit = new RateLimit();
     private final Gray gray = new Gray();
     private final Revocation revocation = new Revocation();
@@ -34,6 +38,30 @@ public class GatewayProperties {
 
     public void setJwksUri(String jwksUri) {
         this.jwksUri = jwksUri;
+    }
+
+    public String getControlPlaneUri() {
+        return controlPlaneUri;
+    }
+
+    public void setControlPlaneUri(String controlPlaneUri) {
+        this.controlPlaneUri = controlPlaneUri;
+    }
+
+    public boolean isControlPlaneEnabled() {
+        return controlPlaneEnabled;
+    }
+
+    public void setControlPlaneEnabled(boolean controlPlaneEnabled) {
+        this.controlPlaneEnabled = controlPlaneEnabled;
+    }
+
+    public long getControlPlaneIntervalMs() {
+        return controlPlaneIntervalMs;
+    }
+
+    public void setControlPlaneIntervalMs(long controlPlaneIntervalMs) {
+        this.controlPlaneIntervalMs = controlPlaneIntervalMs;
     }
 
     public RateLimit getRateLimit() {
