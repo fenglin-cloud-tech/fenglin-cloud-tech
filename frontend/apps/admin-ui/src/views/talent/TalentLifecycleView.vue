@@ -5,6 +5,7 @@ import {
   talentApi,
   type TalentEmployeeListItem,
   type TalentGrade,
+  type TalentOffer,
   type TalentOnboardingView,
   type TalentOrgNode,
   type TalentPosition,
@@ -15,7 +16,7 @@ import {
 import { describeError } from '@/utils/error'
 
 const gapItems = [
-  '入职办理可只选员工；offer_id 仍为手工输入（后端无 Offer 列表接口）。',
+  '入职必须选择员工（后端强制）；Offer 可选，从 Offer 列表中选择以关联录用记录。',
   '调动生效与审批是两个独立动作，前端按顺序调用，不保证后端幂等。',
   '试用期列表已可查询并按状态/关键字过滤，点击“评估”自动回填试用记录 ID。',
 ]
@@ -24,6 +25,7 @@ const employees = ref<TalentEmployeeListItem[]>([])
 const orgs = ref<TalentOrgNode[]>([])
 const positions = ref<TalentPosition[]>([])
 const grades = ref<TalentGrade[]>([])
+const offers = ref<TalentOffer[]>([])
 
 const flatOrgs = computed(() => {
   const out: TalentOrgNode[] = []
@@ -39,16 +41,18 @@ const flatOrgs = computed(() => {
 
 async function loadSelectors() {
   try {
-    const [empPage, tree, posPage, gradeList] = await Promise.all([
+    const [empPage, tree, posPage, gradeList, offerPage] = await Promise.all([
       talentApi.employees.list({ page: 1, size: 200 }),
       talentApi.orgs.tree({ depth: 6 }),
       talentApi.positions.list({ page: 1, size: 200 }),
       talentApi.grades.list(),
+      talentApi.recruit.offers({ page: 1, size: 200 }),
     ])
     employees.value = empPage.records
     orgs.value = tree
     positions.value = posPage.records
     grades.value = gradeList
+    offers.value = offerPage.records
   } catch {
     // 选择器加载失败时仍保留手工输入能力
   }
@@ -252,8 +256,12 @@ function toId(text: string): string | undefined {
 }
 
 async function submitOnboarding() {
-  if (!onboardingForm.offer_id.trim() && !onboardingForm.employee_id.trim()) {
-    onboardingResult.value = 'offer_id 与 employee_id 至少填写一个'
+  if (!onboardingForm.employee_id.trim()) {
+    onboardingResult.value = '请选择入职员工（后端要求 employee_id）'
+    return
+  }
+  if (!onboardingForm.onboard_date) {
+    onboardingResult.value = '请选择入职日期'
     return
   }
   onboardingSaving.value = true
@@ -418,11 +426,18 @@ async function approveResign() {
       <el-col :span="12">
         <el-card shadow="never" header="入职办理" style="margin-bottom: 16px">
           <el-form label-width="110px">
-            <el-form-item label="Offer ID">
-              <el-input v-model="onboardingForm.offer_id" placeholder="与员工 ID 二选一" />
+            <el-form-item label="关联 Offer">
+              <el-select v-model="onboardingForm.offer_id" clearable filterable placeholder="可选，选择已创建 Offer" style="width: 100%">
+                <el-option
+                  v-for="o in offers"
+                  :key="String(o.id)"
+                  :label="`${o.candidate_name} · ${o.req_no} · ${o.offer_status}`"
+                  :value="o.id"
+                />
+              </el-select>
             </el-form-item>
-            <el-form-item label="员工">
-              <el-select v-model="onboardingForm.employee_id" clearable filterable placeholder="与 Offer ID 二选一" style="width: 100%">
+            <el-form-item label="员工" required>
+              <el-select v-model="onboardingForm.employee_id" filterable placeholder="选择入职员工" style="width: 100%">
                 <el-option
                   v-for="e in employees"
                   :key="String(e.id)"

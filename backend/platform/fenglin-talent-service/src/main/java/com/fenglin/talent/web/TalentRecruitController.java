@@ -19,6 +19,7 @@ import com.fenglin.talent.web.dto.TalentDtos.InterviewEvaluateResult;
 import com.fenglin.talent.web.dto.TalentDtos.InterviewListItem;
 import com.fenglin.talent.web.dto.TalentDtos.MyInterviewItem;
 import com.fenglin.talent.web.dto.TalentDtos.OfferCreateRequest;
+import com.fenglin.talent.web.dto.TalentDtos.OfferListItem;
 import com.fenglin.talent.web.dto.TalentDtos.OfferStatusResult;
 import com.fenglin.talent.web.dto.TalentDtos.RequisitionApprovalResult;
 import com.fenglin.talent.web.dto.TalentDtos.RequisitionCreateRequest;
@@ -206,6 +207,20 @@ public class TalentRecruitController {
             @RequestHeader(value = "X-Permissions", required = false) String permissions) {
         PermissionGuard.require(permissions, INTERVIEW_MY);
         return ApiResponse.success(recruitService.myInterviews());
+    }
+
+    /**
+     * Offer 列表：管理端按状态筛选，供办理发送/接受与入职办理选择。
+     * 复用候选人列表权限，避免新增权限点造成存量角色缺失。
+     */
+    @GetMapping("/offers")
+    public ApiResponse<PageResult<OfferListItem>> listOffers(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestParam(value = "offerStatus", required = false) String offerStatus,
+            @RequestParam(value = "page", required = false) Integer page,
+            @RequestParam(value = "size", required = false) Integer size) {
+        PermissionGuard.require(permissions, CANDIDATE_LIST);
+        return ApiResponse.success(recruitService.listOffers(offerStatus, page, size));
     }
 
     @PostMapping("/offers")

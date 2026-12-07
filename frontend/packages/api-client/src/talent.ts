@@ -135,6 +135,21 @@ export interface TalentMyInterview {
   int_status: string
 }
 
+export interface TalentOffer {
+  id: TalentId
+  candidate_id: TalentId
+  candidate_name: string
+  requisition_id: TalentId
+  req_no: string
+  position_name?: string
+  base_salary?: number
+  bonus?: number
+  offer_date?: string
+  expect_join_date?: string
+  offer_status: string
+  created_at?: string
+}
+
 export interface TalentApplication {
   id: TalentId
   candidate_id: TalentId
@@ -777,6 +792,27 @@ export const talentApi = {
     },
     myInterviews() {
       return get<TalentMyInterview[]>('/api/talent/v1/recruit/interviews/my')
+    },
+    offers(params: { offerStatus?: string; page?: number; size?: number } = {}) {
+      return get<PageResult<TalentOffer>>('/api/talent/v1/recruit/offers', params)
+    },
+    createOffer(body: {
+      candidate_id: TalentId
+      requisition_id: TalentId
+      position_id: TalentId
+      grade_id?: TalentId
+      base_salary: number
+      bonus?: number
+      offer_date: string
+      expect_join_date?: string
+    }) {
+      return post<{ id: TalentId; offer_status: string }>('/api/talent/v1/recruit/offers', body)
+    },
+    sendOffer(id: TalentId) {
+      return post<{ id: TalentId; offer_status: string }>(`/api/talent/v1/recruit/offers/${id}/send`)
+    },
+    acceptOffer(id: TalentId) {
+      return post<{ id: TalentId; offer_status: string }>(`/api/talent/v1/recruit/offers/${id}/accept`)
     },
   },
 

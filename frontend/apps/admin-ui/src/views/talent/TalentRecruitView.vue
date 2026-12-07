@@ -9,6 +9,7 @@ import {
   type TalentCandidateTagCount,
   type TalentEmployeeListItem,
   type TalentInterview,
+  type TalentOffer,
   type TalentOrgNode,
   type TalentPosition,
   type TalentRequisition,
@@ -16,7 +17,6 @@ import {
 import { describeError } from '@/utils/error'
 
 const gapItems = [
-  'Offer 创建/发送/接受接口存在，但本页尚未接入 Offer 办理。',
   '候选人标签 tags 为自由 JSON：本页只展示后端聚合的已使用标签（只读），不维护标签；标签字典与授权口径未定。',
 ]
 
@@ -116,6 +116,26 @@ const evaluateForm = reactive({ id: '', score: 0, evaluation: '', result: 'PASS'
 const evaluateSaving = ref(false)
 const evaluateResult = ref('')
 
+const offers = ref<TalentOffer[]>([])
+const offerTotal = ref(0)
+const offerLoading = ref(false)
+const offerError = ref('')
+const offerQuery = reactive({ offerStatus: '', page: 1, size: 10 })
+
+const offerDialogVisible = ref(false)
+const offerSaving = ref(false)
+const offerFormError = ref('')
+const offerForm = reactive({
+  candidate_id: '',
+  requisition_id: '',
+  position_id: '',
+  grade_id: '',
+  base_salary: '',
+  bonus: '',
+  offer_date: '',
+  expect_join_date: '',
+})
+
 const reqStatusOptions = [
   { value: 'DRAFT', label: '草稿' },
   { value: 'APPROVING', label: '审批中' },
@@ -154,6 +174,14 @@ const intStatusOptions = [
   { value: 'DONE', label: '已完成' },
   { value: 'CANCELED', label: '已取消' },
   { value: 'NOSHOW', label: '未到场' },
+]
+
+const offerStatusOptions = [
+  { value: 'APPROVING', label: '审批中' },
+  { value: 'SENT', label: '已发送' },
+  { value: 'ACCEPTED', label: '已接受' },
+  { value: 'REJECTED', label: '已拒绝' },
+  { value: 'EXPIRED', label: '已过期' },
 ]
 
 function toId(text: string): string | undefined {
@@ -361,6 +389,92 @@ async function loadInterviews() {
   }
 }
 
+async function loadOffers() {
+  offerLoading.value = true
+  offerError.value = ''
+  try {
+    const result = await talentApi.recruit.offers({
+      offerStatus: offerQuery.offerStatus || undefined,
+      page: offerQuery.page,
+      size: offerQuery.size,
+    })
+    offers.value = result.records
+    offerTotal.value = result.total
+  } catch (err) {
+    offerError.value = describeError(err)
+  } finally {
+    offerLoading.value = false
+  }
+}
+
+function openCreateOffer() {
+  Object.assign(offerForm, {
+    candidate_id: '',
+    requisition_id: '',
+    position_id: '',
+    grade_id: '',
+    base_salary: '',
+    bonus: '',
+    offer_date: '',
+    expect_join_date: '',
+  })
+  offerFormError.value = ''
+  offerDialogVisible.value = true
+}
+
+async function submitOffer() {
+  if (!offerForm.candidate_id || !offerForm.requisition_id || !offerForm.position_id) {
+    offerFormError.value = '候选人、招聘需求与岗位为必填项'
+    return
+  }
+  if (!offerForm.base_salary || !offerForm.offer_date) {
+    offerFormError.value = '基本薪资与 Offer 日期为必填项'
+    return
+  }
+  offerSaving.value = true
+  offerFormError.value = ''
+  try {
+    const result = await talentApi.recruit.createOffer({
+      candidate_id: offerForm.candidate_id,
+      requisition_id: offerForm.requisition_id,
+      position_id: offerForm.position_id,
+      grade_id: toId(offerForm.grade_id),
+      base_salary: Number(offerForm.base_salary),
+      bonus: offerForm.bonus ? Number(offerForm.bonus) : undefined,
+      offer_date: offerForm.offer_date,
+      expect_join_date: offerForm.expect_join_date || undefined,
+    })
+    ElMessage.success(`Offer 已创建（状态 ${result.offer_status}）`)
+    offerDialogVisible.value = false
+    offerQuery.page = 1
+    await loadOffers()
+  } catch (err) {
+    offerFormError.value = describeError(err)
+  } finally {
+    offerSaving.value = false
+  }
+}
+
+async function sendOffer(row: TalentOffer) {
+  try {
+    await talentApi.recruit.sendOffer(row.id)
+    ElMessage.success('Offer 已发送')
+    await loadOffers()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
+async function acceptOffer(row: TalentOffer) {
+  try {
+    await talentApi.recruit.acceptOffer(row.id)
+    ElMessage.success('Offer 已接受')
+    await loadOffers()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
 async function submitApplication() {
   if (!appForm.candidate_id.trim() || !appForm.requisition_id.trim()) {
     appResult.value = '候选人 ID 与招聘需求 ID 为必填项'
@@ -453,6 +567,7 @@ onMounted(async () => {
     loadCandidateTags(),
     loadApplications(),
     loadInterviews(),
+    loadOffers(),
     loadSelectors(),
   ])
 })
@@ -788,6 +903,70 @@ onMounted(async () => {
           @change="loadInterviews"
         />
       </el-tab-pane>
+
+      <el-tab-pane label="Offer 办理" name="offer">
+        <div class="fl-toolbar" style="margin-bottom: 12px; display: flex; gap: 8px">
+          <el-button v-perm="'talent:admin:offer:create'" type="primary" @click="openCreateOffer">新建 Offer</el-button>
+          <el-select
+            v-model="offerQuery.offerStatus"
+            clearable
+            placeholder="Offer 状态"
+            style="width: 160px"
+            @change="offerQuery.page = 1; loadOffers()"
+          >
+            <el-option v-for="opt in offerStatusOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+          </el-select>
+          <el-button :loading="offerLoading" @click="loadOffers">查询</el-button>
+        </div>
+        <el-alert v-if="offerError" type="error" :closable="false" show-icon :title="offerError" style="margin-bottom: 12px" />
+        <el-table :data="offers" v-loading="offerLoading" border stripe>
+          <el-table-column prop="id" label="Offer ID" width="190" show-overflow-tooltip />
+          <el-table-column prop="candidate_name" label="候选人" width="130" />
+          <el-table-column prop="req_no" label="需求编号" width="170" />
+          <el-table-column prop="position_name" label="岗位" min-width="150">
+            <template #default="{ row }">{{ row.position_name ?? '-' }}</template>
+          </el-table-column>
+          <el-table-column label="基本薪资" width="120">
+            <template #default="{ row }">{{ row.base_salary ?? '-' }}</template>
+          </el-table-column>
+          <el-table-column prop="offer_date" label="Offer 日期" width="130" />
+          <el-table-column prop="offer_status" label="状态" width="110" />
+          <el-table-column label="创建时间" width="180">
+            <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+          </el-table-column>
+          <el-table-column label="操作" width="170" fixed="right">
+            <template #default="{ row }">
+              <el-button
+                v-perm="'talent:admin:offer:send'"
+                link
+                type="primary"
+                :disabled="row.offer_status !== 'APPROVING'"
+                @click="sendOffer(row)"
+              >
+                发送
+              </el-button>
+              <el-button
+                v-perm="'talent:admin:offer:accept'"
+                link
+                type="success"
+                :disabled="row.offer_status !== 'SENT'"
+                @click="acceptOffer(row)"
+              >
+                接受
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        <el-pagination
+          v-model:current-page="offerQuery.page"
+          v-model:page-size="offerQuery.size"
+          :total="offerTotal"
+          :page-sizes="[10, 20, 50]"
+          layout="total, sizes, prev, pager, next"
+          style="margin-top: 16px; justify-content: flex-end"
+          @change="loadOffers"
+        />
+      </el-tab-pane>
     </el-tabs>
 
     <el-dialog v-model="reqDialogVisible" title="新建招聘需求" width="620px">
@@ -886,6 +1065,53 @@ onMounted(async () => {
       <template #footer>
         <el-button @click="candDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="candSaving" @click="submitCandidate">创建</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="offerDialogVisible" title="新建 Offer" width="620px">
+      <el-alert v-if="offerFormError" type="error" :closable="false" show-icon :title="offerFormError" style="margin-bottom: 12px" />
+      <el-form label-width="120px">
+        <el-form-item label="候选人" required>
+          <el-select v-model="offerForm.candidate_id" filterable placeholder="选择候选人" style="width: 100%">
+            <el-option v-for="c in candidateOptions" :key="String(c.id)" :label="c.name" :value="c.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="招聘需求" required>
+          <el-select v-model="offerForm.requisition_id" filterable placeholder="选择招聘需求" style="width: 100%">
+            <el-option
+              v-for="r in requisitionOptions"
+              :key="String(r.id)"
+              :label="`${r.req_no} · ${r.position_name}`"
+              :value="r.id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="岗位" required>
+          <el-select v-model="offerForm.position_id" filterable placeholder="选择岗位" style="width: 100%">
+            <el-option
+              v-for="p in positions"
+              :key="String(p.id)"
+              :label="`${p.position_name}（${p.position_code}）`"
+              :value="p.id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="基本薪资" required>
+          <el-input v-model="offerForm.base_salary" placeholder="数字" />
+        </el-form-item>
+        <el-form-item label="奖金">
+          <el-input v-model="offerForm.bonus" placeholder="数字，可选" />
+        </el-form-item>
+        <el-form-item label="Offer 日期" required>
+          <el-date-picker v-model="offerForm.offer_date" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="期望入职日期">
+          <el-date-picker v-model="offerForm.expect_join_date" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="offerDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="offerSaving" @click="submitOffer">创建</el-button>
       </template>
     </el-dialog>
   </div>

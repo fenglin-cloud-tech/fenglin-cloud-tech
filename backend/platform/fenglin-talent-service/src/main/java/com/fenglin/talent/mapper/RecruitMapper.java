@@ -417,4 +417,30 @@ public interface RecruitMapper {
             """)
     void updateOfferStatus(@Param("tenantId") long tenantId, @Param("id") long id,
                            @Param("offerStatus") String offerStatus, @Param("userId") long userId);
+
+    @Select("""
+            SELECT o.id AS "id", o.candidate_id AS "candidateId", c.name AS "candidateName",
+                   o.requisition_id AS "requisitionId", r.req_no AS "reqNo",
+                   p.position_name AS "positionName", o.base_salary AS "baseSalary", o.bonus AS "bonus",
+                   o.offer_date AS "offerDate", o.expect_join_date AS "expectJoinDate",
+                   o.offer_status AS "offerStatus", extract(epoch FROM o.created_at) * 1000 AS "createdAt"
+            FROM talent_offer o
+            JOIN talent_candidate c ON c.id = o.candidate_id AND c.deleted = 0
+            JOIN talent_recruit_requisition r ON r.id = o.requisition_id AND r.deleted = 0
+            LEFT JOIN talent_position p ON p.id = o.position_id AND p.deleted = 0
+            WHERE o.tenant_id = #{tenantId} AND o.deleted = 0
+              AND (CAST(#{offerStatus,jdbcType=VARCHAR} AS text) IS NULL OR o.offer_status = #{offerStatus})
+            ORDER BY o.created_at DESC
+            LIMIT #{limit} OFFSET #{offset}
+            """)
+    List<Map<String, Object>> listOffers(@Param("tenantId") long tenantId,
+                                         @Param("offerStatus") String offerStatus,
+                                         @Param("limit") int limit, @Param("offset") int offset);
+
+    @Select("""
+            SELECT count(1) FROM talent_offer o
+            WHERE o.tenant_id = #{tenantId} AND o.deleted = 0
+              AND (CAST(#{offerStatus,jdbcType=VARCHAR} AS text) IS NULL OR o.offer_status = #{offerStatus})
+            """)
+    long countOffers(@Param("tenantId") long tenantId, @Param("offerStatus") String offerStatus);
 }

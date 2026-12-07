@@ -176,6 +176,13 @@ public final class TalentDtos {
     public record OfferStatusResult(Long id, String offerStatus) {
     }
 
+    /** Offer 列表项：供管理端办理发送/接受，并为入职办理提供可选 Offer。 */
+    public record OfferListItem(Long id, Long candidateId, String candidateName, Long requisitionId,
+                                String reqNo, String positionName, BigDecimal baseSalary, BigDecimal bonus,
+                                LocalDate offerDate, LocalDate expectJoinDate, String offerStatus,
+                                Instant createdAt) {
+    }
+
     // ---------- 入转调离 ----------
 
     public record OnboardingCreateRequest(Long offerId, Long employeeId, LocalDate onboardDate, Long mentorId,

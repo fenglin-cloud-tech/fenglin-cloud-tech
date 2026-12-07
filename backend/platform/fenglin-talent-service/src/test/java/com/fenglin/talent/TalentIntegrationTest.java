@@ -484,6 +484,19 @@ class TalentIntegrationTest {
         assertThat(queryString("SELECT cand_status FROM fenglin_talent.talent_candidate WHERE id = "
                 + candidateId)).isEqualTo("OFFER");
 
+        JsonNode offerPage = read(get("/api/talent/v1/recruit/offers?offerStatus=ACCEPTED&page=1&size=10",
+                USER_HR, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(offerPage.get("total").asInt()).isEqualTo(1);
+        JsonNode listed = offerPage.get("records").get(0);
+        assertThat(listed.get("id").asLong()).isEqualTo(offerId);
+        assertThat(listed.get("candidate_name").asText()).isNotBlank();
+        assertThat(listed.get("req_no").asText()).isNotBlank();
+        assertThat(listed.get("offer_status").asText()).isEqualTo("ACCEPTED");
+
+        JsonNode emptyPage = read(get("/api/talent/v1/recruit/offers?offerStatus=REJECTED",
+                USER_HR, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(emptyPage.get("total").asInt()).isZero();
+
         assertThat(AUDIT_EVENTS).anyMatch(event -> "TALENT_OFFER_SENT".equals(event.eventType()));
     }
 

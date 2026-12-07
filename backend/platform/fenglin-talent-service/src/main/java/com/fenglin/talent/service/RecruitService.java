@@ -31,6 +31,7 @@ import com.fenglin.talent.web.dto.TalentDtos.InterviewListItem;
 import com.fenglin.talent.web.dto.TalentDtos.MyInterviewItem;
 import com.fenglin.talent.web.dto.TalentDtos.NameRef;
 import com.fenglin.talent.web.dto.TalentDtos.OfferCreateRequest;
+import com.fenglin.talent.web.dto.TalentDtos.OfferListItem;
 import com.fenglin.talent.web.dto.TalentDtos.OfferStatusResult;
 import com.fenglin.talent.web.dto.TalentDtos.ParsedResume;
 import com.fenglin.talent.web.dto.TalentDtos.RequisitionApprovalResult;
@@ -503,6 +504,23 @@ public class RecruitService {
         recruitMapper.updateCandidateStatus(tenantId, Rows.lngVal(offer, "candidateId"), "OFFER", userId);
         audit.publish("TALENT_OFFER_ACCEPTED", "UPDATE", "talent_offer", id, "MEDIUM");
         return new OfferStatusResult(id, "ACCEPTED");
+    }
+
+    @Transactional(readOnly = true)
+    public PageResult<OfferListItem> listOffers(String offerStatus, Integer page, Integer size) {
+        long tenantId = TalentContext.tenantId();
+        int pageNo = TalentContext.page(page);
+        int pageSize = TalentContext.size(size);
+        String statusFilter = blankToNull(offerStatus);
+        List<OfferListItem> records = recruitMapper.listOffers(tenantId, statusFilter,
+                        pageSize, (pageNo - 1) * pageSize).stream()
+                .map(row -> new OfferListItem(Rows.lngVal(row, "id"), Rows.lngVal(row, "candidateId"),
+                        Rows.str(row, "candidateName"), Rows.lngVal(row, "requisitionId"), Rows.str(row, "reqNo"),
+                        Rows.str(row, "positionName"), Rows.dec(row, "baseSalary"), Rows.dec(row, "bonus"),
+                        Rows.date(row, "offerDate"), Rows.date(row, "expectJoinDate"),
+                        Rows.str(row, "offerStatus"), Rows.instant(row, "createdAt")))
+                .toList();
+        return PageResult.of(records, recruitMapper.countOffers(tenantId, statusFilter), pageNo, pageSize);
     }
 
     private Map<String, Object> requireOffer(long tenantId, long id) {
