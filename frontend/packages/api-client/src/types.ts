@@ -380,6 +380,42 @@ export interface FileQuotaView {
   exceeded: boolean
 }
 
+export interface FileRecordItem {
+  id: string
+  file_no: string
+  name: string
+  ext?: string
+  size: number
+  md5: string
+  biz_type?: string
+  biz_id?: string
+  sec_level: number
+  status: string
+  virus_scan_status: string
+  virus_scanned_at?: string
+  uploader_name?: string
+  created_by?: string
+  created_at?: string
+}
+
+export interface FileRecordQuery {
+  page?: number
+  size?: number
+  keyword?: string
+  ext?: string
+  biz_type?: string
+  status?: string
+  virus_scan_status?: string
+  uploader_id?: string
+  created_from?: string
+  created_to?: string
+}
+
+export interface FileScanStatusRequest {
+  status: string
+  remark?: string
+}
+
 export interface FilePolicyRequest {
   allowed_ext: string[]
   max_size_mb: number

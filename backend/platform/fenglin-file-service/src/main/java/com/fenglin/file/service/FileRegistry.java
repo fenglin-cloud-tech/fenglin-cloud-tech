@@ -8,6 +8,7 @@ import com.fenglin.file.mapper.FileVersionMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -64,6 +65,28 @@ public class FileRegistry {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> versions(long tenantId, long fileId) {
         return versionMapper.list(tenantId, fileId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listRecords(long tenantId, String keyword, String ext, String bizType,
+                                                 String status, String scanStatus, Long uploaderId,
+                                                 OffsetDateTime createdFrom, OffsetDateTime createdTo,
+                                                 int limit, int offset) {
+        return fileMapper.listRecords(tenantId, keyword, ext, bizType, status, scanStatus, uploaderId,
+                createdFrom, createdTo, limit, offset);
+    }
+
+    @Transactional(readOnly = true)
+    public long countRecords(long tenantId, String keyword, String ext, String bizType, String status,
+                             String scanStatus, Long uploaderId,
+                             OffsetDateTime createdFrom, OffsetDateTime createdTo) {
+        return fileMapper.countRecords(tenantId, keyword, ext, bizType, status, scanStatus, uploaderId,
+                createdFrom, createdTo);
+    }
+
+    @Transactional
+    public int markScanStatus(long tenantId, long fileId, String scanStatus, Long operatorId) {
+        return fileMapper.updateScanStatus(tenantId, fileId, scanStatus, operatorId);
     }
 
     @Transactional(readOnly = true)

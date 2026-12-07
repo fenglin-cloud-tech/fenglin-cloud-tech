@@ -20,6 +20,9 @@ import type {
   FilePolicyRequest,
   FilePolicyView,
   FileQuotaView,
+  FileRecordItem,
+  FileRecordQuery,
+  FileScanStatusRequest,
   GatewayRouteView,
   GatewayRuleRequest,
   GatewayRuleView,
@@ -458,6 +461,12 @@ export const fileApi = {
   },
   versions(id: string | number) {
     return get<VersionListResult>(`/api/hub/v1/files/${id}/versions`)
+  },
+  listRecords(params: FileRecordQuery) {
+    return get<PageResult<FileRecordItem>>('/api/hub/v1/admin/file/records', params as Record<string, unknown>)
+  },
+  markScanStatus(id: string | number, body: FileScanStatusRequest) {
+    return put<FileRecordItem>(`/api/hub/v1/admin/file/records/${id}/scan-status`, body)
   },
 }
 

@@ -2,10 +2,18 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { IdInput, PageHeader, GapNotice } from '@fenglin/ui-admin'
-import { fileApi, type DownloadResult, type FilePolicyView, type FileQuotaView, type PreviewResult, type UploadResult } from '@/api'
+import {
+  fileApi,
+  type DownloadResult,
+  type FilePolicyView,
+  type FileQuotaView,
+  type FileRecordItem,
+  type PreviewResult,
+  type UploadResult,
+} from '@/api'
 import { describeError } from '@/utils/error'
 
-const activeTab = ref<'policy' | 'operations'>('policy')
+const activeTab = ref<'policy' | 'operations' | 'records'>('policy')
 
 const policyLoading = ref(false)
 const policySaving = ref(false)
@@ -147,9 +155,127 @@ async function loadVersions() {
   }
 }
 
+const recordsLoading = ref(false)
+const recordsError = ref('')
+const records = ref<FileRecordItem[]>([])
+const recordsTotal = ref(0)
+const recordQuery = reactive({
+  page: 1,
+  size: 20,
+  keyword: '',
+  ext: '',
+  biz_type: '',
+  status: '',
+  virus_scan_status: '',
+  uploader_id: '',
+  created_from: '',
+  created_to: '',
+})
+
+const scanDialogVisible = ref(false)
+const scanSaving = ref(false)
+const scanTarget = ref<FileRecordItem | null>(null)
+const scanStatus = ref('CLEAN')
+const scanRemark = ref('')
+
+const SCAN_STATUS_LABEL: Record<string, string> = {
+  UNSCANNED: '未扫描',
+  CLEAN: '已扫描·安全',
+  INFECTED: '发现威胁',
+  SKIPPED: '已跳过',
+}
+
+function scanTagType(status: string) {
+  if (status === 'CLEAN') return 'success'
+  if (status === 'INFECTED') return 'danger'
+  if (status === 'SKIPPED') return 'info'
+  return 'warning'
+}
+
+async function loadRecords() {
+  recordsLoading.value = true
+  recordsError.value = ''
+  try {
+    const result = await fileApi.listRecords({
+      page: recordQuery.page,
+      size: recordQuery.size,
+      keyword: recordQuery.keyword || undefined,
+      ext: recordQuery.ext || undefined,
+      biz_type: recordQuery.biz_type || undefined,
+      status: recordQuery.status || undefined,
+      virus_scan_status: recordQuery.virus_scan_status || undefined,
+      uploader_id: recordQuery.uploader_id || undefined,
+      created_from: recordQuery.created_from || undefined,
+      created_to: recordQuery.created_to || undefined,
+    })
+    records.value = result.records
+    recordsTotal.value = result.total
+  } catch (err) {
+    recordsError.value = describeError(err)
+  } finally {
+    recordsLoading.value = false
+  }
+}
+
+function searchRecords() {
+  recordQuery.page = 1
+  loadRecords()
+}
+
+function resetRecordQuery() {
+  recordQuery.keyword = ''
+  recordQuery.ext = ''
+  recordQuery.biz_type = ''
+  recordQuery.status = ''
+  recordQuery.virus_scan_status = ''
+  recordQuery.uploader_id = ''
+  recordQuery.created_from = ''
+  recordQuery.created_to = ''
+  recordQuery.page = 1
+  loadRecords()
+}
+
+function openScanDialog(row: FileRecordItem) {
+  scanTarget.value = row
+  scanStatus.value = row.virus_scan_status || 'CLEAN'
+  scanRemark.value = ''
+  scanDialogVisible.value = true
+}
+
+async function submitScanStatus() {
+  if (!scanTarget.value) return
+  scanSaving.value = true
+  try {
+    await fileApi.markScanStatus(scanTarget.value.id, {
+      status: scanStatus.value,
+      remark: scanRemark.value || undefined,
+    })
+    ElMessage.success('扫描状态已更新')
+    scanDialogVisible.value = false
+    loadRecords()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  } finally {
+    scanSaving.value = false
+  }
+}
+
+function formatBytes(bytes: number) {
+  if (!bytes) return '0 B'
+  const units = ['B', 'KB', 'MB', 'GB']
+  let value = bytes
+  let index = 0
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024
+    index += 1
+  }
+  return `${value.toFixed(index === 0 ? 0 : 1)} ${units[index]}`
+}
+
 onMounted(() => {
   loadPolicy()
   loadQuota()
+  loadRecords()
 })
 </script>
 
@@ -163,8 +289,8 @@ onMounted(() => {
 
     <GapNotice
       :items="[
-        '后端未提供文件列表/搜索接口，本页只能按 file_id 操作，无法做全量文件治理列表。',
-        '分片上传（5MB/片）由内部接口承载，管理台使用单文件上传；病毒扫描状态机未实现（缺少外部服务契约）。',
+        '文件治理列表的租户维度由 RLS 固定为当前登录租户，不支持跨租户查询。',
+        '外部病毒扫描服务未接入，扫描状态为人工标记结果；标记动作已写入审计事件 FILE_SCAN_STATUS_CHANGED。',
         '预览 URL / 下载 URL 为 15 分钟签名地址，高危密级水印当前仅返回文本，不做像素级渲染。',
         '存储配额字段单位为 GB，后端策略存于 hub_param 统一参数，无独立策略表。',
       ]"
@@ -262,8 +388,96 @@ onMounted(() => {
             </div>
           </div>
         </el-tab-pane>
+
+        <el-tab-pane label="文件治理" name="records">
+          <el-alert v-if="recordsError" type="error" :closable="false" show-icon :title="recordsError" style="margin-bottom: 12px" />
+          <el-form :inline="true" class="fl-toolbar" style="margin-bottom: 12px">
+            <el-form-item label="名称/编号"><el-input v-model="recordQuery.keyword" clearable style="width: 180px" placeholder="模糊匹配" /></el-form-item>
+            <el-form-item label="扩展名"><el-input v-model="recordQuery.ext" clearable style="width: 100px" placeholder="pdf" /></el-form-item>
+            <el-form-item label="业务类型"><el-input v-model="recordQuery.biz_type" clearable style="width: 120px" /></el-form-item>
+            <el-form-item label="状态">
+              <el-select v-model="recordQuery.status" clearable style="width: 130px">
+                <el-option label="AVAILABLE" value="AVAILABLE" />
+                <el-option label="UPLOADING" value="UPLOADING" />
+                <el-option label="DELETED" value="DELETED" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="扫描状态">
+              <el-select v-model="recordQuery.virus_scan_status" clearable style="width: 150px">
+                <el-option v-for="(label, value) in SCAN_STATUS_LABEL" :key="value" :label="label" :value="value" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="上传人ID"><el-input v-model="recordQuery.uploader_id" clearable style="width: 140px" /></el-form-item>
+            <el-form-item label="上传时间">
+              <el-date-picker v-model="recordQuery.created_from" type="date" value-format="YYYY-MM-DD" placeholder="起始" style="width: 140px" />
+              <span style="margin: 0 6px">至</span>
+              <el-date-picker v-model="recordQuery.created_to" type="date" value-format="YYYY-MM-DD" placeholder="结束" style="width: 140px" />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" :loading="recordsLoading" @click="searchRecords">查询</el-button>
+              <el-button @click="resetRecordQuery">重置</el-button>
+            </el-form-item>
+          </el-form>
+
+          <el-table v-loading="recordsLoading" :data="records" size="small" border>
+            <el-table-column prop="file_no" label="文件编号" width="150" />
+            <el-table-column prop="name" label="文件名" min-width="200" show-overflow-tooltip />
+            <el-table-column prop="ext" label="扩展名" width="80" />
+            <el-table-column label="大小" width="100">
+              <template #default="{ row }">{{ formatBytes(row.size) }}</template>
+            </el-table-column>
+            <el-table-column prop="biz_type" label="业务类型" width="110" />
+            <el-table-column prop="uploader_name" label="上传人" width="120" />
+            <el-table-column label="密级" width="70">
+              <template #default="{ row }">L{{ row.sec_level }}</template>
+            </el-table-column>
+            <el-table-column label="扫描状态" width="130">
+              <template #default="{ row }">
+                <el-tag :type="scanTagType(row.virus_scan_status)" size="small">
+                  {{ SCAN_STATUS_LABEL[row.virus_scan_status] ?? row.virus_scan_status }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="上传时间" width="170">
+              <template #default="{ row }">{{ row.created_at ? new Date(row.created_at).toLocaleString() : '-' }}</template>
+            </el-table-column>
+            <el-table-column label="操作" width="110" fixed="right">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="openScanDialog(row)">标记扫描</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-empty v-if="!recordsLoading && !records.length" description="暂无文件记录" :image-size="60" />
+          <el-pagination
+            v-if="recordsTotal > 0"
+            v-model:current-page="recordQuery.page"
+            v-model:page-size="recordQuery.size"
+            :total="recordsTotal"
+            :page-sizes="[10, 20, 50, 100]"
+            layout="total, sizes, prev, pager, next"
+            style="margin-top: 12px; justify-content: flex-end"
+            @current-change="loadRecords"
+            @size-change="searchRecords"
+          />
+        </el-tab-pane>
       </el-tabs>
     </div>
+
+    <el-dialog v-model="scanDialogVisible" title="人工标记扫描状态" width="420px">
+      <el-form label-width="90px">
+        <el-form-item label="文件">{{ scanTarget?.name }}</el-form-item>
+        <el-form-item label="扫描状态">
+          <el-select v-model="scanStatus" style="width: 100%">
+            <el-option v-for="(label, value) in SCAN_STATUS_LABEL" :key="value" :label="label" :value="value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="备注"><el-input v-model="scanRemark" placeholder="可选，仅本次操作说明" /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="scanDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="scanSaving" @click="submitScanStatus">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
