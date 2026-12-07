@@ -31,6 +31,7 @@ import com.fenglin.finance.web.dto.FinanceDtos.SettlementView;
 import com.fenglin.finance.web.dto.FinanceDtos.TimesheetApproveRequest;
 import com.fenglin.finance.web.dto.FinanceDtos.TimesheetApproveResult;
 import com.fenglin.finance.web.dto.FinanceDtos.TimesheetCreateRequest;
+import com.fenglin.finance.web.dto.FinanceDtos.TimesheetUpdateRequest;
 import com.fenglin.finance.web.dto.FinanceDtos.TimesheetView;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -331,6 +332,83 @@ public class ProjectService {
                 FinanceContext.amount(request.hours()), request.taskDesc(), FinanceContext.amount(rate),
                 FinanceContext.amount(cost), FinanceContext.userId());
         audit.publish("fin_timesheet.created", "CREATE", "fin_timesheet", id, "LOW");
+        return timesheetView(projectMapper.findTimesheet(tenantId, id));
+    }
+
+    /**
+     * 员工修改本人在待审批状态的工时；仅允许本人操作，审批后不可修改。
+     */
+    @Transactional
+    public TimesheetView updateTimesheet(long id, TimesheetUpdateRequest request) {
+        long tenantId = FinanceContext.tenantId();
+        long userId = FinanceContext.userId();
+        Map<String, Object> row = projectMapper.findTimesheet(tenantId, id);
+        if (row == null) {
+            throw new BizException(FinanceErrorCode.RESOURCE_NOT_FOUND);
+        }
+        long employeeId = Rows.lngVal(row, "employeeId");
+        if (employeeId != userId) {
+            throw new BizException(FinanceErrorCode.NO_PERMISSION, "只能修改本人工时");
+        }
+        if (!"SUBMITTED".equals(Rows.str(row, "status"))) {
+            throw new BizException(FinanceErrorCode.STATE_CONFLICT, "仅待审批工时可修改");
+        }
+        LocalDate oldWorkDate = LocalDate.parse(Rows.str(row, "workDate"));
+        BigDecimal oldHours = nullSafe(Rows.dec(row, "hours"));
+        LocalDate workDate = request.workDate() == null ? oldWorkDate : request.workDate();
+        BigDecimal hours = request.hours() == null ? oldHours : request.hours();
+        if (hours.signum() <= 0 || hours.compareTo(HOURS_LIMIT) > 0) {
+            throw new BizException(FinanceErrorCode.TIMESHEET_HOURS_EXCEEDED);
+        }
+        BigDecimal otherHours = workDate.equals(oldWorkDate)
+                ? nullSafe(projectMapper.sumHours(tenantId, employeeId, workDate)).subtract(oldHours)
+                : nullSafe(projectMapper.sumHours(tenantId, employeeId, workDate));
+        if (otherHours.add(hours).compareTo(HOURS_LIMIT) > 0) {
+            throw new BizException(FinanceErrorCode.TIMESHEET_HOURS_EXCEEDED);
+        }
+        long projectId = Rows.lngVal(row, "projectId");
+        Map<String, Object> member = projectMapper.findMember(tenantId, projectId, employeeId);
+        BigDecimal rate = member == null ? null : Rows.dec(member, "costRate");
+        String role = member == null ? null : Rows.str(member, "memberRole");
+        if (rate == null) {
+            rate = projectMapper.findLaborRate(tenantId, employeeId, role, workDate);
+        }
+        if (rate == null) {
+            throw new BizException(FinanceErrorCode.PARAM_INVALID, "缺少该员工的人工费率");
+        }
+        BigDecimal cost = hours.multiply(rate).setScale(4, RoundingMode.HALF_UP);
+        Long milestoneId = request.milestoneId() != null
+                ? request.milestoneId() : (Long) row.get("milestoneId");
+        String taskDesc = request.taskDesc() == null ? Rows.str(row, "taskDesc") : request.taskDesc();
+        if (projectMapper.updateTimesheet(tenantId, id, employeeId, workDate, FinanceContext.amount(hours),
+                milestoneId, taskDesc, FinanceContext.amount(rate), FinanceContext.amount(cost), userId) == 0) {
+            throw new BizException(FinanceErrorCode.STATE_CONFLICT, "工时状态已变化，请刷新后重试");
+        }
+        audit.publish("fin_timesheet.updated", "UPDATE", "fin_timesheet", id, "LOW");
+        return timesheetView(projectMapper.findTimesheet(tenantId, id));
+    }
+
+    /**
+     * 员工撤回本人在待审批状态的工时；撤回后不再计入当日工时上限。
+     */
+    @Transactional
+    public TimesheetView withdrawTimesheet(long id) {
+        long tenantId = FinanceContext.tenantId();
+        long userId = FinanceContext.userId();
+        Map<String, Object> row = projectMapper.findTimesheet(tenantId, id);
+        if (row == null) {
+            throw new BizException(FinanceErrorCode.RESOURCE_NOT_FOUND);
+        }
+        if (Rows.lngVal(row, "employeeId") != userId) {
+            throw new BizException(FinanceErrorCode.NO_PERMISSION, "只能撤回本人工时");
+        }
+        if (!"SUBMITTED".equals(Rows.str(row, "status"))) {
+            throw new BizException(FinanceErrorCode.STATE_CONFLICT, "仅待审批工时可撤回");
+        }
+        if (projectMapper.withdrawTimesheet(tenantId, id, userId, userId) == 0) {
+            throw new BizException(FinanceErrorCode.STATE_CONFLICT, "工时状态已变化，请刷新后重试");
+        }
+        audit.publish("fin_timesheet.withdrawn", "UPDATE", "fin_timesheet", id, "LOW");
         return timesheetView(projectMapper.findTimesheet(tenantId, id));
     }
 

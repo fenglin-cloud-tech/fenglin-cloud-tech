@@ -481,6 +481,7 @@ export interface FinanceTimesheet {
   project_id: FinanceId
   work_date: string
   hours: string
+  task_desc?: string
   cost_rate: string
   cost_amount: string
   status: string
@@ -1356,6 +1357,15 @@ export const financeApi = {
       },
     ) {
       return post<FinanceTimesheet>(`${BASE}/projects/${id}/timesheets`, body)
+    },
+    updateTimesheet(
+      timesheetId: FinanceId,
+      body: { hours?: string; work_date?: string; milestone_id?: FinanceId | null; task_desc?: string },
+    ) {
+      return put<FinanceTimesheet>(`${BASE}/projects/timesheets/${timesheetId}`, body)
+    },
+    withdrawTimesheet(timesheetId: FinanceId) {
+      return post<FinanceTimesheet>(`${BASE}/projects/timesheets/${timesheetId}/withdraw`)
     },
     approveTimesheets(timesheetIds: FinanceId[]) {
       return post<{

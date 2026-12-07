@@ -247,7 +247,7 @@ public interface ProjectMapper {
     @Select("""
             SELECT COALESCE(SUM(hours), 0) FROM fin_timesheet
             WHERE tenant_id = #{tenantId} AND employee_id = #{employeeId} AND work_date = #{workDate}
-              AND deleted = 0
+              AND status <> 'WITHDRAWN' AND deleted = 0
             """)
     BigDecimal sumHours(@Param("tenantId") long tenantId, @Param("employeeId") long employeeId,
                         @Param("workDate") LocalDate workDate);
@@ -313,6 +313,28 @@ public interface ProjectMapper {
                                                        @Param("status") String status,
                                                        @Param("limit") int limit,
                                                        @Param("offset") int offset);
+
+    @Update("""
+            UPDATE fin_timesheet SET work_date = #{workDate}, hours = #{hours}, milestone_id = #{milestoneId,jdbcType=BIGINT},
+                task_desc = #{taskDesc,jdbcType=VARCHAR}, cost_rate = #{costRate}, cost_amount = #{costAmount},
+                updated_by = #{userId}, updated_at = now(), version = version + 1
+            WHERE tenant_id = #{tenantId} AND id = #{id} AND employee_id = #{employeeId}
+              AND status = 'SUBMITTED' AND deleted = 0
+            """)
+    int updateTimesheet(@Param("tenantId") long tenantId, @Param("id") long id,
+                        @Param("employeeId") long employeeId, @Param("workDate") LocalDate workDate,
+                        @Param("hours") BigDecimal hours, @Param("milestoneId") Long milestoneId,
+                        @Param("taskDesc") String taskDesc, @Param("costRate") BigDecimal costRate,
+                        @Param("costAmount") BigDecimal costAmount, @Param("userId") long userId);
+
+    @Update("""
+            UPDATE fin_timesheet SET status = 'WITHDRAWN', updated_by = #{userId}, updated_at = now(),
+                version = version + 1
+            WHERE tenant_id = #{tenantId} AND id = #{id} AND employee_id = #{employeeId}
+              AND status = 'SUBMITTED' AND deleted = 0
+            """)
+    int withdrawTimesheet(@Param("tenantId") long tenantId, @Param("id") long id,
+                          @Param("employeeId") long employeeId, @Param("userId") long userId);
 
     @Update("""
             UPDATE fin_timesheet SET status = 'APPROVED', approver_id = #{userId}, approved_at = now(),

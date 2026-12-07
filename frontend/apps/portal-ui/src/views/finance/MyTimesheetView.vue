@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { GapNotice, PageHeader } from '@fenglin/ui-admin'
 import { financeApi, type FinanceProject, type FinanceTimesheet } from '@fenglin/api-client'
 import { useAuthStore } from '@/stores/auth'
@@ -13,6 +13,7 @@ const loading = ref(false)
 const error = ref('')
 const saving = ref(false)
 const dialogVisible = ref(false)
+const editingId = ref<string | null>(null)
 
 const myTimesheets = computed(() => timesheets.value)
 
@@ -27,7 +28,8 @@ function money(value?: string | number | null) {
 }
 
 const gapItems = [
-  '员工端只能填报与查看，审批 /projects/timesheets/approve 需要 biz:finance:timesheet:approve，不在本页提供。',
+  '待审批（SUBMITTED）工时可修改或撤回；已通过或已驳回的工时不可再改。',
+  '撤回后该记录保留为「已撤回」，不再计入当日工时上限。',
   '项目下拉依赖 biz:finance:project:view；若员工账号未授予该权限，页面只显示接口真实 403 提示。',
 ]
 
@@ -37,6 +39,7 @@ const statusLabels: Record<string, string> = {
   PENDING: '待审批',
   APPROVED: '已通过',
   REJECTED: '已驳回',
+  WITHDRAWN: '已撤回',
 }
 
 function statusLabel(value?: string) {
@@ -47,6 +50,7 @@ function statusType(value?: string) {
   if (value === 'APPROVED') return 'success'
   if (value === 'REJECTED') return 'danger'
   if (value === 'SUBMITTED' || value === 'PENDING') return 'warning'
+  if (value === 'WITHDRAWN') return 'info'
   return 'info'
 }
 
@@ -71,11 +75,25 @@ async function loadAll() {
   }
 }
 
-async function handleCreate() {
-  if (!auth.userId) {
-    ElMessage.error('当前令牌未返回用户 ID，无法填报工时')
-    return
-  }
+function openCreate() {
+  editingId.value = null
+  form.project_id = ''
+  form.work_date = today
+  form.hours = '8'
+  form.task_desc = ''
+  dialogVisible.value = true
+}
+
+function openEdit(row: FinanceTimesheet) {
+  editingId.value = String(row.id)
+  form.project_id = String(row.project_id)
+  form.work_date = row.work_date
+  form.hours = String(row.hours)
+  form.task_desc = row.task_desc ?? ''
+  dialogVisible.value = true
+}
+
+async function handleSubmit() {
   if (!form.project_id) {
     ElMessage.warning('请选择项目')
     return
@@ -86,14 +104,27 @@ async function handleCreate() {
   }
   saving.value = true
   try {
-    await financeApi.projects.createTimesheet(form.project_id, {
-      employee_id: auth.userId,
-      employee_name: auth.displayName,
-      work_date: form.work_date,
-      hours: form.hours,
-      task_desc: form.task_desc || undefined,
-    })
-    ElMessage.success('工时已填报')
+    if (editingId.value) {
+      await financeApi.projects.updateTimesheet(editingId.value, {
+        work_date: form.work_date,
+        hours: form.hours,
+        task_desc: form.task_desc || undefined,
+      })
+      ElMessage.success('工时已修改')
+    } else {
+      if (!auth.userId) {
+        ElMessage.error('当前令牌未返回用户 ID，无法填报工时')
+        return
+      }
+      await financeApi.projects.createTimesheet(form.project_id, {
+        employee_id: auth.userId,
+        employee_name: auth.displayName,
+        work_date: form.work_date,
+        hours: form.hours,
+        task_desc: form.task_desc || undefined,
+      })
+      ElMessage.success('工时已填报')
+    }
     dialogVisible.value = false
     form.task_desc = ''
     await loadAll()
@@ -101,6 +132,23 @@ async function handleCreate() {
     ElMessage.error(describeError(err))
   } finally {
     saving.value = false
+  }
+}
+
+async function handleWithdraw(row: FinanceTimesheet) {
+  try {
+    await ElMessageBox.confirm(`确认撤回 ${row.work_date} 的 ${row.hours} 小时工时？`, '撤回工时', {
+      type: 'warning',
+    })
+  } catch {
+    return
+  }
+  try {
+    await financeApi.projects.withdrawTimesheet(row.id)
+    ElMessage.success('工时已撤回')
+    await loadAll()
+  } catch (err) {
+    ElMessage.error(describeError(err))
   }
 }
 
@@ -121,7 +169,7 @@ onMounted(loadAll)
 
     <el-card shadow="never">
       <div class="fl-toolbar">
-        <el-button type="primary" @click="dialogVisible = true">填报工时</el-button>
+        <el-button type="primary" @click="openCreate">填报工时</el-button>
         <el-button :loading="loading" @click="loadAll">刷新</el-button>
         <el-tag type="info" effect="plain">本人合计 {{ totalHours }} 小时</el-tag>
         <span class="fl-muted">{{ auth.displayName }}</span>
@@ -148,14 +196,23 @@ onMounted(loadAll)
             </template>
           </el-table-column>
           <el-table-column prop="reject_reason" label="驳回原因" min-width="140" />
+          <el-table-column label="操作" width="130" fixed="right">
+            <template #default="{ row }">
+              <template v-if="row.status === 'SUBMITTED'">
+                <el-button link type="primary" @click="openEdit(row)">修改</el-button>
+                <el-button link type="danger" @click="handleWithdraw(row)">撤回</el-button>
+              </template>
+              <span v-else class="fl-muted">-</span>
+            </template>
+          </el-table-column>
         </el-table>
       </div>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" title="填报工时" width="520px" destroy-on-close>
+    <el-dialog v-model="dialogVisible" :title="editingId ? '修改工时' : '填报工时'" width="520px" destroy-on-close>
       <el-form label-width="88px">
         <el-form-item label="项目">
-          <el-select v-model="form.project_id" filterable placeholder="选择项目" style="width: 100%">
+          <el-select v-model="form.project_id" filterable placeholder="选择项目" :disabled="!!editingId" style="width: 100%">
             <el-option
               v-for="project in projects"
               :key="project.id"
@@ -176,7 +233,7 @@ onMounted(loadAll)
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="handleCreate">提交</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSubmit">{{ editingId ? '保存' : '提交' }}</el-button>
       </template>
     </el-dialog>
   </div>

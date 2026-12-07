@@ -26,6 +26,7 @@ import com.fenglin.finance.web.dto.FinanceDtos.TimesheetApproveRequest;
 import com.fenglin.finance.web.dto.FinanceDtos.TimesheetApproveResult;
 import com.fenglin.finance.web.dto.FinanceDtos.TimesheetCreateRequest;
 import com.fenglin.finance.web.dto.FinanceDtos.TimesheetRejectRequest;
+import com.fenglin.finance.web.dto.FinanceDtos.TimesheetUpdateRequest;
 import com.fenglin.finance.web.dto.FinanceDtos.TimesheetView;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -208,6 +209,23 @@ public class FinanceProjectController {
         PermissionGuard.require(permissions, TIMESHEET_SUBMIT);
         return ApiResponse.success(projectService.listMyTimesheets(status,
                 FinanceContext.size(size), FinanceContext.offset(page, size)));
+    }
+
+    @PutMapping("/timesheets/{timesheetId}")
+    public ApiResponse<TimesheetView> updateTimesheet(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("timesheetId") long timesheetId,
+            @RequestBody TimesheetUpdateRequest request) {
+        PermissionGuard.require(permissions, TIMESHEET_SUBMIT);
+        return ApiResponse.success(projectService.updateTimesheet(timesheetId, request));
+    }
+
+    @PostMapping("/timesheets/{timesheetId}/withdraw")
+    public ApiResponse<TimesheetView> withdrawTimesheet(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("timesheetId") long timesheetId) {
+        PermissionGuard.require(permissions, TIMESHEET_SUBMIT);
+        return ApiResponse.success(projectService.withdrawTimesheet(timesheetId));
     }
 
     @PostMapping("/timesheets/approve")

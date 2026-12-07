@@ -282,6 +282,21 @@ class FinanceIntegrationTest {
                 ALL_PERMISSIONS, Map.of("milestone_name", "上线验收", "plan_date", TODAY.plusDays(60).toString(),
                         "deliverable", "验收报告", "weight", 100)).getStatusCode().is2xxSuccessful()).isTrue();
 
+        ResponseEntity<String> draft = post("/api/finance/v1/projects/" + projectId + "/timesheets",
+                USER_MAKER, ALL_PERMISSIONS, Map.of("employee_id", 6101, "employee_name", "张三",
+                        "work_date", TODAY.toString(), "hours", 4, "task_desc", "待修订"));
+        assertThat(draft.getStatusCode().is2xxSuccessful()).isTrue();
+        long draftId = read(draft.getBody()).get("data").get("id").asLong();
+        JsonNode updatedDraft = read(put("/api/finance/v1/projects/timesheets/" + draftId, 6101,
+                Map.of("hours", 6, "task_desc", "凭证模块开发-修订")).getBody()).get("data");
+        assertThat(num(updatedDraft.get("hours"))).isEqualByComparingTo("6");
+        assertThat(num(updatedDraft.get("cost_amount"))).isEqualByComparingTo("600.0000");
+        assertThat(put("/api/finance/v1/projects/timesheets/" + draftId, 7101,
+                Map.of("hours", 5)).getStatusCode().value()).isEqualTo(403);
+        JsonNode withdrawn = read(post("/api/finance/v1/projects/timesheets/" + draftId + "/withdraw",
+                6101, ALL_PERMISSIONS, null).getBody()).get("data");
+        assertThat(withdrawn.get("status").asText()).isEqualTo("WITHDRAWN");
+
         ResponseEntity<String> timesheet = post("/api/finance/v1/projects/" + projectId + "/timesheets",
                 USER_MAKER, ALL_PERMISSIONS, Map.of("employee_id", 6101, "employee_name", "张三",
                         "work_date", TODAY.toString(), "hours", 8, "task_desc", "凭证模块开发"));
@@ -296,6 +311,8 @@ class FinanceIntegrationTest {
                 ALL_PERMISSIONS, Map.of("timesheet_ids", List.of(timesheetId))).getBody()).get("data");
         assertThat(approved.get("approved_count").asInt()).isEqualTo(1);
         assertThat(num(approved.get("cost_total"))).isEqualByComparingTo("800.0000");
+        assertThat(put("/api/finance/v1/projects/timesheets/" + timesheetId, 6101,
+                Map.of("hours", 7)).getStatusCode().value()).isEqualTo(409);
 
         JsonNode revenue = read(post("/api/finance/v1/projects/" + projectId + "/revenue", USER_MAKER,
                 ALL_PERMISSIONS, Map.of("amount", 2000)).getBody()).get("data");

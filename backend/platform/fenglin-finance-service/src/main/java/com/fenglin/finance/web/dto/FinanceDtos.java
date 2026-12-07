@@ -363,6 +363,10 @@ public final class FinanceDtos {
                                 BigDecimal costAmount, String status, String rejectReason) {
     }
 
+    public record TimesheetUpdateRequest(BigDecimal hours, LocalDate workDate, Long milestoneId,
+                                         String taskDesc) {
+    }
+
     public record TimesheetApproveRequest(List<Long> timesheetIds) {
     }
 
