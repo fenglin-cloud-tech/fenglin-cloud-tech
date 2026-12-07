@@ -17,6 +17,7 @@ import com.fenglin.collab.web.dto.CollabDtos.InviteView;
 import com.fenglin.collab.web.dto.CollabDtos.MeetingCreateRequest;
 import com.fenglin.collab.web.dto.CollabDtos.MeetingDetailView;
 import com.fenglin.collab.web.dto.CollabDtos.MeetingEndRequest;
+import com.fenglin.collab.web.dto.CollabDtos.MeetingStatusHistoryView;
 import com.fenglin.collab.web.dto.CollabDtos.MeetingView;
 import com.fenglin.collab.web.dto.CollabDtos.MinutesCreateRequest;
 import com.fenglin.collab.web.dto.CollabDtos.MinutesResult;
@@ -200,6 +201,8 @@ public class MeetingService {
                 joinCode, "rtc-" + meetingId.substring(0, 8),
                 agendaCipher, externalAllowed != null && externalAllowed ? 1 : 0,
                 deptId, plannedAttendeeCount == null ? 0 : plannedAttendeeCount);
+        meetingMapper.insertStatusHistory(IdWorker.getId(), tenantId, meetingId, null, "SCHEDULED",
+                "创建会议", userId);
         if (roomId != null) {
             meetingMapper.insertReservation(UUID.randomUUID().toString(), tenantId, roomId, meetingId,
                     startAt, endAt, userId);
@@ -388,7 +391,12 @@ public class MeetingService {
         long userId = CollabContext.userId();
         Map<String, Object> meeting = requireMeeting(tenantId, meetingId);
         requireOrganizer(meeting, userId);
+        String fromStatus = Rows.str(meeting, "status");
         meetingMapper.updateMeetingStatus(tenantId, meetingId, "CANCELLED", userId);
+        if (!"CANCELLED".equals(fromStatus)) {
+            meetingMapper.insertStatusHistory(IdWorker.getId(), tenantId, meetingId, fromStatus, "CANCELLED",
+                    "组织者取消会议", userId);
+        }
         meetingMapper.releaseReservation(tenantId, meetingId, userId);
         audit.publish("COLLAB_MEETING_CANCELLED", "UPDATE", "collab_meeting", meetingId, "MEDIUM");
     }
@@ -415,8 +423,21 @@ public class MeetingService {
         if (updated == 0) {
             throw new BizException(CollabErrorCode.RESOURCE_NOT_FOUND, "会议不存在或已取消");
         }
+        meetingMapper.insertStatusHistory(IdWorker.getId(), tenantId, meetingId,
+                Rows.str(meeting, "status"), "ENDED", "结束会议", userId);
         audit.publish("COLLAB_MEETING_ENDED", "UPDATE", "collab_meeting", meetingId, "LOW");
         return toMeetingView(meetingMapper.findMeeting(tenantId, meetingId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<MeetingStatusHistoryView> statusHistory(String meetingId) {
+        long tenantId = CollabContext.tenantId();
+        requireMeeting(tenantId, meetingId);
+        return meetingMapper.listStatusHistory(tenantId, meetingId).stream()
+                .map(row -> new MeetingStatusHistoryView(Rows.lngVal(row, "id"), Rows.str(row, "fromStatus"),
+                        Rows.str(row, "toStatus"), Rows.str(row, "reason"), Rows.lngVal(row, "operatorId"),
+                        Rows.instant(row, "changedAt").atOffset(ZoneOffset.UTC)))
+                .toList();
     }
 
     /**

@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { GapNotice, PageHeader, ID_COLUMN_WIDTH } from '@fenglin/ui-admin'
-import { collabApi, type CollabMeeting, type CollabMeetingDetail } from '@fenglin/api-client'
+import { collabApi, type CollabMeeting, type CollabMeetingDetail, type CollabMeetingStatusHistory } from '@fenglin/api-client'
 import { describeError } from '@/utils/error'
 
 const rows = ref<CollabMeeting[]>([])
@@ -29,6 +29,7 @@ const detailLoading = ref(false)
 const detail = ref<CollabMeetingDetail | null>(null)
 const detailMeetingId = ref<string | number>('')
 const minutesHistory = ref<{ minutes_id: string | number; status: string; created_at?: string; summary?: string }[]>([])
+const statusHistory = ref<CollabMeetingStatusHistory[]>([])
 
 const minutesVisible = ref(false)
 const minutesSaving = ref(false)
@@ -55,7 +56,7 @@ const gapItems = [
   '会议详情已返回纪要摘要与正文；纪要历史按版本另列（GET /meetings/{id}/minutes）。',
   '会议邀请的接受/拒绝/待定在员工端“会议邀请”页处理，写回本人参会响应。',
   '会议列表已支持状态与时间范围过滤；“我受邀的会议”走 /meetings/invites。',
-  '会议取消仍不单独留状态流水，取消动作只记审计；如需完整状态轨迹需新增历史表。',
+  '会议创建、结束、取消会写入状态流水，详情弹窗可查看完整状态轨迹。',
 ]
 
 async function load() {
@@ -135,9 +136,15 @@ async function loadDetail() {
   detailLoading.value = true
   try {
     detail.value = await collabApi.meetings.detail(detailMeetingId.value)
-    minutesHistory.value = await collabApi.meetings.minutesHistory(detailMeetingId.value).catch(() => [])
+    const [minutesResult, statusResult] = await Promise.all([
+      collabApi.meetings.minutesHistory(detailMeetingId.value).catch(() => []),
+      collabApi.meetings.statusHistory(detailMeetingId.value).catch(() => []),
+    ])
+    minutesHistory.value = minutesResult
+    statusHistory.value = statusResult
   } catch (err) {
     detail.value = null
+    statusHistory.value = []
     ElMessage.warning(describeError(err))
   } finally {
     detailLoading.value = false
@@ -407,6 +414,24 @@ onMounted(load)
             <el-descriptions-item label="状态">{{ detail.meeting.status }}</el-descriptions-item>
             <el-descriptions-item label="入会码">{{ detail.meeting.join_code || '-' }}</el-descriptions-item>
           </el-descriptions>
+
+          <div class="section-head">
+            <h3>状态流水（{{ statusHistory.length }} 条）</h3>
+          </div>
+          <el-table :data="statusHistory" size="small" border empty-text="暂无状态流水">
+            <el-table-column label="变更时间" width="170">
+              <template #default="{ row }">{{ row.changed_at ? new Date(row.changed_at).toLocaleString() : '-' }}</template>
+            </el-table-column>
+            <el-table-column label="变更" width="180">
+              <template #default="{ row }">
+                <el-tag size="small" type="info">{{ row.from_status || '创建' }}</el-tag>
+                <span style="margin: 0 6px">→</span>
+                <el-tag size="small" type="primary">{{ row.to_status }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="reason" label="原因" min-width="160" show-overflow-tooltip />
+            <el-table-column prop="operator_id" label="操作人" :width="ID_COLUMN_WIDTH" show-overflow-tooltip />
+          </el-table>
 
           <div class="section-head">
             <h3>签到统计</h3>

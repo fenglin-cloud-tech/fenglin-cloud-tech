@@ -815,6 +815,14 @@ class CollabIntegrationTest {
                 ALL_PERMISSIONS, Map.of()).getStatusCode().value()).isEqualTo(200);
         assertThat(read(get("/api/collab/v1/meetings/" + meetingId, TENANT_A, USER_OWNER, ALL_PERMISSIONS)
                 .getBody()).get("data").get("meeting").get("status").asText()).isEqualTo("CANCELLED");
+        JsonNode statusHistory = read(get("/api/collab/v1/meetings/" + meetingId + "/status-history", TENANT_A,
+                USER_OWNER, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(statusHistory.size()).isEqualTo(2);
+        assertThat(statusHistory.get(0).get("to_status").asText()).isEqualTo("SCHEDULED");
+        assertThat(statusHistory.get(0).hasNonNull("from_status")).isFalse();
+        assertThat(statusHistory.get(1).get("from_status").asText()).isEqualTo("SCHEDULED");
+        assertThat(statusHistory.get(1).get("to_status").asText()).isEqualTo("CANCELLED");
+        assertThat(statusHistory.get(1).get("reason").asText()).contains("取消");
         assertThat(read(get("/api/collab/v1/meeting-rooms/available?startTime=" + time(2, 14) + "&endTime="
                 + time(2, 15), TENANT_A, USER_OWNER, ALL_PERMISSIONS).getBody()).get("data").size()).isEqualTo(1);
 

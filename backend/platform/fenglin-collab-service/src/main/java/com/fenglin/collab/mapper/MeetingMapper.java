@@ -247,6 +247,28 @@ public interface MeetingMapper {
                    @Param("actualEndAt") OffsetDateTime actualEndAt, @Param("userId") long userId);
 
     @Insert("""
+            INSERT INTO collab_meeting_status_history
+                (id, tenant_id, meeting_id, from_status, to_status, reason, operator_id)
+            VALUES (#{id}, #{tenantId}, CAST(#{meetingId} AS uuid), #{fromStatus,jdbcType=VARCHAR}, #{toStatus},
+                    #{reason,jdbcType=VARCHAR}, #{operatorId})
+            """)
+    void insertStatusHistory(@Param("id") long id, @Param("tenantId") long tenantId,
+                             @Param("meetingId") String meetingId, @Param("fromStatus") String fromStatus,
+                             @Param("toStatus") String toStatus, @Param("reason") String reason,
+                             @Param("operatorId") long operatorId);
+
+    @Select("""
+            SELECT id AS "id", from_status AS "fromStatus", to_status AS "toStatus", reason AS "reason",
+                   operator_id AS "operatorId",
+                   (EXTRACT(EPOCH FROM created_at) * 1000)::bigint AS "changedAt"
+            FROM collab_meeting_status_history
+            WHERE tenant_id = #{tenantId} AND meeting_id = CAST(#{meetingId} AS uuid)
+            ORDER BY created_at, id
+            """)
+    List<Map<String, Object>> listStatusHistory(@Param("tenantId") long tenantId,
+                                                @Param("meetingId") String meetingId);
+
+    @Insert("""
             INSERT INTO collab_meeting_minutes
                 (id, tenant_id, meeting_id, template_id, content_cipher, summary, status, published_at, created_by)
             VALUES (CAST(#{id} AS uuid), #{tenantId}, CAST(#{meetingId} AS uuid), #{templateId,jdbcType=BIGINT},

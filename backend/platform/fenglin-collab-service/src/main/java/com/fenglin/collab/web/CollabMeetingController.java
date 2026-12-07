@@ -11,6 +11,7 @@ import com.fenglin.collab.web.dto.CollabDtos.MeetingCreateRequest;
 import com.fenglin.collab.web.dto.CollabDtos.MinutesView;
 import com.fenglin.collab.web.dto.CollabDtos.MeetingDetailView;
 import com.fenglin.collab.web.dto.CollabDtos.MeetingEndRequest;
+import com.fenglin.collab.web.dto.CollabDtos.MeetingStatusHistoryView;
 import com.fenglin.collab.web.dto.CollabDtos.MeetingView;
 import com.fenglin.collab.web.dto.CollabDtos.MinutesCreateRequest;
 import com.fenglin.collab.web.dto.CollabDtos.MinutesResult;
@@ -151,6 +152,14 @@ public class CollabMeetingController {
             @RequestBody(required = false) MeetingEndRequest request) {
         PermissionGuard.require(permissions, MANAGE);
         return ApiResponse.success(meetingService.end(meetingId, request));
+    }
+
+    @GetMapping("/meetings/{meetingId}/status-history")
+    public ApiResponse<List<MeetingStatusHistoryView>> statusHistory(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("meetingId") String meetingId) {
+        PermissionGuard.require(permissions, JOIN);
+        return ApiResponse.success(meetingService.statusHistory(meetingId));
     }
 
     @GetMapping("/meeting-rooms")

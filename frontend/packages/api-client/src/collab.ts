@@ -223,6 +223,15 @@ export interface CollabActionItem {
   status: string
 }
 
+export interface CollabMeetingStatusHistory {
+  id: CollabId
+  from_status?: string | null
+  to_status: string
+  reason?: string
+  operator_id: CollabId
+  changed_at?: string
+}
+
 export interface CollabMeetingDetail {
   meeting: CollabMeeting
   checkins?: CollabCheckinStats
@@ -693,6 +702,9 @@ export const collabApi = {
     },
     minutesHistory(meetingId: CollabId) {
       return get<CollabMinutes[]>(`/api/collab/v1/meetings/${meetingId}/minutes`)
+    },
+    statusHistory(meetingId: CollabId) {
+      return get<CollabMeetingStatusHistory[]>(`/api/collab/v1/meetings/${meetingId}/status-history`)
     },
     create(body: {
       title: string

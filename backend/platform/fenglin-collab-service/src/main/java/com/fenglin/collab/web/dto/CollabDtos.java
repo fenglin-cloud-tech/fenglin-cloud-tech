@@ -230,6 +230,10 @@ public final class CollabDtos {
     public record MeetingEndRequest(OffsetDateTime actualEndAt) {
     }
 
+    public record MeetingStatusHistoryView(long id, String fromStatus, String toStatus, String reason,
+                                           long operatorId, OffsetDateTime changedAt) {
+    }
+
     public record MeetingView(String meetingId, String title, long organizerId, Long roomId, Instant startAt,
                               Instant endAt, String meetingMode, String joinCode, String status) {
     }
