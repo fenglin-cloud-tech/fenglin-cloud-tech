@@ -56,6 +56,7 @@ class WorkflowFlowIntegrationTest {
     private static final long TENANT_TERMINATE = 1414L;
     private static final long TENANT_CALLBACK = 1415L;
     private static final long TENANT_RETRY = 1416L;
+    private static final long TENANT_BRANCH = 1417L;
     private static final long TENANT_OTHER = 1499L;
 
     private static final long USER_INITIATOR = 5401L;
@@ -298,6 +299,108 @@ class WorkflowFlowIntegrationTest {
         assertThat(auditCount(TENANT_TERMINATE, "WF_INSTANCE_TERMINATED")).isEqualTo(1);
     }
 
+    // ---------- 里程碑 2.5：草稿、校验、条件分支与回滚 ----------
+
+    @Test
+    void savesDraftValidatesPublishesConditionalBranchAndRollsBack() {
+        Map<String, Object> draftBody = new LinkedHashMap<>();
+        draftBody.put("process_key", "leave_branch");
+        draftBody.put("name", "条件分支请假");
+        draftBody.put("category", "HR");
+        draftBody.put("bpmn_xml", conditionalBpmn("leave_branch"));
+        draftBody.put("form_key", "leave_form");
+
+        HttpResult saved = exchange(HttpMethod.POST,
+                "/api/hub/v1/admin/workflow/definitions/draft", draftBody,
+                TENANT_BRANCH, USER_INITIATOR, DEF_PERMISSION);
+        assertThat(saved.status()).isEqualTo(200);
+        assertThat(saved.body().get("data").get("status").asText()).isEqualTo("DRAFT");
+        assertThat(saved.body().get("data").get("def_version").asInt()).isEqualTo(1);
+
+        HttpResult draft = exchange(HttpMethod.GET,
+                "/api/hub/v1/admin/workflow/definitions/draft?process_key=leave_branch",
+                null, TENANT_BRANCH, USER_INITIATOR, DEF_PERMISSION);
+        assertThat(draft.status()).isEqualTo(200);
+        assertThat(draft.body().get("data").get("bpmn_xml").asText()).contains("exclusiveGateway");
+
+        Map<String, Object> invalid = new LinkedHashMap<>();
+        invalid.put("process_key", "leave_branch");
+        invalid.put("bpmn_xml", conditionalBpmnWithoutConditions("leave_branch"));
+        HttpResult invalidResult = exchange(HttpMethod.POST,
+                "/api/hub/v1/admin/workflow/definitions/validate", invalid,
+                TENANT_BRANCH, USER_INITIATOR, DEF_PERMISSION);
+        assertThat(invalidResult.status()).isEqualTo(200);
+        assertThat(invalidResult.body().get("data").get("valid").asBoolean()).isFalse();
+        assertThat(invalidResult.body().get("data").get("errors").toString()).contains("条件表达式");
+
+        HttpResult published = exchange(HttpMethod.POST,
+                "/api/hub/v1/admin/workflow/definitions", draftBody,
+                TENANT_BRANCH, USER_INITIATOR, DEF_PERMISSION);
+        assertThat(published.status()).isEqualTo(200);
+        assertThat(published.body().get("data").get("status").asText()).isEqualTo("PUBLISHED");
+        assertThat(published.body().get("data").get("def_version").asInt()).isEqualTo(1);
+        long firstDefinitionId = published.body().get("data").get("definition_id").asLong();
+
+        // 天数 <= 3 走组长审批
+        assertBranch(TENANT_BRANCH, 2, "shortApprove", "longApprove");
+        // 天数 > 3 走经理审批
+        assertBranch(TENANT_BRANCH, 5, "longApprove", "shortApprove");
+
+        // 再次发布产生 v2，再回滚到 v1
+        HttpResult republished = exchange(HttpMethod.POST,
+                "/api/hub/v1/admin/workflow/definitions", draftBody,
+                TENANT_BRANCH, USER_INITIATOR, DEF_PERMISSION);
+        assertThat(republished.body().get("data").get("def_version").asInt()).isEqualTo(2);
+
+        HttpResult rollback = exchange(HttpMethod.POST,
+                "/api/hub/v1/admin/workflow/definitions/" + firstDefinitionId + ":rollback",
+                null, TENANT_BRANCH, USER_INITIATOR, DEF_PERMISSION);
+        assertThat(rollback.status()).isEqualTo(200);
+        assertThat(rollback.body().get("data").get("status").asText()).isEqualTo("PUBLISHED");
+
+        HttpResult versions = exchange(HttpMethod.GET,
+                "/api/hub/v1/admin/workflow/definitions/leave_branch/versions",
+                null, TENANT_BRANCH, USER_INITIATOR, DEF_PERMISSION);
+        assertThat(versions.status()).isEqualTo(200);
+        assertThat(versions.body().get("data")).hasSize(2);
+        String v1Status = null;
+        String v2Status = null;
+        for (JsonNode row : versions.body().get("data")) {
+            if (row.get("def_version").asInt() == 1) {
+                v1Status = row.get("status").asText();
+            }
+            if (row.get("def_version").asInt() == 2) {
+                v2Status = row.get("status").asText();
+            }
+        }
+        assertThat(v1Status).isEqualTo("PUBLISHED");
+        assertThat(v2Status).isEqualTo("SUSPENDED");
+
+        assertThat(auditCount(TENANT_BRANCH, "WF_DEFINITION_DRAFT_SAVED")).isEqualTo(1);
+        assertThat(auditCount(TENANT_BRANCH, "WF_DEFINITION_DEPLOYED")).isEqualTo(2);
+        assertThat(auditCount(TENANT_BRANCH, "WF_DEFINITION_ROLLED_BACK")).isEqualTo(1);
+    }
+
+    private void assertBranch(long tenantId, int days, String expectedNode, String absentNode) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("process_key", "leave_branch");
+        body.put("business_key", "BIZ-BRANCH-" + days + "-" + System.nanoTime());
+        body.put("business_type", "leave.apply");
+        body.put("title", "条件分支 " + days + " 天");
+        body.put("form_data", Map.of("approverId", String.valueOf(USER_APPROVER), "days", days));
+        HttpResult started = exchange(HttpMethod.POST, "/api/hub/v1/workflow/instances",
+                body, tenantId, USER_INITIATOR, START_PERMISSION);
+        assertThat(started.status()).isEqualTo(200);
+        long instanceId = started.body().get("data").get("instance_id").asLong();
+        HttpResult detail = detail(tenantId, USER_INITIATOR, instanceId);
+        assertThat(detail.status()).isEqualTo(200);
+        List<String> nodeKeys = new java.util.ArrayList<>();
+        for (JsonNode node : detail.body().get("data").get("nodes")) {
+            nodeKeys.add(node.get("node_key").asText());
+        }
+        assertThat(nodeKeys).contains(expectedNode).doesNotContain(absentNode);
+    }
+
     // ---------- 里程碑 3：回调与审计 ----------
 
     @Test
@@ -464,6 +567,56 @@ class WorkflowFlowIntegrationTest {
                     <userTask id="leaderApprove" name="直属领导审批" flowable:assignee="${approverId}"/>
                     <sequenceFlow id="flow2" sourceRef="leaderApprove" targetRef="end"/>
                     <endEvent id="end" name="结束"/>
+                  </process>
+                </definitions>
+                """.formatted(processKey);
+    }
+
+    private String conditionalBpmn(String processKey) {
+        return """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                             xmlns:flowable="http://flowable.org/bpmn"
+                             targetNamespace="http://fenglin.com/workflow">
+                  <process id="%s" name="条件分支请假" isExecutable="true">
+                    <startEvent id="start" name="发起"/>
+                    <sequenceFlow id="f1" sourceRef="start" targetRef="gw"/>
+                    <exclusiveGateway id="gw" name="请假天数"/>
+                    <sequenceFlow id="f2" sourceRef="gw" targetRef="shortApprove">
+                      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${days <= 3}]]></conditionExpression>
+                    </sequenceFlow>
+                    <sequenceFlow id="f3" sourceRef="gw" targetRef="longApprove">
+                      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${days > 3}]]></conditionExpression>
+                    </sequenceFlow>
+                    <userTask id="shortApprove" name="组长审批" flowable:assignee="${approverId}"/>
+                    <sequenceFlow id="f4" sourceRef="shortApprove" targetRef="end"/>
+                    <userTask id="longApprove" name="经理审批" flowable:assignee="${approverId}"/>
+                    <sequenceFlow id="f5" sourceRef="longApprove" targetRef="end"/>
+                    <endEvent id="end" name="结束"/>
+                  </process>
+                </definitions>
+                """.formatted(processKey);
+    }
+
+    private String conditionalBpmnWithoutConditions(String processKey) {
+        return """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                             xmlns:flowable="http://flowable.org/bpmn"
+                             targetNamespace="http://fenglin.com/workflow">
+                  <process id="%s" name="缺少条件" isExecutable="true">
+                    <startEvent id="start"/>
+                    <sequenceFlow id="f1" sourceRef="start" targetRef="gw"/>
+                    <exclusiveGateway id="gw"/>
+                    <sequenceFlow id="f2" sourceRef="gw" targetRef="a"/>
+                    <sequenceFlow id="f3" sourceRef="gw" targetRef="b"/>
+                    <userTask id="a" name="A"/>
+                    <sequenceFlow id="f4" sourceRef="a" targetRef="end"/>
+                    <userTask id="b" name="B"/>
+                    <sequenceFlow id="f5" sourceRef="b" targetRef="end"/>
+                    <endEvent id="end"/>
                   </process>
                 </definitions>
                 """.formatted(processKey);
