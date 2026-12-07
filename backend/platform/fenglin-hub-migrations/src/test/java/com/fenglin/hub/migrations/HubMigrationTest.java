@@ -101,6 +101,14 @@ class HubMigrationTest {
     }
 
     @Test
+    void gatewayRoutePublishAndRuleColumnsArePresent() throws Exception {
+        assertThat(columnsOf("hub_gw_route")).contains("status", "published_config", "previous_config",
+                "published_at", "published_by", "published_version");
+        assertThat(columnsOf("hub_gw_gray_rule")).contains("rule_type", "target_uri", "match_path",
+                "qps", "method");
+    }
+
+    @Test
     void authTokenExpiryIndexIsPresent() throws Exception {
         try (Connection connection = connect();
              Statement statement = connection.createStatement();
