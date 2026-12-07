@@ -23,6 +23,11 @@ public final class LowcodeDtos {
                                    JsonNode schema, DataModel dataModel, String env) {
     }
 
+    /** 草稿设计保存：只允许 DRAFT 状态更新 schema/data_model。 */
+    public record AppUpdateRequest(String name, String appType, JsonNode schema,
+                                   DataModel dataModel, String env) {
+    }
+
     public record AppView(long id, String code, String name, String appType, JsonNode schema,
                           DataModel dataModel, String env, String status, Instant publishedAt,
                           int latestVersion) {

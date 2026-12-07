@@ -270,7 +270,59 @@ class LowcodeIntegrationTest {
         assertThat(AUDIT_EVENTS).anyMatch(event -> "LOWCODE_APP_ROLLED_BACK".equals(event.eventType()));
     }
 
+    @Test
+    void updatesDraftSchemaThenPublishesAndSubmits() {
+        long appId = appId(createApp(TENANT_A, DESIGN, "asset_apply"));
+        Map<String, Object> update = new HashMap<>();
+        update.put("name", "资产申请-设计器");
+        update.put("app_type", "FORM");
+        update.put("env", "DEV");
+        update.put("schema", Map.of(
+                "marker", "v2",
+                "fields", List.of(Map.of("name", "asset_name", "label", "资产名称", "type", "input", "required", true)),
+                "forms", List.of(Map.of("key", "main", "name", "主表单",
+                        "fields", List.of("asset_name", "quantity"))),
+                "pages", List.of(Map.of("key", "home", "name", "表单页"))));
+        update.put("data_model", Map.of("fields", List.of(
+                Map.of("name", "asset_name", "type", "string", "required", true, "max_length", 64),
+                Map.of("name", "quantity", "type", "number"))));
+
+        assertThat(put("/api/hub/v1/admin/lowcode/apps/" + appId, TENANT_A, null, update)
+                .getStatusCode().value()).isEqualTo(403);
+
+        ResponseEntity<String> updated = put("/api/hub/v1/admin/lowcode/apps/" + appId,
+                TENANT_A, DESIGN, update);
+        assertThat(updated.getStatusCode().value()).isEqualTo(200);
+        assertThat(read(updated.getBody()).get("data").get("schema").get("marker").asText())
+                .isEqualTo("v2");
+        assertThat(read(updated.getBody()).get("data").get("name").asText())
+                .isEqualTo("资产申请-设计器");
+
+        publish(TENANT_A, PUBLISH, appId);
+        Map<String, Object> data = Map.of("asset_name", "ThinkPad X1", "quantity", 3);
+        ResponseEntity<String> submitted = submit(TENANT_A, USE, "asset_apply", data, null);
+        assertThat(submitted.getStatusCode().value()).isEqualTo(200);
+        JsonNode record = read(submitted.getBody()).get("data");
+        assertThat(record.get("record_no").asText()).startsWith("LC");
+
+        JsonNode records = read(get("/api/hub/v1/lowcode/apps/asset_apply/data", TENANT_A, QUERY)
+                .getBody()).get("data");
+        assertThat(records.get("total").asLong()).isEqualTo(1);
+        assertThat(records.get("records").get(0).get("data").get("asset_name").asText())
+                .isEqualTo("ThinkPad X1");
+        assertThat(AUDIT_EVENTS).anyMatch(event -> "LOWCODE_APP_UPDATED".equals(event.eventType()));
+
+        ResponseEntity<String> afterPublish = put("/api/hub/v1/admin/lowcode/apps/" + appId,
+                TENANT_A, DESIGN, update);
+        assertThat(afterPublish.getStatusCode().value()).isEqualTo(409);
+    }
+
     // ---------- helpers ----------
+
+    private ResponseEntity<String> put(String path, long tenantId, String permission, Object body) {
+        return restTemplate.exchange(url(path), HttpMethod.PUT,
+                new HttpEntity<>(body, headers(tenantId, permission)), String.class);
+    }
 
     private long appId(ResponseEntity<String> response) {
         assertThat(response.getStatusCode().value()).isEqualTo(200);

@@ -15,6 +15,7 @@ import com.fenglin.lowcode.mapper.LowcodePublishMapper;
 import com.fenglin.lowcode.mapper.LowcodeSchemaMapper;
 import com.fenglin.lowcode.mapper.LowcodeVersionMapper;
 import com.fenglin.lowcode.web.dto.LowcodeDtos.AppCreateRequest;
+import com.fenglin.lowcode.web.dto.LowcodeDtos.AppUpdateRequest;
 import com.fenglin.lowcode.web.dto.LowcodeDtos.AppView;
 import com.fenglin.lowcode.web.dto.LowcodeDtos.DataModel;
 import com.fenglin.lowcode.web.dto.LowcodeDtos.ModelField;
@@ -104,6 +105,44 @@ public class LowcodeAppService {
         indexFormsAndPages(tenantId, id, request.schema(), operatorId);
         audit(tenantId, operatorId, "LOWCODE_APP_CREATED", String.valueOf(id));
         return new AppView(id, code, name, appType, request.schema(), dataModel, env, "DRAFT", null, 0);
+    }
+
+    /** 保存 DRAFT 状态应用的表单 schema 与数据模型，并重建字段/表单索引。 */
+    @Transactional
+    public AppView update(long id, AppUpdateRequest request, Long operatorId) {
+        long tenantId = TenantContext.requireTenantId();
+        Map<String, Object> app = requireApp(tenantId, id);
+        if (!"DRAFT".equals(app.get("status"))) {
+            throw new BizException(CommonErrorCode.CONFLICT, "仅 DRAFT 状态应用可保存设计，请先回滚或新建应用");
+        }
+        if (request == null || request.schema() == null || !request.schema().isObject()) {
+            throw new BizException(CommonErrorCode.BAD_REQUEST, "schema 必须为 JSON 对象");
+        }
+        String name = request.name() == null || request.name().isBlank()
+                ? (String) app.get("name") : require(request.name(), "name", 128);
+        String appType = normalize(request.appType(), (String) app.get("app_type"));
+        if (!APP_TYPES.contains(appType)) {
+            throw new BizException(CommonErrorCode.BAD_REQUEST, "app_type 仅支持 FORM/PAGE/COMBO");
+        }
+        String env = normalize(request.env(), (String) app.get("env"));
+        if (!ENVS.contains(env)) {
+            throw new BizException(CommonErrorCode.BAD_REQUEST, "env 仅支持 DEV/TEST/PROD");
+        }
+        DataModel dataModel = request.dataModel() == null
+                ? new DataModel(List.of(), null) : request.dataModel();
+        List<ModelField> fields = validateFields(dataModel.fields());
+        int updated = appMapper.updateDraftSchema(tenantId, id, name, appType, toJson(request.schema()),
+                toJson(dataModel), env, operatorId);
+        if (updated == 0) {
+            throw new BizException(CommonErrorCode.CONFLICT, "应用设计已被更新，请刷新后重试");
+        }
+        schemaMapper.deleteModels(tenantId, id);
+        schemaMapper.deleteForms(tenantId, id);
+        schemaMapper.deletePages(tenantId, id);
+        indexFields(tenantId, id, fields, operatorId);
+        indexFormsAndPages(tenantId, id, request.schema(), operatorId);
+        audit(tenantId, operatorId, "LOWCODE_APP_UPDATED", String.valueOf(id));
+        return toView(requireApp(tenantId, id));
     }
 
     @Transactional

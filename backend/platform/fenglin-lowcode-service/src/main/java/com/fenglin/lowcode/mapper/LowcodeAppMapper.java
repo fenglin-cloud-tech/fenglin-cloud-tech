@@ -88,6 +88,22 @@ public interface LowcodeAppMapper {
 
     @Update("""
             UPDATE hub_lowcode_app
+               SET name = #{name}, app_type = #{appType}, schema = CAST(#{schema} AS jsonb),
+                   data_model = CAST(#{dataModel} AS jsonb), env = #{env},
+                   updated_by = #{operatorId}, updated_at = now(), version = version + 1
+             WHERE tenant_id = #{tenantId} AND id = #{id} AND status = 'DRAFT' AND deleted = 0
+            """)
+    int updateDraftSchema(@Param("tenantId") long tenantId,
+                          @Param("id") long id,
+                          @Param("name") String name,
+                          @Param("appType") String appType,
+                          @Param("schema") String schema,
+                          @Param("dataModel") String dataModel,
+                          @Param("env") String env,
+                          @Param("operatorId") Long operatorId);
+
+    @Update("""
+            UPDATE hub_lowcode_app
                SET env = #{env}, status = 'PUBLISHED', published_at = now(),
                    updated_by = #{operatorId}, updated_at = now(), version = version + 1
              WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0

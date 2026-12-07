@@ -6,6 +6,7 @@ import com.fenglin.common.security.PermissionGuard;
 import com.fenglin.common.tenant.TenantContext;
 import com.fenglin.lowcode.service.LowcodeAppService;
 import com.fenglin.lowcode.web.dto.LowcodeDtos.AppCreateRequest;
+import com.fenglin.lowcode.web.dto.LowcodeDtos.AppUpdateRequest;
 import com.fenglin.lowcode.web.dto.LowcodeDtos.AppView;
 import com.fenglin.lowcode.web.dto.LowcodeDtos.PublishResult;
 import com.fenglin.lowcode.web.dto.LowcodeDtos.RollbackRequest;
@@ -13,6 +14,7 @@ import com.fenglin.lowcode.web.dto.LowcodeDtos.VersionView;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -40,6 +42,17 @@ public class LowcodeAdminController {
             @RequestBody AppCreateRequest request) {
         PermissionGuard.require(permissions, DESIGN_PERMISSION);
         return ApiResponse.success(appService.create(request, operator(userId)));
+    }
+
+    /** 扩展接口：保存 DRAFT 应用的表单 schema / 数据模型（设计器使用）。 */
+    @PutMapping("/api/hub/v1/admin/lowcode/apps/{id}")
+    public ApiResponse<AppView> update(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @PathVariable long id,
+            @RequestBody AppUpdateRequest request) {
+        PermissionGuard.require(permissions, DESIGN_PERMISSION);
+        return ApiResponse.success(appService.update(id, request, operator(userId)));
     }
 
     /** HUB-API-1202 低代码应用发布（重复发布幂等返回当前版本）。 */
