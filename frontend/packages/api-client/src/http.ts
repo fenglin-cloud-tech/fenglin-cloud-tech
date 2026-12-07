@@ -190,11 +190,11 @@ export async function streamSse(path: string, body: unknown, handler: SseHandler
   if (buffer.trim()) dispatch(buffer)
 }
 
-export async function download(path: string, fallbackName: string): Promise<void> {
-  const headers = new Headers()
+export async function download(path: string, fallbackName: string, init: RequestInit = {}): Promise<void> {
+  const headers = new Headers(init.headers)
   const token = getAccessToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
-  const response = await fetch(path, { headers })
+  const response = await fetch(path, { ...init, headers })
   if (!response.ok) throw new ApiError(`下载失败（HTTP ${response.status}）`, 'DOWNLOAD_ERROR', response.status)
   const blob = await response.blob()
   const disposition = response.headers.get('content-disposition') ?? ''

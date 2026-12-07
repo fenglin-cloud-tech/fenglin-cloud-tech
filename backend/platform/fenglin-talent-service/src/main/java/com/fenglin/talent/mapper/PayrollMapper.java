@@ -266,6 +266,24 @@ public interface PayrollMapper {
                                          @Param("employeeId") long employeeId,
                                          @Param("id") long id);
 
+    /** 管理端工资条 PDF：按租户与记录 ID 查询，金额由调用方按权限脱敏。 */
+    @Select("""
+            SELECT r.id AS "id", r.period_id AS "periodId", p.period_code AS "periodCode",
+                   p.start_date AS "startDate", p.end_date AS "endDate", p.pay_date AS "payDate",
+                   r.employee_id AS "employeeId", e.name AS "employeeName",
+                   r.base_salary AS "baseSalary", r.earning_total AS "earningTotal",
+                   r.deduction_total AS "deductionTotal", r.gross_pay AS "grossPay", r.net_pay AS "netPay",
+                   r.taxable_income AS "taxableIncome", r.tax_amount AS "taxAmount",
+                   r.rec_status AS "recStatus"
+              FROM fenglin_talent.talent_payroll_record r
+              JOIN fenglin_talent.talent_pay_period p
+                ON p.id = r.period_id AND p.tenant_id = r.tenant_id AND p.deleted = 0
+              LEFT JOIN fenglin_talent.talent_employee e
+                ON e.id = r.employee_id AND e.tenant_id = r.tenant_id AND e.deleted = 0
+             WHERE r.tenant_id = #{tenantId} AND r.id = #{id} AND r.deleted = 0
+            """)
+    Map<String, Object> findRecord(@Param("tenantId") long tenantId, @Param("id") long id);
+
     @Select("""
             SELECT p.id AS "id", p.period_code AS "periodCode", p.start_date AS "startDate",
                    p.end_date AS "endDate", p.pay_date AS "payDate"

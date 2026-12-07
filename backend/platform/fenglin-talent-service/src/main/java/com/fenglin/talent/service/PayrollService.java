@@ -312,7 +312,21 @@ public class PayrollService {
             throw new BizException(TalentErrorCode.RESOURCE_NOT_FOUND);
         }
         boolean amountVisible = amountVisible(permissions);
-        byte[] content = buildPayslipPdf(row, amountVisible);
+        byte[] content = buildPayslipPdf(row, amountVisible, true);
+        String periodCode = Rows.str(row, "periodCode");
+        return new PayslipPdf(content, "payslip-" + (periodCode == null ? id : periodCode) + "-" + id + ".pdf");
+    }
+
+    /** 管理端工资条 PDF：按记录 ID 导出，金额按 talent:payroll:amount:view 脱敏。 */
+    @Transactional(readOnly = true)
+    public PayslipPdf recordPdf(long id, String permissions) {
+        long tenantId = TalentContext.tenantId();
+        Map<String, Object> row = payrollMapper.findRecord(tenantId, id);
+        if (row == null) {
+            throw new BizException(TalentErrorCode.RESOURCE_NOT_FOUND);
+        }
+        boolean amountVisible = amountVisible(permissions);
+        byte[] content = buildPayslipPdf(row, amountVisible, false);
         String periodCode = Rows.str(row, "periodCode");
         return new PayslipPdf(content, "payslip-" + (periodCode == null ? id : periodCode) + "-" + id + ".pdf");
     }
@@ -321,7 +335,7 @@ public class PayrollService {
     public record PayslipPdf(byte[] content, String filename) {
     }
 
-    private byte[] buildPayslipPdf(Map<String, Object> row, boolean amountVisible) {
+    private byte[] buildPayslipPdf(Map<String, Object> row, boolean amountVisible, boolean selfService) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         BaseFont cjkFont = loadCjkFont();
         boolean cjk = cjkFont != null;
@@ -330,7 +344,9 @@ public class PayrollService {
                     : BaseFont.createFont(BaseFont.HELVETICA, BaseFont.WINANSI, BaseFont.NOT_EMBEDDED);
             String employeeName = Rows.str(row, "employeeName");
             String displayName = cjk || employeeName == null ? employeeName : "EMP-" + Rows.lngVal(row, "employeeId");
-            String watermark = (cjk ? "工资条 · 仅限本人查阅 · " : "PAYSLIP CONFIDENTIAL · ")
+            String scope = selfService ? (cjk ? "仅限本人查阅 · " : "SELF-SERVICE ONLY · ")
+                    : (cjk ? "薪酬管理专用 · " : "PAYROLL ADMIN ONLY · ");
+            String watermark = (cjk ? "工资条 · " : "PAYSLIP CONFIDENTIAL · ") + scope
                     + (displayName == null ? "" : displayName);
 
             Document document = new Document(PageSize.A4, 56, 56, 60, 56);
@@ -342,7 +358,8 @@ public class PayrollService {
                     new Font(font, 20, Font.BOLD, new java.awt.Color(38, 60, 92)));
             title.setAlignment(Element.ALIGN_CENTER);
             document.add(title);
-            Paragraph subtitle = new Paragraph(cjk ? "丰麟云才 · 薪酬自助" : "Fenglin Talent · Payroll Self-service",
+            Paragraph subtitle = new Paragraph(cjk ? (selfService ? "丰麟云才 · 薪酬自助" : "丰麟云才 · 薪酬管理")
+                            : (selfService ? "Fenglin Talent · Payroll Self-service" : "Fenglin Talent · Payroll Admin"),
                     new Font(font, 10, Font.NORMAL, new java.awt.Color(120, 120, 120)));
             subtitle.setAlignment(Element.ALIGN_CENTER);
             subtitle.setSpacingAfter(18);

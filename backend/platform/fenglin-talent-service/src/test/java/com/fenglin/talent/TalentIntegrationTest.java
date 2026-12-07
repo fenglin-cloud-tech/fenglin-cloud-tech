@@ -1292,13 +1292,22 @@ class TalentIntegrationTest {
         assertThat(calculated.get("period_status").asText()).isEqualTo("CALCULATED");
         assertThat(calculated.get("employee_count").asInt()).isEqualTo(1);
         assertThat(calculated.get("gross_total").decimalValue()).isEqualByComparingTo("11000");
-        assertThat(calculated.get("net_total").decimalValue()).isEqualByComparingTo("10000");
+        // TAL-14 起核算包含累计预扣个税：应发 11000 - 社保 1000 - 个税 180 = 9820
+        assertThat(calculated.get("net_total").decimalValue()).isEqualByComparingTo("9820");
 
         JsonNode records = read(get("/api/talent/v1/payroll/periods/" + periodId + "/records",
                 USER_HR, ALL_PERMISSIONS).getBody()).get("data");
         assertThat(records.get("total").asLong()).isEqualTo(1);
         assertThat(records.get("records").get(0).get("employee_name").asText()).isEqualTo("薪资员工");
-        assertThat(records.get("records").get(0).get("net_pay").decimalValue()).isEqualByComparingTo("10000");
+        assertThat(records.get("records").get(0).get("net_pay").decimalValue()).isEqualByComparingTo("9820");
+
+        long recordId = records.get("records").get(0).get("id").asLong();
+        ResponseEntity<byte[]> payslipPdf = restTemplate.exchange(
+                url("/api/talent/v1/payroll/records/" + recordId + "/pdf"),
+                HttpMethod.GET, new HttpEntity<>(headers(USER_HR, ALL_PERMISSIONS)), byte[].class);
+        assertThat(payslipPdf.getStatusCode().value()).isEqualTo(200);
+        assertThat(payslipPdf.getHeaders().getContentType().toString()).contains("application/pdf");
+        assertThat(payslipPdf.getBody()).isNotEmpty();
 
         // 无 talent:payroll:amount:view 时金额字段必须脱敏（null + amount_masked=true）
         String listOnly = "talent:admin:payroll:list";

@@ -272,6 +272,20 @@ export interface TalentPayPeriod {
   version?: number
 }
 
+export interface TalentPayItem {
+  id: TalentId
+  item_code: string
+  item_name: string
+  item_type: 'EARNING' | 'DEDUCTION' | string
+  calc_type: 'FIXED' | 'PERCENT' | string
+  amount?: number
+  taxable: boolean
+  sort_no: number
+  item_status: string
+  version?: number
+  amount_masked?: boolean
+}
+
 export interface TalentPayrollRecord {
   id: TalentId
   period_id: TalentId
@@ -282,8 +296,96 @@ export interface TalentPayrollRecord {
   deduction_total?: number
   gross_pay?: number
   net_pay?: number
+  tax_amount?: number
   rec_status: string
   amount_masked?: boolean
+}
+
+export interface TalentPayslip {
+  id: TalentId
+  slip_no: string
+  period_id: TalentId
+  period_code: string
+  employee_count: number
+  gross_total?: number
+  net_total?: number
+  slip_status: string
+  process_instance_id?: string
+  approve_opinion?: string
+  created_at?: string
+  amount_masked?: boolean
+}
+
+export interface TalentPayslipSubmitResult {
+  id: TalentId
+  slip_no: string
+  slip_status: string
+  period_id: TalentId
+  process_instance_id?: string
+  employee_count: number
+  net_total?: number
+  amount_masked?: boolean
+}
+
+export interface TalentBankAccount {
+  id: TalentId
+  employee_id: TalentId
+  employee_name: string
+  account_name: string
+  bank_name: string
+  account_no_masked: string
+  status: string
+}
+
+export interface TalentPayBatchItem {
+  id: TalentId
+  employee_id: TalentId
+  employee_name: string
+  bank_name?: string
+  account_no_masked?: string
+  gross_pay?: number
+  tax_amount?: number
+  other_deduction?: number
+  net_pay?: number
+  item_status: string
+  failure_reason?: string
+}
+
+export interface TalentPayBatch {
+  id: TalentId
+  batch_no: string
+  slip_id: TalentId
+  period_id: TalentId
+  period_code: string
+  batch_status: string
+  employee_count: number
+  gross_total?: number
+  tax_total?: number
+  other_deduction_total?: number
+  net_total?: number
+  bank_code?: string
+  file_name?: string
+  file_sha256?: string
+  voucher_id?: TalentId
+  voucher_status?: string
+  receipt_ref?: string
+  receipt_date?: string
+  items?: TalentPayBatchItem[]
+  amount_masked?: boolean
+}
+
+export interface TalentPayBatchReceiptResult {
+  id: TalentId
+  batch_status: string
+  success_count: number
+  failed_count: number
+}
+
+export interface TalentVoucherDraft {
+  batch_id: TalentId
+  voucher_id?: TalentId
+  voucher_no?: string
+  voucher_status?: string
 }
 
 /** 员工自助薪资单：employee_id 仅来自登录令牌，页面不可指定。 */
@@ -942,11 +1044,81 @@ export const talentApi = {
   },
 
   payroll: {
+    items() {
+      return get<TalentPayItem[]>('/api/talent/v1/payroll/items')
+    },
+    createItem(body: {
+      item_code: string
+      item_name: string
+      item_type: 'EARNING' | 'DEDUCTION'
+      calc_type?: 'FIXED' | 'PERCENT'
+      amount: number
+      taxable?: boolean
+      sort_no?: number
+      remark?: string
+    }) {
+      return post<TalentPayItem>('/api/talent/v1/payroll/items', body)
+    },
     periods(params: { page?: number; size?: number } = {}) {
       return get<PageResult<TalentPayPeriod>>('/api/talent/v1/payroll/periods', params)
     },
+    createPeriod(body: { period_code: string; start_date: string; end_date: string; pay_date?: string }) {
+      return post<TalentPayPeriod>('/api/talent/v1/payroll/periods', body)
+    },
+    calculate(periodId: TalentId) {
+      return post<TalentPayPeriod>(`/api/talent/v1/payroll/periods/${periodId}/calculate`)
+    },
     records(periodId: TalentId, params: { page?: number; size?: number } = {}) {
       return get<PageResult<TalentPayrollRecord>>(`/api/talent/v1/payroll/periods/${periodId}/records`, params)
+    },
+    recordPdf(id: TalentId) {
+      return download(`/api/talent/v1/payroll/records/${id}/pdf`, `payslip-${id}.pdf`)
+    },
+    submitSlip(periodId: TalentId) {
+      return post<TalentPayslipSubmitResult>(`/api/talent/v1/payroll/periods/${periodId}/slip`)
+    },
+    slips(params: { page?: number; size?: number } = {}) {
+      return get<PageResult<TalentPayslip>>('/api/talent/v1/payroll/slips', params)
+    },
+    slip(id: TalentId) {
+      return get<TalentPayslip>(`/api/talent/v1/payroll/slips/${id}`)
+    },
+    approveSlip(id: TalentId, body: { approved: boolean; opinion?: string }) {
+      return post<TalentPayslip>(`/api/talent/v1/payroll/slips/${id}/approval`, body)
+    },
+    paySlip(id: TalentId) {
+      return post<TalentPayslip>(`/api/talent/v1/payroll/slips/${id}/pay`)
+    },
+    bankAccounts(params: { employeeId?: TalentId } = {}) {
+      return get<TalentBankAccount[]>('/api/talent/v1/payroll/bank-accounts', params)
+    },
+    upsertBankAccount(body: { employee_id: TalentId; account_name: string; bank_name: string; account_no: string }) {
+      return post<TalentBankAccount>('/api/talent/v1/payroll/bank-accounts', body)
+    },
+    batches(params: { page?: number; size?: number } = {}) {
+      return get<PageResult<TalentPayBatch>>('/api/talent/v1/payroll/batches', params)
+    },
+    batch(id: TalentId) {
+      return get<TalentPayBatch>(`/api/talent/v1/payroll/batches/${id}`)
+    },
+    createBatch(body: { slip_id: TalentId; bank_code?: string; remark?: string }) {
+      return post<TalentPayBatch>('/api/talent/v1/payroll/batches', body)
+    },
+    exportBatch(id: TalentId) {
+      return download(`/api/talent/v1/payroll/batches/${id}/export`, `pay-batch-${id}.csv`, { method: 'POST' })
+    },
+    registerReceipt(
+      id: TalentId,
+      body: {
+        receipt_ref: string
+        receipt_date?: string
+        failures?: Array<{ employee_id: TalentId; reason?: string }>
+      },
+    ) {
+      return post<TalentPayBatchReceiptResult>(`/api/talent/v1/payroll/batches/${id}/receipt`, body)
+    },
+    createVoucherDraft(id: TalentId) {
+      return post<TalentVoucherDraft>(`/api/talent/v1/payroll/batches/${id}/voucher-draft`)
     },
     /** 员工自助：服务端按登录用户收敛，不接受 employee_id 参数。 */
     mySlips(params: { periodId?: TalentId; page?: number; size?: number } = {}) {

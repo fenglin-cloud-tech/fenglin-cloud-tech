@@ -173,6 +173,20 @@ public class TalentPayrollController {
         return ApiResponse.success(payrollService.slip(id, permissions));
     }
 
+    /** 管理端工资条 PDF：金额按权限脱敏，文件名由服务端生成。 */
+    @GetMapping("/records/{id}/pdf")
+    public ResponseEntity<byte[]> recordPdf(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id) {
+        PermissionGuard.require(permissions, LIST);
+        PayslipPdf pdf = payrollService.recordPdf(id, permissions);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(pdf.filename()).build().toString())
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf.content());
+    }
+
     @PostMapping("/slips/{id}/approval")
     public ApiResponse<PayslipView> approve(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,
