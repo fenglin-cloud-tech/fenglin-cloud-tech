@@ -44,6 +44,18 @@ public interface BiMapper {
             + "WHERE (tenant_id = #{tenantId} OR tenant_id = 0) AND id = #{id} AND deleted = 0")
     Map<String, Object> findMetric(@Param("tenantId") long tenantId, @Param("id") long id);
 
+    /**
+     * 查找指标在语义层绑定的数据集字段（用于洞察取数）。
+     * 约定：ai_dataset_field.metric_id 指向指标定义，该字段即指标的度量。
+     */
+    @Select("SELECT f.id, f.dataset_id, f.field_name, f.expression, f.data_type, f.metric_id "
+            + "FROM ai_dataset_field f JOIN ai_dataset d ON d.id = f.dataset_id "
+            + "AND d.tenant_id = f.tenant_id AND d.deleted = 0 "
+            + "WHERE f.tenant_id = #{tenantId} AND f.metric_id = #{metricId} AND f.deleted = 0 "
+            + "ORDER BY f.id LIMIT 1")
+    Map<String, Object> findDatasetFieldByMetric(@Param("tenantId") long tenantId,
+                                                 @Param("metricId") long metricId);
+
     @Select("SELECT count(1) FROM ai_metric_definition WHERE tenant_id = #{tenantId} AND code = #{code} AND deleted = 0")
     long countMetricCode(@Param("tenantId") long tenantId, @Param("code") String code);
 

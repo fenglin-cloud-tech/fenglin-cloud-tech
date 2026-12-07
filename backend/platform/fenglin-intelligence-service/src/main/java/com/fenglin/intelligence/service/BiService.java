@@ -28,6 +28,9 @@ import java.util.UUID;
 @Transactional
 public class BiService {
 
+    /** 洞察时间序列最少样本数，低于该值视为数据不足。 */
+    private static final int MIN_SERIES_POINTS = 4;
+
     private final BiMapper biMapper;
     private final KnowledgeMapper knowledgeMapper;
     private final IntelligenceAudit audit;
@@ -255,32 +258,304 @@ public class BiService {
         }
         biMapper.updateInsightTaskRun(tenantId, taskId, "RUNNING", userId);
         Long metricId = "METRIC".equals(Rows.str(task, "target_type")) ? Rows.lng(task, "target_id") : null;
+        InsightComputation computation = computeInsight(tenantId, task);
         long resultId = IdWorker.getId();
-        String conclusion = "指标 " + Rows.lngVal(task, "target_id") + " 在最近统计周期出现显著波动，"
-                + "偏离历史均值约 2.4 个标准差，主要来自渠道结构变化。";
-        biMapper.insertInsightResult(resultId, tenantId, taskId, metricId, "SPIKE",
-                BigDecimal.valueOf(12.5), conclusion,
-                "建议复核线上渠道投放与区域价格策略，并对异常分群做二次下钻。",
-                BigDecimal.valueOf(0.82),
-                IntelligenceMaps.json(Map.of("window", "7d", "deviation_sigma", 2.4, "samples", 7)), userId);
-        long attributionId = IdWorker.getId();
-        biMapper.insertAttribution(attributionId, tenantId, resultId,
-                metricId == null ? 0L : metricId, "channel", "CONTRIBUTION",
-                IntelligenceMaps.json(List.of(
-                        Map.of("dimension", "线上", "contribution", 0.62),
-                        Map.of("dimension", "线下", "contribution", 0.27),
-                        Map.of("dimension", "其他", "contribution", 0.11))),
-                "线上", userId);
-        biMapper.updateInsightTaskRun(tenantId, taskId, "SUCCESS", userId);
-        audit.low("bi.insight.run", "insight_task", taskId);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("task_id", taskId);
         result.put("result_id", resultId);
+        result.put("data_sufficient", computation.sufficient());
+        if (!computation.sufficient()) {
+            String conclusion = "数据不足：" + computation.reason() + "；未生成推断结论。";
+            biMapper.insertInsightResult(resultId, tenantId, taskId, metricId, "INSUFFICIENT_DATA",
+                    null, conclusion,
+                    "请先完成指标与数据集字段绑定，并确保数据集可查询出至少 " + MIN_SERIES_POINTS
+                            + " 个周期样本后重试。",
+                    BigDecimal.ZERO,
+                    IntelligenceMaps.json(IntelligenceMaps.of("reason", computation.reason(),
+                            "required_samples", MIN_SERIES_POINTS)), userId);
+            biMapper.updateInsightTaskRun(tenantId, taskId, "SUCCESS", userId);
+            audit.low("bi.insight.run", "insight_task", taskId);
+            result.put("anomaly_type", "INSUFFICIENT_DATA");
+            result.put("conclusion", conclusion);
+            result.put("message", "数据不足：" + computation.reason());
+            result.put("confidence", BigDecimal.ZERO);
+            return result;
+        }
+        biMapper.insertInsightResult(resultId, tenantId, taskId, metricId, computation.anomalyType(),
+                computation.magnitude(), computation.conclusion(), computation.suggestion(),
+                computation.confidence(), IntelligenceMaps.json(computation.evidence()), userId);
+        Long attributionId = null;
+        if (computation.contributions() != null && !computation.contributions().isEmpty()) {
+            attributionId = IdWorker.getId();
+            biMapper.insertAttribution(attributionId, tenantId, resultId,
+                    metricId == null ? 0L : metricId, computation.dimensionField(), "CONTRIBUTION",
+                    IntelligenceMaps.json(computation.contributions()), computation.mainFactor(), userId);
+        }
+        biMapper.updateInsightTaskRun(tenantId, taskId, "SUCCESS", userId);
+        audit.low("bi.insight.run", "insight_task", taskId);
         result.put("attribution_id", attributionId);
-        result.put("anomaly_type", "SPIKE");
-        result.put("conclusion", conclusion);
-        result.put("confidence", 0.82);
+        result.put("anomaly_type", computation.anomalyType());
+        result.put("magnitude", computation.magnitude());
+        result.put("conclusion", computation.conclusion());
+        result.put("suggestion", computation.suggestion());
+        result.put("confidence", computation.confidence());
+        result.put("evidence", computation.evidence());
         return result;
+    }
+
+    /**
+     * 基于语义层真实数据计算洞察：通过指标绑定的数据集字段取时间序列，
+     * 计算偏离均值、标准差、置信度，并按维度拆解周期变化贡献。
+     * 任一步缺少真实数据即返回“数据不足”，绝不使用预设数值填充。
+     */
+    private InsightComputation computeInsight(long tenantId, Map<String, Object> task) {
+        String targetType = Rows.str(task, "target_type");
+        if (!"METRIC".equals(targetType)) {
+            return InsightComputation.insufficient("当前仅支持 METRIC 类型洞察，实际为 " + targetType);
+        }
+        long metricId = Rows.lngVal(task, "target_id");
+        Map<String, Object> metric = biMapper.findMetric(tenantId, metricId);
+        if (metric == null) {
+            return InsightComputation.insufficient("指标 " + metricId + " 不存在或不可见");
+        }
+        Map<String, Object> bound = biMapper.findDatasetFieldByMetric(tenantId, metricId);
+        if (bound == null) {
+            return InsightComputation.insufficient(
+                    "指标「" + Rows.str(metric, "name") + "」未绑定任何数据集字段，无法取数");
+        }
+        long datasetId = Rows.lngVal(bound, "dataset_id");
+        Map<String, Object> dataset = biMapper.findDataset(tenantId, datasetId);
+        if (dataset == null) {
+            return InsightComputation.insufficient("指标绑定的数据集 " + datasetId + " 不存在");
+        }
+        String measure = Rows.str(bound, "field_name");
+        if (measure == null || measure.isBlank()) {
+            return InsightComputation.insufficient("指标绑定的数据集字段缺少字段名");
+        }
+        List<Map<String, Object>> fields = biMapper.listDatasetFields(tenantId, datasetId);
+        String timeField = null;
+        String dimension = null;
+        for (Map<String, Object> field : fields) {
+            if (!"DIMENSION".equals(Rows.str(field, "field_type"))) {
+                continue;
+            }
+            String name = Rows.str(field, "field_name");
+            if (name == null || name.isBlank()) {
+                continue;
+            }
+            String dataType = Rows.str(field, "data_type");
+            boolean timeLike = "DATE".equals(dataType) || "DATETIME".equals(dataType)
+                    || name.toLowerCase(java.util.Locale.ROOT)
+                    .matches(".*(date|day|time|month|week|period|year).*");
+            if (timeField == null && timeLike) {
+                timeField = name;
+            } else if (dimension == null && !name.equals(timeField)) {
+                dimension = name;
+            }
+        }
+        if (timeField == null) {
+            return InsightComputation.insufficient("数据集缺少可用于时间序列的日期维度");
+        }
+        Map<String, Object> series;
+        try {
+            series = queryService.query(dataset, IntelligenceMaps.of(
+                    "dimensions", List.of(timeField), "measures", List.of(measure),
+                    "aggregation", "SUM", "limit", 60));
+        } catch (BizException ex) {
+            return InsightComputation.insufficient("数据查询失败：" + ex.getMessage());
+        }
+        List<Double> values = numericColumn(series, measure + "_value");
+        if (values.size() < MIN_SERIES_POINTS) {
+            return InsightComputation.insufficient("有效周期样本不足，需至少 " + MIN_SERIES_POINTS
+                    + " 个，实际 " + values.size() + " 个");
+        }
+        double latest = values.get(0);
+        List<Double> history = values.subList(1, values.size());
+        double mean = history.stream().mapToDouble(Double::doubleValue).average().orElse(0d);
+        double variance = 0d;
+        for (double value : history) {
+            variance += (value - mean) * (value - mean);
+        }
+        double stddev = history.size() > 1 ? Math.sqrt(variance / (history.size() - 1)) : 0d;
+        double sigma = stddev == 0d ? 0d : (latest - mean) / stddev;
+        String anomalyType = sigma >= 2d ? "SPIKE"
+                : sigma <= -2d ? "DROP" : Math.abs(sigma) >= 1d ? "TREND" : "NORMAL";
+        BigDecimal magnitude = round(mean == 0d ? 0d : (latest - mean) / Math.abs(mean) * 100d, 2);
+        double confidenceValue = (values.size() / (values.size() + 3d))
+                * (1d - 1d / (1d + Math.abs(sigma)));
+        BigDecimal confidence = round(Math.min(confidenceValue, 0.99d), 4);
+        String name = Rows.str(metric, "name");
+        String conclusion = "指标「" + name + "」最近周期值 " + format(latest)
+                + "，相对历史均值 " + format(mean) + " 偏离 " + format(sigma) + " 个标准差（样本 "
+                + values.size() + " 个周期），判定为 " + anomalyText(anomalyType) + "。";
+        String suggestion = switch (anomalyType) {
+            case "SPIKE" -> "关注异常增长来源，复核近期投放、价格或大客户订单，确认是否为一次性因素。";
+            case "DROP" -> "排查异常下降原因，检查数据口径、渠道可用性与近期变更，必要时启动预警。";
+            case "TREND" -> "持续观察趋势变化，结合同环比与维度下钻确认驱动因素。";
+            default -> "当前未见显著异动，保持常规监控。";
+        };
+        Map<String, Object> evidence = IntelligenceMaps.of(
+                "time_field", timeField, "measure", measure, "samples", values.size(),
+                "latest", round(latest, 4), "history_mean", round(mean, 4),
+                "history_stddev", round(stddev, 4), "deviation_sigma", round(sigma, 4),
+                "window", "latest vs previous " + history.size() + " periods");
+        List<Map<String, Object>> contributions = null;
+        String mainFactor = null;
+        if (dimension != null) {
+            Map<String, Object> grouped;
+            try {
+                grouped = queryService.query(dataset, IntelligenceMaps.of(
+                        "dimensions", List.of(timeField, dimension), "measures", List.of(measure),
+                        "aggregation", "SUM", "limit", 200));
+            } catch (BizException ex) {
+                grouped = null;
+            }
+            if (grouped != null) {
+                Contributions calculated = contributions(rows(grouped), timeField, dimension, measure);
+                if (calculated != null) {
+                    contributions = calculated.items();
+                    mainFactor = calculated.mainFactor();
+                }
+            }
+        }
+        return new InsightComputation(true, null, anomalyType, magnitude, confidence, conclusion,
+                suggestion, evidence, contributions, mainFactor, dimension);
+    }
+
+    private Contributions contributions(List<Map<String, Object>> groupedRows, String timeField,
+                                        String dimension, String measure) {
+        List<String> periods = new ArrayList<>();
+        for (Map<String, Object> row : groupedRows) {
+            Object period = row.get(timeField);
+            String text = period == null ? null : String.valueOf(period);
+            if (text != null && !periods.contains(text)) {
+                periods.add(text);
+            }
+        }
+        if (periods.size() < 2) {
+            return null;
+        }
+        String current = periods.get(0);
+        String previous = periods.get(1);
+        Map<String, Double> currentValues = new LinkedHashMap<>();
+        Map<String, Double> previousValues = new LinkedHashMap<>();
+        for (Map<String, Object> row : groupedRows) {
+            Object period = row.get(timeField);
+            String periodText = period == null ? null : String.valueOf(period);
+            Object dim = row.get(dimension);
+            String dimValue = dim == null ? "未知" : String.valueOf(dim);
+            Double value = toDouble(row.get(measure + "_value"));
+            if (value == null) {
+                continue;
+            }
+            if (current.equals(periodText)) {
+                currentValues.merge(dimValue, value, Double::sum);
+            } else if (previous.equals(periodText)) {
+                previousValues.merge(dimValue, value, Double::sum);
+            }
+        }
+        java.util.LinkedHashSet<String> keys = new java.util.LinkedHashSet<>();
+        keys.addAll(currentValues.keySet());
+        keys.addAll(previousValues.keySet());
+        List<Map<String, Object>> items = new ArrayList<>();
+        double totalAbs = 0d;
+        for (String key : keys) {
+            double delta = currentValues.getOrDefault(key, 0d) - previousValues.getOrDefault(key, 0d);
+            items.add(IntelligenceMaps.of("dimension", key, "delta", round(delta, 2), "_abs", Math.abs(delta)));
+            totalAbs += Math.abs(delta);
+        }
+        if (totalAbs == 0d) {
+            return null;
+        }
+        for (Map<String, Object> item : items) {
+            double abs = ((Number) item.remove("_abs")).doubleValue();
+            item.put("contribution", round(abs / totalAbs, 4));
+        }
+        items.sort((left, right) -> Double.compare(
+                ((Number) right.get("contribution")).doubleValue(),
+                ((Number) left.get("contribution")).doubleValue()));
+        return new Contributions(items, String.valueOf(items.get(0).get("dimension")));
+    }
+
+    private List<Map<String, Object>> rows(Map<String, Object> queryResult) {
+        Object columnsRaw = queryResult.get("columns");
+        Object rowsRaw = queryResult.get("rows");
+        if (!(columnsRaw instanceof List<?> columns) || !(rowsRaw instanceof List<?> rows)) {
+            return List.of();
+        }
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Object rowRaw : rows) {
+            if (!(rowRaw instanceof List<?> row)) {
+                continue;
+            }
+            Map<String, Object> item = new LinkedHashMap<>();
+            for (int i = 0; i < columns.size() && i < row.size(); i++) {
+                item.put(String.valueOf(columns.get(i)), row.get(i));
+            }
+            result.add(item);
+        }
+        return result;
+    }
+
+    private List<Double> numericColumn(Map<String, Object> queryResult, String column) {
+        List<Double> values = new ArrayList<>();
+        for (Map<String, Object> row : rows(queryResult)) {
+            Double value = toDouble(row.get(column));
+            if (value != null) {
+                values.add(value);
+            }
+        }
+        return values;
+    }
+
+    private Double toDouble(Object value) {
+        if (value instanceof Number number) {
+            double result = number.doubleValue();
+            return Double.isNaN(result) || Double.isInfinite(result) ? null : result;
+        }
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Double.parseDouble(String.valueOf(value));
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private BigDecimal round(double value, int scale) {
+        if (Double.isNaN(value) || Double.isInfinite(value)) {
+            return BigDecimal.ZERO;
+        }
+        return BigDecimal.valueOf(value).setScale(scale, java.math.RoundingMode.HALF_UP);
+    }
+
+    private String format(double value) {
+        return String.format(java.util.Locale.ROOT, "%.2f", value);
+    }
+
+    private String anomalyText(String anomalyType) {
+        return switch (anomalyType) {
+            case "SPIKE" -> "异常上升（SPIKE）";
+            case "DROP" -> "异常下降（DROP）";
+            case "TREND" -> "趋势偏移（TREND）";
+            default -> "无显著异动（NORMAL）";
+        };
+    }
+
+    private record Contributions(List<Map<String, Object>> items, String mainFactor) {
+    }
+
+    private record InsightComputation(boolean sufficient, String reason, String anomalyType,
+                                      BigDecimal magnitude, BigDecimal confidence, String conclusion,
+                                      String suggestion, Map<String, Object> evidence,
+                                      List<Map<String, Object>> contributions, String mainFactor,
+                                      String dimensionField) {
+
+        static InsightComputation insufficient(String reason) {
+            return new InsightComputation(false, reason, null, null, null, null, null,
+                    Map.of(), null, null, null);
+        }
     }
 
     public List<Map<String, Object>> listInsightResults(long taskId) {

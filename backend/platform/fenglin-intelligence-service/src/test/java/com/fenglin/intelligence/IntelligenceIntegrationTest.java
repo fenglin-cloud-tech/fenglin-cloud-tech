@@ -309,17 +309,31 @@ class IntelligenceIntegrationTest {
         assertThat(ok(get("/api/intelligence/v1/metrics?keyword=营业收入", TENANT, USER, ALL))
                 .path("data").path("total").asInt()).isEqualTo(1);
 
+        execute("CREATE TABLE IF NOT EXISTS fenglin_intelligence.sales ("
+                + "channel text, day date, amount numeric);"
+                + "GRANT SELECT ON fenglin_intelligence.sales TO fl_intelligence_app;"
+                + "INSERT INTO fenglin_intelligence.sales (channel, day, amount) VALUES "
+                + "('线上', '2026-01-01', 100), ('线下', '2026-01-01', 50), "
+                + "('线上', '2026-01-02', 101), ('线下', '2026-01-02', 51), "
+                + "('线上', '2026-01-03', 99), ('线下', '2026-01-03', 49), "
+                + "('线上', '2026-01-04', 100), ('线下', '2026-01-04', 50), "
+                + "('线上', '2026-01-05', 100), ('线下', '2026-01-05', 50), "
+                + "('线上', '2026-01-06', 160), ('线下', '2026-01-06', 50);");
+
         JsonNode dataset = ok(post("/api/intelligence/v1/admin/datasets", TENANT, USER, ALL, null, Map.of(
                 "code", "ds_sales", "name", "销售明细", "data_source_id", dataSourceId,
-                "mode", "DIRECT", "sql_text", "SELECT channel, amount FROM sales")));
+                "mode", "DIRECT", "sql_text", "SELECT channel, day, amount FROM sales")));
         long datasetId = dataset.path("data").path("id").asLong();
         assertThat(ok(post("/api/intelligence/v1/admin/datasets/" + datasetId + "/fields", TENANT, USER, ALL, null,
                 Map.of("field_name", "channel", "field_type", "DIMENSION", "data_type", "STRING")))
                 .path("data").path("dataset_id").asLong()).isEqualTo(datasetId);
         ok(post("/api/intelligence/v1/admin/datasets/" + datasetId + "/fields", TENANT, USER, ALL, null,
-                Map.of("field_name", "amount", "field_type", "MEASURE", "data_type", "NUMBER")));
+                Map.of("field_name", "day", "field_type", "DIMENSION", "data_type", "DATE")));
+        ok(post("/api/intelligence/v1/admin/datasets/" + datasetId + "/fields", TENANT, USER, ALL, null,
+                Map.of("field_name", "amount", "field_type", "MEASURE", "data_type", "NUMBER",
+                        "metric_id", metricId)));
         assertThat(ok(get("/api/intelligence/v1/datasets/" + datasetId + "/fields", TENANT, USER, ALL))
-                .path("data")).hasSize(2);
+                .path("data")).hasSize(3);
 
         JsonNode dashboard = ok(post("/api/intelligence/v1/admin/dashboards", TENANT, USER, ALL, null, Map.of(
                 "code", "db_sales", "name", "销售看板", "theme", "LIGHT", "status", "PUBLISHED",
@@ -337,10 +351,26 @@ class IntelligenceIntegrationTest {
         long taskId = task.path("data").path("id").asLong();
         JsonNode run = ok(post("/api/intelligence/v1/admin/insight-tasks/" + taskId + "/run", TENANT, USER, ALL, null,
                 null));
+        assertThat(run.path("data").path("data_sufficient").asBoolean()).isTrue();
         assertThat(run.path("data").path("anomaly_type").asText()).isEqualTo("SPIKE");
         assertThat(run.path("data").path("attribution_id").asLong()).isPositive();
+        assertThat(run.path("data").path("confidence").asDouble()).isBetween(0.0, 1.0);
+        assertThat(run.path("data").path("magnitude").asDouble()).isBetween(1.0, 100.0);
+        assertThat(run.path("data").path("evidence").path("samples").asInt()).isEqualTo(6);
+        assertThat(run.path("data").path("conclusion").asText()).contains("个标准差");
         assertThat(ok(get("/api/intelligence/v1/insight-tasks/" + taskId + "/results", TENANT, USER, ALL))
                 .path("data")).hasSize(1);
+
+        JsonNode unboundMetric = ok(post("/api/intelligence/v1/admin/metrics", TENANT, USER, ALL, null, Map.of(
+                "code", "m_customer", "name", "新增客户", "formula", "COUNT(DISTINCT customer_id)")));
+        JsonNode unboundTask = ok(post("/api/intelligence/v1/admin/insight-tasks", TENANT, USER, ALL, null, Map.of(
+                "name", "未绑定指标洞察", "target_type", "METRIC",
+                "target_id", unboundMetric.path("data").path("id").asLong(), "trigger_type", "MANUAL")));
+        JsonNode insufficient = ok(post("/api/intelligence/v1/admin/insight-tasks/"
+                + unboundTask.path("data").path("id").asLong() + "/run", TENANT, USER, ALL, null, null));
+        assertThat(insufficient.path("data").path("data_sufficient").asBoolean()).isFalse();
+        assertThat(insufficient.path("data").path("anomaly_type").asText()).isEqualTo("INSUFFICIENT_DATA");
+        assertThat(insufficient.path("data").path("message").asText()).contains("数据不足");
 
         ok(post("/api/intelligence/v1/analytics/attribution", TENANT, USER, ALL, null, Map.of(
                 "metric_id", metricId, "dimension_field", "region", "algorithm", "CONTRIBUTION",
@@ -371,7 +401,7 @@ class IntelligenceIntegrationTest {
         JsonNode overview = ok(get("/api/intelligence/v1/report/overview", TENANT, USER, ALL));
         assertThat(overview.path("data").path("datasets").asInt()).isEqualTo(1);
         assertThat(overview.path("data").path("dashboards").asInt()).isEqualTo(1);
-        assertThat(overview.path("data").path("insight_tasks").asInt()).isEqualTo(1);
+        assertThat(overview.path("data").path("insight_tasks").asInt()).isEqualTo(2);
 
         JsonNode mode = ok(get("/api/intelligence/v1/admin/ai/mode", TENANT, USER, "tenant:ai:usage:view"));
         assertThat(mode.path("data").path("capability_source").asText()).isEqualTo("hub_ai_capability_grant");
