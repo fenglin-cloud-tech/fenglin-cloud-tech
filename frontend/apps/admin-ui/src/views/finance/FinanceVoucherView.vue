@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { GapNotice, PageHeader } from '@fenglin/ui-admin'
+import { PageHeader } from '@fenglin/ui-admin'
 import {
   fileApi,
   financeApi,
@@ -45,6 +45,23 @@ const voucherForm = reactive({
 })
 const entryRows = ref<Array<{ summary: string; subject_code: string; direction: 'DEBIT' | 'CREDIT'; amount: string }>>([])
 
+interface ImportEntryRow {
+  summary: string
+  subject_code: string
+  direction: 'DEBIT' | 'CREDIT'
+  amount: string
+}
+interface ImportVoucherRow {
+  voucher_date: string
+  summary: string
+  currency_code: string
+  entries: ImportEntryRow[]
+}
+const importVisible = ref(false)
+const importSaving = ref(false)
+const importError = ref('')
+const importRows = ref<ImportVoucherRow[]>([])
+
 const templateVisible = ref(false)
 const templateError = ref('')
 const templateForm = reactive({
@@ -81,9 +98,34 @@ const entryTotals = computed(() => {
   return { debit, credit, balanced: Math.abs(debit - credit) < 0.005 && debit > 0 }
 })
 
-const gapItems = [
-  '批量导入接口要求后端内部 JSON 结构，前端不臆造格式，暂不提供导入表单。',
-]
+function newImportEntry(): ImportEntryRow {
+  return {
+    summary: '',
+    subject_code: subjects.value[0]?.subject_code ?? '',
+    direction: 'DEBIT',
+    amount: '',
+  }
+}
+
+function newImportVoucher(): ImportVoucherRow {
+  return {
+    voucher_date: new Date().toISOString().slice(0, 10),
+    summary: '',
+    currency_code: 'CNY',
+    entries: [newImportEntry(), newImportEntry()],
+  }
+}
+
+function importTotals(voucher: ImportVoucherRow) {
+  let debit = 0
+  let credit = 0
+  for (const entry of voucher.entries) {
+    const amount = Number(entry.amount || 0)
+    if (entry.direction === 'DEBIT') debit += amount
+    else credit += amount
+  }
+  return { debit, credit, balanced: Math.abs(debit - credit) < 0.005 && debit > 0 }
+}
 
 function money(value?: string | number | null) {
   if (value === undefined || value === null || value === '') return '-'
@@ -318,6 +360,87 @@ async function submitCreate() {
   }
 }
 
+function openImport() {
+  if (!selectedLedgerId.value) {
+    ElMessage.warning('请先选择账套')
+    return
+  }
+  importRows.value = [newImportVoucher()]
+  importError.value = ''
+  importVisible.value = true
+}
+
+function addImportVoucher() {
+  importRows.value.push(newImportVoucher())
+}
+
+function removeImportVoucher(index: number) {
+  importRows.value.splice(index, 1)
+}
+
+function addImportEntry(voucher: ImportVoucherRow) {
+  voucher.entries.push(newImportEntry())
+}
+
+function removeImportEntry(voucher: ImportVoucherRow, index: number) {
+  voucher.entries.splice(index, 1)
+}
+
+async function submitImport() {
+  if (!selectedLedgerId.value) {
+    importError.value = '请先选择账套'
+    return
+  }
+  if (!importRows.value.length) {
+    importError.value = '至少录入一张凭证'
+    return
+  }
+  for (let i = 0; i < importRows.value.length; i += 1) {
+    const voucher = importRows.value[i]
+    if (!voucher.voucher_date) {
+      importError.value = `第 ${i + 1} 张凭证缺少凭证日期`
+      return
+    }
+    if (!voucher.entries.length || voucher.entries.some((entry) => !entry.subject_code || !entry.amount)) {
+      importError.value = `第 ${i + 1} 张凭证的分录必须选择科目并填写金额`
+      return
+    }
+    const totals = importTotals(voucher)
+    if (!totals.balanced) {
+      importError.value = `第 ${i + 1} 张凭证借贷不平衡：借方 ${money(totals.debit)} / 贷方 ${money(totals.credit)}`
+      return
+    }
+  }
+  importSaving.value = true
+  importError.value = ''
+  try {
+    const result = await financeApi.vouchers.importVouchers({
+      ledger_id: selectedLedgerId.value,
+      vouchers: importRows.value.map((voucher) => ({
+        ledger_id: selectedLedgerId.value,
+        voucher_date: voucher.voucher_date,
+        summary: voucher.summary.trim() || undefined,
+        currency_code: voucher.currency_code,
+        entries: voucher.entries.map((entry) => ({
+          summary: entry.summary.trim() || voucher.summary.trim() || undefined,
+          subject_code: entry.subject_code,
+          direction: entry.direction,
+          amount: entry.amount,
+        })),
+      })),
+    })
+    const imported = Number(result.imported ?? 0)
+    ElMessage.success(`已导入 ${imported} 张凭证（草稿）`)
+    importVisible.value = false
+    activeTab.value = 'vouchers'
+    await loadVouchers()
+  } catch (err) {
+    importError.value = describeError(err)
+  } finally {
+    importSaving.value = false
+  }
+}
+
 async function submitTemplate() {
   if (!templateForm.template_code.trim() || !templateForm.template_name.trim()) {
     templateError.value = '模板编码与名称不能为空'
@@ -367,12 +490,12 @@ onMounted(async () => {
           <el-option v-for="ledger in ledgers" :key="ledger.id" :label="`${ledger.ledger_code} ${ledger.ledger_name}`" :value="ledger.id" />
         </el-select>
         <el-button v-perm="'biz:finance:voucher:create'" type="primary" @click="openCreate">录入凭证</el-button>
+        <el-button v-perm="'biz:finance:voucher:create'" plain @click="openImport">批量导入</el-button>
         <el-button :loading="loading" @click="loadVouchers">刷新</el-button>
       </template>
     </PageHeader>
 
     <el-alert v-if="error" type="error" :closable="false" show-icon :title="error" style="margin-bottom: 12px" />
-    <GapNotice v-if="gapItems.length" :items="gapItems" />
 
     <el-card shadow="never">
       <el-tabs v-model="activeTab">
@@ -550,6 +673,72 @@ onMounted(async () => {
       <template #footer>
         <el-button @click="createVisible = false">取消</el-button>
         <el-button type="primary" :loading="createSaving" :disabled="!entryTotals.balanced" @click="submitCreate">保存草稿</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="importVisible" title="批量导入凭证" width="980px" :close-on-click-modal="false">
+      <el-alert v-if="importError" type="error" :closable="false" show-icon :title="importError" style="margin-bottom: 12px" />
+      <div class="fl-toolbar" style="margin-bottom: 12px">
+        <span class="fl-muted">
+          导入到当前账套 {{ selectedLedgerId || '-' }}，每张凭证需借贷平衡；保存后均为草稿，可逐张提交审核。
+        </span>
+        <el-button plain @click="addImportVoucher">增加凭证</el-button>
+      </div>
+
+      <el-card v-for="(voucher, voucherIndex) in importRows" :key="voucherIndex" shadow="never" style="margin-bottom: 12px">
+        <template #header>
+          <div class="fl-toolbar" style="justify-content: space-between">
+            <strong>凭证 #{{ voucherIndex + 1 }}</strong>
+            <el-button link type="danger" :disabled="importRows.length <= 1" @click="removeImportVoucher(voucherIndex)">移除</el-button>
+          </div>
+        </template>
+        <div class="fl-toolbar" style="margin-bottom: 10px">
+          <el-date-picker v-model="voucher.voucher_date" type="date" value-format="YYYY-MM-DD" placeholder="凭证日期" style="width: 160px" />
+          <el-input v-model="voucher.summary" placeholder="摘要" maxlength="200" style="width: 300px" />
+          <el-input v-model="voucher.currency_code" placeholder="币种" maxlength="8" style="width: 100px" />
+        </div>
+        <el-table :data="voucher.entries" border size="small">
+          <el-table-column label="摘要" min-width="150">
+            <template #default="{ row }"><el-input v-model="row.summary" maxlength="200" /></template>
+          </el-table-column>
+          <el-table-column label="科目" width="200">
+            <template #default="{ row }">
+              <el-select v-model="row.subject_code" filterable style="width: 100%">
+                <el-option v-for="subject in subjects" :key="subject.subject_code" :label="`${subject.subject_code} ${subject.subject_name}`" :value="subject.subject_code" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="方向" width="100">
+            <template #default="{ row }">
+              <el-select v-model="row.direction" style="width: 100%">
+                <el-option label="借" value="DEBIT" />
+                <el-option label="贷" value="CREDIT" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="金额" width="140">
+            <template #default="{ row }"><el-input v-model="row.amount" placeholder="0.00" /></template>
+          </el-table-column>
+          <el-table-column label="操作" width="70">
+            <template #default="{ $index }">
+              <el-button link type="danger" :disabled="voucher.entries.length <= 1" @click="removeImportEntry(voucher, $index)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div class="fl-toolbar" style="margin-top: 10px">
+          <el-button plain size="small" @click="addImportEntry(voucher)">增加分录</el-button>
+          <span class="fl-muted">
+            借方 {{ money(importTotals(voucher).debit) }} / 贷方 {{ money(importTotals(voucher).credit) }}
+            <el-tag size="small" :type="importTotals(voucher).balanced ? 'success' : 'warning'" style="margin-left: 8px">
+              {{ importTotals(voucher).balanced ? '平衡' : '不平衡' }}
+            </el-tag>
+          </span>
+        </div>
+      </el-card>
+
+      <template #footer>
+        <el-button @click="importVisible = false">取消</el-button>
+        <el-button type="primary" :loading="importSaving" @click="submitImport">导入并保存草稿</el-button>
       </template>
     </el-dialog>
 
