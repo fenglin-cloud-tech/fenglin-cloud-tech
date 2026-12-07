@@ -82,16 +82,19 @@ public class PayrollService {
     private final WorkflowClient workflowClient;
     private final ObjectMapper objectMapper;
     private final EmployeeBindingService employeeBindingService;
+    private final IitCalculator iitCalculator;
     private final String payrollProcessKey;
 
     public PayrollService(PayrollMapper payrollMapper, TalentAudit audit, WorkflowClient workflowClient,
                           ObjectMapper objectMapper, EmployeeBindingService employeeBindingService,
+                          IitCalculator iitCalculator,
                           @Value("${fenglin.talent.approval-process-key.payroll}") String payrollProcessKey) {
         this.payrollMapper = payrollMapper;
         this.audit = audit;
         this.workflowClient = workflowClient;
         this.objectMapper = objectMapper;
         this.employeeBindingService = employeeBindingService;
+        this.iitCalculator = iitCalculator;
         this.payrollProcessKey = payrollProcessKey;
     }
 
@@ -194,11 +197,15 @@ public class PayrollService {
                 .toList();
         payrollMapper.deleteRecords(tenantId, periodId, userId);
 
+        LocalDate periodStart = Rows.date(period, "startDate");
+        LocalDate periodEnd = Rows.date(period, "endDate");
+        int taxYear = periodEnd.getYear();
         BigDecimal grossTotal = BigDecimal.ZERO;
         BigDecimal netTotal = BigDecimal.ZERO;
         for (Map<String, Object> employee : employees) {
             BigDecimal base = scale(Rows.dec(employee, "baseSalary"));
             BigDecimal earning = base;
+            BigDecimal taxableEarning = base;
             BigDecimal deduction = BigDecimal.ZERO;
             List<Map<String, Object>> lines = new ArrayList<>();
             lines.add(line(BASE_ITEM_CODE, "基本工资", "EARNING", base));
@@ -211,13 +218,25 @@ public class PayrollService {
                     deduction = deduction.add(amount);
                 } else {
                     earning = earning.add(amount);
+                    if (Rows.intVal(item, "taxable") == 1) {
+                        taxableEarning = taxableEarning.add(amount);
+                    }
                 }
                 lines.add(line(Rows.str(item, "itemCode"), Rows.str(item, "itemName"), itemType, amount));
             }
             BigDecimal gross = scale(earning);
+            long employeeId = Rows.lngVal(employee, "id");
+            Map<String, Object> prior = payrollMapper.priorCumulative(tenantId, employeeId, periodId, taxYear,
+                    periodStart);
+            int months = deductionMonths(Rows.date(employee, "hireDate"), periodEnd);
+            IitCalculator.Calc tax = iitCalculator.compute(taxableEarning,
+                    prior == null ? BigDecimal.ZERO : Rows.dec(prior, "priorTaxable"),
+                    prior == null ? BigDecimal.ZERO : Rows.dec(prior, "priorTax"), months);
+            deduction = deduction.add(tax.tax());
             BigDecimal net = scale(gross.subtract(deduction));
-            payrollMapper.insertRecord(IdWorker.getId(), tenantId, periodId, Rows.lngVal(employee, "id"), base,
-                    gross, deduction, gross, net, detail(base, lines), userId);
+            payrollMapper.insertRecord(IdWorker.getId(), tenantId, periodId, employeeId, base,
+                    gross, deduction, gross, net, scale(taxableEarning), tax.tax(),
+                    detail(base, lines, tax), userId);
             grossTotal = grossTotal.add(gross);
             netTotal = netTotal.add(net);
         }
@@ -582,15 +601,39 @@ public class PayrollService {
         return line;
     }
 
-    private String detail(BigDecimal base, List<Map<String, Object>> lines) {
+    private String detail(BigDecimal base, List<Map<String, Object>> lines, IitCalculator.Calc tax) {
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("base", base);
         detail.put("items", lines);
+        Map<String, Object> taxDetail = new LinkedHashMap<>();
+        taxDetail.put("taxable_income", tax.taxableIncome());
+        taxDetail.put("deduction_months", tax.deductionMonths());
+        taxDetail.put("basic_deduction", tax.basicDeduction());
+        taxDetail.put("cumulative_taxable_income", tax.cumulativeTaxableIncome());
+        taxDetail.put("rate", tax.rate());
+        taxDetail.put("quick_deduction", tax.quickDeduction());
+        taxDetail.put("cumulative_tax", tax.cumulativeTax());
+        taxDetail.put("prior_tax", tax.priorTax());
+        taxDetail.put("tax", tax.tax());
+        detail.put("tax", taxDetail);
         try {
             return objectMapper.writeValueAsString(detail);
         } catch (JsonProcessingException ex) {
             throw new BizException(TalentErrorCode.PARAM_INVALID, "核算明细序列化失败");
         }
+    }
+
+    /** 累计减除费用月数：入职当月起算，跨年按当年 1 月起算，最多到本期结束月。 */
+    private static int deductionMonths(LocalDate hireDate, LocalDate periodEnd) {
+        LocalDate start = hireDate == null ? LocalDate.of(periodEnd.getYear(), 1, 1) : hireDate;
+        if (start.getYear() < periodEnd.getYear()) {
+            start = LocalDate.of(periodEnd.getYear(), 1, 1);
+        }
+        if (start.isAfter(periodEnd)) {
+            return 0;
+        }
+        return (periodEnd.getYear() - start.getYear()) * 12
+                + (periodEnd.getMonthValue() - start.getMonthValue()) + 1;
     }
 
     private boolean amountVisible(String permissions) {
@@ -624,6 +667,7 @@ public class PayrollService {
                 amountVisible ? Rows.dec(row, "deductionTotal") : null,
                 amountVisible ? Rows.dec(row, "grossPay") : null,
                 amountVisible ? Rows.dec(row, "netPay") : null,
+                amountVisible ? Rows.dec(row, "taxAmount") : null,
                 Rows.str(row, "recStatus"), !amountVisible);
     }
 
@@ -636,6 +680,7 @@ public class PayrollService {
                 amountVisible ? Rows.dec(row, "deductionTotal") : null,
                 amountVisible ? Rows.dec(row, "grossPay") : null,
                 amountVisible ? Rows.dec(row, "netPay") : null,
+                amountVisible ? Rows.dec(row, "taxAmount") : null,
                 Rows.str(row, "recStatus"), !amountVisible);
     }
 

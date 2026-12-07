@@ -3,11 +3,19 @@ package com.fenglin.talent.web;
 import com.fenglin.common.core.ApiResponse;
 import com.fenglin.common.core.PageResult;
 import com.fenglin.common.security.PermissionGuard;
+import com.fenglin.talent.service.PayrollBatchService;
+import com.fenglin.talent.service.PayrollBatchService.BankFile;
 import com.fenglin.talent.service.PayrollService;
 import com.fenglin.talent.service.PayrollService.PayslipPdf;
 import com.fenglin.talent.web.dto.TalentDtos.ApprovalRequest;
+import com.fenglin.talent.web.dto.TalentDtos.BankAccountUpsertRequest;
+import com.fenglin.talent.web.dto.TalentDtos.BankAccountView;
 import com.fenglin.talent.web.dto.TalentDtos.MyPayslipPeriodView;
 import com.fenglin.talent.web.dto.TalentDtos.MyPayslipView;
+import com.fenglin.talent.web.dto.TalentDtos.PayBatchCreateRequest;
+import com.fenglin.talent.web.dto.TalentDtos.PayBatchReceiptRequest;
+import com.fenglin.talent.web.dto.TalentDtos.PayBatchReceiptResult;
+import com.fenglin.talent.web.dto.TalentDtos.PayBatchView;
 import com.fenglin.talent.web.dto.TalentDtos.PayItemCreateRequest;
 import com.fenglin.talent.web.dto.TalentDtos.PayItemView;
 import com.fenglin.talent.web.dto.TalentDtos.PayPeriodCreateRequest;
@@ -15,6 +23,7 @@ import com.fenglin.talent.web.dto.TalentDtos.PayPeriodView;
 import com.fenglin.talent.web.dto.TalentDtos.PayrollRecordView;
 import com.fenglin.talent.web.dto.TalentDtos.PayslipSubmitResult;
 import com.fenglin.talent.web.dto.TalentDtos.PayslipView;
+import com.fenglin.talent.web.dto.TalentDtos.VoucherDraftResult;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -44,9 +53,11 @@ public class TalentPayrollController {
     private static final String SELF_VIEW = "talent:self:payroll:view";
 
     private final PayrollService payrollService;
+    private final PayrollBatchService payrollBatchService;
 
-    public TalentPayrollController(PayrollService payrollService) {
+    public TalentPayrollController(PayrollService payrollService, PayrollBatchService payrollBatchService) {
         this.payrollService = payrollService;
+        this.payrollBatchService = payrollBatchService;
     }
 
     @GetMapping("/items")
@@ -176,5 +187,78 @@ public class TalentPayrollController {
             @PathVariable("id") long id) {
         PermissionGuard.require(permissions, APPROVE);
         return ApiResponse.success(payrollService.pay(id, permissions));
+    }
+
+    // ---------- TAL-14 发放批次 ----------
+
+    @PostMapping("/bank-accounts")
+    public ApiResponse<BankAccountView> upsertBankAccount(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestBody BankAccountUpsertRequest request) {
+        PermissionGuard.require(permissions, MANAGE);
+        return ApiResponse.success(payrollBatchService.upsertBankAccount(request));
+    }
+
+    @GetMapping("/bank-accounts")
+    public ApiResponse<List<BankAccountView>> bankAccounts(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestParam(value = "employeeId", required = false) Long employeeId) {
+        PermissionGuard.require(permissions, LIST);
+        return ApiResponse.success(payrollBatchService.bankAccounts(employeeId));
+    }
+
+    @PostMapping("/batches")
+    public ApiResponse<PayBatchView> createBatch(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestBody PayBatchCreateRequest request) {
+        PermissionGuard.require(permissions, MANAGE);
+        return ApiResponse.success(payrollBatchService.createBatch(request, permissions));
+    }
+
+    @GetMapping("/batches")
+    public ApiResponse<PageResult<PayBatchView>> batches(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestParam(value = "page", required = false) Integer page,
+            @RequestParam(value = "size", required = false) Integer size) {
+        PermissionGuard.require(permissions, LIST);
+        return ApiResponse.success(payrollBatchService.batches(page, size, permissions));
+    }
+
+    @GetMapping("/batches/{id}")
+    public ApiResponse<PayBatchView> batch(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id) {
+        PermissionGuard.require(permissions, LIST);
+        return ApiResponse.success(payrollBatchService.batch(id, permissions));
+    }
+
+    /** 下载银行代发文件（CSV）；每次导出都会重写文件名与 SHA-256，便于与回单核对。 */
+    @PostMapping("/batches/{id}/export")
+    public ResponseEntity<byte[]> exportBatch(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id) {
+        PermissionGuard.require(permissions, MANAGE);
+        BankFile file = payrollBatchService.exportBankFile(id, permissions);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(file.filename()).build().toString())
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(file.content());
+    }
+
+    @PostMapping("/batches/{id}/receipt")
+    public ApiResponse<PayBatchReceiptResult> registerReceipt(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id, @RequestBody PayBatchReceiptRequest request) {
+        PermissionGuard.require(permissions, MANAGE);
+        return ApiResponse.success(payrollBatchService.registerReceipt(id, request, permissions));
+    }
+
+    @PostMapping("/batches/{id}/voucher-draft")
+    public ApiResponse<VoucherDraftResult> createVoucherDraft(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id) {
+        PermissionGuard.require(permissions, MANAGE);
+        return ApiResponse.success(payrollBatchService.createVoucherDraft(id, permissions));
     }
 }

@@ -289,7 +289,7 @@ public final class TalentDtos {
 
     public record PayrollRecordView(Long id, Long periodId, Long employeeId, String employeeName,
                                     BigDecimal baseSalary, BigDecimal earningTotal, BigDecimal deductionTotal,
-                                    BigDecimal grossPay, BigDecimal netPay, String recStatus,
+                                    BigDecimal grossPay, BigDecimal netPay, BigDecimal taxAmount, String recStatus,
                                     boolean amountMasked) {
     }
 
@@ -308,11 +308,52 @@ public final class TalentDtos {
     public record MyPayslipView(Long id, Long periodId, String periodCode, LocalDate payDate,
                                 Long employeeId, String employeeName, BigDecimal baseSalary,
                                 BigDecimal earningTotal, BigDecimal deductionTotal, BigDecimal grossPay,
-                                BigDecimal netPay, String recStatus, boolean amountMasked) {
+                                BigDecimal netPay, BigDecimal taxAmount, String recStatus,
+                                boolean amountMasked) {
     }
 
     public record MyPayslipPeriodView(Long id, String periodCode, LocalDate startDate, LocalDate endDate,
                                       LocalDate payDate) {
+    }
+
+    // ---------- 薪酬发放批次（TAL-14） ----------
+
+    public record BankAccountUpsertRequest(Long employeeId, String accountName, String bankName,
+                                           String accountNo) {
+    }
+
+    public record BankAccountView(Long id, Long employeeId, String employeeName, String accountName,
+                                  String bankName, String accountNoMasked, String status) {
+    }
+
+    public record PayBatchCreateRequest(Long slipId, String bankCode, String remark) {
+    }
+
+    public record PayBatchItemView(Long id, Long employeeId, String employeeName, String bankName,
+                                   String accountNoMasked, BigDecimal grossPay, BigDecimal taxAmount,
+                                   BigDecimal otherDeduction, BigDecimal netPay, String itemStatus,
+                                   String failureReason) {
+    }
+
+    public record PayBatchView(Long id, String batchNo, Long slipId, Long periodId, String periodCode,
+                               String batchStatus, int employeeCount, BigDecimal grossTotal,
+                               BigDecimal taxTotal, BigDecimal otherDeductionTotal, BigDecimal netTotal,
+                               String bankCode, String fileName, String fileSha256, Long voucherId,
+                               String voucherStatus, String receiptRef, LocalDate receiptDate,
+                               List<PayBatchItemView> items, boolean amountMasked) {
+    }
+
+    public record PayBatchReceiptRequest(String receiptRef, LocalDate receiptDate,
+                                         List<PayBatchFailure> failures) {
+    }
+
+    public record PayBatchFailure(Long employeeId, String reason) {
+    }
+
+    public record PayBatchReceiptResult(Long id, String batchStatus, int successCount, int failedCount) {
+    }
+
+    public record VoucherDraftResult(Long batchId, Long voucherId, String voucherNo, String voucherStatus) {
     }
 
     // ---------- 绩效 ----------

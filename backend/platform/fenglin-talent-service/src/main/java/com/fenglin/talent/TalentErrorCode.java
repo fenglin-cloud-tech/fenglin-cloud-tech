@@ -41,6 +41,10 @@ public enum TalentErrorCode implements ErrorCode {
     PAYROLL_CALCULATION_EMPTY("3008006", "周期内没有可核算员工", 409),
     PAYROLL_SLIP_STATE_INVALID("3008007", "发放单状态不允许该操作", 409),
     PAYROLL_ITEM_DUPLICATED("3008008", "薪资项编码重复", 409),
+    PAYROLL_BANK_ACCOUNT_MISSING("3008009", "存在未维护代发银行账户的员工", 409),
+    PAYROLL_BATCH_STATE_INVALID("3008010", "发放批次状态不允许该操作", 409),
+    PAYROLL_RECEIPT_INVALID("3008011", "回单数据非法（员工不在批次或回单重复）", 400),
+    PAYROLL_VOUCHER_FAILED("3008012", "薪资凭证草稿生成失败", 502),
 
     PERFORMANCE_CYCLE_STATE_INVALID("3009005", "绩效周期状态不允许该操作", 409),
     PERFORMANCE_GOAL_STATE_INVALID("3009006", "绩效目标状态不允许该操作", 409),
