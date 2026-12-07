@@ -36,11 +36,12 @@ const selectedApp = computed(
 const appReady = computed(
   () => selectedApp.value?.review_status === 'APPROVED' && selectedApp.value?.status === 'ENABLED',
 )
+const guideDoc = computed(() => docs.value.find((doc) => doc.code === 'openapi.integration.v1') ?? null)
 
 const gapItems = [
-  '接口文档来自平台已发布清单（hub_api_doc）；当前平台仅发布验签探针 /openapi/ping/v1/ping，业务域开放接口发布后会自动出现在本页。',
+  '接口文档来自平台已发布清单（hub_api_doc）：验签探针、接入规范，以及组织/用户/待办/消息/审计/指标 6 个业务资源契约。',
+  '业务资源当前为契约发布状态（sandbox_enabled=0），需平台开通并配置配额后才能联调；验签探针可直接用已审核应用试调用。',
   '沙箱由服务端使用应用自身密钥签名后真实调用，AppSecret 不下发浏览器；调用会消耗真实配额并写入调用日志。',
-  'HMAC 签名串、错误码、重试与限流策略的面向开发者接入规范仍待补齐，详见「接入指南」。',
 ]
 
 async function loadApps() {
@@ -149,6 +150,17 @@ onMounted(loadApps)
 
     <GapNotice title="接口文档与联调沙箱现状" :items="gapItems" />
     <el-alert v-if="error" type="error" :closable="false" show-icon :title="error" style="margin-bottom: 12px" />
+
+    <el-card v-if="guideDoc" shadow="never" class="section guide-card">
+      <template #header>
+        <div class="card-head">
+          <strong>接入规范</strong>
+          <span class="muted">HMAC 签名串 / 错误码 / 重试 / 限流（随文档数据发布）</span>
+        </div>
+      </template>
+      <p class="guide-desc">{{ guideDoc.description }}</p>
+      <pre class="code">{{ prettyJson(guideDoc.request_schema) }}</pre>
+    </el-card>
 
     <el-card shadow="never" class="section">
       <template #header>
@@ -338,6 +350,16 @@ onMounted(loadApps)
   margin: 8px 0 0;
   color: var(--fl-color-text-secondary);
   font-size: 12px;
+}
+.guide-card {
+  border-color: var(--fl-color-primary, #1f5eff);
+}
+.guide-desc {
+  margin: 0 0 8px;
+  color: var(--fl-color-text-secondary);
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-line;
 }
 .scope-code {
   margin-left: 8px;
