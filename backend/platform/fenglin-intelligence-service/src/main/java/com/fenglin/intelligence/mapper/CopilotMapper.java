@@ -126,10 +126,21 @@ public interface CopilotMapper {
                          @Param("stepCount") int stepCount, @Param("tokens") Integer tokens,
                          @Param("traceId") String traceId);
 
-    @Select("SELECT id, agent_id, conversation_id, status, step_count, token_total, trace_id, created_at, "
-            + "input_json::text AS input_text, output_json::text AS output_text, steps::text AS steps_text "
+    @Select("SELECT id, agent_id, conversation_id, status, step_count, token_total, trace_id, error_msg, created_at, "
+            + "updated_at, input_json::text AS input_text, output_json::text AS output_text, steps::text AS steps_text "
             + "FROM ai_agent_execution WHERE tenant_id = #{tenantId} AND id = #{id}")
     Map<String, Object> findExecution(@Param("tenantId") long tenantId, @Param("id") long id);
+
+    @Update("UPDATE ai_agent_execution SET status = #{status}, "
+            + "output_json = CAST(#{output} AS jsonb), steps = CAST(#{steps} AS jsonb), "
+            + "step_count = #{stepCount}, token_total = #{tokens}, error_msg = #{errorMsg}, "
+            + "updated_by = #{userId}, updated_at = now(), version = version + 1 "
+            + "WHERE tenant_id = #{tenantId} AND id = #{id}")
+    int updateExecutionProgress(@Param("tenantId") long tenantId, @Param("id") long id,
+                                @Param("status") String status, @Param("output") String output,
+                                @Param("steps") String steps, @Param("stepCount") int stepCount,
+                                @Param("tokens") Integer tokens, @Param("errorMsg") String errorMsg,
+                                @Param("userId") long userId);
 
     @Select("SELECT e.id, e.agent_id, a.name AS agent_name, e.conversation_id, e.status, e.step_count, "
             + "e.token_total, e.trace_id, e.created_at FROM ai_agent_execution e "

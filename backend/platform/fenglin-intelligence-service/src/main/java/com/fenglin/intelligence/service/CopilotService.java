@@ -366,23 +366,101 @@ public class CopilotService {
         }
         int maxSteps = Rows.intVal(agent, "max_steps");
         Map<String, Object> input = asMap(IntelligenceContext.first(body, "input"));
-        String prompt = "智能体「" + Rows.str(agent, "name") + "」执行任务。编排节点："
-                + Rows.str(agent, "nodes") + "\n输入：" + IntelligenceMaps.json(input);
-        AiGatewayClient.ChatResult chat = gatewayClient.chat(prompt, 0.2, 2);
         long id = IdWorker.getId();
-        copilotMapper.insertExecution(id, tenantId, Rows.lngVal(agent, "id"),
-                IntelligenceContext.longValue(IntelligenceContext.first(body, "conversation_id", "conversationId")),
-                userId, "SUCCESS", IntelligenceMaps.json(input),
-                IntelligenceMaps.json(Map.of("answer", chat.answer())),
-                IntelligenceMaps.json(List.of(Map.of("node", "LLM", "status", "SUCCESS"))),
-                1, chat.tokenIn() + chat.tokenOut(), null);
-        if (1 > maxSteps) {
-            throw new BizException(IntelligenceErrorCode.AGENT_STEP_EXCEEDED);
-        }
+        String traceId = IntelligenceContext.uuid();
+        Long conversationId = IntelligenceContext.longValue(
+                IntelligenceContext.first(body, "conversation_id", "conversationId"));
+        String queuedSteps = IntelligenceMaps.json(List.of(Map.of(
+                "node", "QUEUED", "status", "RUNNING", "progress", 10)));
+        copilotMapper.insertExecution(id, tenantId, Rows.lngVal(agent, "id"), conversationId,
+                userId, "RUNNING", IntelligenceMaps.json(input), "{}", queuedSteps, 0, null, traceId);
         audit.low("agent.run", "agent_execution", id);
-        Map<String, Object> result = new LinkedHashMap<>(copilotMapper.findExecution(tenantId, id));
-        result.put("answer", chat.answer());
+
+        String agentName = Rows.str(agent, "name");
+        String nodes = Rows.str(agent, "nodes");
+        com.fenglin.common.tenant.TenantContext.Snapshot snapshot =
+                com.fenglin.common.tenant.TenantContext.get();
+        String clientType = snapshot == null ? IntelligenceContext.clientType() : snapshot.clientType();
+        String requestId = snapshot == null ? null : snapshot.requestId();
+        String prompt = "智能体「" + agentName + "」执行任务。编排节点：" + nodes
+                + "\n输入：" + IntelligenceMaps.json(input);
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            com.fenglin.common.tenant.TenantContext.set(tenantId, userId, clientType, requestId, false);
+            try {
+                if (maxSteps < 1) {
+                    throw new BizException(IntelligenceErrorCode.AGENT_STEP_EXCEEDED);
+                }
+                updateExecution(tenantId, id, "RUNNING", Map.of(),
+                        List.of(Map.of("node", "LLM", "status", "RUNNING", "progress", 40)),
+                        0, null, null, userId);
+                AiGatewayClient.ChatResult chat = gatewayClient.chat(prompt, 0.2, 2);
+                updateExecution(tenantId, id, "SUCCESS", Map.of("answer", chat.answer()),
+                        List.of(Map.of("node", "LLM", "status", "SUCCESS", "progress", 100)),
+                        1, chat.tokenIn() + chat.tokenOut(), null, userId);
+            } catch (Exception ex) {
+                String message = ex.getMessage() == null ? "智能体执行失败" : ex.getMessage();
+                updateExecution(tenantId, id, "FAILED", Map.of(),
+                        List.of(Map.of("node", "LLM", "status", "FAILED", "progress", 100,
+                                "error", truncate(message, 200))),
+                        0, null, truncate(message, 500), userId);
+            } finally {
+                com.fenglin.common.tenant.TenantContext.clear();
+            }
+        });
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("id", id);
+        result.put("status", "RUNNING");
+        result.put("progress", 10);
+        result.put("current_step", "QUEUED");
+        result.put("step_count", 0);
+        result.put("trace_id", traceId);
+        result.put("agent_id", Rows.lngVal(agent, "id"));
+        result.put("agent_code", code);
         return result;
+    }
+
+    public Map<String, Object> executionProgress(long id) {
+        long tenantId = IntelligenceContext.tenantId();
+        Map<String, Object> execution = copilotMapper.findExecution(tenantId, id);
+        if (execution == null) {
+            throw new BizException(IntelligenceErrorCode.PARAM_INVALID, "执行记录不存在");
+        }
+        String status = Rows.str(execution, "status");
+        boolean finished = "SUCCESS".equals(status) || "FAILED".equals(status);
+        int progress = finished ? 100 : 10;
+        String currentStep = finished ? null : "QUEUED";
+        var steps = IntelligenceMaps.node(execution.get("steps_text"));
+        if (!finished && steps.isArray()) {
+            for (var step : steps) {
+                progress = Math.max(progress, step.path("progress").asInt(0));
+                if ("RUNNING".equals(step.path("status").asText())) {
+                    currentStep = step.path("node").asText(currentStep);
+                }
+            }
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("id", id);
+        result.put("agent_id", execution.get("agent_id"));
+        result.put("conversation_id", execution.get("conversation_id"));
+        result.put("status", status);
+        result.put("progress", progress);
+        result.put("current_step", currentStep);
+        result.put("step_count", Rows.intVal(execution, "step_count"));
+        result.put("token_total", execution.get("token_total"));
+        result.put("error", execution.get("error_msg"));
+        result.put("trace_id", execution.get("trace_id"));
+        result.put("created_at", execution.get("created_at"));
+        result.put("updated_at", execution.get("updated_at"));
+        result.put("steps", steps);
+        return result;
+    }
+
+    private void updateExecution(long tenantId, long id, String status, Object output, Object steps,
+                                 int stepCount, Integer tokens, String errorMsg, long userId) {
+        transactionTemplate.executeWithoutResult(tx -> copilotMapper.updateExecutionProgress(
+                tenantId, id, status, IntelligenceMaps.json(output), IntelligenceMaps.json(steps),
+                stepCount, tokens, errorMsg, userId));
     }
 
     public Map<String, Object> guardrailAck(Map<String, Object> body) {

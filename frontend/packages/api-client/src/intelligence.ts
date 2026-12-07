@@ -210,6 +210,9 @@ export const intelligenceApi = {
     execution(id: IntelligenceId) {
       return get<AiRecord>(`${BASE}/agents/executions/${id}`)
     },
+    progress(id: IntelligenceId) {
+      return get<AiRecord>(`${BASE}/agents/executions/${id}/progress`)
+    },
   },
 
   // ---------- 护栏（平台 AI 中台托管，本域仅确认） ----------

@@ -129,6 +129,14 @@ public class CopilotController {
         return ApiResponse.success(service.executionDetail(id));
     }
 
+    @GetMapping("/agents/executions/{id}/progress")
+    public ApiResponse<Map<String, Object>> executionProgress(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable long id) {
+        PermissionGuard.require(permissions, "ai:chat:use");
+        return ApiResponse.success(service.executionProgress(id));
+    }
+
     @PostMapping("/copilot/messages/{id}/feedback")
     public ApiResponse<Map<String, Object>> feedback(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,
