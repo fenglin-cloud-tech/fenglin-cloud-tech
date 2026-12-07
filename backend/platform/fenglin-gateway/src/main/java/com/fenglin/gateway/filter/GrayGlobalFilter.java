@@ -107,6 +107,8 @@ public class GrayGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return -80;
+        // 必须晚于 RouteToRequestUrlFilter(10000)：后者会用路由 URI 覆盖 GATEWAY_REQUEST_URL_ATTR，
+        // 早于它执行时灰度改写会被冲掉；同时早于 NettyRoutingFilter(MAX)，改写后的目标才会被真正转发。
+        return 10200;
     }
 }
