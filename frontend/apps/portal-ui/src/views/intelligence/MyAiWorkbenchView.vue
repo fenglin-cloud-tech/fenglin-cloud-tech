@@ -12,6 +12,13 @@ const router = useRouter()
 const canChat = auth.can('ai:chat:use')
 const canBi = auth.can('ai:bi:view')
 
+const canWorkbench = canChat || canBi
+
+const todos = ref<AiRecord[]>([])
+const recommendations = ref<AiRecord[]>([])
+const personalLoading = ref(false)
+const personalError = ref('')
+
 const conversations = ref<AiRecord[]>([])
 const conversationTotal = ref(0)
 const dashboards = ref<AiRecord[]>([])
@@ -22,10 +29,28 @@ const loading = ref(false)
 const error = ref('')
 
 const gapItems = [
-  '工作台是聚合视图，只读取会话、看板与洞察任务，不产生新数据。',
-  '平台未提供个性化推荐 / 待办排序接口，三块内容分别取各自模块最新数据。',
-  '各区块按权限独立请求：无对应权限时不会发起请求，并显示权限提示。',
+  '待办由真实业务表派生并打分：失败的智能体执行、未完成的洞察任务、未纠正的不满意问答，按分数与时间排序。',
+  '推荐来自最近会话、已发布智能体、文档较多的知识库与最近看板，返回匹配分与推荐理由，不是固定列表。',
+  '工作台只读，不产生新数据；各区块按权限独立请求，无对应权限时显示权限提示。',
 ]
+
+async function loadPersonal() {
+  if (!canWorkbench) return
+  personalLoading.value = true
+  personalError.value = ''
+  try {
+    const [todoList, recommendList] = await Promise.all([
+      intelligenceApi.workbench.todos(6),
+      intelligenceApi.workbench.recommendations(6),
+    ])
+    todos.value = todoList
+    recommendations.value = recommendList
+  } catch (err) {
+    personalError.value = describeError(err)
+  } finally {
+    personalLoading.value = false
+  }
+}
 
 async function loadConversations(): Promise<string | null> {
   if (!canChat) return null
@@ -69,6 +94,25 @@ async function load() {
   const failures = await Promise.all([loadConversations(), loadDashboards(), loadTasks()])
   error.value = failures.filter(Boolean).join('；')
   loading.value = false
+  await loadPersonal()
+}
+
+const TYPE_LABEL: Record<string, string> = {
+  AGENT_EXECUTION_FAILED: '智能体失败',
+  INSIGHT_TASK: '洞察任务',
+  QA_FEEDBACK_OPEN: '问答复核',
+  CONVERSATION_CONTINUE: '继续会话',
+  AGENT_PUBLISHED: '智能体',
+  KNOWLEDGE_BASE: '知识库',
+  DASHBOARD: '看板',
+}
+
+function typeLabel(value?: string) {
+  return value ? (TYPE_LABEL[value] ?? value) : '-'
+}
+
+function scoreText(score?: number) {
+  return `匹配度 ${Math.round((score ?? 0) * 100)}%`
 }
 
 function goTo(path: string) {
@@ -92,6 +136,67 @@ onMounted(load)
 
     <el-alert v-if="error" type="error" :closable="false" show-icon :title="error" style="margin-bottom: 12px" />
     <GapNotice :items="gapItems" />
+
+    <el-alert
+      v-if="!canWorkbench"
+      type="info"
+      :closable="false"
+      show-icon
+      title="缺少权限 ai:chat:use / ai:bi:view，未请求个性化待办与推荐。"
+      style="margin-bottom: 12px"
+    />
+
+    <el-row v-else :gutter="12">
+      <el-col :span="12">
+        <el-card shadow="never" class="workbench-card">
+          <template #header>
+            <div class="card-head">
+              <span>我的待办</span>
+              <span class="fl-muted">{{ todos.length }} 项</span>
+            </div>
+          </template>
+          <el-alert v-if="personalError" type="error" :closable="false" show-icon :title="personalError" style="margin-bottom: 8px" />
+          <div v-loading="personalLoading">
+            <div v-for="item in todos" :key="`${item.item_type}-${item.id}`" class="row-item">
+              <div class="row-item__main">
+                <span class="row-item__title">{{ item.title }}</span>
+                <span class="fl-muted">{{ item.reason }}</span>
+              </div>
+              <div class="row-item__side">
+                <el-tag size="small" type="warning">{{ typeLabel(item.item_type) }}</el-tag>
+                <span class="fl-muted">{{ scoreText(item.score) }}</span>
+              </div>
+            </div>
+            <el-empty v-if="!personalLoading && todos.length === 0" description="暂无待办" :image-size="60" />
+          </div>
+        </el-card>
+      </el-col>
+
+      <el-col :span="12">
+        <el-card shadow="never" class="workbench-card">
+          <template #header>
+            <div class="card-head">
+              <span>为你推荐</span>
+              <span class="fl-muted">{{ recommendations.length }} 项</span>
+            </div>
+          </template>
+          <el-alert v-if="personalError" type="error" :closable="false" show-icon :title="personalError" style="margin-bottom: 8px" />
+          <div v-loading="personalLoading">
+            <div v-for="item in recommendations" :key="`${item.item_type}-${item.id}`" class="row-item">
+              <div class="row-item__main">
+                <span class="row-item__title">{{ item.title }}</span>
+                <span class="fl-muted">{{ item.reason }}</span>
+              </div>
+              <div class="row-item__side">
+                <el-tag size="small">{{ typeLabel(item.item_type) }}</el-tag>
+                <span class="fl-muted">{{ scoreText(item.score) }}</span>
+              </div>
+            </div>
+            <el-empty v-if="!personalLoading && recommendations.length === 0" description="暂无推荐" :image-size="60" />
+          </div>
+        </el-card>
+      </el-col>
+    </el-row>
 
     <el-row :gutter="12">
       <el-col :span="12">
@@ -227,6 +332,13 @@ onMounted(load)
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+}
+.row-item__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  white-space: nowrap;
 }
 .row-item__title {
   font-size: 14px;

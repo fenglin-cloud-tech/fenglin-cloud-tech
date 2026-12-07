@@ -22,6 +22,16 @@ export const intelligenceApi = {
     return get<AiRecord>(`${BASE}/admin/search/analytics`, { limit, ...params })
   },
 
+  // ---------- 员工工作台：个性化待办 / 推荐 ----------
+  workbench: {
+    todos(limit = 8) {
+      return get<AiRecord[]>(`${BASE}/workbench/todos`, { limit })
+    },
+    recommendations(limit = 8) {
+      return get<AiRecord[]>(`${BASE}/workbench/recommendations`, { limit })
+    },
+  },
+
   // ---------- 运营：能力授权 / 计量 / 双模式 ----------
   admin: {
     grants(hostProduct?: string) {
