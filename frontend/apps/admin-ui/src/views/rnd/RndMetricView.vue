@@ -28,6 +28,8 @@ const periodKey = ref(new Date().toISOString().slice(0, 7))
 const activeTab = ref('metrics')
 const loading = ref(false)
 const error = ref('')
+const contributionRange = ref<[string, string] | null>(null)
+const rangeLoading = ref(false)
 
 const alertVisible = ref(false)
 const alertSaving = ref(false)
@@ -82,6 +84,32 @@ async function loadMetrics() {
   } finally {
     loading.value = false
   }
+}
+
+async function loadContributionsByRange() {
+  if (!selectedProductId.value || !contributionRange.value) {
+    ElMessage.warning('请选择产品和日期区间')
+    return
+  }
+  rangeLoading.value = true
+  error.value = ''
+  try {
+    contributions.value = await rndApi.metrics.contributionRange({
+      productId: selectedProductId.value,
+      from: contributionRange.value[0],
+      to: contributionRange.value[1],
+    })
+    activeTab.value = 'contributions'
+  } catch (err) {
+    error.value = describeError(err)
+  } finally {
+    rangeLoading.value = false
+  }
+}
+
+function resetContributionRange() {
+  contributionRange.value = null
+  void loadMetrics()
 }
 
 async function loadConfigs() {
@@ -244,8 +272,23 @@ onMounted(async () => {
         </el-tab-pane>
 
         <el-tab-pane label="贡献度" name="contributions">
+          <div class="fl-toolbar">
+            <el-date-picker
+              v-model="contributionRange"
+              type="daterange"
+              value-format="YYYY-MM-DD"
+              range-separator="至"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              style="width: 280px"
+            />
+            <el-button type="primary" plain :loading="rangeLoading" @click="loadContributionsByRange">按区间查询</el-button>
+            <el-button v-if="contributionRange" @click="resetContributionRange">恢复周期</el-button>
+            <span class="fl-muted">自定义区间直接按原始提交聚合，最多 366 天；未选区间时展示所选周期的快照。</span>
+          </div>
           <el-table :data="contributions" border stripe size="small" max-height="420">
             <el-table-column prop="user_id" label="用户ID" :width="ID_COLUMN_WIDTH" show-overflow-tooltip />
+            <el-table-column prop="period_key" label="周期/区间" width="180" />
             <el-table-column prop="commit_count" label="提交数" width="100" />
             <el-table-column prop="effective_commits" label="有效提交" width="110" />
             <el-table-column prop="effective_commit_rate" label="有效率" width="110" />

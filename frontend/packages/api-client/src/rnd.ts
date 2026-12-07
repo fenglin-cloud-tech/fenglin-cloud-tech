@@ -916,6 +916,9 @@ export const rndApi = {
     contributions(params: { productId: RndId; periodType?: string; periodKey?: string }) {
       return get<RndContribution[]>(`${BASE}/metrics/contributions`, params)
     },
+    contributionRange(params: { productId: RndId; from: string; to: string }) {
+      return get<RndContribution[]>(`${BASE}/metrics/contributions/range`, params)
+    },
     myContributions(params: { productId?: RndId; periodType?: string; periodKey?: string; page?: number; size?: number } = {}) {
       return get<RndContribution[]>(`${BASE}/metrics/contributions/my`, params)
     },

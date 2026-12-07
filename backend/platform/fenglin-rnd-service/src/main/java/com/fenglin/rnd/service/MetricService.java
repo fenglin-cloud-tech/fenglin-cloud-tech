@@ -204,6 +204,38 @@ public class MetricService {
     }
 
     /**
+     * 自定义日期区间贡献度：直接从原始提交按 [from, to] 聚合，不依赖周期快照的 period_key。
+     */
+    public List<ContributionView> contributionRange(long productId, LocalDate from, LocalDate to) {
+        if (from == null || to == null) {
+            throw new BizException(RndErrorCode.PARAM_INVALID);
+        }
+        if (from.isAfter(to)) {
+            throw new BizException(RndErrorCode.PARAM_INVALID);
+        }
+        if (ChronoUnit.DAYS.between(from, to) > 366) {
+            throw new BizException(RndErrorCode.PARAM_INVALID);
+        }
+        long tenantId = RndContext.tenantId();
+        productService.requireProduct(tenantId, productId);
+        Range range = new Range(atStart(from), atStart(to.plusDays(1)), ChronoUnit.DAYS.between(from, to) + 1);
+        String periodKey = from + "~" + to;
+        return metricMapper.aggregateCommitContribution(tenantId, productId, range.fromText(), range.toText())
+                .stream()
+                .map(row -> {
+                    int commits = Rows.intVal(row, "commitCount");
+                    int add = Rows.intVal(row, "addLines");
+                    int del = Rows.intVal(row, "delLines");
+                    int linked = Rows.intVal(row, "linkedCommits");
+                    BigDecimal complexity = BigDecimal.valueOf((long) add + del)
+                            .divide(BigDecimal.valueOf(Math.max(commits, 1)), 4, RoundingMode.HALF_UP);
+                    return new ContributionView(Rows.lngVal(row, "userId"), productId, "custom", periodKey,
+                            commits, add, del, linked, ratio(linked, commits), complexity);
+                })
+                .toList();
+    }
+
+    /**
      * 员工自助：只返回当前登录账号的贡献度，跨产品，tenant_id + user_id 双重收敛。
      */
     public List<ContributionView> myContributions(Long productId, String periodType, String periodKey,

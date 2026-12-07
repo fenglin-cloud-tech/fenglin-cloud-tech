@@ -18,6 +18,7 @@ import com.fenglin.rnd.web.dto.RndDtos.MetricConfigUpdateRequest;
 import com.fenglin.rnd.web.dto.RndDtos.MetricConfigView;
 import com.fenglin.rnd.web.dto.RndDtos.MetricDataQualityView;
 import com.fenglin.rnd.web.dto.RndDtos.MetricValueView;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,6 +29,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -75,6 +77,19 @@ public class RndMetricController {
             @RequestParam(value = "periodKey", required = false) String periodKey) {
         PermissionGuard.require(permissions, METRIC_VIEW);
         return ApiResponse.success(metricService.contributions(productId, periodType, periodKey));
+    }
+
+    /**
+     * 自定义日期区间的团队贡献度，按原始提交在 [from, to] 内重新聚合。
+     */
+    @GetMapping("/metrics/contributions/range")
+    public ApiResponse<List<ContributionView>> contributionRange(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestParam("productId") long productId,
+            @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        PermissionGuard.require(permissions, METRIC_VIEW);
+        return ApiResponse.success(metricService.contributionRange(productId, from, to));
     }
 
     /**
