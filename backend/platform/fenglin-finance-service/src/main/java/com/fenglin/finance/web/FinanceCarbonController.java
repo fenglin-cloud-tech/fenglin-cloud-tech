@@ -23,6 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -102,6 +103,23 @@ public class FinanceCarbonController {
         PermissionGuard.require(permissions, CARBON_SUBMIT);
         return ApiResponse.success(carbonService.listActivities(periodCode, scope, status,
                 FinanceContext.size(size), FinanceContext.offset(page, size)));
+    }
+
+    @PutMapping("/carbon/activities/{id}")
+    public ApiResponse<CarbonActivityView> updateActivity(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id,
+            @RequestBody CarbonActivityCreateRequest request) {
+        PermissionGuard.require(permissions, CARBON_SUBMIT);
+        return ApiResponse.success(carbonService.updateActivity(id, request));
+    }
+
+    @PostMapping("/carbon/activities/{id}/withdraw")
+    public ApiResponse<CarbonActivityView> withdrawActivity(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id) {
+        PermissionGuard.require(permissions, CARBON_SUBMIT);
+        return ApiResponse.success(carbonService.withdrawActivity(id));
     }
 
     @PostMapping("/carbon/activities/{id}/verify")

@@ -1603,6 +1603,26 @@ export const financeApi = {
     }) {
       return post<FinanceCarbonActivity>(`${BASE}/carbon/activities`, body)
     },
+    updateActivity(
+      id: FinanceId,
+      body: {
+        org_id?: FinanceId | null
+        dept_id?: FinanceId | null
+        activity_type: string
+        scope: string
+        activity_date: string
+        amount: string
+        unit: string
+        factor_id?: FinanceId | null
+        data_source?: string
+        evidence_file_id?: FinanceId | null
+      },
+    ) {
+      return put<FinanceCarbonActivity>(`${BASE}/carbon/activities/${id}`, body)
+    },
+    withdrawActivity(id: FinanceId) {
+      return post<FinanceCarbonActivity>(`${BASE}/carbon/activities/${id}/withdraw`)
+    },
     verifyActivity(id: FinanceId) {
       return post<FinanceCarbonActivity>(`${BASE}/carbon/activities/${id}/verify`)
     },

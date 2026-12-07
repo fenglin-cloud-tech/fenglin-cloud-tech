@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { GapNotice, PageHeader } from '@fenglin/ui-admin'
 import { financeApi, type FinanceCarbonActivity } from '@fenglin/api-client'
 import { useAuthStore } from '@/stores/auth'
@@ -13,9 +13,10 @@ const error = ref('')
 const saving = ref(false)
 const dialogVisible = ref(false)
 const periodCode = ref('')
+const editingId = ref<string | null>(null)
 
 const gapItems = [
-  '缺“撤销/编辑已填报活动”的接口，提交后只能等待核验。',
+  '待核验（SUBMITTED）碳活动可修改或撤销；已核验或已锁定的活动不可再改。',
   '排放因子列表 /carbon/factors 需要 biz:finance:carbon:calculate，员工端不提供因子下拉，由后端按 scope + activity_type 自动匹配因子。',
   '缺证据附件上传接口，evidence_file_id 无法从员工端填写。',
 ]
@@ -26,6 +27,7 @@ const statusLabels: Record<string, string> = {
   VERIFIED: '已核验',
   LOCKED: '已锁定',
   REJECTED: '已驳回',
+  WITHDRAWN: '已撤销',
 }
 
 function statusLabel(value?: string) {
@@ -72,22 +74,50 @@ async function loadActivities() {
   }
 }
 
-async function handleCreate() {
+function openCreate() {
+  editingId.value = null
+  form.activity_type = 'ELECTRICITY'
+  form.scope = 'SCOPE2'
+  form.activity_date = today
+  form.amount = ''
+  form.unit = 'kWh'
+  form.data_source = ''
+  dialogVisible.value = true
+}
+
+function openEdit(row: FinanceCarbonActivity) {
+  editingId.value = String(row.id)
+  form.activity_type = row.activity_type
+  form.scope = row.scope
+  form.activity_date = row.activity_date
+  form.amount = String(row.amount)
+  form.unit = row.unit
+  form.data_source = row.data_source ?? ''
+  dialogVisible.value = true
+}
+
+async function handleSubmit() {
   if (!form.amount || Number(form.amount) <= 0) {
     ElMessage.warning('请填写活动数据量')
     return
   }
   saving.value = true
   try {
-    await financeApi.carbon.createActivity({
+    const body = {
       activity_type: form.activity_type,
       scope: form.scope,
       activity_date: form.activity_date,
       amount: form.amount,
       unit: form.unit,
       data_source: form.data_source || undefined,
-    })
-    ElMessage.success('碳活动已提交')
+    }
+    if (editingId.value) {
+      await financeApi.carbon.updateActivity(editingId.value, body)
+      ElMessage.success('碳活动已修改')
+    } else {
+      await financeApi.carbon.createActivity(body)
+      ElMessage.success('碳活动已提交')
+    }
     dialogVisible.value = false
     form.amount = ''
     form.data_source = ''
@@ -96,6 +126,21 @@ async function handleCreate() {
     ElMessage.error(describeError(err))
   } finally {
     saving.value = false
+  }
+}
+
+async function handleWithdraw(row: FinanceCarbonActivity) {
+  try {
+    await ElMessageBox.confirm(`确认撤销 ${row.activity_no}？`, '撤销碳活动', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await financeApi.carbon.withdrawActivity(row.id)
+    ElMessage.success('碳活动已撤销')
+    await loadActivities()
+  } catch (err) {
+    ElMessage.error(describeError(err))
   }
 }
 
@@ -112,7 +157,7 @@ onMounted(loadActivities)
 
     <el-card shadow="never">
       <div class="fl-toolbar">
-        <el-button type="primary" @click="dialogVisible = true">填报活动数据</el-button>
+        <el-button type="primary" @click="openCreate">填报活动数据</el-button>
         <el-input v-model="periodCode" placeholder="期间，如 202611" style="width: 160px" clearable />
         <el-button :loading="loading" @click="loadActivities">查询</el-button>
         <span class="fl-muted">{{ auth.displayName }}</span>
@@ -135,11 +180,20 @@ onMounted(loadActivities)
               <el-tag size="small" :type="statusType(row.status)">{{ statusLabel(row.status) }}</el-tag>
             </template>
           </el-table-column>
+          <el-table-column label="操作" width="130" fixed="right">
+            <template #default="{ row }">
+              <template v-if="row.status === 'SUBMITTED'">
+                <el-button link type="primary" @click="openEdit(row)">修改</el-button>
+                <el-button link type="danger" @click="handleWithdraw(row)">撤销</el-button>
+              </template>
+              <span v-else class="fl-muted">-</span>
+            </template>
+          </el-table-column>
         </el-table>
       </div>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" title="填报碳活动" width="520px" destroy-on-close>
+    <el-dialog v-model="dialogVisible" :title="editingId ? '修改碳活动' : '填报碳活动'" width="520px" destroy-on-close>
       <el-form label-width="88px">
         <el-form-item label="活动类型">
           <el-select v-model="form.activity_type" filterable allow-create style="width: 100%">
@@ -174,7 +228,7 @@ onMounted(loadActivities)
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="handleCreate">提交</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSubmit">{{ editingId ? '保存' : '提交' }}</el-button>
       </template>
     </el-dialog>
   </div>

@@ -105,7 +105,7 @@ public interface CarbonMapper {
                    period_code AS "periodCode", amount AS "amount", unit AS "unit", factor_id AS "factorId",
                    data_source AS "dataSource", evidence_file_id AS "evidenceFileId", status AS "status",
                    verified_by AS "verifiedBy", verified_at AS "verifiedAt", locked_by AS "lockedBy",
-                   locked_at AS "lockedAt"
+                   locked_at AS "lockedAt", created_by AS "createdBy"
             FROM fin_carbon_activity
             WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
             """)
@@ -153,6 +153,34 @@ public interface CarbonMapper {
                                                       @Param("status") String status,
                                                       @Param("limit") int limit,
                                                       @Param("offset") int offset);
+
+    @Update("""
+            UPDATE fin_carbon_activity
+            SET org_id = #{orgId,jdbcType=BIGINT}, dept_id = #{deptId,jdbcType=BIGINT},
+                activity_type = #{activityType}, scope = #{scope}, activity_date = #{activityDate},
+                period_code = #{periodCode}, amount = #{amount}, unit = #{unit},
+                factor_id = #{factorId,jdbcType=BIGINT}, data_source = #{dataSource},
+                evidence_file_id = #{evidenceFileId,jdbcType=BIGINT}, updated_by = #{userId},
+                updated_at = now(), version = version + 1
+            WHERE tenant_id = #{tenantId} AND id = #{id} AND created_by = #{userId}
+              AND status = 'SUBMITTED' AND deleted = 0
+            """)
+    int updateActivity(@Param("tenantId") long tenantId, @Param("id") long id,
+                       @Param("orgId") Long orgId, @Param("deptId") Long deptId,
+                       @Param("activityType") String activityType, @Param("scope") String scope,
+                       @Param("activityDate") LocalDate activityDate, @Param("periodCode") String periodCode,
+                       @Param("amount") BigDecimal amount, @Param("unit") String unit,
+                       @Param("factorId") Long factorId, @Param("dataSource") String dataSource,
+                       @Param("evidenceFileId") Long evidenceFileId, @Param("userId") long userId);
+
+    @Update("""
+            UPDATE fin_carbon_activity
+            SET status = 'WITHDRAWN', updated_by = #{userId}, updated_at = now(), version = version + 1
+            WHERE tenant_id = #{tenantId} AND id = #{id} AND created_by = #{userId}
+              AND status = 'SUBMITTED' AND deleted = 0
+            """)
+    int withdrawActivity(@Param("tenantId") long tenantId, @Param("id") long id,
+                         @Param("userId") long userId);
 
     @Update("""
             UPDATE fin_carbon_activity

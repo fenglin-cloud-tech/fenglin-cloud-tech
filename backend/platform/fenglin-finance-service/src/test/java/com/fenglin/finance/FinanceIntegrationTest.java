@@ -405,8 +405,30 @@ class FinanceIntegrationTest {
                         "factor_id", factorId, "data_source", "METER"));
         assertThat(activity.getStatusCode().is2xxSuccessful()).isTrue();
         long activityId = read(activity.getBody()).get("data").get("id").asLong();
+
+        ResponseEntity<String> draftActivity = post("/api/finance/v1/carbon/activities", USER_MAKER,
+                ALL_PERMISSIONS, Map.of("org_id", 1, "dept_id", 1, "activity_type", "ELECTRICITY",
+                        "scope", "SCOPE_2", "activity_date", TODAY.toString(), "amount", 500, "unit", "kWh",
+                        "factor_id", factorId, "data_source", "METER"));
+        assertThat(draftActivity.getStatusCode().is2xxSuccessful()).isTrue();
+        long draftActivityId = read(draftActivity.getBody()).get("data").get("id").asLong();
+        JsonNode editedActivity = read(put("/api/finance/v1/carbon/activities/" + draftActivityId, USER_MAKER,
+                Map.of("activity_type", "ELECTRICITY", "scope", "SCOPE_2", "activity_date", TODAY.toString(),
+                        "amount", 600, "unit", "kWh", "factor_id", factorId, "data_source", "METER"))
+                .getBody()).get("data");
+        assertThat(num(editedActivity.get("amount"))).isEqualByComparingTo("600.0000");
+        assertThat(put("/api/finance/v1/carbon/activities/" + draftActivityId, USER_AUDITOR,
+                Map.of("activity_type", "ELECTRICITY", "scope", "SCOPE_2", "activity_date", TODAY.toString(),
+                        "amount", 700, "unit", "kWh")).getStatusCode().value()).isEqualTo(403);
+        JsonNode withdrawnActivity = read(post("/api/finance/v1/carbon/activities/" + draftActivityId
+                + "/withdraw", USER_MAKER, ALL_PERMISSIONS, null).getBody()).get("data");
+        assertThat(withdrawnActivity.get("status").asText()).isEqualTo("WITHDRAWN");
+
         assertThat(post("/api/finance/v1/carbon/activities/" + activityId + "/verify", USER_MAKER,
                 ALL_PERMISSIONS, null).getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(put("/api/finance/v1/carbon/activities/" + activityId, USER_MAKER,
+                Map.of("activity_type", "ELECTRICITY", "scope", "SCOPE_2", "activity_date", TODAY.toString(),
+                        "amount", 700, "unit", "kWh")).getStatusCode().value()).isEqualTo(409);
 
         JsonNode result = read(post("/api/finance/v1/carbon/calculate", USER_MAKER, ALL_PERMISSIONS,
                 Map.of("period_code", PERIOD)).getBody()).get("data");

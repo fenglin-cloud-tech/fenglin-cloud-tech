@@ -108,6 +108,70 @@ public class CarbonService {
         return activityView(carbonMapper.findActivity(tenantId, id));
     }
 
+    /**
+     * 员工修改本人待核验的碳活动；已核验或已锁定不可修改。
+     */
+    @Transactional
+    public CarbonActivityView updateActivity(long id, CarbonActivityCreateRequest request) {
+        long tenantId = FinanceContext.tenantId();
+        long userId = FinanceContext.userId();
+        Map<String, Object> row = carbonMapper.findActivity(tenantId, id);
+        if (row == null) {
+            throw new BizException(FinanceErrorCode.RESOURCE_NOT_FOUND);
+        }
+        if (Rows.lngVal(row, "createdBy") != userId) {
+            throw new BizException(FinanceErrorCode.NO_PERMISSION, "只能修改本人填报的碳活动");
+        }
+        if (!"SUBMITTED".equals(Rows.str(row, "status"))) {
+            throw new BizException(FinanceErrorCode.ACTIVITY_LOCKED);
+        }
+        if (request.activityType() == null || request.activityType().isBlank()
+                || request.activityDate() == null || request.amount() == null
+                || request.amount().signum() <= 0) {
+            throw new BizException(FinanceErrorCode.PARAM_INVALID);
+        }
+        String scope = request.scope() == null || request.scope().isBlank()
+                ? Rows.str(row, "scope") : request.scope();
+        String unit = request.unit() == null || request.unit().isBlank()
+                ? Rows.str(row, "unit") : request.unit();
+        String dataSource = request.dataSource() == null || request.dataSource().isBlank()
+                ? Rows.str(row, "dataSource") : request.dataSource();
+        String periodCode = VoucherService.periodCode(request.activityDate());
+        int updated = carbonMapper.updateActivity(tenantId, id, request.orgId(), request.deptId(),
+                request.activityType(), scope, request.activityDate(), periodCode,
+                FinanceContext.amount(request.amount()), unit, request.factorId(), dataSource,
+                request.evidenceFileId(), userId);
+        if (updated == 0) {
+            throw new BizException(FinanceErrorCode.STATE_CONFLICT, "碳活动状态已变化，请刷新后重试");
+        }
+        audit.publish("fin_carbon_activity.updated", "UPDATE", "fin_carbon_activity", id, "LOW");
+        return activityView(carbonMapper.findActivity(tenantId, id));
+    }
+
+    /**
+     * 员工撤销本人待核验的碳活动；撤销后不再参与碳核算。
+     */
+    @Transactional
+    public CarbonActivityView withdrawActivity(long id) {
+        long tenantId = FinanceContext.tenantId();
+        long userId = FinanceContext.userId();
+        Map<String, Object> row = carbonMapper.findActivity(tenantId, id);
+        if (row == null) {
+            throw new BizException(FinanceErrorCode.RESOURCE_NOT_FOUND);
+        }
+        if (Rows.lngVal(row, "createdBy") != userId) {
+            throw new BizException(FinanceErrorCode.NO_PERMISSION, "只能撤销本人填报的碳活动");
+        }
+        if (!"SUBMITTED".equals(Rows.str(row, "status"))) {
+            throw new BizException(FinanceErrorCode.ACTIVITY_LOCKED);
+        }
+        if (carbonMapper.withdrawActivity(tenantId, id, userId) == 0) {
+            throw new BizException(FinanceErrorCode.STATE_CONFLICT, "碳活动状态已变化，请刷新后重试");
+        }
+        audit.publish("fin_carbon_activity.withdrawn", "UPDATE", "fin_carbon_activity", id, "LOW");
+        return activityView(carbonMapper.findActivity(tenantId, id));
+    }
+
     public List<CarbonActivityView> listActivities(String periodCode, String scope, String status,
                                                    int limit, int offset) {
         long tenantId = FinanceContext.tenantId();
