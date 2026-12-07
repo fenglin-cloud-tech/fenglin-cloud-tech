@@ -34,6 +34,10 @@ public enum TalentErrorCode implements ErrorCode {
 
     ATTENDANCE_CLOCK_CONFLICT("3006005", "重复打卡或缺少上班卡", 409),
     ATTENDANCE_HANDLE_INVALID("3006006", "考勤异常处理状态非法", 400),
+    ATTENDANCE_SHIFT_INVALID("3006007", "班次配置非法或编码重复", 400),
+    ATTENDANCE_RULE_INVALID("3006008", "考勤规则非法或编码重复", 400),
+    ATTENDANCE_SCHEDULE_INVALID("3006009", "排班计划非法或当日已存在", 409),
+    ATTENDANCE_MAKEUP_LIMIT("3006010", "本月补卡次数已达上限", 409),
     LEAVE_BALANCE_INSUFFICIENT("3007005", "假期额度不足", 409),
     LEAVE_STATE_INVALID("3007006", "请假单状态不允许该操作", 409),
 

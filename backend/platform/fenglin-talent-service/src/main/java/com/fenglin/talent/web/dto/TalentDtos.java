@@ -234,10 +234,44 @@ public final class TalentDtos {
 
     public record AttendanceRecordView(Long id, Long employeeId, LocalDate workDate, Instant clockInAt,
                                        Instant clockOutAt, String source, String attStatus, int workMinutes,
-                                       int lateMinutes, int earlyMinutes, String exceptionNote, Integer version) {
+                                       int lateMinutes, int earlyMinutes, String exceptionNote,
+                                       Long shiftId, Long ruleId, Instant scheduledStart, Instant scheduledEnd,
+                                       Integer version) {
     }
 
     public record AttendanceHandleRequest(String status, String note) {
+    }
+
+    public record WorkShiftRequest(String code, String name, String workStart, String workEnd, Boolean crossDay,
+                                   Integer breakMinutes, Integer lateGraceMinutes, Integer earlyGraceMinutes,
+                                   String status, Integer version) {
+    }
+
+    public record WorkShiftView(Long id, String code, String name, String workStart, String workEnd,
+                                boolean crossDay, int breakMinutes, int lateGraceMinutes, int earlyGraceMinutes,
+                                String status, Integer version) {
+    }
+
+    public record ShiftAssignmentRequest(Long employeeId, Long shiftId, LocalDate scheduleDate, Long deptId,
+                                         String status, String remark, Integer version) {
+    }
+
+    public record ShiftAssignmentView(Long id, Long employeeId, String employeeName, Long shiftId,
+                                      String shiftCode, String shiftName, LocalDate scheduleDate, Long deptId,
+                                      String status, String remark, Integer version) {
+    }
+
+    public record AttendanceRuleRequest(String code, String name, Integer standardWorkMinutes,
+                                        Integer lateGraceMinutes, Integer earlyGraceMinutes,
+                                        String missingCardPolicy, Integer makeupLimitMonthly,
+                                        LocalDate effectiveFrom, LocalDate effectiveTo, String status,
+                                        Integer version) {
+    }
+
+    public record AttendanceRuleView(Long id, String code, String name, int standardWorkMinutes,
+                                     int lateGraceMinutes, int earlyGraceMinutes, String missingCardPolicy,
+                                     int makeupLimitMonthly, LocalDate effectiveFrom, LocalDate effectiveTo,
+                                     String status, Integer version) {
     }
 
     public record AttendanceSummaryView(long normalDays, long lateDays, long earlyDays, long lateEarlyDays,

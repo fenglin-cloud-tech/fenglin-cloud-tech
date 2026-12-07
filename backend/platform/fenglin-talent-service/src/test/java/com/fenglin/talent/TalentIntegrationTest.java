@@ -202,6 +202,8 @@ class TalentIntegrationTest {
                     + "fenglin_talent.talent_okr_key_result, fenglin_talent.talent_okr_alignment, "
                     + "fenglin_talent.talent_innovation_proposal, fenglin_talent.talent_innovation_review, "
                     + "fenglin_talent.talent_attendance_record, fenglin_talent.talent_leave_type, "
+                    + "fenglin_talent.talent_work_shift, fenglin_talent.talent_shift_assignment, "
+                    + "fenglin_talent.talent_attendance_rule, "
                     + "fenglin_talent.talent_leave_balance, fenglin_talent.talent_leave_request, "
                     + "fenglin_talent.talent_pay_item, fenglin_talent.talent_pay_period, "
                     + "fenglin_talent.talent_payroll_record, fenglin_talent.talent_payslip, "
@@ -1182,6 +1184,91 @@ class TalentIntegrationTest {
     }
 
     @Test
+    void attendanceShiftScheduleAndRuleFlow() throws Exception {
+        String month = YearMonth.now().toString();
+        String today = LocalDate.now().toString();
+        String yesterday = LocalDate.now().minusDays(1).toString();
+        long orgId = createOrg("考勤部", "ATT", null, "DEPT");
+        execute("INSERT INTO fenglin_talent.talent_employee (id, tenant_id, emp_no, name, org_id, "
+                + "employment_type, hire_date, emp_status, created_by) VALUES (" + USER_HR + ", " + TENANT
+                + ", 'ATT001', '考勤员工', " + orgId + ", 'REGULAR', '" + today + "', 'ACTIVE', " + USER_HR + ")");
+
+        JsonNode shift = read(post("/api/talent/v1/attendance/shifts", USER_HR, ALL_PERMISSIONS, Map.of(
+                "code", "DAY", "name", "标准班", "work_start", "00:00", "work_end", "23:59",
+                "cross_day", false, "break_minutes", 60, "late_grace_minutes", 10080,
+                "early_grace_minutes", 10080)).getBody()).get("data");
+        long shiftId = shift.get("id").asLong();
+        assertThat(shift.get("work_start").asText()).isEqualTo("00:00");
+        assertThat(shift.get("cross_day").asBoolean()).isFalse();
+
+        ResponseEntity<String> duplicatedShift = post("/api/talent/v1/attendance/shifts", USER_HR, ALL_PERMISSIONS,
+                Map.of("code", "DAY", "name", "重复班次", "work_start", "09:00", "work_end", "18:00"));
+        assertThat(duplicatedShift.getStatusCode().value()).isEqualTo(400);
+        assertThat(read(duplicatedShift.getBody()).get("code").asText()).isEqualTo("3006007");
+
+        JsonNode rule = read(post("/api/talent/v1/attendance/rules", USER_HR, ALL_PERMISSIONS, Map.of(
+                "code", "ATT-R1", "name", "考勤规则", "standard_work_minutes", 480,
+                "late_grace_minutes", 10080, "early_grace_minutes", 10080,
+                "missing_card_policy", "EXCEPTION", "makeup_limit_monthly", 0,
+                "effective_from", today)).getBody()).get("data");
+        assertThat(rule.get("missing_card_policy").asText()).isEqualTo("EXCEPTION");
+        assertThat(rule.get("makeup_limit_monthly").asInt()).isZero();
+
+        JsonNode schedule = read(post("/api/talent/v1/attendance/schedules", USER_HR, ALL_PERMISSIONS, Map.of(
+                "employee_id", USER_HR, "shift_id", shiftId, "schedule_date", today, "remark", "常白班"))
+                .getBody()).get("data");
+        long scheduleId = schedule.get("id").asLong();
+        assertThat(schedule.get("shift_code").asText()).isEqualTo("DAY");
+
+        JsonNode schedules = read(get("/api/talent/v1/attendance/schedules?employeeId=" + USER_HR
+                + "&from=" + today + "&to=" + today, USER_HR, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(schedules.size()).isEqualTo(1);
+        JsonNode mySchedule = read(get("/api/talent/v1/attendance/my/schedule?from=" + today + "&to=" + today,
+                USER_HR, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(mySchedule.size()).isEqualTo(1);
+
+        // 昨天也排班但不打卡，月度汇总应结算为缺卡。
+        read(post("/api/talent/v1/attendance/schedules", USER_HR, ALL_PERMISSIONS, Map.of(
+                "employee_id", USER_HR, "shift_id", shiftId, "schedule_date", yesterday)).getBody());
+
+        JsonNode clockIn = read(post("/api/talent/v1/attendance/clock", USER_HR, ALL_PERMISSIONS,
+                Map.of("clock_type", "IN", "source", "WEB")).getBody()).get("data");
+        assertThat(clockIn.get("att_status").asText()).isEqualTo("NORMAL");
+        assertThat(clockIn.get("shift_id").asText()).isEqualTo(String.valueOf(shiftId));
+        assertThat(clockIn.get("scheduled_start").isNull()).isFalse();
+        long recordId = clockIn.get("id").asLong();
+
+        JsonNode clockOut = read(post("/api/talent/v1/attendance/clock", USER_HR, ALL_PERMISSIONS,
+                Map.of("clock_type", "OUT")).getBody()).get("data");
+        assertThat(clockOut.get("att_status").asText()).isEqualTo("NORMAL");
+        assertThat(clockOut.get("scheduled_end").isNull()).isFalse();
+        assertThat(clockOut.get("work_minutes").asInt()).isGreaterThanOrEqualTo(0);
+
+        ResponseEntity<String> makeupRejected = post("/api/talent/v1/attendance/records/" + recordId + "/handle",
+                USER_HR, ALL_PERMISSIONS, Map.of("status", "MAKEUP", "note", "补卡"));
+        assertThat(makeupRejected.getStatusCode().value()).isEqualTo(409);
+        assertThat(read(makeupRejected.getBody()).get("code").asText()).isEqualTo("3006010");
+
+        JsonNode summary = read(get("/api/talent/v1/attendance/summary?month=" + month + "&employeeId=" + USER_HR,
+                USER_HR, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(summary.get("normal_days").asLong()).isEqualTo(1);
+        assertThat(summary.get("missing_days").asLong()).isEqualTo(1);
+
+        JsonNode updatedShift = read(put("/api/talent/v1/attendance/shifts/" + shiftId, USER_HR, ALL_PERMISSIONS,
+                Map.of("code", "DAY", "name", "标准班-更新", "work_start", "00:00", "work_end", "23:59",
+                        "break_minutes", 60, "late_grace_minutes", 10080, "early_grace_minutes", 10080,
+                        "version", shift.get("version").asInt())).getBody()).get("data");
+        assertThat(updatedShift.get("name").asText()).isEqualTo("标准班-更新");
+
+        JsonNode deleted = read(delete("/api/talent/v1/attendance/schedules/" + scheduleId, USER_HR,
+                ALL_PERMISSIONS).getBody());
+        assertThat(deleted.get("code").asText()).isEqualTo("0");
+        JsonNode afterDelete = read(get("/api/talent/v1/attendance/schedules?employeeId=" + USER_HR
+                + "&from=" + today + "&to=" + today, USER_HR, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(afterDelete.size()).isZero();
+    }
+
+    @Test
     void leaveRequestIsIdempotentDeductsBalanceAndLinksWorkflow() {
         long orgId = createOrg("假勤部", "LEAVE", null, "DEPT");
         long employeeId = createEmployee("LV001", "请假员工", orgId);
@@ -1566,6 +1653,10 @@ class TalentIntegrationTest {
 
     private ResponseEntity<String> get(String path, long userId, String permissions) {
         return exchange(HttpMethod.GET, path, userId, permissions, null);
+    }
+
+    private ResponseEntity<String> put(String path, long userId, String permissions, Object body) {
+        return exchange(HttpMethod.PUT, path, userId, permissions, body);
     }
 
     private ResponseEntity<String> delete(String path, long userId, String permissions) {
