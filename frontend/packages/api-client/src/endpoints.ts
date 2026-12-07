@@ -1,4 +1,4 @@
-import { ApiError, download, get, post, postForm, put, request } from './http'
+import { ApiError, del, download, get, post, postForm, put, request } from './http'
 import type {
   AlertRuleItem,
   AlertRuleView,
@@ -16,9 +16,14 @@ import type {
   DatasetQueryResult,
   DefinitionView,
   DeployDefinitionRequest,
+  CreateGatewayRouteRequest,
   FilePolicyRequest,
   FilePolicyView,
   FileQuotaView,
+  GatewayRouteView,
+  GatewayRuleRequest,
+  GatewayRuleView,
+  UpdateGatewayRouteRequest,
   IndexTaskView,
   LoginRequest,
   LoginStartResult,
@@ -941,6 +946,36 @@ export const platformBillingApi = {
 export const gatewayApi = {
   health() {
     return get<{ status: string; components?: Record<string, unknown> }>('/actuator/health')
+  },
+  routes() {
+    return get<GatewayRouteView[]>('/api/hub/v1/admin/gateway/routes')
+  },
+  createRoute(body: CreateGatewayRouteRequest) {
+    return post<GatewayRouteView>('/api/hub/v1/admin/gateway/routes', body)
+  },
+  updateRoute(id: string, body: UpdateGatewayRouteRequest) {
+    return put<GatewayRouteView>(`/api/hub/v1/admin/gateway/routes/${id}`, body)
+  },
+  deleteRoute(id: string) {
+    return del<GatewayRouteView>(`/api/hub/v1/admin/gateway/routes/${id}`)
+  },
+  publishRoute(id: string) {
+    return post<GatewayRouteView>(`/api/hub/v1/admin/gateway/routes/${id}/publish`)
+  },
+  rollbackRoute(id: string) {
+    return post<GatewayRouteView>(`/api/hub/v1/admin/gateway/routes/${id}/rollback`)
+  },
+  rules() {
+    return get<GatewayRuleView[]>('/api/hub/v1/admin/gateway/rules')
+  },
+  createRule(body: GatewayRuleRequest) {
+    return post<GatewayRuleView>('/api/hub/v1/admin/gateway/rules', body)
+  },
+  updateRule(id: string, body: GatewayRuleRequest) {
+    return put<GatewayRuleView>(`/api/hub/v1/admin/gateway/rules/${id}`, body)
+  },
+  deleteRule(id: string) {
+    return del<GatewayRuleView>(`/api/hub/v1/admin/gateway/rules/${id}`)
   },
 }
 

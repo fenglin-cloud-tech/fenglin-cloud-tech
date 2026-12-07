@@ -1236,3 +1236,73 @@ export interface UpdateBillInvoiceStatusRequest {
   tenant_id: string | number
   invoice_status: string
 }
+
+export interface GatewayRoutePredicate {
+  name: string
+  args: Record<string, string>
+}
+
+export interface GatewayRouteFilter {
+  name: string
+  args: Record<string, string>
+}
+
+export interface GatewayRouteView {
+  id: string
+  route_id: string
+  uri: string
+  predicates: GatewayRoutePredicate[]
+  filters: GatewayRouteFilter[]
+  sort_order: number
+  enabled: boolean
+  status: 'DRAFT' | 'PUBLISHED'
+  dirty: boolean
+  published_uri?: string
+  published_version?: number
+  published_at?: string
+  published_by?: string
+}
+
+export interface CreateGatewayRouteRequest {
+  route_id: string
+  uri: string
+  predicates?: GatewayRoutePredicate[]
+  filters?: GatewayRouteFilter[]
+  sort_order?: number
+  enabled?: boolean
+}
+
+export interface UpdateGatewayRouteRequest {
+  uri: string
+  predicates?: GatewayRoutePredicate[]
+  filters?: GatewayRouteFilter[]
+  sort_order?: number
+  enabled?: boolean
+}
+
+export interface GatewayRuleView {
+  id: string
+  rule_type: 'GRAY' | 'RATE_LIMIT'
+  route_id?: string
+  match_header?: string
+  match_value?: string
+  target_uri?: string
+  match_path?: string
+  method?: string
+  qps?: number
+  weight: number
+  enabled: boolean
+}
+
+export interface GatewayRuleRequest {
+  rule_type: 'GRAY' | 'RATE_LIMIT'
+  route_id?: string
+  match_header?: string
+  match_value?: string
+  target_uri?: string
+  match_path?: string
+  method?: string
+  qps?: number
+  weight?: number
+  enabled?: boolean
+}

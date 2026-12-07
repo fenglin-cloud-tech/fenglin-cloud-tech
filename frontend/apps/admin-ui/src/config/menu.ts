@@ -138,7 +138,7 @@ export const adminMenu: AdminMenuItem[] = [
     title: '网关治理',
     module: '网关',
     icon: 'Guide',
-    requiredPermission: 'platform:gateway:route:manage',
+    requiredPermission: 'hub:gw:route:read',
   },
   {
     path: '/mdm/partners',
