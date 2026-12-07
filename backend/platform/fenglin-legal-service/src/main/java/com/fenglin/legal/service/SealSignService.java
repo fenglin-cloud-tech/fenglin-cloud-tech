@@ -386,9 +386,14 @@ public class SealSignService {
             lastRecordId = recordId;
         }
         contractMapper.updateContractState(tenantId, contractId, "SIGNING", null, "SIGNING", null, userId);
+        // 外部签署人没有平台账号，工作流签署任务统一指派给发起人跟踪；实际签署以 legal_sign_record 为准。
+        Map<String, Object> variables = new LinkedHashMap<>();
+        variables.put("contract_id", contractId);
+        variables.put("sign_record_id", lastRecordId);
+        variables.put("signerId", String.valueOf(userId));
         String instanceNo = workflowClient.startApproval(permissions, requestId, "legalContractSign",
                 Rows.str(contract, "contract_no"), "CONTRACT_SIGN", "合同签署：" + Rows.str(contract, "name"),
-                Map.of("contract_id", contractId, "sign_record_id", lastRecordId));
+                variables);
         idempotency.remember(key, "/api/legal/v1/contracts/{id}/sign/initiate", lastRecordId);
         audit.high("sign.initiate", "CONTRACT", contractId);
         return Map.of("contract_id", contractId, "sign_record_id", lastRecordId,
