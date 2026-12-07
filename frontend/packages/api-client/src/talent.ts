@@ -1120,6 +1120,9 @@ export const talentApi = {
     } = {}) {
       return get<PageResult<TalentFlowApplication>>('/api/talent/v1/flow/applications', params)
     },
+    myApplications(params: { demandId?: TalentId; flowStatus?: string; page?: number; size?: number } = {}) {
+      return get<PageResult<TalentFlowApplication>>('/api/talent/v1/flow/applications/my', params)
+    },
   },
 
   skills: {

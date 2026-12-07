@@ -7,10 +7,8 @@ import {
   type TalentFlowApplication,
   type TalentMarketItem,
 } from '@fenglin/api-client'
-import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
 
-const auth = useAuthStore()
 const loading = ref(false)
 const error = ref('')
 const market = ref<TalentMarketItem[]>([])
@@ -26,12 +24,11 @@ const applyForm = reactive({ apply_type: 'APPLY', reason: '' })
 const applications = ref<TalentFlowApplication[]>([])
 const applicationLoading = ref(false)
 const applicationError = ref('')
-const canListApplications = auth.can('talent:flow:list')
 
 const gapItems = [
   '内部机会来自活水市场（GET /flow/market，权限 biz:talent:flow:market）；申请提交 POST /flow/applications（权限 biz:talent:flow:apply）。',
   '同一员工存在进行中的活水申请时，后端会拒绝再次申请（FLOW_IN_PROGRESS），需等当前流程结束。',
-  '“我的申请”列表接口 /flow/applications 需要 talent:flow:list（管理者权限）；员工账号无此权限，页面不发起该请求并如实提示。',
+  '“我的申请”仅展示当前登录用户本人的记录（GET /flow/applications/my），服务端按登录身份收敛，员工无需管理端 talent:flow:list 权限。',
 ]
 
 const applyTypeOptions = [
@@ -82,11 +79,10 @@ async function loadMarket() {
 }
 
 async function loadApplications() {
-  if (!canListApplications || !auth.userId) return
   applicationLoading.value = true
   applicationError.value = ''
   try {
-    const page = await talentApi.flow.applications({ employeeId: auth.userId, page: 1, size: 20 })
+    const page = await talentApi.flow.myApplications({ page: 1, size: 20 })
     applications.value = page.records
   } catch (err) {
     applicationError.value = describeError(err)
@@ -185,36 +181,27 @@ onMounted(() => {
     <el-card shadow="never" style="margin-top: 16px">
       <template #header>我的申请</template>
       <el-alert
-        v-if="!canListApplications"
-        type="info"
+        v-if="applicationError"
+        type="error"
         :closable="false"
         show-icon
-        title="当前账号没有 talent:flow:list 权限，无法查询本人活水申请记录；申请提交后可在审批中心跟踪。"
+        :title="applicationError"
+        style="margin-bottom: 12px"
       />
-      <template v-else>
-        <el-alert
-          v-if="applicationError"
-          type="error"
-          :closable="false"
-          show-icon
-          :title="applicationError"
-          style="margin-bottom: 12px"
-        />
-        <el-table v-if="applications.length" :data="applications" v-loading="applicationLoading" border stripe size="small">
-          <el-table-column prop="demand_no" label="需求编号" width="170" />
-          <el-table-column prop="employee_name" label="申请人" width="120" />
-          <el-table-column label="申请类型" width="100">
-            <template #default="{ row }">{{ applyTypeLabel(row.apply_type) }}</template>
-          </el-table-column>
-          <el-table-column label="状态" width="110">
-            <template #default="{ row }">{{ flowStatusLabel(row.flow_status) }}</template>
-          </el-table-column>
-          <el-table-column prop="created_at" label="提交时间" width="180">
-            <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
-          </el-table-column>
-        </el-table>
-        <el-empty v-else-if="!applicationLoading" description="暂无活水申请" :image-size="64" />
-      </template>
+      <el-table v-if="applications.length" :data="applications" v-loading="applicationLoading" border stripe size="small">
+        <el-table-column prop="demand_no" label="需求编号" width="170" />
+        <el-table-column prop="employee_name" label="申请人" width="120" />
+        <el-table-column label="申请类型" width="100">
+          <template #default="{ row }">{{ applyTypeLabel(row.apply_type) }}</template>
+        </el-table-column>
+        <el-table-column label="状态" width="110">
+          <template #default="{ row }">{{ flowStatusLabel(row.flow_status) }}</template>
+        </el-table-column>
+        <el-table-column prop="created_at" label="提交时间" width="180">
+          <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+        </el-table-column>
+      </el-table>
+      <el-empty v-else-if="!applicationLoading" description="暂无活水申请" :image-size="64" />
     </el-card>
 
     <el-dialog v-model="applyVisible" title="提交内部机会申请" width="500px">

@@ -247,12 +247,14 @@ public interface SkillMapper {
                                @Param("userId") long userId);
 
     @Select("""
-            SELECT a.id AS "id", d.demand_no AS "demandNo", e.name AS "employeeName",
+            SELECT a.id AS "id", d.demand_no AS "demandNo",
+                   COALESCE(e.name, '用户#' || a.employee_id) AS "employeeName",
                    a.apply_type AS "applyType", a.flow_status AS "flowStatus",
                    extract(epoch FROM a.created_at) * 1000 AS "createdAt"
             FROM talent_flow_application a
             JOIN talent_talent_demand d ON d.id = a.demand_id AND d.tenant_id = a.tenant_id
-            JOIN talent_employee e ON e.id = a.employee_id AND e.tenant_id = a.tenant_id
+            LEFT JOIN talent_employee e ON e.id = a.employee_id AND e.tenant_id = a.tenant_id
+                 AND e.deleted = 0
             WHERE a.tenant_id = #{tenantId} AND a.deleted = 0
               AND (#{employeeId,jdbcType=BIGINT} IS NULL OR a.employee_id = #{employeeId})
               AND (#{demandId,jdbcType=BIGINT} IS NULL OR a.demand_id = #{demandId})

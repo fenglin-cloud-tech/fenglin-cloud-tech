@@ -888,6 +888,25 @@ class TalentIntegrationTest {
         assertThat(duplicated.getStatusCode().value()).isEqualTo(409);
         assertThat(read(duplicated.getBody()).get("code").asText()).isEqualTo("3003006");
 
+        JsonNode selfApplication = read(post("/api/talent/v1/flow/applications", USER_HR,
+                "biz:talent:flow:apply", Map.of("demand_id", demandId, "apply_type", "SECONDMENT",
+                        "reason", "本人申请")).getBody()).get("data");
+        long selfApplicationId = selfApplication.get("id").asLong();
+
+        JsonNode selfList = read(get("/api/talent/v1/flow/applications/my", USER_HR,
+                "biz:talent:flow:apply").getBody()).get("data");
+        assertThat(selfList.get("total").asLong()).isEqualTo(1L);
+        assertThat(selfList.get("records").get(0).get("id").asLong()).isEqualTo(selfApplicationId);
+
+        ResponseEntity<String> managementList = get("/api/talent/v1/flow/applications", USER_HR,
+                "biz:talent:flow:apply");
+        assertThat(managementList.getStatusCode().value()).isEqualTo(403);
+
+        JsonNode managementByEmployee = read(get("/api/talent/v1/flow/applications?employeeId=" + employee1,
+                USER_HR, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(managementByEmployee.get("total").asLong()).isEqualTo(1L);
+        assertThat(managementByEmployee.get("records").get(0).get("id").asLong()).isEqualTo(applicationId);
+
         JsonNode firstApproval = read(post("/api/talent/v1/flow/applications/" + applicationId + "/approve",
                 USER_HR, ALL_PERMISSIONS, Map.of("node", "CUR_MGR", "approved", true, "opinion", "同意"))
                 .getBody()).get("data");

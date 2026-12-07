@@ -256,7 +256,8 @@ public class SkillService {
         if (!"PUBLIC".equals(Rows.str(demand, "dmStatus"))) {
             throw new BizException(TalentErrorCode.STATE_CONFLICT, "仅已发布需求可申请");
         }
-        long employeeId = request.employeeId() == null ? userId : request.employeeId();
+        long employeeId = request.employeeId() == null
+                ? employeeBinding.requireCurrentEmployeeId() : request.employeeId();
         Map<String, Object> employee = employeeMapper.findEmployee(tenantId, employeeId);
         if (employee != null && "PROBATION".equals(Rows.str(employee, "empStatus"))) {
             throw new BizException(TalentErrorCode.PROBATION_FLOW_FORBIDDEN);
@@ -269,6 +270,17 @@ public class SkillService {
                 request.reason(), userId);
         audit.publish("TALENT_FLOW_APPLIED", "CREATE", "talent_flow_application", id, "MEDIUM");
         return new FlowApplyResult(id, "PENDING");
+    }
+
+    /** 员工本人申请：服务端强制以当前登录用户作为员工范围，忽略前端传入的员工 ID。 */
+    @Transactional(readOnly = true)
+    public PageResult<FlowApplicationItem> myApplications(Long demandId, String flowStatus,
+                                                          Integer page, Integer size) {
+        Long employeeId = employeeBinding.currentEmployeeIdOrNull();
+        if (employeeId == null) {
+            return PageResult.of(List.of(), 0, TalentContext.page(page), TalentContext.size(size));
+        }
+        return applications(employeeId, demandId, flowStatus, page, size);
     }
 
     @Transactional(readOnly = true)

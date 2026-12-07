@@ -141,6 +141,20 @@ public class TalentSkillController {
         return ApiResponse.success(skillService.apply(request));
     }
 
+    /**
+     * 员工本人活水申请：使用员工侧权限，服务端按当前用户收敛，不要求管理端 talent:flow:list。
+     */
+    @GetMapping("/flow/applications/my")
+    public ApiResponse<PageResult<FlowApplicationItem>> myApplications(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestParam(value = "demandId", required = false) Long demandId,
+            @RequestParam(value = "flowStatus", required = false) String flowStatus,
+            @RequestParam(value = "page", required = false) Integer page,
+            @RequestParam(value = "size", required = false) Integer size) {
+        PermissionGuard.require(permissions, FLOW_APPLY);
+        return ApiResponse.success(skillService.myApplications(demandId, flowStatus, page, size));
+    }
+
     @GetMapping("/flow/applications")
     public ApiResponse<PageResult<FlowApplicationItem>> applications(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,
