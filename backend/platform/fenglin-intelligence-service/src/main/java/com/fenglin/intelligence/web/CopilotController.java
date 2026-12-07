@@ -4,6 +4,7 @@ import com.fenglin.common.core.ApiResponse;
 import com.fenglin.common.core.PageResult;
 import com.fenglin.common.security.PermissionGuard;
 import com.fenglin.intelligence.service.CopilotService;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -168,6 +169,46 @@ public class CopilotController {
             @RequestBody Map<String, Object> body) {
         PermissionGuard.require(permissions, "ai:translate:use");
         return ApiResponse.success(service.textAssist("TRANSLATE", body));
+    }
+
+    @GetMapping("/copilot/text-records")
+    public ApiResponse<PageResult<Map<String, Object>>> listTextRecords(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestParam(required = false) String mode,
+            @RequestParam(required = false) Boolean favorite,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        PermissionGuard.requireAny(permissions,
+                "ai:writing:use", "ai:summarize:use", "ai:translate:use");
+        return ApiResponse.success(service.listTextRecords(mode, favorite, page, size));
+    }
+
+    @GetMapping("/copilot/text-records/{id}")
+    public ApiResponse<Map<String, Object>> textRecordDetail(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable long id) {
+        PermissionGuard.requireAny(permissions,
+                "ai:writing:use", "ai:summarize:use", "ai:translate:use");
+        return ApiResponse.success(service.textRecordDetail(id));
+    }
+
+    @PutMapping("/copilot/text-records/{id}/favorite")
+    public ApiResponse<Map<String, Object>> favoriteTextRecord(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable long id,
+            @RequestBody(required = false) Map<String, Object> body) {
+        PermissionGuard.requireAny(permissions,
+                "ai:writing:use", "ai:summarize:use", "ai:translate:use");
+        return ApiResponse.success(service.favoriteTextRecord(id, body == null ? Map.of() : body));
+    }
+
+    @DeleteMapping("/copilot/text-records/{id}")
+    public ApiResponse<Map<String, Object>> deleteTextRecord(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable long id) {
+        PermissionGuard.requireAny(permissions,
+                "ai:writing:use", "ai:summarize:use", "ai:translate:use");
+        return ApiResponse.success(service.deleteTextRecord(id));
     }
 
     @PostMapping("/admin/agents")

@@ -92,6 +92,49 @@ public interface CopilotMapper {
                         @Param("userId") long userId, @Param("type") String type, @Param("rating") Integer rating,
                         @Param("comment") String comment, @Param("correctedDocId") Long correctedDocId);
 
+    @Insert("INSERT INTO ai_text_assistant_record (id, tenant_id, user_id, mode, input_text, output_text, "
+            + "target_lang, model_code, token_in, token_out, degraded, favorite, created_by) VALUES (#{id}, "
+            + "#{tenantId}, #{userId}, #{mode}, #{inputText}, #{outputText}, #{targetLang}, #{modelCode}, "
+            + "#{tokenIn}, #{tokenOut}, #{degraded}, #{favorite}, #{userId})")
+    void insertTextRecord(@Param("id") long id, @Param("tenantId") long tenantId, @Param("userId") long userId,
+                          @Param("mode") String mode, @Param("inputText") String inputText,
+                          @Param("outputText") String outputText, @Param("targetLang") String targetLang,
+                          @Param("modelCode") String modelCode, @Param("tokenIn") Integer tokenIn,
+                          @Param("tokenOut") Integer tokenOut, @Param("degraded") boolean degraded,
+                          @Param("favorite") boolean favorite);
+
+    @Select("SELECT id, mode, input_text, output_text, target_lang, model_code, token_in, token_out, degraded, "
+            + "favorite, created_at, updated_at FROM ai_text_assistant_record "
+            + "WHERE tenant_id = #{tenantId} AND user_id = #{userId} AND id = #{id} AND deleted = 0")
+    Map<String, Object> findTextRecord(@Param("tenantId") long tenantId, @Param("userId") long userId,
+                                       @Param("id") long id);
+
+    @Select("SELECT id, mode, input_text, output_text, target_lang, model_code, token_in, token_out, degraded, "
+            + "favorite, created_at FROM ai_text_assistant_record "
+            + "WHERE tenant_id = #{tenantId} AND user_id = #{userId} AND deleted = 0 "
+            + "AND (CAST(#{mode} AS varchar) IS NULL OR mode = #{mode}) "
+            + "AND (CAST(#{favorite} AS boolean) IS NULL OR favorite = #{favorite}) "
+            + "ORDER BY created_at DESC, id DESC LIMIT #{limit} OFFSET #{offset}")
+    List<Map<String, Object>> listTextRecords(@Param("tenantId") long tenantId, @Param("userId") long userId,
+                                              @Param("mode") String mode, @Param("favorite") Boolean favorite,
+                                              @Param("limit") int limit, @Param("offset") int offset);
+
+    @Select("SELECT count(1) FROM ai_text_assistant_record "
+            + "WHERE tenant_id = #{tenantId} AND user_id = #{userId} AND deleted = 0 "
+            + "AND (CAST(#{mode} AS varchar) IS NULL OR mode = #{mode}) "
+            + "AND (CAST(#{favorite} AS boolean) IS NULL OR favorite = #{favorite})")
+    long countTextRecords(@Param("tenantId") long tenantId, @Param("userId") long userId,
+                          @Param("mode") String mode, @Param("favorite") Boolean favorite);
+
+    @Update("UPDATE ai_text_assistant_record SET favorite = #{favorite}, updated_by = #{userId} "
+            + "WHERE tenant_id = #{tenantId} AND user_id = #{userId} AND id = #{id} AND deleted = 0")
+    int updateTextRecordFavorite(@Param("tenantId") long tenantId, @Param("userId") long userId,
+                                 @Param("id") long id, @Param("favorite") boolean favorite);
+
+    @Update("UPDATE ai_text_assistant_record SET deleted = 1, updated_by = #{userId} "
+            + "WHERE tenant_id = #{tenantId} AND user_id = #{userId} AND id = #{id} AND deleted = 0")
+    int deleteTextRecord(@Param("tenantId") long tenantId, @Param("userId") long userId, @Param("id") long id);
+
     @Insert("INSERT INTO ai_agent_definition (id, tenant_id, code, name, description, nodes, tools, model_code, "
             + "version_no, status, max_steps, created_by) VALUES (#{id}, #{tenantId}, #{code}, #{name}, #{description}, "
             + "CAST(#{nodes} AS jsonb), CAST(#{tools} AS jsonb), #{model}, #{version}, #{status}, #{maxSteps}, #{userId})")

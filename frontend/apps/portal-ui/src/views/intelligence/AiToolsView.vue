@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { GapNotice, PageHeader } from '@fenglin/ui-admin'
 import { intelligenceApi, type AiRecord } from '@fenglin/api-client'
 import { useAuthStore } from '@/stores/auth'
@@ -22,7 +22,7 @@ const degraded = ref(false)
 
 const gapItems = [
   '文本能力依赖平台 AI 网关（chat 模型）；网关不可用时后端会直接返回错误，页面如实展示错误信息。',
-  '后端未提供文本助手历史记录 / 收藏接口，结果仅保留在当前页面，刷新后清空。',
+  '每次生成结果按用户留痕，可在下方历史记录中回看、收藏或删除；数据按租户 RLS 隔离。',
   '三个能力分别需要 ai:writing:use、ai:summarize:use、ai:translate:use，无权限的标签页不会发起请求。',
 ]
 
@@ -94,6 +94,9 @@ async function run() {
     result.value = data
     resultText.value = pickText(data)
     degraded.value = Boolean(data.degraded)
+    activeRecordId.value = data.record_id ?? null
+    historyPage.value = 1
+    loadHistory()
   } catch (err) {
     error.value = describeError(err)
   } finally {
@@ -108,6 +111,114 @@ function copyResult() {
     .then(() => ElMessage.success('已复制'))
     .catch(() => ElMessage.error('复制失败，请手动选择文本'))
 }
+
+// ---------- 历史记录与收藏 ----------
+const historyLoading = ref(false)
+const history = ref<AiRecord[]>([])
+const historyTotal = ref(0)
+const historyPage = ref(1)
+const historySize = ref(10)
+const historyMode = ref('')
+const onlyFavorite = ref(false)
+const activeRecordId = ref<string | number | null>(null)
+
+const modeLabels: Record<string, string> = {
+  WRITE: '写作',
+  SUMMARIZE: '摘要',
+  TRANSLATE: '翻译',
+}
+
+function modeTab(mode: string): string {
+  return String(mode || '').toLowerCase()
+}
+
+function summaryText(value: unknown, max = 60): string {
+  const text = String(value ?? '').replace(/\s+/g, ' ').trim()
+  return text.length > max ? `${text.slice(0, max)}…` : text
+}
+
+function formatTime(value: unknown): string {
+  if (!value) return '-'
+  const date = new Date(String(value))
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('zh-CN', { hour12: false })
+}
+
+async function loadHistory() {
+  historyLoading.value = true
+  try {
+    const page = await intelligenceApi.copilot.textRecords({
+      page: historyPage.value,
+      size: historySize.value,
+      ...(historyMode.value ? { mode: historyMode.value } : {}),
+      ...(onlyFavorite.value ? { favorite: true } : {}),
+    })
+    history.value = page.records ?? []
+    historyTotal.value = page.total ?? 0
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+function searchHistory() {
+  historyPage.value = 1
+  loadHistory()
+}
+
+function viewRecord(row: AiRecord) {
+  const tab = modeTab(String(row.mode))
+  if (tabs.value.some((item) => item.name === tab && item.allowed)) {
+    activeTab.value = tab
+  }
+  activeRecordId.value = row.id
+  input.value = row.input_text ?? ''
+  result.value = row
+  resultText.value = pickText(row)
+  degraded.value = Boolean(row.degraded)
+  error.value = ''
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+async function toggleFavorite(row: AiRecord) {
+  try {
+    const data = await intelligenceApi.copilot.favoriteTextRecord(row.id, !row.favorite)
+    row.favorite = Boolean(data.favorite)
+    ElMessage.success(data.favorite ? '已收藏' : '已取消收藏')
+    if (onlyFavorite.value) loadHistory()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
+async function removeRecord(row: AiRecord) {
+  try {
+    await ElMessageBox.confirm('删除后该条历史记录不再展示，确认删除？', '删除历史记录', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+    })
+  } catch {
+    return
+  }
+  try {
+    await intelligenceApi.copilot.deleteTextRecord(row.id)
+    if (activeRecordId.value === row.id) {
+      activeRecordId.value = null
+    }
+    ElMessage.success('已删除')
+    loadHistory()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
+function onHistoryPageChange(page: number) {
+  historyPage.value = page
+  loadHistory()
+}
+
+onMounted(loadHistory)
 </script>
 
 <template>
@@ -185,6 +296,71 @@ function copyResult() {
         </el-tab-pane>
       </el-tabs>
     </el-card>
+
+    <el-card shadow="never" style="margin-top: 12px">
+      <template #header>
+        <div class="history-header">
+          <span>历史记录与收藏</span>
+          <div class="history-filters">
+            <el-select v-model="historyMode" size="small" style="width: 120px" @change="searchHistory">
+              <el-option label="全部类型" value="" />
+              <el-option label="写作" value="WRITE" />
+              <el-option label="摘要" value="SUMMARIZE" />
+              <el-option label="翻译" value="TRANSLATE" />
+            </el-select>
+            <el-switch
+              v-model="onlyFavorite"
+              size="small"
+              active-text="仅看收藏"
+              @change="searchHistory"
+            />
+            <el-button size="small" :loading="historyLoading" @click="loadHistory">刷新</el-button>
+          </div>
+        </div>
+      </template>
+      <el-table v-loading="historyLoading" :data="history" size="small" empty-text="暂无历史记录">
+        <el-table-column label="时间" width="170">
+          <template #default="{ row }">{{ formatTime(row.created_at) }}</template>
+        </el-table-column>
+        <el-table-column label="类型" width="80">
+          <template #default="{ row }">
+            <el-tag size="small">{{ modeLabels[row.mode] || row.mode }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="输入" min-width="180">
+          <template #default="{ row }">{{ summaryText(row.input_text) }}</template>
+        </el-table-column>
+        <el-table-column label="输出" min-width="220">
+          <template #default="{ row }">{{ summaryText(row.output_text, 90) }}</template>
+        </el-table-column>
+        <el-table-column label="收藏" width="70" align="center">
+          <template #default="{ row }">
+            <el-button
+              link
+              :type="row.favorite ? 'warning' : 'info'"
+              @click="toggleFavorite(row)"
+            >
+              {{ row.favorite ? '★' : '☆' }}
+            </el-button>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="130" align="right">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="viewRecord(row)">查看</el-button>
+            <el-button link type="danger" @click="removeRecord(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+        v-if="historyTotal > historySize"
+        style="margin-top: 8px; justify-content: flex-end"
+        layout="total, prev, pager, next"
+        :total="historyTotal"
+        :page-size="historySize"
+        :current-page="historyPage"
+        @current-change="onHistoryPageChange"
+      />
+    </el-card>
   </div>
 </template>
 
@@ -210,5 +386,16 @@ function copyResult() {
 .fl-muted {
   color: var(--fl-color-text-secondary);
   font-size: 12px;
+}
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.history-filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 </style>

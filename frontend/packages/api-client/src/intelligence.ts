@@ -191,6 +191,18 @@ export const intelligenceApi = {
     translate(body: AiRecord) {
       return post<AiRecord>(`${BASE}/copilot/text:translate`, body)
     },
+    textRecords(params?: AiPageQuery & { mode?: string; favorite?: boolean }) {
+      return get<AiPage>(`${BASE}/copilot/text-records`, params)
+    },
+    textRecord(id: IntelligenceId) {
+      return get<AiRecord>(`${BASE}/copilot/text-records/${id}`)
+    },
+    favoriteTextRecord(id: IntelligenceId, favorite: boolean) {
+      return put<AiRecord>(`${BASE}/copilot/text-records/${id}/favorite`, { favorite })
+    },
+    deleteTextRecord(id: IntelligenceId) {
+      return del<AiRecord>(`${BASE}/copilot/text-records/${id}`)
+    },
   },
 
   // ---------- Agent ----------

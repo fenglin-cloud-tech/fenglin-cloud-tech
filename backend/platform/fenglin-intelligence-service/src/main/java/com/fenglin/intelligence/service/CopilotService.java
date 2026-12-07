@@ -307,20 +307,78 @@ public class CopilotService {
     }
 
     public Map<String, Object> textAssist(String mode, Map<String, Object> body) {
+        long tenantId = IntelligenceContext.tenantId();
+        long userId = IntelligenceContext.userId();
         String text = IntelligenceContext.requireText(
                 IntelligenceContext.string(IntelligenceContext.first(body, "text", "content")));
+        String targetLang = "TRANSLATE".equals(mode)
+                ? defaultValue(IntelligenceContext.string(IntelligenceContext.first(body, "target_lang", "targetLang")),
+                        "英文")
+                : null;
         String instruction = switch (mode) {
             case "WRITE" -> "请基于以下要点撰写一段正式、简洁的中文文稿：";
             case "SUMMARIZE" -> "请用要点总结以下内容，保留关键数字与结论：";
-            case "TRANSLATE" -> "请将以下内容翻译为"
-                    + defaultValue(IntelligenceContext.string(IntelligenceContext.first(body, "target_lang", "targetLang")), "英文")
-                    + "，保持术语准确：";
+            case "TRANSLATE" -> "请将以下内容翻译为" + targetLang + "，保持术语准确：";
             default -> "请处理以下内容：";
         };
         AiGatewayClient.ChatResult chat = gatewayClient.chat(instruction + "\n" + text, 0.3, 2);
+        long recordId = IdWorker.getId();
+        copilotMapper.insertTextRecord(recordId, tenantId, userId, mode, text, chat.answer(), targetLang,
+                IntelligenceContext.string(IntelligenceContext.first(body, "model_code", "modelCode")),
+                chat.tokenIn(), chat.tokenOut(), chat.degraded(), false);
         aiAudit(mode);
-        return Map.of("mode", mode, "content", chat.answer(), "token_in", chat.tokenIn(),
-                "token_out", chat.tokenOut(), "degraded", chat.degraded());
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("record_id", recordId);
+        result.put("mode", mode);
+        result.put("content", chat.answer());
+        result.put("target_lang", targetLang);
+        result.put("token_in", chat.tokenIn());
+        result.put("token_out", chat.tokenOut());
+        result.put("degraded", chat.degraded());
+        return result;
+    }
+
+    public PageResult<Map<String, Object>> listTextRecords(String mode, Boolean favorite, Integer page, Integer size) {
+        long tenantId = IntelligenceContext.tenantId();
+        long userId = IntelligenceContext.userId();
+        String normalizedMode = mode == null || mode.isBlank() ? null : mode.trim().toUpperCase();
+        return PageResult.of(copilotMapper.listTextRecords(tenantId, userId, normalizedMode, favorite,
+                        IntelligenceContext.size(size), IntelligenceContext.offset(page, size)),
+                copilotMapper.countTextRecords(tenantId, userId, normalizedMode, favorite),
+                IntelligenceContext.page(page), IntelligenceContext.size(size));
+    }
+
+    public Map<String, Object> textRecordDetail(long id) {
+        return requireTextRecord(id);
+    }
+
+    @Transactional
+    public Map<String, Object> favoriteTextRecord(long id, Map<String, Object> body) {
+        Map<String, Object> record = requireTextRecord(id);
+        Object value = IntelligenceContext.first(body, "favorite");
+        boolean favorite = value == null
+                ? !Rows.bool(record, "favorite")
+                : Boolean.parseBoolean(String.valueOf(value));
+        copilotMapper.updateTextRecordFavorite(IntelligenceContext.tenantId(), IntelligenceContext.userId(), id, favorite);
+        audit.low("copilot.text.favorite", "ai_text_record", id);
+        return Map.of("id", id, "favorite", favorite);
+    }
+
+    @Transactional
+    public Map<String, Object> deleteTextRecord(long id) {
+        requireTextRecord(id);
+        copilotMapper.deleteTextRecord(IntelligenceContext.tenantId(), IntelligenceContext.userId(), id);
+        audit.low("copilot.text.delete", "ai_text_record", id);
+        return Map.of("id", id, "deleted", true);
+    }
+
+    private Map<String, Object> requireTextRecord(long id) {
+        Map<String, Object> record = copilotMapper.findTextRecord(IntelligenceContext.tenantId(),
+                IntelligenceContext.userId(), id);
+        if (record == null) {
+            throw new BizException(IntelligenceErrorCode.PARAM_INVALID, "文本助手记录不存在");
+        }
+        return record;
     }
 
     @Transactional

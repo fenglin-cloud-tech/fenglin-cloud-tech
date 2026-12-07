@@ -44,9 +44,9 @@ class IntelligenceMigrationTest {
 
     @Test
     void createsAllBusinessTables() throws Exception {
-        // 文档 30 张 - 平台 AI 中台承担的 4 张 + 租户盐/幂等/订阅兜底 3 张 = 29
+        // 文档 30 张 - 平台 AI 中台承担的 4 张 + 租户盐/幂等/订阅兜底 3 张 = 29，B15 文本助手历史 1 张 = 30
         assertThat(count("SELECT count(1) FROM pg_tables WHERE schemaname = 'fenglin_intelligence' "
-                + "AND tablename LIKE 'ai\\_%' ESCAPE '\\'")).isEqualTo(29);
+                + "AND tablename LIKE 'ai\\_%' ESCAPE '\\'")).isEqualTo(30);
         assertThat(count("SELECT count(1) FROM pg_tables WHERE schemaname = 'fenglin_intelligence' "
                 + "AND tablename IN ('ai_knowledge_base', 'ai_knowledge_acl', 'ai_data_source', "
                 + "'ai_data_source_credential', 'ai_document', 'ai_document_chunk', 'ai_vector_index_meta', "
@@ -54,8 +54,9 @@ class IntelligenceMigrationTest {
                 + "'ai_message', 'ai_message_citation', 'ai_agent_definition', 'ai_agent_execution', "
                 + "'ai_qa_feedback', 'ai_metric_definition', 'ai_dataset', 'ai_dataset_field', 'ai_dashboard', "
                 + "'ai_chart', 'ai_insight_task', 'ai_insight_result', 'ai_attribution_analysis', "
-                + "'ai_data_permission', 'ai_tenant_key', 'ai_idempotency_record', 'ai_insight_subscription')"))
-                .isEqualTo(29);
+                + "'ai_data_permission', 'ai_tenant_key', 'ai_idempotency_record', 'ai_insight_subscription', "
+                + "'ai_text_assistant_record')"))
+                .isEqualTo(30);
         // 授权/计量/模型/提示词唯一源在平台库，业务库不得重复建模
         assertThat(count("SELECT count(1) FROM pg_tables WHERE schemaname = 'fenglin_intelligence' "
                 + "AND tablename IN ('ai_capability_grant', 'ai_usage_metering', 'ai_model_provider', "
@@ -66,15 +67,15 @@ class IntelligenceMigrationTest {
     void enablesRlsOnEveryTable() throws Exception {
         assertThat(count("SELECT count(1) FROM pg_tables t JOIN pg_class c ON c.relname = t.tablename "
                 + "WHERE t.schemaname = 'fenglin_intelligence' AND t.tablename LIKE 'ai\\_%' ESCAPE '\\' "
-                + "AND c.relrowsecurity = true")).isEqualTo(29);
+                + "AND c.relrowsecurity = true")).isEqualTo(30);
         assertThat(count("SELECT count(1) FROM pg_policies WHERE schemaname = 'fenglin_intelligence' "
-                + "AND policyname LIKE 'p\\_ai\\_%\\_tenant' ESCAPE '\\'")).isEqualTo(29);
+                + "AND policyname LIKE 'p\\_ai\\_%\\_tenant' ESCAPE '\\'")).isEqualTo(30);
     }
 
     @Test
     void createsUpdatedAtAndImmutableTriggers() throws Exception {
         assertThat(count("SELECT count(1) FROM pg_trigger WHERE tgname LIKE 'trg\\_ai\\_%\\_updated' ESCAPE '\\' "
-                + "AND NOT tgisinternal")).isEqualTo(29);
+                + "AND NOT tgisinternal")).isEqualTo(30);
         assertThat(count("SELECT count(1) FROM pg_trigger "
                 + "WHERE tgname LIKE 'trg\\_ai\\_%\\_immutable\\_del' ESCAPE '\\' AND NOT tgisinternal"))
                 .isEqualTo(7);
@@ -86,7 +87,7 @@ class IntelligenceMigrationTest {
     @Test
     void createsCriticalIndexes() throws Exception {
         assertThat(count("SELECT count(1) FROM pg_indexes WHERE schemaname = 'fenglin_intelligence' "
-                + "AND indexname LIKE 'uk\\_ai\\_uuid\\_%' ESCAPE '\\'")).isEqualTo(29);
+                + "AND indexname LIKE 'uk\\_ai\\_uuid\\_%' ESCAPE '\\'")).isEqualTo(30);
         assertThat(count("SELECT count(1) FROM pg_indexes WHERE schemaname = 'fenglin_intelligence' "
                 + "AND indexname IN ('uk_kb_code', 'uk_acl', 'uk_source_code', 'uk_cred_source', 'idx_doc_kb', "
                 + "'idx_doc_checksum', 'idx_doc_title_trgm', 'idx_chunk_doc', 'idx_chunk_kb', 'uk_vec_collection', "
