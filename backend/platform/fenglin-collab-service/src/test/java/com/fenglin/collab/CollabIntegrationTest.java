@@ -1199,9 +1199,10 @@ class CollabIntegrationTest {
                 + "(9101, " + TENANT_A + ", '" + snapshotId + "', 'USER', 5001, 0.9, 0.4, 1, 0.5),"
                 + "(9102, " + TENANT_A + ", '" + snapshotId + "', 'USER', 5002, 0.6, 0.2, 1, 0.25)");
         execute("INSERT INTO fenglin_collab.collab_meeting "
-                + "(id, tenant_id, title, organizer_id, start_at, end_at, meeting_mode, status) VALUES ('"
+                + "(id, tenant_id, title, organizer_id, start_at, end_at, meeting_mode, status, "
+                + "dept_id, planned_attendee_count, actual_end_at) VALUES ('"
                 + meetingId + "', " + TENANT_A + ", '十月复盘', 5001, '2026-10-10T10:00:00Z', "
-                + "'2026-10-10T11:00:00Z', 'ONLINE', 'ENDED')");
+                + "'2026-10-10T11:00:00Z', 'ONLINE', 'ENDED', 10, 2, '2026-10-10T11:30:00Z')");
         execute("INSERT INTO fenglin_collab.collab_meeting_minutes "
                 + "(id, tenant_id, meeting_id, summary, status, published_at) VALUES ('" + minutesId + "', "
                 + TENANT_A + ", '" + meetingId + "', '达成结论', 'PUBLISHED', now())");
@@ -1243,8 +1244,19 @@ class CollabIntegrationTest {
         assertThat(efficiency.get("decision_rate").asDouble()).isEqualTo(1.0);
         assertThat(efficiency.get("on_time_rate").asDouble()).isEqualTo(1.0);
         assertThat(efficiency.get("action_completion_rate").asDouble()).isEqualTo(1.0);
-        assertThat(efficiency.get("cost_estimate").asDouble()).isEqualTo(100.0);
+        // 计划 2 人、实际签到 1 人，超额参会率 0；计划 60 分钟、实际 90 分钟，超时率 1
+        assertThat(efficiency.get("over_staff_rate").asDouble()).isEqualTo(0.0);
+        assertThat(efficiency.get("over_time_rate").asDouble()).isEqualTo(1.0);
+        // 实际 90 分钟 × 2 人 / 60 × 默认 100 元/人时
+        assertThat(efficiency.get("cost_estimate").asDouble()).isEqualTo(300.0);
         assertThat(efficiency.get("warnings").size()).isGreaterThanOrEqualTo(1);
+
+        JsonNode deptEfficiency = read(get("/api/collab/v1/ona/meeting-efficiency?periodKey=2026-10&deptId=10",
+                TENANT_A, USER_OWNER, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(deptEfficiency.get("over_time_rate").asDouble()).isEqualTo(1.0);
+        JsonNode otherDeptEfficiency = read(get("/api/collab/v1/ona/meeting-efficiency?periodKey=2026-10&deptId=99",
+                TENANT_A, USER_OWNER, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(otherDeptEfficiency.get("cost_estimate").asDouble()).isEqualTo(0.0);
 
         JsonNode deptNetwork = read(get("/api/collab/v1/ona/dept-network?level=DEPT", TENANT_A,
                 USER_OWNER, ALL_PERMISSIONS).getBody()).get("data");
@@ -1262,9 +1274,14 @@ class CollabIntegrationTest {
         JsonNode config = read(exchange(HttpMethod.PUT, "/api/collab/v1/admin/ona/config", TENANT_A,
                 USER_OWNER, ALL_PERMISSIONS, Map.of("weight_im", 0.2, "weight_doc", 0.2, "weight_meeting", 0.2,
                         "weight_approval", 0.2, "weight_okr", 0.2, "anonymity_threshold", 5,
-                        "key_connector_top_ratio", 0.05, "profile_visible_scope", "DEPT"))
+                        "key_connector_top_ratio", 0.05, "profile_visible_scope", "DEPT",
+                        "cost_per_person_hour", 150))
                 .getBody()).get("data");
         assertThat(config.get("anonymity_threshold").asInt()).isEqualTo(5);
+        assertThat(config.get("cost_per_person_hour").asDouble()).isEqualTo(150.0);
+        JsonNode configuredEfficiency = read(get("/api/collab/v1/ona/meeting-efficiency?periodKey=2026-10",
+                TENANT_A, USER_OWNER, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(configuredEfficiency.get("cost_estimate").asDouble()).isEqualTo(450.0);
         assertThat(read(get("/api/collab/v1/admin/ona/config", TENANT_A, USER_OWNER, ALL_PERMISSIONS)
                 .getBody()).get("data").get("profile_visible_scope").asText()).isEqualTo("DEPT");
 

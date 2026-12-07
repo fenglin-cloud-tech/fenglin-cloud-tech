@@ -16,6 +16,7 @@ import com.fenglin.collab.web.dto.CollabDtos.CheckinStats;
 import com.fenglin.collab.web.dto.CollabDtos.InviteView;
 import com.fenglin.collab.web.dto.CollabDtos.MeetingCreateRequest;
 import com.fenglin.collab.web.dto.CollabDtos.MeetingDetailView;
+import com.fenglin.collab.web.dto.CollabDtos.MeetingEndRequest;
 import com.fenglin.collab.web.dto.CollabDtos.MeetingView;
 import com.fenglin.collab.web.dto.CollabDtos.MinutesCreateRequest;
 import com.fenglin.collab.web.dto.CollabDtos.MinutesResult;
@@ -101,7 +102,8 @@ public class MeetingService {
         long tenantId = CollabContext.tenantId();
         long userId = CollabContext.userId();
         return createInternal(tenantId, userId, request.title(), request.startAt(), request.endAt(),
-                request.meetingMode(), request.roomId(), request.agenda(), request.externalAllowed(), null);
+                request.meetingMode(), request.roomId(), request.agenda(), request.externalAllowed(),
+                request.deptId(), request.plannedAttendeeCount(), null);
     }
 
     /**
@@ -110,7 +112,8 @@ public class MeetingService {
     @Transactional
     public MeetingView createInternal(long tenantId, long userId, String title, OffsetDateTime startAt,
                                       OffsetDateTime endAt, String meetingMode, Long roomId, String agenda,
-                                      Boolean externalAllowed, String eventId) {
+                                      Boolean externalAllowed, Long deptId, Integer plannedAttendeeCount,
+                                      String eventId) {
         if (title == null || title.isBlank()) {
             throw new BizException(CollabErrorCode.PARAM_INVALID, "会议主题不能为空");
         }
@@ -119,6 +122,9 @@ public class MeetingService {
         if (!MODES.contains(mode)) {
             throw new BizException(CollabErrorCode.PARAM_INVALID, "会议模式必须为 ONLINE/OFFLINE/HYBRID");
         }
+        if (plannedAttendeeCount != null && plannedAttendeeCount < 0) {
+            throw new BizException(CollabErrorCode.PARAM_INVALID, "计划参会人数不能为负数");
+        }
         if (roomId != null) {
             Map<String, Object> room = meetingMapper.findRoom(tenantId, roomId);
             if (room == null) {
@@ -126,6 +132,9 @@ public class MeetingService {
             }
             if (Rows.intVal(room, "bookable") != 1 || !"AVAILABLE".equals(Rows.str(room, "status"))) {
                 throw new BizException(CollabErrorCode.ROOM_MAINTENANCE);
+            }
+            if (deptId == null) {
+                deptId = Rows.lng(room, "deptId");
             }
         }
         String meetingId = UUID.randomUUID().toString();
@@ -139,7 +148,8 @@ public class MeetingService {
         String agendaCipher = crypto.encrypt(tenantId, "collab_meeting", "agenda", agenda);
         meetingMapper.insertMeeting(meetingId, tenantId, title, userId, eventId, roomId, startAt, endAt, mode,
                 joinCode, "rtc-" + meetingId.substring(0, 8),
-                agendaCipher, externalAllowed != null && externalAllowed ? 1 : 0);
+                agendaCipher, externalAllowed != null && externalAllowed ? 1 : 0,
+                deptId, plannedAttendeeCount == null ? 0 : plannedAttendeeCount);
         if (roomId != null) {
             meetingMapper.insertReservation(UUID.randomUUID().toString(), tenantId, roomId, meetingId,
                     startAt, endAt, userId);
@@ -331,6 +341,32 @@ public class MeetingService {
         meetingMapper.updateMeetingStatus(tenantId, meetingId, "CANCELLED", userId);
         meetingMapper.releaseReservation(tenantId, meetingId, userId);
         audit.publish("COLLAB_MEETING_CANCELLED", "UPDATE", "collab_meeting", meetingId, "MEDIUM");
+    }
+
+    /**
+     * 结束会议并采集实际结束时间（API-MTG 补充）：ONA 超时率按该真实数据计算。
+     */
+    @Transactional
+    public MeetingView end(String meetingId, MeetingEndRequest request) {
+        long tenantId = CollabContext.tenantId();
+        long userId = CollabContext.userId();
+        Map<String, Object> meeting = requireMeeting(tenantId, meetingId);
+        requireOrganizer(meeting, userId);
+        if ("CANCELLED".equals(Rows.str(meeting, "status"))) {
+            throw new BizException(CollabErrorCode.PARAM_INVALID, "已取消会议不能结束");
+        }
+        OffsetDateTime actualEndAt = request == null || request.actualEndAt() == null
+                ? OffsetDateTime.now(ZoneOffset.UTC) : request.actualEndAt();
+        OffsetDateTime startAt = Rows.instant(meeting, "startAt").atOffset(ZoneOffset.UTC);
+        if (actualEndAt.isBefore(startAt)) {
+            throw new BizException(CollabErrorCode.PARAM_INVALID, "实际结束时间不能早于会议开始时间");
+        }
+        int updated = meetingMapper.endMeeting(tenantId, meetingId, actualEndAt, userId);
+        if (updated == 0) {
+            throw new BizException(CollabErrorCode.RESOURCE_NOT_FOUND, "会议不存在或已取消");
+        }
+        audit.publish("COLLAB_MEETING_ENDED", "UPDATE", "collab_meeting", meetingId, "LOW");
+        return toMeetingView(meetingMapper.findMeeting(tenantId, meetingId));
     }
 
     /**

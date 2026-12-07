@@ -163,7 +163,8 @@ public interface OnaMapper {
                    weight_approval AS "weightApproval", weight_okr AS "weightOkr",
                    anonymity_threshold AS "anonymityThreshold",
                    key_connector_top_ratio AS "keyConnectorTopRatio",
-                   profile_visible_scope AS "profileVisibleScope"
+                   profile_visible_scope AS "profileVisibleScope",
+                   cost_per_person_hour AS "costPerPersonHour"
             FROM collab_ona_config
             WHERE tenant_id = #{tenantId} AND deleted = 0
             """)
@@ -172,15 +173,18 @@ public interface OnaMapper {
     @Insert("""
             INSERT INTO collab_ona_config
                 (id, tenant_id, weight_im, weight_doc, weight_meeting, weight_approval, weight_okr,
-                 anonymity_threshold, key_connector_top_ratio, profile_visible_scope, created_by, updated_by)
+                 anonymity_threshold, key_connector_top_ratio, profile_visible_scope, cost_per_person_hour,
+                 created_by, updated_by)
             VALUES (#{id}, #{tenantId}, #{weightIm}, #{weightDoc}, #{weightMeeting}, #{weightApproval},
-                    #{weightOkr}, #{anonymityThreshold}, #{topRatio}, #{profileVisibleScope}, #{userId}, #{userId})
+                    #{weightOkr}, #{anonymityThreshold}, #{topRatio}, #{profileVisibleScope}, #{costPerPersonHour},
+                    #{userId}, #{userId})
             ON CONFLICT (tenant_id) DO UPDATE
             SET weight_im = EXCLUDED.weight_im, weight_doc = EXCLUDED.weight_doc,
                 weight_meeting = EXCLUDED.weight_meeting, weight_approval = EXCLUDED.weight_approval,
                 weight_okr = EXCLUDED.weight_okr, anonymity_threshold = EXCLUDED.anonymity_threshold,
                 key_connector_top_ratio = EXCLUDED.key_connector_top_ratio,
                 profile_visible_scope = EXCLUDED.profile_visible_scope,
+                cost_per_person_hour = EXCLUDED.cost_per_person_hour,
                 updated_by = EXCLUDED.updated_by, updated_at = now(), deleted = 0
             """)
     void upsertConfig(@Param("id") long id, @Param("tenantId") long tenantId,
@@ -191,46 +195,61 @@ public interface OnaMapper {
                       @Param("anonymityThreshold") int anonymityThreshold,
                       @Param("topRatio") BigDecimal topRatio,
                       @Param("profileVisibleScope") String profileVisibleScope,
+                      @Param("costPerPersonHour") BigDecimal costPerPersonHour,
                       @Param("userId") long userId);
 
     // ---------- 会议效率 ----------
 
     @Select("""
             SELECT count(1) AS "meetingCount",
-                   coalesce(avg(EXTRACT(EPOCH FROM (m.end_at - m.start_at)) / 60.0), 0) AS "avgMinutes"
+                   coalesce(avg(EXTRACT(EPOCH FROM (m.end_at - m.start_at)) / 60.0), 0) AS "avgMinutes",
+                   coalesce(sum(GREATEST(0, ROUND(EXTRACT(EPOCH FROM (m.end_at - m.start_at)) / 60.0)::int)), 0)
+                       AS "plannedMinutes",
+                   coalesce(sum(CASE WHEN m.actual_end_at IS NOT NULL
+                       THEN GREATEST(0, ROUND(EXTRACT(EPOCH FROM (m.actual_end_at - m.start_at)) / 60.0)::int)
+                       ELSE 0 END), 0) AS "actualMinutes",
+                   coalesce(sum(m.planned_attendee_count), 0) AS "plannedAttendees",
+                   count(1) FILTER (WHERE m.planned_attendee_count > 0) AS "attendeeKnownCount",
+                   count(1) FILTER (WHERE m.actual_end_at IS NOT NULL) AS "durationKnownCount"
             FROM collab_meeting m
             WHERE m.tenant_id = #{tenantId} AND m.deleted = 0 AND m.status = 'ENDED'
               AND m.start_at >= #{startAt} AND m.start_at < #{endAt}
+              AND (CAST(#{deptId,jdbcType=BIGINT} AS bigint) IS NULL OR m.dept_id = #{deptId,jdbcType=BIGINT})
             """)
     Map<String, Object> meetingStats(@Param("tenantId") long tenantId,
                                      @Param("startAt") OffsetDateTime startAt,
-                                     @Param("endAt") OffsetDateTime endAt);
+                                     @Param("endAt") OffsetDateTime endAt,
+                                     @Param("deptId") Long deptId);
 
     @Select("""
             SELECT count(1) AS "decided"
             FROM collab_meeting m
             WHERE m.tenant_id = #{tenantId} AND m.deleted = 0 AND m.status = 'ENDED'
               AND m.start_at >= #{startAt} AND m.start_at < #{endAt}
+              AND (CAST(#{deptId,jdbcType=BIGINT} AS bigint) IS NULL OR m.dept_id = #{deptId,jdbcType=BIGINT})
               AND EXISTS (SELECT 1 FROM collab_meeting_minutes mi
                           WHERE mi.tenant_id = m.tenant_id AND mi.meeting_id = m.id AND mi.deleted = 0
                             AND mi.status = 'PUBLISHED' AND mi.summary IS NOT NULL AND mi.summary <> '')
             """)
     long decidedMeetings(@Param("tenantId") long tenantId,
                          @Param("startAt") OffsetDateTime startAt,
-                         @Param("endAt") OffsetDateTime endAt);
+                         @Param("endAt") OffsetDateTime endAt,
+                         @Param("deptId") Long deptId);
 
     @Select("""
             SELECT count(1) AS "onTime"
             FROM collab_meeting m
             WHERE m.tenant_id = #{tenantId} AND m.deleted = 0 AND m.status = 'ENDED'
               AND m.start_at >= #{startAt} AND m.start_at < #{endAt}
+              AND (CAST(#{deptId,jdbcType=BIGINT} AS bigint) IS NULL OR m.dept_id = #{deptId,jdbcType=BIGINT})
               AND EXISTS (SELECT 1 FROM collab_meeting_checkin c
                           WHERE c.tenant_id = m.tenant_id AND c.meeting_id = m.id AND c.deleted = 0
                             AND c.checkin_at <= m.start_at + interval '5 minutes')
             """)
     long onTimeMeetings(@Param("tenantId") long tenantId,
                         @Param("startAt") OffsetDateTime startAt,
-                        @Param("endAt") OffsetDateTime endAt);
+                        @Param("endAt") OffsetDateTime endAt,
+                        @Param("deptId") Long deptId);
 
     @Select("""
             SELECT count(1) AS "total", count(1) FILTER (WHERE a.status = 'DONE') AS "done"
@@ -240,10 +259,12 @@ public interface OnaMapper {
             WHERE a.tenant_id = #{tenantId} AND a.deleted = 0
               AND m.deleted = 0 AND m.status = 'ENDED'
               AND m.start_at >= #{startAt} AND m.start_at < #{endAt}
+              AND (CAST(#{deptId,jdbcType=BIGINT} AS bigint) IS NULL OR m.dept_id = #{deptId,jdbcType=BIGINT})
             """)
     Map<String, Object> actionStats(@Param("tenantId") long tenantId,
                                     @Param("startAt") OffsetDateTime startAt,
-                                    @Param("endAt") OffsetDateTime endAt);
+                                    @Param("endAt") OffsetDateTime endAt,
+                                    @Param("deptId") Long deptId);
 
     @Select("""
             SELECT coalesce(sum((SELECT count(1) FROM collab_meeting_checkin c
@@ -252,8 +273,58 @@ public interface OnaMapper {
             FROM collab_meeting m
             WHERE m.tenant_id = #{tenantId} AND m.deleted = 0 AND m.status = 'ENDED'
               AND m.start_at >= #{startAt} AND m.start_at < #{endAt}
+              AND (CAST(#{deptId,jdbcType=BIGINT} AS bigint) IS NULL OR m.dept_id = #{deptId,jdbcType=BIGINT})
             """)
     long checkinTotal(@Param("tenantId") long tenantId,
                       @Param("startAt") OffsetDateTime startAt,
-                      @Param("endAt") OffsetDateTime endAt);
+                      @Param("endAt") OffsetDateTime endAt,
+                      @Param("deptId") Long deptId);
+
+    @Select("""
+            SELECT count(1) AS "overStaff"
+            FROM collab_meeting m
+            WHERE m.tenant_id = #{tenantId} AND m.deleted = 0 AND m.status = 'ENDED'
+              AND m.start_at >= #{startAt} AND m.start_at < #{endAt}
+              AND (CAST(#{deptId,jdbcType=BIGINT} AS bigint) IS NULL OR m.dept_id = #{deptId,jdbcType=BIGINT})
+              AND m.planned_attendee_count > 0
+              AND (SELECT count(1) FROM collab_meeting_checkin c
+                   WHERE c.tenant_id = m.tenant_id AND c.meeting_id = m.id AND c.deleted = 0)
+                  > m.planned_attendee_count
+            """)
+    long overStaffMeetings(@Param("tenantId") long tenantId,
+                           @Param("startAt") OffsetDateTime startAt,
+                           @Param("endAt") OffsetDateTime endAt,
+                           @Param("deptId") Long deptId);
+
+    @Select("""
+            SELECT count(1) AS "overTime"
+            FROM collab_meeting m
+            WHERE m.tenant_id = #{tenantId} AND m.deleted = 0 AND m.status = 'ENDED'
+              AND m.start_at >= #{startAt} AND m.start_at < #{endAt}
+              AND (CAST(#{deptId,jdbcType=BIGINT} AS bigint) IS NULL OR m.dept_id = #{deptId,jdbcType=BIGINT})
+              AND m.actual_end_at IS NOT NULL AND m.actual_end_at > m.end_at
+            """)
+    long overTimeMeetings(@Param("tenantId") long tenantId,
+                          @Param("startAt") OffsetDateTime startAt,
+                          @Param("endAt") OffsetDateTime endAt,
+                          @Param("deptId") Long deptId);
+
+    @Select("""
+            SELECT coalesce(sum(
+                       GREATEST(CASE WHEN m.actual_end_at IS NOT NULL
+                           THEN ROUND(EXTRACT(EPOCH FROM (m.actual_end_at - m.start_at)) / 60.0)::int
+                           ELSE ROUND(EXTRACT(EPOCH FROM (m.end_at - m.start_at)) / 60.0)::int END, 0)
+                       * GREATEST(m.planned_attendee_count,
+                           (SELECT count(1) FROM collab_meeting_checkin c
+                            WHERE c.tenant_id = m.tenant_id AND c.meeting_id = m.id AND c.deleted = 0))
+                   ), 0) AS "personMinutes"
+            FROM collab_meeting m
+            WHERE m.tenant_id = #{tenantId} AND m.deleted = 0 AND m.status = 'ENDED'
+              AND m.start_at >= #{startAt} AND m.start_at < #{endAt}
+              AND (CAST(#{deptId,jdbcType=BIGINT} AS bigint) IS NULL OR m.dept_id = #{deptId,jdbcType=BIGINT})
+            """)
+    long meetingPersonMinutes(@Param("tenantId") long tenantId,
+                              @Param("startAt") OffsetDateTime startAt,
+                              @Param("endAt") OffsetDateTime endAt,
+                              @Param("deptId") Long deptId);
 }

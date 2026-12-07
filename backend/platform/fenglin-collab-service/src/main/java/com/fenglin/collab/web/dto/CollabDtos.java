@@ -216,7 +216,11 @@ public final class CollabDtos {
     // ---------- 会议 ----------
 
     public record MeetingCreateRequest(String title, OffsetDateTime startAt, OffsetDateTime endAt,
-                                       String meetingMode, Long roomId, Boolean externalAllowed, String agenda) {
+                                       String meetingMode, Long roomId, Boolean externalAllowed, String agenda,
+                                       Long deptId, Integer plannedAttendeeCount) {
+    }
+
+    public record MeetingEndRequest(OffsetDateTime actualEndAt) {
     }
 
     public record MeetingView(String meetingId, String title, long organizerId, Long roomId, Instant startAt,
@@ -494,12 +498,14 @@ public final class CollabDtos {
 
     public record OnaConfigRequest(BigDecimal weightIm, BigDecimal weightDoc, BigDecimal weightMeeting,
                                    BigDecimal weightApproval, BigDecimal weightOkr, Integer anonymityThreshold,
-                                   BigDecimal keyConnectorTopRatio, String profileVisibleScope) {
+                                   BigDecimal keyConnectorTopRatio, String profileVisibleScope,
+                                   BigDecimal costPerPersonHour) {
     }
 
     public record OnaConfigView(BigDecimal weightIm, BigDecimal weightDoc, BigDecimal weightMeeting,
                                 BigDecimal weightApproval, BigDecimal weightOkr, int anonymityThreshold,
-                                BigDecimal keyConnectorTopRatio, String profileVisibleScope) {
+                                BigDecimal keyConnectorTopRatio, String profileVisibleScope,
+                                BigDecimal costPerPersonHour) {
     }
 
     // ---------- COL-19 文档图片孤儿识别 ----------

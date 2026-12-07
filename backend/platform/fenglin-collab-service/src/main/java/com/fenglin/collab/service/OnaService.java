@@ -52,7 +52,7 @@ import java.util.Set;
 public class OnaService {
 
     private static final int DEFAULT_ANONYMITY_THRESHOLD = 5;
-    private static final BigDecimal COST_PER_PERSON_HOUR = BigDecimal.valueOf(100);
+    private static final BigDecimal DEFAULT_COST_PER_PERSON_HOUR = BigDecimal.valueOf(100);
     private static final List<String> SCOPES = List.of("SELF", "DEPT", "TENANT");
     private static final List<String> SCOPE_TYPES = List.of("DEPT", "TENANT");
 
@@ -162,8 +162,8 @@ public class OnaService {
     }
 
     /**
-     * 会议效率：决策率、准时率、行动完成率、成本估算。
-     * 超额参会率/超时率依赖会议计划人数与实际时长，当前模型未建模，固定返回 0 并在 warnings 中标注。
+     * 会议效率：决策率、准时率、行动完成率、超额参会率、超时率与成本估算。
+     * 参会人数取会议计划人数与真实签到人数，超时取实际结束时间；成本按 ONA 配置的人时系数计算。
      */
     @Transactional(readOnly = true)
     public MeetingEfficiencyView meetingEfficiency(String periodKey, Long deptId) {
@@ -172,42 +172,48 @@ public class OnaService {
         OffsetDateTime startAt = month.atDay(1).atStartOfDay().atOffset(ZoneOffset.UTC);
         OffsetDateTime endAt = month.plusMonths(1).atDay(1).atStartOfDay().atOffset(ZoneOffset.UTC);
 
-        Map<String, Object> stats = onaMapper.meetingStats(tenantId, startAt, endAt);
+        Map<String, Object> stats = onaMapper.meetingStats(tenantId, startAt, endAt, deptId);
         int meetingCount = Rows.intVal(stats, "meetingCount");
-        BigDecimal avgMinutes = Rows.dec(stats, "avgMinutes") == null
-                ? BigDecimal.ZERO : Rows.dec(stats, "avgMinutes");
-        long decided = onaMapper.decidedMeetings(tenantId, startAt, endAt);
-        long onTime = onaMapper.onTimeMeetings(tenantId, startAt, endAt);
-        Map<String, Object> actions = onaMapper.actionStats(tenantId, startAt, endAt);
+        int attendeeKnownCount = Rows.intVal(stats, "attendeeKnownCount");
+        int durationKnownCount = Rows.intVal(stats, "durationKnownCount");
+        long decided = onaMapper.decidedMeetings(tenantId, startAt, endAt, deptId);
+        long onTime = onaMapper.onTimeMeetings(tenantId, startAt, endAt, deptId);
+        Map<String, Object> actions = onaMapper.actionStats(tenantId, startAt, endAt, deptId);
         long totalActions = Rows.lngVal(actions, "total");
         long doneActions = Rows.lngVal(actions, "done");
-        long checkinTotal = onaMapper.checkinTotal(tenantId, startAt, endAt);
+        long overStaff = onaMapper.overStaffMeetings(tenantId, startAt, endAt, deptId);
+        long overTime = onaMapper.overTimeMeetings(tenantId, startAt, endAt, deptId);
+        long personMinutes = onaMapper.meetingPersonMinutes(tenantId, startAt, endAt, deptId);
 
         BigDecimal decisionRate = rate(decided, meetingCount);
         BigDecimal onTimeRate = rate(onTime, meetingCount);
         BigDecimal actionCompletionRate = rate(doneActions, totalActions);
+        BigDecimal overStaffRate = rate(overStaff, attendeeKnownCount);
+        BigDecimal overTimeRate = rate(overTime, durationKnownCount);
         BigDecimal efficiencyScore = decisionRate.multiply(new BigDecimal("0.4"))
                 .add(onTimeRate.multiply(new BigDecimal("0.3")))
                 .add(actionCompletionRate.multiply(new BigDecimal("0.3")))
                 .setScale(4, RoundingMode.HALF_UP);
-        BigDecimal cost = BigDecimal.valueOf(checkinTotal)
-                .multiply(avgMinutes)
+        BigDecimal costPerPersonHour = config().costPerPersonHour();
+        BigDecimal cost = BigDecimal.valueOf(personMinutes)
                 .divide(BigDecimal.valueOf(60), 4, RoundingMode.HALF_UP)
-                .multiply(COST_PER_PERSON_HOUR)
+                .multiply(costPerPersonHour)
                 .setScale(2, RoundingMode.HALF_UP);
         List<String> warnings = new ArrayList<>();
         if (meetingCount == 0) {
-            warnings.add("统计周期内无已结束会议");
+            warnings.add(deptId == null ? "统计周期内无已结束会议" : "该部门统计周期内无已结束会议");
         }
-        if (deptId != null) {
-            warnings.add("云协会议未建模所属部门，本次返回租户整体数据");
+        if (attendeeKnownCount == 0) {
+            warnings.add("计划参会人数未录入，超额参会率按 0 返回");
         }
-        warnings.add("参会人数与计划时长未建模，超额参会率/超时率暂按 0 返回");
-        warnings.add("岗位成本系数未配置，按 100 元/人时估算");
+        if (durationKnownCount == 0) {
+            warnings.add("实际结束时间未采集，超时率按 0 返回");
+        }
+        warnings.add("会议成本按配置人时系数 " + costPerPersonHour.stripTrailingZeros().toPlainString() + " 元/人时估算");
 
         audit.publish("COLLAB_ONA_MEETING_EFFICIENCY_QUERIED", "READ", "collab_meeting", null, "LOW");
         return new MeetingEfficiencyView(efficiencyScore, decisionRate, onTimeRate, actionCompletionRate,
-                BigDecimal.ZERO, BigDecimal.ZERO, cost, warnings);
+                overStaffRate, overTimeRate, cost, warnings);
     }
 
     /**
@@ -304,12 +310,14 @@ public class OnaService {
         if (row == null) {
             return new OnaConfigView(new BigDecimal("0.30"), new BigDecimal("0.25"), new BigDecimal("0.25"),
                     new BigDecimal("0.10"), new BigDecimal("0.10"), DEFAULT_ANONYMITY_THRESHOLD,
-                    new BigDecimal("0.05"), "SELF");
+                    new BigDecimal("0.05"), "SELF", DEFAULT_COST_PER_PERSON_HOUR);
         }
+        BigDecimal costPerPersonHour = Rows.dec(row, "costPerPersonHour") == null
+                ? DEFAULT_COST_PER_PERSON_HOUR : Rows.dec(row, "costPerPersonHour");
         return new OnaConfigView(Rows.dec(row, "weightIm"), Rows.dec(row, "weightDoc"),
                 Rows.dec(row, "weightMeeting"), Rows.dec(row, "weightApproval"), Rows.dec(row, "weightOkr"),
                 Rows.intVal(row, "anonymityThreshold"), Rows.dec(row, "keyConnectorTopRatio"),
-                Rows.str(row, "profileVisibleScope"));
+                Rows.str(row, "profileVisibleScope"), costPerPersonHour);
     }
 
     @Transactional
@@ -344,10 +352,16 @@ public class OnaService {
         if (!SCOPES.contains(scope)) {
             throw new BizException(CollabErrorCode.PARAM_INVALID, "画像可见范围必须为 SELF/DEPT/TENANT");
         }
+        BigDecimal costPerPersonHour = request.costPerPersonHour() == null
+                ? current.costPerPersonHour() : request.costPerPersonHour();
+        if (costPerPersonHour.compareTo(BigDecimal.ZERO) <= 0
+                || costPerPersonHour.compareTo(new BigDecimal("100000")) > 0) {
+            throw new BizException(CollabErrorCode.PARAM_INVALID, "人时成本系数需在 (0,100000]");
+        }
         onaMapper.upsertConfig(IdWorker.getId(), tenantId, im, doc, meeting, approval, okr, threshold,
-                topRatio, scope, userId);
+                topRatio, scope, costPerPersonHour, userId);
         audit.publish("COLLAB_ONA_CONFIG_UPDATED", "UPDATE", "collab_ona_config", null, "MEDIUM");
-        return new OnaConfigView(im, doc, meeting, approval, okr, threshold, topRatio, scope);
+        return new OnaConfigView(im, doc, meeting, approval, okr, threshold, topRatio, scope, costPerPersonHour);
     }
 
     private String resolveSnapshotId(long tenantId, String snapshotId) {

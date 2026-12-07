@@ -10,6 +10,7 @@ import com.fenglin.collab.web.dto.CollabDtos.InviteView;
 import com.fenglin.collab.web.dto.CollabDtos.MeetingCreateRequest;
 import com.fenglin.collab.web.dto.CollabDtos.MinutesView;
 import com.fenglin.collab.web.dto.CollabDtos.MeetingDetailView;
+import com.fenglin.collab.web.dto.CollabDtos.MeetingEndRequest;
 import com.fenglin.collab.web.dto.CollabDtos.MeetingView;
 import com.fenglin.collab.web.dto.CollabDtos.MinutesCreateRequest;
 import com.fenglin.collab.web.dto.CollabDtos.MinutesResult;
@@ -141,6 +142,15 @@ public class CollabMeetingController {
         PermissionGuard.require(permissions, MANAGE);
         meetingService.cancel(meetingId);
         return ApiResponse.success(null);
+    }
+
+    @PostMapping("/meetings/{meetingId}/end")
+    public ApiResponse<MeetingView> end(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("meetingId") String meetingId,
+            @RequestBody(required = false) MeetingEndRequest request) {
+        PermissionGuard.require(permissions, MANAGE);
+        return ApiResponse.success(meetingService.end(meetingId, request));
     }
 
     @GetMapping("/meeting-rooms")

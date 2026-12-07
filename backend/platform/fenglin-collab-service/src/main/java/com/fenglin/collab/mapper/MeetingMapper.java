@@ -41,7 +41,7 @@ public interface MeetingMapper {
 
     @Select("""
             SELECT id AS "roomId", name AS "name", capacity AS "capacity", bookable AS "bookable",
-                   status AS "status"
+                   status AS "status", dept_id AS "deptId"
             FROM collab_meeting_room
             WHERE tenant_id = #{tenantId} AND id = #{roomId} AND deleted = 0
             """)
@@ -105,20 +105,23 @@ public interface MeetingMapper {
     @Insert("""
             INSERT INTO collab_meeting
                 (id, tenant_id, title, organizer_id, event_id, room_id, room_slot, start_at, end_at,
-                 meeting_mode, join_code, rtc_room_id, agenda_cipher, external_allowed, created_by)
+                 meeting_mode, join_code, rtc_room_id, agenda_cipher, external_allowed,
+                 dept_id, planned_attendee_count, created_by)
             VALUES (CAST(#{id} AS uuid), #{tenantId}, #{title}, #{organizerId}, CAST(#{eventId,jdbcType=VARCHAR} AS uuid),
                     #{roomId,jdbcType=BIGINT},
                     CASE WHEN #{roomId,jdbcType=BIGINT} IS NULL THEN NULL
                          ELSE tstzrange(#{startAt}, #{endAt}, '[)') END,
                     #{startAt}, #{endAt}, #{meetingMode}, #{joinCode}, #{rtcRoomId},
-                    #{agendaCipher,jdbcType=VARCHAR}, #{externalAllowed}, #{organizerId})
+                    #{agendaCipher,jdbcType=VARCHAR}, #{externalAllowed},
+                    #{deptId,jdbcType=BIGINT}, #{plannedAttendeeCount}, #{organizerId})
             """)
     void insertMeeting(@Param("id") String id, @Param("tenantId") long tenantId, @Param("title") String title,
                        @Param("organizerId") long organizerId, @Param("eventId") String eventId,
                        @Param("roomId") Long roomId, @Param("startAt") OffsetDateTime startAt,
                        @Param("endAt") OffsetDateTime endAt, @Param("meetingMode") String meetingMode,
                        @Param("joinCode") String joinCode, @Param("rtcRoomId") String rtcRoomId,
-                       @Param("agendaCipher") String agendaCipher, @Param("externalAllowed") int externalAllowed);
+                       @Param("agendaCipher") String agendaCipher, @Param("externalAllowed") int externalAllowed,
+                       @Param("deptId") Long deptId, @Param("plannedAttendeeCount") int plannedAttendeeCount);
 
     @Select("""
             SELECT m.id AS "meetingId", m.title AS "title", m.organizer_id AS "organizerId", m.room_id AS "roomId",
@@ -203,6 +206,14 @@ public interface MeetingMapper {
             """)
     void updateMeetingStatus(@Param("tenantId") long tenantId, @Param("meetingId") String meetingId,
                              @Param("status") String status, @Param("userId") long userId);
+
+    @Update("""
+            UPDATE collab_meeting SET status = 'ENDED', actual_end_at = #{actualEndAt}, updated_by = #{userId}
+            WHERE tenant_id = #{tenantId} AND id = CAST(#{meetingId} AS uuid) AND deleted = 0
+              AND status <> 'CANCELLED'
+            """)
+    int endMeeting(@Param("tenantId") long tenantId, @Param("meetingId") String meetingId,
+                   @Param("actualEndAt") OffsetDateTime actualEndAt, @Param("userId") long userId);
 
     @Insert("""
             INSERT INTO collab_meeting_minutes

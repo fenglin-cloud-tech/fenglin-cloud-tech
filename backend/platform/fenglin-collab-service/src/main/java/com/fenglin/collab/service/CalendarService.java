@@ -128,7 +128,7 @@ public class CalendarService {
         if (request.roomId() != null) {
             MeetingView meeting = meetingService.createInternal(tenantId, userId, request.title(),
                     request.startAt(), request.endAt(), "OFFLINE", request.roomId(),
-                    request.description(), false, eventId);
+                    request.description(), false, null, attendees.size() + 1, eventId);
             calendarMapper.linkMeeting(tenantId, eventId, meeting.meetingId(), userId);
         }
         audit.publish("COLLAB_EVENT_CREATED", "CREATE", "collab_event", eventId, "LOW");
