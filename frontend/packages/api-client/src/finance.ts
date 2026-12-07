@@ -1069,7 +1069,15 @@ export const financeApi = {
     },
   },
   expenses: {
-    list(params: { status?: string; page?: number; size?: number } = {}) {
+    list(params: {
+      status?: string
+      applicantId?: FinanceId
+      applicantName?: string
+      deptId?: FinanceId
+      projectId?: FinanceId
+      page?: number
+      size?: number
+    } = {}) {
       return get<FinanceExpense[]>(`${BASE}/expenses`, params)
     },
     my(params: { status?: string; page?: number; size?: number } = {}) {

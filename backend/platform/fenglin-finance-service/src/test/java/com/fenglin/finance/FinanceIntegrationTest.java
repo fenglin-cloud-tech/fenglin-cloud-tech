@@ -336,6 +336,35 @@ class FinanceIntegrationTest {
     }
 
     @Test
+    void expenseListFiltersByApplicantDeptAndProject() {
+        createExpenseFor(11L, 22L, 100);
+        createExpenseFor(12L, null, 200);
+        assertThat(read(get("/api/finance/v1/expenses?applicantId=" + USER_MAKER + "&deptId=11&projectId=22",
+                USER_MAKER, ALL_PERMISSIONS).getBody()).get("data")).hasSize(1);
+        assertThat(read(get("/api/finance/v1/expenses?deptId=11", USER_MAKER, ALL_PERMISSIONS)
+                .getBody()).get("data")).hasSize(1);
+        assertThat(read(get("/api/finance/v1/expenses?applicantId=" + USER_MAKER, USER_MAKER,
+                ALL_PERMISSIONS).getBody()).get("data")).hasSize(2);
+        assertThat(read(get("/api/finance/v1/expenses?deptId=99", USER_MAKER, ALL_PERMISSIONS)
+                .getBody()).get("data")).isEmpty();
+    }
+
+    private void createExpenseFor(Long deptId, Long projectId, long amount) {
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("applicant_id", USER_MAKER);
+        body.put("applicant_name", "张三");
+        body.put("dept_id", deptId);
+        body.put("project_id", projectId);
+        body.put("claim_type", "TRAVEL");
+        body.put("currency_code", "CNY");
+        body.put("claim_date", TODAY.toString());
+        body.put("items", List.of(Map.of("expense_date", TODAY.toString(), "expense_category", "办公费",
+                "subject_code", "6602", "amount", amount, "tax_amount", 0)));
+        assertThat(post("/api/finance/v1/expenses", USER_MAKER, ALL_PERMISSIONS, body)
+                .getStatusCode().is2xxSuccessful()).isTrue();
+    }
+
+    @Test
     void projectTimesheetRevenueSettlementChain() {
         createLedger();
         ResponseEntity<String> created = post("/api/finance/v1/projects", USER_MAKER, ALL_PERMISSIONS,
@@ -609,8 +638,13 @@ class FinanceIntegrationTest {
         ResponseEntity<String> invoice = post("/api/finance/v1/invoices", USER_MAKER, ALL_PERMISSIONS, invoiceBody);
         assertThat(invoice.getStatusCode().is2xxSuccessful()).isTrue();
         long invoiceId = read(invoice.getBody()).get("data").get("id").asLong();
-        assertThat(read(post("/api/finance/v1/invoices/" + invoiceId + "/verify", USER_MAKER, ALL_PERMISSIONS,
-                null).getBody()).get("data").get("verify_status").asText()).isEqualTo("VERIFIED");
+        // 未接入第三方税务查验服务时不伪造结果：返回 503 且保持 UNVERIFIED
+        ResponseEntity<String> verify = post("/api/finance/v1/invoices/" + invoiceId + "/verify", USER_MAKER,
+                ALL_PERMISSIONS, null);
+        assertThat(verify.getStatusCode().value()).isEqualTo(503);
+        assertThat(verify.getBody()).contains("第三方发票查验");
+        assertThat(queryString("SELECT verify_status FROM fenglin_finance.fin_invoice WHERE id = " + invoiceId))
+                .isEqualTo("UNVERIFIED");
         assertThat(read(get("/api/finance/v1/invoices", USER_MAKER, ALL_PERMISSIONS).getBody())
                 .get("data")).hasSize(1);
 

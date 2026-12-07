@@ -20,6 +20,9 @@ const error = ref('')
 
 const expenses = ref<FinanceExpense[]>([])
 const expenseStatus = ref('')
+const expenseApplicant = ref('')
+const expenseDeptId = ref('')
+const expenseProjectId = ref('')
 const budgets = ref<FinanceBudget[]>([])
 const budgetYear = ref(new Date().getFullYear())
 const invoices = ref<FinanceInvoice[]>([])
@@ -117,8 +120,7 @@ const adjustmentTypeLabels: Record<string, string> = {
 }
 
 const gapItems = [
-  '报销单列表只支持状态过滤，没有按申请人/部门/项目过滤参数；员工端只能按 applicant_id 在前端过滤本人单据。',
-  '发票查验为系统内部一致性校验（必填、金额、同租户代码+号码唯一），未接入税务/第三方查验服务。',
+  '发票查验未接入第三方税务/查验服务：点击「查验」会明确返回 503 并保持未查验状态，不做本地伪校验。',
 ]
 
 function money(value?: string | number | null) {
@@ -138,7 +140,13 @@ async function loadExpenses() {
   loading.value = true
   error.value = ''
   try {
-    expenses.value = await financeApi.expenses.list({ status: expenseStatus.value || undefined, size: 100 })
+    expenses.value = await financeApi.expenses.list({
+      status: expenseStatus.value || undefined,
+      applicantName: expenseApplicant.value || undefined,
+      deptId: expenseDeptId.value || undefined,
+      projectId: expenseProjectId.value || undefined,
+      size: 100,
+    })
   } catch (err) {
     error.value = describeError(err)
   } finally {
@@ -491,6 +499,9 @@ onMounted(async () => {
             <el-select v-model="expenseStatus" placeholder="状态" clearable style="width: 140px" @change="loadExpenses">
               <el-option v-for="(label, value) in expenseStatusLabels" :key="value" :label="label" :value="value" />
             </el-select>
+            <el-input v-model="expenseApplicant" placeholder="申请人姓名" clearable style="width: 140px" @change="loadExpenses" />
+            <el-input v-model="expenseDeptId" placeholder="部门 ID" clearable style="width: 120px" @change="loadExpenses" />
+            <el-input v-model="expenseProjectId" placeholder="项目 ID" clearable style="width: 120px" @change="loadExpenses" />
             <span class="fl-muted">共 {{ expenses.length }} 张报销单</span>
           </div>
           <el-table :data="expenses" v-loading="loading" border stripe>

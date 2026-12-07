@@ -76,11 +76,15 @@ public class FinanceExpenseController {
     public ApiResponse<List<ExpenseView>> list(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,
             @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "applicantId", required = false) Long applicantId,
+            @RequestParam(value = "applicantName", required = false) String applicantName,
+            @RequestParam(value = "deptId", required = false) Long deptId,
+            @RequestParam(value = "projectId", required = false) Long projectId,
             @RequestParam(value = "page", required = false) Integer page,
             @RequestParam(value = "size", required = false) Integer size) {
         PermissionGuard.require(permissions, VIEW);
-        return ApiResponse.success(expenseService.list(status, FinanceContext.size(size),
-                FinanceContext.offset(page, size)));
+        return ApiResponse.success(expenseService.list(status, applicantId, applicantName, deptId, projectId,
+                FinanceContext.size(size), FinanceContext.offset(page, size)));
     }
 
     @GetMapping("/expenses/my")

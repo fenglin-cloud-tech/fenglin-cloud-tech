@@ -28,7 +28,6 @@ import com.fenglin.finance.web.dto.FinanceDtos.VoucherTemplateView;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -126,15 +125,10 @@ public class OpsService {
         if (invoice == null) {
             throw new BizException(FinanceErrorCode.RESOURCE_NOT_FOUND);
         }
-        String number = Rows.str(invoice, "invoiceNumber");
-        BigDecimal amount = Rows.dec(invoice, "amount");
-        boolean valid = number != null && !number.isBlank() && amount != null && amount.signum() > 0
-                && opsMapper.countDuplicateInvoice(tenantId, id, Rows.str(invoice, "invoiceCode"), number) == 0;
-        opsMapper.updateInvoiceVerifyStatus(tenantId, id, valid ? "VERIFIED" : "FAILED",
-                FinanceContext.userId());
-        audit.publish(valid ? "finance.invoice.verified" : "finance.invoice.verify_failed", "VERIFY",
-                "fin_invoice", id, "MEDIUM");
-        return toInvoice(opsMapper.findInvoice(tenantId, id));
+        // 发票真伪必须由税务/第三方查验服务判定；当前未接入任何外部服务，
+        // 明确报错而不是用本地重复性检查伪装成“查验通过”。
+        throw new BizException(FinanceErrorCode.INVOICE_VERIFY_UNAVAILABLE,
+                "未接入第三方发票查验服务，无法对发票 " + Rows.str(invoice, "invoiceNumber") + " 执行真伪查验");
     }
 
     public List<VoucherAttachmentView> listInvoiceAttachments(long invoiceId) {

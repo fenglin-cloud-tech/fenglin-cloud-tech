@@ -274,10 +274,12 @@ public class ExpenseService {
                 Rows.instant(claim, "paidAt"), items);
     }
 
-    public List<ExpenseView> list(String status, int limit, int offset) {
+    public List<ExpenseView> list(String status, Long applicantId, String applicantName, Long deptId,
+                                  Long projectId, int limit, int offset) {
         long tenantId = FinanceContext.tenantId();
         List<ExpenseView> views = new ArrayList<>();
-        for (Map<String, Object> row : expenseMapper.listClaims(tenantId, status, limit, offset)) {
+        for (Map<String, Object> row : expenseMapper.listClaims(tenantId, status, applicantId, applicantName,
+                deptId, projectId, limit, offset)) {
             views.add(claimView(row));
         }
         return views;
@@ -300,10 +302,11 @@ public class ExpenseService {
     private ExpenseView claimView(Map<String, Object> row) {
         return new ExpenseView(Rows.lngVal(row, "id"), Rows.str(row, "claimNo"),
                 Rows.str(row, "claimDate"), Rows.lngVal(row, "applicantId"),
-                Rows.str(row, "applicantName"), null, Rows.str(row, "claimType"), null,
-                Rows.dec(row, "totalAmount"), null, Rows.lng(row, "budgetId"),
-                Rows.dec(row, "budgetOccupied"), null, Rows.str(row, "status"),
-                Rows.lng(row, "payableId"), Rows.lng(row, "voucherId"), null, null, List.of());
+                Rows.str(row, "applicantName"), Rows.lng(row, "deptId"), Rows.str(row, "claimType"),
+                Rows.str(row, "currencyCode"), Rows.dec(row, "totalAmount"), Rows.dec(row, "taxAmount"),
+                Rows.lng(row, "budgetId"), Rows.dec(row, "budgetOccupied"), Rows.lng(row, "projectId"),
+                Rows.str(row, "status"), Rows.lng(row, "payableId"), Rows.lng(row, "voucherId"),
+                Rows.instant(row, "submittedAt"), Rows.instant(row, "paidAt"), List.of());
     }
 
     // ---------- 预算 ----------

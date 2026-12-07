@@ -67,17 +67,30 @@ public interface ExpenseMapper {
 
     @Select("""
             SELECT id AS "id", claim_no AS "claimNo", claim_date::text AS "claimDate",
-                   applicant_id AS "applicantId", applicant_name AS "applicantName", claim_type AS "claimType",
-                   total_amount AS "totalAmount", status AS "status", budget_id AS "budgetId",
-                   budget_occupied AS "budgetOccupied", payable_id AS "payableId", voucher_id AS "voucherId"
+                   applicant_id AS "applicantId", applicant_name AS "applicantName", dept_id AS "deptId",
+                   claim_type AS "claimType", currency_code AS "currencyCode", total_amount AS "totalAmount",
+                   tax_amount AS "taxAmount", project_id AS "projectId", status AS "status",
+                   budget_id AS "budgetId", budget_occupied AS "budgetOccupied", payable_id AS "payableId",
+                   voucher_id AS "voucherId",
+                   (extract(epoch FROM submitted_at) * 1000)::bigint AS "submittedAt",
+                   (extract(epoch FROM paid_at) * 1000)::bigint AS "paidAt"
             FROM fin_expense_claim
             WHERE tenant_id = #{tenantId} AND deleted = 0
               AND (CAST(#{status,jdbcType=VARCHAR} AS text) IS NULL OR status = #{status})
+              AND (CAST(#{applicantId,jdbcType=BIGINT} AS bigint) IS NULL OR applicant_id = #{applicantId})
+              AND (CAST(#{applicantName,jdbcType=VARCHAR} AS text) IS NULL
+                   OR applicant_name ILIKE '%' || #{applicantName} || '%')
+              AND (CAST(#{deptId,jdbcType=BIGINT} AS bigint) IS NULL OR dept_id = #{deptId})
+              AND (CAST(#{projectId,jdbcType=BIGINT} AS bigint) IS NULL OR project_id = #{projectId})
             ORDER BY claim_date DESC, id DESC
             LIMIT #{limit} OFFSET #{offset}
             """)
     List<Map<String, Object>> listClaims(@Param("tenantId") long tenantId,
                                          @Param("status") String status,
+                                         @Param("applicantId") Long applicantId,
+                                         @Param("applicantName") String applicantName,
+                                         @Param("deptId") Long deptId,
+                                         @Param("projectId") Long projectId,
                                          @Param("limit") int limit, @Param("offset") int offset);
 
     /**
