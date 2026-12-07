@@ -29,6 +29,13 @@ import type {
   UpdateGatewayRouteRequest,
   IndexSummaryView,
   IndexTaskView,
+  IamDataScope,
+  IamDataScopeRequest,
+  IamFieldPermission,
+  IamFieldPermissionRequest,
+  IamOrgMember,
+  IamPosition,
+  IamPositionRequest,
   LoginRequest,
   LoginStartResult,
   LowcodeAppView,
@@ -305,6 +312,43 @@ export const iamApi = {
   },
   removeOrgMember(orgId: string | number, userId: string | number) {
     return request<void>(`/api/hub/v1/admin/orgs/${orgId}/members/${userId}`, { method: 'DELETE' })
+  },
+  /** B3：组织成员列表（含角色与是否主组织） */
+  listOrgMembers(orgId: string | number, params: { keyword?: string; page?: number; size?: number } = {}) {
+    return get<PageResult<IamOrgMember>>(`/api/hub/v1/admin/orgs/${orgId}/members`, params)
+  },
+  /** B3：岗位 CRUD */
+  listPositions(params: { keyword?: string; status?: string; page?: number; size?: number } = {}) {
+    return get<PageResult<IamPosition>>('/api/hub/v1/admin/positions', params)
+  },
+  createPosition(body: IamPositionRequest) {
+    return post<IamPosition>('/api/hub/v1/admin/positions', body)
+  },
+  updatePosition(positionId: string | number, body: IamPositionRequest) {
+    return put<IamPosition>(`/api/hub/v1/admin/positions/${positionId}`, body)
+  },
+  deletePosition(positionId: string | number) {
+    return request<void>(`/api/hub/v1/admin/positions/${positionId}`, { method: 'DELETE' })
+  },
+  /** B3：数据权限（按主体 + 资源 upsert） */
+  listDataScopes(params: { subjectType?: string; subjectId?: string | number; resourceType?: string } = {}) {
+    return get<IamDataScope[]>('/api/hub/v1/admin/data-scopes', params)
+  },
+  upsertDataScope(body: IamDataScopeRequest) {
+    return put<IamDataScope>('/api/hub/v1/admin/data-scopes', body)
+  },
+  deleteDataScope(id: string | number) {
+    return request<void>(`/api/hub/v1/admin/data-scopes/${id}`, { method: 'DELETE' })
+  },
+  /** B3：字段权限（按主体 + 资源全量替换） */
+  listFieldPermissions(params: { subjectType?: string; subjectId?: string | number; resourceType?: string } = {}) {
+    return get<IamFieldPermission[]>('/api/hub/v1/admin/field-permissions', params)
+  },
+  replaceFieldPermissions(body: IamFieldPermissionRequest) {
+    return put<IamFieldPermission[]>('/api/hub/v1/admin/field-permissions', body)
+  },
+  deleteFieldPermission(id: string | number) {
+    return request<void>(`/api/hub/v1/admin/field-permissions/${id}`, { method: 'DELETE' })
   },
   assignRoles(userId: string | number, roleIds: Array<string | number>) {
     return put<UserView>(`/api/hub/v1/admin/users/${userId}/roles`, {

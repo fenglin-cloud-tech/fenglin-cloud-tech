@@ -7,6 +7,7 @@ import {
   type CreateRoleRequest,
   type CreateUserRequest,
   type CreateUserResult,
+  type IamOrgMember,
   type MenuNode,
   type OrgNode,
   type PermissionNode,
@@ -164,6 +165,39 @@ async function loadOrgs() {
   } finally {
     orgLoading.value = false
   }
+}
+
+const memberDialogVisible = ref(false)
+const memberLoading = ref(false)
+const memberError = ref('')
+const memberOrg = ref<OrgNode | null>(null)
+const members = ref<IamOrgMember[]>([])
+const memberKeyword = ref('')
+
+async function loadMembers() {
+  if (!memberOrg.value) return
+  memberLoading.value = true
+  memberError.value = ''
+  try {
+    const result = await iamApi.listOrgMembers(memberOrg.value.id, {
+      keyword: memberKeyword.value || undefined,
+      page: 1,
+      size: 200,
+    })
+    members.value = result.records
+  } catch (err) {
+    memberError.value = describeError(err)
+  } finally {
+    memberLoading.value = false
+  }
+}
+
+function openMembers(org: OrgNode) {
+  memberOrg.value = org
+  memberKeyword.value = ''
+  members.value = []
+  memberDialogVisible.value = true
+  loadMembers()
 }
 
 async function loadRoles() {
@@ -351,6 +385,9 @@ async function deleteOrg(node: OrgNode) {
 
 function handleOrgCommand(command: unknown, node: OrgNode) {
   switch (command) {
+    case 'members':
+      openMembers(node)
+      break
     case 'create':
       openCreateOrg(node)
       break
@@ -679,6 +716,7 @@ onMounted(async () => {
                     <el-button link type="primary" size="small">操作</el-button>
                     <template #dropdown>
                       <el-dropdown-menu>
+                        <el-dropdown-item command="members">查看成员</el-dropdown-item>
                         <el-dropdown-item command="create">新增子组织</el-dropdown-item>
                         <el-dropdown-item command="rename">重命名</el-dropdown-item>
                         <el-dropdown-item command="move">移动</el-dropdown-item>
@@ -761,6 +799,35 @@ onMounted(async () => {
         <el-button @click="orgDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="orgSaving" @click="submitOrg">保存</el-button>
       </template>
+    </el-dialog>
+
+    <el-dialog v-model="memberDialogVisible" :title="`组织成员 · ${memberOrg?.name ?? ''}`" width="680px">
+      <el-alert v-if="memberError" type="error" :closable="false" show-icon :title="memberError" style="margin-bottom: 12px" />
+      <div class="fl-toolbar" style="margin-bottom: 12px">
+        <el-input v-model="memberKeyword" placeholder="用户名 / 姓名 / 工号" clearable style="width: 240px" @change="loadMembers" />
+        <el-button size="small" @click="loadMembers">刷新</el-button>
+      </div>
+      <el-table :data="members" v-loading="memberLoading" border stripe max-height="420">
+        <el-table-column prop="user_id" label="用户 ID" width="170" show-overflow-tooltip />
+        <el-table-column prop="username" label="用户名" width="130" />
+        <el-table-column prop="real_name" label="姓名" width="110" />
+        <el-table-column prop="employee_no" label="工号" width="110" />
+        <el-table-column label="角色" min-width="140">
+          <template #default="{ row }">
+            <el-tag v-for="role in row.roles" :key="role" size="small" effect="plain" style="margin-right: 4px">
+              {{ role }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="主组织" width="90">
+          <template #default="{ row }">
+            <el-tag v-if="row.primary" size="small" type="success">主组织</el-tag>
+            <span v-else class="fl-muted">-</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="90" />
+      </el-table>
+      <el-empty v-if="!memberLoading && members.length === 0" description="暂无成员" />
     </el-dialog>
 
     <el-dialog v-model="userDialog" title="新增用户" width="560px">

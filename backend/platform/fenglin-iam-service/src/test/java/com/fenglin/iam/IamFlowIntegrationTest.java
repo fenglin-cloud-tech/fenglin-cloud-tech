@@ -101,7 +101,10 @@ class IamFlowIntegrationTest {
             statement.execute("""
                     TRUNCATE fenglin_hub.hub_user_role, fenglin_hub.hub_role_permission,
                              fenglin_hub.hub_user, fenglin_hub.hub_account,
-                             fenglin_hub.hub_role, fenglin_hub.hub_tenant
+                             fenglin_hub.hub_role, fenglin_hub.hub_tenant,
+                             fenglin_hub.hub_org, fenglin_hub.hub_user_org,
+                             fenglin_hub.hub_position, fenglin_hub.hub_user_position,
+                             fenglin_hub.hub_data_scope, fenglin_hub.hub_field_permission
                     """);
             statement.execute("""
                     INSERT INTO fenglin_hub.hub_tenant (id, code, name, status, hash_salt_enc, deleted)
@@ -506,6 +509,118 @@ class IamFlowIntegrationTest {
                 Map.of(), resetPasswordHeaders());
         assertThat(unknown.status()).isEqualTo(404);
         verify(authSessionClient, never()).revokeAllSessions(anyLong(), anyLong());
+    }
+
+    @Test
+    void positionCrudAndDuplicateCodeRejected() {
+        Map<String, String> orgHeaders = Map.of("X-Tenant-Id", String.valueOf(TENANT_A),
+                "X-Permissions", "tenant:iam:org:manage", "X-User-Id", String.valueOf(USER_ADMIN_A));
+        HttpResult created = post("/api/hub/v1/admin/positions",
+                Map.of("code", "P_DEV", "name", "研发工程师", "rank", "P5"), orgHeaders);
+        assertThat(created.status()).isEqualTo(200);
+        long positionId = created.body().get("data").get("id").asLong();
+        assertThat(created.body().get("data").get("status").asText()).isEqualTo("ACTIVE");
+
+        HttpResult list = get("/api/hub/v1/admin/positions", orgHeaders);
+        assertThat(list.status()).isEqualTo(200);
+        assertThat(list.body().get("data").get("records")).hasSize(1);
+        assertThat(list.body().get("data").get("records").get(0).get("member_count").asLong()).isZero();
+
+        HttpResult updated = exchange(HttpMethod.PUT, "/api/hub/v1/admin/positions/" + positionId,
+                Map.of("name", "高级研发工程师", "status", "DISABLED"), headers(orgHeaders));
+        assertThat(updated.status()).isEqualTo(200);
+        assertThat(updated.body().get("data").get("name").asText()).isEqualTo("高级研发工程师");
+        assertThat(updated.body().get("data").get("status").asText()).isEqualTo("DISABLED");
+
+        HttpResult duplicate = post("/api/hub/v1/admin/positions",
+                Map.of("code", "P_DEV", "name", "重复岗位"), orgHeaders);
+        assertThat(duplicate.status()).isEqualTo(409);
+
+        HttpResult deleted = exchange(HttpMethod.DELETE,
+                "/api/hub/v1/admin/positions/" + positionId, null, headers(orgHeaders));
+        assertThat(deleted.status()).isEqualTo(200);
+        assertThat(get("/api/hub/v1/admin/positions", orgHeaders).body().get("data").get("records")).isEmpty();
+    }
+
+    @Test
+    void dataScopeAndFieldPermissionUpsertWithValidation() {
+        Map<String, String> roleHeaders = Map.of("X-Tenant-Id", String.valueOf(TENANT_A),
+                "X-Permissions", "tenant:iam:role:manage", "X-User-Id", String.valueOf(USER_ADMIN_A));
+        HttpResult scope = exchange(HttpMethod.PUT, "/api/hub/v1/admin/data-scopes",
+                Map.of("subject_type", "ROLE", "subject_id", ROLE_ADMIN_A,
+                        "resource_type", "fin_expense_claim", "scope_type", "DEPT",
+                        "custom_dept_ids", "10,11"), headers(roleHeaders));
+        assertThat(scope.status()).isEqualTo(200);
+        assertThat(scope.body().get("data").get("scope_type").asText()).isEqualTo("DEPT");
+
+        HttpResult upsert = exchange(HttpMethod.PUT, "/api/hub/v1/admin/data-scopes",
+                Map.of("subject_type", "ROLE", "subject_id", ROLE_ADMIN_A,
+                        "resource_type", "fin_expense_claim", "scope_type", "SELF"), headers(roleHeaders));
+        assertThat(upsert.status()).isEqualTo(200);
+        HttpResult scopes = get("/api/hub/v1/admin/data-scopes?subjectType=ROLE&subjectId="
+                + ROLE_ADMIN_A + "&resourceType=fin_expense_claim", roleHeaders);
+        assertThat(scopes.body().get("data")).hasSize(1);
+        assertThat(scopes.body().get("data").get(0).get("scope_type").asText()).isEqualTo("SELF");
+
+        HttpResult invalidScope = exchange(HttpMethod.PUT, "/api/hub/v1/admin/data-scopes",
+                Map.of("subject_type", "ROLE", "subject_id", ROLE_ADMIN_A,
+                        "resource_type", "fin_expense_claim", "scope_type", "UNKNOWN"), headers(roleHeaders));
+        assertThat(invalidScope.status()).isEqualTo(400);
+
+        HttpResult fields = exchange(HttpMethod.PUT, "/api/hub/v1/admin/field-permissions",
+                Map.of("subject_type", "ROLE", "subject_id", ROLE_ADMIN_A,
+                        "resource_type", "fin_expense_claim",
+                        "fields", List.of(Map.of("field_name", "amount", "access", "HIDDEN"),
+                                Map.of("field_name", "remark", "access", "READONLY"))), headers(roleHeaders));
+        assertThat(fields.status()).isEqualTo(200);
+        assertThat(fields.body().get("data")).hasSize(2);
+
+        HttpResult replaced = exchange(HttpMethod.PUT, "/api/hub/v1/admin/field-permissions",
+                Map.of("subject_type", "ROLE", "subject_id", ROLE_ADMIN_A,
+                        "resource_type", "fin_expense_claim",
+                        "fields", List.of(Map.of("field_name", "amount", "access", "WRITE"))),
+                headers(roleHeaders));
+        assertThat(replaced.body().get("data")).hasSize(1);
+        assertThat(replaced.body().get("data").get(0).get("access").asText()).isEqualTo("WRITE");
+
+        HttpResult invalidField = exchange(HttpMethod.PUT, "/api/hub/v1/admin/field-permissions",
+                Map.of("subject_type", "ROLE", "subject_id", ROLE_ADMIN_A,
+                        "resource_type", "fin_expense_claim",
+                        "fields", List.of(Map.of("field_name", "amount", "access", "PUBLIC"))),
+                headers(roleHeaders));
+        assertThat(invalidField.status()).isEqualTo(400);
+    }
+
+    @Test
+    void orgMemberListFiltersByTenantAndIncludesRoles() {
+        Map<String, String> orgHeaders = Map.of("X-Tenant-Id", String.valueOf(TENANT_A),
+                "X-Permissions", "tenant:iam:org:manage", "X-User-Id", String.valueOf(USER_ADMIN_A));
+        HttpResult org = post("/api/hub/v1/admin/orgs",
+                Map.of("name", "研发部", "org_type", "DEPT", "sort", 1), orgHeaders);
+        assertThat(org.status()).isEqualTo(200);
+        long orgId = org.body().get("data").get("id").asLong();
+
+        HttpResult added = post("/api/hub/v1/admin/orgs/" + orgId + "/members",
+                Map.of("user_id", USER_ADMIN_A), orgHeaders);
+        assertThat(added.status()).isEqualTo(200);
+
+        HttpResult members = get("/api/hub/v1/admin/orgs/" + orgId + "/members", orgHeaders);
+        assertThat(members.status()).isEqualTo(200);
+        assertThat(members.body().get("data").get("total").asLong()).isEqualTo(1);
+        JsonNode member = members.body().get("data").get("records").get(0);
+        assertThat(member.get("user_id").asLong()).isEqualTo(USER_ADMIN_A);
+        assertThat(member.get("username").asText()).isEqualTo("admin");
+        assertThat(member.get("primary").asBoolean()).isTrue();
+        assertThat(member.get("roles").toString()).contains("TENANT_ADMIN");
+
+        HttpResult crossTenant = get("/api/hub/v1/admin/orgs/" + orgId + "/members",
+                Map.of("X-Tenant-Id", String.valueOf(TENANT_B),
+                        "X-Permissions", "tenant:iam:org:manage", "X-User-Id", "2002"));
+        assertThat(crossTenant.status()).isEqualTo(404);
+
+        HttpResult forbidden = get("/api/hub/v1/admin/orgs/" + orgId + "/members",
+                Map.of("X-Tenant-Id", String.valueOf(TENANT_A)));
+        assertThat(forbidden.status()).isEqualTo(403);
     }
 
     private Map<String, String> resetPasswordHeaders() {

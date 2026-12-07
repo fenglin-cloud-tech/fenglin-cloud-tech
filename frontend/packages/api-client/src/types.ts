@@ -164,6 +164,71 @@ export interface CreateRoleRequest {
   parent_id?: string
 }
 
+// ---------------------------------------------------------------- B3 IAM 扩展
+
+export interface IamPosition {
+  id: string
+  code: string
+  name: string
+  rank?: string
+  org_id?: string | null
+  status: string
+  member_count: number
+}
+
+export interface IamPositionRequest {
+  code?: string
+  name?: string
+  rank?: string
+  org_id?: string | null
+  status?: string
+}
+
+export interface IamDataScope {
+  id: string
+  subject_type: string
+  subject_id: string
+  resource_type: string
+  scope_type: string
+  custom_dept_ids?: string
+  rule_expr?: string
+}
+
+export interface IamDataScopeRequest {
+  subject_type: 'ROLE' | 'USER'
+  subject_id: string
+  resource_type: string
+  scope_type: 'ALL' | 'DEPT_AND_CHILD' | 'DEPT' | 'SELF' | 'CUSTOM'
+  custom_dept_ids?: string
+  rule_expr?: string
+}
+
+export interface IamFieldPermission {
+  id: string
+  subject_type: string
+  subject_id: string
+  resource_type: string
+  field_name: string
+  access: 'HIDDEN' | 'READONLY' | 'READ' | 'WRITE'
+}
+
+export interface IamFieldPermissionRequest {
+  subject_type: 'ROLE' | 'USER'
+  subject_id: string
+  resource_type: string
+  fields: { field_name: string; access: IamFieldPermission['access'] }[]
+}
+
+export interface IamOrgMember {
+  user_id: string
+  username: string
+  employee_no?: string
+  real_name?: string
+  status: string
+  primary: boolean
+  roles: string[]
+}
+
 export interface PermissionNode {
   code: string
   name: string
