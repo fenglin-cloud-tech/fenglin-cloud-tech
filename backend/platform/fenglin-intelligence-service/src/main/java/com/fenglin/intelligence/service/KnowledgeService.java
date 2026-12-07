@@ -398,6 +398,8 @@ public class KnowledgeService {
                 IntelligenceContext.first(body, "knowledge_base_id", "kbId"));
         String name = IntelligenceContext.requireText(
                 IntelligenceContext.string(IntelligenceContext.first(body, "name")));
+        String source = kgSource(body);
+        BigDecimal confidence = kgConfidence(body, source);
         long id = IdWorker.getId();
         mapper.insertKgEntity(id, tenantId, kbId,
                 defaultValue(IntelligenceContext.string(IntelligenceContext.first(body, "entity_type", "entityType")),
@@ -405,9 +407,14 @@ public class KnowledgeService {
                 name, name.toLowerCase(),
                 IntelligenceContext.string(IntelligenceContext.first(body, "aliases")),
                 IntelligenceContext.longValue(IntelligenceContext.first(body, "source_document_id", "sourceDocumentId")),
-                BigDecimal.valueOf(0.9), userId);
+                confidence, userId);
         audit.low("kg.entity.create", "kg_entity", id);
-        return Map.of("id", id, "name", name);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("id", id);
+        result.put("name", name);
+        result.put("confidence", confidence);
+        result.put("source", source);
+        return result;
     }
 
     @Transactional
@@ -422,12 +429,46 @@ public class KnowledgeService {
                 IntelligenceContext.first(body, "target_entity_id", "targetEntityId"));
         String type = IntelligenceContext.requireText(
                 IntelligenceContext.string(IntelligenceContext.first(body, "relation_type", "relationType")));
+        String source = kgSource(body);
+        BigDecimal confidence = kgConfidence(body, source);
         long id = IdWorker.getId();
         mapper.insertKgRelation(id, tenantId, kbId, sourceId, targetId, type, BigDecimal.ONE,
                 IntelligenceContext.longValue(IntelligenceContext.first(body, "source_document_id", "sourceDocumentId")),
-                BigDecimal.valueOf(0.9), userId);
+                confidence, userId);
         audit.low("kg.relation.create", "kg_relation", id);
-        return Map.of("id", id, "source_entity_id", sourceId, "target_entity_id", targetId);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("id", id);
+        result.put("source_entity_id", sourceId);
+        result.put("target_entity_id", targetId);
+        result.put("confidence", confidence);
+        result.put("source", source);
+        return result;
+    }
+
+    /**
+     * 图谱来源：手工录入 MANUAL；外部抽取链路必须显式声明 EXTRACTED/EXTRACTION 并携带置信度。
+     */
+    private String kgSource(Map<String, Object> body) {
+        String source = IntelligenceContext.string(IntelligenceContext.first(body, "source"));
+        return source == null || source.isBlank() ? "MANUAL" : source.trim().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private BigDecimal kgConfidence(Map<String, Object> body, String source) {
+        Object raw = IntelligenceContext.first(body, "confidence");
+        BigDecimal confidence = raw == null || String.valueOf(raw).isBlank()
+                ? null : new BigDecimal(String.valueOf(raw).trim());
+        boolean extracted = "EXTRACTED".equals(source) || "EXTRACTION".equals(source);
+        if (confidence == null) {
+            if (extracted) {
+                throw new BizException(IntelligenceErrorCode.PARAM_INVALID,
+                        "自动抽取的实体/关系必须携带 confidence（0..1）");
+            }
+            return new BigDecimal("0.8");
+        }
+        if (confidence.compareTo(BigDecimal.ZERO) < 0 || confidence.compareTo(BigDecimal.ONE) > 0) {
+            throw new BizException(IntelligenceErrorCode.PARAM_INVALID, "confidence 必须在 0..1 之间");
+        }
+        return confidence;
     }
 
     public List<Map<String, Object>> listKgEntities(Long kbId, String keyword, Integer limit) {

@@ -24,16 +24,19 @@ const entityForm = reactive({
   entity_type: '',
   description: '',
   aliases: '',
+  confidence: 0.8,
 })
 
 const relationVisible = ref(false)
 const relationSaving = ref(false)
 const relationError = ref('')
 const relationForm = reactive({
-  from_entity_id: '',
-  to_entity_id: '',
+  knowledge_base_id: '',
+  source_entity_id: '',
+  target_entity_id: '',
   relation_type: '',
   weight: 1,
+  confidence: 0.8,
 })
 
 const pathNodes = computed<unknown[]>(() => {
@@ -45,6 +48,7 @@ const gapItems = [
   '图数据来自 GET /kg/graph（nodes + edges），页面按环形布局渲染，点击节点查看实体详情。',
   '实体与关系支持软删除：删除实体同时软删其关联关系（接口返回 cascade_relations 条数）。',
   '实体与路径查询要求 ai:kg:query；新建/删除实体与关系要求 tenant:ai:kg:manage。',
+  '置信度：手工录入默认 0.8，可调整；外部抽取链路（source=EXTRACTED/EXTRACTION）必须显式提供 0..1 的 confidence，缺失将被拒绝。',
 ]
 
 const graphLoading = ref(false)
@@ -184,6 +188,7 @@ async function submitEntity() {
       aliases: entityForm.aliases.trim()
         ? entityForm.aliases.split(',').map((item) => item.trim()).filter(Boolean)
         : undefined,
+      confidence: entityForm.confidence,
     })
     ElMessage.success('实体已创建')
     entityVisible.value = false
@@ -192,6 +197,7 @@ async function submitEntity() {
     entityForm.entity_type = ''
     entityForm.description = ''
     entityForm.aliases = ''
+    entityForm.confidence = 0.8
     await loadEntities()
   } catch (err) {
     entityError.value = describeError(err)
@@ -207,24 +213,29 @@ function openRelation() {
 
 async function submitRelation() {
   relationError.value = ''
-  if (!relationForm.from_entity_id || !relationForm.to_entity_id || !relationForm.relation_type.trim()) {
-    relationError.value = '起点、终点与关系类型为必填项'
+  if (!relationForm.knowledge_base_id || !relationForm.source_entity_id
+    || !relationForm.target_entity_id || !relationForm.relation_type.trim()) {
+    relationError.value = '知识库 ID、起点、终点与关系类型为必填项'
     return
   }
   relationSaving.value = true
   try {
     await intelligenceApi.kg.createRelation({
-      from_entity_id: relationForm.from_entity_id,
-      to_entity_id: relationForm.to_entity_id,
+      knowledge_base_id: relationForm.knowledge_base_id,
+      source_entity_id: relationForm.source_entity_id,
+      target_entity_id: relationForm.target_entity_id,
       relation_type: relationForm.relation_type.trim(),
       weight: relationForm.weight,
+      confidence: relationForm.confidence,
     })
     ElMessage.success('关系已创建')
     relationVisible.value = false
-    relationForm.from_entity_id = ''
-    relationForm.to_entity_id = ''
+    relationForm.knowledge_base_id = ''
+    relationForm.source_entity_id = ''
+    relationForm.target_entity_id = ''
     relationForm.relation_type = ''
     relationForm.weight = 1
+    relationForm.confidence = 0.8
   } catch (err) {
     relationError.value = describeError(err)
   } finally {
@@ -353,6 +364,7 @@ onMounted(async () => {
         <el-form-item label="实体类型" required><el-input v-model="entityForm.entity_type" placeholder="如 PRODUCT / PERSON" /></el-form-item>
         <el-form-item label="描述"><el-input v-model="entityForm.description" type="textarea" :rows="3" /></el-form-item>
         <el-form-item label="别名"><el-input v-model="entityForm.aliases" placeholder="英文逗号分隔，选填" /></el-form-item>
+        <el-form-item label="置信度"><el-input-number v-model="entityForm.confidence" :min="0" :max="1" :step="0.05" :precision="2" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="entityVisible = false">取消</el-button>
@@ -363,10 +375,12 @@ onMounted(async () => {
     <el-dialog v-model="relationVisible" title="新建关系" width="560px">
       <el-alert v-if="relationError" type="error" :closable="false" show-icon :title="relationError" style="margin-bottom: 12px" />
       <el-form label-width="120px">
-        <el-form-item label="起点实体 ID" required><el-input v-model="relationForm.from_entity_id" /></el-form-item>
-        <el-form-item label="终点实体 ID" required><el-input v-model="relationForm.to_entity_id" /></el-form-item>
+        <el-form-item label="知识库 ID" required><el-input v-model="relationForm.knowledge_base_id" /></el-form-item>
+        <el-form-item label="起点实体 ID" required><el-input v-model="relationForm.source_entity_id" /></el-form-item>
+        <el-form-item label="终点实体 ID" required><el-input v-model="relationForm.target_entity_id" /></el-form-item>
         <el-form-item label="关系类型" required><el-input v-model="relationForm.relation_type" placeholder="如 BELONGS_TO" /></el-form-item>
         <el-form-item label="权重"><el-input-number v-model="relationForm.weight" :min="0" :max="100" :step="0.1" /></el-form-item>
+        <el-form-item label="置信度"><el-input-number v-model="relationForm.confidence" :min="0" :max="1" :step="0.05" :precision="2" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="relationVisible = false">取消</el-button>
