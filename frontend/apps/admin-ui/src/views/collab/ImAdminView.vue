@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { PageHeader, GapNotice } from '@fenglin/ui-admin'
 import { collabApi, type CollabConversationAudit } from '@fenglin/api-client'
 import { describeError } from '@/utils/error'
@@ -59,6 +59,58 @@ function resetAudit() {
   query.page = 1
   auditRange.value = []
   void loadAudit()
+}
+
+async function exportConversation(row: CollabConversationAudit) {
+  try {
+    const data = await collabApi.admin.exportConversation(row.conv_id)
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `conversation-${row.conv_id}.json`
+    link.click()
+    URL.revokeObjectURL(url)
+    ElMessage.success('已导出会话元数据（不含消息正文）')
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
+async function banConversation(row: CollabConversationAudit) {
+  let reason = ''
+  try {
+    const result = await ElMessageBox.prompt('封禁后成员将无法继续发送消息，管理端仍不读取会话正文。', '封禁会话', {
+      inputPlaceholder: '封禁原因（选填）',
+      confirmButtonText: '封禁',
+      cancelButtonText: '取消',
+    })
+    reason = result.value || ''
+  } catch {
+    return
+  }
+  try {
+    await collabApi.admin.banConversation(row.conv_id, { reason })
+    ElMessage.success('会话已封禁')
+    await loadAudit()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
+async function unbanConversation(row: CollabConversationAudit) {
+  try {
+    await ElMessageBox.confirm('确认解除该会话封禁？', '解封会话', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await collabApi.admin.unbanConversation(row.conv_id)
+    ElMessage.success('会话已解封')
+    await loadAudit()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
 }
 
 function fillForm(policy: { words: string[]; action: string; scope: string; enabled: boolean }) {
@@ -124,7 +176,7 @@ onMounted(() => {
     <GapNotice
       :items="[
         '敏感词策略已支持 GET 回显，进入页面自动加载已保存的词语与处置动作。',
-        '会话审计是只读列表，后端没有单会话消息导出/封禁/解散接口。',
+        '会话审计支持单会话导出元数据（成员与消息统计）与封禁/解封；导出不包含任何消息正文或摘要。',
         '管理端不读取会话消息正文，避免越过 biz:collab:im:chat 业务权限。',
       ]"
     />
@@ -156,8 +208,38 @@ onMounted(() => {
             <el-table-column prop="member_count" label="成员数" width="90" />
             <el-table-column prop="msg_count" label="消息数" width="90" />
             <el-table-column prop="status" label="状态" width="110" />
+            <el-table-column label="封禁" width="90">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.banned ? 'danger' : 'info'">{{ row.banned ? '已封禁' : '正常' }}</el-tag>
+              </template>
+            </el-table-column>
             <el-table-column label="创建时间" width="180">
               <template #default="{ row }">{{ row.created_at ? new Date(row.created_at).toLocaleString() : '-' }}</template>
+            </el-table-column>
+            <el-table-column label="操作" width="180" fixed="right">
+              <template #default="{ row }">
+                <el-button v-perm="'tenant:collab:im:govern'" link type="primary" @click="exportConversation(row)">
+                  导出元数据
+                </el-button>
+                <el-button
+                  v-if="!row.banned"
+                  v-perm="'tenant:collab:im:govern'"
+                  link
+                  type="danger"
+                  @click="banConversation(row)"
+                >
+                  封禁
+                </el-button>
+                <el-button
+                  v-else
+                  v-perm="'tenant:collab:im:govern'"
+                  link
+                  type="success"
+                  @click="unbanConversation(row)"
+                >
+                  解封
+                </el-button>
+              </template>
             </el-table-column>
           </el-table>
 

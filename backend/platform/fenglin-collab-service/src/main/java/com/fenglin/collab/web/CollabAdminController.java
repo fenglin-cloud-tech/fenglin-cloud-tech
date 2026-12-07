@@ -5,6 +5,9 @@ import com.fenglin.collab.service.OnaService;
 import com.fenglin.collab.web.dto.CollabDtos.CalendarCreateRequest;
 import com.fenglin.collab.web.dto.CollabDtos.CalendarView;
 import com.fenglin.collab.web.dto.CollabDtos.ConversationAuditPage;
+import com.fenglin.collab.web.dto.CollabDtos.ConversationExportView;
+import com.fenglin.collab.web.dto.CollabDtos.ConversationGovernanceRequest;
+import com.fenglin.collab.web.dto.CollabDtos.ConversationGovernanceView;
 import com.fenglin.collab.web.dto.CollabDtos.DocPolicyRequest;
 import com.fenglin.collab.web.dto.CollabDtos.DocPolicyView;
 import com.fenglin.collab.web.dto.CollabDtos.OnaConfigRequest;
@@ -83,6 +86,31 @@ public class CollabAdminController {
             @RequestParam(value = "size", required = false) Integer size) {
         PermissionGuard.require(permissions, IM_GOVERN);
         return ApiResponse.success(adminService.auditConversations(keyword, startTime, endTime, page, size));
+    }
+
+    @GetMapping("/im/conversations/{conversationId}/export")
+    public ApiResponse<ConversationExportView> exportConversation(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("conversationId") String conversationId) {
+        PermissionGuard.require(permissions, IM_GOVERN);
+        return ApiResponse.success(adminService.exportConversation(conversationId));
+    }
+
+    @PostMapping("/im/conversations/{conversationId}/ban")
+    public ApiResponse<ConversationGovernanceView> banConversation(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("conversationId") String conversationId,
+            @RequestBody(required = false) ConversationGovernanceRequest request) {
+        PermissionGuard.require(permissions, IM_GOVERN);
+        return ApiResponse.success(adminService.banConversation(conversationId, request));
+    }
+
+    @PostMapping("/im/conversations/{conversationId}/unban")
+    public ApiResponse<ConversationGovernanceView> unbanConversation(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("conversationId") String conversationId) {
+        PermissionGuard.require(permissions, IM_GOVERN);
+        return ApiResponse.success(adminService.unbanConversation(conversationId));
     }
 
     @PutMapping("/docs/policy")

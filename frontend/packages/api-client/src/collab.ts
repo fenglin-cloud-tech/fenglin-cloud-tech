@@ -320,6 +320,7 @@ export interface CollabConversationAudit {
   msg_count: number
   status: string
   created_at?: string
+  banned?: boolean
 }
 
 export interface CollabConversationAuditPage {
@@ -327,6 +328,37 @@ export interface CollabConversationAuditPage {
   total: number
   page: number
   size: number
+}
+
+export interface CollabConversationGovernance {
+  conv_id: CollabId
+  banned: boolean
+  reason?: string
+  banned_at?: number
+  banned_by?: CollabId
+}
+
+export interface CollabConversationExport {
+  conv_id: CollabId
+  title: string
+  conv_type: string
+  status: string
+  banned: boolean
+  ban_reason?: string
+  member_count: number
+  owner_id?: CollabId
+  created_at?: number
+  last_message_at?: number
+  members: { member_id: CollabId; role: string; member_status: string; muted: boolean; join_at?: number }[]
+  message_stats: {
+    total: number
+    text: number
+    file: number
+    system: number
+    revoked: number
+    first_sent_at?: number
+    last_sent_at?: number
+  }
 }
 
 export interface CollabSensitiveWordPolicy {
@@ -955,6 +987,20 @@ export const collabApi = {
       size?: number
     } = {}) {
       return get<CollabConversationAuditPage>('/api/collab/v1/admin/im/audit/conversations', params)
+    },
+    exportConversation(conversationId: CollabId) {
+      return get<CollabConversationExport>(`/api/collab/v1/admin/im/conversations/${conversationId}/export`)
+    },
+    banConversation(conversationId: CollabId, body: { reason?: string } = {}) {
+      return post<CollabConversationGovernance>(
+        `/api/collab/v1/admin/im/conversations/${conversationId}/ban`,
+        body,
+      )
+    },
+    unbanConversation(conversationId: CollabId) {
+      return post<CollabConversationGovernance>(
+        `/api/collab/v1/admin/im/conversations/${conversationId}/unban`,
+      )
     },
     sensitiveWords() {
       return get<CollabSensitiveWordPolicy>('/api/collab/v1/admin/im/sensitive-words')

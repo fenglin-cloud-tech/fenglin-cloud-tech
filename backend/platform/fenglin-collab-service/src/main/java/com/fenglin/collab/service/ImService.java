@@ -238,6 +238,12 @@ public class ImService {
         if (conversation == null) {
             throw new BizException(CollabErrorCode.CONVERSATION_NOT_FOUND);
         }
+        CollabSettingService.ConversationBanState banState = settingService.conversationBanState(tenantId,
+                conversationId);
+        if (banState.banned()) {
+            throw new BizException(CollabErrorCode.CONVERSATION_BANNED,
+                    "会话已被管理员封禁：" + (banState.reason() == null ? "未填写原因" : banState.reason()));
+        }
         requireMember(tenantId, conversationId, userId);
         Map<String, Object> existing = imMapper.findByClientMsgId(tenantId, conversationId, request.clientMsgId());
         if (existing != null) {

@@ -1224,6 +1224,38 @@ class CollabIntegrationTest {
                 USER_OWNER, ALL_PERMISSIONS).getBody()).get("data");
         assertThat(audit.get("total").asLong()).isEqualTo(1L);
         assertThat(audit.get("records").get(0).get("msg_count").asLong()).isEqualTo(1L);
+        assertThat(audit.get("records").get(0).get("banned").asBoolean()).isFalse();
+
+        JsonNode exported = read(get("/api/collab/v1/admin/im/conversations/" + convId + "/export", TENANT_A,
+                USER_OWNER, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(exported.get("conv_id").asText()).isEqualTo(convId);
+        assertThat(exported.get("message_stats").get("total").asLong()).isEqualTo(1L);
+        assertThat(exported.get("members").size()).isEqualTo(2);
+        assertThat(exported.toString()).doesNotContain("这里包含");
+
+        JsonNode banned = read(post("/api/collab/v1/admin/im/conversations/" + convId + "/ban", TENANT_A,
+                USER_OWNER, ALL_PERMISSIONS, Map.of("reason", "合规冻结")).getBody()).get("data");
+        assertThat(banned.get("banned").asBoolean()).isTrue();
+        assertThat(banned.get("reason").asText()).isEqualTo("合规冻结");
+        ResponseEntity<String> bannedSend = post("/api/collab/v1/im/conversations/" + convId + "/messages",
+                TENANT_A, USER_OWNER, ALL_PERMISSIONS,
+                Map.of("client_msg_id", "banned-1", "msg_type", "TEXT", "content", "封禁后消息"));
+        assertThat(bannedSend.getStatusCode().value()).isEqualTo(403);
+        assertThat(read(bannedSend.getBody()).get("code").asText()).isEqualTo("2001012");
+        JsonNode bannedExport = read(get("/api/collab/v1/admin/im/conversations/" + convId + "/export", TENANT_A,
+                USER_OWNER, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(bannedExport.get("banned").asBoolean()).isTrue();
+        assertThat(bannedExport.get("ban_reason").asText()).isEqualTo("合规冻结");
+        JsonNode bannedAudit = read(get("/api/collab/v1/admin/im/audit/conversations", TENANT_A,
+                USER_OWNER, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(bannedAudit.get("records").get(0).get("banned").asBoolean()).isTrue();
+
+        JsonNode unbanned = read(post("/api/collab/v1/admin/im/conversations/" + convId + "/unban", TENANT_A,
+                USER_OWNER, ALL_PERMISSIONS, Map.of()).getBody()).get("data");
+        assertThat(unbanned.get("banned").asBoolean()).isFalse();
+        assertThat(post("/api/collab/v1/im/conversations/" + convId + "/messages", TENANT_A, USER_OWNER,
+                ALL_PERMISSIONS, Map.of("client_msg_id", "unbanned-1", "msg_type", "TEXT",
+                        "content", "解封后消息")).getStatusCode().value()).isEqualTo(200);
 
         JsonNode docPolicy = read(exchange(HttpMethod.PUT, "/api/collab/v1/admin/docs/policy", TENANT_A,
                 USER_OWNER, ALL_PERMISSIONS, Map.of("confidential_no_link", false,

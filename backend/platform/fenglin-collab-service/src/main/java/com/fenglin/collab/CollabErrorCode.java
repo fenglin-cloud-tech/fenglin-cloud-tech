@@ -16,6 +16,7 @@ public enum CollabErrorCode implements ErrorCode {
     MEMBER_LIMIT("2001008", "会话成员数超上限", 400),
     CONVERSATION_NOT_FOUND("2001010", "会话不存在或已解散", 404),
     NOT_MEMBER("2001011", "非会话成员", 403),
+    CONVERSATION_BANNED("2001012", "会话已被管理员封禁", 403),
 
     DOC_NO_PERMISSION("2002002", "文档无权限", 403),
     DOC_LINK_EXPIRED("2002009", "分享链接已过期", 410),

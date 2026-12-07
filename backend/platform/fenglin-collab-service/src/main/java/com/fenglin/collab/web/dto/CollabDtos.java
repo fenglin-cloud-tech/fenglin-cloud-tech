@@ -438,10 +438,35 @@ public final class CollabDtos {
     }
 
     public record ConversationAuditView(String convId, String title, String convType, int memberCount,
-                                        long msgCount, String status, Instant createdAt) {
+                                        long msgCount, String status, Instant createdAt, boolean banned) {
     }
 
     public record ConversationAuditPage(List<ConversationAuditView> records, long total, int page, int size) {
+    }
+
+    public record ConversationGovernanceRequest(String reason) {
+    }
+
+    public record ConversationGovernanceView(String convId, boolean banned, String reason, Long bannedAt,
+                                             Long bannedBy) {
+    }
+
+    public record ConversationMemberExport(long memberId, String role, String memberStatus, boolean muted,
+                                           Long joinAt) {
+    }
+
+    public record ConversationMessageStats(long total, long text, long file, long system, long revoked,
+                                           Long firstSentAt, Long lastSentAt) {
+    }
+
+    /**
+     * 管理端单会话导出：仅元数据与统计，不包含任何消息正文/摘要/密文。
+     */
+    public record ConversationExportView(String convId, String title, String convType, String status,
+                                         boolean banned, String banReason, int memberCount, Long ownerId,
+                                         Long createdAt, Long lastMessageAt,
+                                         List<ConversationMemberExport> members,
+                                         ConversationMessageStats messageStats) {
     }
 
     public record DocPolicyRequest(Boolean confidentialNoLink, Boolean confidentialNoDownload,

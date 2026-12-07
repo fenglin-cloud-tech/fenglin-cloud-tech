@@ -184,8 +184,54 @@ public class CollabSettingService {
         return view;
     }
 
-    private Map<String, Object> parse(String json) {
-        if (json == null || json.isBlank()) {
+    public record ConversationBanState(boolean banned, String reason, Long bannedAt, Long bannedBy) {
+    }
+
+    private static String conversationBanKey(String conversationId) {
+        return "im.conv.ban." + conversationId;
+    }
+
+    @Transactional(readOnly = true)
+    public ConversationBanState conversationBanState(long tenantId, String conversationId) {
+        Map<String, Object> row = settingMapper.find(tenantId, conversationBanKey(conversationId));
+        if (row == null) {
+            return new ConversationBanState(false, null, null, null);
+        }
+        Map<String, Object> content = parse(Rows.str(row, "content"));
+        boolean banned = Boolean.parseBoolean(String.valueOf(content.getOrDefault("banned", false)));
+        Long at = content.get("at") == null ? null : Long.valueOf(String.valueOf(content.get("at")));
+        Long by = content.get("by") == null ? null : Long.valueOf(String.valueOf(content.get("by")));
+        String reason = content.get("reason") == null ? null : String.valueOf(content.get("reason"));
+        return new ConversationBanState(banned, reason, at, by);
+    }
+
+    @Transactional
+    public ConversationBanState banConversation(String conversationId, String reason) {
+        long tenantId = CollabContext.tenantId();
+        long userId = CollabContext.userId();
+        String normalized = reason == null || reason.isBlank() ? "管理员封禁" : reason.trim();
+        if (normalized.length() > 200) {
+            normalized = normalized.substring(0, 200);
+        }
+        long now = System.currentTimeMillis();
+        settingMapper.upsert(IdWorker.getId(), tenantId, conversationBanKey(conversationId),
+                write(Map.of("banned", true, "reason", normalized, "at", now, "by", userId)), userId);
+        audit.publish("COLLAB_IM_CONVERSATION_BANNED", "UPDATE", "collab_conversation", conversationId, "HIGH");
+        return new ConversationBanState(true, normalized, now, userId);
+    }
+
+    @Transactional
+    public ConversationBanState unbanConversation(String conversationId) {
+        long tenantId = CollabContext.tenantId();
+        long userId = CollabContext.userId();
+        long now = System.currentTimeMillis();
+        settingMapper.upsert(IdWorker.getId(), tenantId, conversationBanKey(conversationId),
+                write(Map.of("banned", false, "at", now, "by", userId)), userId);
+        audit.publish("COLLAB_IM_CONVERSATION_UNBANNED", "UPDATE", "collab_conversation", conversationId, "HIGH");
+        return new ConversationBanState(false, null, now, userId);
+    }
+
+    private Map<String, Object> parse(String json) {        if (json == null || json.isBlank()) {
             return Map.of();
         }
         try {
