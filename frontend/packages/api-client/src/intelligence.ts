@@ -315,6 +315,12 @@ export const intelligenceApi = {
     subscribe(body: AiRecord) {
       return post<AiRecord>(`${BASE}/subscriptions`, body)
     },
+    updateSubscription(id: IntelligenceId, body: AiRecord) {
+      return put<AiRecord>(`${BASE}/subscriptions/${id}`, body)
+    },
+    cancelSubscription(id: IntelligenceId) {
+      return del<AiRecord>(`${BASE}/subscriptions/${id}`)
+    },
   },
 
   // ---------- BI 数据权限 ----------

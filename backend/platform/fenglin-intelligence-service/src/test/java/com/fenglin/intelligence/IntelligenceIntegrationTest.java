@@ -406,6 +406,20 @@ class IntelligenceIntegrationTest {
         assertThat(subscription.path("data").path("status").asText()).isEqualTo("ENABLED");
         assertThat(ok(get("/api/intelligence/v1/subscriptions", TENANT, USER, ALL)).path("data")).hasSize(1);
 
+        long subscriptionId = subscription.path("data").path("id").asLong();
+        JsonNode updatedSubscription = ok(put("/api/intelligence/v1/subscriptions/" + subscriptionId,
+                TENANT, USER, ALL, Map.of("channels", "STATION,EMAIL", "frequency", "WEEKLY")));
+        assertThat(updatedSubscription.path("data").path("channels").asText()).isEqualTo("STATION,EMAIL");
+        assertThat(updatedSubscription.path("data").path("frequency").asText()).isEqualTo("WEEKLY");
+        assertThat(put("/api/intelligence/v1/subscriptions/" + subscriptionId,
+                TENANT, USER, "ai:bi:view", Map.of("frequency", "DAILY")).getStatusCode().value()).isEqualTo(403);
+
+        assertThat(delete("/api/intelligence/v1/subscriptions/" + subscriptionId,
+                TENANT, USER, ALL).getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(ok(get("/api/intelligence/v1/subscriptions", TENANT, USER, ALL)).path("data")).isEmpty();
+        assertThat(delete("/api/intelligence/v1/subscriptions/" + subscriptionId,
+                TENANT, USER, ALL).getStatusCode().value()).isEqualTo(400);
+
         assertThat(ok(put("/api/intelligence/v1/admin/data-permissions", TENANT, USER, ALL, Map.of(
                 "subject_type", "ROLE", "subject_id", 90L, "resource_type", "DASHBOARD",
                 "resource_id", dashboardId, "data_scope", "DEPT", "column_hidden", "amount")))
@@ -480,6 +494,11 @@ class IntelligenceIntegrationTest {
                                        Map<String, Object> body) {
         return restTemplate.exchange(url(path), HttpMethod.PUT,
                 new HttpEntity<>(body, headers(tenantId, userId, permissions)), String.class);
+    }
+
+    private ResponseEntity<String> delete(String path, long tenantId, long userId, String permissions) {
+        return restTemplate.exchange(url(path), HttpMethod.DELETE,
+                new HttpEntity<>(headers(tenantId, userId, permissions)), String.class);
     }
 
     private String url(String path) {

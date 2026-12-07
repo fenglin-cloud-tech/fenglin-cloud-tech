@@ -220,6 +220,23 @@ public class BiController {
         return ApiResponse.success(service.listSubscriptions(limit));
     }
 
+    @PutMapping("/subscriptions/{id}")
+    public ApiResponse<Map<String, Object>> updateSubscription(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable long id,
+            @RequestBody(required = false) Map<String, Object> body) {
+        PermissionGuard.require(permissions, "ai:bi:insight:subscribe");
+        return ApiResponse.success(service.updateSubscription(id, body == null ? Map.of() : body));
+    }
+
+    @DeleteMapping("/subscriptions/{id}")
+    public ApiResponse<Map<String, Object>> cancelSubscription(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable long id) {
+        PermissionGuard.require(permissions, "ai:bi:insight:subscribe");
+        return ApiResponse.success(service.cancelSubscription(id));
+    }
+
     @PutMapping("/admin/data-permissions")
     public ApiResponse<Map<String, Object>> configDataPermission(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,

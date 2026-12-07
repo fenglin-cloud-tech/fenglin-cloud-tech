@@ -202,6 +202,27 @@ public interface BiMapper {
             + "WHERE tenant_id = #{tenantId} AND deleted = 0 ORDER BY id DESC LIMIT #{limit}")
     List<Map<String, Object>> listSubscriptions(@Param("tenantId") long tenantId, @Param("limit") int limit);
 
+    @Select("SELECT id, task_id, channels, receivers, frequency, status, created_at FROM ai_insight_subscription "
+            + "WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0")
+    Map<String, Object> findSubscription(@Param("tenantId") long tenantId, @Param("id") long id);
+
+    @Select("SELECT count(1) FROM ai_insight_subscription WHERE tenant_id = #{tenantId} AND task_id = #{taskId} "
+            + "AND frequency = #{frequency} AND id <> #{id} AND deleted = 0")
+    int countOtherSubscription(@Param("tenantId") long tenantId, @Param("taskId") long taskId,
+                               @Param("frequency") String frequency, @Param("id") long id);
+
+    @Update("UPDATE ai_insight_subscription SET channels = #{channels}, receivers = #{receivers}, "
+            + "frequency = #{frequency}, updated_by = #{userId}, updated_at = now(), version = version + 1 "
+            + "WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0")
+    int updateSubscription(@Param("tenantId") long tenantId, @Param("id") long id,
+                           @Param("channels") String channels, @Param("receivers") String receivers,
+                           @Param("frequency") String frequency, @Param("userId") long userId);
+
+    @Update("UPDATE ai_insight_subscription SET status = 'DISABLED', deleted = 1, updated_by = #{userId}, "
+            + "updated_at = now(), version = version + 1 "
+            + "WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0")
+    int cancelSubscription(@Param("tenantId") long tenantId, @Param("id") long id, @Param("userId") long userId);
+
     @Insert("INSERT INTO ai_data_permission (id, tenant_id, subject_type, subject_id, resource_type, resource_id, "
             + "data_scope, scope_dept_ids, column_hidden, row_filter_expr, created_by) VALUES (#{id}, #{tenantId}, "
             + "#{subjectType}, #{subjectId}, #{resourceType}, #{resourceId}, #{dataScope}, "

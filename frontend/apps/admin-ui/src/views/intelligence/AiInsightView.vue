@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { GapNotice, PageHeader, ID_COLUMN_WIDTH, formatDateTime } from '@fenglin/ui-admin'
 import { intelligenceApi, type AiRecord } from '@fenglin/api-client'
 import { describeError } from '@/utils/error'
@@ -46,8 +46,98 @@ const exportResult = ref<AiRecord | null>(null)
 const gapItems = [
   '洞察结果为同步计算，接口没有异步任务状态轮询，运行完成后直接读取结果。',
   '洞察结果支持 CSV 文件下载（GET /insight-tasks/{id}/results/export，Content-Disposition 附件）；通用报表导出仍返回任务对象。',
-  '任务列表与结果要求 ai:bi:view；创建与运行要求 ai:bi:insight:run；归因计算要求 ai:bi:attribution:run；导出要求 ai:bi:export。',
+  '任务列表与结果要求 ai:bi:view；创建与运行要求 ai:bi:insight:run；归因计算要求 ai:bi:attribution:run；导出要求 ai:bi:export；订阅修改与取消要求 ai:bi:insight:subscribe。',
 ]
+
+const subscriptions = ref<AiRecord[]>([])
+const subLoading = ref(false)
+const subError = ref('')
+const subVisible = ref(false)
+const subSaving = ref(false)
+const subFormError = ref('')
+const subForm = reactive({
+  id: undefined as string | undefined,
+  task_id: '',
+  channels: 'STATION',
+  receivers: '',
+  frequency: 'DAILY',
+})
+
+async function loadSubscriptions() {
+  subLoading.value = true
+  subError.value = ''
+  try {
+    subscriptions.value = await intelligenceApi.insight.subscriptions(50)
+  } catch (err) {
+    subscriptions.value = []
+    subError.value = describeError(err)
+  } finally {
+    subLoading.value = false
+  }
+}
+
+function openSubscription(row?: AiRecord) {
+  subFormError.value = ''
+  subForm.id = row?.id
+  subForm.task_id = row ? String(row.task_id ?? '') : ''
+  subForm.channels = row?.channels ?? 'STATION'
+  subForm.receivers = row?.receivers ?? ''
+  subForm.frequency = row?.frequency ?? 'DAILY'
+  subVisible.value = true
+}
+
+async function submitSubscription() {
+  subFormError.value = ''
+  if (!subForm.id && !subForm.task_id.trim()) {
+    subFormError.value = '任务 ID 为必填项'
+    return
+  }
+  if (!subForm.channels.trim()) {
+    subFormError.value = '通知渠道不能为空'
+    return
+  }
+  subSaving.value = true
+  try {
+    const body = {
+      channels: subForm.channels.trim(),
+      receivers: subForm.receivers.trim() || undefined,
+      frequency: subForm.frequency,
+    }
+    if (subForm.id) {
+      await intelligenceApi.insight.updateSubscription(subForm.id, body)
+      ElMessage.success('订阅已更新')
+    } else {
+      await intelligenceApi.insight.subscribe({ task_id: subForm.task_id.trim(), ...body })
+      ElMessage.success('订阅已创建')
+    }
+    subVisible.value = false
+    await loadSubscriptions()
+  } catch (err) {
+    subFormError.value = describeError(err)
+  } finally {
+    subSaving.value = false
+  }
+}
+
+async function cancelSubscription(row: AiRecord) {
+  try {
+    await ElMessageBox.confirm(`确认取消任务 ${row.task_id} 的订阅？`, '取消订阅', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await intelligenceApi.insight.cancelSubscription(row.id)
+    ElMessage.success('订阅已取消')
+    await loadSubscriptions()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
+function subscribeTask(row: AiRecord) {
+  openSubscription()
+  subForm.task_id = String(row.id)
+}
 
 const exportingCsv = ref(false)
 
@@ -214,7 +304,10 @@ function changePage(next: number) {
   loadTasks()
 }
 
-onMounted(loadTasks)
+onMounted(() => {
+  void loadTasks()
+  void loadSubscriptions()
+})
 </script>
 
 <template>
@@ -245,10 +338,11 @@ onMounted(loadTasks)
         <el-table-column prop="status" label="状态" width="100" />
         <el-table-column prop="last_run_at" label="最近运行" width="140" :formatter="(row: AiRecord) => formatDateTime(row.last_run_at)" />
         <el-table-column prop="created_at" label="创建时间" width="140" :formatter="(row: AiRecord) => formatDateTime(row.created_at)" />
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="270" fixed="right">
           <template #default="{ row }">
             <el-button v-perm="'ai:bi:insight:run'" link type="primary" @click="runTask(row)">运行</el-button>
             <el-button link type="primary" @click="openResults(row)">结果</el-button>
+            <el-button v-perm="'ai:bi:insight:subscribe'" link type="primary" @click="subscribeTask(row)">订阅</el-button>
             <el-button v-perm="'ai:bi:export'" link type="primary" :loading="exportingCsv" @click="downloadCsv(row)">导出CSV</el-button>
           </template>
         </el-table-column>
@@ -319,6 +413,28 @@ onMounted(loadTasks)
           <pre v-if="exportResult" class="fl-mono result-json">{{ JSON.stringify(exportResult, null, 2) }}</pre>
           <el-empty v-else description="尚未提交导出" :image-size="60" />
         </el-card>
+
+        <el-card shadow="never" style="margin-top: 12px">
+          <template #header>
+            <span>洞察订阅</span>
+            <el-button link type="primary" style="float: right" :loading="subLoading" @click="loadSubscriptions">刷新</el-button>
+          </template>
+          <el-alert v-if="subError" type="error" :closable="false" show-icon :title="subError" style="margin-bottom: 12px" />
+          <el-table :data="subscriptions" v-loading="subLoading" border size="small" max-height="240">
+            <el-table-column prop="task_id" label="任务" :width="ID_COLUMN_WIDTH" show-overflow-tooltip />
+            <el-table-column prop="channels" label="渠道" width="110" show-overflow-tooltip />
+            <el-table-column prop="frequency" label="频率" width="90" />
+            <el-table-column label="操作" width="120" fixed="right">
+              <template #default="{ row }">
+                <el-button v-perm="'ai:bi:insight:subscribe'" link type="primary" @click="openSubscription(row)">修改</el-button>
+                <el-button v-perm="'ai:bi:insight:subscribe'" link type="danger" @click="cancelSubscription(row)">取消</el-button>
+              </template>
+            </el-table-column>
+            <template #empty>
+              <el-empty description="暂无订阅" :image-size="50" />
+            </template>
+          </el-table>
+        </el-card>
       </el-col>
     </el-row>
 
@@ -338,6 +454,30 @@ onMounted(loadTasks)
         </template>
       </el-table>
     </el-drawer>
+
+    <el-dialog v-model="subVisible" :title="subForm.id ? '修改洞察订阅' : '新增洞察订阅'" width="520px">
+      <el-alert v-if="subFormError" type="error" :closable="false" show-icon :title="subFormError" style="margin-bottom: 12px" />
+      <el-form label-width="100px">
+        <el-form-item label="任务 ID" required>
+          <el-input v-model="subForm.task_id" :disabled="!!subForm.id" placeholder="洞察任务主键" />
+        </el-form-item>
+        <el-form-item label="通知渠道" required>
+          <el-input v-model="subForm.channels" placeholder="逗号分隔，如 STATION,EMAIL" />
+        </el-form-item>
+        <el-form-item label="接收人"><el-input v-model="subForm.receivers" placeholder="选填，用户或角色标识，逗号分隔" /></el-form-item>
+        <el-form-item label="频率">
+          <el-select v-model="subForm.frequency" style="width: 100%">
+            <el-option label="实时（REALTIME）" value="REALTIME" />
+            <el-option label="每日（DAILY）" value="DAILY" />
+            <el-option label="每周（WEEKLY）" value="WEEKLY" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="subVisible = false">取消</el-button>
+        <el-button type="primary" :loading="subSaving" @click="submitSubscription">保存</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog v-model="createVisible" title="新建洞察任务" width="620px">
       <el-alert v-if="createError" type="error" :closable="false" show-icon :title="createError" style="margin-bottom: 12px" />

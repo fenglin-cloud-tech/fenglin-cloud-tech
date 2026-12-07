@@ -667,6 +667,54 @@ public class BiService {
     }
 
     @Transactional
+    public Map<String, Object> updateSubscription(long id, Map<String, Object> body) {
+        long tenantId = IntelligenceContext.tenantId();
+        long userId = IntelligenceContext.userId();
+        Map<String, Object> existing = biMapper.findSubscription(tenantId, id);
+        if (existing == null) {
+            throw new BizException(IntelligenceErrorCode.PARAM_INVALID, "订阅不存在");
+        }
+        long taskId = Rows.lngVal(existing, "task_id");
+        String channels = defaultValue(
+                IntelligenceContext.string(IntelligenceContext.first(body, "channels")),
+                Rows.str(existing, "channels"));
+        String receivers = IntelligenceContext.first(body, "receivers") == null
+                ? Rows.str(existing, "receivers")
+                : IntelligenceContext.string(IntelligenceContext.first(body, "receivers"));
+        String frequency = defaultValue(
+                IntelligenceContext.string(IntelligenceContext.first(body, "frequency")),
+                Rows.str(existing, "frequency"));
+        if (biMapper.countOtherSubscription(tenantId, taskId, frequency, id) > 0) {
+            throw new BizException(IntelligenceErrorCode.PARAM_INVALID, "该洞察任务已存在相同频率的订阅");
+        }
+        biMapper.updateSubscription(tenantId, id, channels, receivers, frequency, userId);
+        audit.low("bi.insight.subscribe.update", "insight_subscription", id);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("id", id);
+        result.put("task_id", taskId);
+        result.put("channels", channels);
+        result.put("receivers", receivers);
+        result.put("frequency", frequency);
+        result.put("status", "ENABLED");
+        return result;
+    }
+
+    @Transactional
+    public Map<String, Object> cancelSubscription(long id) {
+        long tenantId = IntelligenceContext.tenantId();
+        long userId = IntelligenceContext.userId();
+        if (biMapper.findSubscription(tenantId, id) == null) {
+            throw new BizException(IntelligenceErrorCode.PARAM_INVALID, "订阅不存在");
+        }
+        biMapper.cancelSubscription(tenantId, id, userId);
+        audit.low("bi.insight.subscribe.cancel", "insight_subscription", id);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("id", id);
+        result.put("status", "CANCELLED");
+        return result;
+    }
+
+    @Transactional
     public Map<String, Object> configDataPermission(Map<String, Object> body) {
         long tenantId = IntelligenceContext.tenantId();
         long userId = IntelligenceContext.userId();
