@@ -18,6 +18,13 @@ const loading = ref(false)
 const error = ref('')
 const query = reactive({ keyword: '', page: 1, size: 10 })
 
+const recycleVisible = ref(false)
+const recycleLoading = ref(false)
+const recycleError = ref('')
+const recycleRows = ref<CollabDoc[]>([])
+const recycleTotal = ref(0)
+const recycleQuery = reactive({ keyword: '', page: 1, size: 10 })
+
 const createVisible = ref(false)
 const creating = ref(false)
 const createError = ref('')
@@ -109,6 +116,62 @@ function resetQuery() {
   query.keyword = ''
   query.page = 1
   void load()
+}
+
+async function removeDoc(row: CollabDoc) {
+  try {
+    await ElMessageBox.confirm(`确认将文档「${row.title}」移入回收站？`, '删除文档', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await collabApi.docs.remove(row.doc_id)
+    ElMessage.success('文档已移入回收站')
+    await load()
+    if (recycleVisible.value) await loadRecycle()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
+function openRecycle() {
+  recycleQuery.keyword = ''
+  recycleQuery.page = 1
+  recycleRows.value = []
+  recycleTotal.value = 0
+  recycleError.value = ''
+  recycleVisible.value = true
+  void loadRecycle()
+}
+
+async function loadRecycle() {
+  recycleLoading.value = true
+  recycleError.value = ''
+  try {
+    const result = await collabApi.docs.recycle(recycleQuery)
+    recycleRows.value = result.records
+    recycleTotal.value = result.total
+  } catch (err) {
+    recycleError.value = describeError(err)
+  } finally {
+    recycleLoading.value = false
+  }
+}
+
+async function restoreDoc(row: CollabDoc) {
+  try {
+    await ElMessageBox.confirm(`确认恢复文档「${row.title}」？`, '恢复文档', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await collabApi.docs.restore(row.doc_id)
+    ElMessage.success('文档已恢复')
+    await loadRecycle()
+    await load()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
 }
 
 async function loadPolicy() {
@@ -372,13 +435,15 @@ onMounted(() => {
     >
       <template #actions>
         <el-button v-perm="'biz:collab:doc:edit'" type="primary" @click="openCreate">新建文档</el-button>
+        <el-button @click="openRecycle">回收站</el-button>
         <el-button :loading="loading" @click="load">刷新</el-button>
       </template>
     </PageHeader>
 
     <GapNotice
       :items="[
-        '后端没有文档删除、目录树、全文检索接口；列表只有 keyword 过滤。',
+        '删除为软删除：正文与版本保留，所有者或 MANAGE 权限可从回收站恢复；回收站只展示本人删除的文档。',
+        '全文检索只覆盖标题与标签（PG tsvector + ILIKE 兜底）；正文以密文落库，无法建立全文索引。',
         '文档正文支持纯文本与 RICH_JSON 富文本；富文本含链接（仅 http/https/mailto）、有序/无序列表嵌套与表格，在员工端编辑，管理端只读展示且保存时保留原格式。',
         '未提供协同光标/CRDT 编辑，仍是锁编辑 + 版本快照。',
         '协作者权限码来自字典 collab_doc_permission，页面枚举以后端字典为准。',
@@ -387,7 +452,7 @@ onMounted(() => {
 
     <div class="fl-card">
       <div class="fl-toolbar">
-        <el-input v-model="query.keyword" placeholder="文档标题关键词" clearable style="width: 240px" @keyup.enter="query.page = 1; load()" />
+        <el-input v-model="query.keyword" placeholder="标题/标签全文检索" clearable style="width: 240px" @keyup.enter="query.page = 1; load()" />
         <el-button type="primary" plain @click="query.page = 1; load()">查询</el-button>
         <el-button @click="resetQuery">重置</el-button>
       </div>
@@ -414,12 +479,13 @@ onMounted(() => {
         <el-table-column label="更新时间" width="140">
           <template #default="{ row }">{{ row.updated_at ? new Date(row.updated_at).toLocaleString() : '-' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="230" fixed="right">
+        <el-table-column label="操作" width="290" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">详情</el-button>
             <el-button link type="primary" @click="openVersions(row)">版本</el-button>
             <el-button link type="primary" @click="openCollaborators(row)">协作者</el-button>
             <el-button v-perm="'biz:collab:doc:manage'" link type="warning" @click="openShare(row)">分享</el-button>
+            <el-button v-perm="'biz:collab:doc:manage'" link type="danger" @click="removeDoc(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -609,6 +675,43 @@ onMounted(() => {
       </template>
       <template #footer>
         <el-button @click="shareVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="recycleVisible" title="文档回收站" width="860px">
+      <div class="fl-toolbar">
+        <el-input v-model="recycleQuery.keyword" placeholder="标题/标签全文检索" clearable style="width: 240px" @keyup.enter="recycleQuery.page = 1; loadRecycle()" />
+        <el-button type="primary" plain @click="recycleQuery.page = 1; loadRecycle()">查询</el-button>
+      </div>
+      <el-alert v-if="recycleError" type="error" :closable="false" show-icon :title="recycleError" style="margin-bottom: 12px" />
+      <el-table :data="recycleRows" v-loading="recycleLoading" border size="small" row-key="doc_id">
+        <el-table-column prop="title" label="标题" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="doc_type" label="类型" width="90" />
+        <el-table-column prop="secret_level" label="密级" width="110" />
+        <el-table-column label="版本" width="80">
+          <template #default="{ row }">v{{ row.current_version }}</template>
+        </el-table-column>
+        <el-table-column label="删除时间" width="170">
+          <template #default="{ row }">{{ row.updated_at ? new Date(row.updated_at).toLocaleString() : '-' }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="90">
+          <template #default="{ row }">
+            <el-button v-perm="'biz:collab:doc:manage'" link type="primary" @click="restoreDoc(row)">恢复</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-empty v-if="!recycleLoading && !recycleRows.length" description="回收站为空" :image-size="60" />
+      <el-pagination
+        v-model:current-page="recycleQuery.page"
+        v-model:page-size="recycleQuery.size"
+        :total="recycleTotal"
+        :page-sizes="[10, 20, 50]"
+        layout="total, sizes, prev, pager, next"
+        style="margin-top: 12px; justify-content: flex-end"
+        @change="loadRecycle"
+      />
+      <template #footer>
+        <el-button @click="recycleVisible = false">关闭</el-button>
       </template>
     </el-dialog>
   </div>

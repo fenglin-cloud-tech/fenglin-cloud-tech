@@ -166,6 +166,55 @@ public class DocService {
                 safePage, safeSize);
     }
 
+    /**
+     * B21：文档软删除。仅所有者或 MANAGE 权限可删除；正文与版本保留，进入回收站。
+     */
+    @Transactional
+    public void delete(String docId) {
+        long tenantId = CollabContext.tenantId();
+        long userId = CollabContext.userId();
+        Map<String, Object> doc = requireDoc(tenantId, docId);
+        if (!CollabContext.isPlatformOps()) {
+            requirePermission(resolvePermission(tenantId, doc, userId), "MANAGE");
+        }
+        docMapper.softDeleteDocument(tenantId, docId, userId);
+        audit.publish("COLLAB_DOC_DELETED", "DELETE", "collab_document", docId, "MEDIUM");
+    }
+
+    /**
+     * B21：从回收站恢复。仅所有者或平台运维可恢复，恢复后仍保留原版本与正文。
+     */
+    @Transactional
+    public void restore(String docId) {
+        long tenantId = CollabContext.tenantId();
+        long userId = CollabContext.userId();
+        Map<String, Object> doc = docMapper.findDeletedDocument(tenantId, docId);
+        if (doc == null) {
+            throw new BizException(CollabErrorCode.RESOURCE_NOT_FOUND, "回收站中不存在该文档");
+        }
+        if (!CollabContext.isPlatformOps() && Rows.lngVal(doc, "ownerId") != userId) {
+            throw new BizException(CollabErrorCode.DOC_NO_PERMISSION, "仅文档所有者可恢复");
+        }
+        docMapper.restoreDocument(tenantId, docId, userId);
+        audit.publish("COLLAB_DOC_RESTORED", "RESTORE", "collab_document", docId, "MEDIUM");
+    }
+
+    /**
+     * B21：回收站列表，只返回当前登录用户名下的已软删文档，检索口径与列表一致（标题 + 标签）。
+     */
+    @Transactional(readOnly = true)
+    public PageResult<DocView> recycleBin(String keyword, Integer page, Integer size) {
+        long tenantId = CollabContext.tenantId();
+        long userId = CollabContext.userId();
+        int safePage = CollabContext.page(page);
+        int safeSize = CollabContext.size(size);
+        List<DocView> records = docMapper
+                .listDeletedDocuments(tenantId, userId, keyword, (safePage - 1) * safeSize, safeSize)
+                .stream().map(row -> toDocView(row, tenantId, userId, false)).toList();
+        return PageResult.of(records, docMapper.countDeletedDocuments(tenantId, userId, keyword),
+                safePage, safeSize);
+    }
+
     @Transactional(readOnly = true)
     public DocView detail(String docId) {
         long tenantId = CollabContext.tenantId();

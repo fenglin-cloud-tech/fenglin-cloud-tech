@@ -507,6 +507,15 @@ export const collabApi = {
     detail(docId: CollabId) {
       return get<CollabDoc>(`/api/collab/v1/docs/${docId}`)
     },
+    remove(docId: CollabId) {
+      return del<void>(`/api/collab/v1/docs/${docId}`)
+    },
+    restore(docId: CollabId) {
+      return post<void>(`/api/collab/v1/docs/${docId}/restore`)
+    },
+    recycle(params: { keyword?: string; page?: number; size?: number } = {}) {
+      return get<PageResult<CollabDoc>>('/api/collab/v1/docs/recycle', params)
+    },
     wsTicket(docId: CollabId, clientType: 'ADMIN' | 'PORTAL' = 'PORTAL') {
       return post<CollabWsTicket>(`/api/collab/v1/docs/${docId}/ws-ticket`, { client_type: clientType })
     },

@@ -16,6 +16,18 @@ import java.util.Map;
 @Mapper
 public interface DocMapper {
 
+    /**
+     * 文档全文检索条件：正文为密文不可检索，仅对标题与标签建立 simple 词典 tsvector。
+     * ILIKE 作为子串兜底，保持中文短语的部分匹配能力。
+     */
+    String SEARCH_FILTER = """
+              AND (CAST(#{keyword,jdbcType=VARCHAR} AS varchar) IS NULL
+                   OR to_tsvector('simple',
+                        coalesce(d.title, '') || ' ' || coalesce(array_to_string(d.tags, ' '), ''))
+                      @@ plainto_tsquery('simple', #{keyword})
+                   OR d.title ILIKE '%' || #{keyword} || '%')
+            """;
+
     @Insert("""
             INSERT INTO collab_document
                 (id, tenant_id, title, doc_type, owner_id, folder_id, content_cipher, content_hash,
@@ -59,7 +71,7 @@ public interface DocMapper {
                    (EXTRACT(EPOCH FROM d.updated_at) * 1000)::bigint AS "updatedAt"
             FROM collab_document d
             WHERE d.tenant_id = #{tenantId} AND d.deleted = 0
-              AND (CAST(#{keyword,jdbcType=VARCHAR} AS varchar) IS NULL OR d.title ILIKE '%' || #{keyword} || '%')
+            """ + SEARCH_FILTER + """
               AND (d.owner_id = #{userId}
                    OR d.share_scope <> 'PRIVATE'
                    OR EXISTS (SELECT 1 FROM collab_document_collaborator c
@@ -159,7 +171,7 @@ public interface DocMapper {
             SELECT count(1)
             FROM collab_document d
             WHERE d.tenant_id = #{tenantId} AND d.deleted = 0
-              AND (CAST(#{keyword,jdbcType=VARCHAR} AS varchar) IS NULL OR d.title ILIKE '%' || #{keyword} || '%')
+            """ + SEARCH_FILTER + """
               AND (d.owner_id = #{userId}
                    OR d.share_scope <> 'PRIVATE'
                    OR EXISTS (SELECT 1 FROM collab_document_collaborator c
@@ -180,7 +192,7 @@ public interface DocMapper {
                    (EXTRACT(EPOCH FROM d.updated_at) * 1000)::bigint AS "updatedAt"
             FROM collab_document d
             WHERE d.tenant_id = #{tenantId} AND d.deleted = 0
-              AND (CAST(#{keyword,jdbcType=VARCHAR} AS varchar) IS NULL OR d.title ILIKE '%' || #{keyword} || '%')
+            """ + SEARCH_FILTER + """
             ORDER BY d.updated_at DESC
             LIMIT #{size} OFFSET #{offset}
             """)
@@ -192,7 +204,7 @@ public interface DocMapper {
             SELECT count(1)
             FROM collab_document d
             WHERE d.tenant_id = #{tenantId} AND d.deleted = 0
-              AND (CAST(#{keyword,jdbcType=VARCHAR} AS varchar) IS NULL OR d.title ILIKE '%' || #{keyword} || '%')
+            """ + SEARCH_FILTER + """
             """)
     long countDocumentsForOps(@Param("tenantId") long tenantId, @Param("keyword") String keyword);
 
@@ -207,7 +219,7 @@ public interface DocMapper {
                    (EXTRACT(EPOCH FROM d.updated_at) * 1000)::bigint AS "updatedAt"
             FROM collab_document d
             WHERE d.tenant_id = #{tenantId} AND d.owner_id = #{userId} AND d.deleted = 0
-              AND (CAST(#{keyword,jdbcType=VARCHAR} AS varchar) IS NULL OR d.title ILIKE '%' || #{keyword} || '%')
+            """ + SEARCH_FILTER + """
             ORDER BY d.updated_at DESC
             LIMIT #{size} OFFSET #{offset}
             """)
@@ -219,7 +231,7 @@ public interface DocMapper {
             SELECT count(1)
             FROM collab_document d
             WHERE d.tenant_id = #{tenantId} AND d.owner_id = #{userId} AND d.deleted = 0
-              AND (CAST(#{keyword,jdbcType=VARCHAR} AS varchar) IS NULL OR d.title ILIKE '%' || #{keyword} || '%')
+            """ + SEARCH_FILTER + """
             """)
     long countDocumentsByOwner(@Param("tenantId") long tenantId, @Param("userId") long userId,
                                @Param("keyword") String keyword);
@@ -235,7 +247,7 @@ public interface DocMapper {
                    (EXTRACT(EPOCH FROM d.updated_at) * 1000)::bigint AS "updatedAt"
             FROM collab_document d
             WHERE d.tenant_id = #{tenantId} AND d.owner_id <> #{userId} AND d.deleted = 0
-              AND (CAST(#{keyword,jdbcType=VARCHAR} AS varchar) IS NULL OR d.title ILIKE '%' || #{keyword} || '%')
+            """ + SEARCH_FILTER + """
               AND EXISTS (SELECT 1 FROM collab_document_collaborator c
                           WHERE c.tenant_id = d.tenant_id AND c.document_id = d.id
                             AND c.subject_type = 'USER' AND c.subject_id = #{userId} AND c.deleted = 0)
@@ -251,13 +263,61 @@ public interface DocMapper {
             SELECT count(1)
             FROM collab_document d
             WHERE d.tenant_id = #{tenantId} AND d.owner_id <> #{userId} AND d.deleted = 0
-              AND (CAST(#{keyword,jdbcType=VARCHAR} AS varchar) IS NULL OR d.title ILIKE '%' || #{keyword} || '%')
+            """ + SEARCH_FILTER + """
               AND EXISTS (SELECT 1 FROM collab_document_collaborator c
                           WHERE c.tenant_id = d.tenant_id AND c.document_id = d.id
                             AND c.subject_type = 'USER' AND c.subject_id = #{userId} AND c.deleted = 0)
             """)
     long countSharedDocuments(@Param("tenantId") long tenantId, @Param("userId") long userId,
                               @Param("keyword") String keyword);
+
+    // ---------- B21 回收站 ----------
+
+    @Select("""
+            SELECT id AS "docId", owner_id AS "ownerId", secret_level AS "secretLevel", deleted AS "deleted"
+            FROM collab_document
+            WHERE tenant_id = #{tenantId} AND id = CAST(#{docId} AS uuid) AND deleted = 1
+            """)
+    Map<String, Object> findDeletedDocument(@Param("tenantId") long tenantId, @Param("docId") String docId);
+
+    @Update("""
+            UPDATE collab_document SET deleted = 1, updated_by = #{userId}, updated_at = now(),
+                   version = version + 1
+            WHERE tenant_id = #{tenantId} AND id = CAST(#{docId} AS uuid) AND deleted = 0
+            """)
+    int softDeleteDocument(@Param("tenantId") long tenantId, @Param("docId") String docId,
+                           @Param("userId") long userId);
+
+    @Update("""
+            UPDATE collab_document SET deleted = 0, updated_by = #{userId}, updated_at = now(),
+                   version = version + 1
+            WHERE tenant_id = #{tenantId} AND id = CAST(#{docId} AS uuid) AND deleted = 1
+            """)
+    int restoreDocument(@Param("tenantId") long tenantId, @Param("docId") String docId,
+                        @Param("userId") long userId);
+
+    @Select("""
+            SELECT d.id AS "docId", d.title AS "title", d.doc_type AS "docType",
+                   d.content_format AS "contentFormat", d.owner_id AS "ownerId",
+                   d.current_version AS "currentVersion", d.secret_level AS "secretLevel",
+                   d.share_scope AS "shareScope", d.status AS "status", CAST(d.folder_id AS varchar) AS "folderId",
+                   (EXTRACT(EPOCH FROM d.updated_at) * 1000)::bigint AS "updatedAt"
+            FROM collab_document d
+            WHERE d.tenant_id = #{tenantId} AND d.owner_id = #{userId} AND d.deleted = 1
+            """ + SEARCH_FILTER + """
+            ORDER BY d.updated_at DESC
+            LIMIT #{size} OFFSET #{offset}
+            """)
+    List<Map<String, Object>> listDeletedDocuments(@Param("tenantId") long tenantId, @Param("userId") long userId,
+                                                   @Param("keyword") String keyword, @Param("offset") int offset,
+                                                   @Param("size") int size);
+
+    @Select("""
+            SELECT count(1) FROM collab_document d
+            WHERE d.tenant_id = #{tenantId} AND d.owner_id = #{userId} AND d.deleted = 1
+            """ + SEARCH_FILTER)
+    long countDeletedDocuments(@Param("tenantId") long tenantId, @Param("userId") long userId,
+                               @Param("keyword") String keyword);
 
     @Update("""
             UPDATE collab_document

@@ -173,6 +173,40 @@ public class CollabDocController {
         return ApiResponse.success(docService.sharedDocuments(keyword, page, size));
     }
 
+    /**
+     * B21：回收站列表（仅当前登录用户软删的文档），keyword 走标题 + 标签全文检索。
+     */
+    @GetMapping("/recycle")
+    public ApiResponse<PageResult<DocView>> recycle(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "page", required = false) Integer page,
+            @RequestParam(value = "size", required = false) Integer size) {
+        PermissionGuard.requireAny(permissions, READ, SELF_READ);
+        return ApiResponse.success(docService.recycleBin(keyword, page, size));
+    }
+
+    /**
+     * B21：软删除文档，保留正文与版本，可从回收站恢复。
+     */
+    @DeleteMapping("/{docId}")
+    public ApiResponse<Void> delete(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("docId") String docId) {
+        PermissionGuard.require(permissions, MANAGE);
+        docService.delete(docId);
+        return ApiResponse.success(null);
+    }
+
+    @PostMapping("/{docId}/restore")
+    public ApiResponse<Void> restore(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("docId") String docId) {
+        PermissionGuard.require(permissions, MANAGE);
+        docService.restore(docId);
+        return ApiResponse.success(null);
+    }
+
     @GetMapping("/{docId}")
     public ApiResponse<DocView> detail(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,
