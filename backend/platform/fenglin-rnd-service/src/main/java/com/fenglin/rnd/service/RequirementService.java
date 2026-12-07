@@ -93,6 +93,16 @@ public class RequirementService {
                 .stream().map(RequirementService::toView).toList();
     }
 
+    /**
+     * 员工自助：跨产品返回指派给本人的需求，服务端强制按当前登录用户收敛。
+     */
+    public List<RequirementView> listMine(String statusCode, String keyword, Integer page, Integer size) {
+        return requirementMapper.listRequirementsByAssignee(RndContext.tenantId(), RndContext.userId(),
+                        RndContext.text(statusCode), RndContext.text(keyword),
+                        RndContext.size(size), RndContext.offset(page, size))
+                .stream().map(RequirementService::toView).toList();
+    }
+
     public List<RelationView> listRelations(long id) {
         long tenantId = RndContext.tenantId();
         requireRequirement(tenantId, id);
@@ -183,6 +193,7 @@ public class RequirementService {
                 Rows.str(row, "statusCategory"), Rows.lng(row, "sprintId"), Rows.lng(row, "parentId"),
                 Rows.lng(row, "assigneeId"), Rows.lng(row, "reporterId"), Rows.dec(row, "estimateHours"),
                 Rows.str(row, "acceptanceCriteria"), Rows.str(row, "planStartAt"), Rows.str(row, "planEndAt"),
-                Rows.str(row, "deliveredAt"), Rows.intg(row, "escaped"), Rows.str(row, "createdAt"));
+                Rows.str(row, "deliveredAt"), Rows.intg(row, "escaped"), Rows.str(row, "createdAt"),
+                Rows.str(row, "productName"));
     }
 }

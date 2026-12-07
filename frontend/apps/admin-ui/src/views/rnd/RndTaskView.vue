@@ -2,7 +2,14 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { GapNotice, PageHeader, ID_COLUMN_WIDTH } from '@fenglin/ui-admin'
-import { rndApi, type RndId, type RndProduct, type RndTask, type RndWorklog } from '@fenglin/api-client'
+import {
+  rndApi,
+  type RndId,
+  type RndProduct,
+  type RndTask,
+  type RndWorklog,
+  type RndWorklogAggregate,
+} from '@fenglin/api-client'
 import { describeError } from '@/utils/error'
 
 const products = ref<RndProduct[]>([])
@@ -30,6 +37,28 @@ const logSaving = ref(false)
 const logError = ref('')
 const logForm = reactive({ task_id: '', work_date: new Date().toISOString().slice(0, 10), hours: '8', remark: '' })
 
+const aggregate = ref<RndWorklogAggregate[]>([])
+const aggregateLoading = ref(false)
+const aggregateError = ref('')
+const aggregateForm = reactive({ user_id: '', from: '', to: '' })
+
+async function loadAggregate() {
+  aggregateLoading.value = true
+  aggregateError.value = ''
+  try {
+    aggregate.value = await rndApi.worklogs.aggregate({
+      userId: aggregateForm.user_id || undefined,
+      from: aggregateForm.from || undefined,
+      to: aggregateForm.to || undefined,
+    })
+  } catch (err) {
+    aggregate.value = []
+    aggregateError.value = describeError(err)
+  } finally {
+    aggregateLoading.value = false
+  }
+}
+
 const transitions: Record<string, string[]> = {
   todo: ['doing', 'done'],
   doing: ['done', 'closed'],
@@ -45,7 +74,7 @@ const statusLabels: Record<string, string> = {
 
 const gapItems = [
   '任务列表必须携带产品 ID，没有跨产品的“全部任务”查询接口。',
-  '工时列表仅支持按任务 ID 或条数查询，缺少按员工/日期区间汇总的接口。',
+  '团队工时聚合按员工汇总日期区间内的工时与记录数，需要 biz:devops:worklog:view。',
   '任务状态流转固定为 todo → doing → done → closed，后端不接受自定义状态码。',
 ]
 
@@ -241,6 +270,30 @@ onMounted(async () => {
         <el-table-column prop="work_date" label="日期" width="120" />
         <el-table-column prop="hours" label="工时" width="90" />
         <el-table-column prop="remark" label="说明" min-width="180" />
+      </el-table>
+    </el-card>
+
+    <el-card shadow="never" style="margin-top: 12px">
+      <template #header>
+        <span>团队工时聚合</span>
+        <span class="fl-muted" style="margin-left: 8px">按员工与日期区间汇总</span>
+      </template>
+      <el-alert v-if="aggregateError" type="error" :closable="false" show-icon :title="aggregateError" style="margin-bottom: 12px" />
+      <div class="fl-toolbar" style="margin-bottom: 12px">
+        <el-input v-model="aggregateForm.user_id" placeholder="员工 ID（选填）" clearable style="width: 180px" />
+        <el-date-picker v-model="aggregateForm.from" type="date" value-format="YYYY-MM-DD" placeholder="开始日期" style="width: 150px" />
+        <el-date-picker v-model="aggregateForm.to" type="date" value-format="YYYY-MM-DD" placeholder="结束日期" style="width: 150px" />
+        <el-button type="primary" plain :loading="aggregateLoading" @click="loadAggregate">查询</el-button>
+      </div>
+      <el-table :data="aggregate" v-loading="aggregateLoading" border stripe size="small" max-height="260">
+        <el-table-column prop="user_id" label="员工 ID" :width="ID_COLUMN_WIDTH" show-overflow-tooltip />
+        <el-table-column prop="total_hours" label="合计工时" width="120" />
+        <el-table-column prop="entry_count" label="记录数" width="100" />
+        <el-table-column prop="from_date" label="最早日期" width="130" />
+        <el-table-column prop="to_date" label="最晚日期" width="130" />
+        <template #empty>
+          <el-empty description="区间内暂无工时记录" :image-size="60" />
+        </template>
       </el-table>
     </el-card>
 

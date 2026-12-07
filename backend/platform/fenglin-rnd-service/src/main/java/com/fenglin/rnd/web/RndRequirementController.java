@@ -34,6 +34,7 @@ public class RndRequirementController {
     private static final String TRANSITION = "biz:devops:requirement:transition";
     private static final String REVIEW = "biz:devops:requirement:review";
     private static final String VIEW = "biz:devops:requirement:view";
+    private static final String SELF_VIEW = "biz:devops:requirement:self:view";
 
     private final RequirementService requirementService;
 
@@ -62,6 +63,17 @@ public class RndRequirementController {
         PermissionGuard.require(permissions, VIEW);
         return ApiResponse.success(requirementService.list(productId, sprintId, statusCode, assigneeId,
                 keyword, page, size));
+    }
+
+    @GetMapping("/my")
+    public ApiResponse<List<RequirementView>> myRequirements(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestParam(value = "statusCode", required = false) String statusCode,
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "page", required = false) Integer page,
+            @RequestParam(value = "size", required = false) Integer size) {
+        PermissionGuard.require(permissions, SELF_VIEW);
+        return ApiResponse.success(requirementService.listMine(statusCode, keyword, page, size));
     }
 
     @GetMapping("/{id}")

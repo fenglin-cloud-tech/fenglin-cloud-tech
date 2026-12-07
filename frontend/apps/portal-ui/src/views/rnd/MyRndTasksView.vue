@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { GapNotice, PageHeader } from '@fenglin/ui-admin'
-import { rndApi, type RndTask } from '@fenglin/api-client'
+import { rndApi, type RndRequirement, type RndTask } from '@fenglin/api-client'
 import { describeError } from '@/utils/error'
 
 const tasks = ref<RndTask[]>([])
@@ -23,8 +23,13 @@ const transitions: Record<string, string[]> = {
   done: ['closed'],
 }
 
+const requirements = ref<RndRequirement[]>([])
+const requirementLoading = ref(false)
+const requirementError = ref('')
+
 const gapItems = [
-  '缺“我的需求”接口：需求列表不支持按负责人过滤，员工端不提供需求页。',
+  '任务与需求均按当前登录用户收敛（assignee_id = 当前用户），跨产品展示产品名称。',
+  '“我的需求”需要 biz:devops:requirement:self:view；缺失时页面显示真实 403 提示。',
 ]
 
 const filteredTasks = computed(() =>
@@ -55,6 +60,19 @@ async function loadTasks() {
   }
 }
 
+async function loadRequirements() {
+  requirementLoading.value = true
+  requirementError.value = ''
+  try {
+    requirements.value = await rndApi.requirements.my({ page: 1, size: 200 })
+  } catch (err) {
+    requirements.value = []
+    requirementError.value = describeError(err)
+  } finally {
+    requirementLoading.value = false
+  }
+}
+
 async function transition(row: RndTask, target: string) {
   try {
     await rndApi.tasks.transition(row.id, target)
@@ -65,7 +83,10 @@ async function transition(row: RndTask, target: string) {
   }
 }
 
-onMounted(loadTasks)
+onMounted(() => {
+  void loadTasks()
+  void loadRequirements()
+})
 </script>
 
 <template>
@@ -79,7 +100,7 @@ onMounted(loadTasks)
         <el-select v-model="statusFilter" placeholder="全部状态" clearable style="width: 140px">
           <el-option v-for="(label, code) in statusLabels" :key="code" :label="label" :value="code" />
         </el-select>
-        <el-button :loading="loading" @click="loadTasks">刷新</el-button>
+        <el-button :loading="loading" @click="loadTasks(); loadRequirements()">刷新</el-button>
       </template>
     </PageHeader>
 
@@ -118,6 +139,27 @@ onMounted(loadTasks)
             </el-dropdown>
           </template>
         </el-table-column>
+      </el-table>
+    </el-card>
+
+    <el-card shadow="never" style="margin-top: 12px">
+      <template #header>
+        <span>我的需求</span>
+        <span class="fl-muted" style="margin-left: 8px">跨产品汇总，共 {{ requirements.length }} 条</span>
+      </template>
+      <el-alert v-if="requirementError" type="error" :closable="false" show-icon :title="requirementError" style="margin-bottom: 12px" />
+      <el-table :data="requirements" v-loading="requirementLoading" border stripe max-height="420">
+        <el-table-column prop="product_name" label="产品" width="160" />
+        <el-table-column prop="req_no" label="需求编号" width="140" />
+        <el-table-column prop="title" label="标题" min-width="220" />
+        <el-table-column prop="req_type" label="类型" width="100" />
+        <el-table-column prop="priority" label="优先级" width="90" />
+        <el-table-column prop="status_name" label="状态" width="110" />
+        <el-table-column prop="estimate_hours" label="预估" width="90" />
+        <el-table-column prop="plan_end_at" label="计划完成" width="130" show-overflow-tooltip />
+        <template #empty>
+          <el-empty description="暂无指派给我的需求" :image-size="60" />
+        </template>
       </el-table>
     </el-card>
   </div>

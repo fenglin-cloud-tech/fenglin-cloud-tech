@@ -90,6 +90,28 @@ public interface TaskMapper {
                                                   @Param("limit") int limit,
                                                   @Param("offset") int offset);
 
+    /**
+     * 团队工时聚合：按员工汇总指定日期区间内的工时与记录数。
+     */
+    @Select("""
+            <script>
+            SELECT w.user_id AS "userId", COALESCE(SUM(w.hours), 0) AS "totalHours",
+                   COUNT(1) AS "entryCount", MIN(w.work_date)::text AS "fromDate",
+                   MAX(w.work_date)::text AS "toDate"
+            FROM devops_task_worklog w
+            WHERE w.tenant_id = #{tenantId} AND w.deleted = 0
+              <if test="userId != null">AND w.user_id = #{userId}</if>
+              <if test="from != null">AND w.work_date &gt;= #{from}</if>
+              <if test="to != null">AND w.work_date &lt;= #{to}</if>
+            GROUP BY w.user_id
+            ORDER BY SUM(w.hours) DESC
+            </script>
+            """)
+    List<Map<String, Object>> aggregateWorklogs(@Param("tenantId") long tenantId,
+                                                @Param("userId") Long userId,
+                                                @Param("from") LocalDate from,
+                                                @Param("to") LocalDate to);
+
     @Update("""
             UPDATE devops_task
             SET status = #{status},

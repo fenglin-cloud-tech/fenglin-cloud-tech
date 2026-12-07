@@ -50,7 +50,7 @@ public final class RndDtos {
                                   String statusCategory, Long sprintId, Long parentId, Long assigneeId,
                                   Long reporterId, BigDecimal estimateHours, String acceptanceCriteria,
                                   String planStartAt, String planEndAt, String deliveredAt, Integer escaped,
-                                  String createdAt) {
+                                  String createdAt, String productName) {
     }
 
     public record RequirementTransitionRequest(String statusCode) {
@@ -141,6 +141,10 @@ public final class RndDtos {
 
     public record WorklogView(Long id, Long taskId, Long defectId, Long userId, LocalDate workDate,
                               BigDecimal hours, String remark, String createdAt) {
+    }
+
+    public record WorklogAggregateView(Long userId, BigDecimal totalHours, Integer entryCount,
+                                       String fromDate, String toDate) {
     }
 
     public record DefectCreateRequest(Long productId, String title, String severity, String priority, String env,

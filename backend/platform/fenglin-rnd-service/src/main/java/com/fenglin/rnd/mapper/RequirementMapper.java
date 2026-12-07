@@ -46,10 +46,13 @@ public interface RequirementMapper {
                    r.assignee_id AS "assigneeId", r.reporter_id AS "reporterId",
                    r.estimate_hours AS "estimateHours", r.acceptance_criteria AS "acceptanceCriteria",
                    r.plan_start_at::text AS "planStartAt", r.plan_end_at::text AS "planEndAt",
-                   r.delivered_at::text AS "deliveredAt", r.is_escaped AS "escaped", r.created_at::text AS "createdAt"
+                   r.delivered_at::text AS "deliveredAt", r.is_escaped AS "escaped", r.created_at::text AS "createdAt",
+                   p.name AS "productName"
             FROM devops_requirement r
             LEFT JOIN devops_requirement_status s
                    ON s.tenant_id = r.tenant_id AND s.id = r.status_id AND s.deleted = 0
+            LEFT JOIN devops_product p
+                   ON p.tenant_id = r.tenant_id AND p.id = r.product_id AND p.deleted = 0
             WHERE r.tenant_id = #{tenantId} AND r.id = #{id} AND r.deleted = 0
             """)
     Map<String, Object> findRequirement(@Param("tenantId") long tenantId, @Param("id") long id);
@@ -63,10 +66,13 @@ public interface RequirementMapper {
                    r.assignee_id AS "assigneeId", r.reporter_id AS "reporterId",
                    r.estimate_hours AS "estimateHours", r.acceptance_criteria AS "acceptanceCriteria",
                    r.plan_start_at::text AS "planStartAt", r.plan_end_at::text AS "planEndAt",
-                   r.delivered_at::text AS "deliveredAt", r.is_escaped AS "escaped", r.created_at::text AS "createdAt"
+                   r.delivered_at::text AS "deliveredAt", r.is_escaped AS "escaped", r.created_at::text AS "createdAt",
+                   p.name AS "productName"
             FROM devops_requirement r
             LEFT JOIN devops_requirement_status s
                    ON s.tenant_id = r.tenant_id AND s.id = r.status_id AND s.deleted = 0
+            LEFT JOIN devops_product p
+                   ON p.tenant_id = r.tenant_id AND p.id = r.product_id AND p.deleted = 0
             WHERE r.tenant_id = #{tenantId} AND r.deleted = 0 AND r.product_id = #{productId}
               <if test="sprintId != null">AND r.sprint_id = #{sprintId}</if>
               <if test="statusCode != null">AND s.status_code = #{statusCode}</if>
@@ -83,6 +89,40 @@ public interface RequirementMapper {
                                                @Param("assigneeId") Long assigneeId,
                                                @Param("keyword") String keyword,
                                                @Param("limit") int limit, @Param("offset") int offset);
+
+    /**
+     * 员工自助：跨产品返回指派给本人的需求，tenant_id + assignee_id 双重收敛。
+     */
+    @Select("""
+            <script>
+            SELECT r.id AS "id", r.product_id AS "productId", r.req_no AS "reqNo", r.title AS "title",
+                   r.req_type AS "reqType", r.priority AS "priority", r.status_id AS "statusId",
+                   s.status_code AS "statusCode", s.status_name AS "statusName",
+                   r.status_category AS "statusCategory", r.sprint_id AS "sprintId", r.parent_id AS "parentId",
+                   r.assignee_id AS "assigneeId", r.reporter_id AS "reporterId",
+                   r.estimate_hours AS "estimateHours", r.acceptance_criteria AS "acceptanceCriteria",
+                   r.plan_start_at::text AS "planStartAt", r.plan_end_at::text AS "planEndAt",
+                   r.delivered_at::text AS "deliveredAt", r.is_escaped AS "escaped", r.created_at::text AS "createdAt",
+                   p.name AS "productName"
+            FROM devops_requirement r
+            LEFT JOIN devops_requirement_status s
+                   ON s.tenant_id = r.tenant_id AND s.id = r.status_id AND s.deleted = 0
+            LEFT JOIN devops_product p
+                   ON p.tenant_id = r.tenant_id AND p.id = r.product_id AND p.deleted = 0
+            WHERE r.tenant_id = #{tenantId} AND r.assignee_id = #{assigneeId} AND r.deleted = 0
+              <if test="statusCode != null">AND s.status_code = #{statusCode}</if>
+              <if test="keyword != null">AND (r.title ILIKE '%' || #{keyword} || '%'
+                    OR r.req_no ILIKE '%' || #{keyword} || '%')</if>
+            ORDER BY r.id DESC
+            LIMIT #{limit} OFFSET #{offset}
+            </script>
+            """)
+    List<Map<String, Object>> listRequirementsByAssignee(@Param("tenantId") long tenantId,
+                                                         @Param("assigneeId") long assigneeId,
+                                                         @Param("statusCode") String statusCode,
+                                                         @Param("keyword") String keyword,
+                                                         @Param("limit") int limit,
+                                                         @Param("offset") int offset);
 
     @Update("""
             UPDATE devops_requirement

@@ -10,6 +10,7 @@ import com.fenglin.rnd.support.RndContext;
 import com.fenglin.rnd.support.Rows;
 import com.fenglin.rnd.web.dto.RndDtos.TaskCreateRequest;
 import com.fenglin.rnd.web.dto.RndDtos.TaskView;
+import com.fenglin.rnd.web.dto.RndDtos.WorklogAggregateView;
 import com.fenglin.rnd.web.dto.RndDtos.WorklogCreateRequest;
 import com.fenglin.rnd.web.dto.RndDtos.WorklogView;
 import org.springframework.stereotype.Service;
@@ -151,6 +152,17 @@ public class TaskService {
                 .map(row -> new WorklogView(Rows.lng(row, "id"), Rows.lng(row, "taskId"),
                         Rows.lng(row, "defectId"), Rows.lng(row, "userId"), Rows.date(row, "workDate"),
                         Rows.dec(row, "hours"), Rows.str(row, "remark"), Rows.str(row, "createdAt")))
+                .toList();
+    }
+
+    /**
+     * 团队工时按员工/日期区间聚合；userId 为空时返回区间内所有有工时的员工。
+     */
+    public List<WorklogAggregateView> aggregateWorklogs(Long userId, LocalDate from, LocalDate to) {
+        return taskMapper.aggregateWorklogs(RndContext.tenantId(), userId, from, to)
+                .stream()
+                .map(row -> new WorklogAggregateView(Rows.lng(row, "userId"), Rows.dec(row, "totalHours"),
+                        Rows.intVal(row, "entryCount"), Rows.str(row, "fromDate"), Rows.str(row, "toDate")))
                 .toList();
     }
 

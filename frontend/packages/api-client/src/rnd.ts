@@ -59,6 +59,7 @@ export interface RndRequirement {
   delivered_at?: string
   escaped?: number
   created_at?: string
+  product_name?: string
 }
 
 export interface RndRelation {
@@ -167,6 +168,14 @@ export interface RndWorklog {
   hours: string
   remark?: string
   created_at?: string
+}
+
+export interface RndWorklogAggregate {
+  user_id: RndId
+  total_hours: string
+  entry_count: number
+  from_date?: string
+  to_date?: string
 }
 
 export interface RndDefect {
@@ -522,6 +531,9 @@ export const rndApi = {
     }) {
       return get<RndRequirement[]>(`${BASE}/requirements`, params)
     },
+    my(params: { statusCode?: string; keyword?: string; page?: number; size?: number } = {}) {
+      return get<RndRequirement[]>(`${BASE}/requirements/my`, params)
+    },
     get(id: RndId) {
       return get<RndRequirement>(`${BASE}/requirements/${id}`)
     },
@@ -649,6 +661,9 @@ export const rndApi = {
     },
   },
   worklogs: {
+    aggregate(params: { userId?: RndId; from?: string; to?: string } = {}) {
+      return get<RndWorklogAggregate[]>(`${BASE}/worklogs/aggregate`, params)
+    },
     list(params: { taskId?: RndId; limit?: number } = {}) {
       return get<RndWorklog[]>(`${BASE}/worklogs`, params)
     },

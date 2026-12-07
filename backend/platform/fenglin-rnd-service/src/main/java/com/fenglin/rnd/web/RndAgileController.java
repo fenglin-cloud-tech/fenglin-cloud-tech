@@ -17,6 +17,7 @@ import com.fenglin.rnd.web.dto.RndDtos.SprintView;
 import com.fenglin.rnd.web.dto.RndDtos.TaskCreateRequest;
 import com.fenglin.rnd.web.dto.RndDtos.TaskTransitionRequest;
 import com.fenglin.rnd.web.dto.RndDtos.TaskView;
+import com.fenglin.rnd.web.dto.RndDtos.WorklogAggregateView;
 import com.fenglin.rnd.web.dto.RndDtos.WorklogCreateRequest;
 import com.fenglin.rnd.web.dto.RndDtos.WorklogView;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -241,6 +242,18 @@ public class RndAgileController {
             @RequestParam(value = "limit", required = false) Integer limit) {
         PermissionGuard.require(permissions, WORKLOG_VIEW);
         return ApiResponse.success(taskService.listWorklogs(taskId, limit));
+    }
+
+    @GetMapping("/worklogs/aggregate")
+    public ApiResponse<List<WorklogAggregateView>> aggregateWorklogs(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestParam(value = "userId", required = false) Long userId,
+            @RequestParam(value = "from", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(value = "to", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        PermissionGuard.require(permissions, WORKLOG_VIEW);
+        return ApiResponse.success(taskService.aggregateWorklogs(userId, from, to));
     }
 
     @GetMapping("/worklogs/my")

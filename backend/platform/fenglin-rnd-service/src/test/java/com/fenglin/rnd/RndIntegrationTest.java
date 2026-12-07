@@ -140,6 +140,15 @@ class RndIntegrationTest {
         long requirementId = req.get("id").asLong();
         assertThat(req.get("req_no").asText()).startsWith("REQ-");
         assertThat(req.get("status_code").asText()).isEqualTo("TODO");
+        assertThat(req.get("product_name").asText()).isEqualTo("丰麟云研PRD-A");
+
+        JsonNode myRequirements = read(exchange(HttpMethod.GET, "/api/rnd/v1/requirements/my", null,
+                Map.of("X-User-Id", String.valueOf(USER_DEV))).getBody()).get("data");
+        assertThat(myRequirements).hasSize(1);
+        assertThat(myRequirements.get(0).get("id").asLong()).isEqualTo(requirementId);
+        assertThat(myRequirements.get(0).get("product_name").asText()).isEqualTo("丰麟云研PRD-A");
+        assertThat(read(exchange(HttpMethod.GET, "/api/rnd/v1/requirements/my", null,
+                Map.of("X-User-Id", String.valueOf(USER_OWNER))).getBody()).get("data")).isEmpty();
 
         assertThat(read(post("/api/rnd/v1/requirements/" + requirementId + "/transition",
                 Map.of("status_code", "DOING")).getBody()).get("data").get("status_code").asText())
@@ -180,6 +189,16 @@ class RndIntegrationTest {
         assertThat(post("/api/rnd/v1/worklogs", Map.of(
                 "task_id", taskId, "work_date", TODAY.toString(), "hours", 21, "remark", "超限"))
                 .getStatusCode().is2xxSuccessful()).isFalse();
+
+        JsonNode worklogAggregate = read(get("/api/rnd/v1/worklogs/aggregate?from=" + TODAY
+                + "&to=" + TODAY).getBody()).get("data");
+        assertThat(worklogAggregate).hasSize(1);
+        assertThat(worklogAggregate.get(0).get("user_id").asLong()).isEqualTo(USER_OWNER);
+        assertThat(new java.math.BigDecimal(worklogAggregate.get(0).get("total_hours").asText()))
+                .isEqualByComparingTo("4");
+        assertThat(worklogAggregate.get(0).get("entry_count").asInt()).isEqualTo(1);
+        assertThat(read(get("/api/rnd/v1/worklogs/aggregate?userId=" + USER_DEV).getBody())
+                .get("data")).isEmpty();
 
         assertThat(read(post("/api/rnd/v1/tasks/" + taskId + "/transition", Map.of("status", "doing"))
                 .getBody()).get("data").get("status").asText()).isEqualTo("doing");
