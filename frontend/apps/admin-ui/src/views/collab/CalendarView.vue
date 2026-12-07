@@ -5,6 +5,7 @@ import { PageHeader, GapNotice } from '@fenglin/ui-admin'
 import {
   collabApi,
   type CollabCalendar,
+  type CollabCalendarShare,
   type CollabEvent,
   type CollabFreeBusy,
   type CollabRoom,
@@ -57,6 +58,18 @@ const availableRooms = ref<CollabRoom[]>([])
 const roomsQueried = ref(false)
 const availLoading = ref(false)
 const availError = ref('')
+const roomCapacityMin = ref<number | undefined>()
+const roomEquipment = ref('')
+const roomPage = ref(1)
+const roomSize = ref(10)
+const roomTotal = ref(0)
+
+const shareCalendarId = ref('')
+const shares = ref<CollabCalendarShare[]>([])
+const sharesLoading = ref(false)
+const sharesError = ref('')
+const shareSaving = ref(false)
+const shareForm = reactive({ user_id: '', permission: 'READ' as 'READ' | 'WRITE' })
 
 const reserveVisible = ref(false)
 const reserveSaving = ref(false)
@@ -258,11 +271,83 @@ async function loadRooms() {
   roomsLoading.value = true
   roomsError.value = ''
   try {
-    rooms.value = await collabApi.meetings.rooms({ bookable: true })
+    const page = await collabApi.meetings.searchRooms({
+      bookable: true,
+      capacityMin: roomCapacityMin.value || undefined,
+      equipment: roomEquipment.value.trim() || undefined,
+      page: roomPage.value,
+      size: roomSize.value,
+    })
+    rooms.value = page.records ?? []
+    roomTotal.value = page.total ?? 0
+    roomsQueried.value = false
   } catch (err) {
     roomsError.value = describeError(err)
   } finally {
     roomsLoading.value = false
+  }
+}
+
+function searchRoomCatalog() {
+  roomPage.value = 1
+  loadRooms()
+}
+
+function onRoomPageChange(page: number) {
+  roomPage.value = page
+  loadRooms()
+}
+
+async function loadShares() {
+  if (!shareCalendarId.value) {
+    shares.value = []
+    return
+  }
+  sharesLoading.value = true
+  sharesError.value = ''
+  try {
+    shares.value = await collabApi.calendar.shares(shareCalendarId.value)
+  } catch (err) {
+    sharesError.value = describeError(err)
+  } finally {
+    sharesLoading.value = false
+  }
+}
+
+async function submitShare() {
+  if (!shareCalendarId.value || !/^\d+$/.test(shareForm.user_id.trim())) {
+    sharesError.value = '请选择日历并填写用户 ID'
+    return
+  }
+  shareSaving.value = true
+  sharesError.value = ''
+  try {
+    await collabApi.calendar.shareCalendar(shareCalendarId.value, {
+      user_id: shareForm.user_id.trim(),
+      permission: shareForm.permission,
+    })
+    ElMessage.success('共享已保存')
+    shareForm.user_id = ''
+    await loadShares()
+  } catch (err) {
+    sharesError.value = describeError(err)
+  } finally {
+    shareSaving.value = false
+  }
+}
+
+async function removeShare(row: CollabCalendarShare) {
+  try {
+    await ElMessageBox.confirm(`确认取消用户 ${row.user_id} 的日历共享？`, '取消共享', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await collabApi.calendar.unshareCalendar(shareCalendarId.value, row.user_id)
+    ElMessage.success('已取消共享')
+    await loadShares()
+  } catch (err) {
+    ElMessage.error(describeError(err))
   }
 }
 
@@ -381,9 +466,9 @@ onMounted(() => {
 
     <GapNotice
       :items="[
-        '日历接口没有订阅/共享设置接口，rrule 仅透传保存、前端不展开重复日程。',
-        '会议室预定与会议创建是两个接口，后端不会自动串联（ReserveRequest 可传 meeting_id）。',
-        '会议室列表只支持 bookable 过滤，没有分页、容量或设备检索参数。',
+        '日历支持按用户共享读/写权限，并可将可见日历订阅到“我的日历”。',
+        '创建会议并选择会议室时后端会自动占用会议室时段（创建即预定），独立预定接口仍可关联已有会议。',
+        '会议室检索支持最小容量、设备与分页；可用性查询按时间段返回空闲会议室。',
       ]"
     />
 
@@ -447,6 +532,56 @@ onMounted(() => {
           </el-table>
         </el-tab-pane>
 
+        <el-tab-pane label="日历共享" name="shares">
+          <div class="fl-toolbar">
+            <el-select
+              v-model="shareCalendarId"
+              placeholder="选择日历"
+              style="width: 280px"
+              :loading="calendarsLoading"
+              @change="loadShares"
+            >
+              <el-option
+                v-for="cal in calendars"
+                :key="cal.calendar_id"
+                :label="`${cal.name}（${cal.cal_type}/${cal.permission || '-'}）`"
+                :value="cal.calendar_id"
+              />
+            </el-select>
+            <el-button :loading="sharesLoading" @click="loadShares">刷新共享</el-button>
+          </div>
+
+          <el-alert v-if="sharesError" type="error" :closable="false" show-icon :title="sharesError" style="margin-bottom: 12px" />
+
+          <div class="fl-toolbar">
+            <el-input v-model="shareForm.user_id" placeholder="被共享用户 ID" style="width: 200px" />
+            <el-select v-model="shareForm.permission" style="width: 120px">
+              <el-option label="只读 READ" value="READ" />
+              <el-option label="可写 WRITE" value="WRITE" />
+            </el-select>
+            <el-button type="primary" :loading="shareSaving" @click="submitShare">添加/更新共享</el-button>
+          </div>
+
+          <el-table :data="shares" v-loading="sharesLoading" border stripe row-key="share_id" empty-text="暂无共享关系">
+            <el-table-column prop="user_id" label="用户 ID" width="160" />
+            <el-table-column prop="permission" label="权限" width="120">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.permission === 'WRITE' ? 'success' : 'info'">{{ row.permission }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="订阅" width="100">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.subscribed ? 'success' : 'info'">{{ row.subscribed ? '是' : '否' }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="100" fixed="right">
+              <template #default="{ row }">
+                <el-button v-perm="'biz:collab:calendar:manage'" link type="danger" @click="removeShare(row)">移除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-tab-pane>
+
         <el-tab-pane label="忙闲与推荐" name="freebusy">
           <div class="fl-toolbar">
             <el-input v-model="userIdsText" placeholder="用户 ID，逗号分隔" clearable style="width: 240px" />
@@ -499,6 +634,9 @@ onMounted(() => {
 
         <el-tab-pane label="会议室" name="rooms">
           <div class="fl-toolbar">
+            <el-input-number v-model="roomCapacityMin" :min="0" :step="1" placeholder="最小容量" style="width: 140px" />
+            <el-input v-model="roomEquipment" placeholder="设备，如 投影仪" clearable style="width: 180px" />
+            <el-button type="primary" plain :loading="roomsLoading" @click="searchRoomCatalog">按条件检索</el-button>
             <el-date-picker
               v-model="availableRange"
               type="datetimerange"
@@ -547,6 +685,15 @@ onMounted(() => {
               </template>
             </el-table-column>
           </el-table>
+          <el-pagination
+            v-if="!roomsQueried && roomTotal > roomSize"
+            style="margin-top: 8px; justify-content: flex-end"
+            layout="total, prev, pager, next"
+            :total="roomTotal"
+            :page-size="roomSize"
+            :current-page="roomPage"
+            @current-change="onRoomPageChange"
+          />
         </el-tab-pane>
       </el-tabs>
     </div>

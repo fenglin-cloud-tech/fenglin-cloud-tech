@@ -73,7 +73,7 @@ class CollabIntegrationTest {
     private static final String ALL_PERMISSIONS = String.join(",",
             "biz:collab:im:chat", "biz:collab:im:group:manage",
             "biz:collab:doc:read", "biz:collab:doc:edit", "biz:collab:doc:comment", "biz:collab:doc:manage",
-            "biz:collab:calendar:read", "biz:collab:calendar:manage",
+            "biz:collab:calendar:read", "biz:collab:calendar:manage", "biz:collab:calendar:self:read",
             "biz:collab:meeting:join", "biz:collab:meeting:manage", "tenant:collab:meeting:room:manage",
             "biz:collab:okr:read", "biz:collab:okr:manage", "tenant:collab:okr:period:manage",
             "biz:collab:approval:read", "biz:collab:approval:submit", "biz:collab:approval:handle",
@@ -196,7 +196,8 @@ class CollabIntegrationTest {
                     + "fenglin_collab.collab_message_read, fenglin_collab.collab_message_reaction, "
                     + "fenglin_collab.collab_document, fenglin_collab.collab_document_version, "
                     + "fenglin_collab.collab_document_collaborator, fenglin_collab.collab_document_comment, "
-                    + "fenglin_collab.collab_calendar, fenglin_collab.collab_event, "
+                    + "fenglin_collab.collab_calendar, fenglin_collab.collab_calendar_share, "
+                    + "fenglin_collab.collab_event, "
                     + "fenglin_collab.collab_event_attendee, fenglin_collab.collab_meeting_room, "
                     + "fenglin_collab.collab_meeting, fenglin_collab.collab_meeting_minutes, "
                     + "fenglin_collab.collab_meeting_action, fenglin_collab.collab_meeting_checkin, "
@@ -824,6 +825,104 @@ class CollabIntegrationTest {
 
         assertThat(AUDIT_EVENTS).anyMatch(audit -> "COLLAB_MEETING_ACTIONS_CREATED".equals(audit.eventType()));
         assertThat(AUDIT_EVENTS).anyMatch(audit -> "COLLAB_TODO_COMPLETED".equals(audit.eventType()));
+    }
+
+    @Test
+    void supportsCalendarSharingSubscriptionAndRoomSearch() throws Exception {
+        JsonNode calendar = read(post("/api/collab/v1/calendars", TENANT_A, USER_OWNER, ALL_PERMISSIONS,
+                Map.of("name", "B22 共享日历", "cal_type", "TEAM", "visible_scope", "DEPT"))
+                .getBody()).get("data");
+        String calendarId = calendar.get("calendar_id").asText();
+        assertThat(calendar.get("permission").asText()).isEqualTo("WRITE");
+
+        JsonNode room = read(post("/api/collab/v1/admin/meeting-rooms", TENANT_A, USER_OWNER, ALL_PERMISSIONS,
+                Map.of("name", "B22 大会议室", "location", "5F", "capacity", 20,
+                        "equipments", List.of("TV", "投影仪"), "bookable", true)).getBody()).get("data");
+        long roomId = room.get("room_id").asLong();
+
+        JsonNode roomSearch = read(get("/api/collab/v1/meeting-rooms/search?capacityMin=15&equipment=TV"
+                + "&page=1&size=1", TENANT_A, USER_OWNER, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(roomSearch.get("total").asLong()).isGreaterThanOrEqualTo(1L);
+        assertThat(roomSearch.get("records").get(0).get("room_id").asLong()).isEqualTo(roomId);
+        assertThat(roomSearch.get("records").get(0).get("equipments").toString()).contains("TV");
+
+        assertThat(post("/api/collab/v1/calendars/" + calendarId + "/shares", TENANT_A, USER_OWNER,
+                ALL_PERMISSIONS, Map.of("user_id", USER_MEMBER, "permission", "READ"))
+                .getStatusCode().value()).isEqualTo(200);
+        JsonNode memberCalendars = read(get("/api/collab/v1/calendars", TENANT_A, USER_MEMBER,
+                ALL_PERMISSIONS).getBody()).get("data");
+        JsonNode sharedCalendar = null;
+        for (JsonNode item : memberCalendars) {
+            if (calendarId.equals(item.get("calendar_id").asText())) {
+                sharedCalendar = item;
+            }
+        }
+        assertThat(sharedCalendar).isNotNull();
+        assertThat(sharedCalendar.get("permission").asText()).isEqualTo("READ");
+
+        ResponseEntity<String> readOnlyDenied = post("/api/collab/v1/events", TENANT_A, USER_MEMBER,
+                ALL_PERMISSIONS, Map.of("calendar_id", calendarId, "title", "只读日程",
+                        "start_at", time(9, 9), "end_at", time(9, 10)));
+        assertThat(readOnlyDenied.getStatusCode().value()).isEqualTo(403);
+
+        assertThat(post("/api/collab/v1/calendars/" + calendarId + "/shares", TENANT_A, USER_OWNER,
+                ALL_PERMISSIONS, Map.of("user_id", USER_MEMBER, "permission", "WRITE"))
+                .getStatusCode().value()).isEqualTo(200);
+        JsonNode sharedEvent = read(post("/api/collab/v1/events", TENANT_A, USER_MEMBER, ALL_PERMISSIONS,
+                Map.of("calendar_id", calendarId, "title", "共享日历日程",
+                        "start_at", time(9, 9), "end_at", time(9, 10))).getBody()).get("data");
+        String sharedEventId = sharedEvent.get("event_id").asText();
+
+        JsonNode memberEvents = read(get("/api/collab/v1/events?startTime=" + time(9, 0)
+                + "&endTime=" + time(9, 23), TENANT_A, USER_MEMBER, ALL_PERMISSIONS)
+                .getBody()).get("data");
+        boolean eventVisible = false;
+        for (JsonNode item : memberEvents) {
+            if (sharedEventId.equals(item.get("event_id").asText())) {
+                eventVisible = true;
+            }
+        }
+        assertThat(eventVisible).isTrue();
+
+        JsonNode subscription = read(post("/api/collab/v1/calendars/" + calendarId + "/subscribe", TENANT_A,
+                USER_MEMBER, ALL_PERMISSIONS, Map.of()).getBody()).get("data");
+        assertThat(subscription.get("subscribed").asBoolean()).isTrue();
+        JsonNode subscribedCalendars = read(get("/api/collab/v1/calendars", TENANT_A, USER_MEMBER,
+                ALL_PERMISSIONS).getBody()).get("data");
+        boolean subscribed = false;
+        for (JsonNode item : subscribedCalendars) {
+            if (calendarId.equals(item.get("calendar_id").asText())) {
+                subscribed = item.get("subscribed").asBoolean();
+            }
+        }
+        assertThat(subscribed).isTrue();
+
+        assertThat(exchange(HttpMethod.DELETE, "/api/collab/v1/calendars/" + calendarId + "/subscribe",
+                TENANT_A, USER_MEMBER, ALL_PERMISSIONS, null).getStatusCode().value()).isEqualTo(200);
+        JsonNode afterUnsubscribe = read(get("/api/collab/v1/calendars", TENANT_A, USER_MEMBER,
+                ALL_PERMISSIONS).getBody()).get("data");
+        boolean stillShared = false;
+        boolean stillSubscribed = false;
+        for (JsonNode item : afterUnsubscribe) {
+            if (calendarId.equals(item.get("calendar_id").asText())) {
+                stillShared = true;
+                stillSubscribed = item.get("subscribed").asBoolean();
+            }
+        }
+        assertThat(stillShared).isTrue();
+        assertThat(stillSubscribed).isFalse();
+
+        assertThat(exchange(HttpMethod.DELETE, "/api/collab/v1/calendars/" + calendarId + "/shares/" + USER_MEMBER,
+                TENANT_A, USER_OWNER, ALL_PERMISSIONS, null).getStatusCode().value()).isEqualTo(200);
+        JsonNode afterUnshare = read(get("/api/collab/v1/calendars", TENANT_A, USER_MEMBER,
+                ALL_PERMISSIONS).getBody()).get("data");
+        boolean visibleAfterUnshare = false;
+        for (JsonNode item : afterUnshare) {
+            if (calendarId.equals(item.get("calendar_id").asText())) {
+                visibleAfterUnshare = true;
+            }
+        }
+        assertThat(visibleAfterUnshare).isFalse();
     }
 
     // ---------- OKR 主链 ----------

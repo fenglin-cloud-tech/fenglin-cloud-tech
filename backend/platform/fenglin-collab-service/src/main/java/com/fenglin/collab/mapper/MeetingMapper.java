@@ -40,6 +40,37 @@ public interface MeetingMapper {
     List<Map<String, Object>> listRooms(@Param("tenantId") long tenantId, @Param("onlyBookable") Boolean onlyBookable);
 
     @Select("""
+            <script>
+            SELECT id AS "roomId", name AS "name", location AS "location", capacity AS "capacity",
+                   equipments AS "equipments", bookable AS "bookable", status AS "status", dept_id AS "deptId"
+            FROM collab_meeting_room
+            WHERE tenant_id = #{tenantId} AND deleted = 0
+            <if test="bookable != null"> AND bookable = #{bookable} AND status = 'AVAILABLE'</if>
+            <if test="capacityMin != null"> AND capacity &gt;= #{capacityMin}</if>
+            <if test="equipment != null"> AND equipments @&gt; ARRAY[#{equipment}]::varchar[]</if>
+            ORDER BY capacity, id
+            LIMIT #{limit} OFFSET #{offset}
+            </script>
+            """)
+    List<Map<String, Object>> searchRooms(@Param("tenantId") long tenantId, @Param("bookable") Boolean bookable,
+                                          @Param("capacityMin") Integer capacityMin,
+                                          @Param("equipment") String equipment,
+                                          @Param("limit") int limit, @Param("offset") int offset);
+
+    @Select("""
+            <script>
+            SELECT count(1)
+            FROM collab_meeting_room
+            WHERE tenant_id = #{tenantId} AND deleted = 0
+            <if test="bookable != null"> AND bookable = #{bookable} AND status = 'AVAILABLE'</if>
+            <if test="capacityMin != null"> AND capacity &gt;= #{capacityMin}</if>
+            <if test="equipment != null"> AND equipments @&gt; ARRAY[#{equipment}]::varchar[]</if>
+            </script>
+            """)
+    long countRooms(@Param("tenantId") long tenantId, @Param("bookable") Boolean bookable,
+                    @Param("capacityMin") Integer capacityMin, @Param("equipment") String equipment);
+
+    @Select("""
             SELECT id AS "roomId", name AS "name", capacity AS "capacity", bookable AS "bookable",
                    status AS "status", dept_id AS "deptId"
             FROM collab_meeting_room

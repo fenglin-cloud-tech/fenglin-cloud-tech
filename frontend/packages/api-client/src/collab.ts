@@ -122,6 +122,16 @@ export interface CollabCalendar {
   owner_id?: CollabId
   color?: string
   visible_scope?: string
+  permission?: string
+  subscribed?: boolean
+}
+
+export interface CollabCalendarShare {
+  share_id: CollabId
+  calendar_id: CollabId
+  user_id: CollabId
+  permission: string
+  subscribed: boolean
 }
 
 export interface CollabAttendee {
@@ -601,6 +611,21 @@ export const collabApi = {
     createCalendar(body: { name: string; cal_type: string; color?: string; visible_scope?: string; dept_id?: CollabId }) {
       return post<CollabCalendar>('/api/collab/v1/calendars', body)
     },
+    shares(calendarId: CollabId) {
+      return get<CollabCalendarShare[]>(`/api/collab/v1/calendars/${calendarId}/shares`)
+    },
+    shareCalendar(calendarId: CollabId, body: { user_id: CollabId; permission?: 'READ' | 'WRITE' }) {
+      return post<CollabCalendarShare>(`/api/collab/v1/calendars/${calendarId}/shares`, body)
+    },
+    unshareCalendar(calendarId: CollabId, userId: CollabId) {
+      return del<void>(`/api/collab/v1/calendars/${calendarId}/shares/${userId}`)
+    },
+    subscribeCalendar(calendarId: CollabId) {
+      return post<CollabCalendarShare>(`/api/collab/v1/calendars/${calendarId}/subscribe`)
+    },
+    unsubscribeCalendar(calendarId: CollabId) {
+      return del<void>(`/api/collab/v1/calendars/${calendarId}/subscribe`)
+    },
     events(params: { startTime: string; endTime: string; calendarId?: CollabId }) {
       return get<CollabEvent[]>('/api/collab/v1/events', params)
     },
@@ -706,6 +731,15 @@ export const collabApi = {
     },
     rooms(params: { bookable?: boolean } = {}) {
       return get<CollabRoom[]>('/api/collab/v1/meeting-rooms', params)
+    },
+    searchRooms(params: {
+      bookable?: boolean
+      capacityMin?: number
+      equipment?: string
+      page?: number
+      size?: number
+    } = {}) {
+      return get<PageResult<CollabRoom>>('/api/collab/v1/meeting-rooms/search', params)
     },
     availableRooms(params: { startTime: string; endTime: string }) {
       return get<CollabRoom[]>('/api/collab/v1/meeting-rooms/available', params)

@@ -38,9 +38,10 @@ const createForm = reactive({
 const invitedOnly = ref(false)
 
 const gapItems = [
-  '列表由服务端按「本人日历 + 本人参会」收敛，不接受 calendarId 指定他人日历；日历下拉仅用于新建日程时的默认日历。',
+  '列表由服务端按「本人日历 + 共享/订阅日历 + 本人参会」收敛，不接受 calendarId 指定他人日历。',
   '重复日程 rrule 仅透传保存，前端不展开。',
   '收到邀请的日程可直接接受/暂定/拒绝（只改自己的参会响应，组织者不能自响应）；提醒时间在新建时设置。',
+  '可在下方「我的日历与订阅」中订阅公开/共享日历，订阅只影响本人日历列表。',
 ]
 
 function pad(value: number) {
@@ -227,6 +228,25 @@ async function respondEvent(row: CollabEvent, response: 'ACCEPTED' | 'DECLINED' 
   }
 }
 
+function isOwner(calendar: CollabCalendar): boolean {
+  return String(calendar.owner_id ?? '') === String(auth.userId ?? '')
+}
+
+async function toggleSubscription(calendar: CollabCalendar) {
+  try {
+    if (calendar.subscribed) {
+      await collabApi.calendar.unsubscribeCalendar(calendar.calendar_id)
+      ElMessage.success('已取消订阅')
+    } else {
+      await collabApi.calendar.subscribeCalendar(calendar.calendar_id)
+      ElMessage.success('已订阅')
+    }
+    await Promise.all([loadCalendars(), loadEvents()])
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
 onMounted(async () => {
   await loadCalendars()
   await Promise.all([loadEvents(), loadBusy()])
@@ -329,6 +349,43 @@ onMounted(async () => {
             >
               取消
             </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+
+    <el-card shadow="never" style="margin-top: 16px">
+      <template #header>
+        <div class="section-head">
+          <strong>我的日历与订阅</strong>
+          <el-button size="small" :loading="calendarsLoading" @click="loadCalendars">刷新日历</el-button>
+        </div>
+      </template>
+      <el-table :data="calendars" v-loading="calendarsLoading" border size="small" empty-text="暂无可用日历">
+        <el-table-column prop="name" label="日历" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="cal_type" label="类型" width="110" />
+        <el-table-column label="我的权限" width="110">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.permission === 'WRITE' ? 'success' : 'info'">{{ row.permission || '-' }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="订阅" width="90">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.subscribed ? 'success' : 'info'">{{ row.subscribed ? '已订阅' : '未订阅' }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="120" fixed="right">
+          <template #default="{ row }">
+            <el-button
+              v-if="!isOwner(row)"
+              v-perm="'biz:collab:calendar:self:read'"
+              link
+              :type="row.subscribed ? 'info' : 'primary'"
+              @click="toggleSubscription(row)"
+            >
+              {{ row.subscribed ? '取消订阅' : '订阅' }}
+            </el-button>
+            <span v-else class="fl-muted">自有日历</span>
           </template>
         </el-table-column>
       </el-table>

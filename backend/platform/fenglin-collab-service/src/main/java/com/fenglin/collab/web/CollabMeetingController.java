@@ -161,6 +161,18 @@ public class CollabMeetingController {
         return ApiResponse.success(meetingService.listRooms(bookable));
     }
 
+    @GetMapping("/meeting-rooms/search")
+    public ApiResponse<PageResult<RoomView>> searchRooms(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestParam(value = "bookable", required = false) Boolean bookable,
+            @RequestParam(value = "capacityMin", required = false) Integer capacityMin,
+            @RequestParam(value = "equipment", required = false) String equipment,
+            @RequestParam(value = "page", required = false) Integer page,
+            @RequestParam(value = "size", required = false) Integer size) {
+        PermissionGuard.require(permissions, JOIN);
+        return ApiResponse.success(meetingService.searchRooms(bookable, capacityMin, equipment, page, size));
+    }
+
     @GetMapping("/meeting-rooms/available")
     public ApiResponse<List<RoomView>> available(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,

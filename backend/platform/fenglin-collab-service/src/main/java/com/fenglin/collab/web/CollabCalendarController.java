@@ -2,6 +2,8 @@ package com.fenglin.collab.web;
 
 import com.fenglin.collab.service.CalendarService;
 import com.fenglin.collab.web.dto.CollabDtos.CalendarCreateRequest;
+import com.fenglin.collab.web.dto.CollabDtos.CalendarShareRequest;
+import com.fenglin.collab.web.dto.CollabDtos.CalendarShareView;
 import com.fenglin.collab.web.dto.CollabDtos.CalendarView;
 import com.fenglin.collab.web.dto.CollabDtos.EventCreateRequest;
 import com.fenglin.collab.web.dto.CollabDtos.EventRespondRequest;
@@ -14,6 +16,7 @@ import com.fenglin.collab.web.dto.CollabDtos.SuggestSlotsRequest;
 import com.fenglin.common.core.ApiResponse;
 import com.fenglin.common.security.PermissionGuard;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -57,6 +60,50 @@ public class CollabCalendarController {
             @RequestBody CalendarCreateRequest request) {
         PermissionGuard.require(permissions, MANAGE);
         return ApiResponse.success(calendarService.createCalendar(request));
+    }
+
+    @GetMapping("/calendars/{calendarId}/shares")
+    public ApiResponse<List<CalendarShareView>> listShares(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("calendarId") String calendarId) {
+        PermissionGuard.require(permissions, MANAGE);
+        return ApiResponse.success(calendarService.listShares(calendarId));
+    }
+
+    @PostMapping("/calendars/{calendarId}/shares")
+    public ApiResponse<CalendarShareView> shareCalendar(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("calendarId") String calendarId,
+            @RequestBody CalendarShareRequest request) {
+        PermissionGuard.require(permissions, MANAGE);
+        return ApiResponse.success(calendarService.shareCalendar(calendarId, request));
+    }
+
+    @DeleteMapping("/calendars/{calendarId}/shares/{userId}")
+    public ApiResponse<Void> unshareCalendar(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("calendarId") String calendarId,
+            @PathVariable("userId") long userId) {
+        PermissionGuard.require(permissions, MANAGE);
+        calendarService.unshareCalendar(calendarId, userId);
+        return ApiResponse.success(null);
+    }
+
+    @PostMapping("/calendars/{calendarId}/subscribe")
+    public ApiResponse<CalendarShareView> subscribeCalendar(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("calendarId") String calendarId) {
+        PermissionGuard.require(permissions, SELF_READ);
+        return ApiResponse.success(calendarService.subscribeCalendar(calendarId));
+    }
+
+    @DeleteMapping("/calendars/{calendarId}/subscribe")
+    public ApiResponse<Void> unsubscribeCalendar(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("calendarId") String calendarId) {
+        PermissionGuard.require(permissions, SELF_READ);
+        calendarService.unsubscribeCalendar(calendarId);
+        return ApiResponse.success(null);
     }
 
     @PostMapping("/events")

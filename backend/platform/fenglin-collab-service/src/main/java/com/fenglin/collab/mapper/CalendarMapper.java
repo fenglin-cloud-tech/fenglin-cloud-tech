@@ -26,22 +26,95 @@ public interface CalendarMapper {
                         @Param("color") String color, @Param("visibleScope") String visibleScope);
 
     @Select("""
-            SELECT id AS "calendarId", name AS "name", cal_type AS "calType", owner_id AS "ownerId",
-                   color AS "color", visible_scope AS "visibleScope"
-            FROM collab_calendar
-            WHERE tenant_id = #{tenantId} AND deleted = 0
-              AND (owner_id = #{userId} OR cal_type IN ('PUBLIC', 'HOLIDAY'))
-            ORDER BY cal_type, name
+            SELECT c.id AS "calendarId", c.name AS "name", c.cal_type AS "calType", c.owner_id AS "ownerId",
+                   c.color AS "color", c.visible_scope AS "visibleScope",
+                   CASE WHEN c.owner_id = #{userId} THEN 'WRITE'
+                        WHEN c.cal_type IN ('PUBLIC', 'HOLIDAY') THEN 'READ'
+                        ELSE COALESCE(s.permission, 'READ') END AS "permission",
+                   COALESCE(s.subscribed, 0) AS "subscribed"
+            FROM collab_calendar c
+            LEFT JOIN collab_calendar_share s ON s.tenant_id = c.tenant_id AND s.calendar_id = c.id
+                 AND s.user_id = #{userId} AND s.deleted = 0
+            WHERE c.tenant_id = #{tenantId} AND c.deleted = 0
+              AND (c.owner_id = #{userId} OR c.cal_type IN ('PUBLIC', 'HOLIDAY') OR s.id IS NOT NULL)
+            ORDER BY c.cal_type, c.name
             """)
     List<Map<String, Object>> listCalendars(@Param("tenantId") long tenantId, @Param("userId") long userId);
 
     @Select("""
-            SELECT id AS "calendarId", name AS "name", cal_type AS "calType", owner_id AS "ownerId",
-                   visible_scope AS "visibleScope"
-            FROM collab_calendar
-            WHERE tenant_id = #{tenantId} AND id = CAST(#{calendarId} AS uuid) AND deleted = 0
+            SELECT c.id AS "calendarId", c.name AS "name", c.cal_type AS "calType", c.owner_id AS "ownerId",
+                   c.visible_scope AS "visibleScope",
+                   CASE WHEN c.owner_id = #{userId} THEN 'WRITE'
+                        WHEN c.cal_type IN ('PUBLIC', 'HOLIDAY') THEN 'READ'
+                        ELSE (SELECT s.permission FROM collab_calendar_share s
+                              WHERE s.tenant_id = c.tenant_id AND s.calendar_id = c.id
+                                AND s.user_id = #{userId} AND s.deleted = 0) END AS "permission"
+            FROM collab_calendar c
+            WHERE c.tenant_id = #{tenantId} AND c.id = CAST(#{calendarId} AS uuid) AND c.deleted = 0
             """)
-    Map<String, Object> findCalendar(@Param("tenantId") long tenantId, @Param("calendarId") String calendarId);
+    Map<String, Object> findCalendar(@Param("tenantId") long tenantId, @Param("calendarId") String calendarId,
+                                     @Param("userId") long userId);
+
+    @Insert("""
+            INSERT INTO collab_calendar_share
+                (id, tenant_id, calendar_id, user_id, permission, subscribed, created_by)
+            VALUES (#{id}, #{tenantId}, CAST(#{calendarId} AS uuid), #{userId}, #{permission}, 0, #{actorId})
+            ON CONFLICT (tenant_id, calendar_id, user_id) DO UPDATE
+            SET permission = EXCLUDED.permission, updated_by = EXCLUDED.created_by,
+                updated_at = now(), deleted = 0
+            """)
+    void upsertShare(@Param("id") long id, @Param("tenantId") long tenantId,
+                     @Param("calendarId") String calendarId, @Param("userId") long userId,
+                     @Param("permission") String permission, @Param("actorId") long actorId);
+
+    @Insert("""
+            INSERT INTO collab_calendar_share
+                (id, tenant_id, calendar_id, user_id, permission, subscribed, created_by)
+            VALUES (#{id}, #{tenantId}, CAST(#{calendarId} AS uuid), #{userId}, #{permission}, 1, #{actorId})
+            ON CONFLICT (tenant_id, calendar_id, user_id) DO UPDATE
+            SET subscribed = 1,
+                permission = CASE WHEN collab_calendar_share.permission = 'WRITE' THEN 'WRITE'
+                                  ELSE EXCLUDED.permission END,
+                updated_by = EXCLUDED.created_by, updated_at = now(), deleted = 0
+            """)
+    void upsertSubscription(@Param("id") long id, @Param("tenantId") long tenantId,
+                            @Param("calendarId") String calendarId, @Param("userId") long userId,
+                            @Param("permission") String permission, @Param("actorId") long actorId);
+
+    @Update("""
+            UPDATE collab_calendar_share SET subscribed = 0, updated_by = #{userId}
+            WHERE tenant_id = #{tenantId} AND calendar_id = CAST(#{calendarId} AS uuid)
+              AND user_id = #{userId} AND deleted = 0 AND subscribed = 1
+            """)
+    int unsubscribeShare(@Param("tenantId") long tenantId, @Param("calendarId") String calendarId,
+                         @Param("userId") long userId);
+
+    @Select("""
+            SELECT id AS "shareId", CAST(calendar_id AS varchar) AS "calendarId", user_id AS "userId",
+                   permission AS "permission", subscribed AS "subscribed"
+            FROM collab_calendar_share
+            WHERE tenant_id = #{tenantId} AND calendar_id = CAST(#{calendarId} AS uuid) AND deleted = 0
+            ORDER BY user_id
+            """)
+    List<Map<String, Object>> listShares(@Param("tenantId") long tenantId,
+                                         @Param("calendarId") String calendarId);
+
+    @Select("""
+            SELECT id AS "shareId", permission AS "permission", subscribed AS "subscribed"
+            FROM collab_calendar_share
+            WHERE tenant_id = #{tenantId} AND calendar_id = CAST(#{calendarId} AS uuid)
+              AND user_id = #{userId} AND deleted = 0
+            """)
+    Map<String, Object> findShare(@Param("tenantId") long tenantId, @Param("calendarId") String calendarId,
+                                  @Param("userId") long userId);
+
+    @Update("""
+            UPDATE collab_calendar_share SET deleted = 1, updated_by = #{actorId}
+            WHERE tenant_id = #{tenantId} AND calendar_id = CAST(#{calendarId} AS uuid)
+              AND user_id = #{userId} AND deleted = 0
+            """)
+    int deleteShare(@Param("tenantId") long tenantId, @Param("calendarId") String calendarId,
+                    @Param("userId") long userId, @Param("actorId") long actorId);
 
     @Insert("""
             INSERT INTO collab_event
@@ -88,10 +161,16 @@ public interface CalendarMapper {
               AND ((e.calendar_id = CAST(#{calendarId,jdbcType=VARCHAR} AS uuid)
                     AND EXISTS (SELECT 1 FROM collab_calendar vc
                                 WHERE vc.id = e.calendar_id AND vc.tenant_id = e.tenant_id AND vc.deleted = 0
-                                  AND (vc.owner_id = #{userId} OR vc.cal_type IN ('PUBLIC', 'HOLIDAY'))))
+                                  AND (vc.owner_id = #{userId} OR vc.cal_type IN ('PUBLIC', 'HOLIDAY')
+                                       OR EXISTS (SELECT 1 FROM collab_calendar_share cs
+                                                  WHERE cs.tenant_id = vc.tenant_id AND cs.calendar_id = vc.id
+                                                    AND cs.user_id = #{userId} AND cs.deleted = 0))))
                    OR (CAST(#{calendarId,jdbcType=VARCHAR} AS uuid) IS NULL
                        AND (e.calendar_id IN (SELECT id FROM collab_calendar
                                               WHERE tenant_id = #{tenantId} AND owner_id = #{userId} AND deleted = 0)
+                            OR e.calendar_id IN (SELECT cs.calendar_id FROM collab_calendar_share cs
+                                                 WHERE cs.tenant_id = #{tenantId} AND cs.user_id = #{userId}
+                                                   AND cs.deleted = 0)
                             OR EXISTS (SELECT 1 FROM collab_event_attendee a
                                        WHERE a.tenant_id = e.tenant_id AND a.event_id = e.id
                                          AND a.attendee_id = #{userId} AND a.deleted = 0))))

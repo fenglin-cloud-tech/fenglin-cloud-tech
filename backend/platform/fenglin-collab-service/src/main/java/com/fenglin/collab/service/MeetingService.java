@@ -33,6 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -82,9 +84,56 @@ public class MeetingService {
         long tenantId = CollabContext.tenantId();
         return meetingMapper.listRooms(tenantId, onlyBookable).stream()
                 .map(row -> new RoomView(Rows.lngVal(row, "roomId"), Rows.str(row, "name"),
-                        Rows.str(row, "location"), Rows.intVal(row, "capacity"), null,
+                        Rows.str(row, "location"), Rows.intVal(row, "capacity"),
+                        parseEquipments(row.get("equipments")),
                         Rows.intVal(row, "bookable") == 1, Rows.str(row, "status")))
                 .toList();
+    }
+
+    /**
+     * 会议室检索（B22）：按可用状态、最小容量、设备过滤并分页。
+     */
+    @Transactional(readOnly = true)
+    public PageResult<RoomView> searchRooms(Boolean bookable, Integer capacityMin, String equipment,
+                                            Integer page, Integer size) {
+        long tenantId = CollabContext.tenantId();
+        int safePage = CollabContext.page(page);
+        int safeSize = CollabContext.size(size);
+        String normalizedEquipment = equipment == null || equipment.isBlank() ? null : equipment.trim();
+        List<RoomView> records = meetingMapper
+                .searchRooms(tenantId, bookable, capacityMin, normalizedEquipment,
+                        safeSize, (safePage - 1) * safeSize).stream()
+                .map(row -> new RoomView(Rows.lngVal(row, "roomId"), Rows.str(row, "name"),
+                        Rows.str(row, "location"), Rows.intVal(row, "capacity"),
+                        parseEquipments(row.get("equipments")),
+                        Rows.intVal(row, "bookable") == 1, Rows.str(row, "status")))
+                .toList();
+        return PageResult.of(records,
+                meetingMapper.countRooms(tenantId, bookable, capacityMin, normalizedEquipment), safePage, safeSize);
+    }
+
+    private List<String> parseEquipments(Object raw) {
+        if (raw == null) {
+            return List.of();
+        }
+        if (raw instanceof Object[] items) {
+            return Arrays.stream(items).map(String::valueOf).toList();
+        }
+        if (raw instanceof Collection<?> items) {
+            return items.stream().map(String::valueOf).toList();
+        }
+        String text = String.valueOf(raw).trim();
+        if (text.startsWith("{") && text.endsWith("}")) {
+            text = text.substring(1, text.length() - 1);
+        }
+        List<String> values = new ArrayList<>();
+        for (String part : text.split(",")) {
+            String item = part.trim();
+            if (!item.isEmpty()) {
+                values.add(item);
+            }
+        }
+        return values;
     }
 
     @Transactional(readOnly = true)
@@ -93,7 +142,8 @@ public class MeetingService {
         validateRange(startAt, endAt);
         return meetingMapper.availableRooms(tenantId, startAt, endAt).stream()
                 .map(row -> new RoomView(Rows.lngVal(row, "roomId"), Rows.str(row, "name"),
-                        Rows.str(row, "location"), Rows.intVal(row, "capacity"), null, true, "AVAILABLE"))
+                        Rows.str(row, "location"), Rows.intVal(row, "capacity"),
+                        parseEquipments(row.get("equipments")), true, "AVAILABLE"))
                 .toList();
     }
 

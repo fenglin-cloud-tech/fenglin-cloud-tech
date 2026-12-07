@@ -172,7 +172,14 @@ public final class CollabDtos {
     }
 
     public record CalendarView(String calendarId, String name, String calType, Long ownerId, String color,
-                               String visibleScope) {
+                               String visibleScope, String permission, boolean subscribed) {
+    }
+
+    public record CalendarShareRequest(Long userId, String permission) {
+    }
+
+    public record CalendarShareView(long shareId, String calendarId, long userId, String permission,
+                                    boolean subscribed) {
     }
 
     public record EventCreateRequest(String calendarId, String title, String description, String location,

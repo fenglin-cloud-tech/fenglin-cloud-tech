@@ -10,6 +10,8 @@ import com.fenglin.collab.support.Rows;
 import com.fenglin.collab.web.dto.CollabDtos.AttendeeView;
 import com.fenglin.collab.web.dto.CollabDtos.BusySlot;
 import com.fenglin.collab.web.dto.CollabDtos.CalendarCreateRequest;
+import com.fenglin.collab.web.dto.CollabDtos.CalendarShareRequest;
+import com.fenglin.collab.web.dto.CollabDtos.CalendarShareView;
 import com.fenglin.collab.web.dto.CollabDtos.CalendarView;
 import com.fenglin.collab.web.dto.CollabDtos.EventCreateRequest;
 import com.fenglin.collab.web.dto.CollabDtos.EventUpdateRequest;
@@ -75,7 +77,7 @@ public class CalendarService {
                 request.color(), request.visibleScope() == null ? "DEPT" : request.visibleScope());
         audit.publish("COLLAB_CALENDAR_CREATED", "CREATE", "collab_calendar", calendarId, "LOW");
         return new CalendarView(calendarId, request.name(), calType, userId, request.color(),
-                request.visibleScope() == null ? "DEPT" : request.visibleScope());
+                request.visibleScope() == null ? "DEPT" : request.visibleScope(), "WRITE", false);
     }
 
     @Transactional(readOnly = true)
@@ -85,8 +87,102 @@ public class CalendarService {
         return calendarMapper.listCalendars(tenantId, userId).stream()
                 .map(row -> new CalendarView(Rows.str(row, "calendarId"), Rows.str(row, "name"),
                         Rows.str(row, "calType"), Rows.lng(row, "ownerId"), Rows.str(row, "color"),
-                        Rows.str(row, "visibleScope")))
+                        Rows.str(row, "visibleScope"), Rows.str(row, "permission"),
+                        Rows.intVal(row, "subscribed") == 1))
                 .toList();
+    }
+
+    /**
+     * 共享日历：仅日历所有者可授予其他用户读/写权限。
+     */
+    @Transactional
+    public CalendarShareView shareCalendar(String calendarId, CalendarShareRequest request) {
+        long tenantId = CollabContext.tenantId();
+        long userId = CollabContext.userId();
+        Map<String, Object> calendar = requireOwnedCalendar(tenantId, calendarId, userId);
+        if (request == null || request.userId() == null || request.userId() <= 0) {
+            throw new BizException(CollabErrorCode.PARAM_INVALID, "共享用户不能为空");
+        }
+        String permission = request.permission() == null ? "READ" : request.permission().toUpperCase();
+        if (!Set.of("READ", "WRITE").contains(permission)) {
+            throw new BizException(CollabErrorCode.PARAM_INVALID, "共享权限必须为 READ/WRITE");
+        }
+        long shareId = IdWorker.getId();
+        calendarMapper.upsertShare(shareId, tenantId, calendarId, request.userId(), permission, userId);
+        audit.publish("COLLAB_CALENDAR_SHARED", "UPDATE", "collab_calendar", calendarId, "MEDIUM");
+        Map<String, Object> saved = calendarMapper.findShare(tenantId, calendarId, request.userId());
+        return new CalendarShareView(Rows.lngVal(saved, "shareId"), calendarId, request.userId(), permission, false);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CalendarShareView> listShares(String calendarId) {
+        long tenantId = CollabContext.tenantId();
+        requireOwnedCalendar(tenantId, calendarId, CollabContext.userId());
+        return calendarMapper.listShares(tenantId, calendarId).stream()
+                .map(row -> new CalendarShareView(Rows.lngVal(row, "shareId"), Rows.str(row, "calendarId"),
+                        Rows.lngVal(row, "userId"), Rows.str(row, "permission"),
+                        Rows.intVal(row, "subscribed") == 1))
+                .toList();
+    }
+
+    @Transactional
+    public void unshareCalendar(String calendarId, long targetUserId) {
+        long tenantId = CollabContext.tenantId();
+        long userId = CollabContext.userId();
+        requireOwnedCalendar(tenantId, calendarId, userId);
+        if (calendarMapper.deleteShare(tenantId, calendarId, targetUserId, userId) == 0) {
+            throw new BizException(CollabErrorCode.RESOURCE_NOT_FOUND, "共享关系不存在");
+        }
+        audit.publish("COLLAB_CALENDAR_UNSHARED", "UPDATE", "collab_calendar", calendarId, "MEDIUM");
+    }
+
+    /**
+     * 订阅日历：用户主动把可见日历加入“我的日历”，只影响本人列表。
+     */
+    @Transactional
+    public CalendarShareView subscribeCalendar(String calendarId) {
+        long tenantId = CollabContext.tenantId();
+        long userId = CollabContext.userId();
+        Map<String, Object> calendar = calendarMapper.findCalendar(tenantId, calendarId, userId);
+        if (calendar == null) {
+            throw new BizException(CollabErrorCode.RESOURCE_NOT_FOUND, "日历不存在或无权访问");
+        }
+        if (Rows.lngVal(calendar, "ownerId") == userId) {
+            throw new BizException(CollabErrorCode.PARAM_INVALID, "本人日历无需订阅");
+        }
+        String permission = Rows.str(calendar, "permission");
+        long shareId = IdWorker.getId();
+        calendarMapper.upsertSubscription(shareId, tenantId, calendarId, userId,
+                permission == null ? "READ" : permission, userId);
+        audit.publish("COLLAB_CALENDAR_SUBSCRIBED", "UPDATE", "collab_calendar", calendarId, "LOW");
+        Map<String, Object> saved = calendarMapper.findShare(tenantId, calendarId, userId);
+        return new CalendarShareView(Rows.lngVal(saved, "shareId"), calendarId, userId,
+                permission == null ? "READ" : permission, true);
+    }
+
+    @Transactional
+    public void unsubscribeCalendar(String calendarId) {
+        long tenantId = CollabContext.tenantId();
+        long userId = CollabContext.userId();
+        Map<String, Object> share = calendarMapper.findShare(tenantId, calendarId, userId);
+        if (share == null || Rows.intVal(share, "subscribed") != 1) {
+            throw new BizException(CollabErrorCode.RESOURCE_NOT_FOUND, "未订阅该日历");
+        }
+        if (calendarMapper.unsubscribeShare(tenantId, calendarId, userId) == 0) {
+            throw new BizException(CollabErrorCode.RESOURCE_NOT_FOUND, "未订阅该日历");
+        }
+        audit.publish("COLLAB_CALENDAR_UNSUBSCRIBED", "UPDATE", "collab_calendar", calendarId, "LOW");
+    }
+
+    private Map<String, Object> requireOwnedCalendar(long tenantId, String calendarId, long userId) {
+        Map<String, Object> calendar = calendarMapper.findCalendar(tenantId, calendarId, userId);
+        if (calendar == null) {
+            throw new BizException(CollabErrorCode.RESOURCE_NOT_FOUND, "日历不存在");
+        }
+        if (Rows.lngVal(calendar, "ownerId") != userId) {
+            throw new BizException(CollabErrorCode.NO_PERMISSION, "仅日历所有者可管理共享");
+        }
+        return calendar;
     }
 
     @Transactional
@@ -97,11 +193,12 @@ public class CalendarService {
             throw new BizException(CollabErrorCode.PARAM_INVALID, "日历不能为空");
         }
         validateRange(request.startAt(), request.endAt());
-        Map<String, Object> calendar = calendarMapper.findCalendar(tenantId, request.calendarId());
+        Map<String, Object> calendar = calendarMapper.findCalendar(tenantId, request.calendarId(), userId);
         if (calendar == null) {
             throw new BizException(CollabErrorCode.RESOURCE_NOT_FOUND, "日历不存在");
         }
-        if (Rows.lngVal(calendar, "ownerId") != userId && !"PUBLIC".equals(Rows.str(calendar, "calType"))) {
+        if (!"WRITE".equals(Rows.str(calendar, "permission"))
+                && !"PUBLIC".equals(Rows.str(calendar, "calType"))) {
             throw new BizException(CollabErrorCode.NO_PERMISSION, "无权在该日历创建日程");
         }
         if (request.rrule() != null && !request.rrule().isBlank() && !RRULE.matcher(request.rrule()).matches()) {
