@@ -15,6 +15,7 @@ public final class ChannelDtos {
     }
 
     public record ChannelView(Long id, String channelType, String name, String config, Boolean enabled,
-                              Boolean isDefault, String remark) {
+                              Boolean isDefault, String remark, String adapterStatus,
+                              java.util.List<String> missingConfig) {
     }
 }

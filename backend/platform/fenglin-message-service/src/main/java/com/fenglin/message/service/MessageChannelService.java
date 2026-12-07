@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fenglin.common.core.BizException;
 import com.fenglin.common.core.CommonErrorCode;
 import com.fenglin.common.tenant.TenantContext;
+import com.fenglin.message.channel.ChannelProbe;
+import com.fenglin.message.channel.MessageChannelAdapters;
 import com.fenglin.message.mapper.MessageChannelMapper;
 import com.fenglin.message.web.dto.ChannelDtos.ChannelRequest;
 import com.fenglin.message.web.dto.ChannelDtos.ChannelView;
@@ -22,13 +24,17 @@ import java.util.Set;
 @Service
 public class MessageChannelService {
 
-    private static final Set<String> TYPES = Set.of("INAPP", "SMS", "EMAIL", "WECOM", "DINGTALK", "WEBHOOK");
+    private static final Set<String> TYPES =
+            Set.of("INAPP", "SMS", "EMAIL", "WECOM", "FEISHU", "DINGTALK", "WEBHOOK");
 
     private final MessageChannelMapper channelMapper;
+    private final MessageChannelAdapters adapters;
     private final ObjectMapper objectMapper;
 
-    public MessageChannelService(MessageChannelMapper channelMapper, ObjectMapper objectMapper) {
+    public MessageChannelService(MessageChannelMapper channelMapper, MessageChannelAdapters adapters,
+                                 ObjectMapper objectMapper) {
         this.channelMapper = channelMapper;
+        this.adapters = adapters;
         this.objectMapper = objectMapper;
     }
 
@@ -48,7 +54,7 @@ public class MessageChannelService {
         String channelType = request.channelType().trim().toUpperCase();
         if (!TYPES.contains(channelType)) {
             throw new BizException(CommonErrorCode.BAD_REQUEST,
-                    "通道类型必须为 INAPP/SMS/EMAIL/WECOM/DINGTALK/WEBHOOK");
+                    "通道类型必须为 INAPP/SMS/EMAIL/WECOM/FEISHU/DINGTALK/WEBHOOK");
         }
         String name = request.name().trim();
         String config = writeConfig(request.config());
@@ -104,10 +110,24 @@ public class MessageChannelService {
     }
 
     private ChannelView toView(Map<String, Object> row) {
-        return new ChannelView(((Number) row.get("id")).longValue(), (String) row.get("channel_type"),
-                (String) row.get("name"), (String) row.get("config"),
+        String channelType = (String) row.get("channel_type");
+        String config = (String) row.get("config");
+        String adapterStatus;
+        List<String> missing = List.of();
+        if ("INAPP".equals(channelType) || "STATION".equals(channelType) || "WS".equals(channelType)) {
+            adapterStatus = "READY";
+        } else if (adapters.supports(channelType)) {
+            ChannelProbe probe = adapters.probe(channelType, config);
+            adapterStatus = probe.configured() ? MessageDispatcher.NOT_IMPLEMENTED
+                    : MessageDispatcher.NOT_CONFIGURED;
+            missing = probe.missing();
+        } else {
+            adapterStatus = MessageDispatcher.NOT_IMPLEMENTED;
+        }
+        return new ChannelView(((Number) row.get("id")).longValue(), channelType,
+                (String) row.get("name"), config,
                 ((Number) row.get("enabled")).intValue() == 1, ((Number) row.get("is_default")).intValue() == 1,
-                (String) row.get("remark"));
+                (String) row.get("remark"), adapterStatus, missing);
     }
 
     private long operatorId() {

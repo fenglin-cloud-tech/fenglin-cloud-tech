@@ -338,6 +338,8 @@ export interface MessageChannelView {
   enabled: boolean
   is_default: boolean
   remark?: string
+  adapter_status?: 'READY' | 'NOT_CONFIGURED' | 'NOT_IMPLEMENTED' | string
+  missing_config?: string[]
 }
 
 export interface MessageChannelRequest {

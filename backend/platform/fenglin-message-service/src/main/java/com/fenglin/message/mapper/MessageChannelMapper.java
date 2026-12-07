@@ -31,6 +31,15 @@ public interface MessageChannelMapper {
     Map<String, Object> find(@Param("tenantId") long tenantId, @Param("id") long id);
 
     @Select("""
+            SELECT id, name, config::text AS config
+            FROM hub_message_channel
+            WHERE tenant_id = #{tenantId} AND channel_type = #{channelType} AND enabled = 1 AND deleted = 0
+            ORDER BY is_default DESC, id
+            LIMIT 1
+            """)
+    Map<String, Object> findEnabled(@Param("tenantId") long tenantId, @Param("channelType") String channelType);
+
+    @Select("""
             SELECT id FROM hub_message_channel
             WHERE tenant_id = #{tenantId} AND channel_type = #{channelType} AND name = #{name}
               AND deleted = 0

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { PageHeader, GapNotice } from '@fenglin/ui-admin'
 import {
@@ -36,6 +36,10 @@ const form = reactive<{ code: string; name: string; channel: string; title_tpl: 
 const channels = ref<MessageChannelView[]>([])
 const channelLoading = ref(false)
 const channelError = ref('')
+const missingChannels = computed(() => channels.value.filter((row) => row.adapter_status === 'NOT_CONFIGURED'))
+const notImplementedChannels = computed(() =>
+  channels.value.filter((row) => row.adapter_status === 'NOT_IMPLEMENTED'),
+)
 const channelVisible = ref(false)
 const channelSaving = ref(false)
 const channelFormError = ref('')
@@ -69,8 +73,21 @@ const prefLoading = ref(false)
 const prefError = ref('')
 const prefSaving = ref(false)
 
-async function loadTemplates() {
-  templateLoading.value = true
+const ADAPTER_FIELDS: Record<string, string> = {
+  EMAIL: 'host, port, username, password, from',
+  SMS: 'provider, access_key_id, access_key_secret, sign_name',
+  WECOM: 'corp_id, agent_id, secret',
+  FEISHU: 'app_id, app_secret',
+  DINGTALK: 'app_key, app_secret, agent_id',
+}
+
+function adapterHint(row: MessageChannelView): string {
+  if (row.missing_config?.length) return row.missing_config.join('、')
+  if (row.adapter_status === 'NOT_CONFIGURED') return ADAPTER_FIELDS[row.channel_type] ?? '未声明字段'
+  return ''
+}
+
+async function loadTemplates() {  templateLoading.value = true
   templateError.value = ''
   try {
     templates.value = await messageApi.listTemplates()
@@ -301,7 +318,7 @@ onMounted(() => {
 
 <template>
   <div>
-    <PageHeader module="消息中台 · A-18" title="消息中心" description="消息模板、站内消息与通知偏好；短信/邮件通道由后端适配器承载。">
+    <PageHeader module="消息中台 · A-18" title="消息中心" description="消息模板、站内消息与通知偏好；外部通道为适配器骨架，缺凭证时明确返回 NOT_CONFIGURED。">
       <template #actions>
         <el-button @click="loadTemplates(); loadMessages(); loadPreferences()">刷新</el-button>
       </template>
@@ -309,7 +326,9 @@ onMounted(() => {
 
     <GapNotice
       :items="[
-        '消息模板 variables 字段：请求为字符串数组，响应为字符串（后端契约不一致），本页按实际响应兼容展示。',
+        '邮件/短信/企微/飞书/钉钉为适配器骨架：仅校验凭证，不连接第三方，也不会伪造发送成功。',
+        '缺凭证时发送回执状态为 NOT_CONFIGURED，凭证齐全时仍为 NOT_IMPLEMENTED，需后续接入供应商投递接口。',
+        '所需凭证：邮件 host/port/username/password/from；短信 provider/access_key_id/access_key_secret/sign_name；企微 corp_id/agent_id/secret；飞书 app_id/app_secret；钉钉 app_key/app_secret/agent_id。',
         '停用的消息模板不会被发送流程使用（服务端返回 409）；删除为软删除。',
         '通知偏好需 biz:message:preference:manage 权限，缺少时保存返回 403。',
       ]"
@@ -355,9 +374,40 @@ onMounted(() => {
             <span class="fl-muted">共 {{ channels.length }} 个通道</span>
           </div>
           <el-alert v-if="channelError" type="error" :closable="false" show-icon :title="channelError" style="margin-bottom: 12px" />
+          <el-alert
+            v-if="missingChannels.length"
+            type="warning"
+            :closable="false"
+            show-icon
+            title="以下外部通道缺少凭证：发送会返回 NOT_CONFIGURED，不会伪造成功。"
+            style="margin-bottom: 12px"
+          >
+            <div v-for="row in missingChannels" :key="row.id">
+              {{ row.channel_type }}「{{ row.name }}」缺少：{{ adapterHint(row) }}
+            </div>
+          </el-alert>
+          <el-alert
+            v-if="notImplementedChannels.length"
+            type="info"
+            :closable="false"
+            show-icon
+            title="凭证齐全的通道仍返回 NOT_IMPLEMENTED：适配器骨架已就绪，但未接入第三方投递。"
+            style="margin-bottom: 12px"
+          />
           <el-table :data="channels" v-loading="channelLoading" border stripe>
             <el-table-column prop="channel_type" label="类型" width="110" />
-            <el-table-column prop="name" label="名称" width="180" />
+            <el-table-column prop="name" label="名称" width="160" />
+            <el-table-column label="适配状态" width="190">
+              <template #default="{ row }">
+                <el-tag
+                  size="small"
+                  :type="row.adapter_status === 'READY' ? 'success' : row.adapter_status === 'NOT_CONFIGURED' ? 'danger' : 'warning'"
+                >
+                  {{ row.adapter_status || '-' }}
+                </el-tag>
+                <div v-if="adapterHint(row)" class="fl-muted">缺 {{ adapterHint(row) }}</div>
+              </template>
+            </el-table-column>
             <el-table-column label="默认" width="80">
               <template #default="{ row }">
                 <el-tag v-if="row.is_default" type="success" size="small">默认</el-tag>
@@ -495,6 +545,7 @@ onMounted(() => {
             <el-option label="短信 SMS" value="SMS" />
             <el-option label="邮件 EMAIL" value="EMAIL" />
             <el-option label="企业微信 WECOM" value="WECOM" />
+            <el-option label="飞书 FEISHU" value="FEISHU" />
             <el-option label="钉钉 DINGTALK" value="DINGTALK" />
             <el-option label="Webhook" value="WEBHOOK" />
           </el-select>

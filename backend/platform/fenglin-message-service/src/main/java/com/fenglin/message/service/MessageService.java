@@ -36,7 +36,8 @@ import java.util.regex.Pattern;
 @Service
 public class MessageService {
 
-    private static final Set<String> SUPPORTED_CHANNELS = Set.of("STATION", "WS");
+    private static final Set<String> SUPPORTED_CHANNELS =
+            Set.of("STATION", "WS", "EMAIL", "SMS", "WECOM", "FEISHU", "DINGTALK");
     private static final Pattern PLACEHOLDER = Pattern.compile("\\$\\{([A-Za-z0-9_.-]+)}");
     private static final Pattern QUIET = Pattern.compile("([01]\\d|2[0-3]):[0-5]\\d");
 
@@ -225,7 +226,8 @@ public class MessageService {
         for (String channel : channels) {
             if (!SUPPORTED_CHANNELS.contains(channel)) {
                 throw new BizException(CommonErrorCode.BAD_REQUEST,
-                        "通道未实现或未配置: " + channel + "（首版支持 STATION/WS）");
+                        "通道未实现或未配置: " + channel
+                                + "（支持 STATION/WS/EMAIL/SMS/WECOM/FEISHU/DINGTALK）");
             }
         }
         return channels;
