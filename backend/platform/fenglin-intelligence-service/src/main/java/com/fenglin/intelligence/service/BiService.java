@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -761,6 +762,89 @@ public class BiService {
         Map<String, Object> result = queryService.query(dataset, request);
         result.put("chart_id", chartId);
         result.put("chart_type", Rows.str(chart, "chart_type"));
+        return result;
+    }
+
+    /**
+     * 看板 CSV 导出：按图表汇总查询结果，列取各图表列名并集。
+     * 单个图表查询失败时保留该图表并写明数据不足原因，不阻断整份导出。
+     */
+    public Map<String, Object> dashboardCsv(long dashboardId) {
+        long tenantId = IntelligenceContext.tenantId();
+        if (biMapper.findDashboard(tenantId, dashboardId) == null) {
+            throw new BizException(IntelligenceErrorCode.PARAM_INVALID, "看板不存在");
+        }
+        List<Map<String, Object>> charts = biMapper.listCharts(tenantId, dashboardId);
+        LinkedHashSet<String> columns = new LinkedHashSet<>();
+        List<Map<String, Object>> chartResults = new ArrayList<>();
+        int recordCount = 0;
+        for (Map<String, Object> chart : charts) {
+            long chartId = Rows.lngVal(chart, "id");
+            String chartName = Rows.str(chart, "name");
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("chart_id", chartId);
+            entry.put("chart_name", chartName);
+            try {
+                Map<String, Object> data = chartData(dashboardId, chartId, Map.of());
+                List<?> dataColumns = (List<?>) data.getOrDefault("columns", List.of());
+                List<?> dataRows = (List<?>) data.getOrDefault("rows", List.of());
+                List<String> names = new ArrayList<>();
+                for (Object column : dataColumns) {
+                    names.add(String.valueOf(column));
+                    columns.add(String.valueOf(column));
+                }
+                entry.put("columns", names);
+                entry.put("rows", dataRows);
+                recordCount += dataRows.size();
+            } catch (BizException ex) {
+                entry.put("columns", List.of());
+                entry.put("rows", List.of());
+                entry.put("note", "数据不足: " + ex.getMessage());
+            }
+            chartResults.add(entry);
+        }
+
+        StringBuilder csv = new StringBuilder("\uFEFF");
+        csv.append("图表ID,图表名称");
+        for (String column : columns) {
+            csv.append(',').append(csvCell(column));
+        }
+        csv.append(",说明\n");
+        for (Map<String, Object> entry : chartResults) {
+            @SuppressWarnings("unchecked")
+            List<String> names = (List<String>) entry.get("columns");
+            @SuppressWarnings("unchecked")
+            List<List<Object>> rows = (List<List<Object>>) entry.get("rows");
+            String note = (String) entry.get("note");
+            if (rows.isEmpty()) {
+                csv.append(csvCell(String.valueOf(entry.get("chart_id")))).append(',')
+                        .append(csvCell(String.valueOf(entry.get("chart_name"))));
+                for (int i = 0; i < columns.size(); i++) {
+                    csv.append(',');
+                }
+                csv.append(',').append(csvCell(note == null ? "无数据行" : note)).append('\n');
+                continue;
+            }
+            for (List<Object> row : rows) {
+                Map<String, Object> values = new LinkedHashMap<>();
+                for (int i = 0; i < names.size() && i < row.size(); i++) {
+                    values.put(names.get(i), row.get(i));
+                }
+                csv.append(csvCell(String.valueOf(entry.get("chart_id")))).append(',')
+                        .append(csvCell(String.valueOf(entry.get("chart_name"))));
+                for (String column : columns) {
+                    csv.append(',').append(csvCell(values.get(column) == null ? null : String.valueOf(values.get(column))));
+                }
+                csv.append(",\n");
+            }
+        }
+        audit.low("bi.dashboard.export", "dashboard", dashboardId);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("dashboard_id", dashboardId);
+        result.put("file_name", "dashboard-" + dashboardId + ".csv");
+        result.put("chart_count", chartResults.size());
+        result.put("record_count", recordCount);
+        result.put("content", csv.toString());
         return result;
     }
 

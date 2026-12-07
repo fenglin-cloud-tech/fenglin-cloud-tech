@@ -266,6 +266,9 @@ export const intelligenceApi = {
     chartData(id: IntelligenceId, chartId: IntelligenceId, body?: AiRecord) {
       return post<AiRecord>(`${BASE}/dashboards/${id}/charts/${chartId}/data`, body ?? {})
     },
+    exportCsv(id: IntelligenceId) {
+      return download(`${BASE}/dashboards/${id}/export`, `dashboard-${id}.csv`)
+    },
     chartAlert(id: IntelligenceId, chartId: IntelligenceId) {
       return get<AiRecord>(`${BASE}/admin/dashboards/${id}/charts/${chartId}/alert`)
     },

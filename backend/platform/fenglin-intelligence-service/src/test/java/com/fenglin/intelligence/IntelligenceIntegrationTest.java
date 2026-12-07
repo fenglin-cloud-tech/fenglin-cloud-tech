@@ -346,6 +346,19 @@ class IntelligenceIntegrationTest {
         assertThat(detail.path("data").path("charts")).hasSize(1);
         assertThat(detail.path("data").path("layout").path("cols").asInt()).isEqualTo(12);
 
+        ResponseEntity<String> dashboardCsv = get("/api/intelligence/v1/dashboards/" + dashboardId + "/export",
+                TENANT, USER, ALL);
+        assertThat(dashboardCsv.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(dashboardCsv.getHeaders().getContentType().toString()).contains("text/csv");
+        assertThat(dashboardCsv.getHeaders().getFirst("Content-Disposition"))
+                .contains("dashboard-" + dashboardId + ".csv");
+        assertThat(dashboardCsv.getBody()).contains("图表ID").contains("渠道收入")
+                .contains("channel").contains("线上").contains("100");
+        assertThat(get("/api/intelligence/v1/dashboards/" + dashboardId + "/export?format=xlsx",
+                TENANT, USER, ALL).getStatusCode().value()).isEqualTo(400);
+        assertThat(get("/api/intelligence/v1/dashboards/" + dashboardId + "/export",
+                TENANT, USER, "ai:bi:view").getStatusCode().value()).isEqualTo(403);
+
         JsonNode task = ok(post("/api/intelligence/v1/admin/insight-tasks", TENANT, USER, ALL, null, Map.of(
                 "name", "收入波动洞察", "target_type", "METRIC", "target_id", metricId, "trigger_type", "MANUAL")));
         long taskId = task.path("data").path("id").asLong();

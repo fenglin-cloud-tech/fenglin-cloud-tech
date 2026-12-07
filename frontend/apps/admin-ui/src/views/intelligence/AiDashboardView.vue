@@ -44,6 +44,21 @@ const gapItems = [
   '看板与详情要求 ai:bi:view；新建看板要求 ai:bi:dashboard:manage，图表增删排序与告警要求 ai:bi:chart:manage。',
 ]
 
+const exporting = ref(false)
+
+async function exportDashboardCsv() {
+  if (!detail.value) return
+  exporting.value = true
+  try {
+    await intelligenceApi.dashboards.exportCsv(detail.value.id)
+    ElMessage.success('看板数据已导出 CSV')
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  } finally {
+    exporting.value = false
+  }
+}
+
 const dataVisible = ref(false)
 const dataLoading = ref(false)
 const dataError = ref('')
@@ -354,6 +369,10 @@ onMounted(load)
           <el-divider content-position="left">图表</el-divider>
           <div class="fl-toolbar" style="margin-bottom: 12px">
             <el-button v-perm="'ai:bi:chart:manage'" type="primary" size="small" @click="openChart">新建图表</el-button>
+            <el-button v-perm="'ai:bi:export'" size="small" :loading="exporting" @click="exportDashboardCsv">
+              导出 CSV
+            </el-button>
+            <span class="fl-muted">Excel 暂未提供（需引入 POI 依赖）</span>
           </div>
           <el-table :data="charts" border size="small" max-height="300">
             <el-table-column prop="id" label="ID" :width="ID_COLUMN_WIDTH" show-overflow-tooltip />

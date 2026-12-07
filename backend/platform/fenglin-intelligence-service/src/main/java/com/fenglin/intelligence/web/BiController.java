@@ -117,6 +117,27 @@ public class BiController {
         return ApiResponse.success(service.dashboardDetail(id));
     }
 
+    @GetMapping("/dashboards/{id}/export")
+    public org.springframework.http.ResponseEntity<byte[]> exportDashboard(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable long id,
+            @RequestParam(value = "format", required = false, defaultValue = "csv") String format) {
+        PermissionGuard.require(permissions, "ai:bi:export");
+        if (!"csv".equalsIgnoreCase(format)) {
+            throw new com.fenglin.common.core.BizException(
+                    com.fenglin.intelligence.IntelligenceErrorCode.PARAM_INVALID,
+                    "仅支持 CSV 导出；Excel 需引入 Apache POI 依赖，当前版本未提供");
+        }
+        Map<String, Object> export = service.dashboardCsv(id);
+        byte[] bytes = String.valueOf(export.get("content"))
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        return org.springframework.http.ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"" + export.get("file_name") + "\"")
+                .contentType(new org.springframework.http.MediaType("text", "csv",
+                        java.nio.charset.StandardCharsets.UTF_8))
+                .body(bytes);
+    }
+
     @PostMapping("/admin/insight-tasks")
     public ApiResponse<Map<String, Object>> createInsightTask(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,
