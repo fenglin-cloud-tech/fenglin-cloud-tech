@@ -9,6 +9,7 @@ import {
   type TalentLeaveBalance,
   type TalentLeaveRequest,
   type TalentLeaveType,
+  type TalentShiftAssignment,
 } from '@fenglin/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
@@ -24,6 +25,10 @@ const recordTotal = ref(0)
 const recordPage = ref(1)
 const recordLoading = ref(false)
 const recordError = ref('')
+
+const schedules = ref<TalentShiftAssignment[]>([])
+const scheduleLoading = ref(false)
+const scheduleError = ref('')
 
 const balances = ref<TalentLeaveBalance[]>([])
 const leaveTypes = ref<TalentLeaveType[]>([])
@@ -106,6 +111,24 @@ async function loadRecords() {
     recordError.value = describeError(err)
   } finally {
     recordLoading.value = false
+  }
+}
+
+async function loadSchedules() {
+  scheduleLoading.value = true
+  scheduleError.value = ''
+  try {
+    const year = Number(month.value.slice(0, 4)) || new Date().getFullYear()
+    const m = Number(month.value.slice(5, 7)) || new Date().getMonth() + 1
+    const lastDay = new Date(year, m, 0).getDate()
+    schedules.value = await talentApi.attendance.mySchedule({
+      from: `${month.value}-01`,
+      to: `${month.value}-${String(lastDay).padStart(2, '0')}`,
+    })
+  } catch (err) {
+    scheduleError.value = describeError(err)
+  } finally {
+    scheduleLoading.value = false
   }
 }
 
@@ -216,12 +239,14 @@ function changeMonth() {
   recordPage.value = 1
   void loadSummary()
   void loadRecords()
+  void loadSchedules()
   void loadLeave()
 }
 
 onMounted(() => {
   void loadSummary()
   void loadRecords()
+  void loadSchedules()
   void loadLeave()
 })
 </script>
@@ -289,6 +314,27 @@ onMounted(() => {
           <div class="stat-value">{{ hoursOf(summary?.work_minutes) }}</div>
         </el-card>
       </div>
+    </el-card>
+
+    <el-card shadow="never" style="margin-top: 16px">
+      <template #header>我的排班</template>
+      <el-alert v-if="scheduleError" type="error" :closable="false" show-icon :title="scheduleError" style="margin-bottom: 12px" />
+      <el-table :data="schedules" v-loading="scheduleLoading" border stripe size="small">
+        <el-table-column prop="schedule_date" label="日期" width="120" />
+        <el-table-column prop="shift_name" label="班次" min-width="140">
+          <template #default="{ row }">{{ row.shift_name || '-' }}</template>
+        </el-table-column>
+        <el-table-column prop="shift_code" label="班次编码" width="120" />
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.status === 'PLANNED' ? 'success' : 'info'">
+              {{ row.status === 'PLANNED' ? '已排班' : '已取消' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="remark" label="备注" min-width="160" show-overflow-tooltip />
+      </el-table>
+      <el-empty v-if="!scheduleLoading && schedules.length === 0" description="本月暂无排班" />
     </el-card>
 
     <el-card shadow="never" style="margin-top: 16px">

@@ -199,6 +199,53 @@ export interface TalentAttendanceRecord {
   late_minutes: number
   early_minutes: number
   exception_note?: string
+  shift_id?: TalentId
+  rule_id?: TalentId
+  scheduled_start?: string
+  scheduled_end?: string
+  version?: number
+}
+
+export interface TalentWorkShift {
+  id: TalentId
+  code: string
+  name: string
+  work_start: string
+  work_end: string
+  cross_day: boolean
+  break_minutes: number
+  late_grace_minutes: number
+  early_grace_minutes: number
+  status: string
+  version?: number
+}
+
+export interface TalentAttendanceRule {
+  id: TalentId
+  code: string
+  name: string
+  standard_work_minutes: number
+  late_grace_minutes: number
+  early_grace_minutes: number
+  missing_card_policy: string
+  makeup_limit_monthly: number
+  effective_from?: string
+  effective_to?: string
+  status: string
+  version?: number
+}
+
+export interface TalentShiftAssignment {
+  id: TalentId
+  employee_id: TalentId
+  employee_name?: string
+  shift_id: TalentId
+  shift_code?: string
+  shift_name?: string
+  schedule_date: string
+  dept_id?: TalentId
+  status: string
+  remark?: string
   version?: number
 }
 
@@ -1008,12 +1055,115 @@ export const talentApi = {
     summary(params: { month?: string; employeeId?: TalentId } = {}) {
       return get<TalentAttendanceSummary>('/api/talent/v1/attendance/summary', params)
     },
+    exceptions(params: { from?: string; to?: string; page?: number; size?: number } = {}) {
+      return get<PageResult<TalentAttendanceRecord>>('/api/talent/v1/attendance/exceptions', params)
+    },
+    handle(id: TalentId, body: { status: string; note?: string }) {
+      return post<TalentAttendanceRecord>(`/api/talent/v1/attendance/records/${id}/handle`, body)
+    },
     my(params: { month?: string } = {}) {
       return get<TalentAttendanceSummary>('/api/talent/v1/attendance/my', params)
     },
     /** 员工自助：本人考勤明细，服务端按登录用户收敛，不接受 employee_id 参数。 */
     myRecords(params: { from?: string; to?: string; status?: string; page?: number; size?: number } = {}) {
       return get<PageResult<TalentAttendanceRecord>>('/api/talent/v1/attendance/my/records', params)
+    },
+    shifts(params: { status?: string; keyword?: string } = {}) {
+      return get<TalentWorkShift[]>('/api/talent/v1/attendance/shifts', params)
+    },
+    createShift(body: {
+      code: string
+      name: string
+      work_start: string
+      work_end: string
+      cross_day?: boolean
+      break_minutes?: number
+      late_grace_minutes?: number
+      early_grace_minutes?: number
+      status?: string
+    }) {
+      return post<TalentWorkShift>('/api/talent/v1/attendance/shifts', body)
+    },
+    updateShift(id: TalentId, body: {
+      code: string
+      name: string
+      work_start: string
+      work_end: string
+      cross_day?: boolean
+      break_minutes?: number
+      late_grace_minutes?: number
+      early_grace_minutes?: number
+      status?: string
+      version?: number
+    }) {
+      return put<TalentWorkShift>(`/api/talent/v1/attendance/shifts/${id}`, body)
+    },
+    deleteShift(id: TalentId) {
+      return request<void>(`/api/talent/v1/attendance/shifts/${id}`, { method: 'DELETE' })
+    },
+    rules(params: { status?: string } = {}) {
+      return get<TalentAttendanceRule[]>('/api/talent/v1/attendance/rules', params)
+    },
+    createRule(body: {
+      code: string
+      name: string
+      standard_work_minutes?: number
+      late_grace_minutes?: number
+      early_grace_minutes?: number
+      missing_card_policy?: string
+      makeup_limit_monthly?: number
+      effective_from?: string
+      effective_to?: string
+      status?: string
+    }) {
+      return post<TalentAttendanceRule>('/api/talent/v1/attendance/rules', body)
+    },
+    updateRule(id: TalentId, body: {
+      code: string
+      name: string
+      standard_work_minutes?: number
+      late_grace_minutes?: number
+      early_grace_minutes?: number
+      missing_card_policy?: string
+      makeup_limit_monthly?: number
+      effective_from?: string
+      effective_to?: string
+      status?: string
+      version?: number
+    }) {
+      return put<TalentAttendanceRule>(`/api/talent/v1/attendance/rules/${id}`, body)
+    },
+    deleteRule(id: TalentId) {
+      return request<void>(`/api/talent/v1/attendance/rules/${id}`, { method: 'DELETE' })
+    },
+    schedules(params: { employeeId?: TalentId; from?: string; to?: string } = {}) {
+      return get<TalentShiftAssignment[]>('/api/talent/v1/attendance/schedules', params)
+    },
+    createSchedule(body: {
+      employee_id: TalentId
+      shift_id: TalentId
+      schedule_date: string
+      dept_id?: TalentId
+      remark?: string
+    }) {
+      return post<TalentShiftAssignment>('/api/talent/v1/attendance/schedules', body)
+    },
+    updateSchedule(id: TalentId, body: {
+      shift_id: TalentId
+      schedule_date: string
+      dept_id?: TalentId
+      status?: string
+      remark?: string
+      version?: number
+    }) {
+      return put<TalentShiftAssignment>(`/api/talent/v1/attendance/schedules/${id}`, body)
+    },
+    deleteSchedule(id: TalentId) {
+      return request<void>(`/api/talent/v1/attendance/schedules/${id}`, { method: 'DELETE' })
+    },
+    /** 员工自助：本人排班，服务端按登录用户收敛。 */
+    mySchedule(params: { from?: string; to?: string } = {}) {
+      return get<TalentShiftAssignment[]>('/api/talent/v1/attendance/my/schedule', params)
     },
   },
 
