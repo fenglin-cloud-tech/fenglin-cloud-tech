@@ -61,6 +61,9 @@
                         <useModulePath>false</useModulePath>
                         <argLine>-Xmx768m -XX:MaxMetaspaceSize=320m -XX:ReservedCodeCacheSize=128m
                             -Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
+                        <systemPropertyVariables>
+                            <spring.profiles.active>dev</spring.profiles.active>
+                        </systemPropertyVariables>
                     </configuration>
                 </plugin>
                 <plugin>
@@ -99,6 +102,7 @@
                                 <useModulePath>false</useModulePath>
                                 <systemPropertyVariables>
                                     <java.io.tmpdir>${project.build.directory}</java.io.tmpdir>
+                                    <spring.profiles.active>dev</spring.profiles.active>
                                 </systemPropertyVariables>
                                 <environmentVariables>
                                     <LC_ALL>C</LC_ALL>

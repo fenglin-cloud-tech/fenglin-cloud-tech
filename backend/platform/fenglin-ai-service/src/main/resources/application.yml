@@ -37,7 +37,7 @@ fenglin:
       # 启动自检不通过即退出；仅集成测试关闭
       self-check-enabled: ${FENGLIN_DDL_SELF_CHECK_ENABLED:true}
   crypto:
-    data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+    data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:}
   ai:
     # 复用统一检索（Elasticsearch）作为 RAG/混合检索的召回底座
     search-service-url: ${FENGLIN_SEARCH_SERVICE_URL:http://localhost:18088}

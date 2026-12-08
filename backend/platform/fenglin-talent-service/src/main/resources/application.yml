@@ -50,7 +50,7 @@ fenglin:
     pii-salt-secret: ${FENGLIN_TALENT_PII_SALT_SECRET:fenglin-talent-pii-salt-dev}
   crypto:
     # 本地/测试密钥，生产由 KMS 注入
-    data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+    data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:}
   internal:
     # 服务间内部调用令牌（与财务域 tenant-init 共用）
     token: ${FENGLIN_INTERNAL_TOKEN:fenglin-internal-dev}

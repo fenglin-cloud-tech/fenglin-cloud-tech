@@ -19,13 +19,39 @@ public final class AesGcmCipher {
     private static final int TAG_LENGTH_BITS = 128;
 
     private final SecretKeySpec key;
+    private final String keyId;
+    private final SecretKeySpec previousKey;
+    private final String previousKeyId;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public AesGcmCipher(byte[] keyBytes) {
+        this(keyBytes, "v1", null, null);
+    }
+
+    public AesGcmCipher(byte[] keyBytes, String keyId, byte[] previousKeyBytes, String previousKeyId) {
         if (keyBytes == null || keyBytes.length != KEY_LENGTH_BYTES) {
             throw new IllegalArgumentException("AES-256-GCM 需要 32 字节密钥");
         }
         this.key = new SecretKeySpec(keyBytes, "AES");
+        this.keyId = keyId;
+        if (previousKeyBytes != null) {
+            if (previousKeyBytes.length != KEY_LENGTH_BYTES) {
+                throw new IllegalArgumentException("AES-256-GCM 上一代密钥需要 32 字节");
+            }
+            this.previousKey = new SecretKeySpec(previousKeyBytes, "AES");
+            this.previousKeyId = previousKeyId;
+        } else {
+            this.previousKey = null;
+            this.previousKeyId = null;
+        }
+    }
+
+    public String getKeyId() {
+        return keyId;
+    }
+
+    public String getPreviousKeyId() {
+        return previousKeyId;
     }
 
     public String encrypt(String plaintext, String aad) {
@@ -55,6 +81,21 @@ public final class AesGcmCipher {
             return null;
         }
         try {
+            return decryptWith(key, encoded, aad);
+        } catch (CryptoException currentFailure) {
+            if (previousKey != null) {
+                try {
+                    return decryptWith(previousKey, encoded, aad);
+                } catch (CryptoException previousFailure) {
+                    currentFailure.addSuppressed(previousFailure);
+                }
+            }
+            throw currentFailure;
+        }
+    }
+
+    private String decryptWith(SecretKeySpec candidate, String encoded, String aad) {
+        try {
             byte[] payload = Base64.getDecoder().decode(encoded);
             if (payload.length <= NONCE_LENGTH_BYTES) {
                 throw new CryptoException("密文格式不合法");
@@ -64,7 +105,7 @@ public final class AesGcmCipher {
             System.arraycopy(payload, 0, nonce, 0, NONCE_LENGTH_BYTES);
             System.arraycopy(payload, NONCE_LENGTH_BYTES, encrypted, 0, encrypted.length);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_LENGTH_BITS, nonce));
+            cipher.init(Cipher.DECRYPT_MODE, candidate, new GCMParameterSpec(TAG_LENGTH_BITS, nonce));
             if (aad != null) {
                 cipher.updateAAD(aad.getBytes(StandardCharsets.UTF_8));
             }

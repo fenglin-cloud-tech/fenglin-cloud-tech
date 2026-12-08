@@ -64,7 +64,7 @@ fenglin:
     ws-subscribe-retry-ms: ${FENGLIN_COLLAB_WS_SUBSCRIBE_RETRY_MS:5000}
   crypto:
     # 本地/测试密钥，生产由 KMS 注入
-    data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+    data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:}
 
 management:
   endpoints:

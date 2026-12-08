@@ -32,7 +32,7 @@ fenglin:
     workflow-service-url: ${FENGLIN_WORKFLOW_SERVICE_URL:http://localhost:18084}
     workflow-bootstrap-enabled: true
   crypto:
-    data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+    data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:}
 
 management:
   endpoints:

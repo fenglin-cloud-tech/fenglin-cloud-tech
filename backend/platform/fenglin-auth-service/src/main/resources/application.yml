@@ -88,7 +88,7 @@ fenglin:
         - "platform:"
   crypto:
     # 与 IAM 使用同一数据密钥，仅用于解密 hub_user.email_enc（生产由 KMS 注入）
-    data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+    data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:}
   audit:
     endpoint: ${FENGLIN_AUDIT_ENDPOINT:http://localhost:18087/internal/v1/audit/logs}
 

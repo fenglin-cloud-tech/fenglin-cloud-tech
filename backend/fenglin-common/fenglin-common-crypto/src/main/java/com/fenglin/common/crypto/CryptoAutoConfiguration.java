@@ -2,28 +2,33 @@ package com.fenglin.common.crypto;
 
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
-
-import java.util.Base64;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 
 @AutoConfiguration
 @EnableConfigurationProperties(FenglinCryptoProperties.class)
-@ConditionalOnProperty(prefix = "fenglin.crypto", name = "data-key-base64")
 public class CryptoAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public KmsKeyProvider staticKmsKeyProvider(FenglinCryptoProperties properties) {
-        byte[] key = Base64.getDecoder().decode(properties.getDataKeyBase64());
-        return () -> key;
+    public CryptoKeyMaterial cryptoKeyMaterial(FenglinCryptoProperties properties, Environment environment) {
+        return CryptoKeyMaterial.resolve(properties,
+                environment.acceptsProfiles(Profiles.of("prod")));
     }
 
     @Bean
     @ConditionalOnMissingBean
-    public AesGcmCipher aesGcmCipher(KmsKeyProvider keyProvider) {
-        return new AesGcmCipher(keyProvider.currentDataKey());
+    public KmsKeyProvider staticKmsKeyProvider(CryptoKeyMaterial keyMaterial) {
+        return keyMaterial::getKey;
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public AesGcmCipher aesGcmCipher(CryptoKeyMaterial keyMaterial) {
+        return new AesGcmCipher(keyMaterial.getKey(), keyMaterial.getKeyId(),
+                keyMaterial.getPreviousKey(), keyMaterial.getPreviousKeyId());
     }
 
     @Bean

@@ -33,7 +33,7 @@ fenglin:
     # 平台 AI 中台：模型网关、护栏、计量、提示词、能力授权的唯一入口
     ai-platform-url: ${FENGLIN_AI_SERVICE_URL:http://localhost:18094}
   crypto:
-    data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+    data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:}
 
 management:
   endpoints:
