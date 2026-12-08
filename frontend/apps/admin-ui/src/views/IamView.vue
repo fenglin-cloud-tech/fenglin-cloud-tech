@@ -7,7 +7,13 @@ import {
   type CreateRoleRequest,
   type CreateUserRequest,
   type CreateUserResult,
+  type IamDataScope,
+  type IamDataScopeRequest,
+  type IamFieldPermission,
+  type IamFieldPermissionRequest,
   type IamOrgMember,
+  type IamPosition,
+  type IamPositionRequest,
   type MenuNode,
   type OrgNode,
   type PermissionNode,
@@ -19,7 +25,7 @@ import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
 
 const auth = useAuthStore()
-const activeTab = ref<'users' | 'roles' | 'orgs' | 'permissions' | 'menus'>('users')
+const activeTab = ref<'users' | 'roles' | 'orgs' | 'permissions' | 'menus' | 'positions' | 'dataScopes' | 'fieldPerms'>('users')
 
 const users = ref<UserView[]>([])
 const userTotal = ref(0)
@@ -38,6 +44,45 @@ const permissionError = ref('')
 const menus = ref<MenuNode[]>([])
 const menuLoading = ref(false)
 const menuError = ref('')
+
+// B3：岗位
+const positions = ref<IamPosition[]>([])
+const positionTotal = ref(0)
+const positionLoading = ref(false)
+const positionError = ref('')
+const positionQuery = reactive({ keyword: '', status: '', page: 1, size: 10 })
+const positionDialog = ref(false)
+const positionSaving = ref(false)
+const positionFormError = ref('')
+const positionEditingId = ref('')
+const positionForm = reactive<IamPositionRequest>({ code: '', name: '', rank: '', org_id: null, status: 'ACTIVE' })
+
+// B3：数据权限
+const dataScopes = ref<IamDataScope[]>([])
+const dataScopeLoading = ref(false)
+const dataScopeError = ref('')
+const dataScopeQuery = reactive({ subjectType: '', subjectId: '', resourceType: '' })
+const dataScopeDialog = ref(false)
+const dataScopeSaving = ref(false)
+const dataScopeFormError = ref('')
+const dataScopeForm = reactive<IamDataScopeRequest>({
+  subject_type: 'ROLE',
+  subject_id: '',
+  resource_type: '',
+  scope_type: 'SELF',
+  custom_dept_ids: '',
+  rule_expr: '',
+})
+
+// B3：字段权限
+const fieldPerms = ref<IamFieldPermission[]>([])
+const fieldPermLoading = ref(false)
+const fieldPermError = ref('')
+const fieldPermQuery = reactive({ subjectType: '', subjectId: '', resourceType: '' })
+const fieldPermDialog = ref(false)
+const fieldPermSaving = ref(false)
+const fieldPermFormError = ref('')
+const fieldPermForm = reactive({ subject_type: 'ROLE' as 'ROLE' | 'USER', subject_id: '', resource_type: '', fields_text: '' })
 
 const userDialog = ref(false)
 const userSaving = ref(false)
@@ -571,8 +616,242 @@ async function submitGrant() {
   }
 }
 
+async function loadPositions() {
+  positionLoading.value = true
+  positionError.value = ''
+  try {
+    const page = await iamApi.listPositions({
+      keyword: positionQuery.keyword || undefined,
+      status: positionQuery.status || undefined,
+      page: positionQuery.page,
+      size: positionQuery.size,
+    })
+    positions.value = page.records
+    positionTotal.value = page.total
+  } catch (err) {
+    positions.value = []
+    positionError.value = describeError(err)
+  } finally {
+    positionLoading.value = false
+  }
+}
+
+function openPosition(row?: IamPosition) {
+  positionEditingId.value = row ? String(row.id) : ''
+  Object.assign(positionForm, {
+    code: row?.code ?? '',
+    name: row?.name ?? '',
+    rank: row?.rank ?? '',
+    org_id: row?.org_id ?? null,
+    status: row?.status ?? 'ACTIVE',
+  })
+  positionFormError.value = ''
+  positionDialog.value = true
+}
+
+async function submitPosition() {
+  if (!positionForm.code?.trim() || !positionForm.name?.trim()) {
+    positionFormError.value = '岗位编码与名称不能为空'
+    return
+  }
+  positionSaving.value = true
+  positionFormError.value = ''
+  try {
+    const body: IamPositionRequest = {
+      code: positionForm.code.trim(),
+      name: positionForm.name.trim(),
+      rank: positionForm.rank?.trim() || undefined,
+      org_id: positionForm.org_id || null,
+      status: positionForm.status || undefined,
+    }
+    if (positionEditingId.value) {
+      await iamApi.updatePosition(positionEditingId.value, body)
+      ElMessage.success('岗位已更新')
+    } else {
+      await iamApi.createPosition(body)
+      ElMessage.success('岗位已创建')
+    }
+    positionDialog.value = false
+    await loadPositions()
+  } catch (err) {
+    positionFormError.value = describeError(err)
+  } finally {
+    positionSaving.value = false
+  }
+}
+
+async function removePosition(row: IamPosition) {
+  try {
+    await ElMessageBox.confirm(`确认删除岗位「${row.name}」？`, '删除岗位', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await iamApi.deletePosition(row.id)
+    ElMessage.success('岗位已删除')
+    await loadPositions()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
+async function loadDataScopes() {
+  dataScopeLoading.value = true
+  dataScopeError.value = ''
+  try {
+    dataScopes.value = await iamApi.listDataScopes({
+      subjectType: dataScopeQuery.subjectType || undefined,
+      subjectId: dataScopeQuery.subjectId || undefined,
+      resourceType: dataScopeQuery.resourceType || undefined,
+    })
+  } catch (err) {
+    dataScopes.value = []
+    dataScopeError.value = describeError(err)
+  } finally {
+    dataScopeLoading.value = false
+  }
+}
+
+function openDataScope() {
+  Object.assign(dataScopeForm, {
+    subject_type: 'ROLE',
+    subject_id: '',
+    resource_type: '',
+    scope_type: 'SELF',
+    custom_dept_ids: '',
+    rule_expr: '',
+  })
+  dataScopeFormError.value = ''
+  dataScopeDialog.value = true
+}
+
+async function submitDataScope() {
+  if (!dataScopeForm.subject_id.trim() || !dataScopeForm.resource_type.trim()) {
+    dataScopeFormError.value = '主体 ID 与资源类型不能为空'
+    return
+  }
+  dataScopeSaving.value = true
+  dataScopeFormError.value = ''
+  try {
+    await iamApi.upsertDataScope({
+      ...dataScopeForm,
+      subject_id: dataScopeForm.subject_id.trim(),
+      resource_type: dataScopeForm.resource_type.trim(),
+      custom_dept_ids: dataScopeForm.custom_dept_ids?.trim() || undefined,
+      rule_expr: dataScopeForm.rule_expr?.trim() || undefined,
+    })
+    ElMessage.success('数据权限已保存')
+    dataScopeDialog.value = false
+    await loadDataScopes()
+  } catch (err) {
+    dataScopeFormError.value = describeError(err)
+  } finally {
+    dataScopeSaving.value = false
+  }
+}
+
+async function removeDataScope(row: IamDataScope) {
+  try {
+    await ElMessageBox.confirm('确认删除该数据权限？', '删除数据权限', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await iamApi.deleteDataScope(row.id)
+    ElMessage.success('数据权限已删除')
+    await loadDataScopes()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
+async function loadFieldPerms() {
+  fieldPermLoading.value = true
+  fieldPermError.value = ''
+  try {
+    fieldPerms.value = await iamApi.listFieldPermissions({
+      subjectType: fieldPermQuery.subjectType || undefined,
+      subjectId: fieldPermQuery.subjectId || undefined,
+      resourceType: fieldPermQuery.resourceType || undefined,
+    })
+  } catch (err) {
+    fieldPerms.value = []
+    fieldPermError.value = describeError(err)
+  } finally {
+    fieldPermLoading.value = false
+  }
+}
+
+function openFieldPerm() {
+  Object.assign(fieldPermForm, { subject_type: 'ROLE', subject_id: '', resource_type: '', fields_text: '' })
+  fieldPermFormError.value = ''
+  fieldPermDialog.value = true
+}
+
+async function submitFieldPerm() {
+  if (!fieldPermForm.subject_id.trim() || !fieldPermForm.resource_type.trim() || !fieldPermForm.fields_text.trim()) {
+    fieldPermFormError.value = '主体 ID、资源类型与字段清单不能为空'
+    return
+  }
+  const allowed = ['HIDDEN', 'READONLY', 'READ', 'WRITE']
+  const fields: IamFieldPermissionRequest['fields'] = []
+  for (const line of fieldPermForm.fields_text.split('\n')) {
+    const text = line.trim()
+    if (!text) continue
+    const [name, accessRaw] = text.split(/[:：,]/).map((item) => item.trim())
+    const access = (accessRaw || 'READ').toUpperCase()
+    if (!name || !allowed.includes(access)) {
+      fieldPermFormError.value = `字段行「${text}」格式非法，应为 字段名:ACCESS`
+      return
+    }
+    fields.push({ field_name: name, access: access as IamFieldPermission['access'] })
+  }
+  if (!fields.length) {
+    fieldPermFormError.value = '请至少填写一个字段'
+    return
+  }
+  fieldPermSaving.value = true
+  fieldPermFormError.value = ''
+  try {
+    await iamApi.replaceFieldPermissions({
+      subject_type: fieldPermForm.subject_type,
+      subject_id: fieldPermForm.subject_id.trim(),
+      resource_type: fieldPermForm.resource_type.trim(),
+      fields,
+    })
+    ElMessage.success('字段权限已保存')
+    fieldPermDialog.value = false
+    await loadFieldPerms()
+  } catch (err) {
+    fieldPermFormError.value = describeError(err)
+  } finally {
+    fieldPermSaving.value = false
+  }
+}
+
+async function removeFieldPerm(row: IamFieldPermission) {
+  try {
+    await ElMessageBox.confirm(`确认删除字段 ${row.field_name} 的权限配置？`, '删除字段权限', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await iamApi.deleteFieldPermission(row.id)
+    ElMessage.success('字段权限已删除')
+    await loadFieldPerms()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
 async function refreshAll() {
   await Promise.allSettled([loadOrgs(), loadUsers()])
+}
+
+function changeTab(name: string | number) {
+  if (name === 'positions') void loadPositions()
+  else if (name === 'dataScopes') void loadDataScopes()
+  else if (name === 'fieldPerms') void loadFieldPerms()
 }
 
 onMounted(async () => {
@@ -590,15 +869,13 @@ onMounted(async () => {
 
     <GapNotice
       :items="[
-        'A-11 岗位、A-13 数据权限、A-14 字段权限：现有后端未提供对应 REST 接口，本页不伪造。',
-        '组织成员挂载接口已接入 API 客户端，但缺少成员列表接口，本页暂不提供成员管理界面。',
         '后端菜单已补齐父节点并按 UIUX 26 页清单（A-01~A-26）对齐路径，菜单接口返回的数据可直接用于动态导航。',
         '当前权限：创建用户=' + (canCreateUser ? '允许' : '拒绝') + '，用户资料编辑=' + (canUpdateUser ? '允许' : '拒绝') + '，组织管理=' + (canManageOrg ? '允许' : '拒绝') + '，角色管理=' + (canManageRole ? '允许' : '拒绝') + '，分配角色=' + (canAssignRole ? '允许' : '拒绝') + '。',
       ]"
     />
 
     <div class="fl-card">
-      <el-tabs v-model="activeTab">
+      <el-tabs v-model="activeTab" @tab-change="changeTab">
         <el-tab-pane label="用户" name="users">
           <div class="iam-users-pane">
               <div class="fl-toolbar">
@@ -748,6 +1025,98 @@ onMounted(async () => {
             </el-collapse>
             <el-empty v-else description="无权限数据" />
           </div>
+        </el-tab-pane>
+
+        <el-tab-pane label="岗位" name="positions">
+          <div class="fl-toolbar">
+            <el-input v-model="positionQuery.keyword" placeholder="岗位编码/名称" clearable style="width: 190px" @keyup.enter="positionQuery.page = 1; loadPositions()" />
+            <el-select v-model="positionQuery.status" placeholder="全部状态" clearable style="width: 130px">
+              <el-option label="ACTIVE" value="ACTIVE" />
+              <el-option label="DISABLED" value="DISABLED" />
+            </el-select>
+            <el-button type="primary" plain @click="positionQuery.page = 1; loadPositions()">查询</el-button>
+            <el-button v-perm="'tenant:iam:org:manage'" type="primary" @click="openPosition()">新增岗位</el-button>
+          </div>
+          <el-alert v-if="positionError" type="error" :closable="false" show-icon :title="positionError" style="margin-bottom: 12px" />
+          <el-table :data="positions" v-loading="positionLoading" border stripe>
+            <el-table-column prop="code" label="岗位编码" width="150" />
+            <el-table-column prop="name" label="岗位名称" min-width="150" />
+            <el-table-column prop="rank" label="职级" width="110" />
+            <el-table-column label="所属组织" min-width="140">
+              <template #default="{ row }">{{ orgName(row.org_id) }}</template>
+            </el-table-column>
+            <el-table-column prop="status" label="状态" width="100" />
+            <el-table-column prop="member_count" label="成员数" width="90" align="right" />
+            <el-table-column label="操作" width="150" fixed="right">
+              <template #default="{ row }">
+                <el-button v-perm="'tenant:iam:org:manage'" link type="primary" @click="openPosition(row)">编辑</el-button>
+                <el-button v-perm="'tenant:iam:org:manage'" link type="danger" @click="removePosition(row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-pagination
+            v-model:current-page="positionQuery.page"
+            :page-size="positionQuery.size"
+            :total="positionTotal"
+            layout="total, prev, pager, next"
+            style="margin-top: 12px; justify-content: flex-end"
+            @change="loadPositions"
+          />
+        </el-tab-pane>
+
+        <el-tab-pane label="数据权限" name="dataScopes">
+          <div class="fl-toolbar">
+            <el-select v-model="dataScopeQuery.subjectType" placeholder="主体类型" clearable style="width: 120px">
+              <el-option label="角色" value="ROLE" />
+              <el-option label="用户" value="USER" />
+            </el-select>
+            <IdInput v-model="dataScopeQuery.subjectId" placeholder="主体 ID" style="width: 150px" />
+            <el-input v-model="dataScopeQuery.resourceType" placeholder="资源类型" clearable style="width: 150px" />
+            <el-button type="primary" plain @click="loadDataScopes">查询</el-button>
+            <el-button v-perm="'tenant:iam:role:manage'" type="primary" @click="openDataScope">配置数据权限</el-button>
+          </div>
+          <el-alert v-if="dataScopeError" type="error" :closable="false" show-icon :title="dataScopeError" style="margin-bottom: 12px" />
+          <el-table :data="dataScopes" v-loading="dataScopeLoading" border stripe>
+            <el-table-column prop="id" label="ID" width="170" show-overflow-tooltip />
+            <el-table-column prop="subject_type" label="主体类型" width="100" />
+            <el-table-column prop="subject_id" label="主体 ID" width="170" show-overflow-tooltip />
+            <el-table-column prop="resource_type" label="资源类型" width="150" />
+            <el-table-column prop="scope_type" label="范围" width="140" />
+            <el-table-column prop="custom_dept_ids" label="自定义部门" min-width="150" show-overflow-tooltip />
+            <el-table-column prop="rule_expr" label="规则表达式" min-width="150" show-overflow-tooltip />
+            <el-table-column label="操作" width="90" fixed="right">
+              <template #default="{ row }">
+                <el-button v-perm="'tenant:iam:role:manage'" link type="danger" @click="removeDataScope(row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-tab-pane>
+
+        <el-tab-pane label="字段权限" name="fieldPerms">
+          <div class="fl-toolbar">
+            <el-select v-model="fieldPermQuery.subjectType" placeholder="主体类型" clearable style="width: 120px">
+              <el-option label="角色" value="ROLE" />
+              <el-option label="用户" value="USER" />
+            </el-select>
+            <IdInput v-model="fieldPermQuery.subjectId" placeholder="主体 ID" style="width: 150px" />
+            <el-input v-model="fieldPermQuery.resourceType" placeholder="资源类型" clearable style="width: 150px" />
+            <el-button type="primary" plain @click="loadFieldPerms">查询</el-button>
+            <el-button v-perm="'tenant:iam:role:manage'" type="primary" @click="openFieldPerm">配置字段权限</el-button>
+          </div>
+          <el-alert v-if="fieldPermError" type="error" :closable="false" show-icon :title="fieldPermError" style="margin-bottom: 12px" />
+          <el-table :data="fieldPerms" v-loading="fieldPermLoading" border stripe>
+            <el-table-column prop="id" label="ID" width="170" show-overflow-tooltip />
+            <el-table-column prop="subject_type" label="主体类型" width="100" />
+            <el-table-column prop="subject_id" label="主体 ID" width="170" show-overflow-tooltip />
+            <el-table-column prop="resource_type" label="资源类型" width="150" />
+            <el-table-column prop="field_name" label="字段" width="160" />
+            <el-table-column prop="access" label="访问级别" width="110" />
+            <el-table-column label="操作" width="90" fixed="right">
+              <template #default="{ row }">
+                <el-button v-perm="'tenant:iam:role:manage'" link type="danger" @click="removeFieldPerm(row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
         </el-tab-pane>
 
         <el-tab-pane label="菜单" name="menus">
@@ -914,6 +1283,88 @@ onMounted(async () => {
       <template #footer>
         <el-button @click="resetLinkVisible = false">关闭</el-button>
         <el-button type="primary" @click="copyResetLink">复制链接</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="positionDialog" :title="positionEditingId ? '编辑岗位' : '新增岗位'" width="480px">
+      <el-alert v-if="positionFormError" type="error" :closable="false" show-icon :title="positionFormError" style="margin-bottom: 12px" />
+      <el-form label-width="100px">
+        <el-form-item label="岗位编码" required><el-input v-model="positionForm.code" maxlength="64" /></el-form-item>
+        <el-form-item label="岗位名称" required><el-input v-model="positionForm.name" maxlength="128" /></el-form-item>
+        <el-form-item label="职级"><el-input v-model="positionForm.rank" maxlength="64" /></el-form-item>
+        <el-form-item label="所属组织">
+          <el-select v-model="positionForm.org_id" filterable clearable style="width: 100%" placeholder="可选">
+            <el-option v-for="item in orgFlat" :key="item.id" :label="item.label" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="positionForm.status" style="width: 100%">
+            <el-option label="ACTIVE" value="ACTIVE" />
+            <el-option label="DISABLED" value="DISABLED" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="positionDialog = false">取消</el-button>
+        <el-button type="primary" :loading="positionSaving" @click="submitPosition">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="dataScopeDialog" title="配置数据权限" width="520px">
+      <el-alert v-if="dataScopeFormError" type="error" :closable="false" show-icon :title="dataScopeFormError" style="margin-bottom: 12px" />
+      <el-form label-width="110px">
+        <el-form-item label="主体类型">
+          <el-select v-model="dataScopeForm.subject_type" style="width: 100%">
+            <el-option label="角色" value="ROLE" />
+            <el-option label="用户" value="USER" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="主体 ID" required><el-input v-model="dataScopeForm.subject_id" /></el-form-item>
+        <el-form-item label="资源类型" required><el-input v-model="dataScopeForm.resource_type" maxlength="128" /></el-form-item>
+        <el-form-item label="范围">
+          <el-select v-model="dataScopeForm.scope_type" style="width: 100%">
+            <el-option label="ALL" value="ALL" />
+            <el-option label="DEPT_AND_CHILD" value="DEPT_AND_CHILD" />
+            <el-option label="DEPT" value="DEPT" />
+            <el-option label="SELF" value="SELF" />
+            <el-option label="CUSTOM" value="CUSTOM" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="dataScopeForm.scope_type === 'CUSTOM'" label="自定义部门">
+          <el-input v-model="dataScopeForm.custom_dept_ids" placeholder="逗号分隔的部门 ID" />
+        </el-form-item>
+        <el-form-item label="规则表达式"><el-input v-model="dataScopeForm.rule_expr" maxlength="512" placeholder="可选" /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dataScopeDialog = false">取消</el-button>
+        <el-button type="primary" :loading="dataScopeSaving" @click="submitDataScope">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="fieldPermDialog" title="配置字段权限" width="560px">
+      <el-alert v-if="fieldPermFormError" type="error" :closable="false" show-icon :title="fieldPermFormError" style="margin-bottom: 12px" />
+      <el-form label-width="110px">
+        <el-form-item label="主体类型">
+          <el-select v-model="fieldPermForm.subject_type" style="width: 100%">
+            <el-option label="角色" value="ROLE" />
+            <el-option label="用户" value="USER" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="主体 ID" required><el-input v-model="fieldPermForm.subject_id" /></el-form-item>
+        <el-form-item label="资源类型" required><el-input v-model="fieldPermForm.resource_type" maxlength="128" /></el-form-item>
+        <el-form-item label="字段清单" required>
+          <el-input
+            v-model="fieldPermForm.fields_text"
+            type="textarea"
+            :rows="6"
+            placeholder="每行一个：field_name:ACCESS，ACCESS 取 HIDDEN/READONLY/READ/WRITE"
+          />
+          <div class="fl-muted" style="margin-top: 4px">保存时将按主体 + 资源全量替换字段权限。</div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="fieldPermDialog = false">取消</el-button>
+        <el-button type="primary" :loading="fieldPermSaving" @click="submitFieldPerm">保存</el-button>
       </template>
     </el-dialog>
 
