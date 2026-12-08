@@ -155,10 +155,10 @@ class PlatformAppointmentIntegrationTest {
                     """.formatted(hash, hash, hash, hash, hash));
             statement.execute("""
                     INSERT INTO fenglin_hub.hub_platform_operator
-                        (id, user_id, home_tenant_id, status, granted_by, deleted, version)
-                    VALUES (9101, 2001, 1001, 'ACTIVE', 1, 0, 0),
-                           (9102, 2002, 1001, 'ACTIVE', 1, 0, 0),
-                           (9103, 2003, 1001, 'ACTIVE', 1, 0, 0)
+                        (id, user_id, home_tenant_id, status, effective_at, expire_at, granted_by, deleted, version)
+                    VALUES (9101, 2001, 1001, 'ACTIVE', now(), now() + interval '179 days', 1, 0, 0),
+                           (9102, 2002, 1001, 'ACTIVE', now(), now() + interval '179 days', 1, 0, 0),
+                           (9103, 2003, 1001, 'ACTIVE', now(), now() + interval '179 days', 1, 0, 0)
                     """);
             statement.execute("""
                     INSERT INTO fenglin_hub.hub_role (id, tenant_id, code, name, role_type, data_scope, status, deleted)
