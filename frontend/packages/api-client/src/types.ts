@@ -973,6 +973,18 @@ export interface CustomerView {
   created_at?: string
 }
 
+export interface DuplicateMatch {
+  id: CrmId | number
+  no: string
+  name: string
+  mobile_masked?: string
+}
+
+export interface DuplicateCheckResult {
+  exact_matches: DuplicateMatch[]
+  fuzzy_matches: DuplicateMatch[]
+}
+
 export interface ContactView {
   contact_id: CrmId
   customer_id: CrmId

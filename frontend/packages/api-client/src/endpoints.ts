@@ -16,6 +16,7 @@ import type {
   DatasetQueryResult,
   DefinitionView,
   DeployDefinitionRequest,
+  DuplicateCheckResult,
   CreateGatewayRouteRequest,
   FilePolicyRequest,
   FilePolicyView,
@@ -741,6 +742,9 @@ export const crmApi = {
     },
     create(body: CustomerCreateRequest) {
       return post<CustomerView>('/api/crm/v1/customers', body)
+    },
+    checkDuplicate(body: { name?: string; mobile?: string; email?: string }) {
+      return post<DuplicateCheckResult>('/api/crm/v1/customers/check-duplicate', body)
     },
     changeOwner(id: CrmId, body: CustomerOwnerRequest) {
       return request<CustomerView>(`/api/crm/v1/customers/${id}/owner`, {

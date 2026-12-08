@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { IdInput, CrmActivityDialog as ActivityDialog, PageHeader, GapNotice, ID_COLUMN_WIDTH, formatMoney } from '@fenglin/ui-admin'
-import { crmApi, type ContractView, type CustomerDetailView, type CustomerView } from '@fenglin/api-client'
+import { crmApi, type ContractView, type CustomerDetailView, type CustomerView, type DuplicateCheckResult } from '@fenglin/api-client'
 import { describeError } from '@/utils/error'
 
 const rows = ref<CustomerView[]>([])
@@ -61,6 +61,12 @@ const ownerError = ref('')
 const ownerForm = reactive({ owner_id: undefined as string | undefined, reason: '' })
 
 const activityVisible = ref(false)
+
+const dupVisible = ref(false)
+const dupLoading = ref(false)
+const dupError = ref('')
+const dupForm = reactive({ name: '', mobile: '', email: '' })
+const dupResult = ref<DuplicateCheckResult | null>(null)
 
 const segmentOptions = [
   { value: 'S', label: 'S 类' },
@@ -136,6 +142,36 @@ async function submitCreate() {
     createError.value = describeError(err)
   } finally {
     creating.value = false
+  }
+}
+
+function openDup() {
+  dupForm.name = ''
+  dupForm.mobile = ''
+  dupForm.email = ''
+  dupResult.value = null
+  dupError.value = ''
+  dupVisible.value = true
+}
+
+async function submitDupCheck() {
+  if (!dupForm.name.trim() && !dupForm.mobile.trim() && !dupForm.email.trim()) {
+    dupError.value = '客户名称、手机号、邮箱至少填写一项'
+    return
+  }
+  dupLoading.value = true
+  dupError.value = ''
+  dupResult.value = null
+  try {
+    dupResult.value = await crmApi.customers.checkDuplicate({
+      name: dupForm.name.trim() || undefined,
+      mobile: dupForm.mobile.trim() || undefined,
+      email: dupForm.email.trim() || undefined,
+    })
+  } catch (err) {
+    dupError.value = describeError(err)
+  } finally {
+    dupLoading.value = false
   }
 }
 
@@ -238,8 +274,9 @@ onMounted(load)
 
 <template>
   <div>
-    <PageHeader module="云销 CRM · 客户" title="客户管理" description="客户档案、联系人、归属变更与客户下商机/合同；客户查重接口后端已提供，UI 暂未接入。">
+    <PageHeader module="云销 CRM · 客户" title="客户管理" description="客户档案、联系人、归属变更与客户下商机/合同；新建前可调用查重接口检查同名/同手机号/同邮箱客户。">
       <template #actions>
+        <el-button plain @click="openDup">客户查重</el-button>
         <el-button v-perm="'crm:customer:create'" type="primary" @click="openCreate">新建客户</el-button>
         <el-button :loading="loading" @click="load">刷新</el-button>
       </template>
@@ -247,7 +284,6 @@ onMounted(load)
 
     <GapNotice
       :items="[
-        '客户查重（POST /customers/check-duplicate）后端已提供，本页暂未接入 UI。',
         '客户状态仅由后端维护，本页不提供状态变更按钮。',
         '商机进入 S3 需要关键决策人：请在联系人页签勾选“关键决策人”。',
       ]"
@@ -307,6 +343,44 @@ onMounted(load)
         @change="load"
       />
     </div>
+
+    <el-dialog v-model="dupVisible" title="客户查重" width="640px">
+      <el-alert v-if="dupError" type="error" :closable="false" show-icon :title="dupError" style="margin-bottom: 12px" />
+      <el-form label-width="90px">
+        <el-form-item label="客户名称">
+          <el-input v-model="dupForm.name" maxlength="200" placeholder="按名称精确/模糊匹配" />
+        </el-form-item>
+        <el-form-item label="手机号">
+          <el-input v-model="dupForm.mobile" maxlength="32" placeholder="按手机号精确匹配" />
+        </el-form-item>
+        <el-form-item label="邮箱">
+          <el-input v-model="dupForm.email" maxlength="128" placeholder="按邮箱精确匹配" />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" :loading="dupLoading" @click="submitDupCheck">查重</el-button>
+          <span class="fl-muted">至少填写一项</span>
+        </el-form-item>
+      </el-form>
+      <template v-if="dupResult">
+        <el-divider content-position="left">精确匹配 {{ dupResult.exact_matches.length }} 条</el-divider>
+        <el-table :data="dupResult.exact_matches" border size="small" empty-text="无精确匹配">
+          <el-table-column prop="id" label="客户ID" width="170" show-overflow-tooltip />
+          <el-table-column prop="no" label="客户编号" width="150" />
+          <el-table-column prop="name" label="客户名称" min-width="160" />
+          <el-table-column prop="mobile_masked" label="手机号" width="140" />
+        </el-table>
+        <el-divider content-position="left">模糊匹配 {{ dupResult.fuzzy_matches.length }} 条</el-divider>
+        <el-table :data="dupResult.fuzzy_matches" border size="small" empty-text="无模糊匹配">
+          <el-table-column prop="id" label="客户ID" width="170" show-overflow-tooltip />
+          <el-table-column prop="no" label="客户编号" width="150" />
+          <el-table-column prop="name" label="客户名称" min-width="160" />
+          <el-table-column prop="mobile_masked" label="手机号" width="140" />
+        </el-table>
+      </template>
+      <template #footer>
+        <el-button @click="dupVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog v-model="createVisible" title="新建客户" width="600px">
       <el-alert v-if="createError" type="error" :closable="false" show-icon :title="createError" style="margin-bottom: 12px" />
