@@ -13,7 +13,6 @@ import {
 import { describeError } from '@/utils/error'
 
 const gapItems = [
-  '组织树默认只返回启用节点；停用组织需显式传 include_disabled，本页暂未提供开关。',
   '岗位列表支持按状态与关键字过滤；关键字匹配岗位编码/名称。',
   '职级支持新建与调整（编码创建后不可改），薪酬带宽为选填；等级限定 1–99。',
 ]
@@ -45,6 +44,7 @@ const activeTab = ref('tree')
 
 const tree = ref<TalentOrgNode[]>([])
 const treeLoading = ref(false)
+const includeDisabled = ref(false)
 const treeError = ref('')
 const selectedNode = ref<TalentOrgNode | null>(null)
 const detail = ref<TalentOrgDetail | null>(null)
@@ -111,7 +111,7 @@ async function loadTree() {
   treeLoading.value = true
   treeError.value = ''
   try {
-    tree.value = await talentApi.orgs.tree()
+    tree.value = await talentApi.orgs.tree({ includeDisabled: includeDisabled.value })
   } catch (err) {
     treeError.value = describeError(err)
   } finally {
@@ -326,6 +326,9 @@ onMounted(async () => {
         <el-row :gutter="16">
           <el-col :span="10">
             <el-card shadow="never" v-loading="treeLoading">
+              <div class="fl-toolbar" style="margin-bottom: 8px">
+                <el-switch v-model="includeDisabled" active-text="含停用组织" @change="loadTree" />
+              </div>
               <el-tree
                 :data="tree"
                 node-key="id"
