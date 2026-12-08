@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { GapNotice, PageHeader, ID_COLUMN_WIDTH_COMFORT, formatDateTime } from '@fenglin/ui-admin'
 import { intelligenceApi, type AiRecord } from '@fenglin/api-client'
 import { useAuthStore } from '@/stores/auth'
@@ -29,6 +29,15 @@ const subLoading = ref(false)
 const subError = ref('')
 const subscribeVisible = ref(false)
 const subscribeSaving = ref(false)
+const subEditVisible = ref(false)
+const subEditSaving = ref(false)
+const subEditError = ref('')
+const subEditForm = reactive({
+  id: '',
+  frequency: 'DAILY',
+  channels: ['STATION'] as string[],
+  receivers: '',
+})
 const subscribeForm = reactive({
   task_id: undefined as number | undefined,
   frequency: 'DAILY',
@@ -44,7 +53,6 @@ const nlResult = ref<AiRecord | null>(null)
 
 const gapItems = [
   '问数为只读生成：后端按数据集字段模板生成 SQL，可能返回 degraded / note 受限提示，页面不执行写操作。',
-  '平台未提供订阅取消 / 修改接口，只能新增订阅；订阅列表按最新记录展示。',
   '洞察结果来自任务运行产物，若无运行记录则为空，不提供模拟数据。',
 ]
 
@@ -167,6 +175,56 @@ async function submitSubscribe() {
   }
 }
 
+function channelList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String)
+  return String(value ?? '').split(',').map((item) => item.trim()).filter(Boolean)
+}
+
+function openSubEdit(row: AiRecord) {
+  subEditForm.id = String(row.id)
+  subEditForm.frequency = String(row.frequency ?? 'DAILY')
+  subEditForm.channels = channelList(row.channels)
+  if (!subEditForm.channels.length) subEditForm.channels = ['STATION']
+  subEditForm.receivers = String(row.receivers ?? '')
+  subEditError.value = ''
+  subEditVisible.value = true
+}
+
+async function submitSubEdit() {
+  if (!subEditForm.id) return
+  subEditSaving.value = true
+  subEditError.value = ''
+  try {
+    await intelligenceApi.insight.updateSubscription(subEditForm.id, {
+      frequency: subEditForm.frequency,
+      channels: subEditForm.channels.join(',') || 'STATION',
+      receivers: subEditForm.receivers || undefined,
+    })
+    ElMessage.success('订阅已更新')
+    subEditVisible.value = false
+    await loadSubscriptions()
+  } catch (err) {
+    subEditError.value = describeError(err)
+  } finally {
+    subEditSaving.value = false
+  }
+}
+
+async function cancelSub(row: AiRecord) {
+  try {
+    await ElMessageBox.confirm(`确认取消订阅 ${row.id}？`, '取消订阅', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await intelligenceApi.insight.cancelSubscription(row.id)
+    ElMessage.success('订阅已取消')
+    await loadSubscriptions()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
 async function ask() {
   if (!nlForm.question.trim() || !nlForm.dataset_id) {
     ElMessage.warning(!nlForm.question.trim() ? '请输入问题' : '请选择数据集')
@@ -250,6 +308,15 @@ onMounted(async () => {
         <el-table-column prop="created_at" label="创建时间" width="150">
           <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
         </el-table-column>
+        <el-table-column label="操作" width="130" fixed="right">
+          <template #default="{ row }">
+            <template v-if="canSubscribe && row.status !== 'CANCELLED'">
+              <el-button link type="primary" @click="openSubEdit(row)">修改</el-button>
+              <el-button link type="danger" @click="cancelSub(row)">取消</el-button>
+            </template>
+            <span v-else class="fl-muted">-</span>
+          </template>
+        </el-table-column>
         <template #empty>
           <el-empty v-if="canView" description="暂无订阅" :image-size="70" />
         </template>
@@ -305,6 +372,30 @@ onMounted(async () => {
         <el-empty v-if="results.length === 0 && !resultsLoading" description="该任务暂无运行结果" :image-size="70" />
       </div>
     </el-drawer>
+
+    <el-dialog v-model="subEditVisible" title="修改洞察订阅" width="480px">
+      <el-alert v-if="subEditError" type="error" :closable="false" show-icon :title="subEditError" style="margin-bottom: 12px" />
+      <el-form label-width="90px">
+        <el-form-item label="订阅ID"><span>{{ subEditForm.id }}</span></el-form-item>
+        <el-form-item label="频率">
+          <el-select v-model="subEditForm.frequency" style="width: 100%">
+            <el-option v-for="item in frequencyOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="渠道">
+          <el-select v-model="subEditForm.channels" multiple style="width: 100%">
+            <el-option v-for="item in channelOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="接收人">
+          <el-input v-model="subEditForm.receivers" placeholder="多个接收人用逗号分隔" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="subEditVisible = false">取消</el-button>
+        <el-button type="primary" :loading="subEditSaving" @click="submitSubEdit">保存</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog v-model="subscribeVisible" title="新建洞察订阅" width="520px">
       <el-form label-width="90px">
