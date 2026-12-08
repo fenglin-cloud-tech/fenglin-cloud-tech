@@ -122,7 +122,10 @@ public final class PiiReencryptTool {
                                         AesGcmCipher oldCipher, AesGcmCipher newCipher,
                                         TenantDekResolver dekResolver, Options options) throws SQLException {
         String sql = "SELECT " + quote(mapping.idColumn()) + ", " + quote(mapping.tenantColumn())
-                + ", " + quote(mapping.valueColumn()) + " FROM " + mapping.table()
+                + ", " + quote(mapping.valueColumn())
+                + (mapping.aadIdColumn() == null || mapping.aadIdColumn().equals(mapping.idColumn())
+                        ? "" : ", " + quote(mapping.aadIdColumn()))
+                + " FROM " + mapping.table()
                 + " WHERE " + quote(mapping.valueColumn()) + " IS NOT NULL"
                 + (options.limit > 0 ? " LIMIT " + options.limit : "");
         int scanned = 0;
@@ -145,7 +148,9 @@ public final class PiiReencryptTool {
                 Object id = rows.getObject(1);
                 Object tenant = rows.getObject(2);
                 String ciphertext = rows.getString(3);
-                String aad = mapping.aad(tenant, id);
+                Object aadId = mapping.aadIdColumn() == null || mapping.aadIdColumn().equals(mapping.idColumn())
+                        ? id : rows.getObject(4);
+                String aad = mapping.aad(tenant, aadId);
                 try {
                     if (keyTable == null) {
                         String plain = oldCipher.decrypt(ciphertext, aad);
@@ -213,7 +218,11 @@ public final class PiiReencryptTool {
                 if (!result.next()) {
                     return null;
                 }
-                return new DekRow(result.getString(1), result.getString(2));
+                String wrapped = result.getString(1);
+                if (wrapped == null || wrapped.isBlank()) {
+                    return null;
+                }
+                return new DekRow(wrapped, result.getString(2));
             }
         } catch (SQLException ex) {
             throw new CryptoException("读取 " + keyTable.table() + " 租户 " + tenantId + " 的 DEK 失败", ex);
@@ -228,8 +237,27 @@ public final class PiiReencryptTool {
         new SecureRandom().nextBytes(salt);
         String keyId = "dek-" + tenantId + "-v1";
         String wrapped = kekCipher.encrypt(Base64.getEncoder().encodeToString(dek), keyTable.aad(tenantId));
+        // 存量租户盐行：原地补齐 DEK，避免与 (tenant_id) 唯一索引冲突
+        String updateSql = "UPDATE " + keyTable.table()
+                + " SET dek_cipher = ?, key_version = GREATEST(key_version, 1), key_status = 'ACTIVE',"
+                + " key_id = ?, wrapped_by = ?, updated_by = 0"
+                + " WHERE tenant_id = ? AND deleted = 0"
+                + " AND (dek_cipher IS NULL OR dek_cipher = '')";
+        try (PreparedStatement update = connection.prepareStatement(updateSql)) {
+            update.setString(1, wrapped);
+            update.setString(2, keyId);
+            update.setString(3, kekId);
+            update.setLong(4, tenantId);
+            if (update.executeUpdate() > 0) {
+                System.err.printf(Locale.ROOT, "backfilled tenant dek table=%s tenant=%d keyId=%s%n",
+                        keyTable.table(), tenantId, keyId);
+                return new DekRow(wrapped, keyId);
+            }
+        } catch (SQLException ex) {
+            throw new CryptoException("为租户 " + tenantId + " 回填 DEK 失败", ex);
+        }
         String sql = "INSERT INTO " + keyTable.table()
-                + " (id, tenant_id, key_version, dek_cipher, tenant_salt, key_status,"
+                + " (id, tenant_id, key_version, dek_cipher, " + quote(keyTable.saltColumn()) + ", key_status,"
                 + " key_id, wrapped_by, created_by) VALUES (?, ?, 1, ?, ?, 'ACTIVE', ?, ?, 0)";
         long id = java.util.concurrent.ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE);
         try (PreparedStatement insert = connection.prepareStatement(sql)) {
@@ -304,20 +332,23 @@ public final class PiiReencryptTool {
         for (String name : properties.stringPropertyNames()) {
             if (name.startsWith("column.")) {
                 String[] parts = properties.getProperty(name).trim().split("\\|", -1);
-                if (parts.length != 5) {
-                    throw new IllegalArgumentException("配置项 " + name + " 必须是 5 段：table|id|tenant|column|aad");
+                if (parts.length != 5 && parts.length != 6) {
+                    throw new IllegalArgumentException("配置项 " + name
+                            + " 必须是 5 或 6 段：table|id|tenant|column|aad[|aad_id_column]");
                 }
+                String aadIdColumn = parts.length == 6 ? parts[5].trim() : null;
                 mappings.add(new Mapping(parts[0].trim(), parts[1].trim(), parts[2].trim(),
-                        parts[3].trim(), parts[4].trim()));
+                        parts[3].trim(), parts[4].trim(), aadIdColumn));
             } else if (name.startsWith("keytable.")) {
                 String schema = name.substring("keytable.".length()).trim();
                 String[] parts = properties.getProperty(name).trim().split("\\|", -1);
-                if (parts.length != 4) {
+                if (parts.length != 4 && parts.length != 5) {
                     throw new IllegalArgumentException("配置项 " + name
-                            + " 必须是 4 段：table|dek_column|key_id_column|aad_template");
+                            + " 必须是 4 或 5 段：table|dek_column|key_id_column|aad_template[|salt_column]");
                 }
+                String saltColumn = parts.length == 5 ? parts[4].trim() : "tenant_salt";
                 keyTables.put(schema, new KeyTable(parts[0].trim(), parts[1].trim(),
-                        parts[2].trim(), parts[3].trim()));
+                        parts[2].trim(), parts[3].trim(), saltColumn));
             }
         }
         mappings.sort((a, b) -> a.table().compareTo(b.table()));
@@ -331,7 +362,8 @@ public final class PiiReencryptTool {
     private record Config(List<Mapping> mappings, Map<String, KeyTable> keyTables) {
     }
 
-    private record KeyTable(String table, String dekColumn, String keyIdColumn, String aadTemplate) {
+    private record KeyTable(String table, String dekColumn, String keyIdColumn, String aadTemplate,
+                            String saltColumn) {
         String aad(long tenantId) {
             return aadTemplate.replace("{tenant}", Long.toString(tenantId));
         }
@@ -341,15 +373,15 @@ public final class PiiReencryptTool {
     }
 
     private record Mapping(String table, String idColumn, String tenantColumn,
-                           String valueColumn, String aadTemplate) {
+                           String valueColumn, String aadTemplate, String aadIdColumn) {
         String schema() {
             int dot = table.indexOf('.');
             return dot < 0 ? table : table.substring(0, dot);
         }
 
-        String aad(Object tenant, Object id) {
+        String aad(Object tenant, Object aadId) {
             return aadTemplate.replace("{tenant}", tenant == null ? "" : tenant.toString())
-                    .replace("{id}", id == null ? "" : id.toString());
+                    .replace("{id}", aadId == null ? "" : aadId.toString());
         }
     }
 

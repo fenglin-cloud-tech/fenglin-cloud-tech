@@ -1,38 +1,54 @@
 package com.fenglin.intelligence.support;
 
-import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.fenglin.common.crypto.AesGcmCipher;
+import com.fenglin.common.crypto.CryptoException;
 import com.fenglin.common.crypto.PiiHasher;
-import com.fenglin.intelligence.mapper.CommonsMapper;
+import com.fenglin.intelligence.service.IntelligenceTenantKeyService;
 import org.springframework.stereotype.Component;
-
-import java.security.SecureRandom;
-import java.util.Base64;
 
 /**
  * 云智 PII/凭据加解密与指纹：AES-256-GCM 密文 + 租户盐 SHA-256 哈希。
+ *
+ * <p>密文优先使用租户 DEK；解密时先尝试租户 DEK，失败后再用平台全局密钥读取历史密文。
+ * 租户 DEK 不可用（缺少上下文/跨租户/解包失败）时直接报错，不会静默降级。</p>
  */
 @Component
 public class IntelligenceCrypto {
 
-    private static final SecureRandom RANDOM = new SecureRandom();
-
     private final AesGcmCipher cipher;
     private final PiiHasher hasher;
-    private final CommonsMapper commonsMapper;
+    private final IntelligenceTenantKeyService tenantKeyService;
 
-    public IntelligenceCrypto(AesGcmCipher cipher, PiiHasher hasher, CommonsMapper commonsMapper) {
+    public IntelligenceCrypto(AesGcmCipher cipher, PiiHasher hasher,
+                              IntelligenceTenantKeyService tenantKeyService) {
         this.cipher = cipher;
         this.hasher = hasher;
-        this.commonsMapper = commonsMapper;
+        this.tenantKeyService = tenantKeyService;
     }
 
     public String encrypt(String plaintext, String aad) {
-        return cipher.encrypt(plaintext, aad);
+        if (plaintext == null) {
+            return null;
+        }
+        return tenantKeyService.cipher(IntelligenceContext.tenantId()).encrypt(plaintext, aad);
     }
 
     public String decrypt(String ciphertext, String aad) {
-        return cipher.decrypt(ciphertext, aad);
+        if (ciphertext == null) {
+            return null;
+        }
+        AesGcmCipher tenantCipher = tenantKeyService.cipher(IntelligenceContext.tenantId());
+        try {
+            return tenantCipher.decrypt(ciphertext, aad);
+        } catch (CryptoException tenantFailure) {
+            try {
+                return cipher.decrypt(ciphertext, aad);
+            } catch (CryptoException globalFailure) {
+                tenantFailure.addSuppressed(globalFailure);
+                throw new CryptoException("租户 " + IntelligenceContext.tenantId()
+                        + " 的密文解密失败：租户 DEK 与历史平台密钥均无法解密", tenantFailure);
+            }
+        }
     }
 
     public String hash(String value) {
@@ -50,15 +66,6 @@ public class IntelligenceCrypto {
     }
 
     private String tenantSalt() {
-        long tenantId = IntelligenceContext.tenantId();
-        String salt = commonsMapper.findTenantSalt(tenantId);
-        if (salt != null && !salt.isBlank()) {
-            return salt;
-        }
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        String generated = Base64.getEncoder().encodeToString(bytes);
-        commonsMapper.insertTenantSalt(IdWorker.getId(), tenantId, generated, IntelligenceContext.userId());
-        return generated;
+        return tenantKeyService.salt(IntelligenceContext.tenantId());
     }
 }

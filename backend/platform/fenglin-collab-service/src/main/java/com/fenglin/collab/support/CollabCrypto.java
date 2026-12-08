@@ -1,45 +1,32 @@
 package com.fenglin.collab.support;
 
 import com.fenglin.common.crypto.AesGcmCipher;
+import com.fenglin.common.crypto.CryptoException;
 import com.fenglin.common.crypto.PiiHasher;
-import org.springframework.beans.factory.annotation.Value;
+import com.fenglin.collab.service.CollabTenantKeyService;
 import org.springframework.stereotype.Component;
-
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.Base64;
 
 /**
  * 云协敏感内容处理：正文 AES-256-GCM 密文 + 租户盐 SHA-256 哈希，与 CRM/PII 方案保持一致。
  *
- * <p>缺口兜底：文档要求"租户盐独立生成并加密存储"，平台尚未提供租户盐下发接口，
- * 此处以服务密钥 + 租户 ID 确定性派生 32 字节租户盐；后续替换为 KMS 接口即可。</p>
+ * <p>密文优先使用租户 DEK；解密时先尝试租户 DEK，失败后再用平台全局密钥读取历史密文。
+ * 租户 DEK 不可用（缺少上下文/跨租户/解包失败）时直接报错，不会静默降级。</p>
  */
 @Component
 public class CollabCrypto {
 
     private final AesGcmCipher cipher;
     private final PiiHasher hasher;
-    private final String saltSecret;
+    private final CollabTenantKeyService tenantKeyService;
 
-    public CollabCrypto(AesGcmCipher cipher, PiiHasher hasher,
-                        @Value("${fenglin.collab.pii-salt-secret}") String saltSecret) {
+    public CollabCrypto(AesGcmCipher cipher, PiiHasher hasher, CollabTenantKeyService tenantKeyService) {
         this.cipher = cipher;
         this.hasher = hasher;
-        this.saltSecret = saltSecret;
+        this.tenantKeyService = tenantKeyService;
     }
 
     public String tenantSalt(long tenantId) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            digest.update(saltSecret.getBytes(StandardCharsets.UTF_8));
-            digest.update((byte) '|');
-            digest.update(Long.toString(tenantId).getBytes(StandardCharsets.UTF_8));
-            return Base64.getEncoder().encodeToString(digest.digest());
-        } catch (NoSuchAlgorithmException ex) {
-            throw new IllegalStateException("当前 JVM 不支持 SHA-256", ex);
-        }
+        return tenantKeyService.salt(tenantId);
     }
 
     /** AAD 绑定租户、表与字段，防止密文跨租户/跨字段搬运。 */
@@ -47,14 +34,26 @@ public class CollabCrypto {
         if (plain == null || plain.isBlank()) {
             return null;
         }
-        return cipher.encrypt(plain, tenantId + ":" + table + ":" + field);
+        return tenantKeyService.cipher(tenantId).encrypt(plain, tenantId + ":" + table + ":" + field);
     }
 
     public String decrypt(long tenantId, String table, String field, String encoded) {
         if (encoded == null || encoded.isBlank()) {
             return null;
         }
-        return cipher.decrypt(encoded, tenantId + ":" + table + ":" + field);
+        String aad = tenantId + ":" + table + ":" + field;
+        AesGcmCipher tenantCipher = tenantKeyService.cipher(tenantId);
+        try {
+            return tenantCipher.decrypt(encoded, aad);
+        } catch (CryptoException tenantFailure) {
+            try {
+                return cipher.decrypt(encoded, aad);
+            } catch (CryptoException globalFailure) {
+                tenantFailure.addSuppressed(globalFailure);
+                throw new CryptoException("租户 " + tenantId + " 的 " + table + "." + field
+                        + " 解密失败：租户 DEK 与历史平台密钥均无法解密", tenantFailure);
+            }
+        }
     }
 
     public String hash(long tenantId, String value) {
