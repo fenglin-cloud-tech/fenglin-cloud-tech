@@ -645,6 +645,12 @@ export interface TalentLearningProgressResult {
   learn_status: string
 }
 
+export interface TalentExamSubmitResult {
+  score: string
+  passed: boolean
+  learn_status: string
+}
+
 export interface TalentCertificate {
   id: TalentId
   cert_no: string
@@ -1420,6 +1426,9 @@ export const talentApi = {
     },
     reportProgress(id: TalentId, body: { progress: number; study_seconds?: number; position?: string }) {
       return post<TalentLearningProgressResult>(`/api/talent/v1/training/learning/${id}/progress`, body)
+    },
+    submitExam(id: TalentId, body: { score?: string; answers?: unknown }) {
+      return post<TalentExamSubmitResult>(`/api/talent/v1/training/exams/${id}/submit`, body)
     },
     certificates(params: { employeeId?: TalentId } = {}) {
       return get<TalentCertificate[]>('/api/talent/v1/training/certificates', params)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { GapNotice, PageHeader } from '@fenglin/ui-admin'
+import { PageHeader } from '@fenglin/ui-admin'
 import {
   talentApi,
   type TalentCertificate,
@@ -44,9 +44,10 @@ const progressSaving = ref(false)
 const progressError = ref('')
 const progressForm = reactive({ learning_id: '', progress: 50, study_seconds: 0 })
 
-const gapItems = [
-  '考试提交需要试卷 ID 与答案结构（POST /training/exams/{id}/submit），员工端未开放考试入口。',
-]
+const examVisible = ref(false)
+const examSaving = ref(false)
+const examError = ref('')
+const examForm = reactive({ learning_id: '', score: '80' })
 
 const modeLabels: Record<string, string> = {
   ONLINE: '线上',
@@ -200,6 +201,38 @@ async function submitProgress() {
   }
 }
 
+function openExam(row: TalentMyEnrollment) {
+  examForm.learning_id = String(row.id)
+  examForm.score = '80'
+  examError.value = ''
+  examVisible.value = true
+}
+
+async function submitExam() {
+  const score = Number(examForm.score)
+  if (!examForm.learning_id.trim()) {
+    examError.value = '学习记录 ID 不能为空'
+    return
+  }
+  if (Number.isNaN(score) || score < 0 || score > 100) {
+    examError.value = '成绩需在 0-100 之间'
+    return
+  }
+  examSaving.value = true
+  examError.value = ''
+  try {
+    const result = await talentApi.training.submitExam(examForm.learning_id.trim(), { score: examForm.score })
+    ElMessage.success(`考试已提交，成绩 ${result.score}，${result.passed ? '已通过' : '未通过'}`)
+    examVisible.value = false
+    await loadMyEnrollments()
+    await loadCertificates()
+  } catch (err) {
+    examError.value = describeError(err)
+  } finally {
+    examSaving.value = false
+  }
+}
+
 onMounted(() => {
   void loadCourses()
   void loadCertificates()
@@ -214,8 +247,6 @@ onMounted(() => {
         <el-button :loading="loading || certLoading" @click="loadCourses(); loadCertificates()">刷新</el-button>
       </template>
     </PageHeader>
-
-    <GapNotice :items="gapItems" />
 
     <el-card v-if="enrollment" shadow="never" style="margin-bottom: 16px">
       <div class="fl-toolbar">
@@ -308,7 +339,7 @@ onMounted(() => {
         <el-table-column label="成绩" width="80">
           <template #default="{ row }">{{ row.score ?? '-' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column label="操作" width="190" fixed="right">
           <template #default="{ row }">
             <el-button
               v-if="row.enroll_status === 'ENROLLED' || row.enroll_status === 'WAITLIST' || row.learn_status === 'LEARNING'"
@@ -318,7 +349,14 @@ onMounted(() => {
             >
               上报进度
             </el-button>
-            <span v-else class="fl-muted">-</span>
+            <el-button
+              v-if="row.enroll_status === 'ENROLLED' || row.learn_status === 'LEARNING'"
+              link
+              type="warning"
+              @click="openExam(row)"
+            >
+              考试
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -397,6 +435,22 @@ onMounted(() => {
       <template #footer>
         <el-button @click="progressVisible = false">取消</el-button>
         <el-button type="primary" :loading="progressSaving" @click="submitProgress">提交</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="examVisible" title="提交考试成绩" width="440px">
+      <el-alert v-if="examError" type="error" :closable="false" show-icon :title="examError" style="margin-bottom: 12px" />
+      <el-form label-width="100px">
+        <el-form-item label="学习记录 ID" required>
+          <el-input v-model="examForm.learning_id" disabled />
+        </el-form-item>
+        <el-form-item label="成绩(0-100)" required>
+          <el-input v-model="examForm.score" placeholder="例如 80" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="examVisible = false">取消</el-button>
+        <el-button type="primary" :loading="examSaving" @click="submitExam">提交</el-button>
       </template>
     </el-dialog>
   </div>
