@@ -100,6 +100,16 @@ const milestoneDraft = reactive<Record<string, { status: string; actual_date: st
 
 const selectedTimesheets = ref<FinanceId[]>([])
 
+// 跨项目“我的工时”：服务端按当前登录用户收敛，仅待审批记录可修改/撤回。
+const myTimesheetVisible = ref(false)
+const myTimesheetEditVisible = ref(false)
+const myTimesheetLoading = ref(false)
+const myTimesheets = ref<FinanceTimesheet[]>([])
+const myTimesheetEditing = ref<FinanceTimesheet | null>(null)
+const myTimesheetSaving = ref(false)
+const myTimesheetError = ref('')
+const myTimesheetForm = reactive({ work_date: '', hours: '', task_desc: '' })
+
 const statusLabels: Record<string, string> = {
   DRAFT: '草稿',
   PENDING_APPROVAL: '待审批',
@@ -111,7 +121,6 @@ const statusLabels: Record<string, string> = {
 }
 
 const gapItems = [
-  '工时列表只能按项目+状态查询，没有“我的工时”聚合接口，员工端只能遍历项目在前端过滤。',
   '项目收入确认、结算审批与凭证联动均在服务端完成，页面只展示返回结果，无法部分调整。',
 ]
 
@@ -499,6 +508,77 @@ async function approveSettlement(id: string) {
   }
 }
 
+function projectLabel(id: FinanceId) {
+  return projects.value.find((item) => item.id === id)?.project_name ?? String(id)
+}
+
+async function loadMyTimesheets() {
+  myTimesheetLoading.value = true
+  myTimesheetError.value = ''
+  try {
+    myTimesheets.value = await financeApi.projects.myTimesheets({ page: 1, size: 100 })
+  } catch (err) {
+    myTimesheetError.value = describeError(err)
+  } finally {
+    myTimesheetLoading.value = false
+  }
+}
+
+function openMyTimesheets() {
+  myTimesheetEditing.value = null
+  myTimesheetVisible.value = true
+  loadMyTimesheets()
+}
+
+function openMyTimesheetEdit(row: FinanceTimesheet) {
+  myTimesheetEditing.value = row
+  myTimesheetForm.work_date = row.work_date
+  myTimesheetForm.hours = String(row.hours)
+  myTimesheetForm.task_desc = row.task_desc ?? ''
+  myTimesheetError.value = ''
+  myTimesheetEditVisible.value = true
+}
+
+async function submitMyTimesheetEdit() {
+  if (!myTimesheetEditing.value) return
+  if (!myTimesheetForm.hours || Number(myTimesheetForm.hours) <= 0) {
+    myTimesheetError.value = '请填写有效工时'
+    return
+  }
+  myTimesheetSaving.value = true
+  myTimesheetError.value = ''
+  try {
+    await financeApi.projects.updateTimesheet(myTimesheetEditing.value.id, {
+      work_date: myTimesheetForm.work_date,
+      hours: myTimesheetForm.hours,
+      task_desc: myTimesheetForm.task_desc.trim() || undefined,
+    })
+    ElMessage.success('工时已修改')
+    myTimesheetEditing.value = null
+    myTimesheetEditVisible.value = false
+    await loadMyTimesheets()
+  } catch (err) {
+    myTimesheetError.value = describeError(err)
+  } finally {
+    myTimesheetSaving.value = false
+  }
+}
+
+async function withdrawMyTimesheet(row: FinanceTimesheet) {
+  try {
+    await ElMessageBox.confirm(`确认撤回 ${row.timesheet_no}？`, '撤回工时', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await financeApi.projects.withdrawTimesheet(row.id)
+    ElMessage.success('工时已撤回')
+    await loadMyTimesheets()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
 onMounted(loadProjects)
 </script>
 
@@ -513,6 +593,7 @@ onMounted(loadProjects)
         <el-select v-model="statusFilter" placeholder="项目状态" clearable style="width: 150px" @change="loadProjects">
           <el-option v-for="(label, value) in statusLabels" :key="value" :label="label" :value="value" />
         </el-select>
+        <el-button v-perm="'biz:finance:timesheet:submit'" plain @click="openMyTimesheets">我的工时</el-button>
         <el-button v-perm="'biz:finance:project:create'" type="primary" @click="createVisible = true">新建项目</el-button>
         <el-button :loading="loading" @click="loadProjects">刷新</el-button>
       </template>
@@ -755,6 +836,55 @@ onMounted(loadProjects)
       <template #footer>
         <el-button @click="milestoneVisible = false">取消</el-button>
         <el-button type="primary" @click="submitMilestone">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="myTimesheetVisible" title="我的工时" width="820px">
+      <el-alert v-if="myTimesheetError" type="error" :closable="false" show-icon :title="myTimesheetError" style="margin-bottom: 12px" />
+      <div class="fl-toolbar" style="margin-bottom: 8px">
+        <el-button :loading="myTimesheetLoading" @click="loadMyTimesheets">刷新</el-button>
+        <span class="fl-muted">共 {{ myTimesheets.length }} 条，仅待审批工时可修改或撤回</span>
+      </div>
+      <el-table :data="myTimesheets" v-loading="myTimesheetLoading" border size="small">
+        <el-table-column prop="timesheet_no" label="工时单号" width="160" />
+        <el-table-column label="项目" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ projectLabel(row.project_id) }}</template>
+        </el-table-column>
+        <el-table-column prop="work_date" label="日期" width="110" />
+        <el-table-column prop="hours" label="工时" width="80" />
+        <el-table-column prop="status" label="状态" width="100" />
+        <el-table-column prop="reject_reason" label="驳回原因" min-width="120" />
+        <el-table-column label="操作" width="120" fixed="right">
+          <template #default="{ row }">
+            <template v-if="row.status === 'SUBMITTED'">
+              <el-button link type="primary" @click="openMyTimesheetEdit(row)">修改</el-button>
+              <el-button link type="danger" @click="withdrawMyTimesheet(row)">撤回</el-button>
+            </template>
+            <span v-else class="fl-muted">-</span>
+          </template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button @click="myTimesheetVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="myTimesheetEditVisible" title="修改工时" width="460px">
+      <el-alert v-if="myTimesheetError" type="error" :closable="false" show-icon :title="myTimesheetError" style="margin-bottom: 12px" />
+      <el-form label-width="88px">
+        <el-form-item label="工作日期">
+          <el-date-picker v-model="myTimesheetForm.work_date" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="工时" required>
+          <el-input v-model="myTimesheetForm.hours" placeholder="例如 8" />
+        </el-form-item>
+        <el-form-item label="工作说明">
+          <el-input v-model="myTimesheetForm.task_desc" type="textarea" :rows="3" placeholder="选填" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="myTimesheetEditVisible = false">取消</el-button>
+        <el-button type="primary" :loading="myTimesheetSaving" @click="submitMyTimesheetEdit">保存</el-button>
       </template>
     </el-dialog>
 
