@@ -230,6 +230,7 @@ public interface ConfigMapper {
     void decreaseHelpful(@Param("tenantId") long tenantId, @Param("id") long id);
 
     @Select("""
+            <script>
             SELECT a.id, a.category_id, a.title, a.summary, a.version_no, a.visibility, a.status,
                    a.author_id, a.published_at, a.view_count, a.helpful_count, a.created_at, a.updated_at
             FROM svc_kb_article a
