@@ -111,6 +111,8 @@ class TalentIntegrationTest {
             "talent:admin:performance:list", "talent:admin:performance:manage",
             "talent:admin:performance:approve");
 
+    private static final String SELF_PERF_PERMISSIONS = "talent:self:performance:view";
+
     private static final String JDBC_URL;
     private static final List<AuditEvent> AUDIT_EVENTS = new CopyOnWriteArrayList<>();
     private static final List<String> WORKFLOW_CALLS = new CopyOnWriteArrayList<>();
@@ -1565,6 +1567,45 @@ class TalentIntegrationTest {
         assertThat(read(recalculate.getBody()).get("code").asText()).isEqualTo("3009005");
 
         assertThat(AUDIT_EVENTS).anyMatch(event -> "TALENT_PERF_RESULT_PUBLISHED".equals(event.eventType()));
+    }
+
+    @Test
+    void performanceSelfGoalCreateAndSubmitFlow() throws Exception {
+        long orgId = createOrg("自助绩效部", "SELFPERF", null, "DEPT");
+        execute("INSERT INTO fenglin_talent.talent_employee (id, tenant_id, emp_no, name, org_id, "
+                + "employment_type, hire_date, emp_status, created_by) VALUES (" + USER_HR + ", " + TENANT
+                + ", 'SELF001', '自助绩效员工', " + orgId + ", 'REGULAR', '"
+                + LocalDate.now() + "', 'ACTIVE', " + USER_HR + ")");
+
+        JsonNode cycle = read(post("/api/talent/v1/performance/cycles", USER_HR, ALL_PERMISSIONS, Map.of(
+                "cycle_code", "SELF-PERF-2026",
+                "cycle_name", "自助绩效周期",
+                "cycle_type", "ANNUAL",
+                "start_date", "2026-01-01",
+                "end_date", "2026-12-31")).getBody()).get("data");
+        long cycleId = cycle.get("id").asLong();
+        read(post("/api/talent/v1/performance/cycles/" + cycleId + "/open-goals",
+                USER_HR, ALL_PERMISSIONS, Map.of()).getBody());
+
+        JsonNode goal = read(post("/api/talent/v1/performance/my/goals", USER_HR, SELF_PERF_PERMISSIONS,
+                Map.of("cycle_id", cycleId, "goal_name", "自助填报目标", "weight", 40,
+                        "measure_type", "QUAL", "target_value", "按质交付")).getBody()).get("data");
+        long goalId = goal.get("id").asLong();
+        assertThat(goal.get("employee_id").asLong()).isEqualTo(USER_HR);
+        assertThat(goal.get("goal_status").asText()).isEqualTo("DRAFT");
+
+        JsonNode submitted = read(post("/api/talent/v1/performance/my/goals/" + goalId + "/submit",
+                USER_HR, SELF_PERF_PERMISSIONS, Map.of()).getBody()).get("data");
+        assertThat(submitted.get("goal_status").asText()).isEqualTo("SUBMITTED");
+
+        long otherEmployee = createEmployee("SELF002", "他人绩效员工", orgId);
+        JsonNode otherGoal = read(post("/api/talent/v1/performance/goals", USER_HR, ALL_PERMISSIONS, Map.of(
+                "cycle_id", cycleId, "employee_id", otherEmployee, "goal_name", "他人目标",
+                "weight", 30)).getBody()).get("data");
+        ResponseEntity<String> forbidden = post("/api/talent/v1/performance/my/goals/"
+                + otherGoal.get("id").asLong() + "/submit", USER_HR, SELF_PERF_PERMISSIONS, Map.of());
+        assertThat(forbidden.getStatusCode().value()).isEqualTo(403);
+        assertThat(read(forbidden.getBody()).get("code").asText()).isEqualTo("3000002");
     }
 
     // ---------- helpers ----------

@@ -412,6 +412,11 @@ public final class TalentDtos {
                                         BigDecimal weight, String measureType, String targetValue) {
     }
 
+    /** 员工自助目标：员工固定为当前登录账号绑定的员工，不允许指定他人。 */
+    public record PerfSelfGoalCreateRequest(Long cycleId, String goalName, String goalDesc,
+                                           BigDecimal weight, String measureType, String targetValue) {
+    }
+
     public record PerfGoalView(Long id, Long cycleId, Long employeeId, String employeeName, String goalName,
                                String goalDesc, BigDecimal weight, String measureType, String targetValue,
                                String goalStatus, String approveOpinion, Instant createdAt) {

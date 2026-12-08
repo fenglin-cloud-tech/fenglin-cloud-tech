@@ -20,6 +20,7 @@ import com.fenglin.talent.web.dto.TalentDtos.PerfGoalCreateRequest;
 import com.fenglin.talent.web.dto.TalentDtos.PerfGoalView;
 import com.fenglin.talent.web.dto.TalentDtos.PerfMyView;
 import com.fenglin.talent.web.dto.TalentDtos.PerfResultView;
+import com.fenglin.talent.web.dto.TalentDtos.PerfSelfGoalCreateRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -383,6 +384,30 @@ public class PerformanceService {
                 .listResults(tenantId, cycleId, pageSize, (pageNo - 1) * pageSize)
                 .stream().map(this::toResultView).toList();
         return PageResult.of(records, performanceMapper.countResults(tenantId, cycleId), pageNo, pageSize);
+    }
+
+    /** 员工自助新增目标：employeeId 由登录账号绑定关系决定，入参不接受 employeeId。 */
+    @Transactional
+    public PerfGoalView createMyGoal(PerfSelfGoalCreateRequest request) {
+        if (request == null) {
+            throw new BizException(TalentErrorCode.PARAM_INVALID, "请求不能为空");
+        }
+        long employeeId = employeeBinding.requireCurrentEmployeeId();
+        return createGoal(new PerfGoalCreateRequest(request.cycleId(), employeeId,
+                request.goalName(), request.goalDesc(), request.weight(), request.measureType(),
+                request.targetValue()));
+    }
+
+    /** 员工自助提交目标：仅允许提交本人目标。 */
+    @Transactional
+    public PerfGoalView submitMyGoal(long goalId) {
+        long tenantId = TalentContext.tenantId();
+        long employeeId = employeeBinding.requireCurrentEmployeeId();
+        Map<String, Object> goal = requireGoal(tenantId, goalId);
+        if (Rows.lngVal(goal, "employeeId") != employeeId) {
+            throw new BizException(TalentErrorCode.NO_PERMISSION, "只能提交本人的绩效目标");
+        }
+        return submitGoal(goalId);
     }
 
     // ---------- 员工自助 ----------

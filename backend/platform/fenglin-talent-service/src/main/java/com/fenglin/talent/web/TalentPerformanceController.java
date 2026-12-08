@@ -14,6 +14,7 @@ import com.fenglin.talent.web.dto.TalentDtos.PerfGoalCreateRequest;
 import com.fenglin.talent.web.dto.TalentDtos.PerfGoalView;
 import com.fenglin.talent.web.dto.TalentDtos.PerfMyView;
 import com.fenglin.talent.web.dto.TalentDtos.PerfResultView;
+import com.fenglin.talent.web.dto.TalentDtos.PerfSelfGoalCreateRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -59,6 +60,24 @@ public class TalentPerformanceController {
             @RequestParam(value = "cycle_id", required = false) Long cycleId) {
         PermissionGuard.require(permissions, SELF_VIEW);
         return ApiResponse.success(performanceService.myPerformance(cycleId));
+    }
+
+    /** 员工自助：新增本人绩效目标。 */
+    @PostMapping("/my/goals")
+    public ApiResponse<PerfGoalView> createMyGoal(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestBody PerfSelfGoalCreateRequest request) {
+        PermissionGuard.require(permissions, SELF_VIEW);
+        return ApiResponse.success(performanceService.createMyGoal(request));
+    }
+
+    /** 员工自助：提交本人绩效目标。 */
+    @PostMapping("/my/goals/{id}/submit")
+    public ApiResponse<PerfGoalView> submitMyGoal(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id) {
+        PermissionGuard.require(permissions, SELF_VIEW);
+        return ApiResponse.success(performanceService.submitMyGoal(id));
     }
 
     @GetMapping("/cycles")
