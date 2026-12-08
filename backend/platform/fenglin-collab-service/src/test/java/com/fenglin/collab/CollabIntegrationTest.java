@@ -81,7 +81,7 @@ class CollabIntegrationTest {
             "biz:collab:workbench:personal", "tenant:collab:workbench:template:manage",
             "tenant:collab:im:sensitive:manage", "tenant:collab:im:govern", "tenant:collab:doc:policy",
             "tenant:collab:calendar:public:manage", "tenant:collab:ona:dept", "tenant:collab:ona:tenant",
-            "tenant:collab:ona:config", "biz:collab:ona:self");
+            "tenant:collab:ona:config", "biz:collab:ona:self", "biz:collab:im:self:chat");
 
     private static final String JDBC_URL;
     private static final List<AuditEvent> AUDIT_EVENTS = new CopyOnWriteArrayList<>();
@@ -295,6 +295,43 @@ class CollabIntegrationTest {
         assertThat(AUDIT_EVENTS).anyMatch(event -> "COLLAB_MESSAGE_SENT".equals(event.eventType())
                 && event.tenantId() == TENANT_A);
         assertThat(AUDIT_EVENTS).anyMatch(event -> "COLLAB_MESSAGE_REVOKED".equals(event.eventType()));
+    }
+
+    @Test
+    void exposesMessageAttachmentMetadataAndDownloadUrl() throws Exception {
+        JsonNode detail = read(post("/api/collab/v1/im/conversations", TENANT_A, USER_OWNER, ALL_PERMISSIONS,
+                Map.of("conv_type", "SINGLE", "member_ids", List.of(USER_MEMBER))).getBody()).get("data");
+        String convId = detail.get("conversation").get("conversation_id").asText();
+        String fileId = "11111111-2222-3333-4444-555555555555";
+        execute("INSERT INTO fenglin_collab.collab_file (id, tenant_id, name, ext, size, mime, storage_key, "
+                + "sha256, owner_id, dlp_status) VALUES ('" + fileId + "', " + TENANT_A
+                + ", '报价单.pdf', 'pdf', 20480, 'application/pdf', "
+                + "'https://files.example.com/quote.pdf', '" + "a".repeat(64) + "', " + USER_OWNER
+                + ", 'PASS')");
+
+        JsonNode message = read(post("/api/collab/v1/im/conversations/" + convId + "/messages", TENANT_A,
+                USER_OWNER, ALL_PERMISSIONS, Map.of("client_msg_id", "file-1", "msg_type", "FILE",
+                        "file_id", fileId, "content", "报价单")).getBody()).get("data");
+        long messageId = message.get("message_id").asLong();
+        assertThat(message.get("file_id").asText()).isEqualTo(fileId);
+
+        JsonNode attachment = read(get("/api/collab/v1/im/conversations/" + convId + "/messages/" + messageId
+                + "/attachment/self", TENANT_A, USER_MEMBER, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(attachment.get("file_name").asText()).isEqualTo("报价单.pdf");
+        assertThat(attachment.get("size").asLong()).isEqualTo(20480L);
+        assertThat(attachment.get("mime").asText()).isEqualTo("application/pdf");
+        assertThat(attachment.get("download_url").asText()).isEqualTo("https://files.example.com/quote.pdf");
+
+        JsonNode text = read(post("/api/collab/v1/im/conversations/" + convId + "/messages", TENANT_A,
+                USER_OWNER, ALL_PERMISSIONS, Map.of("client_msg_id", "text-1", "content", "无附件"))
+                .getBody()).get("data");
+        ResponseEntity<String> noFile = get("/api/collab/v1/im/conversations/" + convId + "/messages/"
+                + text.get("message_id").asLong() + "/attachment/self", TENANT_A, USER_MEMBER, ALL_PERMISSIONS);
+        assertThat(noFile.getStatusCode().value()).isEqualTo(400);
+
+        ResponseEntity<String> notMember = get("/api/collab/v1/im/conversations/" + convId + "/messages/"
+                + messageId + "/attachment/self", TENANT_A, USER_EDITOR, ALL_PERMISSIONS);
+        assertThat(notMember.getStatusCode().value()).isEqualTo(403);
     }
 
     // ---------- 文档主链 ----------

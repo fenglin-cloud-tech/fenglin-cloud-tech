@@ -125,7 +125,7 @@ public class FileService {
                 && intValue(file.get("sec_level")) >= policy.watermarkSecLevelFrom();
         String url = storage.presignedGetUrl(objectKey, properties.presignMinutes());
         audit(tenantId, "FILE_DOWNLOADED", "FILE", (String) file.get("file_no"), "MEDIUM");
-        return new DownloadResult(url, watermark);
+        return new DownloadResult(url, watermark, (String) file.get("name"), longValue(file.get("size")));
     }
 
     public PreviewResult preview(long fileId) {

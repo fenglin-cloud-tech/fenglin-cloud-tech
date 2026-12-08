@@ -6,6 +6,7 @@ import com.fenglin.collab.web.dto.CollabDtos.ConversationDetailView;
 import com.fenglin.collab.web.dto.CollabDtos.ConversationView;
 import com.fenglin.collab.web.dto.CollabDtos.MemberAddRequest;
 import com.fenglin.collab.web.dto.CollabDtos.MemberView;
+import com.fenglin.collab.web.dto.CollabDtos.MessageAttachmentView;
 import com.fenglin.collab.web.dto.CollabDtos.MessagePage;
 import com.fenglin.collab.web.dto.CollabDtos.MessageSendRequest;
 import com.fenglin.collab.web.dto.CollabDtos.MessageView;
@@ -169,6 +170,16 @@ public class CollabImController {
             @RequestParam(value = "size", required = false) Integer size) {
         PermissionGuard.require(permissions, SELF_CHAT);
         return ApiResponse.success(imService.listMessages(convId, cursor, size));
+    }
+
+    /** 员工自助：消息附件详情（文件名/大小/MIME/下载地址），仅会话成员可见。 */
+    @GetMapping("/conversations/{convId}/messages/{messageId}/attachment/self")
+    public ApiResponse<MessageAttachmentView> messageAttachmentSelf(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("convId") String convId,
+            @PathVariable("messageId") long messageId) {
+        PermissionGuard.require(permissions, SELF_CHAT);
+        return ApiResponse.success(imService.messageAttachment(convId, messageId));
     }
 
     /** 员工自助：已读回执（仅本人所在会话）。 */

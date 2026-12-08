@@ -2,6 +2,7 @@ package com.fenglin.collab.service;
 
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.fenglin.collab.CollabErrorCode;
+import com.fenglin.collab.client.FileServiceClient;
 import com.fenglin.collab.mapper.ImMapper;
 import com.fenglin.collab.support.CollabAudit;
 import com.fenglin.collab.support.CollabContext;
@@ -13,6 +14,7 @@ import com.fenglin.collab.web.dto.CollabDtos.ConversationView;
 import com.fenglin.collab.web.dto.CollabDtos.MemberAddRequest;
 import com.fenglin.collab.web.dto.CollabDtos.MemberView;
 import com.fenglin.collab.web.dto.CollabDtos.MessagePage;
+import com.fenglin.collab.web.dto.CollabDtos.MessageAttachmentView;
 import com.fenglin.collab.web.dto.CollabDtos.MessageSendRequest;
 import com.fenglin.collab.web.dto.CollabDtos.MessageView;
 import com.fenglin.collab.web.dto.CollabDtos.ReadResult;
@@ -48,15 +50,17 @@ public class ImService {
     private final CollabCrypto crypto;
     private final CollabAudit audit;
     private final CollabSettingService settingService;
+    private final FileServiceClient fileClient;
     private final int groupMemberLimit;
 
     public ImService(ImMapper imMapper, CollabCrypto crypto, CollabAudit audit,
-                     CollabSettingService settingService,
+                     CollabSettingService settingService, FileServiceClient fileClient,
                      @Value("${fenglin.collab.group-member-limit:2000}") int groupMemberLimit) {
         this.imMapper = imMapper;
         this.crypto = crypto;
         this.audit = audit;
         this.settingService = settingService;
+        this.fileClient = fileClient;
         this.groupMemberLimit = groupMemberLimit;
     }
 
@@ -289,6 +293,46 @@ public class ImService {
         java.util.Collections.reverse(ascending);
         Long nextCursor = rows.isEmpty() ? null : Rows.lngVal(rows.get(rows.size() - 1), "seq");
         return new MessagePage(ascending, nextCursor);
+    }
+
+    /** 消息附件详情：文件名、大小、MIME 与下载地址（仅会话成员可见）。 */
+    @Transactional(readOnly = true)
+    public MessageAttachmentView messageAttachment(String conversationId, long messageId) {
+        long tenantId = CollabContext.tenantId();
+        long userId = CollabContext.userId();
+        requireMember(tenantId, conversationId, userId);
+        Map<String, Object> message = imMapper.findMessage(tenantId, messageId);
+        if (message == null || !conversationId.equals(Rows.str(message, "conversationId"))) {
+            throw new BizException(CollabErrorCode.RESOURCE_NOT_FOUND, "消息不存在");
+        }
+        String fileId = Rows.str(message, "fileId");
+        if (fileId == null || fileId.isBlank()) {
+            throw new BizException(CollabErrorCode.PARAM_INVALID, "该消息不包含附件");
+        }
+        Map<String, Object> file = imMapper.findAttachment(tenantId, fileId);
+        if (file == null) {
+            throw new BizException(CollabErrorCode.RESOURCE_NOT_FOUND, "附件不存在");
+        }
+        String storageKey = Rows.str(file, "storageKey");
+        return new MessageAttachmentView(fileId, Rows.str(file, "name"), Rows.lngVal(file, "size"),
+                Rows.str(file, "mime"), Rows.str(file, "dlpStatus"),
+                resolveDownloadUrl(tenantId, userId, storageKey));
+    }
+
+    /**
+     * 兼容两种存储键：文件中台数字 fileId（实时换取预签名地址）与已签名的 http(s) 地址（直接返回）。
+     */
+    private String resolveDownloadUrl(long tenantId, long userId, String storageKey) {
+        if (storageKey == null || storageKey.isBlank()) {
+            return null;
+        }
+        if (storageKey.startsWith("http://") || storageKey.startsWith("https://")) {
+            return storageKey;
+        }
+        if (storageKey.matches("\\d+")) {
+            return fileClient.attachment(tenantId, userId, Long.parseLong(storageKey)).downloadUrl();
+        }
+        return null;
     }
 
     @Transactional

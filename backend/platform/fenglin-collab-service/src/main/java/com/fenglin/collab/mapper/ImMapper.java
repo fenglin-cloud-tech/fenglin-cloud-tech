@@ -231,6 +231,16 @@ public interface ImMapper {
     List<Map<String, Object>> listMessages(@Param("tenantId") long tenantId, @Param("convId") String convId,
                                            @Param("cursor") Long cursor, @Param("size") int size);
 
+    @Select("""
+            SELECT id::varchar AS "fileId", name AS "name", ext AS "ext", size AS "size",
+                   mime AS "mime", storage_key AS "storageKey", sha256 AS "sha256",
+                   owner_id AS "ownerId", dlp_status AS "dlpStatus",
+                   biz_type AS "bizType", biz_id AS "bizId"
+            FROM collab_file
+            WHERE tenant_id = #{tenantId} AND id = CAST(#{fileId} AS uuid) AND deleted = 0
+            """)
+    Map<String, Object> findAttachment(@Param("tenantId") long tenantId, @Param("fileId") String fileId);
+
     @Update("""
             UPDATE collab_message SET revoked = 1, revoked_at = now(), revoked_reason = #{reason,jdbcType=VARCHAR},
                    updated_by = #{userId}

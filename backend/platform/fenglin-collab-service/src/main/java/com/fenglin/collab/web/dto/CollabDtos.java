@@ -47,6 +47,10 @@ public final class CollabDtos {
     public record MessagePage(List<MessageView> records, Long nextCursor) {
     }
 
+    public record MessageAttachmentView(String fileId, String fileName, long size, String mime,
+                                        String dlpStatus, String downloadUrl) {
+    }
+
     public record RevokeRequest(String reason) {
     }
 

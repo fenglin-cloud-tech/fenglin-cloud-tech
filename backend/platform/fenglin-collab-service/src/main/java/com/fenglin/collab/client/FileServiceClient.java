@@ -103,6 +103,47 @@ public class FileServiceClient {
         }
     }
 
+    /**
+     * 获取文件元数据与短期下载地址：文件名、大小、预签名 URL。
+     */
+    public FileAttachmentMeta attachment(long tenantId, Long userId, long fileId) {
+        try {
+            Map<String, Object> response = restClient.get()
+                    .uri(baseUrl + "/api/hub/v1/files/" + fileId + "/download")
+                    .headers(headers -> applyIdentity(headers, tenantId, userId, DOWNLOAD_PERMISSION))
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<Map<String, Object>>() {
+                    });
+            Object data = response == null ? null : response.get("data");
+            if (data instanceof Map<?, ?> map) {
+                Object url = map.get("download_url") != null ? map.get("download_url") : map.get("downloadUrl");
+                if (url == null) {
+                    url = map.get("url");
+                }
+                if (url == null) {
+                    throw new BizException(CommonErrorCode.INTERNAL_ERROR, "文件服务未返回下载地址");
+                }
+                Object name = map.get("file_name") != null ? map.get("file_name") : map.get("fileName");
+                if (name == null) {
+                    name = map.get("name");
+                }
+                Object size = map.get("size");
+                boolean watermark = Boolean.TRUE.equals(map.get("watermark"));
+                return new FileAttachmentMeta(name == null ? null : String.valueOf(name),
+                        size == null ? 0L : Long.parseLong(String.valueOf(size)),
+                        String.valueOf(url), watermark);
+            }
+            throw new BizException(CommonErrorCode.INTERNAL_ERROR, "文件服务未返回文件信息");
+        } catch (BizException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new BizException(CommonErrorCode.INTERNAL_ERROR, "附件信息读取失败: " + ex.getMessage());
+        }
+    }
+
+    public record FileAttachmentMeta(String fileName, long size, String downloadUrl, boolean watermark) {
+    }
+
     public InputStream openStream(String url) {
         try {
             HttpResponse<InputStream> response = httpClient.send(
