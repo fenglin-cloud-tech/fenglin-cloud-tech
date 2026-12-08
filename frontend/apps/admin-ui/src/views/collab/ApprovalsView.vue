@@ -13,8 +13,7 @@ import { describeError } from '@/utils/error'
 const activeTab = ref('tasks')
 
 const gapItems = [
-  '我的待办/我的申请后端返回 Map，字段未强类型化，页面按键动态渲染。',
-  '没有已办/抄送列表接口。',
+  '我的待办/已办/抄送后端返回 Map，字段未强类型化，页面按键动态渲染。',
 ]
 
 // 后端返回 Map 且键为驼峰/下划线混用，这里统一映射为中文列名
@@ -85,6 +84,20 @@ const instError = ref('')
 const instQuery = reactive({ page: 1, size: 10 })
 const instTotal = ref(0)
 const instColumns = computed(() => (instRows.value.length ? Object.keys(instRows.value[0]) : []))
+
+const doneRows = ref<CollabApprovalRow[]>([])
+const doneLoading = ref(false)
+const doneError = ref('')
+const doneQuery = reactive({ page: 1, size: 10 })
+const doneTotal = ref(0)
+const doneColumns = computed(() => (doneRows.value.length ? Object.keys(doneRows.value[0]) : []))
+
+const ccRows = ref<CollabApprovalRow[]>([])
+const ccLoading = ref(false)
+const ccError = ref('')
+const ccQuery = reactive({ page: 1, size: 10 })
+const ccTotal = ref(0)
+const ccColumns = computed(() => (ccRows.value.length ? Object.keys(ccRows.value[0]) : []))
 
 const templateRows = ref<CollabApprovalTemplate[]>([])
 const templateLoading = ref(false)
@@ -181,6 +194,51 @@ async function loadInstances() {
   }
 }
 
+async function loadDone() {
+  doneLoading.value = true
+  doneError.value = ''
+  try {
+    const result = await collabApi.approvals.doneTasks({ page: doneQuery.page, size: doneQuery.size })
+    doneRows.value = result.records
+    doneTotal.value = result.total
+  } catch (err) {
+    doneRows.value = []
+    doneError.value = describeError(err)
+  } finally {
+    doneLoading.value = false
+  }
+}
+
+async function loadCc() {
+  ccLoading.value = true
+  ccError.value = ''
+  try {
+    const result = await collabApi.approvals.myCc({ page: ccQuery.page, size: ccQuery.size })
+    ccRows.value = result.records
+    ccTotal.value = result.total
+  } catch (err) {
+    ccRows.value = []
+    ccError.value = describeError(err)
+  } finally {
+    ccLoading.value = false
+  }
+}
+
+async function markCcRead(row: CollabApprovalRow) {
+  const id = pickId(row, ['cc_id', 'ccId', 'id'])
+  if (!id) {
+    ElMessage.warning('缺少抄送记录 ID')
+    return
+  }
+  try {
+    await collabApi.approvals.readCc(id)
+    ElMessage.success('已标记为已读')
+    await loadCc()
+  } catch (err) {
+    ElMessage.error(describeError(err))
+  }
+}
+
 async function loadTemplates() {
   templateLoading.value = true
   templateError.value = ''
@@ -204,6 +262,10 @@ function refreshActive() {
     void loadTasks()
   } else if (activeTab.value === 'instances') {
     void loadInstances()
+  } else if (activeTab.value === 'done') {
+    void loadDone()
+  } else if (activeTab.value === 'cc') {
+    void loadCc()
   } else {
     void loadTemplates()
   }
@@ -504,7 +566,7 @@ onMounted(() => {
 
     <GapNotice :items="gapItems" />
 
-    <el-tabs v-model="activeTab" type="border-card">
+    <el-tabs v-model="activeTab" type="border-card" @tab-change="refreshActive">
       <el-tab-pane label="我的待办" name="tasks">
         <el-alert v-if="taskError" type="error" :closable="false" show-icon :title="taskError" style="margin-bottom: 12px" />
 
@@ -563,6 +625,63 @@ onMounted(() => {
           layout="prev, pager, next"
           style="margin-top: 16px; justify-content: flex-end"
           @change="loadInstances"
+        />
+      </el-tab-pane>
+
+      <el-tab-pane label="已办" name="done">
+        <el-alert v-if="doneError" type="error" :closable="false" show-icon :title="doneError" style="margin-bottom: 12px" />
+        <el-table :data="doneRows" v-loading="doneLoading" border stripe>
+          <el-table-column
+            v-for="col in doneColumns"
+            :key="col"
+            :label="columnLabel(col)"
+            :min-width="columnWidth(col, doneRows[0])"
+            show-overflow-tooltip
+          >
+            <template #default="{ row }">{{ formatCell(row[col], col) }}</template>
+          </el-table-column>
+          <el-table-column label="操作" width="100" fixed="right">
+            <template #default="{ row }">
+              <el-button v-if="rowInstanceId(row)" link type="primary" @click="openInstance(row)">详情</el-button>
+              <span v-else class="fl-muted">-</span>
+            </template>
+          </el-table-column>
+        </el-table>
+        <el-pagination
+          v-model:current-page="doneQuery.page"
+          :page-size="doneQuery.size"
+          :total="doneTotal"
+          layout="total, prev, pager, next"
+          style="margin-top: 16px; justify-content: flex-end"
+          @change="loadDone"
+        />
+      </el-tab-pane>
+
+      <el-tab-pane label="抄送" name="cc">
+        <el-alert v-if="ccError" type="error" :closable="false" show-icon :title="ccError" style="margin-bottom: 12px" />
+        <el-table :data="ccRows" v-loading="ccLoading" border stripe>
+          <el-table-column
+            v-for="col in ccColumns"
+            :key="col"
+            :label="columnLabel(col)"
+            :min-width="columnWidth(col, ccRows[0])"
+            show-overflow-tooltip
+          >
+            <template #default="{ row }">{{ formatCell(row[col], col) }}</template>
+          </el-table-column>
+          <el-table-column label="操作" width="100" fixed="right">
+            <template #default="{ row }">
+              <el-button link type="primary" @click="markCcRead(row)">标记已读</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        <el-pagination
+          v-model:current-page="ccQuery.page"
+          :page-size="ccQuery.size"
+          :total="ccTotal"
+          layout="total, prev, pager, next"
+          style="margin-top: 16px; justify-content: flex-end"
+          @change="loadCc"
         />
       </el-tab-pane>
 
