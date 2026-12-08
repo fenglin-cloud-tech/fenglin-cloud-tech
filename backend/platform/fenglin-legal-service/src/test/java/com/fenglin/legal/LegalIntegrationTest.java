@@ -147,8 +147,22 @@ class LegalIntegrationTest {
         ok(post("/api/legal/v1/contracts/" + contractId + "/versions", TENANT, USER, ALL, null,
                 Map.of("content_ref", "minio://legal/ct/1.docx", "change_summary", "条款定稿")));
         JsonNode clauses = ok(put("/api/legal/v1/contracts/" + contractId + "/clauses", TENANT, USER, ALL,
-                Map.of("clauses", List.of(Map.of("clause_no", "1", "title", "标的", "content", "服务器 8 台")))));
+                Map.of("clauses", List.of(Map.of("clause_no", "1", "title", "SLA特殊条款",
+                        "content", "服务器 8 台")))));
         assertThat(clauses.path("data")).hasSize(1);
+        JsonNode clauseSearch = ok(get("/api/legal/v1/contracts?keyword=SLA", TENANT, USER, ALL));
+        assertThat(clauseSearch.path("data").path("records")).isNotEmpty();
+
+        JsonNode attachment = ok(post("/api/legal/v1/contracts/" + contractId + "/attachments", TENANT, USER, ALL,
+                null, Map.of("file_name", "扫描件.pdf", "file_ref", "hub-file-1", "file_size", 1024,
+                        "attach_type", "SCAN", "watermark", true)));
+        long attachmentId = attachment.path("data").path("id").asLong();
+        assertThat(attachment.path("data").path("file_name").asText()).isEqualTo("扫描件.pdf");
+        assertThat(ok(get("/api/legal/v1/contracts/" + contractId + "/attachments", TENANT, USER, ALL))
+                .path("data")).hasSize(1);
+        ok(delete("/api/legal/v1/contracts/" + contractId + "/attachments/" + attachmentId, TENANT, USER, ALL));
+        assertThat(ok(get("/api/legal/v1/contracts/" + contractId + "/attachments", TENANT, USER, ALL))
+                .path("data")).isEmpty();
 
         JsonNode submitted = ok(post("/api/legal/v1/contracts/" + contractId + "/submit", TENANT, USER, ALL,
                 "submit-1", Map.of()));
@@ -408,6 +422,11 @@ class LegalIntegrationTest {
                                        Map<String, Object> body) {
         return restTemplate.exchange(url(path), HttpMethod.PUT,
                 new HttpEntity<>(body, headers(tenantId, userId, permissions)), String.class);
+    }
+
+    private ResponseEntity<String> delete(String path, long tenantId, long userId, String permissions) {
+        return restTemplate.exchange(url(path), HttpMethod.DELETE,
+                new HttpEntity<>(headers(tenantId, userId, permissions)), String.class);
     }
 
     private String url(String path) {

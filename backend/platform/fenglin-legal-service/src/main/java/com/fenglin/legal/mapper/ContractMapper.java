@@ -191,7 +191,12 @@ public interface ContractMapper {
               <if test="ownerId != null">AND owner_id = #{ownerId}</if>
               <if test="orgId != null">AND org_id = #{orgId}</if>
               <if test="keyword != null and keyword != ''">AND (name ILIKE '%' || #{keyword} || '%'
-                   OR contract_no ILIKE '%' || #{keyword} || '%')</if>
+                   OR contract_no ILIKE '%' || #{keyword} || '%'
+                   OR EXISTS (SELECT 1 FROM legal_contract_clause c
+                               WHERE c.tenant_id = legal_contract.tenant_id
+                                 AND c.contract_id = legal_contract.id AND c.deleted = 0
+                                 AND (c.title ILIKE '%' || #{keyword} || '%'
+                                      OR c.content ILIKE '%' || #{keyword} || '%')))</if>
             ORDER BY id DESC LIMIT #{size} OFFSET #{offset}
             </script>
             """)
@@ -209,7 +214,12 @@ public interface ContractMapper {
               <if test="ownerId != null">AND owner_id = #{ownerId}</if>
               <if test="orgId != null">AND org_id = #{orgId}</if>
               <if test="keyword != null and keyword != ''">AND (name ILIKE '%' || #{keyword} || '%'
-                   OR contract_no ILIKE '%' || #{keyword} || '%')</if>
+                   OR contract_no ILIKE '%' || #{keyword} || '%'
+                   OR EXISTS (SELECT 1 FROM legal_contract_clause c
+                               WHERE c.tenant_id = legal_contract.tenant_id
+                                 AND c.contract_id = legal_contract.id AND c.deleted = 0
+                                 AND (c.title ILIKE '%' || #{keyword} || '%'
+                                      OR c.content ILIKE '%' || #{keyword} || '%')))</if>
             </script>
             """)
     long countContracts(@Param("tenantId") long tenantId, @Param("status") String status,
@@ -303,6 +313,36 @@ public interface ContractMapper {
             """)
     List<Map<String, Object>> listClauses(@Param("tenantId") long tenantId, @Param("contractId") long contractId,
                                           @Param("versionId") long versionId);
+
+    @Select("""
+            SELECT id, uuid::text AS uuid, contract_id, file_name, file_ref, file_hash, file_size,
+                   attach_type, watermark, created_by, created_at
+            FROM legal_contract_attachment
+            WHERE tenant_id = #{tenantId} AND contract_id = #{contractId} AND deleted = 0
+            ORDER BY created_at DESC, id DESC
+            """)
+    List<Map<String, Object>> listAttachments(@Param("tenantId") long tenantId,
+                                              @Param("contractId") long contractId);
+
+    @Insert("""
+            INSERT INTO legal_contract_attachment (id, tenant_id, contract_id, file_name, file_ref, file_hash,
+                file_size, attach_type, watermark, created_by, updated_by)
+            VALUES (#{id}, #{tenantId}, #{contractId}, #{fileName}, #{fileRef}, #{fileHash,jdbcType=VARCHAR},
+                #{fileSize,jdbcType=BIGINT}, #{attachType,jdbcType=VARCHAR}, #{watermark}, #{userId}, #{userId})
+            """)
+    void insertAttachment(@Param("id") long id, @Param("tenantId") long tenantId,
+                          @Param("contractId") long contractId, @Param("fileName") String fileName,
+                          @Param("fileRef") String fileRef, @Param("fileHash") String fileHash,
+                          @Param("fileSize") Long fileSize, @Param("attachType") String attachType,
+                          @Param("watermark") boolean watermark, @Param("userId") long userId);
+
+    @Update("""
+            UPDATE legal_contract_attachment SET deleted = 1, updated_by = #{userId}, updated_at = now(),
+                   version = version + 1
+            WHERE tenant_id = #{tenantId} AND contract_id = #{contractId} AND id = #{id} AND deleted = 0
+            """)
+    int deleteAttachment(@Param("tenantId") long tenantId, @Param("contractId") long contractId,
+                         @Param("id") long id, @Param("userId") long userId);
 
     @Select("SELECT count(1) FROM legal_contract_clause WHERE tenant_id = #{tenantId} "
             + "AND contract_version_id = #{versionId} AND is_mandatory = true")

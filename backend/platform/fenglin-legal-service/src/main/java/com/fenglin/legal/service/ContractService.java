@@ -250,6 +250,62 @@ public class ContractService {
         }
     }
 
+    /** 合同附件列表：按查看权限收敛到本人可读合同。 */
+    public List<Map<String, Object>> listAttachments(String permissions, long contractId) {
+        PermissionGuard.requireAny(permissions, "legal:contract:view", "legal:contract:view:self");
+        long tenantId = LegalContext.tenantId();
+        Map<String, Object> contract = contractDetail(tenantId, contractId);
+        ensureContractScope(permissions, contract);
+        return contractMapper.listAttachments(tenantId, contractId);
+    }
+
+    /**
+     * 合同附件登记：文件字节由文件中台上传并返回 file_ref，本接口只登记元数据。
+     * 附件随合同生命周期，草稿/审批修改阶段可新增。
+     */
+    public Map<String, Object> addAttachment(String permissions, long contractId, Map<String, Object> body) {
+        PermissionGuard.require(permissions, "legal:contract:edit");
+        long tenantId = LegalContext.tenantId();
+        long userId = LegalContext.userId();
+        Map<String, Object> contract = requireEditableContract(tenantId, contractId);
+        ensureContractScope(permissions, contract);
+        String fileName = LegalContext.requireText(LegalContext.string(body.get("file_name")));
+        String fileRef = LegalContext.requireText(LegalContext.string(body.get("file_ref")));
+        String attachType = defaultIfNull(LegalContext.string(body.get("attach_type")), "OTHER").toUpperCase();
+        if (!List.of("MAIN", "ANNEX", "SCAN", "OTHER").contains(attachType)) {
+            throw new BizException(LegalErrorCode.PARAM_INVALID, "attach_type 仅支持 MAIN/ANNEX/SCAN/OTHER");
+        }
+        Long fileSize = LegalContext.longValue(body.get("file_size"));
+        if (fileSize != null && fileSize < 0) {
+            throw new BizException(LegalErrorCode.PARAM_INVALID, "file_size 不能为负数");
+        }
+        long id = IdWorker.getId();
+        contractMapper.insertAttachment(id, tenantId, contractId, fileName, fileRef,
+                LegalContext.string(body.get("file_hash")), fileSize, attachType,
+                Boolean.TRUE.equals(body.get("watermark")), userId);
+        audit.low("contract.attachment.add", "CONTRACT", contractId);
+        return contractMapper.listAttachments(tenantId, contractId).stream()
+                .filter(row -> String.valueOf(id).equals(String.valueOf(Rows.lng(row, "id"))))
+                .findFirst()
+                .orElseThrow(() -> new BizException(LegalErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    public Map<String, Object> deleteAttachment(String permissions, long contractId, long attachmentId) {
+        PermissionGuard.require(permissions, "legal:contract:edit");
+        long tenantId = LegalContext.tenantId();
+        long userId = LegalContext.userId();
+        Map<String, Object> contract = requireEditableContract(tenantId, contractId);
+        ensureContractScope(permissions, contract);
+        boolean exists = contractMapper.listAttachments(tenantId, contractId).stream()
+                .anyMatch(row -> String.valueOf(attachmentId).equals(String.valueOf(Rows.lng(row, "id"))));
+        if (!exists) {
+            throw new BizException(LegalErrorCode.RESOURCE_NOT_FOUND);
+        }
+        contractMapper.deleteAttachment(tenantId, contractId, attachmentId, userId);
+        audit.low("contract.attachment.delete", "CONTRACT", contractId);
+        return Map.of("id", attachmentId, "deleted", true);
+    }
+
     public Map<String, Object> updateContract(String permissions, long contractId, Map<String, Object> body) {
         PermissionGuard.require(permissions, "legal:contract:edit");
         long tenantId = LegalContext.tenantId();

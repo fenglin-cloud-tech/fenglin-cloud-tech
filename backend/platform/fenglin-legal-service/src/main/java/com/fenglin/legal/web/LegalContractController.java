@@ -130,6 +130,27 @@ public class LegalContractController {
         return ApiResponse.success(contractService.saveVersion(permissions, id, body));
     }
 
+    @GetMapping("/contracts/{id}/attachments")
+    public ApiResponse<List<Map<String, Object>>> listAttachments(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id) {
+        return ApiResponse.success(contractService.listAttachments(permissions, id));
+    }
+
+    @PostMapping("/contracts/{id}/attachments")
+    public ApiResponse<Map<String, Object>> addAttachment(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id, @RequestBody Map<String, Object> body) {
+        return ApiResponse.success(contractService.addAttachment(permissions, id, body));
+    }
+
+    @DeleteMapping("/contracts/{id}/attachments/{attachmentId}")
+    public ApiResponse<Map<String, Object>> deleteAttachment(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id, @PathVariable("attachmentId") long attachmentId) {
+        return ApiResponse.success(contractService.deleteAttachment(permissions, id, attachmentId));
+    }
+
     @PutMapping("/contracts/{id}/clauses")
     public ApiResponse<List<Map<String, Object>>> saveClauses(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,
