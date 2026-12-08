@@ -13,6 +13,7 @@ import com.fenglin.intelligence.support.IntelligenceContext;
 import com.fenglin.intelligence.support.IntelligenceCrypto;
 import com.fenglin.intelligence.support.IntelligenceIdempotency;
 import com.fenglin.intelligence.support.IntelligenceMaps;
+import com.fenglin.intelligence.support.JdbcProbeGuard;
 import com.fenglin.intelligence.support.Rows;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,16 +41,18 @@ public class KnowledgeService {
     private final IntelligenceAudit audit;
     private final IntelligenceIdempotency idempotency;
     private final WorkflowClient workflowClient;
+    private final JdbcProbeGuard jdbcProbeGuard;
 
     public KnowledgeService(KnowledgeMapper mapper, CommonsMapper commonsMapper, IntelligenceCrypto crypto,
                             IntelligenceAudit audit, IntelligenceIdempotency idempotency,
-                            WorkflowClient workflowClient) {
+                            WorkflowClient workflowClient, JdbcProbeGuard jdbcProbeGuard) {
         this.mapper = mapper;
         this.commonsMapper = commonsMapper;
         this.crypto = crypto;
         this.audit = audit;
         this.idempotency = idempotency;
         this.workflowClient = workflowClient;
+        this.jdbcProbeGuard = jdbcProbeGuard;
     }
 
     @Transactional
@@ -732,6 +735,7 @@ public class KnowledgeService {
                 if (jdbcUrl == null || !jdbcUrl.startsWith("jdbc:")) {
                     throw new IllegalArgumentException("未配置 jdbc: 连接串");
                 }
+                jdbcProbeGuard.validate(jdbcUrl);
                 java.sql.DriverManager.setLoginTimeout(3);
                 try (java.sql.Connection ignored = java.sql.DriverManager.getConnection(jdbcUrl)) {
                     result.put("reachable", true);
@@ -741,6 +745,10 @@ public class KnowledgeService {
                 result.put("reachable", false);
                 result.put("detail", "连接器 " + connector + " 需部署期专用探针，当前不支持在线测试");
             }
+        } catch (JdbcProbeGuard.RejectedException ex) {
+            result.put("reachable", false);
+            result.put("error_code", ex.code());
+            result.put("detail", ex.getMessage());
         } catch (Exception ex) {
             result.put("reachable", false);
             result.put("detail", ex.getMessage());

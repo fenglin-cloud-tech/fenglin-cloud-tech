@@ -32,6 +32,10 @@ fenglin:
     workflow-bootstrap-enabled: true
     # 平台 AI 中台：模型网关、护栏、计量、提示词、能力授权的唯一入口
     ai-platform-url: ${FENGLIN_AI_SERVICE_URL:http://localhost:18094}
+    # BI 数据源连通性测试白名单：默认仅 postgresql，host 默认为空（拒绝所有探测）
+    datasource-probe:
+      allowed-jdbc-schemes: ${FENGLIN_INTELLIGENCE_PROBE_SCHEMES:postgresql}
+      allowed-jdbc-hosts: ${FENGLIN_INTELLIGENCE_PROBE_HOSTS:}
   crypto:
     data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:}
 
