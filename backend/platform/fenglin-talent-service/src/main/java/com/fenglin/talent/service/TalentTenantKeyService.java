@@ -2,6 +2,11 @@ package com.fenglin.talent.service;
 
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.fenglin.common.crypto.AesGcmCipher;
+import com.fenglin.common.crypto.CryptoException;
+import com.fenglin.common.crypto.CryptoKeyMaterial;
+import com.fenglin.common.crypto.FenglinCryptoProperties;
+import com.fenglin.common.crypto.TenantDekResolver;
+import com.fenglin.common.tenant.TenantContext;
 import com.fenglin.talent.mapper.TalentTenantKeyMapper;
 import com.fenglin.talent.support.Rows;
 import com.fenglin.talent.support.TalentContext;
@@ -13,38 +18,98 @@ import java.util.Base64;
 import java.util.Map;
 
 /**
- * 租户密钥：首次加密/哈希时按 tenant_id 落库，已存在则复用。
+ * 租户密钥：按 tenant_id 维护 DEK 密文与哈希盐。
  *
- * <p>dek_cipher 以平台 AES-GCM 加密存储（AAD 绑定租户与字段），tenant_salt 作为哈希盐。</p>
+ * <p>DEK 首次使用时生成，用平台 KEK（AES-GCM，AAD 绑定租户与字段）包装后存入 dek_cipher；
+ * 读取时解包并缓存。租户上下文缺失、跨租户访问或 DEK 不可解包时直接抛出
+ * {@link CryptoException}，不回退到平台全局密钥。</p>
  */
 @Service
 public class TalentTenantKeyService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final String DEK_AAD_SUFFIX = ":talent_tenant_key:dek_cipher";
+    private static final int KEY_VERSION = 1;
 
     private final TalentTenantKeyMapper tenantKeyMapper;
     private final AesGcmCipher cipher;
+    private final CryptoKeyMaterial keyMaterial;
+    private final TenantDekResolver dekResolver;
 
-    public TalentTenantKeyService(TalentTenantKeyMapper tenantKeyMapper, AesGcmCipher cipher) {
+    public TalentTenantKeyService(TalentTenantKeyMapper tenantKeyMapper, AesGcmCipher cipher,
+                                  CryptoKeyMaterial keyMaterial, FenglinCryptoProperties properties) {
         this.tenantKeyMapper = tenantKeyMapper;
         this.cipher = cipher;
+        this.keyMaterial = keyMaterial;
+        this.dekResolver = new TenantDekResolver(cipher, properties.getTenantDekCacheSeconds() * 1000L);
     }
 
     @Transactional
     public String salt(long tenantId) {
-        Map<String, Object> existing = tenantKeyMapper.findActive(tenantId);
-        String salt = existing == null ? null : Rows.str(existing, "tenantSalt");
-        if (salt != null && !salt.isBlank()) {
-            return salt;
+        Map<String, Object> row = ensureKey(tenantId);
+        return Rows.str(row, "tenantSalt");
+    }
+
+    /** 返回该租户 DEK 对应的密文器；租户密钥不可用时抛异常，禁止降级到平台密钥。 */
+    @Transactional
+    public AesGcmCipher cipher(long tenantId) {
+        Map<String, Object> row = ensureKey(tenantId);
+        String dekCipher = Rows.str(row, "dekCipher");
+        if (dekCipher == null || dekCipher.isBlank()) {
+            throw new CryptoException("租户 " + tenantId + " 的 talent_tenant_key 记录缺少 dek_cipher，"
+                    + "请先执行存量密钥迁移");
         }
+        return dekResolver.resolve(tenantId, dekCipher, Rows.str(row, "keyId"), dekAad(tenantId));
+    }
+
+    /** 租户 DEK 轮换后主动失效本地缓存。 */
+    public void evict(long tenantId) {
+        dekResolver.invalidate(tenantId);
+    }
+
+    private Map<String, Object> ensureKey(long tenantId) {
+        assertTenantScope(tenantId);
+        Map<String, Object> existing = tenantKeyMapper.findActive(tenantId);
+        if (existing != null) {
+            if (Rows.str(existing, "dekCipher") == null) {
+                throw new CryptoException("租户 " + tenantId + " 的 talent_tenant_key 记录缺少 dek_cipher，"
+                        + "请先执行存量密钥迁移");
+            }
+            return existing;
+        }
+
         byte[] saltBytes = new byte[32];
         byte[] dekBytes = new byte[32];
         RANDOM.nextBytes(saltBytes);
         RANDOM.nextBytes(dekBytes);
-        salt = Base64.getEncoder().encodeToString(saltBytes);
-        String dekCipher = cipher.encrypt(Base64.getEncoder().encodeToString(dekBytes),
-                tenantId + ":talent_tenant_key:dek_cipher");
-        tenantKeyMapper.insertKey(IdWorker.getId(), tenantId, 1, dekCipher, salt, TalentContext.userId());
-        return salt;
+        String salt = Base64.getEncoder().encodeToString(saltBytes);
+        String dekCipher = cipher.encrypt(Base64.getEncoder().encodeToString(dekBytes), dekAad(tenantId));
+        String keyId = "dek-" + tenantId + "-v" + KEY_VERSION;
+        tenantKeyMapper.insertKey(IdWorker.getId(), tenantId, KEY_VERSION, dekCipher, salt,
+                keyId, keyMaterial.getKeyId(), TalentContext.userId());
+
+        Map<String, Object> created = tenantKeyMapper.findActive(tenantId);
+        if (created == null) {
+            throw new CryptoException("租户 " + tenantId + " 的密钥写入后无法读取，请检查 RLS 与租户上下文");
+        }
+        return created;
+    }
+
+    private void assertTenantScope(long tenantId) {
+        if (tenantId <= 0) {
+            throw new CryptoException("租户 DEK 仅适用于正数租户，平台级数据不得使用租户密钥");
+        }
+        TenantContext.Snapshot snapshot = TenantContext.get();
+        if (snapshot == null || snapshot.tenantId() == null) {
+            throw new CryptoException("缺少租户上下文，拒绝读取/创建租户 " + tenantId + " 的 DEK");
+        }
+        if (snapshot.tenantId() != tenantId) {
+            throw new CryptoException("跨租户访问租户 DEK 被拒绝：上下文租户=" + snapshot.tenantId()
+                    + "，目标租户=" + tenantId);
+        }
+    }
+
+    private static String dekAad(long tenantId) {
+        return tenantId + DEK_AAD_SUFFIX;
     }
 }

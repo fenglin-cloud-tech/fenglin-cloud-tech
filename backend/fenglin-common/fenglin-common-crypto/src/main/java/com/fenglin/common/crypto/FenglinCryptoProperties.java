@@ -25,6 +25,11 @@ public class FenglinCryptoProperties {
      */
     private String previousKeyId;
 
+    /**
+     * 租户 DEK 缓存时长（秒），到期后重新读取 dek_cipher，默认 300 秒。
+     */
+    private long tenantDekCacheSeconds = 300;
+
     public String getDataKeyBase64() {
         return dataKeyBase64;
     }
@@ -55,5 +60,13 @@ public class FenglinCryptoProperties {
 
     public void setPreviousKeyId(String previousKeyId) {
         this.previousKeyId = previousKeyId;
+    }
+
+    public long getTenantDekCacheSeconds() {
+        return tenantDekCacheSeconds;
+    }
+
+    public void setTenantDekCacheSeconds(long tenantDekCacheSeconds) {
+        this.tenantDekCacheSeconds = tenantDekCacheSeconds;
     }
 }

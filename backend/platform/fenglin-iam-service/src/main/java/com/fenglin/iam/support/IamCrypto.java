@@ -1,6 +1,7 @@
 package com.fenglin.iam.support;
 
 import com.fenglin.common.crypto.AesGcmCipher;
+import com.fenglin.common.crypto.CryptoException;
 import com.fenglin.common.crypto.PiiHasher;
 import com.fenglin.iam.service.IamTenantKeyService;
 import org.springframework.stereotype.Component;
@@ -8,7 +9,8 @@ import org.springframework.stereotype.Component;
 /**
  * IAM PII 处理：手机号/邮箱 AES-256-GCM 密文 + 租户盐 SHA-256 哈希。
  *
- * <p>租户盐由 {@link IamTenantKeyService} 在首次使用时落库（hub_tenant_key），后续复用。</p>
+ * <p>密文优先使用租户 DEK；解密时先尝试租户 DEK，失败后再用平台全局密钥读取历史密文。
+ * 租户 DEK 不可用（缺少上下文/跨租户/解包失败）时直接报错，不会静默降级。</p>
  */
 @Component
 public class IamCrypto {
@@ -39,7 +41,7 @@ public class IamCrypto {
         if (plain == null || plain.isBlank()) {
             return null;
         }
-        return cipher.encrypt(plain, tenantId + MOBILE_AAD_SUFFIX);
+        return tenantKeyService.cipher(tenantId).encrypt(plain, tenantId + MOBILE_AAD_SUFFIX);
     }
 
     public String hashMobile(long tenantId, String normalized) {
@@ -53,7 +55,7 @@ public class IamCrypto {
         if (plain == null || plain.isBlank()) {
             return null;
         }
-        return cipher.encrypt(plain, tenantId + EMAIL_AAD_SUFFIX);
+        return tenantKeyService.cipher(tenantId).encrypt(plain, tenantId + EMAIL_AAD_SUFFIX);
     }
 
     public String hashEmail(long tenantId, String normalized) {
@@ -67,7 +69,19 @@ public class IamCrypto {
         if (encoded == null || encoded.isBlank()) {
             return null;
         }
-        return cipher.decrypt(encoded, tenantId + MOBILE_AAD_SUFFIX);
+        String aad = tenantId + MOBILE_AAD_SUFFIX;
+        AesGcmCipher tenantCipher = tenantKeyService.cipher(tenantId);
+        try {
+            return tenantCipher.decrypt(encoded, aad);
+        } catch (CryptoException tenantFailure) {
+            try {
+                return cipher.decrypt(encoded, aad);
+            } catch (CryptoException globalFailure) {
+                tenantFailure.addSuppressed(globalFailure);
+                throw new CryptoException("租户 " + tenantId + " 的手机号解密失败："
+                        + "租户 DEK 与历史平台密钥均无法解密", tenantFailure);
+            }
+        }
     }
 
     /** 手机号脱敏：保留前 3 位与后 4 位，例如 +86138****1234。 */
