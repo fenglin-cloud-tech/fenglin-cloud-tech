@@ -88,7 +88,8 @@ public class RndMetricController {
             @RequestParam("productId") long productId,
             @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        PermissionGuard.require(permissions, METRIC_VIEW);
+        // 门户「我的贡献」按产品查看团队区间贡献：自助查看权限即可，不要求管理员级指标权限。
+        PermissionGuard.requireAny(permissions, METRIC_VIEW, CONTRIBUTION_SELF_VIEW);
         return ApiResponse.success(metricService.contributionRange(productId, from, to));
     }
 
