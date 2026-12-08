@@ -1,5 +1,6 @@
 package com.fenglin.service.mapper;
 
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -171,8 +172,64 @@ public interface ConfigMapper {
     void insertKbCategory(@Param("id") long id, @Param("tenantId") long tenantId, @Param("name") String name,
                           @Param("parentId") Long parentId, @Param("sortNo") int sortNo, @Param("userId") long userId);
 
+    /**
+     * 知识库全文检索：仅已发布文章，按标题/摘要/正文命中权重排序。
+     */
     @Select("""
             <script>
+            SELECT a.id, a.category_id, a.title, a.summary, a.version_no, a.visibility, a.status,
+                   a.author_id, a.published_at, a.view_count, a.helpful_count, a.created_at, a.updated_at,
+                   (CASE WHEN a.title ILIKE '%' || #{keyword} || '%' THEN 3
+                         WHEN a.summary ILIKE '%' || #{keyword} || '%' THEN 2
+                         WHEN a.content ILIKE '%' || #{keyword} || '%' THEN 1 ELSE 0 END) AS match_rank
+            FROM svc_kb_article a
+            WHERE a.tenant_id = #{tenantId} AND a.deleted = 0 AND a.status = 'PUBLISHED'
+              <if test="categoryId != null">AND a.category_id = #{categoryId}</if>
+              AND (a.title ILIKE '%' || #{keyword} || '%' OR a.summary ILIKE '%' || #{keyword} || '%'
+                   OR a.content ILIKE '%' || #{keyword} || '%')
+            ORDER BY match_rank DESC, a.helpful_count DESC, a.updated_at DESC
+            LIMIT #{limit} OFFSET #{offset}
+            </script>
+            """)
+    List<Map<String, Object>> searchArticles(@Param("tenantId") long tenantId,
+                                             @Param("categoryId") Long categoryId,
+                                             @Param("keyword") String keyword,
+                                             @Param("limit") int limit, @Param("offset") int offset);
+
+    @Select("""
+            <script>
+            SELECT count(1) FROM svc_kb_article a
+            WHERE a.tenant_id = #{tenantId} AND a.deleted = 0 AND a.status = 'PUBLISHED'
+              <if test="categoryId != null">AND a.category_id = #{categoryId}</if>
+              AND (a.title ILIKE '%' || #{keyword} || '%' OR a.summary ILIKE '%' || #{keyword} || '%'
+                   OR a.content ILIKE '%' || #{keyword} || '%')
+            </script>
+            """)
+    long countSearchArticles(@Param("tenantId") long tenantId, @Param("categoryId") Long categoryId,
+                             @Param("keyword") String keyword);
+
+    @Select("""
+            SELECT id, article_id, user_id, helpful, reason, ticket_id, created_at
+            FROM svc_kb_feedback
+            WHERE tenant_id = #{tenantId} AND article_id = #{articleId} AND id = #{id}
+            """)
+    Map<String, Object> findKbFeedback(@Param("tenantId") long tenantId,
+                                       @Param("articleId") long articleId, @Param("id") long id);
+
+    @Delete("""
+            DELETE FROM svc_kb_feedback
+            WHERE tenant_id = #{tenantId} AND article_id = #{articleId} AND id = #{id}
+            """)
+    int deleteKbFeedback(@Param("tenantId") long tenantId, @Param("articleId") long articleId,
+                         @Param("id") long id);
+
+    @Update("""
+            UPDATE svc_kb_article SET helpful_count = GREATEST(helpful_count - 1, 0)
+            WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
+            """)
+    void decreaseHelpful(@Param("tenantId") long tenantId, @Param("id") long id);
+
+    @Select("""
             SELECT a.id, a.category_id, a.title, a.summary, a.version_no, a.visibility, a.status,
                    a.author_id, a.published_at, a.view_count, a.helpful_count, a.created_at, a.updated_at
             FROM svc_kb_article a

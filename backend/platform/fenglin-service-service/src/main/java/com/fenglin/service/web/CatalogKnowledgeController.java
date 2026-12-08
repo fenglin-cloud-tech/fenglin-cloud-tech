@@ -175,6 +175,26 @@ public class CatalogKnowledgeController {
         return ApiResponse.success(kbService.feedback(id, body));
     }
 
+    @DeleteMapping("/kb/articles/{id}/feedback/{feedbackId}")
+    public ApiResponse<Map<String, Object>> revokeFeedback(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id, @PathVariable("feedbackId") long feedbackId) {
+        PermissionGuard.require(permissions, KB_VIEW);
+        return ApiResponse.success(kbService.revokeFeedback(permissions, id, feedbackId));
+    }
+
+    /** 知识库全文检索：仅已发布文章，按标题/摘要/正文命中权重排序。 */
+    @GetMapping("/kb/search")
+    public ApiResponse<PageResult<Map<String, Object>>> searchArticles(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestParam("keyword") String keyword,
+            @RequestParam(value = "categoryId", required = false) Long categoryId,
+            @RequestParam(value = "page", required = false) Integer page,
+            @RequestParam(value = "size", required = false) Integer size) {
+        PermissionGuard.require(permissions, KB_VIEW);
+        return ApiResponse.success(kbService.search(keyword, categoryId, page, size));
+    }
+
     @GetMapping("/kb/suggest")
     public ApiResponse<List<Map<String, Object>>> suggest(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,

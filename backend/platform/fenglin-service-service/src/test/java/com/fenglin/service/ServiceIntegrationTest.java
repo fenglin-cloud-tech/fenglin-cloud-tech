@@ -214,6 +214,14 @@ class ServiceIntegrationTest {
         assertThat(detailAgain.path("data").path("view_count").asInt()).isGreaterThanOrEqualTo(1);
         ok(post("/api/service/v1/kb/articles/" + articleId + "/feedback", TENANT, USER, ALL, null,
                 Map.of("helpful", true, "ticket_id", ticketId)));
+        JsonNode search = ok(get("/api/service/v1/kb/search?keyword=VPN", TENANT, USER, ALL));
+        assertThat(search.path("data").path("records")).isNotEmpty();
+        JsonNode feedbacks = ok(get("/api/service/v1/kb/articles/" + articleId + "/feedback", TENANT, USER, ALL));
+        long feedbackId = feedbacks.path("data").path("records").get(0).path("id").asLong();
+        assertThat(ok(delete("/api/service/v1/kb/articles/" + articleId + "/feedback/" + feedbackId,
+                TENANT, USER, ALL)).path("data").path("revoked").asBoolean()).isTrue();
+        assertThat(ok(get("/api/service/v1/kb/articles/" + articleId, TENANT, USER, ALL))
+                .path("data").path("helpful_count").asInt()).isZero();
         assertThat(ok(get("/api/service/v1/kb/suggest?keyword=VPN", TENANT, USER, ALL)).path("data"))
                 .isNotEmpty();
         JsonNode asset = ok(post("/api/service/v1/assets", TENANT, USER, ALL, null,
@@ -479,6 +487,11 @@ class ServiceIntegrationTest {
                                        Map<String, Object> body) {
         return restTemplate.exchange(url(path), HttpMethod.PUT,
                 new HttpEntity<>(body, headers(tenantId, userId, permissions)), String.class);
+    }
+
+    private ResponseEntity<String> delete(String path, long tenantId, long userId, String permissions) {
+        return restTemplate.exchange(url(path), HttpMethod.DELETE,
+                new HttpEntity<>(headers(tenantId, userId, permissions)), String.class);
     }
 
     private String url(String path) {

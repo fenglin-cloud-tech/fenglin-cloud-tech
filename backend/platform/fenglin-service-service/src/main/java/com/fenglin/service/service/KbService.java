@@ -165,6 +165,40 @@ public class KbService {
         return ServiceMaps.parseAll(rows, "keywords");
     }
 
+    /** 已发布文章全文检索：标题/摘要权重高于正文，按命中权重与有用数排序。 */
+    public PageResult<Map<String, Object>> search(String keyword, Long categoryId, Integer page, Integer size) {
+        String text = ServiceContext.requireText(ServiceContext.string(keyword));
+        long tenantId = ServiceContext.tenantId();
+        int limit = ServiceContext.size(size);
+        int offset = ServiceContext.offset(page, size);
+        List<Map<String, Object>> rows = configMapper.searchArticles(tenantId, categoryId, text, limit, offset);
+        long total = configMapper.countSearchArticles(tenantId, categoryId, text);
+        return PageResult.of(rows, total, ServiceContext.page(page), limit);
+    }
+
+    /** 撤销反馈：本人可撤销自己的反馈，具备编辑权限的管理员可撤销任意反馈。 */
+    @Transactional
+    public Map<String, Object> revokeFeedback(String permissions, long articleId, long feedbackId) {
+        long tenantId = ServiceContext.tenantId();
+        long userId = ServiceContext.userId();
+        Map<String, Object> feedback = configMapper.findKbFeedback(tenantId, articleId, feedbackId);
+        if (feedback == null) {
+            throw new BizException(ServiceErrorCode.RESOURCE_NOT_FOUND);
+        }
+        boolean owner = Rows.lngVal(feedback, "userId") == userId;
+        boolean canManage = permissions != null && java.util.Arrays.stream(permissions.split(","))
+                .map(String::trim).anyMatch(item -> "*".equals(item) || "service:kb:edit".equals(item));
+        if (!owner && !canManage) {
+            throw new BizException(ServiceErrorCode.NO_PERMISSION, "只能撤销本人的知识反馈");
+        }
+        configMapper.deleteKbFeedback(tenantId, articleId, feedbackId);
+        if (Boolean.TRUE.equals(feedback.get("helpful"))) {
+            configMapper.decreaseHelpful(tenantId, articleId);
+        }
+        audit.low("kb.feedback.revoke", "kb_article", articleId);
+        return ServiceMaps.of("article_id", articleId, "feedback_id", feedbackId, "revoked", true);
+    }
+
     private String blank(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
