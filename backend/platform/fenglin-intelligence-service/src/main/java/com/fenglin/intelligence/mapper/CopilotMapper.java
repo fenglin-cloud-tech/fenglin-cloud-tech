@@ -144,6 +144,26 @@ public interface CopilotMapper {
                      @Param("version") int version, @Param("status") String status,
                      @Param("maxSteps") int maxSteps, @Param("userId") long userId);
 
+    @Select("SELECT id, code, name, description, nodes::text AS nodes, tools::text AS tools, model_code, "
+            + "version_no, status, max_steps, created_at FROM ai_agent_definition "
+            + "WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0")
+    Map<String, Object> findAgentById(@Param("tenantId") long tenantId, @Param("id") long id);
+
+    @Update("UPDATE ai_agent_definition SET name = #{name}, description = #{description}, "
+            + "nodes = CAST(#{nodes} AS jsonb), tools = CAST(#{tools} AS jsonb), model_code = #{model}, "
+            + "max_steps = #{maxSteps}, updated_by = #{userId}, updated_at = now(), version = version + 1 "
+            + "WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0")
+    int updateAgent(@Param("tenantId") long tenantId, @Param("id") long id, @Param("name") String name,
+                    @Param("description") String description, @Param("nodes") String nodes,
+                    @Param("tools") String tools, @Param("model") String model,
+                    @Param("maxSteps") int maxSteps, @Param("userId") long userId);
+
+    @Update("UPDATE ai_agent_definition SET status = #{status}, updated_by = #{userId}, "
+            + "updated_at = now(), version = version + 1 "
+            + "WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0")
+    int updateAgentStatus(@Param("tenantId") long tenantId, @Param("id") long id,
+                          @Param("status") String status, @Param("userId") long userId);
+
     @Select("SELECT id, code, name, description, nodes, tools, model_code, version_no, status, max_steps, created_at "
             + "FROM ai_agent_definition WHERE tenant_id = #{tenantId} AND code = #{code} AND deleted = 0 "
             + "ORDER BY version_no DESC LIMIT 1")

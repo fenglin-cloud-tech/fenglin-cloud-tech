@@ -154,8 +154,8 @@ public interface BiMapper {
     @Select("SELECT count(1) FROM ai_insight_task WHERE tenant_id = #{tenantId} AND deleted = 0")
     long countInsightTasks(@Param("tenantId") long tenantId);
 
-    @Select("SELECT id, name, target_type, target_id, trigger_type, status FROM ai_insight_task "
-            + "WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0")
+    @Select("SELECT id, name, target_type, target_id, trigger_type, status, last_run_at, updated_by "
+            + "FROM ai_insight_task WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0")
     Map<String, Object> findInsightTask(@Param("tenantId") long tenantId, @Param("id") long id);
 
     @Update("UPDATE ai_insight_task SET status = #{status}, last_run_at = now(), updated_by = #{userId} "

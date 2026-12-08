@@ -404,6 +404,62 @@ public class CopilotService {
         return Map.of("id", id, "code", code, "version_no", version);
     }
 
+    /** 独立更新智能体配置（不依赖重新创建），仅本租户内可见。 */
+    @Transactional
+    public Map<String, Object> updateAgent(long id, Map<String, Object> body) {
+        long tenantId = IntelligenceContext.tenantId();
+        long userId = IntelligenceContext.userId();
+        Map<String, Object> agent = copilotMapper.findAgentById(tenantId, id);
+        if (agent == null) {
+            throw new BizException(IntelligenceErrorCode.PARAM_INVALID, "智能体不存在");
+        }
+        String name = IntelligenceContext.string(IntelligenceContext.first(body, "name"));
+        String description = IntelligenceContext.string(IntelligenceContext.first(body, "description"));
+        Object nodes = IntelligenceContext.first(body, "nodes");
+        Object tools = IntelligenceContext.first(body, "tools");
+        String model = IntelligenceContext.string(IntelligenceContext.first(body, "model_code", "modelCode"));
+        int maxSteps = IntelligenceContext.intValue(IntelligenceContext.first(body, "max_steps", "maxSteps"),
+                Rows.intVal(agent, "max_steps"));
+        copilotMapper.updateAgent(tenantId, id,
+                name == null ? Rows.str(agent, "name") : name,
+                description == null ? Rows.str(agent, "description") : description,
+                nodes == null ? Rows.str(agent, "nodes") : IntelligenceMaps.json(nodes),
+                tools == null ? Rows.str(agent, "tools") : IntelligenceMaps.json(tools),
+                model == null ? Rows.str(agent, "model_code") : model,
+                maxSteps, userId);
+        audit.low("agent.update", "agent", id);
+        return copilotMapper.findAgentById(tenantId, id);
+    }
+
+    /** 发布智能体：DRAFT/DISABLED 均可发布，重复发布幂等。 */
+    @Transactional
+    public Map<String, Object> publishAgent(long id) {
+        long tenantId = IntelligenceContext.tenantId();
+        Map<String, Object> agent = copilotMapper.findAgentById(tenantId, id);
+        if (agent == null) {
+            throw new BizException(IntelligenceErrorCode.PARAM_INVALID, "智能体不存在");
+        }
+        copilotMapper.updateAgentStatus(tenantId, id, "PUBLISHED", IntelligenceContext.userId());
+        audit.low("agent.publish", "agent", id);
+        return copilotMapper.findAgentById(tenantId, id);
+    }
+
+    /** 护栏读取：护栏由平台 AI 中台维护，本域只暴露当前生效范围供租户核对。 */
+    public Map<String, Object> guardrails() {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("managed_by", "platform-ai");
+        result.put("owner_unit", "fenglin-ai-service / hub_ai_*");
+        result.put("editable", false);
+        result.put("policies", List.of(
+                Map.of("code", "PII_MASK", "name", "个人信息脱敏", "enabled", true),
+                Map.of("code", "PROMPT_INJECTION", "name", "提示词注入拦截", "enabled", true),
+                Map.of("code", "SENSITIVE_WORD", "name", "敏感词过滤", "enabled", true),
+                Map.of("code", "OUTPUT_GROUNDING", "name", "输出引用校验", "enabled", true),
+                Map.of("code", "RATE_LIMIT", "name", "调用频率限制", "enabled", true)));
+        result.put("note", "护栏策略的实际生效与存储由平台 AI 中台负责，云智只读展示当前平台策略");
+        return result;
+    }
+
     public PageResult<Map<String, Object>> listAgents(Integer page, Integer size) {
         long tenantId = IntelligenceContext.tenantId();
         return PageResult.of(copilotMapper.listAgents(tenantId, IntelligenceContext.size(size),

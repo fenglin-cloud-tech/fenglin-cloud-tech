@@ -3,6 +3,7 @@ package com.fenglin.intelligence.service;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.fenglin.common.core.BizException;
 import com.fenglin.common.core.PageResult;
+import com.fenglin.common.tenant.TenantContext;
 import com.fenglin.intelligence.IntelligenceErrorCode;
 import com.fenglin.intelligence.mapper.BiMapper;
 import com.fenglin.intelligence.mapper.KnowledgeMapper;
@@ -11,7 +12,9 @@ import com.fenglin.intelligence.support.IntelligenceContext;
 import com.fenglin.intelligence.support.IntelligenceMaps;
 import com.fenglin.intelligence.support.Rows;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -20,6 +23,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * H3 BI/洞察：指标、数据集、看板/图表、洞察任务与结果、归因、NL2SQL、订阅、数据权限。
@@ -32,17 +38,25 @@ public class BiService {
     /** 洞察时间序列最少样本数，低于该值视为数据不足。 */
     private static final int MIN_SERIES_POINTS = 4;
 
+    private static final ExecutorService INSIGHT_EXECUTOR = Executors.newFixedThreadPool(2, runnable -> {
+        Thread thread = new Thread(runnable, "insight-worker");
+        thread.setDaemon(true);
+        return thread;
+    });
+
     private final BiMapper biMapper;
     private final KnowledgeMapper knowledgeMapper;
     private final IntelligenceAudit audit;
     private final BiQueryService queryService;
+    private final TransactionTemplate transactionTemplate;
 
     public BiService(BiMapper biMapper, KnowledgeMapper knowledgeMapper, IntelligenceAudit audit,
-                     BiQueryService queryService) {
+                     BiQueryService queryService, PlatformTransactionManager transactionManager) {
         this.biMapper = biMapper;
         this.knowledgeMapper = knowledgeMapper;
         this.audit = audit;
         this.queryService = queryService;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
     @Transactional
@@ -301,6 +315,56 @@ public class BiService {
         result.put("suggestion", computation.suggestion());
         result.put("confidence", computation.confidence());
         result.put("evidence", computation.evidence());
+        return result;
+    }
+
+    /**
+     * 异步入洞察：立即返回任务受理结果，后台线程继承租户/用户上下文执行同一套计算逻辑；
+     * 执行状态通过任务列表或 run-status 查询，结果可按既有导出接口下载。
+     */
+    public Map<String, Object> runInsightTaskAsync(long taskId) {
+        long tenantId = IntelligenceContext.tenantId();
+        long userId = IntelligenceContext.userId();
+        Map<String, Object> task = biMapper.findInsightTask(tenantId, taskId);
+        if (task == null) {
+            throw new BizException(IntelligenceErrorCode.PARAM_INVALID, "洞察任务不存在");
+        }
+        biMapper.updateInsightTaskRun(tenantId, taskId, "RUNNING", userId);
+        TenantContext.Snapshot snapshot = TenantContext.get();
+        CompletableFuture.runAsync(() -> {
+            TenantContext.restore(snapshot);
+            try {
+                transactionTemplate.executeWithoutResult(status -> runInsightTask(taskId));
+            } catch (Exception ex) {
+                try {
+                    transactionTemplate.executeWithoutResult(status ->
+                            biMapper.updateInsightTaskRun(tenantId, taskId, "FAILED", userId));
+                } catch (Exception ignored) {
+                    // 后台失败不覆盖原始异常
+                }
+            } finally {
+                TenantContext.clear();
+            }
+        }, INSIGHT_EXECUTOR);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("task_id", taskId);
+        result.put("status", "RUNNING");
+        result.put("async", true);
+        result.put("message", "洞察任务已提交后台执行，可通过任务列表或状态接口查询");
+        return result;
+    }
+
+    public Map<String, Object> insightTaskStatus(long taskId) {
+        long tenantId = IntelligenceContext.tenantId();
+        Map<String, Object> task = biMapper.findInsightTask(tenantId, taskId);
+        if (task == null) {
+            throw new BizException(IntelligenceErrorCode.PARAM_INVALID, "洞察任务不存在");
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("task_id", taskId);
+        result.put("status", Rows.str(task, "status"));
+        result.put("last_run_at", task.get("last_run_at"));
+        result.put("last_run_by", task.get("updated_by"));
         return result;
     }
 

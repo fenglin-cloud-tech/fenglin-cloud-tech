@@ -219,6 +219,31 @@ public class CopilotController {
         return ApiResponse.success(service.createAgent(body));
     }
 
+    @PutMapping("/admin/agents/{id}")
+    public ApiResponse<Map<String, Object>> updateAgent(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable long id,
+            @RequestBody Map<String, Object> body) {
+        PermissionGuard.require(permissions, "tenant:ai:agent:manage");
+        return ApiResponse.success(service.updateAgent(id, body));
+    }
+
+    @PostMapping("/admin/agents/{id}/publish")
+    public ApiResponse<Map<String, Object>> publishAgent(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable long id) {
+        PermissionGuard.require(permissions, "tenant:ai:agent:manage");
+        return ApiResponse.success(service.publishAgent(id));
+    }
+
+    /** 护栏读取：只读展示平台 AI 中台当前生效策略。 */
+    @GetMapping("/admin/guardrails")
+    public ApiResponse<Map<String, Object>> guardrailsRead(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions) {
+        PermissionGuard.require(permissions, "tenant:ai:guardrail:config");
+        return ApiResponse.success(service.guardrails());
+    }
+
     @GetMapping("/agents")
     public ApiResponse<PageResult<Map<String, Object>>> listAgents(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,

@@ -163,6 +163,22 @@ public class BiController {
         return ApiResponse.success(service.runInsightTask(id));
     }
 
+    @PostMapping("/admin/insight-tasks/{id}/run-async")
+    public ApiResponse<Map<String, Object>> runInsightTaskAsync(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable long id) {
+        PermissionGuard.require(permissions, "ai:bi:insight:run");
+        return ApiResponse.success(service.runInsightTaskAsync(id));
+    }
+
+    @GetMapping("/admin/insight-tasks/{id}/run-status")
+    public ApiResponse<Map<String, Object>> insightTaskStatus(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable long id) {
+        PermissionGuard.require(permissions, "ai:bi:view");
+        return ApiResponse.success(service.insightTaskStatus(id));
+    }
+
     @GetMapping("/insight-tasks/{id}/results")
     public ApiResponse<List<Map<String, Object>>> listInsightResults(
             @RequestHeader(value = "X-Permissions", required = false) String permissions,

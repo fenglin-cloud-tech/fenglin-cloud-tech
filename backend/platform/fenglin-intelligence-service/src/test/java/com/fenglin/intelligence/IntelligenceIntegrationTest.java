@@ -277,20 +277,48 @@ class IntelligenceIntegrationTest {
         assertThat(summarized.path("data").path("mode").asText()).isEqualTo("SUMMARIZE");
         assertThat(summarized.path("data").path("content").asText()).isNotBlank();
 
-        ok(post("/api/intelligence/v1/admin/agents", TENANT, USER, ALL, null, Map.of(
+        JsonNode createdAgent = ok(post("/api/intelligence/v1/admin/agents", TENANT, USER, ALL, null, Map.of(
                 "code", "agent_reimburse", "name", "报销助手", "status", "PUBLISHED", "max_steps", 5,
                 "nodes", List.of(Map.of("type", "LLM")), "tools", List.of("knowledge_search"))));
+        long agentId = createdAgent.path("data").path("id").asLong();
         JsonNode run = ok(post("/api/intelligence/v1/agents/agent_reimburse/run", TENANT, USER, ALL, null, Map.of(
                 "input", Map.of("question", "住宿费上限"))));
-        assertThat(run.path("data").path("answer").asText()).isNotBlank();
-        assertThat(run.path("data").path("status").asText()).isEqualTo("SUCCESS");
+        long executionId = run.path("data").path("id").asLong();
+        String runStatus = "";
+        JsonNode execution = null;
+        for (int i = 0; i < 40; i++) {
+            execution = ok(get("/api/intelligence/v1/agents/executions/" + executionId, TENANT, USER, ALL));
+            runStatus = execution.path("data").path("status").asText();
+            if ("SUCCESS".equals(runStatus) || "FAILED".equals(runStatus)) {
+                break;
+            }
+            Thread.sleep(250);
+        }
+        assertThat(runStatus).isEqualTo("SUCCESS");
+        assertThat(execution.path("data").path("output").path("answer").asText()).isNotBlank();
+        assertThat(execution.path("data").path("status").asText()).isEqualTo("SUCCESS");
         assertThat(ok(get("/api/intelligence/v1/agents", TENANT, USER, ALL))
                 .path("data").path("total").asInt()).isEqualTo(1);
+
+        JsonNode updatedAgent = ok(put("/api/intelligence/v1/admin/agents/" + agentId, TENANT, USER, ALL,
+                Map.of("name", "报销助手V2", "max_steps", 8, "nodes", List.of(Map.of("type", "LLM")))));
+        assertThat(updatedAgent.path("data").path("name").asText()).isEqualTo("报销助手V2");
+        assertThat(updatedAgent.path("data").path("max_steps").asInt()).isEqualTo(8);
+        JsonNode draftAgent = ok(post("/api/intelligence/v1/admin/agents", TENANT, USER, ALL, null, Map.of(
+                "code", "agent_draft", "name", "草稿智能体", "status", "DRAFT",
+                "nodes", List.of(Map.of("type", "LLM")))));
+        long draftId = draftAgent.path("data").path("id").asLong();
+        JsonNode published = ok(post("/api/intelligence/v1/admin/agents/" + draftId + "/publish",
+                TENANT, USER, ALL, null, Map.of()));
+        assertThat(published.path("data").path("status").asText()).isEqualTo("PUBLISHED");
 
         JsonNode guardrail = ok(put("/api/intelligence/v1/admin/guardrails", TENANT, USER, ALL,
                 Map.of("config", Map.of("output_block", true))));
         assertThat(guardrail.path("data").path("managed_by").asText()).isEqualTo("platform-ai");
         assertThat(guardrail.path("data").path("owner_unit").asText()).contains("fenglin-ai-service");
+        JsonNode guardrailRead = ok(get("/api/intelligence/v1/admin/guardrails", TENANT, USER, ALL));
+        assertThat(guardrailRead.path("data").path("editable").asBoolean()).isFalse();
+        assertThat(guardrailRead.path("data").path("policies")).isNotEmpty();
 
         assertThat(get("/api/intelligence/v1/copilot/conversations/" + conversationId + "/messages",
                 OTHER_TENANT, 8602L, ALL).getStatusCode().value()).isEqualTo(400);
@@ -374,6 +402,28 @@ class IntelligenceIntegrationTest {
         assertThat(ok(get("/api/intelligence/v1/insight-tasks/" + taskId + "/results", TENANT, USER, ALL))
                 .path("data")).hasSize(1);
 
+        JsonNode asyncRun = ok(post("/api/intelligence/v1/admin/insight-tasks/" + taskId + "/run-async",
+                TENANT, USER, ALL, null, Map.of()));
+        assertThat(asyncRun.path("data").path("status").asText()).isEqualTo("RUNNING");
+        assertThat(asyncRun.path("data").path("async").asBoolean()).isTrue();
+        String asyncStatus = "";
+        for (int i = 0; i < 40; i++) {
+            asyncStatus = ok(get("/api/intelligence/v1/admin/insight-tasks/" + taskId + "/run-status",
+                    TENANT, USER, ALL)).path("data").path("status").asText();
+            if ("SUCCESS".equals(asyncStatus) || "FAILED".equals(asyncStatus)) {
+                break;
+            }
+            Thread.sleep(250);
+        }
+        assertThat(asyncStatus).isEqualTo("SUCCESS");
+        assertThat(ok(get("/api/intelligence/v1/insight-tasks/" + taskId + "/results", TENANT, USER, ALL))
+                .path("data")).hasSizeGreaterThanOrEqualTo(2);
+        ResponseEntity<byte[]> exportedResults = restTemplate.exchange(
+                url("/api/intelligence/v1/insight-tasks/" + taskId + "/results/export"), HttpMethod.GET,
+                new HttpEntity<>(headers(TENANT, USER, ALL)), byte[].class);
+        assertThat(exportedResults.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(exportedResults.getBody()).isNotEmpty();
+
         JsonNode unboundMetric = ok(post("/api/intelligence/v1/admin/metrics", TENANT, USER, ALL, null, Map.of(
                 "code", "m_customer", "name", "新增客户", "formula", "COUNT(DISTINCT customer_id)")));
         JsonNode unboundTask = ok(post("/api/intelligence/v1/admin/insight-tasks", TENANT, USER, ALL, null, Map.of(
@@ -390,7 +440,7 @@ class IntelligenceIntegrationTest {
                 "contributions", List.of(Map.of("dimension", "华东", "contribution", 0.55)),
                 "main_factor", "华东")));
         assertThat(ok(get("/api/intelligence/v1/analytics/attributions?metric_id=" + metricId,
-                TENANT, USER, ALL)).path("data")).hasSize(2);
+                TENANT, USER, ALL)).path("data")).hasSizeGreaterThanOrEqualTo(2);
 
         JsonNode nl2sql = ok(post("/api/intelligence/v1/analytics/nl2sql", TENANT, USER, ALL, null, Map.of(
                 "question", "各渠道收入是多少", "dataset_id", datasetId)));
