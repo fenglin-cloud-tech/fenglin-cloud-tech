@@ -1,5 +1,5 @@
 import type { PageResult } from '@fenglin/shared'
-import { download, get, post, put, request } from './http'
+import { del, download, get, post, put, request } from './http'
 
 /** 云才（Talent）接口。字段为后端 SNAKE_CASE 原样返回。 */
 export type TalentId = string | number
@@ -123,6 +123,19 @@ export interface TalentCandidate {
 export interface TalentCandidateTagCount {
   tag: string
   count: number
+}
+
+/** 候选人标签字典项：scope=PLATFORM 为平台内置只读，TENANT 为租户自维护。 */
+export interface TalentCandidateTag {
+  id: TalentId
+  code: string
+  name: string
+  color?: string
+  category?: string
+  scope: 'PLATFORM' | 'TENANT' | string
+  status: string
+  sort_no: number
+  usage_count: number
 }
 
 export interface TalentMyInterview {
@@ -875,6 +888,7 @@ export const talentApi = {
       candStatus?: string
       source?: string
       keyword?: string
+      tag?: string
       page?: number
       size?: number
     } = {}) {
@@ -882,6 +896,30 @@ export const talentApi = {
     },
     candidateTags() {
       return get<TalentCandidateTagCount[]>('/api/talent/v1/recruit/candidates/tags')
+    },
+    tags(params: { keyword?: string; scope?: string; status?: string } = {}) {
+      return get<TalentCandidateTag[]>('/api/talent/v1/recruit/tags', params)
+    },
+    createTag(body: {
+      code: string
+      name: string
+      color?: string
+      category?: string
+      sort_no?: number
+    }) {
+      return post<{ id: TalentId; code: string; scope: string }>('/api/talent/v1/recruit/tags', body)
+    },
+    updateTag(id: TalentId, body: {
+      name: string
+      color?: string
+      category?: string
+      sort_no?: number
+      status?: string
+    }) {
+      return put<{ id: TalentId; code: string; scope: string }>(`/api/talent/v1/recruit/tags/${id}`, body)
+    },
+    deleteTag(id: TalentId) {
+      return del<{ id: TalentId; deleted: boolean }>(`/api/talent/v1/recruit/tags/${id}`)
     },
     createCandidate(body: {
       name: string
@@ -894,7 +932,7 @@ export const talentApi = {
       experience_years?: number
       current_company?: string
       expected_salary?: number
-      tags?: unknown
+      tags?: string[]
     }) {
       return post<{ id: TalentId; cand_status: string; referral_hint: boolean }>(
         '/api/talent/v1/recruit/candidates',

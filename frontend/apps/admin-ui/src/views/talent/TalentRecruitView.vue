@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
-import { GapNotice, PageHeader, formatDateTime } from '@fenglin/ui-admin'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { PageHeader, formatDateTime } from '@fenglin/ui-admin'
 import {
   talentApi,
   type TalentApplication,
   type TalentCandidate,
-  type TalentCandidateTagCount,
+  type TalentCandidateTag,
   type TalentEmployeeListItem,
   type TalentInterview,
   type TalentOffer,
@@ -15,10 +15,6 @@ import {
   type TalentRequisition,
 } from '@fenglin/api-client'
 import { describeError } from '@/utils/error'
-
-const gapItems = [
-  '候选人标签 tags 为自由 JSON：本页只展示后端聚合的已使用标签（只读），不维护标签；标签字典与授权口径未定。',
-]
 
 const activeTab = ref('requisition')
 
@@ -46,11 +42,11 @@ const reqForm = reactive({
 })
 
 const candidates = ref<TalentCandidate[]>([])
-const candidateTags = ref<TalentCandidateTagCount[]>([])
+const tagOptions = ref<TalentCandidateTag[]>([])
 const candTotal = ref(0)
 const candLoading = ref(false)
 const candError = ref('')
-const candQuery = reactive({ keyword: '', candStatus: '', page: 1, size: 10 })
+const candQuery = reactive({ keyword: '', candStatus: '', tag: '', page: 1, size: 10 })
 
 const candDialogVisible = ref(false)
 const candSaving = ref(false)
@@ -64,7 +60,17 @@ const candForm = reactive({
   experience_years: 0,
   current_company: '',
   expected_salary: '',
+  tags: [] as string[],
 })
+
+const tagDialogVisible = ref(false)
+const tagSaving = ref(false)
+const tagFormError = ref('')
+const editingTagId = ref<string | number>('')
+const tagForm = reactive({ code: '', name: '', color: '', category: '', sort_no: 0, status: 'ACTIVE' })
+
+const usedTags = computed(() => tagOptions.value.filter((tag) => tag.usage_count > 0))
+const activeTagOptions = computed(() => tagOptions.value.filter((tag) => tag.status === 'ACTIVE'))
 
 const interviews = ref<TalentInterview[]>([])
 const interviewTotal = ref(0)
@@ -268,6 +274,7 @@ async function loadCandidates() {
     const result = await talentApi.recruit.candidates({
       keyword: candQuery.keyword.trim() || undefined,
       candStatus: candQuery.candStatus.trim() || undefined,
+      tag: candQuery.tag || undefined,
       page: candQuery.page,
       size: candQuery.size,
     })
@@ -280,13 +287,19 @@ async function loadCandidates() {
   }
 }
 
-async function loadCandidateTags() {
+async function loadTags() {
   try {
-    candidateTags.value = await talentApi.recruit.candidateTags()
+    tagOptions.value = await talentApi.recruit.tags()
   } catch {
-    // 标签聚合失败不影响候选人列表
-    candidateTags.value = []
+    // 标签字典失败不影响候选人列表
+    tagOptions.value = []
   }
+}
+
+function filterByTag(tag: string) {
+  candQuery.tag = candQuery.tag === tag ? '' : tag
+  candQuery.page = 1
+  loadCandidates()
 }
 
 function openCreateCandidate() {
@@ -299,6 +312,7 @@ function openCreateCandidate() {
     experience_years: 0,
     current_company: '',
     expected_salary: '',
+    tags: [],
   })
   candFormError.value = ''
   candDialogVisible.value = true
@@ -321,14 +335,95 @@ async function submitCandidate() {
       experience_years: candForm.experience_years,
       current_company: candForm.current_company.trim() || undefined,
       expected_salary: candForm.expected_salary ? Number(candForm.expected_salary) : undefined,
+      tags: candForm.tags,
     })
     ElMessage.success(`候选人已创建（状态 ${result.cand_status}）`)
     candDialogVisible.value = false
-    await loadCandidates()
+    await Promise.all([loadCandidates(), loadTags()])
   } catch (err) {
     candFormError.value = describeError(err)
   } finally {
     candSaving.value = false
+  }
+}
+
+function openCreateTag() {
+  editingTagId.value = ''
+  Object.assign(tagForm, { code: '', name: '', color: '', category: '', sort_no: 0, status: 'ACTIVE' })
+  tagFormError.value = ''
+  tagDialogVisible.value = true
+}
+
+function openEditTag(tag: TalentCandidateTag) {
+  if (tag.scope === 'PLATFORM') return
+  editingTagId.value = tag.id
+  Object.assign(tagForm, {
+    code: tag.code,
+    name: tag.name,
+    color: tag.color ?? '',
+    category: tag.category ?? '',
+    sort_no: tag.sort_no,
+    status: tag.status,
+  })
+  tagFormError.value = ''
+  tagDialogVisible.value = true
+}
+
+async function submitTag() {
+  if (!tagForm.name.trim()) {
+    tagFormError.value = '标签名称不能为空'
+    return
+  }
+  if (!editingTagId.value && !tagForm.code.trim()) {
+    tagFormError.value = '标签编码不能为空'
+    return
+  }
+  tagSaving.value = true
+  tagFormError.value = ''
+  try {
+    if (editingTagId.value) {
+      await talentApi.recruit.updateTag(editingTagId.value, {
+        name: tagForm.name.trim(),
+        color: tagForm.color.trim() || undefined,
+        category: tagForm.category.trim() || undefined,
+        sort_no: tagForm.sort_no,
+        status: tagForm.status,
+      })
+      ElMessage.success('标签已更新')
+    } else {
+      await talentApi.recruit.createTag({
+        code: tagForm.code.trim(),
+        name: tagForm.name.trim(),
+        color: tagForm.color.trim() || undefined,
+        category: tagForm.category.trim() || undefined,
+        sort_no: tagForm.sort_no,
+      })
+      ElMessage.success('标签已创建')
+    }
+    tagDialogVisible.value = false
+    await loadTags()
+  } catch (err) {
+    tagFormError.value = describeError(err)
+  } finally {
+    tagSaving.value = false
+  }
+}
+
+async function removeTag(tag: TalentCandidateTag) {
+  if (tag.scope === 'PLATFORM') return
+  try {
+    await ElMessageBox.confirm(`确认删除标签「${tag.name}」？已写入候选人的历史标签不会被清除。`, '删除标签', {
+      type: 'warning',
+    })
+  } catch {
+    return
+  }
+  try {
+    await talentApi.recruit.deleteTag(tag.id)
+    ElMessage.success('标签已删除')
+    await Promise.all([loadTags(), loadCandidates()])
+  } catch (err) {
+    ElMessage.error(describeError(err))
   }
 }
 
@@ -564,7 +659,7 @@ onMounted(async () => {
   await Promise.all([
     loadRequisitions(),
     loadCandidates(),
-    loadCandidateTags(),
+    loadTags(),
     loadApplications(),
     loadInterviews(),
     loadOffers(),
@@ -580,8 +675,6 @@ onMounted(async () => {
         <el-button :loading="reqLoading" @click="loadRequisitions">刷新需求</el-button>
       </template>
     </PageHeader>
-
-    <GapNotice :items="gapItems" />
 
     <el-tabs v-model="activeTab" class="fl-card" style="padding: 8px 16px">
       <el-tab-pane label="招聘需求" name="requisition">
@@ -630,17 +723,28 @@ onMounted(async () => {
       </el-tab-pane>
 
       <el-tab-pane label="候选人" name="candidate">
-        <div class="fl-toolbar" style="margin-bottom: 12px; display: flex; gap: 8px">
+        <div class="fl-toolbar" style="margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap">
           <el-button v-perm="'talent:admin:candidate:create'" type="primary" @click="openCreateCandidate">新建候选人</el-button>
           <el-input v-model="candQuery.keyword" placeholder="姓名关键字" clearable style="width: 200px" @keyup.enter="loadCandidates" />
           <el-input v-model="candQuery.candStatus" placeholder="候选人状态（枚举以后端为准）" clearable style="width: 230px" />
+          <el-select v-model="candQuery.tag" clearable filterable placeholder="按标签筛选" style="width: 180px" @change="candQuery.page = 1; loadCandidates()">
+            <el-option v-for="tag in activeTagOptions" :key="String(tag.id)" :label="tag.name" :value="tag.name" />
+          </el-select>
           <el-button @click="loadCandidates">查询</el-button>
+          <el-button v-perm="'talent:recruit:tag:manage'" @click="openCreateTag">标签字典</el-button>
         </div>
         <el-alert v-if="candError" type="error" :closable="false" show-icon :title="candError" style="margin-bottom: 12px" />
-        <div v-if="candidateTags.length" class="fl-muted" style="margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
-          <span>已使用标签：</span>
-          <el-tag v-for="item in candidateTags" :key="item.tag" size="small" type="info">
-            {{ item.tag }}（{{ item.count }}）
+        <div v-if="usedTags.length" class="fl-muted" style="margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+          <span>已使用标签（点击筛选）：</span>
+          <el-tag
+            v-for="tag in usedTags"
+            :key="String(tag.id)"
+            size="small"
+            :type="candQuery.tag === tag.name ? 'primary' : 'info'"
+            style="cursor: pointer"
+            @click="filterByTag(tag.name)"
+          >
+            {{ tag.name }}（{{ tag.usage_count }}）
           </el-tag>
         </div>
         <el-table :data="candidates" v-loading="candLoading" border stripe>
@@ -1061,10 +1165,71 @@ onMounted(async () => {
         <el-form-item label="期望薪资">
           <el-input v-model="candForm.expected_salary" placeholder="数字，可选" />
         </el-form-item>
+        <el-form-item label="标签">
+          <el-select v-model="candForm.tags" multiple filterable clearable placeholder="从标签字典选择" style="width: 100%">
+            <el-option
+              v-for="tag in activeTagOptions"
+              :key="String(tag.id)"
+              :label="tag.scope === 'PLATFORM' ? `${tag.name}（平台）` : tag.name"
+              :value="tag.name"
+            />
+          </el-select>
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="candDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="candSaving" @click="submitCandidate">创建</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="tagDialogVisible" :title="editingTagId ? '编辑标签' : '候选人标签字典'" width="760px">
+      <el-alert v-if="tagFormError" type="error" :closable="false" show-icon :title="tagFormError" style="margin-bottom: 12px" />
+      <el-form :inline="true" label-width="80px" style="margin-bottom: 12px">
+        <el-form-item label="编码">
+          <el-input v-model="tagForm.code" :disabled="!!editingTagId" placeholder="如 GO_LANG" style="width: 170px" />
+        </el-form-item>
+        <el-form-item label="名称" required>
+          <el-input v-model="tagForm.name" placeholder="展示名称" style="width: 160px" />
+        </el-form-item>
+        <el-form-item label="颜色">
+          <el-input v-model="tagForm.color" placeholder="#409EFF" style="width: 120px" />
+        </el-form-item>
+        <el-form-item label="分类">
+          <el-input v-model="tagForm.category" placeholder="可选" style="width: 120px" />
+        </el-form-item>
+        <el-form-item label="排序">
+          <el-input-number v-model="tagForm.sort_no" :min="0" :max="9999" />
+        </el-form-item>
+        <el-form-item v-if="editingTagId" label="状态">
+          <el-select v-model="tagForm.status" style="width: 120px">
+            <el-option label="启用" value="ACTIVE" />
+            <el-option label="停用" value="INACTIVE" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" :loading="tagSaving" @click="submitTag">
+            {{ editingTagId ? '保存' : '新增' }}
+          </el-button>
+          <el-button v-if="editingTagId" @click="openCreateTag">取消编辑</el-button>
+        </el-form-item>
+      </el-form>
+      <el-table :data="tagOptions" border stripe max-height="360">
+        <el-table-column prop="code" label="编码" width="150" />
+        <el-table-column prop="name" label="名称" min-width="140" />
+        <el-table-column prop="scope" label="归属" width="100">
+          <template #default="{ row }">{{ row.scope === 'PLATFORM' ? '平台内置' : '租户自维护' }}</template>
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="90" />
+        <el-table-column prop="usage_count" label="使用次数" width="90" />
+        <el-table-column label="操作" width="150">
+          <template #default="{ row }">
+            <el-button link type="primary" :disabled="row.scope === 'PLATFORM'" @click="openEditTag(row)">编辑</el-button>
+            <el-button link type="danger" :disabled="row.scope === 'PLATFORM'" @click="removeTag(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button @click="tagDialogVisible = false">关闭</el-button>
       </template>
     </el-dialog>
 

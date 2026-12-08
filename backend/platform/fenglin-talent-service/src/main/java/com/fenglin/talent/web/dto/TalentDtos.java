@@ -134,6 +134,22 @@ public final class TalentDtos {
     public record CandidateTagCount(String tag, long count) {
     }
 
+    /** TAL-11：候选人标签字典项（平台内置 + 租户自维护）。 */
+    public record CandidateTagView(Long id, String code, String name, String color, String category,
+                                   String scope, String status, int sortNo, long usageCount) {
+    }
+
+    public record CandidateTagCreateRequest(String code, String name, String color, String category,
+                                            Integer sortNo) {
+    }
+
+    public record CandidateTagUpdateRequest(String name, String color, String category, Integer sortNo,
+                                            String status) {
+    }
+
+    public record CandidateTagResult(Long id, String code, String scope) {
+    }
+
     public record ApplicationCreateRequest(Long candidateId, Long requisitionId, String stage) {
     }
 

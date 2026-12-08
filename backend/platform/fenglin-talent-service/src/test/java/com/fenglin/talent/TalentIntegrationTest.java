@@ -78,7 +78,7 @@ class TalentIntegrationTest {
             "talent:admin:recruit:create", "talent:admin:recruit:list", "talent:admin:recruit:submit",
             "talent:admin:recruit:approve",
             "talent:admin:candidate:create", "talent:admin:candidate:list",
-            "talent:admin:candidate:parse",
+            "talent:admin:candidate:parse", "talent:recruit:tag:manage",
             "talent:admin:interview:create", "talent:interview:evaluate", "biz:talent:interview:my",
             "talent:admin:offer:create", "talent:admin:offer:send", "talent:admin:offer:accept",
             "talent:admin:onboarding:create", "talent:admin:onboarding:complete",
@@ -212,6 +212,8 @@ class TalentIntegrationTest {
                     + "fenglin_talent.talent_perf_cycle, fenglin_talent.talent_perf_goal, "
                     + "fenglin_talent.talent_perf_evaluation, fenglin_talent.talent_perf_result, "
                     + "fenglin_talent.talent_tenant_key");
+            // 平台内置标签（tenant_id=0）由迁移写入，保留；仅清理租户自维护标签。
+            statement.execute("DELETE FROM fenglin_talent.talent_candidate_tag WHERE tenant_id <> 0");
         }
     }
 
@@ -421,6 +423,10 @@ class TalentIntegrationTest {
                 .get("data").get("id").asLong();
         assertThat(employeeId).isPositive();
 
+        read(post("/api/talent/v1/recruit/tags", USER_HR, ALL_PERMISSIONS,
+                Map.of("code", "JAVA", "name", "Java")).getBody());
+        read(post("/api/talent/v1/recruit/tags", USER_HR, ALL_PERMISSIONS,
+                Map.of("code", "ARCH", "name", "架构")).getBody());
         JsonNode candidate = read(post("/api/talent/v1/recruit/candidates", USER_HR, ALL_PERMISSIONS, Map.of(
                 "name", "赵六", "phone", "13900002222", "source", "REFERRAL",
                 "experience_years", 5.5, "current_company", "某大厂",
@@ -428,6 +434,9 @@ class TalentIntegrationTest {
         long candidateId = candidate.get("id").asLong();
         assertThat(candidate.get("cand_status").asText()).isEqualTo("NEW");
         assertThat(candidate.get("referral_hint").asBoolean()).isTrue();
+        JsonNode byTag = read(get("/api/talent/v1/recruit/candidates?tag=Java&page=1&size=10", USER_HR,
+                ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(byTag.get("total").asLong()).isEqualTo(1L);
 
         ResponseEntity<String> duplicated = post("/api/talent/v1/recruit/candidates", USER_HR, ALL_PERMISSIONS,
                 Map.of("name", "钱七", "phone", "13900002222", "source", "JOB_SITE"));
@@ -502,6 +511,77 @@ class TalentIntegrationTest {
         assertThat(emptyPage.get("total").asInt()).isZero();
 
         assertThat(AUDIT_EVENTS).anyMatch(event -> "TALENT_OFFER_SENT".equals(event.eventType()));
+    }
+
+    @Test
+    void candidateTagDictionaryCrudAndPlatformReadonly() throws Exception {
+        JsonNode tags = read(get("/api/talent/v1/recruit/tags", USER_HR, ALL_PERMISSIONS).getBody()).get("data");
+        long platformCount = 0;
+        JsonNode platformTag = null;
+        for (JsonNode item : tags) {
+            if ("PLATFORM".equals(item.get("scope").asText())) {
+                platformCount++;
+                if (platformTag == null) {
+                    platformTag = item;
+                }
+            }
+        }
+        assertThat(platformCount).isEqualTo(6);
+        assertThat(platformTag).isNotNull();
+        long platformTagId = platformTag.get("id").asLong();
+
+        JsonNode created = read(post("/api/talent/v1/recruit/tags", USER_HR, ALL_PERMISSIONS, Map.of(
+                "code", "GO_LANG", "name", "GoLang", "color", "#00ADD8",
+                "category", "TECH", "sort_no", 5)).getBody()).get("data");
+        long tagId = created.get("id").asLong();
+        assertThat(created.get("scope").asText()).isEqualTo("TENANT");
+
+        ResponseEntity<String> duplicated = post("/api/talent/v1/recruit/tags", USER_HR, ALL_PERMISSIONS,
+                Map.of("code", "GO_LANG", "name", "重复编码"));
+        assertThat(duplicated.getStatusCode().value()).isEqualTo(409);
+        assertThat(read(duplicated.getBody()).get("code").asText()).isEqualTo("3000004");
+
+        JsonNode updated = read(put("/api/talent/v1/recruit/tags/" + tagId, USER_HR, ALL_PERMISSIONS, Map.of(
+                "name", "GoLang2", "color", "#00ADD8", "status", "ACTIVE")).getBody()).get("data");
+        assertThat(updated.get("code").asText()).isEqualTo("GO_LANG");
+        assertThat(queryString("SELECT name FROM fenglin_talent.talent_candidate_tag WHERE id = " + tagId))
+                .isEqualTo("GoLang2");
+
+        ResponseEntity<String> taggedCandidate = post("/api/talent/v1/recruit/candidates", USER_HR,
+                ALL_PERMISSIONS, Map.of("name", "标签候选人", "source", "OFFICIAL", "tags", List.of("GoLang2")));
+        assertThat(taggedCandidate.getStatusCode().value()).as(taggedCandidate.getBody()).isEqualTo(200);
+        JsonNode byTag = read(get("/api/talent/v1/recruit/candidates?tag=GoLang2&page=1&size=10",
+                USER_HR, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(byTag.get("total").asLong()).isEqualTo(1L);
+        JsonNode missTag = read(get("/api/talent/v1/recruit/candidates?tag=NOT_EXISTS&page=1&size=10",
+                USER_HR, ALL_PERMISSIONS).getBody()).get("data");
+        assertThat(missTag.get("total").asLong()).isZero();
+
+        ResponseEntity<String> invalidTag = post("/api/talent/v1/recruit/candidates", USER_HR, ALL_PERMISSIONS,
+                Map.of("name", "非法标签候选人", "source", "OFFICIAL", "tags", List.of("字典外标签")));
+        assertThat(invalidTag.getStatusCode().value()).isEqualTo(400);
+        assertThat(read(invalidTag.getBody()).get("code").asText()).isEqualTo("3000001");
+
+        ResponseEntity<String> builtinUpdate = put("/api/talent/v1/recruit/tags/" + platformTagId, USER_HR,
+                ALL_PERMISSIONS, Map.of("name", "平台标签改名"));
+        assertThat(builtinUpdate.getStatusCode().value()).isEqualTo(403);
+        assertThat(read(builtinUpdate.getBody()).get("code").asText()).isEqualTo("3000002");
+        ResponseEntity<String> builtinDelete = delete("/api/talent/v1/recruit/tags/" + platformTagId,
+                USER_HR, ALL_PERMISSIONS);
+        assertThat(builtinDelete.getStatusCode().value()).isEqualTo(403);
+
+        ResponseEntity<String> noPermission = post("/api/talent/v1/recruit/tags", USER_HR,
+                "talent:admin:candidate:list", Map.of("code", "NO_PERM", "name", "无权限"));
+        assertThat(noPermission.getStatusCode().value()).isEqualTo(403);
+
+        assertThat(delete("/api/talent/v1/recruit/tags/" + tagId, USER_HR, ALL_PERMISSIONS).getStatusCode().value())
+                .isEqualTo(200);
+        JsonNode afterDelete = read(get("/api/talent/v1/recruit/tags", USER_HR, ALL_PERMISSIONS).getBody())
+                .get("data");
+        for (JsonNode item : afterDelete) {
+            assertThat(item.get("id").asLong()).isNotEqualTo(tagId);
+        }
+        assertThat(AUDIT_EVENTS).anyMatch(event -> "TALENT_CANDIDATE_TAG_CREATED".equals(event.eventType()));
     }
 
     // ---------- 入职 / 试用期 ----------

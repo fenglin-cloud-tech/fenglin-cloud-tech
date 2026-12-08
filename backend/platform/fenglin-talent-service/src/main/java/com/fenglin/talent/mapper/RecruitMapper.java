@@ -191,13 +191,17 @@ public interface RecruitMapper {
                    SELECT 1 FROM talent_application a
                    WHERE a.tenant_id = c.tenant_id AND a.candidate_id = c.id
                      AND a.requisition_id = #{requisitionId} AND a.deleted = 0))
+              AND (CAST(#{tag,jdbcType=VARCHAR} AS text) IS NULL OR EXISTS (
+                   SELECT 1 FROM jsonb_array_elements(
+                       CASE WHEN jsonb_typeof(c.tags) = 'array' THEN c.tags ELSE '[]'::jsonb END) te
+                   WHERE jsonb_typeof(te) = 'string' AND te #>> '{}' = #{tag}))
             ORDER BY c.created_at DESC
             LIMIT #{limit} OFFSET #{offset}
             """)
     List<Map<String, Object>> listCandidates(@Param("tenantId") long tenantId,
                                              @Param("requisitionId") Long requisitionId,
                                              @Param("candStatus") String candStatus, @Param("source") String source,
-                                             @Param("keyword") String keyword,
+                                             @Param("keyword") String keyword, @Param("tag") String tag,
                                              @Param("limit") int limit, @Param("offset") int offset);
 
     @Select("""
@@ -212,10 +216,98 @@ public interface RecruitMapper {
                    SELECT 1 FROM talent_application a
                    WHERE a.tenant_id = c.tenant_id AND a.candidate_id = c.id
                      AND a.requisition_id = #{requisitionId} AND a.deleted = 0))
+              AND (CAST(#{tag,jdbcType=VARCHAR} AS text) IS NULL OR EXISTS (
+                   SELECT 1 FROM jsonb_array_elements(
+                       CASE WHEN jsonb_typeof(c.tags) = 'array' THEN c.tags ELSE '[]'::jsonb END) te
+                   WHERE jsonb_typeof(te) = 'string' AND te #>> '{}' = #{tag}))
             """)
     long countCandidates(@Param("tenantId") long tenantId, @Param("requisitionId") Long requisitionId,
                          @Param("candStatus") String candStatus, @Param("source") String source,
-                         @Param("keyword") String keyword);
+                         @Param("keyword") String keyword, @Param("tag") String tag);
+
+    // ---------- 候选人标签字典 ----------
+
+    /**
+     * 标签字典列表：当前租户可见（自维护 + 平台内置 tenant_id=0），并附带候选人 jsonb 中的使用次数。
+     */
+    @Select("""
+            SELECT t.id AS "id", t.code AS "code", t.name AS "name", t.color AS "color",
+                   t.category AS "category", t.scope AS "scope", t.status AS "status",
+                   t.sort_no AS "sortNo", coalesce(u.cnt, 0) AS "usageCount"
+            FROM talent_candidate_tag t
+            LEFT JOIN (
+                SELECT btrim(e #>> '{}') AS "tag", count(*) AS "cnt"
+                FROM talent_candidate c
+                CROSS JOIN LATERAL jsonb_array_elements(
+                    CASE WHEN jsonb_typeof(c.tags) = 'array' THEN c.tags ELSE '[]'::jsonb END) e
+                WHERE c.tenant_id = #{tenantId} AND c.deleted = 0
+                  AND jsonb_typeof(e) = 'string' AND btrim(e #>> '{}') <> ''
+                GROUP BY 1
+            ) u ON u."tag" = t.name
+            WHERE (t.tenant_id = #{tenantId} OR t.tenant_id = 0) AND t.deleted = 0
+              AND (CAST(#{scope,jdbcType=VARCHAR} AS text) IS NULL OR t.scope = #{scope})
+              AND (CAST(#{status,jdbcType=VARCHAR} AS text) IS NULL OR t.status = #{status})
+              AND (CAST(#{keyword,jdbcType=VARCHAR} AS text) IS NULL
+                   OR t.name ILIKE '%' || #{keyword} || '%'
+                   OR t.code ILIKE '%' || #{keyword} || '%')
+            ORDER BY CASE WHEN t.scope = 'PLATFORM' THEN 0 ELSE 1 END, t.sort_no, t.name
+            """)
+    List<Map<String, Object>> listCandidateTagDictionary(@Param("tenantId") long tenantId,
+                                                         @Param("keyword") String keyword,
+                                                         @Param("scope") String scope,
+                                                         @Param("status") String status);
+
+    @Select("""
+            SELECT id AS "id", tenant_id AS "tenantId", code AS "code", name AS "name", color AS "color",
+                   category AS "category", scope AS "scope", status AS "status", sort_no AS "sortNo"
+            FROM talent_candidate_tag
+            WHERE (tenant_id = #{tenantId} OR tenant_id = 0) AND id = #{id} AND deleted = 0
+            """)
+    Map<String, Object> findCandidateTag(@Param("tenantId") long tenantId, @Param("id") long id);
+
+    @Select("""
+            SELECT count(1) FROM talent_candidate_tag
+            WHERE tenant_id = #{tenantId} AND code = #{code} AND deleted = 0
+            """)
+    long countCandidateTagCode(@Param("tenantId") long tenantId, @Param("code") String code);
+
+    @Select("""
+            SELECT count(1) FROM talent_candidate_tag
+            WHERE (tenant_id = #{tenantId} OR tenant_id = 0)
+              AND name = #{name} AND status = 'ACTIVE' AND deleted = 0
+            """)
+    long countActiveCandidateTagByName(@Param("tenantId") long tenantId, @Param("name") String name);
+
+    @Insert("""
+            INSERT INTO talent_candidate_tag
+                (id, tenant_id, code, name, color, category, scope, status, sort_no, created_by)
+            VALUES (#{id}, #{tenantId}, #{code}, #{name}, #{color,jdbcType=VARCHAR},
+                    #{category,jdbcType=VARCHAR}, #{scope}, #{status}, #{sortNo}, #{userId})
+            """)
+    void insertCandidateTag(@Param("id") long id, @Param("tenantId") long tenantId,
+                            @Param("code") String code, @Param("name") String name,
+                            @Param("color") String color, @Param("category") String category,
+                            @Param("scope") String scope, @Param("status") String status,
+                            @Param("sortNo") int sortNo, @Param("userId") long userId);
+
+    @Update("""
+            UPDATE talent_candidate_tag
+            SET name = #{name}, color = #{color,jdbcType=VARCHAR}, category = #{category,jdbcType=VARCHAR},
+                sort_no = #{sortNo}, status = #{status}, updated_by = #{userId}, version = version + 1
+            WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
+            """)
+    void updateCandidateTag(@Param("tenantId") long tenantId, @Param("id") long id,
+                            @Param("name") String name, @Param("color") String color,
+                            @Param("category") String category, @Param("sortNo") int sortNo,
+                            @Param("status") String status, @Param("userId") long userId);
+
+    @Update("""
+            UPDATE talent_candidate_tag
+            SET deleted = 1, updated_by = #{userId}, version = version + 1
+            WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
+            """)
+    void deleteCandidateTag(@Param("tenantId") long tenantId, @Param("id") long id,
+                            @Param("userId") long userId);
 
     @Update("""
             UPDATE talent_candidate

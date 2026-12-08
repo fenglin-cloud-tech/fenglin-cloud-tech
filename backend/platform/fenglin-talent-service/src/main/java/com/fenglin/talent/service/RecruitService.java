@@ -23,6 +23,10 @@ import com.fenglin.talent.web.dto.TalentDtos.CandidateCreateRequest;
 import com.fenglin.talent.web.dto.TalentDtos.CandidateCreateResult;
 import com.fenglin.talent.web.dto.TalentDtos.CandidateListItem;
 import com.fenglin.talent.web.dto.TalentDtos.CandidateTagCount;
+import com.fenglin.talent.web.dto.TalentDtos.CandidateTagCreateRequest;
+import com.fenglin.talent.web.dto.TalentDtos.CandidateTagResult;
+import com.fenglin.talent.web.dto.TalentDtos.CandidateTagUpdateRequest;
+import com.fenglin.talent.web.dto.TalentDtos.CandidateTagView;
 import com.fenglin.talent.web.dto.TalentDtos.InterviewCreateRequest;
 import com.fenglin.talent.web.dto.TalentDtos.InterviewCreateResult;
 import com.fenglin.talent.web.dto.TalentDtos.InterviewEvaluateRequest;
@@ -48,6 +52,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -228,27 +233,35 @@ public class RecruitService {
             throw new BizException(TalentErrorCode.PII_DUPLICATED, "候选人手机号已存在");
         }
         boolean referralHint = phoneHash != null && employeeMapper.countActiveByPhoneHash(tenantId, phoneHash) > 0;
+        List<String> tagNames = normalizeCandidateTags(request.tags());
+        for (String tag : tagNames) {
+            if (recruitMapper.countActiveCandidateTagByName(tenantId, tag) == 0) {
+                throw new BizException(TalentErrorCode.PARAM_INVALID, "标签不在字典内或已停用: " + tag);
+            }
+        }
         long id = IdWorker.getId();
         recruitMapper.insertCandidate(id, tenantId, request.name(),
                 crypto.encrypt(tenantId, "talent_candidate", "phone", request.phone()), phoneHash,
                 crypto.encrypt(tenantId, "talent_candidate", "id_card", request.idCard()), idCardHash,
                 request.email(), request.gender(), request.birthDate(), source, request.experienceYears(),
-                request.currentCompany(), request.expectedSalary(), toJson(request.tags()), userId);
+                request.currentCompany(), request.expectedSalary(),
+                tagNames.isEmpty() ? null : toJson(tagNames), userId);
         audit.publish("TALENT_CANDIDATE_CREATED", "CREATE", "talent_candidate", id, "MEDIUM");
         return new CandidateCreateResult(id, "NEW", referralHint);
     }
 
     @Transactional(readOnly = true)
     public PageResult<CandidateListItem> listCandidates(Long requisitionId, String candStatus, String source,
-                                                        String keyword, Integer page, Integer size) {
+                                                        String keyword, String tag, Integer page, Integer size) {
         long tenantId = TalentContext.tenantId();
         int pageNo = TalentContext.page(page);
         int pageSize = TalentContext.size(size);
         String status = blankToNull(candStatus);
         String sourceFilter = blankToNull(source);
         String keywordFilter = blankToNull(keyword);
+        String tagFilter = blankToNull(tag);
         List<CandidateListItem> records = recruitMapper.listCandidates(tenantId, requisitionId, status, sourceFilter,
-                        keywordFilter, pageSize, (pageNo - 1) * pageSize).stream()
+                        keywordFilter, tagFilter, pageSize, (pageNo - 1) * pageSize).stream()
                 .map(row -> new CandidateListItem(Rows.lngVal(row, "id"), Rows.str(row, "name"),
                         Rows.str(row, "source"), Rows.str(row, "candStatus"),
                         Rows.dec(row, "experienceYears"), Rows.str(row, "currentCompany"),
@@ -257,7 +270,7 @@ public class RecruitService {
                         Rows.instant(row, "createdAt")))
                 .toList();
         return PageResult.of(records, recruitMapper.countCandidates(tenantId, requisitionId, status, sourceFilter,
-                keywordFilter), pageNo, pageSize);
+                keywordFilter, tagFilter), pageNo, pageSize);
     }
 
     /**
@@ -270,6 +283,88 @@ public class RecruitService {
         return recruitMapper.listCandidateTags(tenantId).stream()
                 .map(row -> new CandidateTagCount(Rows.str(row, "tag"), Rows.lngVal(row, "cnt")))
                 .toList();
+    }
+
+    /**
+     * TAL-11：标签字典列表。当前租户可见自维护标签 + 平台内置只读标签，附带使用次数。
+     */
+    @Transactional(readOnly = true)
+    public List<CandidateTagView> listCandidateTags(String keyword, String scope, String status) {
+        long tenantId = TalentContext.tenantId();
+        return recruitMapper.listCandidateTagDictionary(tenantId, blankToNull(keyword), blankToNull(scope),
+                        blankToNull(status)).stream()
+                .map(row -> new CandidateTagView(Rows.lngVal(row, "id"), Rows.str(row, "code"),
+                        Rows.str(row, "name"), Rows.str(row, "color"), Rows.str(row, "category"),
+                        Rows.str(row, "scope"), Rows.str(row, "status"), Rows.intVal(row, "sortNo"),
+                        Rows.lngVal(row, "usageCount")))
+                .toList();
+    }
+
+    @Transactional
+    public CandidateTagResult createCandidateTag(CandidateTagCreateRequest request) {
+        long tenantId = TalentContext.tenantId();
+        long userId = TalentContext.userId();
+        String code = request == null ? null : trimToNull(request.code());
+        String name = request == null ? null : trimToNull(request.name());
+        if (code == null || name == null) {
+            throw new BizException(TalentErrorCode.PARAM_INVALID, "标签编码与名称不能为空");
+        }
+        if (code.length() > 64 || name.length() > 64) {
+            throw new BizException(TalentErrorCode.PARAM_INVALID, "标签编码与名称长度不能超过 64");
+        }
+        if (recruitMapper.countCandidateTagCode(tenantId, code) > 0) {
+            throw new BizException(TalentErrorCode.STATE_CONFLICT, "标签编码已存在: " + code);
+        }
+        long id = IdWorker.getId();
+        recruitMapper.insertCandidateTag(id, tenantId, code, name, trimToNull(request.color()),
+                trimToNull(request.category()), "TENANT", "ACTIVE",
+                request.sortNo() == null ? 0 : request.sortNo(), userId);
+        audit.publish("TALENT_CANDIDATE_TAG_CREATED", "CREATE", "talent_candidate_tag", id, "LOW");
+        return new CandidateTagResult(id, code, "TENANT");
+    }
+
+    @Transactional
+    public CandidateTagResult updateCandidateTag(long id, CandidateTagUpdateRequest request) {
+        long tenantId = TalentContext.tenantId();
+        long userId = TalentContext.userId();
+        Map<String, Object> existing = requireEditableCandidateTag(tenantId, id);
+        String name = request == null ? null : trimToNull(request.name());
+        if (name == null) {
+            throw new BizException(TalentErrorCode.PARAM_INVALID, "标签名称不能为空");
+        }
+        if (name.length() > 64) {
+            throw new BizException(TalentErrorCode.PARAM_INVALID, "标签名称长度不能超过 64");
+        }
+        String status = trimToNull(request.status()) == null ? Rows.str(existing, "status")
+                : request.status().trim().toUpperCase();
+        if (!Set.of("ACTIVE", "INACTIVE").contains(status)) {
+            throw new BizException(TalentErrorCode.PARAM_INVALID, "状态必须为 ACTIVE/INACTIVE");
+        }
+        int sortNo = request.sortNo() == null ? Rows.intVal(existing, "sortNo") : request.sortNo();
+        recruitMapper.updateCandidateTag(tenantId, id, name, trimToNull(request.color()),
+                trimToNull(request.category()), sortNo, status, userId);
+        audit.publish("TALENT_CANDIDATE_TAG_UPDATED", "UPDATE", "talent_candidate_tag", id, "LOW");
+        return new CandidateTagResult(id, Rows.str(existing, "code"), Rows.str(existing, "scope"));
+    }
+
+    @Transactional
+    public void deleteCandidateTag(long id) {
+        long tenantId = TalentContext.tenantId();
+        long userId = TalentContext.userId();
+        requireEditableCandidateTag(tenantId, id);
+        recruitMapper.deleteCandidateTag(tenantId, id, userId);
+        audit.publish("TALENT_CANDIDATE_TAG_DELETED", "DELETE", "talent_candidate_tag", id, "LOW");
+    }
+
+    private Map<String, Object> requireEditableCandidateTag(long tenantId, long id) {
+        Map<String, Object> existing = recruitMapper.findCandidateTag(tenantId, id);
+        if (existing == null) {
+            throw new BizException(TalentErrorCode.RESOURCE_NOT_FOUND, "标签不存在: " + id);
+        }
+        if ("PLATFORM".equals(Rows.str(existing, "scope")) || Rows.lngVal(existing, "tenantId") == 0L) {
+            throw new BizException(TalentErrorCode.NO_PERMISSION, "平台内置标签只读，不可修改或删除");
+        }
+        return existing;
     }
 
     /**
@@ -544,6 +639,32 @@ public class RecruitService {
 
     private String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value;
+    }
+
+    private String trimToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    /** 候选人标签只接受去重后的字符串数组；写库前逐个校验必须存在于字典且为启用状态。 */
+    private List<String> normalizeCandidateTags(Object tags) {
+        if (tags == null) {
+            return List.of();
+        }
+        if (!(tags instanceof List<?> list)) {
+            throw new BizException(TalentErrorCode.PARAM_INVALID, "tags 必须为字符串数组");
+        }
+        LinkedHashSet<String> names = new LinkedHashSet<>();
+        for (Object item : list) {
+            if (!(item instanceof String text) || text.isBlank()) {
+                throw new BizException(TalentErrorCode.PARAM_INVALID, "tags 必须为非空字符串数组");
+            }
+            String name = text.trim();
+            if (name.length() > 64) {
+                throw new BizException(TalentErrorCode.PARAM_INVALID, "标签长度不能超过 64: " + name);
+            }
+            names.add(name);
+        }
+        return List.copyOf(names);
     }
 
     private boolean isBlank(String value) {

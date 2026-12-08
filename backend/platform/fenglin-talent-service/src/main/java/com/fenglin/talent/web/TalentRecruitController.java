@@ -12,6 +12,10 @@ import com.fenglin.talent.web.dto.TalentDtos.CandidateCreateRequest;
 import com.fenglin.talent.web.dto.TalentDtos.CandidateCreateResult;
 import com.fenglin.talent.web.dto.TalentDtos.CandidateListItem;
 import com.fenglin.talent.web.dto.TalentDtos.CandidateTagCount;
+import com.fenglin.talent.web.dto.TalentDtos.CandidateTagCreateRequest;
+import com.fenglin.talent.web.dto.TalentDtos.CandidateTagResult;
+import com.fenglin.talent.web.dto.TalentDtos.CandidateTagUpdateRequest;
+import com.fenglin.talent.web.dto.TalentDtos.CandidateTagView;
 import com.fenglin.talent.web.dto.TalentDtos.InterviewCreateRequest;
 import com.fenglin.talent.web.dto.TalentDtos.InterviewCreateResult;
 import com.fenglin.talent.web.dto.TalentDtos.InterviewEvaluateRequest;
@@ -28,9 +32,11 @@ import com.fenglin.talent.web.dto.TalentDtos.RequisitionListItem;
 import com.fenglin.talent.web.dto.TalentDtos.RequisitionSubmitResult;
 import com.fenglin.talent.web.dto.TalentDtos.ResumeParseRequest;
 import com.fenglin.talent.web.dto.TalentDtos.ResumeParseResult;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -38,6 +44,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 招聘接口：需求、候选人、应聘、面试、Offer。
@@ -52,6 +59,7 @@ public class TalentRecruitController {
     private static final String CANDIDATE_CREATE = "talent:admin:candidate:create";
     private static final String CANDIDATE_LIST = "talent:admin:candidate:list";
     private static final String CANDIDATE_PARSE = "talent:admin:candidate:parse";
+    private static final String TAG_MANAGE = "talent:recruit:tag:manage";
     private static final String REQUISITION_APPROVE = "talent:admin:recruit:approve";
     private static final String INTERVIEW_CREATE = "talent:admin:interview:create";
     private static final String INTERVIEW_EVALUATE = "talent:interview:evaluate";
@@ -125,21 +133,58 @@ public class TalentRecruitController {
             @RequestParam(value = "candStatus", required = false) String candStatus,
             @RequestParam(value = "source", required = false) String source,
             @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "tag", required = false) String tag,
             @RequestParam(value = "page", required = false) Integer page,
             @RequestParam(value = "size", required = false) Integer size) {
         PermissionGuard.require(permissions, CANDIDATE_LIST);
-        return ApiResponse.success(recruitService.listCandidates(requisitionId, candStatus, source, keyword,
+        return ApiResponse.success(recruitService.listCandidates(requisitionId, candStatus, source, keyword, tag,
                 page, size));
     }
 
     /**
-     * TAL-11：候选人标签只读聚合（本租户已使用标签 + 使用次数）。无字典、无写入语义。
+     * TAL-11：候选人已使用标签聚合（兼容保留）。标签字典见 GET /recruit/tags。
      */
     @GetMapping("/candidates/tags")
     public ApiResponse<List<CandidateTagCount>> candidateTags(
             @RequestHeader(value = "X-Permissions", required = false) String permissions) {
         PermissionGuard.require(permissions, CANDIDATE_LIST);
         return ApiResponse.success(recruitService.candidateTags());
+    }
+
+    /** TAL-11：标签字典列表（平台内置只读 + 租户自维护），可按关键字/归属/状态筛选。 */
+    @GetMapping("/tags")
+    public ApiResponse<List<CandidateTagView>> listCandidateTags(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "scope", required = false) String scope,
+            @RequestParam(value = "status", required = false) String status) {
+        PermissionGuard.require(permissions, CANDIDATE_LIST);
+        return ApiResponse.success(recruitService.listCandidateTags(keyword, scope, status));
+    }
+
+    @PostMapping("/tags")
+    public ApiResponse<CandidateTagResult> createCandidateTag(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @RequestBody CandidateTagCreateRequest request) {
+        PermissionGuard.require(permissions, TAG_MANAGE);
+        return ApiResponse.success(recruitService.createCandidateTag(request));
+    }
+
+    @PutMapping("/tags/{id}")
+    public ApiResponse<CandidateTagResult> updateCandidateTag(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id, @RequestBody CandidateTagUpdateRequest request) {
+        PermissionGuard.require(permissions, TAG_MANAGE);
+        return ApiResponse.success(recruitService.updateCandidateTag(id, request));
+    }
+
+    @DeleteMapping("/tags/{id}")
+    public ApiResponse<Map<String, Object>> deleteCandidateTag(
+            @RequestHeader(value = "X-Permissions", required = false) String permissions,
+            @PathVariable("id") long id) {
+        PermissionGuard.require(permissions, TAG_MANAGE);
+        recruitService.deleteCandidateTag(id);
+        return ApiResponse.success(Map.of("id", id, "deleted", true));
     }
 
     /**
