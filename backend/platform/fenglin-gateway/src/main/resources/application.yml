@@ -156,6 +156,11 @@ fenglin:
       auth-internal-uri: ${FENGLIN_AUTH_INTERNAL_URI:http://localhost:18081}
       max-size: 100000
       redis-enabled: ${FENGLIN_GATEWAY_PERMISSION_REDIS_ENABLED:true}
+    # PLAT-14：X-Permissions 头体积/条数告警阈值（只告警，不裁剪）
+    permission-header:
+      warn-bytes: ${FENGLIN_PERMISSION_HEADER_WARN_BYTES:12288}
+      warn-count: ${FENGLIN_PERMISSION_HEADER_WARN_COUNT:600}
+      warn-interval-ms: ${FENGLIN_PERMISSION_HEADER_WARN_INTERVAL_MS:60000}
     rate-limit:
       login-qps: 50
       read-qps: 500

@@ -2,6 +2,7 @@ package com.fenglin.gateway.filter;
 
 import com.fenglin.gateway.security.GatewayPrincipal;
 import com.fenglin.gateway.security.JwtVerifier;
+import com.fenglin.gateway.security.PermissionHeaderMonitor;
 import com.fenglin.gateway.security.PermissionResolutionException;
 import com.fenglin.gateway.security.PermissionResolver;
 import com.fenglin.gateway.security.PlatformAccessAuditor;
@@ -81,16 +82,19 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
     private final PermissionResolver permissionResolver;
     private final PlatformAccessAuditor platformAccessAuditor;
     private final PlatformWriteGuard platformWriteGuard;
+    private final PermissionHeaderMonitor permissionHeaderMonitor;
 
     public AuthGlobalFilter(JwtVerifier jwtVerifier, RevocationChecker revocationChecker,
                             TokenVersionChecker tokenVersionChecker, PermissionResolver permissionResolver,
-                            PlatformAccessAuditor platformAccessAuditor, PlatformWriteGuard platformWriteGuard) {
+                            PlatformAccessAuditor platformAccessAuditor, PlatformWriteGuard platformWriteGuard,
+                            PermissionHeaderMonitor permissionHeaderMonitor) {
         this.jwtVerifier = jwtVerifier;
         this.revocationChecker = revocationChecker;
         this.tokenVersionChecker = tokenVersionChecker;
         this.permissionResolver = permissionResolver;
         this.platformAccessAuditor = platformAccessAuditor;
         this.platformWriteGuard = platformWriteGuard;
+        this.permissionHeaderMonitor = permissionHeaderMonitor;
     }
 
     @Override
@@ -458,8 +462,10 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
     private Mono<Void> forward(ServerWebExchange exchange, GatewayFilterChain chain,
                                GatewayPrincipal principal, boolean platformOps,
                                Long homeTenantId, String switchId, String requestId) {
+        String injected = String.join(",", principal.permissions());
+        permissionHeaderMonitor.check(principal.tenantId(), principal.userId(),
+                principal.permissions().size(), injected.length());
         if (log.isDebugEnabled()) {
-            String injected = String.join(",", principal.permissions());
             log.debug("inject X-Permissions tenant={} user={} count={} bytes={}",
                     principal.tenantId(), principal.userId(), principal.permissions().size(),
                     injected.length());
@@ -468,7 +474,7 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
             headers.set(HEADER_TENANT_ID, String.valueOf(principal.tenantId()));
             headers.set(HEADER_USER_ID, String.valueOf(principal.userId()));
             headers.set(HEADER_CLIENT_TYPE, principal.clientType());
-            headers.set(HEADER_PERMISSIONS, String.join(",", principal.permissions()));
+            headers.set(HEADER_PERMISSIONS, injected);
             headers.set("X-Request-Id", requestId);
             // 平台审计作用域只允许内部审计链路使用，外部请求一律剥离
             headers.remove("X-Audit-Scope");

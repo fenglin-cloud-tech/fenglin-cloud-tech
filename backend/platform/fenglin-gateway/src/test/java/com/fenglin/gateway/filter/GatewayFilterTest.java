@@ -58,7 +58,8 @@ class GatewayFilterTest {
         when(platformAccessAuditor.record(anyLong(), anyLong(), any(), anyLong(), any(), any(),
                 any(), anyString())).thenReturn(Mono.empty());
         authFilter = new AuthGlobalFilter(verifier, revocationChecker, tokenVersionChecker, permissionResolver,
-                platformAccessAuditor, mock(PlatformWriteGuard.class));
+                platformAccessAuditor, mock(PlatformWriteGuard.class),
+                new com.fenglin.gateway.security.PermissionHeaderMonitor(12288, 600, 60000));
     }
 
     @Test
