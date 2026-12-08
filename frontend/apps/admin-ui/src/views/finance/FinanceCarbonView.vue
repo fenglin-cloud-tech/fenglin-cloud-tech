@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { GapNotice, PageHeader } from '@fenglin/ui-admin'
+import { PageHeader } from '@fenglin/ui-admin'
 import {
   financeApi,
   type FinanceCarbonActivity,
@@ -28,6 +28,8 @@ const reports = ref<FinanceEsgReport[]>([])
 const calcResult = ref<FinanceCarbonCalculateResult | null>(null)
 
 const activityQuery = reactive({ periodCode: '', scope: '', status: '' })
+// 默认只看本人活动（服务端按登录用户收敛）；具备核验权限的管理员可切换查看租户全量。
+const activityScopeMode = ref<'mine' | 'all'>('mine')
 
 const factorVisible = ref(false)
 const factorError = ref('')
@@ -97,10 +99,6 @@ const activityStatusLabels: Record<string, string> = {
   LOCKED: '已锁定',
 }
 
-const gapItems = [
-  '碳活动“我的活动”接口已存在，但本页仍按租户/状态查询后在前端筛选。',
-]
-
 const trendQuery = reactive({ fromPeriod: '', toPeriod: '', scope: '' })
 const trend = ref<FinanceCarbonTrend | null>(null)
 const sourcePeriod = ref('')
@@ -134,12 +132,15 @@ async function loadActivities() {
   loading.value = true
   error.value = ''
   try {
-    activities.value = await financeApi.carbon.activities({
+    const params = {
       periodCode: activityQuery.periodCode || undefined,
       scope: activityQuery.scope || undefined,
       status: activityQuery.status || undefined,
       size: 100,
-    })
+    }
+    activities.value = activityScopeMode.value === 'mine'
+      ? await financeApi.carbon.myActivities(params)
+      : await financeApi.carbon.activities(params)
   } catch (err) {
     error.value = describeError(err)
   } finally {
@@ -417,12 +418,15 @@ onMounted(async () => {
     </PageHeader>
 
     <el-alert v-if="error" type="error" :closable="false" show-icon :title="error" style="margin-bottom: 12px" />
-    <GapNotice :items="gapItems" />
 
     <el-card shadow="never">
       <el-tabs v-model="activeTab" @tab-change="changeTab">
         <el-tab-pane label="碳活动" name="activities">
           <div class="fl-toolbar">
+            <el-radio-group v-model="activityScopeMode" @change="loadActivities">
+              <el-radio-button label="mine">我的活动</el-radio-button>
+              <el-radio-button label="all">全部活动</el-radio-button>
+            </el-radio-group>
             <el-input v-model="activityQuery.periodCode" placeholder="期间，如 2026" clearable style="width: 150px" />
             <el-select v-model="activityQuery.scope" placeholder="范围" clearable style="width: 120px">
               <el-option label="范围一" value="SCOPE1" />
