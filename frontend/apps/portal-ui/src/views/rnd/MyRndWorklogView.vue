@@ -2,10 +2,11 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { GapNotice, PageHeader, ID_COLUMN_WIDTH_COMFORT, formatDateTime } from '@fenglin/ui-admin'
-import { rndApi, type RndWorklog } from '@fenglin/api-client'
+import { rndApi, type RndTask, type RndWorklog } from '@fenglin/api-client'
 import { describeError } from '@/utils/error'
 
 const worklogs = ref<RndWorklog[]>([])
+const tasks = ref<RndTask[]>([])
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
@@ -20,7 +21,6 @@ const totalHours = computed(() =>
 )
 
 const gapItems = [
-  '填报工时必须手工填写任务 ID：没有“我的任务下拉选择”接口，任务来自“我的任务”页。',
   '工时接口没有撤回/修改接口，提交后只能新增记录。',
 ]
 
@@ -32,14 +32,18 @@ async function loadWorklogs() {
   } catch (err) {
     worklogs.value = []
     error.value = describeError(err)
-  } finally {
-    loading.value = false
   }
+  try {
+    tasks.value = await rndApi.tasks.my({ page: 1, size: 200 })
+  } catch {
+    tasks.value = []
+  }
+  loading.value = false
 }
 
 async function submit() {
   if (!form.task_id) {
-    formError.value = '请填写任务 ID'
+    formError.value = '请选择任务'
     return
   }
   saving.value = true
@@ -102,8 +106,16 @@ onMounted(loadWorklogs)
     <el-dialog v-model="dialogVisible" title="登记工时" width="480px">
       <el-alert v-if="formError" type="error" :closable="false" show-icon :title="formError" style="margin-bottom: 12px" />
       <el-form label-width="90px">
-        <el-form-item label="任务ID" required>
-          <el-input v-model="form.task_id" placeholder="从“我的任务”获取任务 ID" />
+        <el-form-item label="任务" required>
+          <el-select v-model="form.task_id" filterable placeholder="选择我的任务" style="width: 100%">
+            <el-option
+              v-for="task in tasks"
+              :key="task.id"
+              :label="`${task.task_no ?? ''} ${task.title}`.trim()"
+              :value="task.id"
+            />
+          </el-select>
+          <span v-if="!tasks.length" class="fl-muted">当前没有可填报的任务</span>
         </el-form-item>
         <el-form-item label="工作日期">
           <el-date-picker v-model="form.work_date" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
