@@ -34,10 +34,14 @@ public enum IntelligenceErrorCode implements ErrorCode {
     QUERY_TIMEOUT("8003004", "查询超时", 504),
     NL2SQL_UNPARSABLE("8003005", "NL2SQL 无法解析（需澄清）", 400),
     INSIGHT_DUPLICATED("8003006", "洞察任务重复触发", 409),
+    BI_EXPORT_NOT_INTEGRATED("8003007",
+            "分析导出未接入平台报表服务：缺少 report_type/metric 到报表定义的映射，请使用看板导出或洞察结果 CSV 导出", 503),
 
     CAPABILITY_NOT_GRANTED("8004001", "能力未授权（embedded）", 403),
     MODE_CONFIG_INCONSISTENT("8004002", "双模式配置不一致", 400),
-    DEPENDENCY_DEGRADED("8004003", "依赖降级中", 503);
+    DEPENDENCY_DEGRADED("8004003", "依赖降级中", 503),
+    GUARDRAIL_CONFIG_NOT_INTEGRATED("8004004",
+            "护栏配置写入未接入平台 AI 中台：策略由平台维护，云智不能保存租户护栏配置", 503);
 
     private final String code;
     private final String message;

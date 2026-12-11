@@ -578,13 +578,9 @@ public class CopilotService {
     }
 
     public Map<String, Object> guardrailAck(Map<String, Object> body) {
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("managed_by", "platform-ai");
-        result.put("owner_unit", "fenglin-ai-service / hub_ai_*");
-        result.put("accepted", true);
-        result.put("config", IntelligenceContext.first(body, "config"));
-        result.put("note", "护栏策略的实际生效与存储由平台 AI 中台负责，云智仅透传租户配置意图");
-        return result;
+        // 平台 AI 中台只提供无状态 guardrails:check，没有护栏配置存储/生效接口，
+        // 本域无法真正落库，直接返回“未接入”，避免 accepted=true 的假成功。
+        throw new BizException(IntelligenceErrorCode.GUARDRAIL_CONFIG_NOT_INTEGRATED);
     }
 
     private void aiAudit(String mode) {

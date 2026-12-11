@@ -312,10 +312,9 @@ class IntelligenceIntegrationTest {
                 TENANT, USER, ALL, null, Map.of()));
         assertThat(published.path("data").path("status").asText()).isEqualTo("PUBLISHED");
 
-        JsonNode guardrail = ok(put("/api/intelligence/v1/admin/guardrails", TENANT, USER, ALL,
-                Map.of("config", Map.of("output_block", true))));
-        assertThat(guardrail.path("data").path("managed_by").asText()).isEqualTo("platform-ai");
-        assertThat(guardrail.path("data").path("owner_unit").asText()).contains("fenglin-ai-service");
+        // 护栏配置写入未接入平台 AI 中台：必须明确失败，不能返回 accepted=true 的假成功
+        assertThat(put("/api/intelligence/v1/admin/guardrails", TENANT, USER, ALL,
+                Map.of("config", Map.of("output_block", true))).getStatusCode().value()).isEqualTo(503);
         JsonNode guardrailRead = ok(get("/api/intelligence/v1/admin/guardrails", TENANT, USER, ALL));
         assertThat(guardrailRead.path("data").path("editable").asBoolean()).isFalse();
         assertThat(guardrailRead.path("data").path("policies")).isNotEmpty();
@@ -447,9 +446,9 @@ class IntelligenceIntegrationTest {
         assertThat(nl2sql.path("data").path("sql").asText()).contains("GROUP BY channel").contains("SUM(amount)");
         assertThat(nl2sql.path("data").path("degraded").asBoolean()).isTrue();
 
-        JsonNode exported = ok(post("/api/intelligence/v1/analytics/export", TENANT, USER, ALL, null, Map.of()));
-        assertThat(exported.path("data").path("status").asText()).isEqualTo("QUEUED");
-        assertThat(exported.path("data").path("delegate").asText()).isEqualTo("fenglin-report-service");
+        // 通用分析导出没有映射到平台报表定义，必须明确返回未接入而不是伪造 QUEUED 任务
+        assertThat(post("/api/intelligence/v1/analytics/export", TENANT, USER, ALL, null, Map.of())
+                .getStatusCode().value()).isEqualTo(503);
 
         JsonNode subscription = ok(post("/api/intelligence/v1/subscriptions", TENANT, USER, ALL, null, Map.of(
                 "task_id", taskId, "channels", "EMAIL", "frequency", "DAILY")));

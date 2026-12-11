@@ -696,14 +696,9 @@ public class BiService {
     }
 
     public Map<String, Object> export(Map<String, Object> body) {
-        String exportId = UUID.randomUUID().toString().replace("-", "");
-        audit.high("bi.export", "export", exportId);
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("export_id", exportId);
-        result.put("status", "QUEUED");
-        result.put("delegate", "fenglin-report-service");
-        result.put("note", "大文件导出由平台报表服务异步执行，云智只提交导出参数");
-        return result;
+        // 平台报表服务的导出接口按 report_id 取报表定义，本域 BI 指标/看板没有对应报表定义，
+        // 无法真正委派执行；直接返回明确的“未接入”，不再伪造 QUEUED 导出任务。
+        throw new BizException(IntelligenceErrorCode.BI_EXPORT_NOT_INTEGRATED);
     }
 
     @Transactional

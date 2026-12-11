@@ -45,7 +45,7 @@ const exportResult = ref<AiRecord | null>(null)
 
 const gapItems = [
   '洞察结果为同步计算，接口没有异步任务状态轮询，运行完成后直接读取结果。',
-  '洞察结果支持 CSV 文件下载（GET /insight-tasks/{id}/results/export，Content-Disposition 附件）；通用报表导出仍返回任务对象。',
+  '洞察结果支持 CSV 文件下载（GET /insight-tasks/{id}/results/export，Content-Disposition 附件）；通用报表导出未接入平台报表服务（缺少报表定义映射），提交会返回明确的未接入错误。',
   '任务列表与结果要求 ai:bi:view；创建与运行要求 ai:bi:insight:run；归因计算要求 ai:bi:attribution:run；导出要求 ai:bi:export；订阅修改与取消要求 ai:bi:insight:subscribe。',
 ]
 

@@ -38,12 +38,8 @@ const runCode = ref('')
 const runInput = ref('')
 const runResult = ref<AiRecord | null>(null)
 
-const ackLoading = ref(false)
-const ackError = ref('')
-const ackResult = ref<AiRecord | null>(null)
-
 const gapItems = [
-  '护栏配置由平台 AI 中台托管，本域没有读取接口；确认接口只回显托管方，不持久化策略。',
+  '护栏配置由平台 AI 中台托管：云智未接入护栏配置写入接口，页面只说明托管关系，不保存租户策略。',
   '智能体没有独立的更新/发布接口，create 传入相同 code 且带 status 即生成新版本。',
   '智能体运行只对 PUBLISHED 版本有效，未发布时后端会返回真实错误。',
 ]
@@ -151,20 +147,6 @@ async function submitRun() {
   }
 }
 
-async function ackGuardrail() {
-  ackLoading.value = true
-  ackError.value = ''
-  ackResult.value = null
-  try {
-    ackResult.value = await intelligenceApi.guardrails.ack({})
-    ElMessage.success('已确认护栏由平台 AI 中台托管')
-  } catch (err) {
-    ackError.value = describeError(err)
-  } finally {
-    ackLoading.value = false
-  }
-}
-
 function changePage(next: number) {
   page.value = next
   loadAgents()
@@ -227,24 +209,11 @@ onMounted(loadAgents)
 
         <el-tab-pane v-if="canGuardrail" label="护栏确认" name="guardrail">
           <el-alert
-            type="warning"
+            type="info"
             :closable="false"
             show-icon
-            title="本域只提交确认，不持久化护栏策略；实际生效与存储由平台 AI 中台负责。"
-            style="margin-bottom: 12px"
+            title="护栏配置未接入：策略由平台 AI 中台维护并生效，云智不保存租户护栏配置，需在平台 AI 中台调整。"
           />
-          <el-alert v-if="ackError" type="error" :closable="false" show-icon :title="ackError" style="margin-bottom: 12px" />
-          <el-button v-perm="'tenant:ai:guardrail:config'" type="primary" :loading="ackLoading" @click="ackGuardrail">
-            确认护栏托管
-          </el-button>
-
-          <el-descriptions v-if="ackResult" :column="2" border size="small" style="margin-top: 16px">
-            <el-descriptions-item label="托管方">{{ ackResult.managed_by ?? '-' }}</el-descriptions-item>
-            <el-descriptions-item label="归属单元">{{ ackResult.owner_unit ?? '-' }}</el-descriptions-item>
-            <el-descriptions-item label="已接受">{{ ackResult.accepted ? '是' : '否' }}</el-descriptions-item>
-            <el-descriptions-item label="说明">{{ ackResult.note ?? '-' }}</el-descriptions-item>
-          </el-descriptions>
-          <el-empty v-else description="尚未提交确认" :image-size="60" />
         </el-tab-pane>
       </el-tabs>
     </el-card>
