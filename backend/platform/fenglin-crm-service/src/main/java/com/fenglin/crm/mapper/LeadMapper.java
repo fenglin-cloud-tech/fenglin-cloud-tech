@@ -49,7 +49,7 @@ public interface LeadMapper {
     Map<String, Object> findById(@Param("tenantId") long tenantId, @Param("id") long id);
 
     @Select("SELECT " + VIEW_COLUMNS + " FROM crm_lead WHERE tenant_id = #{tenantId} AND deleted = 0"
-            + FILTERS + " ORDER BY created_at DESC LIMIT #{size} OFFSET #{offset}")
+            + FILTERS + " ORDER BY created_at DESC, id DESC LIMIT #{size} OFFSET #{offset}")
     List<Map<String, Object>> list(@Param("tenantId") long tenantId, @Param("status") String status,
                                    @Param("ownerId") Long ownerId, @Param("keyword") String keyword,
                                    @Param("offset") int offset, @Param("size") int size);

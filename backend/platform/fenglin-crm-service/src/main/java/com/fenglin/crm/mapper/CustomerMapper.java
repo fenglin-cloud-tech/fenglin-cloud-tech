@@ -60,7 +60,7 @@ public interface CustomerMapper {
     Map<String, Object> findById(@Param("tenantId") long tenantId, @Param("id") long id);
 
     @Select("SELECT " + VIEW_COLUMNS + " FROM crm_customer WHERE tenant_id = #{tenantId} AND deleted = 0"
-            + FILTERS + " ORDER BY created_at DESC LIMIT #{size} OFFSET #{offset}")
+            + FILTERS + " ORDER BY created_at DESC, id DESC LIMIT #{size} OFFSET #{offset}")
     List<Map<String, Object>> list(@Param("tenantId") long tenantId, @Param("keyword") String keyword,
                                    @Param("ownerId") Long ownerId, @Param("segment") String segment,
                                    @Param("status") String status, @Param("offset") int offset,
