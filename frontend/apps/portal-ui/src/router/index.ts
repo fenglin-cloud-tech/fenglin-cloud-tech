@@ -115,7 +115,7 @@ const routes: RouteRecordRaw[] = [
         path: 'my-attendance',
         name: 'my-attendance',
         component: () => import('@/views/talent/MyAttendanceView.vue'),
-        meta: { title: '我的考勤与请假', perm: 'talent:attendance:view' },
+        meta: { title: '我的考勤与请假', perm: ['talent:self:attendance:view', 'talent:attendance:view'] },
       },
       {
         path: 'my-payslip',
@@ -145,13 +145,13 @@ const routes: RouteRecordRaw[] = [
         path: 'my-expenses',
         name: 'my-expenses',
         component: () => import('@/views/finance/MyExpensesView.vue'),
-        meta: { title: '我的报销', perm: 'biz:finance:expense:view' },
+        meta: { title: '我的报销', perm: 'biz:finance:expense:submit' },
       },
       {
         path: 'my-timesheets',
         name: 'my-timesheets',
         component: () => import('@/views/finance/MyTimesheetView.vue'),
-        meta: { title: '我的工时', perm: 'biz:finance:timesheet:view' },
+        meta: { title: '我的工时', perm: 'biz:finance:timesheet:submit' },
       },
       {
         path: 'my-carbon',
@@ -187,7 +187,7 @@ const routes: RouteRecordRaw[] = [
         path: 'my-service-tickets',
         name: 'my-service-tickets',
         component: () => import('@/views/service/MyServiceTicketsView.vue'),
-        meta: { title: '我的工单', perm: 'service:ticket:view' },
+        meta: { title: '我的工单', perm: 'biz:service:self:view' },
       },
       {
         path: 'service-catalog',

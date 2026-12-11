@@ -47,7 +47,7 @@ interface NavItem {
   path: string
   title: string
   icon: Component
-  perm: string
+  perm: string | string[]
 }
 
 interface NavGroup {
@@ -110,7 +110,12 @@ const collabItems: NavItem[] = [
 const talentItems: NavItem[] = [
   { path: '/my-okr', title: '我的 OKR', icon: Flag, perm: 'biz:collab:okr:self:read' },
   { path: '/my-profile', title: '我的档案', icon: User, perm: 'talent:self:profile:view' },
-  { path: '/my-attendance', title: '我的考勤与请假', icon: Clock, perm: 'talent:attendance:view' },
+  {
+    path: '/my-attendance',
+    title: '我的考勤与请假',
+    icon: Clock,
+    perm: ['talent:self:attendance:view', 'talent:attendance:view'],
+  },
   { path: '/my-payslip', title: '我的薪酬单', icon: Money, perm: 'talent:self:payroll:view' },
   { path: '/my-performance', title: '我的绩效', icon: TrendCharts, perm: 'talent:self:performance:view' },
   { path: '/my-training', title: '培训与课程', icon: Reading, perm: 'talent:course:list' },
@@ -118,8 +123,8 @@ const talentItems: NavItem[] = [
 ]
 
 const financeItems: NavItem[] = [
-  { path: '/my-expenses', title: '我的报销', icon: Tickets, perm: 'biz:finance:expense:view' },
-  { path: '/my-timesheets', title: '我的工时', icon: Clock, perm: 'biz:finance:timesheet:view' },
+  { path: '/my-expenses', title: '我的报销', icon: Tickets, perm: 'biz:finance:expense:submit' },
+  { path: '/my-timesheets', title: '我的工时', icon: Clock, perm: 'biz:finance:timesheet:submit' },
   { path: '/my-carbon', title: '碳活动填报', icon: Flag, perm: 'biz:finance:carbon:submit' },
 ]
 
@@ -131,7 +136,7 @@ const rndItems: NavItem[] = [
 ]
 
 const serviceItems: NavItem[] = [
-  { path: '/my-service-tickets', title: '我的工单', icon: Tickets, perm: 'service:ticket:view' },
+  { path: '/my-service-tickets', title: '我的工单', icon: Tickets, perm: 'biz:service:self:view' },
   { path: '/service-catalog', title: '服务申请', icon: Grid, perm: 'service:catalog:view' },
   { path: '/service-kb', title: '知识库', icon: Reading, perm: 'service:kb:view' },
   { path: '/my-service-assets', title: '我的资产', icon: Box, perm: 'service:asset:self:view' },
