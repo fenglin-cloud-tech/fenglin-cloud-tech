@@ -353,7 +353,12 @@ onMounted(async () => {
         <el-table-column prop="hire_date" label="入职日期" width="130">
           <template #default="{ row }">{{ row.hire_date ?? '-' }}</template>
         </el-table-column>
-        <el-table-column prop="masked_phone" label="手机号" width="140" />
+        <el-table-column label="手机号" width="160">
+          <template #default="{ row }">
+            <el-tag v-if="row.pii_status === 'DECRYPT_FAILED'" type="danger" size="small">解密失败</el-tag>
+            <span v-else>{{ row.masked_phone ?? '-' }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="90" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">详情</el-button>
@@ -379,8 +384,14 @@ onMounted(async () => {
           <el-descriptions-item label="姓名">{{ detail.name }}</el-descriptions-item>
           <el-descriptions-item label="性别">{{ detail.gender }}</el-descriptions-item>
           <el-descriptions-item label="出生日期">{{ detail.birth_date ?? '-' }}</el-descriptions-item>
-          <el-descriptions-item label="手机号">{{ detail.masked_phone }}</el-descriptions-item>
-          <el-descriptions-item label="身份证号">{{ detail.masked_id_card }}</el-descriptions-item>
+          <el-descriptions-item label="手机号">
+            <el-tag v-if="detail.pii_status === 'DECRYPT_FAILED'" type="danger" size="small">解密失败</el-tag>
+            <span v-else>{{ detail.masked_phone || '-' }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="身份证号">
+            <el-tag v-if="detail.pii_status === 'DECRYPT_FAILED'" type="danger" size="small">解密失败</el-tag>
+            <span v-else>{{ detail.masked_id_card || '-' }}</span>
+          </el-descriptions-item>
           <el-descriptions-item label="邮箱">{{ detail.email ?? '-' }}</el-descriptions-item>
           <el-descriptions-item label="组织">{{ detail.org?.name ?? '-' }}</el-descriptions-item>
           <el-descriptions-item label="岗位">{{ detail.position?.name ?? '-' }}</el-descriptions-item>

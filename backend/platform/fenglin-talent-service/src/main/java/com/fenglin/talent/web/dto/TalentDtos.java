@@ -69,13 +69,14 @@ public final class TalentDtos {
     }
 
     public record EmployeeListItem(Long id, String empNo, String name, NameRef org, String position, String grade,
-                                   String empStatus, LocalDate hireDate, String maskedPhone) {
+                                   String empStatus, LocalDate hireDate, String maskedPhone, String piiStatus) {
     }
 
     public record EmployeeDetail(Long id, String empNo, String name, String gender, LocalDate birthDate,
                                  String maskedPhone, String maskedIdCard, String email, NameRef org, NameRef position,
                                  NameRef grade, NameRef manager, String employmentType, LocalDate hireDate,
-                                 LocalDate formalDate, String empStatus, String workLocation, Integer version) {
+                                 LocalDate formalDate, String empStatus, String workLocation, Integer version,
+                                 String piiStatus) {
     }
 
     // ---------- 岗位 / 职级 / 编制 ----------

@@ -3,6 +3,7 @@ package com.fenglin.talent.service;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.fenglin.common.core.BizException;
 import com.fenglin.common.core.PageResult;
+import com.fenglin.common.crypto.CryptoException;
 import com.fenglin.talent.TalentErrorCode;
 import com.fenglin.talent.mapper.EmployeeMapper;
 import com.fenglin.talent.mapper.OrgMapper;
@@ -25,6 +26,8 @@ import com.fenglin.talent.web.dto.TalentDtos.NameRef;
 import com.fenglin.talent.web.dto.TalentDtos.OrgHeadcount;
 import com.fenglin.common.security.FieldVisibilityPolicy;
 import com.fenglin.common.tenant.TenantContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +49,9 @@ import java.util.Set;
 @Service
 public class EmployeeService {
 
+    private static final Logger log = LoggerFactory.getLogger(EmployeeService.class);
+    private static final String PII_OK = "OK";
+    private static final String PII_DECRYPT_FAILED = "DECRYPT_FAILED";
     private static final Set<String> GENDERS = Set.of("M", "F", "UNKNOWN");
     private static final Set<String> EMPLOYMENT_TYPES = Set.of("REGULAR", "INTERN", "OUTSOURCE");
 
@@ -85,12 +91,26 @@ public class EmployeeService {
                 blankToNull(empStatus), blankToNull(keyword), pageSize, (pageNo - 1) * pageSize);
         long total = employeeMapper.countEmployees(tenantId, exactOrgId, pathPrefix, blankToNull(empStatus),
                 blankToNull(keyword));
-        List<EmployeeListItem> records = rows.stream().map(row -> new EmployeeListItem(
+        List<EmployeeListItem> records = rows.stream().map(row -> toListItem(tenantId, row)).toList();
+        return PageResult.of(records, total, pageNo, pageSize);
+    }
+
+    /** 单条 PII 解密失败只降级该行并显式标记，避免一条坏数据把整页打成 500，也不回传密文。 */
+    private EmployeeListItem toListItem(long tenantId, Map<String, Object> row) {
+        String maskedPhone = null;
+        String piiStatus = PII_OK;
+        try {
+            maskedPhone = crypto.maskPhone(crypto.decrypt(tenantId, "talent_employee", "phone",
+                    Rows.str(row, "phoneEnc")));
+        } catch (CryptoException ex) {
+            piiStatus = PII_DECRYPT_FAILED;
+            log.warn("员工 {} 手机号解密失败，列表已降级标记：{}", Rows.str(row, "empNo"), ex.getMessage());
+        }
+        return new EmployeeListItem(
                 Rows.lngVal(row, "id"), Rows.str(row, "empNo"), Rows.str(row, "name"),
                 new NameRef(Rows.lng(row, "orgId"), Rows.str(row, "orgName")),
                 Rows.str(row, "positionName"), Rows.str(row, "gradeName"), Rows.str(row, "empStatus"),
-                Rows.date(row, "hireDate"), maskedPhone(tenantId, row))).toList();
-        return PageResult.of(records, total, pageNo, pageSize);
+                Rows.date(row, "hireDate"), maskedPhone, piiStatus);
     }
 
     @Transactional(readOnly = true)
@@ -122,16 +142,34 @@ public class EmployeeService {
 
     private EmployeeDetail toDetail(long tenantId, Map<String, Object> row, boolean contactVisible) {
         String email = Rows.str(row, "email");
+        boolean piiFailed = false;
+        String maskedPhone = null;
+        String maskedIdCard = null;
+        try {
+            maskedPhone = crypto.maskPhone(crypto.decrypt(tenantId, "talent_employee", "phone",
+                    Rows.str(row, "phoneEnc")));
+        } catch (CryptoException ex) {
+            piiFailed = true;
+            log.warn("员工 {} 手机号解密失败，详情已降级标记：{}", Rows.str(row, "empNo"), ex.getMessage());
+        }
+        try {
+            maskedIdCard = crypto.maskIdCard(crypto.decrypt(tenantId, "talent_employee", "id_card",
+                    Rows.str(row, "idCardEnc")));
+        } catch (CryptoException ex) {
+            piiFailed = true;
+            log.warn("员工 {} 身份证号解密失败，详情已降级标记：{}", Rows.str(row, "empNo"), ex.getMessage());
+        }
         return new EmployeeDetail(
                 Rows.lngVal(row, "id"), Rows.str(row, "empNo"), Rows.str(row, "name"), Rows.str(row, "gender"),
-                Rows.date(row, "birthDate"), maskedPhone(tenantId, row), maskedIdCard(tenantId, row),
+                Rows.date(row, "birthDate"), maskedPhone, maskedIdCard,
                 contactVisible ? email : FieldVisibilityPolicy.maskEmail(email),
                 new NameRef(Rows.lng(row, "orgId"), Rows.str(row, "orgName")),
                 ref(Rows.lng(row, "positionId"), Rows.str(row, "positionName")),
                 ref(Rows.lng(row, "gradeId"), Rows.str(row, "gradeName")),
                 ref(Rows.lng(row, "managerId"), Rows.str(row, "managerName")),
                 Rows.str(row, "employmentType"), Rows.date(row, "hireDate"), Rows.date(row, "formalDate"),
-                Rows.str(row, "empStatus"), Rows.str(row, "workLocation"), Rows.intg(row, "version"));
+                Rows.str(row, "empStatus"), Rows.str(row, "workLocation"), Rows.intg(row, "version"),
+                piiFailed ? PII_DECRYPT_FAILED : PII_OK);
     }
 
     @Transactional
@@ -270,9 +308,19 @@ public class EmployeeService {
                     .append(csvCell(hireDate == null ? null : hireDate.toString())).append(',')
                     .append(csvCell(Rows.str(row, "empStatus"))).append(',')
                     .append(csvCell(Rows.str(row, "workLocation"))).append(',')
-                    .append(csvCell(maskedPhone(tenantId, row))).append('\n');
+                    .append(csvCell(safeMaskedPhone(tenantId, row, "导出"))).append('\n');
         }
         return csv.toString();
+    }
+
+    private String safeMaskedPhone(long tenantId, Map<String, Object> row, String scene) {
+        try {
+            return crypto.maskPhone(crypto.decrypt(tenantId, "talent_employee", "phone",
+                    Rows.str(row, "phoneEnc")));
+        } catch (CryptoException ex) {
+            log.warn("员工 {} 手机号解密失败，{}已降级标记：{}", Rows.str(row, "empNo"), scene, ex.getMessage());
+            return "解密失败";
+        }
     }
 
     @Transactional(readOnly = true)
@@ -345,16 +393,6 @@ public class EmployeeService {
 
     private NameRef ref(Long id, String name) {
         return id == null ? null : new NameRef(id, name);
-    }
-
-    private String maskedPhone(long tenantId, Map<String, Object> row) {
-        return crypto.maskPhone(crypto.decrypt(tenantId, "talent_employee", "phone",
-                Rows.str(row, "phoneEnc")));
-    }
-
-    private String maskedIdCard(long tenantId, Map<String, Object> row) {
-        return crypto.maskIdCard(crypto.decrypt(tenantId, "talent_employee", "id_card",
-                Rows.str(row, "idCardEnc")));
     }
 
     private String blankToNull(String value) {

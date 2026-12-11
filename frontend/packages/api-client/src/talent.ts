@@ -75,6 +75,7 @@ export interface TalentEmployeeListItem {
   emp_status: string
   hire_date?: string
   masked_phone: string
+  pii_status?: string
 }
 
 export interface TalentEmployeeDetail {
@@ -96,6 +97,7 @@ export interface TalentEmployeeDetail {
   emp_status: string
   work_location?: string
   version?: number
+  pii_status?: string
 }
 
 export interface TalentRequisition {
