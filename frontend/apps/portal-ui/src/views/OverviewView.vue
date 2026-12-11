@@ -156,7 +156,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', syncDescriptionColumn
       <div class="workbench-head__main">
         <h1>你好，{{ auth.displayName }}</h1>
         <p v-if="visibleModules.length">
-          这里汇总你名下的{{ moduleSummary }}，数据全部来自 CRM 服务实时接口。
+          这里汇总你可访问的业务模块：{{ moduleSummary }}，数据全部来自 CRM 服务实时接口。
         </p>
         <p v-else>当前账号暂无可汇总的业务数据。</p>
       </div>
@@ -183,7 +183,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', syncDescriptionColumn
       </div>
       <el-descriptions :column="descriptionColumns" border size="small">
         <el-descriptions-item label="账号">{{ auth.user?.username || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="姓名">{{ auth.user?.real_name || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="姓名">{{ auth.user?.real_name || auth.user?.name || '-' }}</el-descriptions-item>
         <el-descriptions-item label="用户 ID">{{ auth.userId ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="租户">{{ auth.user?.tenant_code || auth.user?.tenant_id || '-' }}</el-descriptions-item>
         <el-descriptions-item label="角色">{{ (auth.user?.roles || []).join('，') || '-' }}</el-descriptions-item>
