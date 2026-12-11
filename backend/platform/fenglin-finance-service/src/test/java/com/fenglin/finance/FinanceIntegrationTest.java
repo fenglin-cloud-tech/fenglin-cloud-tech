@@ -289,6 +289,16 @@ class FinanceIntegrationTest {
                 ALL_PERMISSIONS, Map.of("payment_date", TODAY.toString()));
         assertThat(paid.getStatusCode().is2xxSuccessful()).isTrue();
         assertThat(read(paid.getBody()).get("data").get("status").asText()).isEqualTo("PAID");
+        // 审批生成的应付必须在付款时结算，否则结账预检会因 OPEN 应付一直阻断
+        assertThat(queryString("SELECT status FROM fenglin_finance.fin_payable WHERE source_type = 'EXPENSE'"))
+                .isEqualTo("SETTLED");
+        assertThat(queryLong("SELECT count(1) FROM fenglin_finance.fin_payable WHERE status = 'OPEN'"))
+                .isZero();
+        assertThat(queryString("SELECT settled_amount::text FROM fenglin_finance.fin_payable "
+                + "WHERE source_type = 'EXPENSE'")).isEqualTo("600.0000");
+        assertThat(queryLong("SELECT count(1) FROM fenglin_finance.fin_arap_write_off "
+                + "WHERE biz_type = 'AP' AND settle_doc_type = 'EXPENSE' AND settle_doc_id = " + claimId))
+                .isEqualTo(1);
         assertThat(queryString("SELECT executed_amount::text FROM fenglin_finance.fin_budget "
                 + "WHERE budget_no = '" + budgetNo + "'")).isEqualTo("600.0000");
         assertThat(ledgerId).isPositive();

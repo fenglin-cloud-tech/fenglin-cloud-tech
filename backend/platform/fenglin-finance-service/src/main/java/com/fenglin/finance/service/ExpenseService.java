@@ -248,6 +248,12 @@ public class ExpenseService {
         long ledgerId = defaultLedgerId();
         long voucherId = voucherService.createSystem(ledgerId, date, "报销付款 " + Rows.str(claim, "claimNo"),
                 "EXPENSE", id, "POSTED", Rows.str(claim, "currencyCode"), drafts);
+        Long payableId = Rows.lng(claim, "payableId");
+        if (payableId == null) {
+            throw new BizException(FinanceErrorCode.STATE_CONFLICT, "报销单未关联应付，不能付款");
+        }
+        // 审批阶段已生成应付，付款必须同步结算，否则结账预检仍会因 OPEN 应付被阻断
+        arapService.settleExpensePayable(payableId, total, date, id);
         if (expenseMapper.markClaimPaid(tenantId, id, voucherId) == 0) {
             throw new BizException(FinanceErrorCode.STATE_CONFLICT);
         }

@@ -205,6 +205,23 @@ public class ArapService {
                 writeOffs);
     }
 
+    /** 报销付款：结算审批阶段生成的应付，避免结账预检仍看到 OPEN 应付。 */
+    @Transactional
+    public WriteOffResult settleExpensePayable(long payableId, BigDecimal amount, LocalDate date, long claimId) {
+        long tenantId = FinanceContext.tenantId();
+        Map<String, Object> payable = arapMapper.lockPayable(tenantId, payableId);
+        if (payable == null) {
+            throw new BizException(FinanceErrorCode.RESOURCE_NOT_FOUND);
+        }
+        BigDecimal outstanding = Rows.dec(payable, "outstanding");
+        if (outstanding == null || outstanding.compareTo(amount) < 0) {
+            throw new BizException(FinanceErrorCode.PARAM_INVALID,
+                    "应付未结金额 " + outstanding + " 小于报销付款金额 " + amount);
+        }
+        return recordWriteOff(tenantId, "AP", payableId, amount, date, "EXPENSE", claimId,
+                Rows.str(payable, "currencyCode"), outstanding);
+    }
+
     /** 手工核销（无收付款单据），用于预收预付冲抵。 */
     @Transactional
     public WriteOffResult writeOff(String bizType, long sourceId, BigDecimal amount, LocalDate date) {
@@ -396,14 +413,18 @@ public class ArapService {
                 currency == null ? "CNY" : currency, FinanceContext.amount(amount), date,
                 FinanceContext.userId());
         BigDecimal settled = amount;
+        int updated;
         if ("AR".equals(bizType)) {
             BigDecimal newOutstanding = outstanding.subtract(amount);
-            arapMapper.updateReceivableSettled(tenantId, sourceId, settled,
+            updated = arapMapper.updateReceivableSettled(tenantId, sourceId, settled,
                     newOutstanding.signum() <= 0 ? "SETTLED" : "PARTIAL");
         } else {
             BigDecimal newOutstanding = outstanding.subtract(amount);
-            arapMapper.updatePayableSettled(tenantId, sourceId, settled,
+            updated = arapMapper.updatePayableSettled(tenantId, sourceId, settled,
                     newOutstanding.signum() <= 0 ? "SETTLED" : "PARTIAL");
+        }
+        if (updated != 1) {
+            throw new BizException(FinanceErrorCode.STATE_CONFLICT, "往来结算未生效：记录状态已被并发修改");
         }
         return new WriteOffResult(writeOffId, writeOffNo, sourceId, FinanceContext.amount(amount));
     }
