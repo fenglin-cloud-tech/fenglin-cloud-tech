@@ -1,24 +1,93 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, type Component } from 'vue'
 import { Aim, AlarmClock, Document, Tickets, TrendCharts, UserFilled } from '@element-plus/icons-vue'
 import { crmApi } from '@fenglin/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
 import PortalStatCard from '@/components/PortalStatCard.vue'
 
+type ModuleKey = 'leads' | 'customers' | 'opportunities' | 'quotations' | 'contracts' | 'reminders'
+
+interface WorkbenchModule {
+  key: ModuleKey
+  label: string
+  hint: string
+  perm: string
+  icon: Component
+  tone?: 'warning'
+  load: () => Promise<number>
+}
+
+// 每个统计模块绑定后端真实权限码：未授权时不渲染、不请求，避免越权与信息泄露。
+const modules: WorkbenchModule[] = [
+  {
+    key: 'leads',
+    label: '我的线索',
+    hint: '待跟进与已分配',
+    perm: 'crm:lead:self:view',
+    icon: Aim,
+    load: async () => (await crmApi.leads.my({ page: 1, size: 1 })).total,
+  },
+  {
+    key: 'customers',
+    label: '我的客户',
+    hint: '负责人为当前账号',
+    perm: 'crm:customer:self:view',
+    icon: UserFilled,
+    load: async () => (await crmApi.customers.my({ page: 1, size: 1 })).total,
+  },
+  {
+    key: 'opportunities',
+    label: '我的商机',
+    hint: '进行中与已赢单',
+    perm: 'crm:opportunity:self:view',
+    icon: TrendCharts,
+    load: async () => (await crmApi.opportunities.my({ page: 1, size: 1 })).total,
+  },
+  {
+    key: 'quotations',
+    label: '我的报价',
+    hint: '含审批中',
+    perm: 'crm:quotation:self:view',
+    icon: Tickets,
+    load: async () => (await crmApi.quotations.my({ page: 1, size: 1 })).total,
+  },
+  {
+    key: 'contracts',
+    label: '我的合同',
+    hint: '按合同负责人过滤',
+    perm: 'crm:contract:self:view',
+    icon: Document,
+    load: async () => (await crmApi.contracts.my({ page: 1, size: 1 })).total,
+  },
+  {
+    key: 'reminders',
+    label: '回款提醒',
+    hint: '近 30 天到期或已逾期',
+    perm: 'crm:payment:self:view',
+    icon: AlarmClock,
+    tone: 'warning',
+    load: async () => (await crmApi.payments.myReminders({ upcoming_days: 30, page: 1, size: 1 })).total,
+  },
+]
+
 const auth = useAuthStore()
 const loading = ref(false)
 const error = ref('')
-const counts = reactive({
-  leads: '-' as number | string,
-  customers: '-' as number | string,
-  opportunities: '-' as number | string,
-  quotations: '-' as number | string,
-  contracts: '-' as number | string,
-  reminders: '-' as number | string,
+const counts = reactive<Record<ModuleKey, number | string>>({
+  leads: '-',
+  customers: '-',
+  opportunities: '-',
+  quotations: '-',
+  contracts: '-',
+  reminders: '-',
 })
 const gaps = ref<string[]>([])
 const descriptionColumns = ref(3)
+
+// 只暴露当前账号有权访问的模块，模板不做 v-show/占位，未授权模块不会进入 DOM。
+const visibleModules = computed(() => modules.filter((item) => auth.can(item.perm)))
+const moduleSummary = computed(() => visibleModules.value.map((item) => item.label).join('、'))
 
 function syncDescriptionColumns() {
   descriptionColumns.value = window.innerWidth <= 720 ? 1 : window.innerWidth <= 1100 ? 2 : 3
@@ -27,22 +96,34 @@ function syncDescriptionColumns() {
 async function load() {
   loading.value = true
   error.value = ''
-  const results = await Promise.allSettled([
-    crmApi.leads.my({ page: 1, size: 1 }),
-    crmApi.customers.my({ page: 1, size: 1 }),
-    crmApi.opportunities.my({ page: 1, size: 1 }),
-    crmApi.quotations.my({ page: 1, size: 1 }),
-    crmApi.contracts.my({ page: 1, size: 1 }),
-    crmApi.payments.myReminders({ upcoming_days: 30, page: 1, size: 1 }),
-  ])
-  const keys = ['leads', 'customers', 'opportunities', 'quotations', 'contracts', 'reminders'] as const
+  gaps.value = []
+
+  // 页面初始化时确保已拉取当前用户权限列表（路由守卫已加载时直接复用）。
+  if (!auth.user) {
+    try {
+      await auth.loadUserInfo()
+    } catch (err) {
+      loading.value = false
+      error.value = `权限加载失败：${describeError(err)}`
+      return
+    }
+  }
+
+  const targets = visibleModules.value
+  if (!targets.length) {
+    loading.value = false
+    return
+  }
+
+  const results = await Promise.allSettled(targets.map((item) => item.load()))
   const failures: string[] = []
   results.forEach((result, index) => {
+    const target = targets[index]
     if (result.status === 'fulfilled') {
-      counts[keys[index]] = result.value.total
+      counts[target.key] = result.value
     } else {
-      counts[keys[index]] = '-'
-      failures.push(`${keys[index]}：${describeError(result.reason)}`)
+      counts[target.key] = '-'
+      failures.push(`${target.label}：${describeError(result.reason)}`)
     }
   })
   if (failures.length) error.value = failures.join('；')
@@ -74,18 +155,25 @@ onBeforeUnmount(() => window.removeEventListener('resize', syncDescriptionColumn
     <header class="workbench-head">
       <div class="workbench-head__main">
         <h1>你好，{{ auth.displayName }}</h1>
-        <p>这里汇总你名下的线索、客户、商机、报价合同与近 30 天回款提醒，数据全部来自 CRM 服务实时接口。</p>
+        <p v-if="visibleModules.length">
+          这里汇总你名下的{{ moduleSummary }}，数据全部来自 CRM 服务实时接口。
+        </p>
+        <p v-else>当前账号暂无可汇总的业务数据。</p>
       </div>
       <el-button :loading="loading" @click="load">刷新数据</el-button>
     </header>
 
-    <div class="stat-grid">
-      <PortalStatCard label="我的线索" :value="counts.leads" hint="待跟进与已分配" :icon="Aim" :loading="loading" />
-      <PortalStatCard label="我的客户" :value="counts.customers" hint="负责人为当前账号" :icon="UserFilled" :loading="loading" />
-      <PortalStatCard label="我的商机" :value="counts.opportunities" hint="进行中与已赢单" :icon="TrendCharts" :loading="loading" />
-      <PortalStatCard label="我的报价" :value="counts.quotations" hint="含审批中" :icon="Tickets" :loading="loading" />
-      <PortalStatCard label="我的合同" :value="counts.contracts" hint="按合同负责人过滤" :icon="Document" :loading="loading" />
-      <PortalStatCard label="回款提醒" :value="counts.reminders" hint="近 30 天到期或已逾期" :icon="AlarmClock" tone="warning" :loading="loading" />
+    <div v-if="visibleModules.length" class="stat-grid">
+      <PortalStatCard
+        v-for="item in visibleModules"
+        :key="item.key"
+        :label="item.label"
+        :value="counts[item.key]"
+        :hint="item.hint"
+        :icon="item.icon"
+        :tone="item.tone"
+        :loading="loading"
+      />
     </div>
 
     <section class="context-card">
