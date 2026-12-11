@@ -38,6 +38,9 @@ fenglin:
     approval-amount-threshold: 1000000
     # 租户盐派生密钥：生产由 KMS 注入，禁止与加密数据密钥混用
     pii-salt-secret: ${FENGLIN_CRM_PII_SALT_SECRET:fenglin-crm-pii-salt-dev}
+    # 工作流回调凭据：tenantId:token[,tenantId:token]，租户上下文只由凭据解析；
+    # 生产必须由密钥管理注入，未配置则 crm-service 启动失败（不提供默认令牌）
+    workflow-callback-tokens: ${FENGLIN_CRM_WF_CALLBACK_TOKENS:}
   crypto:
     # 本地/测试密钥，生产由 KMS 注入
     data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:}

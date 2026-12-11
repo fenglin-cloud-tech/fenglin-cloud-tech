@@ -1,0 +1,5 @@
+# 本地开发 profile：工作流回调凭据按租户下发，需与 fenglin-crm-service 的 dev 配置保持一致。
+# 生产环境不激活 dev，必须通过 FENGLIN_WF_CALLBACK_TOKENS 注入。
+fenglin:
+  workflow:
+    callback-tokens: ${FENGLIN_WF_CALLBACK_TOKENS:9001:local-dev-crm-wf-callback-9001}

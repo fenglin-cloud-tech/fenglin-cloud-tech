@@ -33,7 +33,8 @@ public class WorkflowCallbackService {
     private final ObjectMapper objectMapper;
     private final WorkflowAuditor auditor;
     private final WorkflowCallbackProperties properties;
-    private final String callbackToken;
+    /** 租户 -> 回调凭据；接收方按凭据解析租户，禁止全租户共用一个默认令牌。 */
+    private final Map<Long, String> tenantTokens;
 
     public WorkflowCallbackService(WorkflowCallbackMapper callbackMapper,
                                    WorkflowCallbackLogMapper callbackLogMapper,
@@ -41,14 +42,14 @@ public class WorkflowCallbackService {
                                    ObjectMapper objectMapper,
                                    WorkflowAuditor auditor,
                                    WorkflowCallbackProperties properties,
-                                   @Value("${fenglin.workflow.callback-token:fenglin-dev-callback}") String callbackToken) {
+                                   @Value("${fenglin.workflow.callback-tokens:}") String callbackTokens) {
         this.callbackMapper = callbackMapper;
         this.callbackLogMapper = callbackLogMapper;
         this.instanceMapper = instanceMapper;
         this.objectMapper = objectMapper;
         this.auditor = auditor;
         this.properties = properties;
-        this.callbackToken = callbackToken;
+        this.tenantTokens = parseTokens(callbackTokens);
     }
 
     @Transactional
@@ -82,6 +83,15 @@ public class WorkflowCallbackService {
         long timeoutMs = longValue(callback.get("timeout_ms"), properties.readTimeout().toMillis());
         String payload = payload(tenantId, instance, action);
         String idempotencyKey = tenantId + ":" + instanceId + ":process:" + action;
+        String callbackToken = tenantTokens.get(tenantId);
+        if (callbackToken == null || callbackToken.isBlank()) {
+            // 没有该租户的凭据就不投递，避免用统一默认令牌让接收方无法确认租户来源。
+            callbackLogMapper.markResult(tenantId, persistedId, "FAILED", 0, null, "未配置该租户的回调凭据");
+            auditor.publish(tenantId, "WF_CALLBACK_FAILED", "WORKFLOW_CALLBACK", idempotencyKey, "HIGH");
+            log.error("workflow callback skipped: no callback token configured tenant={} instance={} action={}",
+                    tenantId, instanceId, action);
+            return;
+        }
         HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(properties.connectTimeout())
                 .build();
@@ -128,6 +138,32 @@ public class WorkflowCallbackService {
         auditor.publish(tenantId, "WF_CALLBACK_FAILED", "WORKFLOW_CALLBACK", idempotencyKey, "HIGH");
         log.warn("workflow callback failed tenant={} instance={} action={} attempts={} error={}",
                 tenantId, instanceId, action, attempts, lastError);
+    }
+
+    /** 解析 tenantId:token[,tenantId:token]；格式错误直接拒绝启动，避免线上带着错配置静默失效。 */
+    private static Map<Long, String> parseTokens(String raw) {
+        Map<Long, String> tokens = new LinkedHashMap<>();
+        if (raw == null || raw.isBlank()) {
+            return tokens;
+        }
+        for (String item : raw.split(",")) {
+            String entry = item.trim();
+            if (entry.isEmpty()) {
+                continue;
+            }
+            int separator = entry.indexOf(':');
+            if (separator <= 0 || separator == entry.length() - 1) {
+                throw new IllegalStateException("回调凭据配置格式非法：" + entry + "，应为 tenantId:token");
+            }
+            String tenant = entry.substring(0, separator).trim();
+            String token = entry.substring(separator + 1).trim();
+            try {
+                tokens.put(Long.parseLong(tenant), token);
+            } catch (NumberFormatException ex) {
+                throw new IllegalStateException("回调凭据租户 ID 非法：" + tenant, ex);
+            }
+        }
+        return tokens;
     }
 
     private String payload(long tenantId, Map<String, Object> instance, String action) {

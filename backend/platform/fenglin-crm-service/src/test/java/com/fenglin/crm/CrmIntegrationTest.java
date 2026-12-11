@@ -81,6 +81,8 @@ class CrmIntegrationTest {
         registry.add("spring.datasource.username", () -> "postgres");
         registry.add("spring.datasource.password", () -> "");
         registry.add("spring.datasource.hikari.connection-init-sql", () -> "SET ROLE fl_crm_app");
+        registry.add("fenglin.crm.workflow-callback-tokens",
+                () -> TENANT_A + ":token-8601," + TENANT_B + ":token-8602");
     }
 
     @TestConfiguration
@@ -303,9 +305,49 @@ class CrmIntegrationTest {
         assertThat(AUDIT_EVENTS).anyMatch(event -> "CRM_QUOTATION_AUTO_APPROVED".equals(event.eventType()));
     }
 
+    /**
+     * 工作流回调的租户必须来自按租户签发的凭据；请求体 tenant_id 只能用于一致性校验。
+     */
     @Test
-    void isolatesTenantsAndEnforcesPermissions() throws Exception {
-        long leadId = read(post("/api/crm/v1/leads", TENANT_A, ALL_PERMISSIONS, leadBody("租户隔离线索"))
+    void workflowCallbackResolvesTenantFromCredential() throws Exception {
+        long customerId = createCustomer(TENANT_A, "回调客户", null);
+        long opportunityId = createOpportunity(TENANT_A, customerId, "回调商机", 100000);
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("product_code", "SKU-CALLBACK-01");
+        item.put("product_name", "回调验证版");
+        item.put("quantity", 1);
+        item.put("unit_price", 100000);
+        item.put("discount_rate", 30);
+        Map<String, Object> quotationBody = new LinkedHashMap<>();
+        quotationBody.put("opportunity_id", opportunityId);
+        quotationBody.put("customer_id", customerId);
+        quotationBody.put("items", List.of(item));
+        long quotationId = read(post("/api/crm/v1/quotations", TENANT_A, ALL_PERMISSIONS, quotationBody)
+                .getBody()).get("data").get("quotation_id").asLong();
+        assertThat(read(post("/api/crm/v1/quotations/" + quotationId + "/submit", TENANT_A,
+                ALL_PERMISSIONS, Map.of()).getBody()).get("data").get("status").asText()).isEqualTo("PENDING");
+
+        Map<String, Object> callback = new LinkedHashMap<>();
+        callback.put("event", "PROCESS_COMPLETED");
+        callback.put("business_key", "CRM_QUOTATION:" + quotationId);
+        callback.put("result", "APPROVED");
+        callback.put("operator_id", 3001);
+
+        assertThat(postCallback(callback, null).getStatusCode().value()).isEqualTo(403);
+        assertThat(postCallback(callback, "forged-token").getStatusCode().value()).isEqualTo(403);
+
+        Map<String, Object> crossTenant = new LinkedHashMap<>(callback);
+        crossTenant.put("tenant_id", TENANT_A);
+        assertThat(postCallback(crossTenant, "token-8602").getStatusCode().value()).isEqualTo(403);
+
+        JsonNode approved = read(postCallback(callback, "token-8601").getBody()).get("data");
+        assertThat(approved.get("status").asText()).isEqualTo("APPROVED");
+        assertThat(queryString("SELECT status FROM fenglin_crm.crm_quotation WHERE id = " + quotationId))
+                .isEqualTo("APPROVED");
+    }
+
+    @Test
+    void isolatesTenantsAndEnforcesPermissions() throws Exception {        long leadId = read(post("/api/crm/v1/leads", TENANT_A, ALL_PERMISSIONS, leadBody("租户隔离线索"))
                 .getBody()).get("data").get("lead_id").asLong();
 
         JsonNode listB = read(get("/api/crm/v1/leads", TENANT_B, ALL_PERMISSIONS).getBody()).get("data");
@@ -654,6 +696,16 @@ class CrmIntegrationTest {
     private ResponseEntity<String> post(String path, long tenantId, String permissions, Object body) {
         return restTemplate.exchange(url(path), HttpMethod.POST,
                 new HttpEntity<>(write(body), headers(tenantId, permissions)), String.class);
+    }
+
+    private ResponseEntity<String> postCallback(Object body, String token) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        if (token != null) {
+            headers.set("X-Callback-Token", token);
+        }
+        return restTemplate.exchange(url("/api/crm/v1/internal/quotations/approval/callback"),
+                HttpMethod.POST, new HttpEntity<>(write(body), headers), String.class);
     }
 
     private ResponseEntity<String> get(String path, long tenantId, String permissions) {

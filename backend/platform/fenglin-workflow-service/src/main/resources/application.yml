@@ -42,6 +42,9 @@ fenglin:
       read-timeout: PT5S
       max-retry: 3
       retry-backoff: PT0.2S
+    # 回调凭据：tenantId:token[,tenantId:token]，需与接收方（如 crm-service）一致；
+    # 生产由密钥管理注入，未配置某租户时不投递并记失败，禁止使用统一默认令牌
+    callback-tokens: ${FENGLIN_WF_CALLBACK_TOKENS:}
 
 management:
   endpoints:

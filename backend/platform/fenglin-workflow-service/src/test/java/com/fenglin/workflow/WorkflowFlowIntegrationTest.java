@@ -91,6 +91,8 @@ class WorkflowFlowIntegrationTest {
         registry.add("spring.datasource.username", () -> "postgres");
         registry.add("spring.datasource.password", () -> "");
         registry.add("spring.datasource.hikari.connection-init-sql", () -> "SET ROLE fl_app");
+        registry.add("fenglin.workflow.callback-tokens",
+                () -> TENANT_CALLBACK + ":callback-token-1415," + TENANT_RETRY + ":callback-token-1416");
     }
 
     @TestConfiguration
