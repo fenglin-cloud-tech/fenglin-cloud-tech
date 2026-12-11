@@ -13,7 +13,7 @@ const query = reactive({
   keyword: '',
   segment: '',
   status: '',
-  owner_id: undefined as string | undefined,
+  ownerId: undefined as string | undefined,
   page: 1,
   size: 10,
 })
@@ -298,9 +298,9 @@ onMounted(load)
         <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 130px">
           <el-option v-for="opt in statusOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
         </el-select>
-        <IdInput v-model="query.owner_id" placeholder="负责人 ID" style="width: 140px" />
+        <IdInput v-model="query.ownerId" placeholder="负责人 ID" style="width: 140px" />
         <el-button type="primary" plain @click="query.page = 1; load()">查询</el-button>
-        <el-button @click="query.keyword = ''; query.segment = ''; query.status = ''; query.owner_id = undefined; query.page = 1; load()">重置</el-button>
+        <el-button @click="query.keyword = ''; query.segment = ''; query.status = ''; query.ownerId = undefined; query.page = 1; load()">重置</el-button>
       </div>
 
       <el-alert v-if="error" type="error" :closable="false" show-icon :title="error" style="margin-bottom: 12px" />

@@ -13,8 +13,8 @@ const pipeline = ref<PipelineView | null>(null)
 const query = reactive({
   stage: '',
   status: '',
-  customer_id: undefined as string | undefined,
-  owner_id: undefined as string | undefined,
+  customerId: undefined as string | undefined,
+  ownerId: undefined as string | undefined,
   page: 1,
   size: 10,
 })
@@ -218,10 +218,10 @@ onMounted(load)
         <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 130px">
           <el-option v-for="opt in statusOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
         </el-select>
-        <el-input v-model="query.customer_id" placeholder="客户 ID" clearable style="width: 160px" />
-        <IdInput v-model="query.owner_id" placeholder="负责人 ID" style="width: 140px" />
+        <el-input v-model="query.customerId" placeholder="客户 ID" clearable style="width: 160px" />
+        <IdInput v-model="query.ownerId" placeholder="负责人 ID" style="width: 140px" />
         <el-button type="primary" plain @click="query.page = 1; load()">查询</el-button>
-        <el-button @click="query.stage = ''; query.status = ''; query.customer_id = undefined; query.owner_id = undefined; query.page = 1; load()">重置</el-button>
+        <el-button @click="query.stage = ''; query.status = ''; query.customerId = undefined; query.ownerId = undefined; query.page = 1; load()">重置</el-button>
       </div>
 
       <el-alert v-if="error" type="error" :closable="false" show-icon :title="error" style="margin-bottom: 12px" />

@@ -698,7 +698,7 @@ export const openApiPortal = {
 /** 云销 CRM（全部经网关 /api/crm/v1，权限由网关注入 X-Permissions）。 */
 export const crmApi = {
   leads: {
-    list(params: { status?: string; owner_id?: string | number; keyword?: string; page?: number; size?: number }) {
+    list(params: { status?: string; ownerId?: string | number; keyword?: string; page?: number; size?: number }) {
       return get<PageResult<LeadView>>('/api/crm/v1/leads', params)
     },
     detail(id: CrmId) {
@@ -723,7 +723,7 @@ export const crmApi = {
   customers: {
     list(params: {
       keyword?: string
-      owner_id?: string | number
+      ownerId?: string | number
       segment?: string
       status?: string
       page?: number
@@ -766,8 +766,8 @@ export const crmApi = {
     list(params: {
       stage?: string
       status?: string
-      customer_id?: CrmId
-      owner_id?: string | number
+      customerId?: CrmId
+      ownerId?: string | number
       page?: number
       size?: number
     }) {
@@ -776,7 +776,7 @@ export const crmApi = {
     detail(id: CrmId) {
       return get<OpportunityView>(`/api/crm/v1/opportunities/${id}`)
     },
-    my(params: { stage?: string; status?: string; customer_id?: CrmId; page?: number; size?: number } = {}) {
+    my(params: { stage?: string; status?: string; customerId?: CrmId; page?: number; size?: number } = {}) {
       return get<PageResult<OpportunityView>>('/api/crm/v1/opportunities/my', params)
     },
     myDetail(id: CrmId) {
@@ -804,8 +804,8 @@ export const crmApi = {
   quotations: {
     list(params: {
       status?: string
-      owner_id?: string | number
-      customer_id?: CrmId
+      ownerId?: string | number
+      customerId?: CrmId
       keyword?: string
       page?: number
       size?: number
@@ -815,7 +815,7 @@ export const crmApi = {
     detail(id: CrmId) {
       return get<QuotationView>(`/api/crm/v1/quotations/${id}`)
     },
-    my(params: { status?: string; customer_id?: CrmId; keyword?: string; page?: number; size?: number } = {}) {
+    my(params: { status?: string; customerId?: CrmId; keyword?: string; page?: number; size?: number } = {}) {
       return get<PageResult<QuotationListItemView>>('/api/crm/v1/quotations/my', params)
     },
     myDetail(id: CrmId) {
@@ -834,8 +834,8 @@ export const crmApi = {
   contracts: {
     list(params: {
       status?: string
-      owner_id?: string | number
-      customer_id?: CrmId
+      ownerId?: string | number
+      customerId?: CrmId
       keyword?: string
       page?: number
       size?: number
@@ -845,7 +845,7 @@ export const crmApi = {
     detail(id: CrmId) {
       return get<ContractView>(`/api/crm/v1/contracts/${id}`)
     },
-    my(params: { status?: string; customer_id?: CrmId; keyword?: string; page?: number; size?: number } = {}) {
+    my(params: { status?: string; customerId?: CrmId; keyword?: string; page?: number; size?: number } = {}) {
       return get<PageResult<ContractListItemView>>('/api/crm/v1/contracts/my', params)
     },
     myDetail(id: CrmId) {
@@ -880,10 +880,10 @@ export const crmApi = {
     overdueSummary(params: { customerId?: CrmId } = {}) {
       return get<OverdueSummary>('/api/crm/v1/payment-plans/overdue/summary', params)
     },
-    reminders(params: { owner_id?: string | number; upcoming_days?: number; page?: number; size?: number }) {
+    reminders(params: { ownerId?: string | number; upcomingDays?: number; page?: number; size?: number }) {
       return get<PageResult<PaymentReminderView>>('/api/crm/v1/payment-plans/reminders', params)
     },
-    myReminders(params: { upcoming_days?: number; page?: number; size?: number } = {}) {
+    myReminders(params: { upcomingDays?: number; page?: number; size?: number } = {}) {
       return get<PageResult<PaymentReminderView>>('/api/crm/v1/payment-plans/reminders/my', params)
     },
     markCollection(planId: CrmId, body: CollectionFlagRequest) {

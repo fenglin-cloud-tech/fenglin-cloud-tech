@@ -12,7 +12,7 @@ const rows = ref<PaymentReminderView[]>([])
 const total = ref(0)
 const loading = ref(false)
 const error = ref('')
-const query = reactive({ upcoming_days: 30, page: 1, size: 10 })
+const query = reactive({ upcomingDays: 30, page: 1, size: 10 })
 
 function stateLabel(value?: string) {
   if (value === 'OVERDUE') return '已逾期'
@@ -36,7 +36,7 @@ async function load() {
   error.value = ''
   try {
     const result = await crmApi.payments.myReminders({
-      upcoming_days: query.upcoming_days,
+      upcomingDays: query.upcomingDays,
       page: query.page,
       size: query.size,
     })
@@ -66,7 +66,7 @@ onMounted(load)
     <el-card shadow="never">
       <div class="fl-toolbar">
         <span class="fl-muted">未来天数</span>
-        <el-select v-model="query.upcoming_days" style="width: 120px" @change="query.page = 1; load()">
+        <el-select v-model="query.upcomingDays" style="width: 120px" @change="query.page = 1; load()">
           <el-option label="7 天" :value="7" />
           <el-option label="30 天" :value="30" />
           <el-option label="60 天" :value="60" />

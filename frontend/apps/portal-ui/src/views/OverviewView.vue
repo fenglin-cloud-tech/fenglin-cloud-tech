@@ -186,7 +186,7 @@ const modules: WorkbenchModule[] = [
     perm: 'crm:payment:self:view',
     icon: AlarmClock,
     tone: 'warning',
-    load: async () => (await crmApi.payments.myReminders({ upcoming_days: 30, page: 1, size: 1 })).total,
+    load: async () => (await crmApi.payments.myReminders({ upcomingDays: 30, page: 1, size: 1 })).total,
   },
 
   // ---------- 域B Collab ----------
