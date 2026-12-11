@@ -1,6 +1,8 @@
 package com.fenglin.talent.service;
 
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.fenglin.common.core.BizException;
+import com.fenglin.common.core.CommonErrorCode;
 import com.fenglin.common.crypto.AesGcmCipher;
 import com.fenglin.common.crypto.CryptoException;
 import com.fenglin.common.crypto.CryptoKeyMaterial;
@@ -12,6 +14,7 @@ import com.fenglin.talent.support.Rows;
 import com.fenglin.talent.support.TalentContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -56,10 +59,15 @@ public class TalentTenantKeyService {
         Map<String, Object> row = ensureKey(tenantId);
         String dekCipher = Rows.str(row, "dekCipher");
         if (dekCipher == null || dekCipher.isBlank()) {
-            throw new CryptoException("租户 " + tenantId + " 的 talent_tenant_key 记录缺少 dek_cipher，"
-                    + "请先执行存量密钥迁移");
+            throw missingDek(tenantId);
         }
         return dekResolver.resolve(tenantId, dekCipher, Rows.str(row, "keyId"), dekAad(tenantId));
+    }
+
+    private static BizException missingDek(long tenantId) {
+        return new BizException(CommonErrorCode.TENANT_DEK_MISSING,
+                "租户 " + tenantId + " 的 talent_tenant_key 缺少 dek_cipher，只读请求不会自动补齐，"
+                        + "请先执行存量 DEK 迁移");
     }
 
     /** 租户 DEK 轮换后主动失效本地缓存。 */
@@ -72,10 +80,12 @@ public class TalentTenantKeyService {
         Map<String, Object> existing = tenantKeyMapper.findActive(tenantId);
         if (existing != null) {
             if (Rows.str(existing, "dekCipher") == null) {
-                throw new CryptoException("租户 " + tenantId + " 的 talent_tenant_key 记录缺少 dek_cipher，"
-                        + "请先执行存量密钥迁移");
+                throw missingDek(tenantId);
             }
             return existing;
+        }
+        if (TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            throw missingDek(tenantId);
         }
 
         byte[] saltBytes = new byte[32];

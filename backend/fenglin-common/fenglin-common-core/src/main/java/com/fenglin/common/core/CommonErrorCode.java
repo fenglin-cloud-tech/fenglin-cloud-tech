@@ -14,6 +14,7 @@ public enum CommonErrorCode implements ErrorCode {
     TOO_MANY_REQUESTS("FL-COMMON-0429", "请求过于频繁", 429),
     TENANT_REQUIRED("FL-COMMON-0421", "缺少有效的租户上下文", 400),
     TENANT_TRANSACTION_REQUIRED("FL-COMMON-0422", "租户查询必须在事务内执行", 500),
+    TENANT_DEK_MISSING("FL-COMMON-0423", "租户数据密钥缺失，加密字段暂不可用，请先执行存量 DEK 迁移", 503),
     AUDIT_UNAVAILABLE("FL-COMMON-0503", "审计服务不可用，操作已阻断", 503),
     INTERNAL_ERROR("FL-COMMON-0500", "系统内部错误", 500);
 

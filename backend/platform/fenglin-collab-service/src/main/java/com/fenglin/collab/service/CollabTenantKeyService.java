@@ -1,6 +1,8 @@
 package com.fenglin.collab.service;
 
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.fenglin.common.core.BizException;
+import com.fenglin.common.core.CommonErrorCode;
 import com.fenglin.common.crypto.AesGcmCipher;
 import com.fenglin.common.crypto.CryptoException;
 import com.fenglin.common.crypto.CryptoKeyMaterial;
@@ -11,6 +13,7 @@ import com.fenglin.collab.mapper.CollabTenantKeyMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -60,9 +63,15 @@ public class CollabTenantKeyService {
         Map<String, Object> row = ensureKey(tenantId);
         String dekCipher = text(row, "dekCipher");
         if (dekCipher == null || dekCipher.isBlank()) {
-            throw new CryptoException("租户 " + tenantId + " 的 collab_tenant_key 记录缺少 dek_cipher");
+            throw missingDek(tenantId);
         }
         return dekResolver.resolve(tenantId, dekCipher, text(row, "keyId"), dekAad(tenantId));
+    }
+
+    private static BizException missingDek(long tenantId) {
+        return new BizException(CommonErrorCode.TENANT_DEK_MISSING,
+                "租户 " + tenantId + " 的 collab_tenant_key 缺少 dek_cipher，只读请求不会自动补齐，"
+                        + "请先执行存量 DEK 迁移");
     }
 
     public void evict(long tenantId) {
@@ -73,7 +82,13 @@ public class CollabTenantKeyService {
         assertTenantScope(tenantId);
         Map<String, Object> existing = tenantKeyMapper.findActive(tenantId);
         if (existing != null) {
+            if (isBlank(text(existing, "dekCipher"))) {
+                throw missingDek(tenantId);
+            }
             return existing;
+        }
+        if (TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            throw missingDek(tenantId);
         }
 
         String dekCipher = cipher.encrypt(Base64.getEncoder().encodeToString(randomBytes()), dekAad(tenantId));
@@ -129,6 +144,10 @@ public class CollabTenantKeyService {
     private static String text(Map<String, Object> row, String key) {
         Object value = row.get(key);
         return value == null ? null : value.toString();
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     private static String dekAad(long tenantId) {

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fenglin.common.core.BizException;
+import com.fenglin.common.crypto.CryptoException;
 import com.fenglin.rnd.RndErrorCode;
 import com.fenglin.rnd.mapper.CodeMapper;
 import com.fenglin.rnd.mapper.CommonsMapper;
@@ -284,7 +285,9 @@ public class CodeService {
         String masked = null;
         try {
             masked = crypto.maskToken(crypto.decrypt(RndContext.tenantId(), TOKEN_TABLE, "access_token", cipherText));
-        } catch (RuntimeException ignored) {
+        } catch (CryptoException ignored) {
+            // 单条令牌密文损坏只降级该行脱敏值，不把整页查询拖成 500；
+            // 缺少 DEK 属于租户级配置问题，由 BizException 明确上报。
             masked = "****";
         }
         return new RepoView(Rows.lng(row, "id"), Rows.lng(row, "productId"), Rows.str(row, "repoName"),
