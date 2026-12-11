@@ -121,13 +121,13 @@ const routes: RouteRecordRaw[] = [
         path: 'my-payslip',
         name: 'my-payslip',
         component: () => import('@/views/talent/MyPayslipView.vue'),
-        meta: { title: '我的薪酬单' },
+        meta: { title: '我的薪酬单', perm: 'talent:self:payroll:view' },
       },
       {
         path: 'my-performance',
         name: 'my-performance',
         component: () => import('@/views/talent/MyPerformanceView.vue'),
-        meta: { title: '我的绩效' },
+        meta: { title: '我的绩效', perm: 'talent:self:performance:view' },
       },
       {
         path: 'my-training',
@@ -259,7 +259,7 @@ const routes: RouteRecordRaw[] = [
         path: 'legal',
         name: 'legal-workbench',
         component: () => import('@/views/legal/LegalWorkbenchView.vue'),
-        meta: { title: '法务工作台' },
+        meta: { title: '法务工作台', perm: 'legal:contract:view:self' },
       },
       {
         path: 'my-contracts',

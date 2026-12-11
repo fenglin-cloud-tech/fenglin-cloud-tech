@@ -111,8 +111,8 @@ const talentItems: NavItem[] = [
   { path: '/my-okr', title: '我的 OKR', icon: Flag, perm: 'biz:collab:okr:self:read' },
   { path: '/my-profile', title: '我的档案', icon: User, perm: 'talent:self:profile:view' },
   { path: '/my-attendance', title: '我的考勤与请假', icon: Clock, perm: 'talent:attendance:view' },
-  { path: '/my-payslip', title: '我的薪酬单', icon: Money, perm: '' },
-  { path: '/my-performance', title: '我的绩效', icon: TrendCharts, perm: '' },
+  { path: '/my-payslip', title: '我的薪酬单', icon: Money, perm: 'talent:self:payroll:view' },
+  { path: '/my-performance', title: '我的绩效', icon: TrendCharts, perm: 'talent:self:performance:view' },
   { path: '/my-training', title: '培训与课程', icon: Reading, perm: 'talent:course:list' },
   { path: '/internal-opportunities', title: '内部机会', icon: Promotion, perm: 'biz:talent:flow:market' },
 ]
@@ -149,7 +149,7 @@ const intelligenceItems: NavItem[] = [
 ]
 
 const legalItems: NavItem[] = [
-  { path: '/legal', title: '法务工作台', icon: Grid, perm: '' },
+  { path: '/legal', title: '法务工作台', icon: Grid, perm: 'legal:contract:view:self' },
   { path: '/my-contracts', title: '我的合同', icon: Document, perm: 'legal:contract:view:self' },
   { path: '/my-sign-tasks', title: '我的签署任务', icon: Finished, perm: 'legal:sign:self:execute' },
   { path: '/my-seal-applications', title: '用印申请', icon: Stamp, perm: 'legal:seal:apply' },
