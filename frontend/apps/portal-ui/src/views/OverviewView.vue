@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
-import { StatCard } from '@fenglin/ui-admin'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { Aim, AlarmClock, Document, Tickets, TrendCharts, UserFilled } from '@element-plus/icons-vue'
 import { crmApi } from '@fenglin/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { describeError } from '@/utils/error'
+import PortalStatCard from '@/components/PortalStatCard.vue'
 
 const auth = useAuthStore()
 const loading = ref(false)
@@ -17,6 +18,11 @@ const counts = reactive({
   reminders: '-' as number | string,
 })
 const gaps = ref<string[]>([])
+const descriptionColumns = ref(3)
+
+function syncDescriptionColumns() {
+  descriptionColumns.value = window.innerWidth <= 720 ? 1 : window.innerWidth <= 1100 ? 2 : 3
+}
 
 async function load() {
   loading.value = true
@@ -44,7 +50,12 @@ async function load() {
   loading.value = false
 }
 
-onMounted(load)
+onMounted(() => {
+  syncDescriptionColumns()
+  window.addEventListener('resize', syncDescriptionColumns)
+  load()
+})
+onBeforeUnmount(() => window.removeEventListener('resize', syncDescriptionColumns))
 </script>
 
 <template>
@@ -60,27 +71,29 @@ onMounted(load)
       <div v-for="(item, i) in gaps" :key="i">{{ item }}</div>
     </el-alert>
 
-    <el-card shadow="never" class="welcome fl-hero">
-      <div>
-        <span class="fl-portal-badge">我的工作台</span>
-        <h2>你好，{{ auth.displayName }}</h2>
+    <header class="workbench-head">
+      <div class="workbench-head__main">
+        <h1>你好，{{ auth.displayName }}</h1>
         <p>这里汇总你名下的线索、客户、商机、报价合同与近 30 天回款提醒，数据全部来自 CRM 服务实时接口。</p>
       </div>
-      <el-button :loading="loading" @click="load">刷新</el-button>
-    </el-card>
+      <el-button :loading="loading" @click="load">刷新数据</el-button>
+    </header>
 
     <div class="stat-grid">
-      <StatCard label="我的线索" :value="counts.leads" hint="待跟进与已分配" :loading="loading" />
-      <StatCard label="我的客户" :value="counts.customers" hint="负责人为当前账号" :loading="loading" />
-      <StatCard label="我的商机" :value="counts.opportunities" hint="进行中与已赢单" :loading="loading" />
-      <StatCard label="我的报价" :value="counts.quotations" hint="含审批中" :loading="loading" />
-      <StatCard label="我的合同" :value="counts.contracts" hint="按合同负责人过滤" :loading="loading" />
-      <StatCard label="回款提醒" :value="counts.reminders" hint="近 30 天到期或已逾期" tone="warning" :loading="loading" />
+      <PortalStatCard label="我的线索" :value="counts.leads" hint="待跟进与已分配" :icon="Aim" :loading="loading" />
+      <PortalStatCard label="我的客户" :value="counts.customers" hint="负责人为当前账号" :icon="UserFilled" :loading="loading" />
+      <PortalStatCard label="我的商机" :value="counts.opportunities" hint="进行中与已赢单" :icon="TrendCharts" :loading="loading" />
+      <PortalStatCard label="我的报价" :value="counts.quotations" hint="含审批中" :icon="Tickets" :loading="loading" />
+      <PortalStatCard label="我的合同" :value="counts.contracts" hint="按合同负责人过滤" :icon="Document" :loading="loading" />
+      <PortalStatCard label="回款提醒" :value="counts.reminders" hint="近 30 天到期或已逾期" :icon="AlarmClock" tone="warning" :loading="loading" />
     </div>
 
-    <el-card shadow="never" style="margin-top: 16px">
-      <template #header><strong>当前登录上下文</strong></template>
-      <el-descriptions :column="3" border size="small">
+    <section class="context-card">
+      <div class="section-title">
+        <span class="section-title__bar" />
+        <h2>当前登录上下文</h2>
+      </div>
+      <el-descriptions :column="descriptionColumns" border size="small">
         <el-descriptions-item label="账号">{{ auth.user?.username || '-' }}</el-descriptions-item>
         <el-descriptions-item label="姓名">{{ auth.user?.real_name || '-' }}</el-descriptions-item>
         <el-descriptions-item label="用户 ID">{{ auth.userId ?? '-' }}</el-descriptions-item>
@@ -88,51 +101,82 @@ onMounted(load)
         <el-descriptions-item label="角色">{{ (auth.user?.roles || []).join('，') || '-' }}</el-descriptions-item>
         <el-descriptions-item label="权限数">{{ auth.permissions.length }}</el-descriptions-item>
       </el-descriptions>
-    </el-card>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.welcome {
+.workbench-head {
   display: flex;
-  margin-bottom: 18px;
-}
-.welcome :deep(.el-card__body) {
-  display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 24px;
-  width: 100%;
-  padding: 26px;
+  gap: 20px;
+  margin-bottom: 20px;
 }
-.welcome .fl-portal-badge {
-  margin-bottom: 10px;
-}
-.welcome h2 {
+.workbench-head h1 {
   margin: 0 0 6px;
-  font-size: var(--fl-font-size-xl);
-  font-weight: 700;
+  color: var(--fl-color-heading);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
   letter-spacing: 0.01em;
 }
-.welcome p {
+.workbench-head p {
+  max-width: 760px;
   margin: 0;
-  color: #5d6b80;
-  font-size: 13px;
-  line-height: 1.7;
+  color: var(--fl-color-text-secondary);
+  font-size: 14px;
+  line-height: 1.65;
 }
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+  margin-bottom: 20px;
 }
-@media (max-width: 980px) {
+.context-card {
+  padding: 20px;
+  background: #fff;
+  border: 1px solid var(--fl-color-border);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.section-title__bar {
+  width: 3px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--fl-color-primary);
+}
+.section-title h2 {
+  margin: 0;
+  color: var(--fl-color-text-primary);
+  font-size: 16px;
+  font-weight: 600;
+}
+@media (max-width: 1080px) {
   .stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 640px) {
+  .workbench-head {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .workbench-head h1 {
+    font-size: 22px;
+  }
   .stat-grid {
     grid-template-columns: 1fr;
+  }
+  .context-card {
+    padding: 16px;
   }
 }
 </style>
