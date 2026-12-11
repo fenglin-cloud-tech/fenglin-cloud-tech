@@ -430,9 +430,12 @@ public class SealSignService {
                     "签署证据链缺少实名认证/意愿确认/时间戳");
         }
         long contractId = Rows.lngVal(record, "contract_id");
-        mapper.updateSignRecordStatus(tenantId, signRecordId, "SIGNED", true, true, authMode, tsaToken,
+        if (mapper.updateSignRecordStatus(tenantId, signRecordId, "SIGNED", true, true, authMode, tsaToken,
                 LegalContext.string(body.get("sign_data")), LegalContext.string(body.get("sign_ip")),
-                LegalContext.string(body.get("sign_device")), userId);
+                LegalContext.string(body.get("sign_device")), userId) == 0) {
+            // 条件更新只允许 PENDING -> SIGNED，并发重复签署不能双写
+            throw new BizException(LegalErrorCode.CONTRACT_STATE_INVALID, "签署记录已不在待签状态，请刷新后重试");
+        }
         mapper.updateSignatoryStatus(tenantId, Rows.lngVal(record, "signatory_id"), "SIGNED", userId);
         long pending = mapper.countSignRecords(tenantId, contractId, "PENDING");
         if (pending == 0) {
@@ -459,9 +462,29 @@ public class SealSignService {
             throw new BizException(LegalErrorCode.RESOURCE_NOT_FOUND);
         }
         ensureSelfSigner(permissions, signRecordId, record);
-        mapper.updateSignRecordStatus(tenantId, signRecordId, "REJECTED", Rows.bool(record, "real_name_verified"),
-                Rows.bool(record, "will_confirmed"), Rows.str(record, "auth_mode"), Rows.str(record, "tsa_token"),
-                null, null, null, LegalContext.userId());
+        String currentStatus = Rows.str(record, "status");
+        if ("REJECTED".equals(currentStatus)) {
+            // 重复拒签幂等返回既有结果
+            idempotency.remember(key, "/api/legal/v1/sign-records/{id}/reject", signRecordId);
+            return Map.of("sign_record_id", signRecordId, "status", "REJECTED");
+        }
+        if (!"PENDING".equals(currentStatus)) {
+            // 已签署的记录不允许改写成拒签
+            throw new BizException(LegalErrorCode.CONTRACT_STATE_INVALID, "签署记录已完成签署，不能拒签");
+        }
+        int updated = mapper.updateSignRecordStatus(tenantId, signRecordId, "REJECTED",
+                Rows.bool(record, "real_name_verified"), Rows.bool(record, "will_confirmed"),
+                Rows.str(record, "auth_mode"), Rows.str(record, "tsa_token"), null, null, null,
+                LegalContext.userId());
+        if (updated == 0) {
+            // 并发下另一请求已先完成状态流转：已拒签视为幂等成功，其余状态如实报冲突
+            Map<String, Object> latest = mapper.findSignRecord(tenantId, signRecordId);
+            if (latest != null && "REJECTED".equals(Rows.str(latest, "status"))) {
+                idempotency.remember(key, "/api/legal/v1/sign-records/{id}/reject", signRecordId);
+                return Map.of("sign_record_id", signRecordId, "status", "REJECTED");
+            }
+            throw new BizException(LegalErrorCode.CONTRACT_STATE_INVALID, "签署记录状态已变更，拒签未生效");
+        }
         mapper.updateSignatoryStatus(tenantId, Rows.lngVal(record, "signatory_id"), "REJECTED", LegalContext.userId());
         idempotency.remember(key, "/api/legal/v1/sign-records/{id}/reject", signRecordId);
         audit.high("sign.reject", "SIGN_RECORD", signRecordId);

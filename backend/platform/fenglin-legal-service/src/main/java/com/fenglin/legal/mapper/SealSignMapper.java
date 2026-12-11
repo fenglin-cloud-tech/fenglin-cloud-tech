@@ -265,7 +265,7 @@ public interface SealSignMapper {
                 sign_data = #{signData}, sign_ip = #{signIp}::inet, sign_device = #{signDevice},
                 signed_at = CASE WHEN #{status} = 'SIGNED' THEN now() ELSE signed_at END,
                 updated_by = #{userId}, updated_at = now(), version = version + 1
-            WHERE tenant_id = #{tenantId} AND id = #{id}
+            WHERE tenant_id = #{tenantId} AND id = #{id} AND status = 'PENDING'
             """)
     int updateSignRecordStatus(@Param("tenantId") long tenantId, @Param("id") long id,
                                @Param("status") String status, @Param("realNameVerified") boolean realNameVerified,

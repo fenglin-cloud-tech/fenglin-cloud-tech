@@ -257,6 +257,41 @@ class LegalIntegrationTest {
                 .isEqualTo(404);
     }
 
+    /**
+     * 拒签只允许 PENDING -> REJECTED：重复拒签幂等；已签署记录不得被改写。
+     */
+    @Test
+    void rejectSignRequiresPendingAndKeepsSignedRecordUntouched() throws Exception {
+        long contractId = approvedContractForSigning();
+        long pendingRecordId = initiateSign(contractId);
+        assertThat(ok(post("/api/legal/v1/sign-tasks/" + pendingRecordId + "/reject", TENANT, USER, ALL,
+                "reject-pending-1", Map.of("reason", "签署人不愿签署")))
+                .path("data").path("status").asText()).isEqualTo("REJECTED");
+        assertThat(ok(post("/api/legal/v1/sign-tasks/" + pendingRecordId + "/reject", TENANT, USER, ALL,
+                "reject-pending-2", Map.of("reason", "重复提交")))
+                .path("data").path("status").asText()).isEqualTo("REJECTED");
+        assertThat(post("/api/legal/v1/sign-tasks/" + pendingRecordId + "/sign", TENANT, USER, ALL, "sign-after-reject",
+                Map.of("step_up", true, "real_name_verified", true, "will_confirmed", true,
+                        "auth_mode", "CA", "tsa_token", "TSA-0002", "sign_data", "SIG-AFTER-REJECT"))
+                .getStatusCode().is2xxSuccessful()).isFalse();
+
+        long signedRecordId = initiateSign(approvedContractForSigning());
+        ok(post("/api/legal/v1/sign-tasks/" + signedRecordId + "/sign", TENANT, USER, ALL, "sign-before-reject",
+                Map.of("step_up", true, "real_name_verified", true, "will_confirmed", true,
+                        "auth_mode", "CA", "tsa_token", "TSA-0003", "sign_data", "SIG-BEFORE-REJECT")));
+        assertThat(post("/api/legal/v1/sign-tasks/" + signedRecordId + "/reject", TENANT, USER, ALL,
+                "reject-signed-1", Map.of("reason", "试图改写已签署记录"))
+                .getStatusCode().is2xxSuccessful()).isFalse();
+        boolean stillSigned = false;
+        for (JsonNode row : ok(get("/api/legal/v1/sign-records?status=SIGNED", TENANT, USER, ALL))
+                .path("data").path("records")) {
+            if (row.path("id").asLong() == signedRecordId) {
+                stillSigned = "SIGNED".equals(row.path("status").asText());
+            }
+        }
+        assertThat(stillSigned).isTrue();
+    }
+
     @Test
     void dlpRulePolicyDecisionEventReleaseWatermarkAndAuditChain() throws Exception {
         JsonNode rule = ok(post("/api/legal/v1/admin/dlp/rules", TENANT, USER, ALL, null, Map.of(
@@ -393,6 +428,26 @@ class LegalIntegrationTest {
                         "data_level", "SECRET")).getStatusCode().value()).isEqualTo(403);
         assertThat(ok(get("/api/legal/v1/admin/reports/contracts", TENANT, USER, ALL))
                 .path("data").path("dim").asText()).isEqualTo("STATUS");
+    }
+
+    private long approvedContractForSigning() throws Exception {
+        String suffix = String.valueOf(System.nanoTime());
+        JsonNode created = ok(post("/api/legal/v1/contracts", TENANT, USER, ALL, "ct-sign-" + suffix,
+                Map.of("name", "签署规则测试合同", "category", "SALES")));
+        long contractId = created.path("data").path("id").asLong();
+        ok(post("/api/legal/v1/contracts/" + contractId + "/submit", TENANT, USER, ALL, "submit-" + suffix,
+                Map.of()));
+        ok(post("/api/legal/v1/contracts/" + contractId + "/approve", TENANT, APPROVER, ALL,
+                "approve-" + suffix, Map.of("action", "APPROVE")));
+        ok(post("/api/legal/v1/contract-signatories", TENANT, USER, ALL, null, Map.of(
+                "contract_id", contractId, "signer_name", "李四", "signer_mobile", "13900002222",
+                "signer_id_no", "110101199001011234", "seal_mode", "HANDWRITE")));
+        return contractId;
+    }
+
+    private long initiateSign(long contractId) throws Exception {
+        return ok(post("/api/legal/v1/contracts/" + contractId + "/sign/initiate", TENANT, USER, ALL,
+                "sign-init-" + System.nanoTime(), Map.of())).path("data").path("sign_record_id").asLong();
     }
 
     private HttpHeaders headers(long tenantId, long userId, String permissions) {
