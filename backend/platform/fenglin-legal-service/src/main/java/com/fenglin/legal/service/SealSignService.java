@@ -16,9 +16,12 @@ import com.fenglin.legal.support.LegalCrypto;
 import com.fenglin.legal.support.LegalIdempotency;
 import com.fenglin.legal.support.LegalMaps;
 import com.fenglin.legal.support.Rows;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Year;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -41,10 +44,13 @@ public class SealSignService {
     private final LegalIdempotency idempotency;
     private final HashChain hashChain;
     private final WorkflowClient workflowClient;
+    /** CA 签署回调验签密钥，生产由密钥管理注入；未配置时服务拒绝启动。 */
+    private final String signCallbackSecret;
 
     public SealSignService(SealSignMapper mapper, ContractMapper contractMapper, CommonsMapper commonsMapper,
                            LegalCrypto crypto, LegalAudit audit, LegalIdempotency idempotency,
-                           HashChain hashChain, WorkflowClient workflowClient) {
+                           HashChain hashChain, WorkflowClient workflowClient,
+                           @Value("${fenglin.legal.sign-callback-secret:}") String signCallbackSecret) {
         this.mapper = mapper;
         this.contractMapper = contractMapper;
         this.commonsMapper = commonsMapper;
@@ -53,6 +59,11 @@ public class SealSignService {
         this.idempotency = idempotency;
         this.hashChain = hashChain;
         this.workflowClient = workflowClient;
+        this.signCallbackSecret = signCallbackSecret;
+        if (signCallbackSecret == null || signCallbackSecret.isBlank()) {
+            throw new IllegalStateException("未配置 fenglin.legal.sign-callback-secret，"
+                    + "CA 签署回调无法验签，服务拒绝启动");
+        }
     }
 
     // ---------- 印章 ----------
@@ -536,22 +547,87 @@ public class SealSignService {
                 LegalContext.page(page), limit);
     }
 
-    public Map<String, Object> signCallback(Map<String, Object> body) {
+    /**
+     * LEGAL-API-030 签署回调：服务间 HMAC-SHA256 验签（X-Signature），验签通过后落库并推进合同状态。
+     * 签名串 = providerCode|providerTaskId|docHash|status；缺签名或验签失败一律拒绝，不再“空签名放行”。
+     */
+    public Map<String, Object> signCallback(String signature, Map<String, Object> body) {
         long tenantId = LegalContext.tenantId();
-        String providerCode = LegalContext.requireText(LegalContext.string(body.get("provider_code")));
-        String providerTaskId = LegalContext.requireText(LegalContext.string(body.get("provider_task_id")));
-        String docHash = LegalContext.string(body.get("doc_hash"));
-        String signature = LegalContext.string(body.get("signature"));
-        if (signature != null && !signature.equals(hashChain.sha256(providerCode, providerTaskId, docHash))) {
+        String providerCode = LegalContext.requireText(firstValue(body, "provider_code", "providerCode"));
+        String providerTaskId = LegalContext.requireText(firstValue(body, "provider_task_id", "providerTaskId"));
+        String docHash = firstValue(body, "doc_hash", "docHash");
+        String callbackStatus = firstValue(body, "status");
+        String status = callbackStatus == null || callbackStatus.isBlank() ? "SIGNED" : callbackStatus.trim();
+        if (!"SIGNED".equalsIgnoreCase(status)) {
+            throw new BizException(LegalErrorCode.PARAM_INVALID, "签署回调仅接受 SIGNED 状态，实际为 " + status);
+        }
+        if (signature == null || signature.isBlank()) {
+            audit.high("sign.callback.invalid", "SIGN_RECORD", providerTaskId);
+            throw new BizException(LegalErrorCode.EVIDENCE_CHAIN_INVALID, "缺少 X-Signature 回调签名");
+        }
+        String canonical = providerCode + "|" + providerTaskId + "|" + (docHash == null ? "" : docHash)
+                + "|SIGNED";
+        String expected = hashChain.hmacSha256(signCallbackSecret, canonical);
+        if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+                signature.trim().getBytes(StandardCharsets.UTF_8))) {
             audit.high("sign.callback.invalid", "SIGN_RECORD", providerTaskId);
             throw new BizException(LegalErrorCode.EVIDENCE_CHAIN_INVALID, "回调验签失败");
         }
         Map<String, Object> existing = mapper.findSignRecordByProviderTask(tenantId, providerCode, providerTaskId);
-        if (existing != null) {
-            return Map.of("sign_record_id", Rows.lngVal(existing, "id"),
-                    "status", Rows.str(existing, "status"), "duplicated", true);
+        if (existing == null) {
+            throw new BizException(LegalErrorCode.RESOURCE_NOT_FOUND, "回调对应的签署任务不存在");
         }
-        return Map.of("provider_task_id", providerTaskId, "duplicated", false, "accepted", true);
+        long signRecordId = Rows.lngVal(existing, "id");
+        long contractId = Rows.lngVal(existing, "contract_id");
+        String currentStatus = Rows.str(existing, "status");
+        if ("SIGNED".equals(currentStatus)) {
+            return Map.of("accepted", true, "duplicated", true, "sign_record_id", signRecordId,
+                    "contract_id", contractId, "status", currentStatus);
+        }
+        if (!"PENDING".equals(currentStatus)) {
+            throw new BizException(LegalErrorCode.CONTRACT_STATE_INVALID, "签署记录状态为 " + currentStatus + "，不能落库");
+        }
+        String recordDocHash = Rows.str(existing, "docHash");
+        if (docHash != null && !docHash.isBlank() && recordDocHash != null && !docHash.equals(recordDocHash)) {
+            audit.high("sign.callback.invalid", "SIGN_RECORD", signRecordId);
+            throw new BizException(LegalErrorCode.EVIDENCE_CHAIN_INVALID, "回调文档哈希与签署任务不一致");
+        }
+        long userId = LegalContext.userId();
+        // CA 回调即签署执行证据：以 providerCode 作为认证方式记录，时间戳/签名数据取回调值
+        int updated = mapper.updateSignRecordStatus(tenantId, signRecordId, "SIGNED", true, true, providerCode,
+                firstValue(body, "tsa_token", "tsaToken"), firstValue(body, "sign_data", "signData"),
+                null, null, userId);
+        if (updated == 0) {
+            Map<String, Object> latest = mapper.findSignRecord(tenantId, signRecordId);
+            if (latest != null && "SIGNED".equals(Rows.str(latest, "status"))) {
+                return Map.of("accepted", true, "duplicated", true, "sign_record_id", signRecordId,
+                        "contract_id", contractId, "status", "SIGNED");
+            }
+            throw new BizException(LegalErrorCode.CONTRACT_STATE_INVALID, "签署记录状态已变更，回调未落库");
+        }
+        mapper.updateSignatoryStatus(tenantId, Rows.lngVal(existing, "signatory_id"), "SIGNED", userId);
+        long pending = mapper.countSignRecords(tenantId, contractId, "PENDING");
+        if (pending == 0) {
+            contractMapper.updateContractState(tenantId, contractId, "SIGNED", null, "SIGNED", null, userId);
+            preserveEvidence(tenantId, userId, contractId, signRecordId,
+                    recordDocHash == null || recordDocHash.isBlank() ? "" : recordDocHash);
+        }
+        audit.high("sign.callback", "SIGN_RECORD", signRecordId);
+        return Map.of("accepted", true, "duplicated", false, "sign_record_id", signRecordId,
+                "contract_id", contractId, "status", "SIGNED", "contract_all_signed", pending == 0);
+    }
+
+    private String firstValue(Map<String, Object> body, String... keys) {
+        if (body == null) {
+            return null;
+        }
+        for (String key : keys) {
+            Object value = body.get(key);
+            if (value != null && !String.valueOf(value).isBlank()) {
+                return String.valueOf(value);
+            }
+        }
+        return null;
     }
 
     // ---------- 存证 ----------

@@ -227,7 +227,7 @@ public interface SealSignMapper {
     Map<String, Object> findSignRecord(@Param("tenantId") long tenantId, @Param("id") long id);
 
     @Select("""
-            SELECT id, sign_task_no, contract_id, status, block_hash
+            SELECT id, sign_task_no, contract_id, signatory_id, doc_hash, status, block_hash
             FROM legal_sign_record WHERE tenant_id = #{tenantId} AND provider_code = #{providerCode}
               AND provider_task_id = #{providerTaskId}
             """)

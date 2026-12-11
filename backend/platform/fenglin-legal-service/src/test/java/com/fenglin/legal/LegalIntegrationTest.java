@@ -26,6 +26,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -71,6 +72,7 @@ class LegalIntegrationTest {
         registry.add("spring.datasource.username", () -> "postgres");
         registry.add("spring.datasource.password", () -> "");
         registry.add("spring.datasource.hikari.connection-init-sql", () -> "SET ROLE fl_legal_app");
+        registry.add("fenglin.legal.sign-callback-secret", () -> "legal-test-sign-callback-secret");
     }
 
     @TestConfiguration
@@ -290,6 +292,74 @@ class LegalIntegrationTest {
             }
         }
         assertThat(stillSigned).isTrue();
+    }
+
+    /**
+     * CA 签署回调：必须携带 HMAC-SHA256 签署头，验签通过后落库并推进合同/存证。
+     */
+    @Test
+    void signCallbackRequiresHmacAndPersistsResult() throws Exception {
+        long contractId = approvedContractForSigning();
+        long signRecordId = ok(post("/api/legal/v1/contracts/" + contractId + "/sign/initiate", TENANT, USER,
+                ALL, "sign-init-cb-" + System.nanoTime(), Map.of("provider_code", "FADADA")))
+                .path("data").path("sign_record_id").asLong();
+        String providerTaskId = queryString(
+                "SELECT provider_task_id FROM fenglin_legal.legal_sign_record WHERE id = " + signRecordId);
+        String signature = hmac("legal-test-sign-callback-secret",
+                "FADADA|" + providerTaskId + "||SIGNED");
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("provider_code", "FADADA");
+        payload.put("provider_task_id", providerTaskId);
+        payload.put("status", "SIGNED");
+        payload.put("tsa_token", "TSA-CB-0001");
+        payload.put("sign_data", "MEUCIQ-callback-signature");
+
+        assertThat(postCallback(payload, null).getStatusCode().value()).isEqualTo(409);
+        assertThat(postCallback(payload, "deadbeef").getStatusCode().value()).isEqualTo(409);
+
+        ResponseEntity<String> acceptedResponse = postCallback(payload, signature);
+        JsonNode accepted = read(acceptedResponse.getBody()).path("data");
+        assertThat(accepted.path("accepted").asBoolean())
+                .withFailMessage("签署回调响应：%s", acceptedResponse.getBody()).isTrue();
+        assertThat(accepted.path("duplicated").asBoolean()).isFalse();
+        assertThat(accepted.path("contract_all_signed").asBoolean()).isTrue();
+        assertThat(ok(get("/api/legal/v1/contracts/" + contractId, TENANT, USER, ALL))
+                .path("data").path("status").asText()).isEqualTo("SIGNED");
+        assertThat(ok(get("/api/legal/v1/evidences?contract_id=" + contractId, TENANT, USER, ALL))
+                .path("data").path("total").asInt()).isGreaterThanOrEqualTo(2);
+
+        assertThat(read(postCallback(payload, signature).getBody()).path("data").path("duplicated").asBoolean())
+                .isTrue();
+    }
+
+    private ResponseEntity<String> postCallback(Map<String, Object> body, String signature) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("X-Tenant-Id", String.valueOf(TENANT));
+        headers.set("X-User-Id", String.valueOf(USER));
+        if (signature != null) {
+            headers.set("X-Signature", signature);
+        }
+        return restTemplate.exchange(url("/api/legal/v1/internal/legal/sign/callback"), HttpMethod.POST,
+                new HttpEntity<>(body, headers), String.class);
+    }
+
+    private String hmac(String secret, String content) throws Exception {
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(
+                secret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256"));
+        return java.util.HexFormat.of().formatHex(mac.doFinal(content.getBytes(
+                java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    private String queryString(String sql) throws Exception {
+        try (Connection connection = DriverManager.getConnection(JDBC_URL, "postgres", "");
+             Statement statement = connection.createStatement();
+             ResultSet resultSet = statement.executeQuery(sql)) {
+            assertThat(resultSet.next()).isTrue();
+            return resultSet.getString(1);
+        }
     }
 
     @Test

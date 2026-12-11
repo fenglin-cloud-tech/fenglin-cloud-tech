@@ -188,8 +188,10 @@ public class LegalSealSignController {
     }
 
     @PostMapping("/internal/legal/sign/callback")
-    public ApiResponse<Map<String, Object>> signCallback(@RequestBody Map<String, Object> body) {
-        return ApiResponse.success(service.signCallback(body));
+    public ApiResponse<Map<String, Object>> signCallback(
+            @RequestHeader(value = "X-Signature", required = false) String signature,
+            @RequestBody Map<String, Object> body) {
+        return ApiResponse.success(service.signCallback(signature, body));
     }
 
     // ---------- 存证 ----------

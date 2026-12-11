@@ -31,6 +31,8 @@ fenglin:
   legal:
     workflow-service-url: ${FENGLIN_WORKFLOW_SERVICE_URL:http://localhost:18084}
     workflow-bootstrap-enabled: true
+    # CA 签署回调验签密钥（HMAC-SHA256），生产由密钥管理注入；未配置则 legal-service 启动失败
+    sign-callback-secret: ${FENGLIN_LEGAL_SIGN_CALLBACK_SECRET:}
   crypto:
     data-key-base64: ${FENGLIN_CRYPTO_DATA_KEY:}
 

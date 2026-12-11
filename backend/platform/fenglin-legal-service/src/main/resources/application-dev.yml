@@ -1,0 +1,5 @@
+# 本地开发 profile：CA 签署回调验签密钥，仅用于本地联调。
+# 生产环境不激活 dev，必须通过 FENGLIN_LEGAL_SIGN_CALLBACK_SECRET 注入；缺失时 legal-service 启动失败。
+fenglin:
+  legal:
+    sign-callback-secret: ${FENGLIN_LEGAL_SIGN_CALLBACK_SECRET:local-dev-legal-sign-callback-secret}
