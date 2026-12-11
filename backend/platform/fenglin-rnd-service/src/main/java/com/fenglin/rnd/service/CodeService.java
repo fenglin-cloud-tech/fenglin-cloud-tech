@@ -25,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.HexFormat;
@@ -123,14 +122,17 @@ public class CodeService {
         audit.publish("REPO_DELETED", "delete", "devops_repo", id, "medium");
     }
 
-    @Transactional
     public SyncResult syncRepo(long id) {
         long tenantId = RndContext.tenantId();
-        getRepo(id);
-        codeMapper.markSynced(tenantId, id, RndContext.userId());
-        long commits = codeMapper.countEffectiveCommitCandidates(tenantId, id);
-        audit.publish("REPO_SYNCED", "sync", "devops_repo", id, "low");
-        return new SyncResult(id, "ok", (int) commits, Instant.now().toString());
+        Map<String, Object> repo = codeMapper.findRepo(tenantId, id);
+        if (repo == null) {
+            throw new BizException(RndErrorCode.RESOURCE_NOT_FOUND);
+        }
+        // 云研未接入 GitLab 拉取通道：同步必须由真实 VCS 拉取完成，
+        // 不能只改本地 sync_status 冒充同步结果（提交可通过 Webhook 或提交接收接口录入）。
+        throw new BizException(RndErrorCode.NOT_INTEGRATED,
+                "未接入 GitLab 拉取通道，无法同步仓库 " + Rows.str(repo, "repoName")
+                        + " 的提交；请使用 Webhook 或提交接收接口导入提交记录");
     }
 
     @Transactional

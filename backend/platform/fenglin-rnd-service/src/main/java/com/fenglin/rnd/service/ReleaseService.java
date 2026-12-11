@@ -109,34 +109,26 @@ public class ReleaseService {
 
     @Transactional
     public DeploymentView deploy(long id, String strategy) {
-        long tenantId = RndContext.tenantId();
-        Map<String, Object> release = requireRelease(tenantId, id);
+        Map<String, Object> release = requireRelease(RndContext.tenantId(), id);
         if (!"approved".equals(Rows.str(release, "status"))) {
             throw new BizException(RndErrorCode.RELEASE_STATE_INVALID);
         }
-        releaseMapper.updateStatus(tenantId, id, "deployed", null, RndContext.userId());
-        long deploymentId = IdWorker.getId();
-        releaseMapper.insertDeployment(deploymentId, tenantId, id, Rows.str(release, "env"), "success",
-                strategy == null ? "rolling" : strategy, null, RndContext.userId());
-        audit.publish("RELEASE_DEPLOYED", "deploy", "devops_release", id, "high");
-        return listDeployments(id).stream().filter(d -> d.id() == deploymentId).findFirst()
-                .orElseThrow(() -> new BizException(RndErrorCode.RESOURCE_NOT_FOUND));
+        // 云研未接入部署平台（Jenkins/K8s 等）：不能只落一条 success 部署记录冒充发布完成。
+        throw new BizException(RndErrorCode.NOT_INTEGRATED,
+                "未接入部署平台，无法执行发布单 " + Rows.str(release, "releaseNo")
+                        + " 的部署；发布单保持 approved，请在实际部署平台执行后回填结果");
     }
 
     @Transactional
     public DeploymentView rollback(long id) {
-        long tenantId = RndContext.tenantId();
-        Map<String, Object> release = requireRelease(tenantId, id);
+        Map<String, Object> release = requireRelease(RndContext.tenantId(), id);
         if (!"deployed".equals(Rows.str(release, "status"))) {
             throw new BizException(RndErrorCode.RELEASE_STATE_INVALID);
         }
-        releaseMapper.updateStatus(tenantId, id, "rolled_back", null, RndContext.userId());
-        long deploymentId = IdWorker.getId();
-        releaseMapper.insertDeployment(deploymentId, tenantId, id, Rows.str(release, "env"), "rolled_back",
-                "rolling", "手工回滚", RndContext.userId());
-        audit.publish("RELEASE_ROLLED_BACK", "rollback", "devops_release", id, "high");
-        return listDeployments(id).stream().filter(d -> d.id() == deploymentId).findFirst()
-                .orElseThrow(() -> new BizException(RndErrorCode.RESOURCE_NOT_FOUND));
+        // 回滚同样依赖部署平台，未接入时不改写发布单状态。
+        throw new BizException(RndErrorCode.NOT_INTEGRATED,
+                "未接入部署平台，无法执行发布单 " + Rows.str(release, "releaseNo")
+                        + " 的回滚；请在部署平台执行后回填结果");
     }
 
     public List<DeploymentView> listDeployments(long releaseId) {

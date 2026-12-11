@@ -284,8 +284,10 @@ class RndIntegrationTest {
         long repoId = repoNode.get("id").asLong();
         assertThat(repoNode.get("token_masked").asText()).isEqualTo("glpa****7890");
         assertThat(repoNode.get("token_masked").asText()).doesNotContain("12345");
-        assertThat(read(post("/api/rnd/v1/repos/" + repoId + "/sync", null).getBody())
-                .get("data").get("sync_status").asText()).isEqualTo("ok");
+        // 未接入 GitLab 拉取通道：同步必须明确失败，不能只改本地状态冒充同步完成
+        assertThat(post("/api/rnd/v1/repos/" + repoId + "/sync", null).getStatusCode().value()).isEqualTo(503);
+        assertThat(queryLong("SELECT count(1) FROM fenglin_devops.devops_repo WHERE id = " + repoId
+                + " AND last_sync_at IS NOT NULL")).isZero();
 
         Map<String, Object> commitBody = new LinkedHashMap<>();
         commitBody.put("repo_id", repoId);
@@ -346,15 +348,21 @@ class RndIntegrationTest {
         assertThat(WORKFLOW_CALLS).anyMatch(call -> call.startsWith("rndReleaseApproval:release:" + releaseId));
         assertThat(read(post("/api/rnd/v1/releases/" + releaseId + "/approve", null).getBody())
                 .get("data").get("status").asText()).isEqualTo("approved");
-        assertThat(read(post("/api/rnd/v1/releases/" + releaseId + "/deploy",
-                Map.of("strategy", "blue_green")).getBody()).get("data").get("result").asText())
-                .isEqualTo("success");
+        // 未接入部署平台：部署/回滚必须明确失败，发布单状态与部署记录不得被伪造
+        assertThat(post("/api/rnd/v1/releases/" + releaseId + "/deploy", Map.of("strategy", "blue_green"))
+                .getStatusCode().value()).isEqualTo(503);
         assertThat(read(get("/api/rnd/v1/releases/" + releaseId + "/deployments").getBody()).get("data"))
-                .hasSize(1);
-        assertThat(read(post("/api/rnd/v1/releases/" + releaseId + "/rollback", null).getBody())
-                .get("data").get("result").asText()).isEqualTo("rolled_back");
+                .isEmpty();
         assertThat(read(get("/api/rnd/v1/releases/" + releaseId).getBody()).get("data").get("status").asText())
-                .isEqualTo("rolled_back");
+                .isEqualTo("approved");
+        // 发布单仍为 approved，回滚先被状态机拒绝；置为 deployed 后回滚因未接入部署平台而明确失败
+        assertThat(post("/api/rnd/v1/releases/" + releaseId + "/rollback", null)
+                .getStatusCode().value()).isEqualTo(409);
+        execute("UPDATE fenglin_devops.devops_release SET status = 'deployed' WHERE id = " + releaseId);
+        assertThat(post("/api/rnd/v1/releases/" + releaseId + "/rollback", null)
+                .getStatusCode().value()).isEqualTo(503);
+        assertThat(read(get("/api/rnd/v1/releases/" + releaseId).getBody()).get("data").get("status").asText())
+                .isEqualTo("deployed");
     }
 
     @Test
@@ -368,7 +376,14 @@ class RndIntegrationTest {
         assertThat(post("/api/rnd/v1/releases/" + releaseId + "/approve", null)
                 .getStatusCode().is2xxSuccessful()).isTrue();
         assertThat(post("/api/rnd/v1/releases/" + releaseId + "/deploy", Map.of("strategy", "rolling"))
-                .getStatusCode().is2xxSuccessful()).isTrue();
+                .getStatusCode().value()).isEqualTo(503);
+        // 部署平台未接入，DORA 度量所需的部署事实由测试夹具直接写入数据库
+        execute("UPDATE fenglin_devops.devops_release SET status = 'deployed', deployed_at = now() "
+                + "WHERE id = " + releaseId);
+        execute("INSERT INTO fenglin_devops.devops_deployment (id, tenant_id, release_id, env, result, strategy, "
+                + "operator_id, started_at, finished_at, created_by) VALUES (" + Math.abs(System.nanoTime())
+                + ", " + TENANT + ", " + releaseId + ", 'prod', 'success', 'rolling', " + USER_OWNER
+                + ", now(), now(), " + USER_OWNER + ")");
 
         String periodKey = YearMonth.now().toString();
         ResponseEntity<String> computed = post("/api/rnd/v1/metrics/compute", Map.of(

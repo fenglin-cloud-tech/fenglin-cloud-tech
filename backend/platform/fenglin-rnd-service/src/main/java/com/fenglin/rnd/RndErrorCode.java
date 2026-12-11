@@ -11,6 +11,7 @@ public enum RndErrorCode implements ErrorCode {
     NO_PERMISSION("4100002", "研发域无权限（功能或数据）", 403),
     RESOURCE_NOT_FOUND("4100003", "研发资源不存在", 404),
     STATE_CONFLICT("4100004", "研发对象状态冲突（并发/重复）", 409),
+    NOT_INTEGRATED("4100005", "未接入外部研发工具链（GitLab/Jenkins/部署平台），不能代替执行", 503),
 
     PRODUCT_CODE_DUPLICATED("4101001", "产品编码已存在", 409),
     MEMBER_DUPLICATED("4101002", "成员已在产品中", 409),
