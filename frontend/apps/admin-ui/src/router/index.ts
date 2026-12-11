@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
 import { getAccessToken } from '@fenglin/auth'
 import { useAuthStore } from '@/stores/auth'
+import { adminMenu } from '@/config/menu'
 
 /**
  * B4：后端菜单按 UIUX 26 页清单（/admin/**）下发，这里把规范路由重定向到管理台实际页面，
@@ -166,6 +167,11 @@ router.beforeEach(async (to) => {
       auth.reset()
       return { name: 'login', query: { redirect: to.fullPath } }
     }
+  }
+  // 直接输入 URL 也必须经过权限校验，避免仅靠菜单隐藏造成越权访问。
+  const menuItem = adminMenu.find((item) => item.path === to.path)
+  if (menuItem?.requiredPermission && !auth.can(menuItem.requiredPermission)) {
+    return { name: 'forbidden', query: { from: to.fullPath, perm: menuItem.requiredPermission } }
   }
   return true
 })

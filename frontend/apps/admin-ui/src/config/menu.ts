@@ -299,6 +299,7 @@ export const adminMenu: AdminMenuItem[] = [
     title: '考勤与假期',
     module: '云才 Talent',
     icon: 'Clock',
+    requiredPermission: 'talent:admin:attendance:list',
   },
   {
     path: '/talent/payroll',
@@ -306,6 +307,7 @@ export const adminMenu: AdminMenuItem[] = [
     title: '薪酬管理',
     module: '云才 Talent',
     icon: 'Money',
+    requiredPermission: 'talent:admin:payroll:list',
   },
   {
     path: '/talent/performance',
