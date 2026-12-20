@@ -13,7 +13,9 @@ info:
     - 分页：`page` 缺省 1，`size` 缺省 20、上限 100；响应 `{ items, total, page, size, pages }`。
     - 金额 DECIMAL(20,4)，JSON 用 number；时间 ISO-8601 UTC；业务日期 `yyyy-MM-dd`。
     - 错误码：CLN `FL21xxxx`，FIN 医疗 `FL24xxxx`；类别位 1 参数、2 状态、3 并发、4 权限、5 不存在、6 前置、7 依赖、8 容量。
-    - 权限码：`cln:patient:*`、`cln:registration:*`、`cln:visit:*`、`cln:order:*`、`cln:emr:*`、`fin:medical:*`。
+    - 权限码：`cln:patient:*`、`cln:registration:*`、`cln:visit:*`、`cln:order:*`、`cln:emr:*`、
+      `cln:lis:read`、`cln:pacs:read`、`fin:medical:*`（退费单读取复用 `fin:medical:read`，
+      医保测算读取 `fin:medical:settlement:read`）。各读接口的权限码见 operation description。
     - 事件：`fl.cln.*`、`fl.fin.medical.*`，Outbox + 消费幂等 + revision。
   contact:
     name: 业务域产品组
@@ -301,6 +303,34 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
   /api/cln/visits:
+    get:
+      tags: [就诊与队列]
+      summary: 就诊列表（科室/医生/状态/时间筛选）
+      operationId: listVisits
+      description: |
+        分页查询就诊；`visitDate` 为就诊业务日（yyyy-MM-dd），`from`/`to` 为就诊开始时间区间
+        （ISO-8601）；`keyword` 匹配就诊号/患者号/患者姓名/患者 ID。权限码：`cln:visit:read`。
+      parameters:
+        - { name: departmentId, in: query, schema: { type: string } }
+        - { name: doctorId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [WAITING, IN_PROGRESS, FINISHED, TRANSFERRED, CANCELLED] } }
+        - { name: visitDate, in: query, schema: { type: string, format: date } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: keyword, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: 就诊分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/VisitPage' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
     post:
       tags: [就诊与队列]
       summary: 接诊
@@ -341,6 +371,33 @@ paths:
                   - properties: { data: { $ref: '#/components/schemas/Visit' } }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /api/cln/visits/{visitId}/orders:
+    get:
+      tags: [医嘱与病历]
+      summary: 就诊维度医嘱列表
+      operationId: listVisitOrders
+      description: |
+        就诊详情/病历页读取历史医嘱，按开立时间升序返回；与 `GET /api/cln/orders?visitId=`
+        共用同一套院区数据范围与状态校验。权限码：`cln:order:read`。
+      parameters:
+        - { $ref: '#/components/parameters/VisitId' }
+        - { name: status, in: query, schema: { type: string, enum: [DRAFT, SUBMITTED, EXECUTING, EXECUTED, STOPPED, CANCELLED] } }
+      responses:
+        '200':
+          description: 医嘱列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /api/cln/visits/{visitId}/finish:
     post:
       tags: [就诊与队列]
@@ -369,6 +426,32 @@ paths:
 
   # ---------------------------------------------------------------- 医嘱与病历
   /api/cln/orders:
+    get:
+      tags: [医嘱与病历]
+      summary: 医嘱列表（按就诊/患者/状态/时间）
+      operationId: listOrders
+      description: |
+        批量开医嘱并提交后可直接查询到已落库医嘱；`status` 取值非法返回 400（FL210131），
+        不再静默返回空页。院区数据范围按医嘱所属就诊收敛。权限码：`cln:order:read`。
+      parameters:
+        - { name: visitId, in: query, schema: { type: string } }
+        - { name: patientId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [DRAFT, SUBMITTED, EXECUTING, EXECUTED, STOPPED, CANCELLED] } }
+        - { name: from, in: query, schema: { type: string, format: date-time }, description: 创建时间起（含） }
+        - { name: to, in: query, schema: { type: string, format: date-time }, description: 创建时间止（含） }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: 医嘱分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/OrderPage' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
     post:
       tags: [医嘱与病历]
       summary: 批量开医嘱
@@ -486,6 +569,32 @@ paths:
 
   # ---------------------------------------------------------------- 连接器回调
   /api/cln/lis/results:
+    get:
+      tags: [医嘱与病历]
+      summary: 检验结果查询（按患者/就诊）
+      operationId: listLisResults
+      description: |
+        `patientId` 与 `visitId` 至少提供一个；`abnormalOnly=true` 仅返回存在异常值的结果。
+        异常标记来自回写时落库的 `abnormal_count` 与明细 `abnormalFlag`。权限码：`cln:lis:read`。
+      parameters:
+        - { name: patientId, in: query, schema: { type: string } }
+        - { name: visitId, in: query, schema: { type: string } }
+        - { name: abnormalOnly, in: query, schema: { type: boolean, default: false } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: 检验结果分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/LisResultPage' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
     post:
       tags: [医嘱与病历]
       summary: 检验结果回写（连接器/手工）
@@ -509,7 +618,50 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/lis/results/{resultId}:
+    get:
+      tags: [医嘱与病历]
+      summary: 检验结果详情
+      operationId: getLisResult
+      parameters:
+        - { name: resultId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 检验结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/LisResult' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /api/cln/pacs/reports:
+    get:
+      tags: [医嘱与病历]
+      summary: 影像报告索引查询（按患者/就诊）
+      operationId: listPacsReports
+      description: |
+        只返回报告元数据与检查索引（studyInstanceUid/modality/studyAt），不返回影像文件。
+        `patientId` 与 `visitId` 至少提供一个。权限码：`cln:pacs:read`。
+      parameters:
+        - { name: patientId, in: query, schema: { type: string } }
+        - { name: visitId, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: 报告索引分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/PacsReportPage' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
     post:
       tags: [医嘱与病历]
       summary: 影像报告回写（连接器/手工）
@@ -533,6 +685,24 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/pacs/reports/{reportId}:
+    get:
+      tags: [医嘱与病历]
+      summary: 影像报告详情
+      operationId: getPacsReport
+      parameters:
+        - { name: reportId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 报告元数据
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/PacsReportIndex' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   # ---------------------------------------------------------------- 医疗收费
   /api/fin/medical/items:
@@ -695,6 +865,52 @@ paths:
                   - properties: { data: { $ref: '#/components/schemas/Refund' } }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/refunds:
+    get:
+      tags: [医疗收费]
+      summary: 退费单列表（状态/时间/收费单）
+      operationId: listMedicalRefunds
+      description: |
+        按状态、创建时间区间、收费单/就诊/患者筛选退费单；院区数据范围按所属收费单收敛。
+        权限码：`fin:medical:read`。
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [PENDING_APPROVAL, REFUNDED, REJECTED] } }
+        - { name: chargeId, in: query, schema: { type: string } }
+        - { name: visitId, in: query, schema: { type: string } }
+        - { name: patientId, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: 退费单分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/RefundPage' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/fin/medical/refunds/{refundId}:
+    get:
+      tags: [医疗收费]
+      summary: 退费单详情
+      operationId: getMedicalRefund
+      parameters:
+        - { name: refundId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 退费单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Refund' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   # ---------------------------------------------------------------- 医保结算
   /api/fin/medical/settlements/preview:
@@ -718,6 +934,34 @@ paths:
                   - properties: { data: { $ref: '#/components/schemas/SettlementPreview' } }
         '400': { $ref: '#/components/responses/BadRequest' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/fin/medical/settlements/estimate:
+    post:
+      tags: [医保结算]
+      summary: 医保预结算测算（分段金额/报销比例/自付/自费）
+      operationId: estimateSettlement
+      description: |
+        只读测算、不落结算单。按现行政策参数（医保目录报销等级、自付比例、默认报销比例）
+        输出总额、政策范围内金额、分段金额（甲/乙/丙/自费）、各段报销比例、基金支付、
+        个人自付与个人自费。院内别名：`/api/fin/medical/insurance/settlements/estimate`。
+        权限码：`fin:medical:settlement:read`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SettlementEstimateRequest' }
+      responses:
+        '200':
+          description: 测算结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/SettlementEstimate' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Unprocessable' }
   /api/fin/medical/settlements/{settlementId}/confirm:
     post:
@@ -2228,6 +2472,14 @@ components:
         finishedAt: { type: string, format: date-time }
         orderCount: { type: integer }
         version: { type: integer }
+    VisitPage:
+      allOf:
+        - { $ref: '#/components/schemas/Page' }
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Visit' }
     VisitFinishResult:
       type: object
       properties:
@@ -2293,6 +2545,14 @@ components:
               index: { type: integer }
               code: { type: string }
               message: { type: string }
+    OrderPage:
+      allOf:
+        - { $ref: '#/components/schemas/Page' }
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Order' }
     OrderCancelRequest:
       type: object
       required: [reason]
@@ -2368,6 +2628,53 @@ components:
         resultId: { type: string }
         orderStatus: { type: string }
         duplicated: { type: boolean }
+    LisResult:
+      type: object
+      properties:
+        resultId: { type: string }
+        specimenNo: { type: string }
+        resultNo: { type: string }
+        orderId: { type: string }
+        visitId: { type: string }
+        patientId: { type: string }
+        reportedAt: { type: string, format: date-time }
+        criticalFlag: { type: boolean }
+        abnormalCount: { type: integer, description: 异常值条目数（abnormalFlag<>N） }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/LisResultItem' }
+    LisResultPage:
+      allOf:
+        - { $ref: '#/components/schemas/Page' }
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/LisResult' }
+    PacsReportIndex:
+      type: object
+      description: 影像报告索引元数据（不返回影像文件）
+      properties:
+        reportId: { type: string }
+        studyId: { type: string }
+        studyInstanceUid: { type: string }
+        visitId: { type: string }
+        patientId: { type: string }
+        orderId: { type: string }
+        modality: { type: string }
+        studyAt: { type: string, format: date-time }
+        reportVersion: { type: integer }
+        conclusion: { type: string }
+        reportUrl: { type: string }
+        releasedAt: { type: string, format: date-time }
+    PacsReportPage:
+      allOf:
+        - { $ref: '#/components/schemas/Page' }
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/PacsReportIndex' }
     PacsReportRequest:
       type: object
       required: [studyInstanceUid, reportVersion]
@@ -2512,9 +2819,24 @@ components:
       properties:
         refundId: { type: string }
         refundNo: { type: string }
+        chargeId: { type: string }
+        visitId: { type: string }
+        patientId: { type: string }
         status: { type: string, enum: [DRAFT, PENDING_APPROVAL, APPROVED, REFUNDING, REFUNDED, REJECTED, FAILED] }
         amount: { type: number }
         reason: { type: string }
+        requestedBy: { type: string }
+        approvedBy: { type: string }
+        refundedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    RefundPage:
+      allOf:
+        - { $ref: '#/components/schemas/Page' }
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Refund' }
 
     SettlementPreviewRequest:
       type: object
@@ -2536,6 +2858,60 @@ components:
         deductibleAmount: { type: number }
         reimburseRatio: { type: number }
         source: { type: string, enum: [LOCAL_RULE, PLATFORM] }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              chargeLineId: { type: string }
+              insuranceCode: { type: string }
+              grade: { type: string }
+              amount: { type: number }
+              fundAmount: { type: number }
+              selfPayAmount: { type: number }
+              selfFundAmount: { type: number }
+              rejectReason: { type: string }
+    SettlementEstimateRequest:
+      type: object
+      required: [regionCode]
+      properties:
+        visitId: { type: string, description: 与 chargeId 二选一 }
+        chargeId: { type: string }
+        regionCode: { type: string }
+        policyVersion: { type: string, description: 缺省取参保地最新生效政策版本 }
+    SettlementSegment:
+      type: object
+      properties:
+        grade: { type: string, enum: [A, B, C, SELF] }
+        label: { type: string, description: 甲类/乙类/丙类/自费 }
+        lineCount: { type: integer }
+        amount: { type: number, description: 该段费用合计 }
+        policyAmount: { type: number, description: 该段政策范围内金额 }
+        fundAmount: { type: number }
+        selfPayAmount: { type: number }
+        selfFundAmount: { type: number }
+        reimburseRatio: { type: number, description: 该段基金支付 / 政策范围内金额 }
+    SettlementEstimate:
+      type: object
+      properties:
+        estimate: { type: boolean }
+        chargeId: { type: string }
+        visitId: { type: string }
+        regionCode: { type: string }
+        policyVersion: { type: string }
+        totalAmount: { type: number }
+        policyAmount: { type: number }
+        nonPolicyAmount: { type: number, description: 政策范围外（全自费）金额 }
+        deductibleAmount: { type: number }
+        fundAmount: { type: number }
+        accountAmount: { type: number }
+        selfPayAmount: { type: number }
+        selfFundAmount: { type: number }
+        reimburseRatio: { type: number, description: 基金支付 / 政策范围内金额 }
+        source: { type: string, enum: [LOCAL_RULE, PLATFORM] }
+        segments:
+          type: array
+          items: { $ref: '#/components/schemas/SettlementSegment' }
         lines:
           type: array
           items:

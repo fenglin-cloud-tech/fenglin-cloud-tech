@@ -8,6 +8,7 @@ import com.fenglin.cloud.cln.ClnDtos.TriageRequest;
 import com.fenglin.cloud.cln.ClnDtos.TriageView;
 import com.fenglin.cloud.cln.ClnDtos.VisitFinishRequest;
 import com.fenglin.cloud.cln.ClnDtos.VisitFinishResult;
+import com.fenglin.cloud.cln.ClnDtos.VisitPage;
 import com.fenglin.cloud.cln.ClnDtos.VisitStartRequest;
 import com.fenglin.cloud.cln.ClnDtos.VisitTransferRequest;
 import com.fenglin.cloud.cln.ClnDtos.VisitView;
@@ -101,6 +102,21 @@ public class ClnVisitController {
     @RequirePermission("cln:visit:read")
     public ApiResponse<VisitView> visit(@PathVariable String visitId) {
         return ApiResponse.ok(visitService.detail(visitId));
+    }
+
+    @GetMapping("/visits")
+    @RequirePermission("cln:visit:read")
+    public ApiResponse<VisitPage> visits(@RequestParam(required = false) String departmentId,
+                                         @RequestParam(required = false) String doctorId,
+                                         @RequestParam(required = false) String status,
+                                         @RequestParam(required = false) String visitDate,
+                                         @RequestParam(required = false) String from,
+                                         @RequestParam(required = false) String to,
+                                         @RequestParam(required = false) String keyword,
+                                         @RequestParam(required = false) String page,
+                                         @RequestParam(required = false) String size) {
+        return ApiResponse.ok(visitService.list(departmentId, doctorId, status, visitDate, from, to,
+                keyword, page, size));
     }
 
     @PostMapping("/visits/{visitId}/triage")
