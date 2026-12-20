@@ -57,7 +57,10 @@ public class EntitlementClient {
                     JsonNode data = body.path("data");
                     Set<String> units = new LinkedHashSet<>();
                     data.path("units").forEach(node -> units.add(node.asText()));
-                    return new Snapshot(data.path("version").asInt(0), units);
+                    java.util.Map<String, String> quotas = new java.util.LinkedHashMap<>();
+                    data.path("quotas").fields().forEachRemaining(entry ->
+                            quotas.put(entry.getKey(), entry.getValue().asText()));
+                    return new Snapshot(data.path("version").asInt(0), units, quotas);
                 })
                 .onErrorResume(error -> {
                     log.warn("权益快照读取失败：tenant={}，原因={}", tenantId, error.getMessage());
@@ -65,6 +68,6 @@ public class EntitlementClient {
                 });
     }
 
-    public record Snapshot(int version, Set<String> units) {
+    public record Snapshot(int version, Set<String> units, java.util.Map<String, String> quotas) {
     }
 }

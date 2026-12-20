@@ -1,0 +1,36 @@
+package com.fenglin.cloud.tenant;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.tenant.suite.SuiteDtos;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 租户初始管理员账号：开通自动建号后返回激活链接；链接失效可重新签发（旧令牌立即作废）。
+ */
+@RestController
+@RequestMapping("/api/admin/tenants/{tenantId}/admin-account")
+public class TenantAdminAccountController {
+
+    private final TenantAdminAccountService service;
+
+    public TenantAdminAccountController(TenantAdminAccountService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    @RequirePermission({"admin.tenant.read"})
+    public ApiResponse<SuiteDtos.AdminAccountView> view(@PathVariable String tenantId) {
+        return ApiResponse.ok(service.view(tenantId));
+    }
+
+    @PostMapping("/activation-link")
+    @RequirePermission({"admin.tenant.write"})
+    public ApiResponse<SuiteDtos.AdminAccountView> reissue(@PathVariable String tenantId) {
+        return ApiResponse.ok(service.reissue(tenantId));
+    }
+}

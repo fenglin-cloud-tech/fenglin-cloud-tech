@@ -46,6 +46,10 @@ class TenantProvisioningTest {
     @org.springframework.boot.test.mock.mockito.MockBean
     private com.fenglin.cloud.tenant.billing.BillingClient billingClient;
 
+    /** 统一 Saga 的「管理员账号」步骤：IAM 内部契约在单测里以桩替代。 */
+    @org.springframework.boot.test.mock.mockito.MockBean
+    private com.fenglin.cloud.tenant.TenantAdminAccountClient adminAccountClient;
+
     @org.junit.jupiter.api.BeforeEach
     void stubBilling() {
         com.fenglin.cloud.tenant.billing.BillingClient.SubscriptionSnapshot snapshot =
@@ -56,6 +60,16 @@ class TenantProvisioningTest {
                 org.mockito.ArgumentMatchers.any())).thenReturn(snapshot);
         org.mockito.Mockito.when(billingClient.snapshot(
                 org.mockito.ArgumentMatchers.anyString())).thenReturn(snapshot);
+        org.mockito.Mockito.when(adminAccountClient.ensureAdmin(
+                        org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new com.fenglin.cloud.tenant.TenantAdminAccountClient.Result(
+                        "usr_suite_admin", "admin", "tenant-admin", "PENDING", "activation-token",
+                        "2027-01-01T00:00:00Z", "TENANT_ADMIN"));
     }
 
     @Test

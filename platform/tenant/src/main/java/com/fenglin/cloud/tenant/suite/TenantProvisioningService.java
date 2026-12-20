@@ -49,6 +49,7 @@ public class TenantProvisioningService {
     private final DomainEventPublisher eventPublisher;
     private final AuditClient auditClient;
     private final com.fenglin.cloud.tenant.billing.TenantBillingService billingService;
+    private final com.fenglin.cloud.tenant.TenantAdminAccountService adminAccounts;
     private final TransactionTemplate transactions;
     private final Duration lockTtl;
 
@@ -60,6 +61,7 @@ public class TenantProvisioningService {
                                      DomainEventPublisher eventPublisher,
                                      AuditClient auditClient,
                                      com.fenglin.cloud.tenant.billing.TenantBillingService billingService,
+                                     com.fenglin.cloud.tenant.TenantAdminAccountService adminAccounts,
                                      TransactionTemplate transactions,
                                      @Value("${fl.suite.lock-ttl-seconds:900}") long lockTtlSeconds) {
         this.catalog = catalog;
@@ -70,6 +72,7 @@ public class TenantProvisioningService {
         this.eventPublisher = eventPublisher;
         this.auditClient = auditClient;
         this.billingService = billingService;
+        this.adminAccounts = adminAccounts;
         this.transactions = transactions;
         this.lockTtl = Duration.ofSeconds(Math.max(60, lockTtlSeconds));
     }
@@ -181,6 +184,21 @@ public class TenantProvisioningService {
                             installIds.addAll(ids);
                             provisioningRepository.finishStep(provisioningId, step, "DONE",
                                     SuiteJson.canonical(Map.of("installIds", ids)), null);
+                        }
+                        case "ADMIN_ACCOUNT" -> {
+                            CreateTenantRequest request = requestOf(provisioning);
+                            CreateTenantRequest.Admin admin = request.admin();
+                            var account = adminAccounts.provision(provisioning.tenantId(),
+                                    provisioningId, admin.username(), admin.displayName(),
+                                    admin.mobile(), admin.email());
+                            Map<String, Object> result = new LinkedHashMap<>();
+                            result.put("userId", account.userId());
+                            result.put("username", account.username());
+                            result.put("employeeId", account.employeeId());
+                            result.put("expiresAt", account.activationExpiresAt() == null ? null
+                                    : account.activationExpiresAt().toString());
+                            provisioningRepository.finishStep(provisioningId, step, "DONE",
+                                    SuiteJson.canonical(result), null);
                         }
                         case "ACTIVATE" -> {
                             // 套件安装后单元订阅已变化，激活前再落一次权益快照，保证网关拿到最终版本

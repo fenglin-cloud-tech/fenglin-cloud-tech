@@ -42,13 +42,15 @@ public class SubscriptionService {
     private final BillingEventPublisher events;
     private final BillingJson json;
     private final BillService bills;
+    private final ProrationService proration;
     private final Clock clock;
 
     public SubscriptionService(SubscriptionRepository subscriptions, PlanRepository planRepository,
                                PlanCatalogService plans, UsageRepository usage,
                                com.fenglin.cloud.billing.repository.BillingDocumentRepository documents,
                                BillingProperties properties, BillingEventPublisher events,
-                               BillingJson json, BillService bills, Clock clock) {
+                               BillingJson json, BillService bills, ProrationService proration,
+                               Clock clock) {
         this.subscriptions = subscriptions;
         this.planRepository = planRepository;
         this.plans = plans;
@@ -58,6 +60,7 @@ public class SubscriptionService {
         this.events = events;
         this.json = json;
         this.bills = bills;
+        this.proration = proration;
         this.clock = clock;
     }
 
@@ -208,6 +211,7 @@ public class SubscriptionService {
                     json.write(targetJson), currentActorId(), currentActorName(), request.reason(), now);
             return view(row);
         }
+        proration.recordPlanChange(row, target, seats, now);
         applyPlan(row, target, seats, now);
         subscriptions.insertEvent(eventId(), subscriptionId, row.tenantId(), "CHANGE_PLAN",
                 row.status(), row.status(), now, json.write(Map.of(
@@ -248,6 +252,7 @@ public class SubscriptionService {
                     currentActorId(), currentActorName(), request.reason(), now);
             return view(row);
         }
+        proration.recordSeatChange(row, request.seats(), now);
         subscriptions.updateSeats(subscriptionId, request.seats(), now);
         subscriptions.findActiveItem(subscriptionId, "SEAT", "SEAT").ifPresent(item ->
                 subscriptions.updateItemQuantity(item.itemId(), BigDecimal.valueOf(request.seats())));
@@ -409,6 +414,7 @@ public class SubscriptionService {
             throw BillingErrors.subscriptionState("当前状态不允许取消：" + row.status());
         }
         Instant now = Instant.now(clock);
+        proration.recordCancellation(row, now);
         subscriptions.updateStatus(subscriptionId, "CANCELLED", row.trialEndAt(), true, now);
         subscriptions.insertEvent(eventId(), subscriptionId, row.tenantId(), "CANCEL",
                 row.status(), "CANCELLED", now, null, currentActorId(), currentActorName(), reason, now);

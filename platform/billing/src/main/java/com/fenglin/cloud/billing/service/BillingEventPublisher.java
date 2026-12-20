@@ -22,6 +22,9 @@ public class BillingEventPublisher {
     public static final String TOPIC_BILL_ISSUED = "fl.billing.bill.issued";
     public static final String TOPIC_PAYMENT_RECEIVED = "fl.billing.payment.received";
     public static final String TOPIC_INVOICE_ISSUED = "fl.billing.invoice.issued";
+    public static final String TOPIC_ADJUSTMENT_ISSUED = "fl.billing.adjustment.issued";
+    public static final String TOPIC_REFUND_UPDATED = "fl.billing.refund.updated";
+    public static final String TOPIC_PAYMENT_ORDER_UPDATED = "fl.billing.payment.order.updated";
 
     private final OutboxStore outboxStore;
     private final Clock clock;

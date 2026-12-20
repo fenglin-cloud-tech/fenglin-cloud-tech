@@ -43,10 +43,11 @@ public class BillingDocumentRepository {
     }
 
     public record InvoiceRow(String invoiceId, String tenantId, String billId, String invoiceNo,
-                             String invoiceType, String title, String taxNo, BigDecimal amount,
-                             BigDecimal taxAmount, BigDecimal totalAmount, String status,
-                             Instant appliedAt, Instant issuedAt, Instant sentAt, String fileRef,
-                             String remark) {
+                             String invoiceCode, String invoiceType, String title, String taxNo,
+                             BigDecimal amount, BigDecimal taxAmount, BigDecimal totalAmount,
+                             String status, Instant appliedAt, Instant issuedAt, Instant sentAt,
+                             String fileRef, String remark, String redFlushOf, String source,
+                             String failureReason, Instant submittedAt) {
     }
 
     public Optional<BillRow> findBill(String billId) {
@@ -170,6 +171,15 @@ public class BillingDocumentRepository {
                 """, (rs, i) -> mapPayment(rs), billId);
     }
 
+    /** 对账：按渠道与支付时间窗口扫描全平台收款（不按租户过滤）。 */
+    public List<PaymentRow> paymentsByMethod(String method, Instant from, Instant to) {
+        return jdbc.query("""
+                SELECT * FROM payment_record
+                WHERE method = ? AND status = 'CONFIRMED' AND paid_at >= ? AND paid_at < ?
+                ORDER BY paid_at
+                """, (rs, i) -> mapPayment(rs), method, Timestamp.from(from), Timestamp.from(to));
+    }
+
     public void insertPayment(PaymentRow row) {
         jdbc.update("""
                 INSERT INTO payment_record (payment_id, bill_id, tenant_id, amount, currency, method,
@@ -207,14 +217,16 @@ public class BillingDocumentRepository {
 
     public void insertInvoice(InvoiceRow row) {
         jdbc.update("""
-                INSERT INTO billing_invoice (invoice_id, tenant_id, bill_id, invoice_no, invoice_type,
-                    title, tax_no, amount, tax_amount, total_amount, status, applied_at, issued_at,
-                    sent_at, file_ref, remark)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, row.invoiceId(), row.tenantId(), row.billId(), row.invoiceNo(), row.invoiceType(),
-                row.title(), row.taxNo(), row.amount(), row.taxAmount(), row.totalAmount(),
-                row.status(), ts(row.appliedAt()), ts(row.issuedAt()), ts(row.sentAt()),
-                row.fileRef(), row.remark());
+                INSERT INTO billing_invoice (invoice_id, tenant_id, bill_id, invoice_no, invoice_code,
+                    invoice_type, title, tax_no, amount, tax_amount, total_amount, status, applied_at,
+                    issued_at, sent_at, file_ref, remark, red_flush_of, source, failure_reason,
+                    submitted_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, row.invoiceId(), row.tenantId(), row.billId(), row.invoiceNo(),
+                row.invoiceCode(), row.invoiceType(), row.title(), row.taxNo(), row.amount(),
+                row.taxAmount(), row.totalAmount(), row.status(), ts(row.appliedAt()),
+                ts(row.issuedAt()), ts(row.sentAt()), row.fileRef(), row.remark(),
+                row.redFlushOf(), row.source(), row.failureReason(), ts(row.submittedAt()));
     }
 
     public void issueInvoice(String invoiceId, String invoiceNo, Instant issuedAt, String fileRef) {
@@ -222,6 +234,40 @@ public class BillingDocumentRepository {
                 UPDATE billing_invoice SET invoice_no = ?, issued_at = ?, file_ref = ?, status = 'ISSUED'
                 WHERE invoice_id = ? AND status = 'APPLIED'
                 """, invoiceNo, ts(issuedAt), fileRef, invoiceId);
+    }
+
+    /** 税控开具成功：回填票号、发票代码与版式文件地址。 */
+    public void completeInvoice(String invoiceId, String invoiceNo, String invoiceCode,
+                                String taxControlNo, String fileRef, String source,
+                                Instant issuedAt) {
+        jdbc.update("""
+                UPDATE billing_invoice SET invoice_no = ?, invoice_code = ?, tax_control_no = ?,
+                    file_ref = ?, source = ?, issued_at = ?, submitted_at = COALESCE(submitted_at, ?),
+                    status = 'ISSUED', failure_reason = NULL
+                WHERE invoice_id = ? AND status IN ('APPLIED','SUBMITTING','FAILED')
+                """, invoiceNo, invoiceCode, taxControlNo, fileRef, source, ts(issuedAt),
+                ts(issuedAt), invoiceId);
+    }
+
+    public void markInvoiceSubmitting(String invoiceId, Instant now) {
+        jdbc.update("""
+                UPDATE billing_invoice SET status = 'SUBMITTING', submitted_at = ?, failure_reason = NULL
+                WHERE invoice_id = ? AND status IN ('APPLIED','FAILED')
+                """, ts(now), invoiceId);
+    }
+
+    public void markInvoiceFailed(String invoiceId, String reason) {
+        jdbc.update("""
+                UPDATE billing_invoice SET status = 'FAILED', failure_reason = ?
+                WHERE invoice_id = ? AND status IN ('APPLIED','SUBMITTING','FAILED')
+                """, reason, invoiceId);
+    }
+
+    public void markRedFlushed(String invoiceId) {
+        jdbc.update("""
+                UPDATE billing_invoice SET status = 'RED_FLUSHED'
+                WHERE invoice_id = ? AND status IN ('ISSUED','SENT')
+                """, invoiceId);
     }
 
     public void voidInvoice(String invoiceId) {
@@ -278,11 +324,13 @@ public class BillingDocumentRepository {
 
     private static InvoiceRow mapInvoice(ResultSet rs) throws SQLException {
         return new InvoiceRow(rs.getString("invoice_id"), rs.getString("tenant_id"),
-                rs.getString("bill_id"), rs.getString("invoice_no"), rs.getString("invoice_type"),
-                rs.getString("title"), rs.getString("tax_no"), rs.getBigDecimal("amount"),
-                rs.getBigDecimal("tax_amount"), rs.getBigDecimal("total_amount"),
-                rs.getString("status"), instant(rs, "applied_at"), instant(rs, "issued_at"),
-                instant(rs, "sent_at"), rs.getString("file_ref"), rs.getString("remark"));
+                rs.getString("bill_id"), rs.getString("invoice_no"), rs.getString("invoice_code"),
+                rs.getString("invoice_type"), rs.getString("title"), rs.getString("tax_no"),
+                rs.getBigDecimal("amount"), rs.getBigDecimal("tax_amount"),
+                rs.getBigDecimal("total_amount"), rs.getString("status"), instant(rs, "applied_at"),
+                instant(rs, "issued_at"), instant(rs, "sent_at"), rs.getString("file_ref"),
+                rs.getString("remark"), rs.getString("red_flush_of"), rs.getString("source"),
+                rs.getString("failure_reason"), instant(rs, "submitted_at"));
     }
 
     private static Timestamp ts(Instant instant) {

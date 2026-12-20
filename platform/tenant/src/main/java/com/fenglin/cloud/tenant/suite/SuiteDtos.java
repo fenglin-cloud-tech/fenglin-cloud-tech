@@ -143,4 +143,23 @@ public final class SuiteDtos {
     public record ProvisioningAccepted(String tenantId, String provisioningId, String status,
                                        int estimatedSteps) {
     }
+
+    /** 初始租户管理员账号与一次性激活链接（仅管理端可读）。 */
+    public record AdminAccountView(String tenantId, String userId, String username,
+                                   String employeeId, String status, String activationLink,
+                                   String activationExpiresAt, String updatedAt) {
+    }
+
+    /**
+     * 内部权益快照：在用户端视图基础上附带套餐配额（来自计费），
+     * 供网关按套餐 QPS 限流；计费不可用时 quotas 为空，网关回退默认限流。
+     */
+    public record InternalEntitlementView(String tenantId, int version, String tenantStatus,
+                                          String planCode, String subscriptionStatus,
+                                          int seatQuota, int seatUsed, List<String> units,
+                                          Map<String, Boolean> features,
+                                          Map<String, List<String>> routes,
+                                          String expireAt, String dataMode,
+                                          Map<String, String> quotas) {
+    }
 }

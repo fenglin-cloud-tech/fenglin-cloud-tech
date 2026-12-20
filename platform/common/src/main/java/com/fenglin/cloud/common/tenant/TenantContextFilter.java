@@ -28,6 +28,8 @@ public class TenantContextFilter extends OncePerRequestFilter {
             "/api/auth/mfa/verify",
             "/api/auth/mfa/enroll",
             "/api/auth/mfa/activate",
+            // 支付渠道异步回调：无用户身份，靠渠道签名验签保证真实性
+            "/api/billing/payments/callback",
             // 网关调用：仅返回账号状态与令牌版本，由服务令牌保护，不需要租户身份
             "/api/internal/iam/token-status");
 

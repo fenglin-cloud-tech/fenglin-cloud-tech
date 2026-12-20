@@ -32,7 +32,12 @@ public final class BillingDtos {
     }
 
     public record MeterView(String meterCode, String includedQty, String overagePrice,
-                            String aggregation, String resetPeriod, String enforcement) {
+                            String aggregation, String resetPeriod, String enforcement,
+                            List<TierView> tiers) {
+    }
+
+    /** 阶梯价：fromQty（含）到 toQty（不含），toQty 为空表示无上限。 */
+    public record TierView(String fromQty, String toQty, String unitPrice) {
     }
 
     public record UnitView(String unitCode, boolean included, String addonPrice, Integer defaultSeats) {
@@ -49,7 +54,11 @@ public final class BillingDtos {
     }
 
     public record MeterInput(String meterCode, String includedQty, String overagePrice,
-                             String aggregation, String resetPeriod, String enforcement) {
+                             String aggregation, String resetPeriod, String enforcement,
+                             List<TierInput> tiers) {
+    }
+
+    public record TierInput(String fromQty, String toQty, String unitPrice) {
     }
 
     public record UnitInput(String unitCode, Boolean included, String addonPrice, Integer defaultSeats) {
@@ -150,9 +159,94 @@ public final class BillingDtos {
     }
 
     public record InvoiceView(String invoiceId, String tenantId, String billId, String invoiceNo,
-                              String invoiceType, String title, String taxNo, String amount,
-                              String taxAmount, String totalAmount, String status, String appliedAt,
-                              String issuedAt, String sentAt, String fileRef, String remark) {
+                              String invoiceCode, String invoiceType, String title, String taxNo,
+                              String amount, String taxAmount, String totalAmount, String status,
+                              String appliedAt, String issuedAt, String sentAt, String fileRef,
+                              String remark, String redFlushOf, String source, String failureReason) {
+    }
+
+    public record InvoiceSubmitRequest(String remark) {
+    }
+
+    public record RedFlushRequest(String reason) {
+    }
+
+    public record AdjustmentRequest(String adjustmentType, String targetPlanCode,
+                                    Integer targetPlanVersion, Integer seats, String reason,
+                                    String effectiveAt, String idempotencyKey) {
+    }
+
+    public record AdjustmentLineView(String lineId, String lineType, String description,
+                                     String quantity, String unitPrice, String amount,
+                                     String taxRate, String taxAmount, int sortOrder) {
+    }
+
+    public record AdjustmentView(String adjustmentId, String tenantId, String subscriptionId,
+                                 String adjustmentNo, String adjustmentType, String status,
+                                 String currency, String creditAmount, String chargeAmount,
+                                 String taxAmount, String netAmount, String effectiveAt,
+                                 String periodStart, String periodEnd, String billId,
+                                 String reason, String createdAt, List<AdjustmentLineView> lines) {
+    }
+
+    public record ProrationPreview(String subscriptionId, String currency, String effectiveAt,
+                                   String periodStart, String periodEnd, int totalDays,
+                                   int remainingDays, String currentRecurring,
+                                   String targetRecurring, String creditAmount,
+                                   String chargeAmount, String taxAmount, String netAmount) {
+    }
+
+    public record RefundRequest(String amount, String channel, String reason, String referenceNo,
+                                String idempotencyKey) {
+    }
+
+    public record RefundSettleRequest(String referenceNo, String remark) {
+    }
+
+    public record RefundView(String refundId, String tenantId, String subscriptionId,
+                             String adjustmentId, String billId, String refundNo, String channel,
+                             String amount, String currency, String status, String reason,
+                             String referenceNo, String requestedAt, String approvedAt,
+                             String paidAt) {
+    }
+
+    public record PaymentOrderRequest(String channel, String amount, String subject, String expireAt,
+                                      String idempotencyKey) {
+    }
+
+    public record PaymentOrderView(String orderId, String tenantId, String billId, String channel,
+                                   String mode, String amount, String currency, String status,
+                                   String payUrl, String instruction, String expireAt,
+                                   String createdAt) {
+    }
+
+    public record PaymentCallbackResult(String callbackId, String orderId, String status,
+                                        String message) {
+    }
+
+    public record ReconciliationView(String reconciliationId, String channel, String billDate,
+                                     int statementCount, int matchedCount, int onlyLocalCount,
+                                     int onlyChannelCount, int mismatchCount, String status,
+                                     String detail) {
+    }
+
+    public record QuotaView(String tenantId, String planCode, Map<String, String> quotas,
+                            Map<String, String> used, Map<String, String> remaining) {
+    }
+
+    public record QuotaCheckRequest(String tenantId, String quotaKey, String requested) {
+    }
+
+    public record QuotaCheckResponse(String tenantId, String quotaKey, String limit, String used,
+                                     String requested, boolean allowed, String remaining) {
+    }
+
+    public record QuotaConsumeRequest(String tenantId, String quotaKey, String quantity,
+                                      String dedupKey, String occurredAt) {
+    }
+
+    public record QuotaConsumeResponse(String tenantId, String quotaKey, String consumed,
+                                       String used, boolean allowed) {
     }
 
     public record PageResult<T>(List<T> items, long total, int page, int size, int pages) {

@@ -25,6 +25,9 @@ public interface BillingClient {
 
     SubscriptionSnapshot snapshot(String tenantId);
 
+    /** 套餐配额（apiQps/storageGb/exportRows/eventPushes），供网关 QPS 与业务配额校验。 */
+    java.util.Map<String, String> quotas(String tenantId);
+
     List<String> missingUnits(String tenantId, List<String> requiredUnits);
 
     void addUnit(String subscriptionId, String unitCode, String idempotencyKey);

@@ -20,7 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class EntitlementCache {
 
-    public record CacheEntry(List<String> units, int version, Instant fetchedAt, boolean stale) {
+    public record CacheEntry(List<String> units, int version, Instant fetchedAt, boolean stale,
+                             Map<String, String> quotas) {
         long ageMillis() {
             return Duration.between(fetchedAt, Instant.now()).toMillis();
         }
@@ -43,7 +44,8 @@ public class EntitlementCache {
         return client.fetch(tenantId)
                 .map(snapshot -> {
                     CacheEntry entry = new CacheEntry(List.copyOf(snapshot.units()),
-                            snapshot.version(), Instant.now(), false);
+                            snapshot.version(), Instant.now(), false,
+                            Map.copyOf(snapshot.quotas()));
                     cache.put(tenantId, entry);
                     return entry;
                 })
@@ -54,7 +56,8 @@ public class EntitlementCache {
     private CacheEntry staleOf(String tenantId) {
         CacheEntry old = cache.get(tenantId);
         if (old != null && old.ageMillis() <= properties.getMaxStaleMs()) {
-            return new CacheEntry(old.units(), old.version(), old.fetchedAt(), true);
+            return new CacheEntry(old.units(), old.version(), old.fetchedAt(), true,
+                    old.quotas());
         }
         return null;
     }

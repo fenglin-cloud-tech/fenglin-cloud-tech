@@ -26,15 +26,23 @@ import java.util.UUID;
 public class TenantRateLimitFilter implements GlobalFilter, Ordered {
 
     private final TenantRateLimiter limiter;
+    private final TenantQpsProvider qpsProvider;
 
     @org.springframework.beans.factory.annotation.Autowired
     public TenantRateLimitFilter(@Value("${fl.gateway.rate-limit.capacity:120}") int capacity,
-                                 @Value("${fl.gateway.rate-limit.refill-per-second:20}") double refillPerSecond) {
-        this(new TenantRateLimiter(capacity, refillPerSecond));
+                                 @Value("${fl.gateway.rate-limit.refill-per-second:20}")
+                                 double refillPerSecond,
+                                 TenantQpsProvider qpsProvider) {
+        this(new TenantRateLimiter(capacity, refillPerSecond), qpsProvider);
     }
 
     TenantRateLimitFilter(TenantRateLimiter limiter) {
+        this(limiter, TenantQpsProvider.none());
+    }
+
+    TenantRateLimitFilter(TenantRateLimiter limiter, TenantQpsProvider qpsProvider) {
         this.limiter = limiter;
+        this.qpsProvider = qpsProvider;
     }
 
     @Override
@@ -45,10 +53,21 @@ public class TenantRateLimitFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange);
         }
         String tenantId = request.getHeaders().getFirst("X-FL-Tenant");
-        String key = tenantId == null || tenantId.isBlank()
-                ? "ip:" + clientIp(request) : "tenant:" + tenantId;
+        boolean anonymous = tenantId == null || tenantId.isBlank();
+        String key = anonymous ? "ip:" + clientIp(request) : "tenant:" + tenantId;
+        if (anonymous) {
+            return decide(exchange, chain, key, 0);
+        }
+        // 套餐 QPS：读取失败/未配置时 limit=0，回退默认容量
+        return qpsProvider.limit(tenantId)
+                .defaultIfEmpty(0)
+                .flatMap(limit -> decide(exchange, chain, key, limit));
+    }
 
-        TenantRateLimiter.Decision decision = limiter.tryAcquire(key);
+    private Mono<Void> decide(ServerWebExchange exchange, GatewayFilterChain chain, String key,
+                              int limit) {
+        TenantRateLimiter.Decision decision = limit > 0 ? limiter.tryAcquire(key, limit)
+                : limiter.tryAcquire(key);
         if (decision.allowed()) {
             return chain.filter(exchange);
         }
