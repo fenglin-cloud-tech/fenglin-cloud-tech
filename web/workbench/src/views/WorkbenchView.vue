@@ -2,16 +2,24 @@
 import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
 import { session } from '../store'
-import { workbench, refreshSummary } from '../workbench-store'
+import { workbench, refreshSummary, refreshEntitlements } from '../workbench-store'
 import AppShell from '../components/AppShell.vue'
 import StatusState from '../components/StatusState.vue'
 import { formatRelative } from '../format'
+import { kpisForUnits, unitCoverageOf } from '../suite/derive'
 
 const loading = ref(true)
 const error = ref('')
 const activities = ref([])
 
 const summary = computed(() => workbench.summary)
+const installedUnits = computed(() => workbench.entitlements?.units || [])
+const industryCoverage = computed(() => unitCoverageOf(installedUnits.value))
+// 行业首页 KPI 完全由已安装套件单元推导，页面不写死任何行业
+const industryKpis = computed(() => kpisForUnits(installedUnits.value, 6))
+const industryLabel = computed(() =>
+  industryCoverage.value.suites.map(suite => suite.suiteName).join(' · ')
+)
 
 const greeting = computed(() => {
   const hour = Number(new Intl.DateTimeFormat('zh-CN', {
@@ -47,6 +55,7 @@ async function load() {
   try {
     const [, activityData] = await Promise.all([
       refreshSummary(),
+      refreshEntitlements(),
       api.workbenchActivities(session.token, 5).catch(() => ({ items: [] }))
     ])
     activities.value = activityData?.items || []
@@ -120,6 +129,38 @@ onMounted(load)
           </div>
           <span class="card-link">进入应用中心 →</span>
         </router-link>
+      </section>
+
+      <section v-if="industryKpis.length" class="card kpi-section">
+        <div class="section-head">
+          <h2>行业 KPI</h2>
+          <span class="muted">
+            {{ industryLabel }} · 已安装 {{ industryCoverage.unitCount }} 个业务单元 ·
+            {{ industryCoverage.appCount }} 个应用入口
+          </span>
+        </div>
+        <div class="kpi-grid">
+          <article v-for="kpi in industryKpis" :key="kpi.kpiCode" class="kpi-card">
+            <div class="kpi-top">
+              <span class="tag soft">{{ kpi.suiteName }}</span>
+              <span class="muted kpi-code">{{ kpi.kpiCode }}</span>
+            </div>
+            <h3 class="kpi-name">{{ kpi.name }}</h3>
+            <div class="kpi-value">
+              <span class="kpi-target">{{ kpi.target }}</span>
+              <span class="muted kpi-target-label">目标值</span>
+            </div>
+            <p class="muted kpi-formula">{{ kpi.formula }}</p>
+            <div class="kpi-foot">
+              <span class="muted">{{ (kpi.dimensions || []).join(' · ') }}</span>
+              <router-link to="/apps/bi?tab=dashboard" class="kpi-link">驾驶舱 →</router-link>
+            </div>
+          </article>
+        </div>
+        <p class="muted kpi-note">
+          指标来自已安装套件的 KPI 模板（suite_kpi_template 的 kpiCode/name/formula/datasetCode/dimensions/target）。
+          04 契约未定义用户端指标读数接口，本期展示模板口径与目标值；实时值由 BI 驾驶舱物化后接入。
+        </p>
       </section>
 
       <div class="home-columns">

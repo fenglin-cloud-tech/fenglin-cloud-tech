@@ -1588,3 +1588,96 @@ th {
   .kv { grid-template-columns: 88px 1fr; }
   .home-number { font-size: 28px; }
 }
+
+/* ---- 行业首页 KPI：按已安装套件单元动态渲染，未安装套件不展示 ---- */
+
+.kpi-section {
+  margin-bottom: 22px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.kpi-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kpi-card:hover {
+  border-color: #bfe3dd;
+  box-shadow: 0 6px 18px rgba(13, 43, 69, 0.06);
+}
+
+.kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kpi-code {
+  font-size: 11px;
+  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+.kpi-name {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.kpi-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.kpi-target {
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--navy);
+  letter-spacing: 0.5px;
+}
+
+.kpi-target-label {
+  font-size: 11px;
+}
+
+.kpi-formula {
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.kpi-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+}
+
+.kpi-link {
+  color: var(--teal);
+  font-size: 12px;
+}
+
+.kpi-note {
+  font-size: 11px;
+  line-height: 1.7;
+  margin: 12px 0 0;
+}
+
+@media (max-width: 720px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+}

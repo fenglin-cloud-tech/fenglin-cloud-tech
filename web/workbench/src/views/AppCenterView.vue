@@ -3,12 +3,13 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
 import { session } from '../store'
-import { refreshSummary } from '../workbench-store'
+import { workbench, refreshSummary, refreshEntitlements } from '../workbench-store'
 import AppShell from '../components/AppShell.vue'
 import StatusState from '../components/StatusState.vue'
 import AppTile from '../components/AppTile.vue'
 import { formatRelative } from '../format'
 import { normalizeAppManifest, expandAppEntries, appendBiEntries, appendAiEntries, appendOacEntries, appendMomEntries } from '../constants'
+import { partitionAppsByUnits } from '../suite/derive'
 
 const router = useRouter()
 
@@ -17,6 +18,7 @@ const keyword = ref('')
 const subscribed = ref([])
 const available = ref([])
 const recent = ref([])
+const hiddenCount = ref(0)
 const loading = ref(true)
 const error = ref('')
 const busyId = ref('')
@@ -25,6 +27,14 @@ let noticeTimer = null
 let searchTimer = null
 
 const hasResult = computed(() => subscribed.value.length + available.value.length > 0)
+const installedUnitCodes = computed(() => workbench.entitlements?.units || [])
+const subtitle = computed(() => {
+  const base = `已订阅 ${subscribed.value.length} 个应用，另有 ${available.value.length} 个可开通；应用入口由租户订阅与角色权限共同决定`
+  if (!installedUnitCodes.value.length) {
+    return base
+  }
+  return `${base}；当前租户已安装 ${installedUnitCodes.value.length} 个业务单元，未安装单元的入口已隐藏（${hiddenCount.value} 个）`
+})
 
 function showNotice(text) {
   notice.value = text
@@ -38,7 +48,12 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const data = await api.apps(session.token, { keyword: keyword.value })
+    const [data] = await Promise.all([
+      api.apps(session.token, { keyword: keyword.value }),
+      // 权益快照失败时返回 null，应用清单按原样展示（不伪造单元）
+      refreshEntitlements()
+    ])
+    const units = workbench.entitlements?.units || []
     const normalizedSubscribed = (data.subscribed || []).map(normalizeAppManifest)
     const normalizedAvailable = (data.available || []).map(normalizeAppManifest)
     // 前端接管的应用（如固定资产）即使后端仍为未订阅占位，也提升为已订阅可启动入口
@@ -46,7 +61,7 @@ async function load() {
       app => app.subscription === 'SUBSCRIBED'
         && !normalizedSubscribed.some(item => item.appId === app.appId)
     )
-    subscribed.value = appendMomEntries(
+    const expanded = appendMomEntries(
       appendOacEntries(
         appendAiEntries(
           appendBiEntries(expandAppEntries([...normalizedSubscribed, ...promoted]), keyword.value),
@@ -56,8 +71,22 @@ async function load() {
       ),
       keyword.value
     )
-    available.value = normalizedAvailable.filter(app => app.subscription !== 'SUBSCRIBED')
-    recent.value = keyword.value ? [] : (data.recent || []).map(normalizeAppManifest)
+    // 按已安装单元裁剪：未安装单元的入口不展示
+    const subscribedPartition = partitionAppsByUnits(expanded, units)
+    const availablePartition = partitionAppsByUnits(
+      normalizedAvailable.filter(app => app.subscription !== 'SUBSCRIBED'),
+      units
+    )
+    const recentPartition = partitionAppsByUnits(
+      keyword.value ? [] : (data.recent || []).map(normalizeAppManifest),
+      units
+    )
+    subscribed.value = subscribedPartition.visible
+    available.value = availablePartition.visible
+    recent.value = recentPartition.visible
+    hiddenCount.value = subscribedPartition.hidden.length
+      + availablePartition.hidden.length
+      + recentPartition.hidden.length
   } catch (e) {
     error.value = e.message || '应用列表加载失败'
   } finally {
@@ -115,7 +144,7 @@ onMounted(load)
   <AppShell
     active="apps"
     title="应用中心"
-    :subtitle="`已订阅 ${subscribed.length} 个应用，另有 ${available.length} 个可开通；应用入口由租户订阅与角色权限共同决定`"
+    :subtitle="subtitle"
   >
     <template #actions>
       <button class="btn" type="button" @click="load">刷新</button>
@@ -170,7 +199,14 @@ onMounted(load)
       <section v-if="subscribed.length" class="app-section">
         <div class="section-head">
           <h2>已订阅应用</h2>
-          <span class="muted">费用报销、组织人事、考勤与排班、招聘与人才、绩效与目标、财务会计、应收与收入、应付与结算、全面预算、税务与发票、固定资产、合同全生命周期、薪酬与个税、协同办公（含档案管理与知识库）、供应链、客户域、项目域、数据域、智能域与制造域已可启动，其余应用按产品矩阵逐步上线</span>
+          <span class="muted">
+            <template v-if="installedUnitCodes.length">
+              按已安装 {{ installedUnitCodes.length }} 个单元渲染，未安装单元的 {{ hiddenCount }} 个入口已隐藏
+            </template>
+            <template v-else>
+              应用入口由租户订阅与角色权限共同决定；权益快照接入后将按已安装单元裁剪
+            </template>
+          </span>
         </div>
         <div class="app-grid">
           <AppTile

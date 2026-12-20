@@ -239,6 +239,27 @@ export function createMockTransport(seed = createSeed(), options = {}) {
       return { tenantId: state.tenantId, tenantName: state.tenantName }
     }
 
+    // 权益快照（04 §2.1.4）：units 驱动应用中心裁剪与行业首页 KPI
+    if (pathname === '/api/tenants/current/entitlements') {
+      const tenant = state.tenants.find(item => item.tenantId === state.tenantId)
+      if (!tenant) {
+        throw fail(404, 'FL110501', '租户不存在')
+      }
+      return {
+        tenantId: tenant.tenantId,
+        version: 42,
+        tenantStatus: 'ACTIVE',
+        planCode: tenant.planCode || 'PRO',
+        subscriptionStatus: 'ACTIVE',
+        seatQuota: 500,
+        seatUsed: 137,
+        units: tenant.unitCodes || [],
+        features: { 'mom.mrp.enabled': true },
+        routes: {},
+        expireAt: '2027-12-19T16:00:00Z'
+      }
+    }
+
     if (pathname === '/api/workbench/summary') {
       return buildSummary(state)
     }
