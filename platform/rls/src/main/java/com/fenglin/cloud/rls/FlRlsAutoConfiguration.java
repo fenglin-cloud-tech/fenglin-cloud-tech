@@ -5,7 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 
 import javax.sql.DataSource;
@@ -16,7 +16,8 @@ import javax.sql.DataSource;
  */
 @AutoConfiguration
 @ConditionalOnClass(DataSource.class)
-@ConditionalOnProperty(name = "fl.tenancy.rls.enabled", havingValue = "true")
+@ConditionalOnExpression("'${fl.tenancy.rls.enabled:false}' == 'true'"
+        + " and '${fl.tenancy.routing.enabled:false}' != 'true'")
 public class FlRlsAutoConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(FlRlsAutoConfiguration.class);

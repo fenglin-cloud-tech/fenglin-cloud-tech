@@ -69,6 +69,16 @@ public class TenantStateRepository {
                 status, seatQuota,
                 trialExpireAt == null ? null : Timestamp.from(trialExpireAt),
                 Timestamp.from(now), Timestamp.from(now));
+        jdbc.update("""
+                        INSERT INTO tenant_db_route (route_id, tenant_id, level, cluster_code,
+                            database_name, schema_name, shard_key, dsn_secret_ref, max_pool_size,
+                            status, decision_reason, data_region, version, updated_at)
+                        VALUES (?, ?, 0, 'pg-cluster-a', 'fl_tenant', NULL, ?, '', 8, 'ACTIVE',
+                            '新租户默认 L0 路由', 'cn-east-1', 1, ?)
+                        """,
+                "rte_l0_" + tenantId, tenantId,
+                com.fenglin.cloud.tenant.isolation.SchemaNaming.shardKey(tenantId),
+                Timestamp.from(now));
     }
 
     public void updateTenantStatus(String tenantId, String status) {

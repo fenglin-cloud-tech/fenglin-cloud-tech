@@ -1,1 +1,2 @@
 com.fenglin.cloud.rls.FlRlsAutoConfiguration
+com.fenglin.cloud.rls.FlTenantRoutingAutoConfiguration
