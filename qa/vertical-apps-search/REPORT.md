@@ -4,7 +4,7 @@
 - 分片：医疗 cln、教育 edu、物流 TMS（scm）、零售 POS（crm）、工作台全局搜索 / 待办 / 消息
 - 环境：H2 本地联调，仅启动本片所需服务 —— gateway 8080、IAM 8081、tenant 8082、workbench 8086、cln 8104、edu 8105、scm 8094、crm 8095、search 8102；前端 Vite 5173（工作台）+ 5185/5188/5189/5190（cln/tms/edu/pos），全部真实接口
 - 执行：Playwright 1.49 + 真实 Chrome（`/opt/google/chrome/chrome`），1440×900，headless 截图；登录态经 `sessionStorage.fl.workbench.session` 注入
-- 清单：[CHECKLIST.md](file:///workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/CHECKLIST.md)（59 条）；截图：[screenshots](file:///workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots)（89 张）
+- 清单：[CHECKLIST.md](file:///workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/CHECKLIST.md)（59 条）；截图：[screenshots](file:///workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots)（90 张）
 
 ## 一、结论摘要
 
@@ -14,8 +14,8 @@
 | 医疗 cln | 14 | 11 | 3 | 79% |
 | 教育 edu | 13 | 10 | 3 | 77% |
 | 物流 TMS（scm） | 10 | 4 | 6 | 40% |
-| 零售 POS（crm） | 11 | 10 | 1 | 91% |
-| **合计** | **59** | **46** | **13** | **78%** |
+| 零售 POS（crm） | 11 | 11 | 0 | 100% |
+| **合计** | **59** | **47** | **12** | **80%** |
 
 - 阻断级问题 4 个（D1 白屏、D8 号源生成、D14 挂号收费后无法签到、D18 教育主数据），其中 3 个已修复并复测。
 - 本片共记录 22 条缺陷，修复 12 条（前端 7 / 后端 5），每条都带单测或浏览器复测证据。
@@ -103,7 +103,7 @@
 | POS-06 | PASS（修复后） | 现金 20 + 微信 25 收款成功，订单 `PAID`，两笔流水，小票金额一致 |
 | POS-07 | PASS | 超额退货被拦，全额退货后 `REFUNDED`，退款不超原单 |
 | POS-08 | PASS | 交班与日结：重复日结被拦截「该门店营业日已完成日结」 |
-| POS-09 | BLOCKED | 促销创建曾因「开始时间必须为 ISO-8601」失败；D15 修复后接口已通过时间校验（业务字段校验正常返回），UI 复测待补 |
+| POS-09 | PASS（修复后复测） | 新建满减活动 `POST /api/crm/promotions` 200（不再报「必须为 ISO-8601」），列表出现「UI复测满减6980」并提示「已保存为草稿」；发布 `200` 后状态生效 |
 | POS-10 | PASS | 全渠道接单 → 拆单 → 发货状态流转与库存扣减一致 |
 | POS-11 | PASS | 门店库存调整后可用量变化，渠道对账可确认 |
 
@@ -172,7 +172,7 @@
 
 ## 六、截图与产物
 
-- 截图：`qa/vertical-apps-search/screenshots/`，`WB-01…11`、`CLN-01…14`、`EDU-01…13`、`TMS-01…10`、`POS-01…11`、`POSPAY-05B/06B`，失败另存 `-FAIL`，共 89 张
+- 截图：`qa/vertical-apps-search/screenshots/`，`WB-01…11`、`CLN-01…14`、`EDU-01…13`、`TMS-01…10`、`POS-01…11`、`POSPAY-05B/06B`、`POS-09R`，失败另存 `-FAIL`，共 90 张
 - 用例结果：`/tmp/pwtest/out-{wb,cln,tms,pos,pospay,edu01}.json`；教育域 [out-edu.json](file:///workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/out-edu.json)
 - 缺陷记录：[notes-edu.md](file:///workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/notes-edu.md)、`/tmp/pwtest/notes-{tms,pos}.md`；工作底稿：[FINDINGS.md](file:///workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/FINDINGS.md)
 - 环境：`.run/start-slice.sh`、`.run/restart-one.sh`、`.run/local-credentials.env`
@@ -183,4 +183,15 @@
 2. 教育冷库场景依赖 D18 主数据接口，否则新环境首条数据无法仅靠 UI 建立。
 3. TMS（D3）、POS 商品源（D4）未实现，相关链路仅验证空态与报错路径。
 4. 统一搜索（D6）无垂直对象入库，跨应用聚合无法端到端验证。
-5. POS-09 时间格式已修复，UI 层复测待补；所有改动仅本地工作区，未提交。
+5. 所有改动已提交到本地分支 `trae/agent-cc1337beea3c2c40`（未 push），代码补丁已导出，见第八节。
+
+## 八、提交与补丁（供后续合并）
+
+| 项目 | 内容 |
+| --- | --- |
+| 本地分支 | `trae/agent-cc1337beea3c2c40` |
+| 代码提交 | `5b91207`（基线 `82a0603` 之上） |
+| 代码文件数 | 19 个（18 个修改 + 1 个新增 `GlobalExceptionHandlerTest.java`） |
+| 补丁文件 | `/trae/shared/agv2_b75d62c1b5191c9a4e72e25e46a7e5e46801141f/click-test/vertical/patches/vertical-apps-search-code.patch` |
+| 校验方式 | `git diff 82a0603 5b91207 -- <19 个文件>` 生成；在 `82a0603` 的临时 worktree 上 `git apply --check` 通过、`--stat` 显示 19 个文件，补丁内不含 `qa/` 截图与报告产物 |
+| 未推送 | 是（无远端写入） |
