@@ -71,6 +71,14 @@ spring:
           uri: ${FL_BILLING_URI:http://localhost:8100}
           predicates:
             - Path=/api/billing/**
+        - id: integration-open
+          uri: ${FL_INTEGRATION_URI:http://localhost:8101}
+          predicates:
+            - Path=/api/open/**
+        - id: search
+          uri: ${FL_SEARCH_URI:http://localhost:8102}
+          predicates:
+            - Path=/api/search/**
         - id: authz
           uri: ${FL_AUTHZ_URI:http://localhost:8083}
           predicates:
@@ -87,6 +95,10 @@ spring:
           uri: ${FL_HCM_URI:http://localhost:8087}
           predicates:
             - Path=/api/hcm/**
+        - id: cln
+          uri: ${FL_CLN_URI:http://localhost:8104}
+          predicates:
+            - Path=/api/cln/**,/api/fin/medical/**
         - id: fin
           uri: ${FL_FIN_URI:http://localhost:8088}
           predicates:
@@ -230,6 +242,14 @@ spring:
           uri: ${FL_BILLING_URI:http://localhost:8100}
           predicates:
             - Path=/api/admin/billing/**
+        - id: admin-suite
+          uri: ${FL_SUITE_URI:http://localhost:8103}
+          predicates:
+            - Path=/api/admin/suite-bundles/**,/api/admin/suite-market/**
+        - id: admin-connectors
+          uri: ${FL_INTEGRATION_URI:http://localhost:8101}
+          predicates:
+            - Path=/api/admin/connectors/**
         - id: admin-tenant
           uri: ${FL_TENANT_URI:http://localhost:8082}
           predicates:

@@ -12,7 +12,7 @@ import java.util.List;
 public class SuiteFactoryProperties {
 
     private String storageDir = System.getProperty("java.io.tmpdir") + "/fl-suite";
-    private String publicBaseUrl = "http://localhost:8086";
+    private String publicBaseUrl = "http://localhost:8103";
     private String platformVersion = "5.0.0";
     private String sandboxTenantId = "__sandbox__";
     private long uploadTtlSeconds = 86400;

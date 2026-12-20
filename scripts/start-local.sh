@@ -158,6 +158,19 @@ start_service fl-mid-iam 8081 "$ROOT/platform/iam/target/fl-mid-iam-0.1.0-SNAPSH
 start_service fl-mid-tenant 8082 "$ROOT/platform/tenant/target/fl-mid-tenant-0.1.0-SNAPSHOT.jar"
 export FL_BILLING_URI="${FL_BILLING_URI:-http://localhost:8100}"
 start_service fl-mid-billing 8100 "$ROOT/platform/billing/target/fl-mid-billing-0.1.0-SNAPSHOT.jar"
+# 套件工厂：bundle 导入/导出与市场审核，租户侧投影经 FL_TENANT_URI 回写
+export FL_TENANT_URI="${FL_TENANT_URI:-http://localhost:8082}"
+export FL_SUITE_URI="${FL_SUITE_URI:-http://localhost:8103}"
+start_service fl-mid-suite 8103 "$ROOT/platform/suite/target/fl-mid-suite-0.1.0-SNAPSHOT.jar"
+# 连接器平台：开放入站 /api/open/** 由实例 HMAC + nonce 保护
+export FL_INTEGRATION_URI="${FL_INTEGRATION_URI:-http://localhost:8101}"
+start_service fl-mid-integration 8101 "$ROOT/platform/integration/target/fl-mid-integration-0.1.0-SNAPSHOT.jar"
+# 搜索中台：/api/search/** 跨域检索与索引任务
+export FL_SEARCH_URI="${FL_SEARCH_URI:-http://localhost:8102}"
+start_service fl-mid-search 8102 "$ROOT/platform/search/target/fl-mid-search-0.1.0-SNAPSHOT.jar"
+# 医疗 MVP：挂号/就诊/病历/收费与医保
+export FL_CLN_URI="${FL_CLN_URI:-http://localhost:8104}"
+start_service fl-biz-cln 8104 "$ROOT/domains/cln/target/fl-biz-cln-0.1.0-SNAPSHOT.jar"
 start_service fl-mid-authz 8083 "$ROOT/platform/authz/target/fl-mid-authz-0.1.0-SNAPSHOT.jar"
 export FL_EVENTS_TRANSPORT="$EVENT_TRANSPORT"
 export FL_WORKBENCH_EVENT_SUBSCRIBERS="http://localhost:8085/internal/events"
@@ -242,6 +255,10 @@ wait_health fl-mid-audit 8084
 wait_health fl-mid-iam 8081
 wait_health fl-mid-tenant 8082
 wait_health fl-mid-authz 8083
+wait_health fl-mid-suite 8103
+wait_health fl-mid-integration 8101
+wait_health fl-mid-search 8102
+wait_health fl-biz-cln 8104
 wait_health fl-biz-workbench 8086
 wait_health fl-biz-expense 8085
 wait_health fl-biz-hcm "$HCM_PORT"
@@ -320,6 +337,10 @@ cat <<EOF
   用户端网关         http://localhost:8080
   管理端网关         http://localhost:8090
   工作台聚合服务     http://localhost:8086
+  套件工厂服务       http://localhost:8103（bundle 导入/导出、市场审核）
+  连接器平台服务     http://localhost:8101（/api/open/** 开放入站）
+  搜索中台服务       http://localhost:8102（/api/search/**）
+  医疗域服务         http://localhost:8104（挂号/就诊/病历/收费）
   组织人事服务       http://localhost:${HCM_PORT}
   财务会计服务       http://localhost:${FIN_PORT}
   固定资产服务       http://localhost:${EAM_PORT}

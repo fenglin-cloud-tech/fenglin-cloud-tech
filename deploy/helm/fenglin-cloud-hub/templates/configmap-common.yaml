@@ -42,6 +42,10 @@ data:
   FL_BI_URI: http://fl-biz-bi:8097
   FL_MOM_URI: http://fl-biz-mom:8098
   FL_AI_URI: http://fl-biz-ai:8099
+  FL_SUITE_URI: http://fl-mid-suite:8103
+  FL_INTEGRATION_URI: http://fl-mid-integration:8101
+  FL_SEARCH_URI: http://fl-mid-search:8102
+  FL_CLN_URI: http://fl-biz-cln:8104
   FL_SCM_INTERNAL_URI: http://fl-biz-scm:8094
   FL_PAY_HCM_URI: http://fl-biz-hcm:8087
   FL_WORKBENCH_EVENT_SUBSCRIBERS: http://fl-biz-expense:8085/internal/events

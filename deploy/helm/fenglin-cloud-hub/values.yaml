@@ -64,6 +64,10 @@ postgresql:
     - fl_bi
     - fl_mom
     - fl_ai
+    - fl_suite
+    - fl_mid_integration
+    - fl_mid_search
+    - fl_cln
 
 redis:
   enabled: true
@@ -150,6 +154,12 @@ platformServices:
     port: 8100
   - name: fl-mid-authz
     port: 8083
+  - name: fl-mid-suite
+    port: 8103
+  - name: fl-mid-integration
+    port: 8101
+  - name: fl-mid-search
+    port: 8102
 
 # 业务域服务（工作台 + 13 个业务域）
 domainServices:
@@ -181,6 +191,8 @@ domainServices:
     port: 8098
   - name: fl-biz-ai
     port: 8099
+  - name: fl-biz-cln
+    port: 8104
 
 serviceDefaults:
   resources:

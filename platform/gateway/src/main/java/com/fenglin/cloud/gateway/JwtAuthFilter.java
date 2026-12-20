@@ -59,6 +59,8 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                 || path.equals("/api/auth/mfa/verify")
                 || path.equals("/api/auth/mfa/enroll")
                 || path.equals("/api/auth/mfa/activate")
+                // 连接器开放入站：实例 HMAC 签名 + nonce 防重放，不使用用户 JWT
+                || path.startsWith("/api/open/")
                 // 支付渠道异步回调：由渠道签名验签，不能用用户 JWT 拦截
                 || path.startsWith("/api/billing/payments/callback/")) {
             return chain.filter(sanitized);

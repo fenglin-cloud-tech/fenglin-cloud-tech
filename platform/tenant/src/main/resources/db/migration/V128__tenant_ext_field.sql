@@ -1,5 +1,5 @@
 -- 租户扩展字段定义（零 DDL）：优先写各域既有 ext_json，未改造域使用 tenant_ext_value 兜底。
--- 设计来源：any-01 §5.3、§5.4 V127。
+-- 设计来源：any-01 §5.3、§5.4 V128。
 
 CREATE TABLE tenant_ext_field (
     tenant_id   VARCHAR(32)  NOT NULL,

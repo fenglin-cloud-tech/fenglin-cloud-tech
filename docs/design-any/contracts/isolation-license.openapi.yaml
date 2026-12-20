@@ -1,0 +1,579 @@
+openapi: 3.1.0
+info:
+  title: 丰麟云枢 · L1/L2 隔离、路由迁移与 License API
+  version: 1.0.0
+  description: |
+    归属服务：`fl-mid-tenant`（隔离档案、路由、迁移编排）+ `fl-mid-license`（离线许可校验）。
+    设计文档：`docs/design-any/04-L1L2隔离与私有化交付.md`。
+    路由决策为控制面数据，数据面通过 `/api/internal/tenant/route` + 本地缓存（TTL 60s）获取，禁止每次请求回源。
+servers:
+  - url: https://admin.fenglincloud.com
+    description: 管理端
+  - url: https://ops.fenglincloud.com
+    description: 平台运营端（仅内网 / 堡垒机）
+security:
+  - bearerAuth: []
+tags:
+  - name: Isolation
+    description: 隔离等级与租户档案
+  - name: Route
+    description: 数据源路由
+  - name: Migration
+    description: 隔离等级迁移（含 L0→L1/L2 与回滚）
+  - name: License
+    description: 私有化 License
+paths:
+  /api/admin/tenants/{tenantId}/isolation:
+    get:
+      tags: [Isolation]
+      operationId: getTenantIsolation
+      summary: 查询租户隔离档案
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/IsolationProfile' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Isolation]
+      operationId: requestIsolationChange
+      summary: 申请变更隔离等级（生成迁移任务，双人复核后执行）
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [targetLevel, reason]
+              properties:
+                targetLevel: { enum: [L1, L2] }
+                reason: { type: string, maxLength: 500 }
+                window:
+                  type: object
+                  properties:
+                    startAt: { type: string, format: date-time }
+                    maxDurationMinutes: { type: integer, minimum: 30, maximum: 1440 }
+                targetRegion: { type: string, maxLength: 16 }
+                approverIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 2
+                  items: { type: string }
+      responses:
+        '202':
+          description: Accepted（返回迁移任务）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MigrationTask' }
+        '409':
+          description: 已有迁移任务或租户状态不允许（FL170102）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: 目标等级不支持或资源不足（FL170101 / FL170103）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/admin/isolation/routes:
+    get:
+      tags: [Route]
+      operationId: listDbRoutes
+      summary: 数据源路由清单（按等级/集群/分片过滤）
+      parameters:
+        - name: level
+          in: query
+          schema: { enum: [L0, L1, L2] }
+        - name: clusterCode
+          in: query
+          schema: { type: string }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/DbRoute' }
+                          page: { $ref: '#/components/schemas/PageInfo' }
+  /api/internal/tenant/route:
+    get:
+      tags: [Route]
+      operationId: resolveTenantRoute
+      summary: 解析租户路由（数据面缓存 60s，变更事件主动失效）
+      parameters:
+        - $ref: '#/components/parameters/TenantHeader'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DbRoute' }
+        '404':
+          description: 租户或路由不存在（FL170104）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/admin/isolation/migrations:
+    post:
+      tags: [Migration]
+      operationId: createIsolationMigration
+      summary: 创建迁移任务（预检 → 克隆 → 增量 → 校验 → 切流 → 观察）
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [tenantId, targetLevel]
+              properties:
+                tenantId: { type: string, maxLength: 32 }
+                targetLevel: { enum: [L1, L2, ROLLBACK] }
+                strategy: { enum: [CLONE_CDC, DUMP_RESTORE], default: CLONE_CDC }
+                verifyMode: { enum: [ROW_COUNT, CHECKSUM_SAMPLE, FULL_CHECKSUM], default: CHECKSUM_SAMPLE }
+                switchWindow:
+                  type: object
+                  properties:
+                    startAt: { type: string, format: date-time }
+                    maxDowntimeSeconds: { type: integer, minimum: 0, maximum: 900, default: 60 }
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MigrationTask' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    get:
+      tags: [Migration]
+      operationId: listIsolationMigrations
+      summary: 迁移任务列表
+      parameters:
+        - name: tenantId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { enum: [PENDING, PRECHECK, CLONING, SYNCING, VERIFYING, READY, CUTOVER, OBSERVING, SUCCEEDED, FAILED, ROLLED_BACK] }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/MigrationTask' }
+                          page: { $ref: '#/components/schemas/PageInfo' }
+  /api/admin/isolation/migrations/{migrationId}:
+    get:
+      tags: [Migration]
+      operationId: getIsolationMigration
+      summary: 迁移任务详情（步骤、校验差异、耗时）
+      parameters:
+        - name: migrationId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MigrationTaskDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/admin/isolation/migrations/{migrationId}/cutover:
+    post:
+      tags: [Migration]
+      operationId: cutoverIsolationMigration
+      summary: 执行切流（进入只读 → 追平增量 → 切换路由 → 解除只读）
+      parameters:
+        - name: migrationId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [confirmToken]
+              properties:
+                confirmToken: { type: string, maxLength: 64, description: 由详情接口下发，10 分钟有效 }
+                dryRun: { type: boolean, default: false }
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MigrationTask' }
+        '409':
+          description: 校验未通过或任务不可切流（FL170105）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/admin/isolation/migrations/{migrationId}/rollback:
+    post:
+      tags: [Migration]
+      operationId: rollbackIsolationMigration
+      summary: 回滚（观察期内可用；超时后仅能从备份恢复）
+      parameters:
+        - name: migrationId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 500 }
+                restoreFrom: { enum: [SOURCE_LIVE, BACKUP], default: SOURCE_LIVE }
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MigrationTask' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/license:
+    get:
+      tags: [License]
+      operationId: getLicense
+      summary: 当前 License（私有化/专属云）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LicenseStatus' }
+  /api/admin/license/import:
+    post:
+      tags: [License]
+      operationId: importLicense
+      summary: 导入 License（校验签名/指纹/版本/时间，失败不改现状）
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [license, signature]
+              properties:
+                license: { type: string, description: Base64 的 license.json }
+                signature: { type: string, description: Base64 分离签名（SM2-SM3/Ed25519） }
+                keyId: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LicenseStatus' }
+        '422':
+          description: License 非法/过期/指纹不匹配（FL170201~FL170204）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/internal/license/status:
+    get:
+      tags: [License]
+      operationId: getLicenseStatus
+      summary: 服务内部读取授权状态（网关/域服务缓存 5 分钟）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LicenseStatus' }
+  /api/internal/license/heartbeat:
+    post:
+      tags: [License]
+      operationId: licenseHeartbeat
+      summary: 上报心跳（联网时续期；纯离线模式关闭）
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          accepted: { type: boolean }
+                          nextHeartbeatAt: { type: string, format: date-time }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    TenantId:
+      name: tenantId
+      in: path
+      required: true
+      schema: { type: string, maxLength: 32 }
+    TenantHeader:
+      name: X-FL-Tenant
+      in: header
+      required: true
+      schema: { type: string, maxLength: 32 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 80 }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+  responses:
+    NotFound:
+      description: 不存在（FL100404）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 状态冲突（FL170102 / FL170106）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Envelope:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        requestId: { type: string }
+        data: { type: [object, 'null'], additionalProperties: true }
+    Error:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, pattern: '^FL\d{6}$' }
+        message: { type: string }
+        requestId: { type: string }
+    PageInfo:
+      type: object
+      required: [page, size, total]
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        total: { type: integer }
+    IsolationProfile:
+      type: object
+      required: [tenantId, level, status]
+      properties:
+        tenantId: { type: string }
+        tenantCode: { type: string }
+        level: { enum: [L0, L1, L2, L3] }
+        status: { enum: [ACTIVE, MIGRATING, DEGRADED] }
+        cellId: { type: string }
+        dataRegion: { type: string }
+        dbRouteId: { type: string }
+        schemaName: { type: [string, 'null'], description: 'L1 必填，形如 t_{tenant_code}' }
+        dedicatedInstance: { type: [string, 'null'], description: 'L2 实例编码，不含 DSN' }
+        kmsKeyId: { type: [string, 'null'] }
+        quotas:
+          type: object
+          properties:
+            maxConnections: { type: integer }
+            maxStorageGb: { type: integer }
+            maxQps: { type: integer }
+        backup:
+          type: object
+          properties:
+            policy: { enum: [SHARED_LOGICAL, DEDICATED_LOGICAL, PHYSICAL_PITR] }
+            retentionDays: { type: integer }
+            lastVerifiedAt: { type: [string, 'null'], format: date-time }
+        updatedAt: { type: string, format: date-time }
+    DbRoute:
+      type: object
+      required: [routeId, tenantId, level, status]
+      properties:
+        routeId: { type: string }
+        tenantId: { type: string }
+        level: { enum: [L0, L1, L2] }
+        clusterCode: { type: string }
+        databaseName: { type: string }
+        schemaName: { type: [string, 'null'] }
+        shardKey: { type: integer }
+        dsnSecretRef: { type: string, description: '密钥引用，禁止返回明文 DSN' }
+        maxPoolSize: { type: integer }
+        status: { enum: [ACTIVE, DRAINING, RETIRED] }
+        version: { type: integer, description: '路由版本，数据面缓存以此判断失效' }
+        updatedAt: { type: string, format: date-time }
+    MigrationTask:
+      type: object
+      required: [migrationId, tenantId, targetLevel, status]
+      properties:
+        migrationId: { type: string }
+        tenantId: { type: string }
+        fromLevel: { enum: [L0, L1, L2] }
+        targetLevel: { enum: [L1, L2] }
+        strategy: { enum: [CLONE_CDC, DUMP_RESTORE] }
+        status: { enum: [PENDING, PRECHECK, CLONING, SYNCING, VERIFYING, READY, CUTOVER, OBSERVING, SUCCEEDED, FAILED, ROLLED_BACK] }
+        currentStep: { type: string }
+        progressPercent: { type: number }
+        estimatedRemainingMinutes: { type: [integer, 'null'] }
+        createdAt: { type: string, format: date-time }
+        cutoverDeadline: { type: [string, 'null'], format: date-time, description: '观察期截止，超时不可回滚' }
+    MigrationTaskDetail:
+      allOf:
+        - $ref: '#/components/schemas/MigrationTask'
+        - type: object
+          properties:
+            steps:
+              type: array
+              items:
+                type: object
+                properties:
+                  stepCode: { type: string }
+                  status: { enum: [PENDING, RUNNING, PASSED, FAILED, SKIPPED] }
+                  startedAt: { type: [string, 'null'], format: date-time }
+                  finishedAt: { type: [string, 'null'], format: date-time }
+                  message: { type: string }
+            verification:
+              type: object
+              properties:
+                tablesChecked: { type: integer }
+                rowCountDiff: { type: integer }
+                checksumMismatch: { type: integer }
+                sampleRate: { type: number }
+                passed: { type: boolean }
+            confirmToken: { type: [string, 'null'] }
+            rollbackDeadline: { type: [string, 'null'], format: date-time }
+    LicenseStatus:
+      type: object
+      required: [licenseId, edition, status, valid]
+      properties:
+        licenseId: { type: string }
+        customerName: { type: string }
+        edition: { enum: [SAAS, DEDICATED, PRIVATE, HYBRID] }
+        status: { enum: [VALID, GRACE, EXPIRED, INVALID, ABSENT] }
+        valid: { type: boolean }
+        issuedAt: { type: string, format: date-time }
+        expireAt: { type: string, format: date-time }
+        graceDaysRemaining: { type: integer }
+        machineFingerprint: { type: string, description: '哈希值，非原始机器码' }
+        limits:
+          type: object
+          properties:
+            maxUsers: { type: integer }
+            maxTenants: { type: integer }
+            maxUnits: { type: integer }
+            maxQps: { type: integer }
+            maxStorageGb: { type: integer }
+        features:
+          type: array
+          items: { type: string }
+        offline: { type: boolean }
+        lastHeartbeatAt: { type: [string, 'null'], format: date-time }
+        degradeMode:
+          type: [string, 'null']
+          enum: [READ_ONLY, LOGIN_ADMIN_ONLY, null]

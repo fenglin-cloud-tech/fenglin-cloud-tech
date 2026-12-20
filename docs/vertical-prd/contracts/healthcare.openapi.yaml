@@ -1,0 +1,2675 @@
+openapi: 3.0.3
+info:
+  title: 丰麟云枢 · 医疗门诊闭环 API（CLN + FIN 医疗扩展）
+  version: 1.0.0
+  description: |
+    医疗门诊闭环 MVP 契约草案：患者主索引（CLN-V01）、号源与挂号（CLN-V02a）、
+    签到分诊接诊（CLN-V02b）、医嘱与门诊 EMR（CLN-V03）、医疗收费（FIN-V01a）、
+    医保结算与申报（FIN-V01b）。
+
+    统一约定（详见 docs/vertical-prd/00-common-contract.md）：
+    - 内部用户端网关：`/api/cln/**`、`/api/fin/medical/**`；响应体 `{ code, message, requestId, data }`，成功 `code=OK`。
+    - 请求头：`Authorization`、`X-FL-Tenant`、`X-FL-Request-Id`、`X-FL-App-Id`；写接口 `Idempotency-Key`；更新接口带 `version`。
+    - 分页：`page` 缺省 1，`size` 缺省 20、上限 100；响应 `{ items, total, page, size, pages }`。
+    - 金额 DECIMAL(20,4)，JSON 用 number；时间 ISO-8601 UTC；业务日期 `yyyy-MM-dd`。
+    - 错误码：CLN `FL21xxxx`，FIN 医疗 `FL24xxxx`；类别位 1 参数、2 状态、3 并发、4 权限、5 不存在、6 前置、7 依赖、8 容量。
+    - 权限码：`cln:patient:*`、`cln:registration:*`、`cln:visit:*`、`cln:order:*`、`cln:emr:*`、`fin:medical:*`。
+    - 事件：`fl.cln.*`、`fl.fin.medical.*`，Outbox + 消费幂等 + revision。
+  contact:
+    name: 业务域产品组
+servers:
+  - url: http://localhost:8080
+    description: 本地用户端网关
+tags:
+  - name: 患者主索引
+  - name: 号源与挂号
+  - name: 就诊与队列
+  - name: 医嘱与病历
+  - name: 医疗收费
+  - name: 医保结算
+
+paths:
+  # ---------------------------------------------------------------- 患者主索引
+  /api/cln/patients:
+    post:
+      tags: [患者主索引]
+      summary: 患者建档
+      operationId: createPatient
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PatientCreateRequest' }
+      responses:
+        '200':
+          description: 建档成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Patient' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    get:
+      tags: [患者主索引]
+      summary: 患者检索
+      operationId: listPatients
+      parameters:
+        - { name: keyword, in: query, schema: { type: string }, description: 姓名/拼音/患者号 }
+        - { name: idNoHash, in: query, schema: { type: string } }
+        - { name: phoneHash, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, MERGED, INACTIVE, DECEASED] } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: 患者分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/PatientPage' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/cln/patients/match:
+    post:
+      tags: [患者主索引]
+      summary: 患者匹配（不落库）
+      operationId: matchPatient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PatientMatchRequest' }
+      responses:
+        '200':
+          description: 匹配结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/PatientMatchResponse' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/cln/patients/{patientId}:
+    get:
+      tags: [患者主索引]
+      summary: 患者详情
+      operationId: getPatient
+      parameters:
+        - { $ref: '#/components/parameters/PatientId' }
+      responses:
+        '200':
+          description: 患者详情（按权限脱敏）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Patient' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/cln/patients/{patientId}/merge:
+    post:
+      tags: [患者主索引]
+      summary: 合并患者
+      operationId: mergePatient
+      parameters:
+        - { $ref: '#/components/parameters/PatientId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PatientMergeRequest' }
+      responses:
+        '200':
+          description: 合并结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/PatientMergeResult' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 号源与挂号
+  /api/cln/schedule-slots:
+    get:
+      tags: [号源与挂号]
+      summary: 号源查询
+      operationId: listScheduleSlots
+      parameters:
+        - { name: campusId, in: query, schema: { type: string } }
+        - { name: departmentId, in: query, schema: { type: string } }
+        - { name: doctorId, in: query, schema: { type: string } }
+        - { name: slotDate, in: query, schema: { type: string, format: date } }
+        - { name: status, in: query, schema: { type: string, enum: [DRAFT, PUBLISHED, FULL, CLOSED] } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: 号源分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/SlotPage' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [号源与挂号]
+      summary: 生成号源（支持批量）
+      operationId: createScheduleSlots
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SlotCreateRequest' }
+      responses:
+        '200':
+          description: 生成结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/SlotBatchResult' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/registrations:
+    post:
+      tags: [号源与挂号]
+      summary: 挂号
+      operationId: createRegistration
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistrationCreateRequest' }
+      responses:
+        '200':
+          description: 挂号结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Registration' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/DependencyUnavailable' }
+  /api/cln/registrations/{registrationId}/cancel:
+    post:
+      tags: [号源与挂号]
+      summary: 退号
+      operationId: cancelRegistration
+      parameters:
+        - { $ref: '#/components/parameters/RegistrationId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistrationCancelRequest' }
+      responses:
+        '200':
+          description: 退号结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/RegistrationCancelResult' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/DependencyUnavailable' }
+
+  # ---------------------------------------------------------------- 就诊与队列
+  /api/cln/registrations/{registrationId}/check-in:
+    post:
+      tags: [就诊与队列]
+      summary: 签到
+      operationId: checkInRegistration
+      parameters:
+        - { $ref: '#/components/parameters/RegistrationId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200':
+          description: 签到结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/CheckInResult' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/queues:
+    get:
+      tags: [就诊与队列]
+      summary: 队列与大屏数据
+      operationId: getQueues
+      parameters:
+        - { name: departmentId, in: query, required: true, schema: { type: string } }
+        - { name: queueDate, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: 队列
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/QueueView' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/cln/queue-tickets/{ticketId}/call:
+    post:
+      tags: [就诊与队列]
+      summary: 叫号
+      operationId: callQueueTicket
+      parameters:
+        - { name: ticketId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 叫号结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/QueueTicket' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/visits:
+    post:
+      tags: [就诊与队列]
+      summary: 接诊
+      operationId: startVisit
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VisitStartRequest' }
+      responses:
+        '200':
+          description: 就诊
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Visit' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/visits/{visitId}:
+    get:
+      tags: [就诊与队列]
+      summary: 就诊详情
+      operationId: getVisit
+      parameters:
+        - { $ref: '#/components/parameters/VisitId' }
+      responses:
+        '200':
+          description: 就诊详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Visit' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/cln/visits/{visitId}/finish:
+    post:
+      tags: [就诊与队列]
+      summary: 结束就诊
+      operationId: finishVisit
+      parameters:
+        - { $ref: '#/components/parameters/VisitId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VisitFinishRequest' }
+      responses:
+        '200':
+          description: 结束结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/VisitFinishResult' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  # ---------------------------------------------------------------- 医嘱与病历
+  /api/cln/orders:
+    post:
+      tags: [医嘱与病历]
+      summary: 批量开医嘱
+      operationId: createOrders
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderBatchRequest' }
+      responses:
+        '200':
+          description: 创建结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/OrderBatchResult' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/orders/{orderId}/submit:
+    post:
+      tags: [医嘱与病历]
+      summary: 提交医嘱（生成待收费明细）
+      operationId: submitOrder
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 提交结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Order' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/DependencyUnavailable' }
+  /api/cln/orders/{orderId}/cancel:
+    post:
+      tags: [医嘱与病历]
+      summary: 作废医嘱
+      operationId: cancelOrder
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderCancelRequest' }
+      responses:
+        '200':
+          description: 作废结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Order' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/emr/documents:
+    post:
+      tags: [医嘱与病历]
+      summary: 创建病历草稿
+      operationId: createEmrDocument
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmrCreateRequest' }
+      responses:
+        '200':
+          description: 病历
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/EmrDocument' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/emr/documents/{documentId}/sign:
+    post:
+      tags: [医嘱与病历]
+      summary: 病历签名
+      operationId: signEmrDocument
+      parameters:
+        - { name: documentId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmrSignRequest' }
+      responses:
+        '200':
+          description: 签名结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/EmrDocument' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  # ---------------------------------------------------------------- 连接器回调
+  /api/cln/lis/results:
+    post:
+      tags: [医嘱与病历]
+      summary: 检验结果回写（连接器/手工）
+      operationId: receiveLisResult
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LisResultRequest' }
+      responses:
+        '200':
+          description: 接收结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/LisResultAck' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/pacs/reports:
+    post:
+      tags: [医嘱与病历]
+      summary: 影像报告回写（连接器/手工）
+      operationId: receivePacsReport
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PacsReportRequest' }
+      responses:
+        '200':
+          description: 接收结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/LisResultAck' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 医疗收费
+  /api/fin/medical/items:
+    get:
+      tags: [医疗收费]
+      summary: 收费项目检索
+      operationId: listMedicalItems
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, INACTIVE] } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: 项目分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/MedicalItemPage' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [医疗收费]
+      summary: 新增收费项目
+      operationId: createMedicalItem
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MedicalItem' }
+      responses:
+        '200':
+          description: 项目
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/MedicalItem' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/charges:
+    post:
+      tags: [医疗收费]
+      summary: 建收费单（挂号费/手工）
+      operationId: createCharge
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChargeCreateRequest' }
+      responses:
+        '200':
+          description: 收费单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Charge' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/charges/{chargeId}:
+    get:
+      tags: [医疗收费]
+      summary: 收费单详情
+      operationId: getCharge
+      parameters:
+        - { $ref: '#/components/parameters/ChargeId' }
+      responses:
+        '200':
+          description: 收费单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Charge' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/fin/medical/charges/{chargeId}/preview:
+    post:
+      tags: [医疗收费]
+      summary: 收费试算（不落库）
+      operationId: previewCharge
+      parameters:
+        - { $ref: '#/components/parameters/ChargeId' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChargePreviewRequest' }
+      responses:
+        '200':
+          description: 试算结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/ChargePreview' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/charges/{chargeId}/pay:
+    post:
+      tags: [医疗收费]
+      summary: 收款（支持混合支付）
+      operationId: payCharge
+      parameters:
+        - { $ref: '#/components/parameters/ChargeId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChargePayRequest' }
+      responses:
+        '200':
+          description: 收款结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/ChargePayResult' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/DependencyUnavailable' }
+  /api/fin/medical/charges/{chargeId}/refunds:
+    post:
+      tags: [医疗收费]
+      summary: 发起退费
+      operationId: createMedicalRefund
+      parameters:
+        - { $ref: '#/components/parameters/ChargeId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefundCreateRequest' }
+      responses:
+        '200':
+          description: 退费单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Refund' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 医保结算
+  /api/fin/medical/settlements/preview:
+    post:
+      tags: [医保结算]
+      summary: 医保预结算
+      operationId: previewSettlement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SettlementPreviewRequest' }
+      responses:
+        '200':
+          description: 预结算结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/SettlementPreview' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/fin/medical/settlements/{settlementId}/confirm:
+    post:
+      tags: [医保结算]
+      summary: 正式结算
+      operationId: confirmSettlement
+      parameters:
+        - { name: settlementId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200':
+          description: 结算结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Settlement' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/DependencyUnavailable' }
+  /api/fin/medical/claims:
+    post:
+      tags: [医保结算]
+      summary: 生成申报批次
+      operationId: createClaim
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClaimCreateRequest' }
+      responses:
+        '200':
+          description: 申报批次
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Claim' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/claims/{claimId}/submit:
+    post:
+      tags: [医保结算]
+      summary: 提交申报
+      operationId: submitClaim
+      parameters:
+        - { name: claimId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200':
+          description: 申报结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Claim' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/DependencyUnavailable' }
+
+  # ---------------------------------------------------------------- 补充：主索引与号源
+  /api/cln/patients/{patientId}/identifiers:
+    post:
+      tags: [患者主索引]
+      summary: 追加患者标识
+      operationId: addPatientIdentifier
+      parameters:
+        - { $ref: '#/components/parameters/PatientId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PatientIdentifierRequest' }
+      responses:
+        '200':
+          description: 标识
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { type: object } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/patients/{patientId}/split:
+    post:
+      tags: [患者主索引]
+      summary: 拆分（误合并回滚）
+      operationId: splitPatient
+      parameters:
+        - { $ref: '#/components/parameters/PatientId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 200 }
+                restoreIdentifiers: { type: boolean, default: true }
+      responses:
+        '200':
+          description: 拆分结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/PatientMergeResult' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/patients/{patientId}/timeline:
+    get:
+      tags: [患者主索引]
+      summary: 患者就诊时间线
+      operationId: getPatientTimeline
+      parameters:
+        - { $ref: '#/components/parameters/PatientId' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: 时间线
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { type: object } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/cln/schedule-slots/publish:
+    post:
+      tags: [号源与挂号]
+      summary: 批量发布号源
+      operationId: publishScheduleSlots
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slotIds]
+              properties:
+                slotIds:
+                  type: array
+                  items: { type: string }
+      responses:
+        '200':
+          description: 发布结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/SlotBatchResult' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/schedule-slots/{slotId}/close:
+    post:
+      tags: [号源与挂号]
+      summary: 停诊
+      operationId: closeScheduleSlot
+      parameters:
+        - { name: slotId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: 停诊结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Slot' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/registrations/{registrationId}:
+    get:
+      tags: [号源与挂号]
+      summary: 挂号单详情
+      operationId: getRegistration
+      parameters:
+        - { $ref: '#/components/parameters/RegistrationId' }
+      responses:
+        '200':
+          description: 挂号单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Registration' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/cln/registrations/{registrationId}/reassign:
+    post:
+      tags: [号源与挂号]
+      summary: 改约
+      operationId: reassignRegistration
+      parameters:
+        - { $ref: '#/components/parameters/RegistrationId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetSlotId]
+              properties:
+                targetSlotId: { type: string }
+                reason: { type: string }
+      responses:
+        '200':
+          description: 改约结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Registration' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 补充：就诊与医嘱
+  /api/cln/queue-tickets/{ticketId}/skip:
+    post:
+      tags: [就诊与队列]
+      summary: 过号
+      operationId: skipQueueTicket
+      parameters:
+        - { name: ticketId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+      responses:
+        '200':
+          description: 过号结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/QueueTicket' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/queue-tickets/{ticketId}/complete:
+    post:
+      tags: [就诊与队列]
+      summary: 手动完成队列票
+      operationId: completeQueueTicket
+      parameters:
+        - { name: ticketId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 完成结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/QueueTicket' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/visits/{visitId}/triage:
+    post:
+      tags: [就诊与队列]
+      summary: 分诊记录
+      operationId: recordTriage
+      parameters:
+        - { $ref: '#/components/parameters/VisitId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TriageRecord' }
+      responses:
+        '200':
+          description: 分诊结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/TriageRecord' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/cln/visits/{visitId}/transfer:
+    post:
+      tags: [就诊与队列]
+      summary: 转诊
+      operationId: transferVisit
+      parameters:
+        - { $ref: '#/components/parameters/VisitId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [toDepartmentId, reason]
+              properties:
+                toDepartmentId: { type: string }
+                toDoctorId: { type: string }
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: 转诊结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Visit' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/orders/{orderId}/execute:
+    post:
+      tags: [医嘱与病历]
+      summary: 执行医嘱
+      operationId: executeOrder
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                executionNote: { type: string }
+                executedAt: { type: string, format: date-time }
+      responses:
+        '200':
+          description: 执行结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Order' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/orders/{orderId}/stop:
+    post:
+      tags: [医嘱与病历]
+      summary: 停嘱
+      operationId: stopOrder
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: 停嘱结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Order' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/emr/documents/{documentId}:
+    get:
+      tags: [医嘱与病历]
+      summary: 读取病历（含历史版本）
+      operationId: getEmrDocument
+      parameters:
+        - { name: documentId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 病历
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/EmrDocument' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [医嘱与病历]
+      summary: 保存病历草稿
+      operationId: updateEmrDocument
+      parameters:
+        - { name: documentId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmrDocument' }
+      responses:
+        '200':
+          description: 病历
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/EmrDocument' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/emr/documents/{documentId}/amend:
+    post:
+      tags: [医嘱与病历]
+      summary: 修订病历
+      operationId: amendEmrDocument
+      parameters:
+        - { name: documentId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, changes]
+              properties:
+                reason: { type: string, maxLength: 200 }
+                changes: { type: object }
+      responses:
+        '200':
+          description: 新版本
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/EmrDocument' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/emr/templates:
+    get:
+      tags: [医嘱与病历]
+      summary: 病历模板列表
+      operationId: listEmrTemplates
+      parameters:
+        - { name: departmentId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 模板列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { type: array, items: { type: object } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/cln/prescriptions/{prescriptionId}/verify:
+    post:
+      tags: [医嘱与病历]
+      summary: 处方审核通过
+      operationId: verifyPrescription
+      parameters:
+        - { name: prescriptionId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 处方
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { type: object } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/prescriptions/{prescriptionId}/reject:
+    post:
+      tags: [医嘱与病历]
+      summary: 处方驳回
+      operationId: rejectPrescription
+      parameters:
+        - { name: prescriptionId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: 处方
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { type: object } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cln/prescriptions/{prescriptionId}/dispense:
+    post:
+      tags: [医嘱与病历]
+      summary: 发药
+      operationId: dispensePrescription
+      parameters:
+        - { name: prescriptionId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [warehouseId, items]
+              properties:
+                warehouseId: { type: string }
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      itemId: { type: string }
+                      quantity: { type: number }
+      responses:
+        '200':
+          description: 发药结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { type: object } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  # ---------------------------------------------------------------- 补充：连接器回调
+  /api/cln/lis/specimens:
+    post:
+      tags: [医嘱与病历]
+      summary: 标本状态回写
+      operationId: receiveLisSpecimen
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [specimenNo, status]
+              properties:
+                specimenNo: { type: string }
+                orderId: { type: string }
+                status: { type: string, enum: [COLLECTED, RECEIVED, REJECTED] }
+                occurredAt: { type: string, format: date-time }
+      responses:
+        '200':
+          description: 接收结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/LisResultAck' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/cln/pacs/studies:
+    post:
+      tags: [医嘱与病历]
+      summary: 影像检查索引回写
+      operationId: receivePacsStudy
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [studyInstanceUid, visitId]
+              properties:
+                studyInstanceUid: { type: string }
+                visitId: { type: string }
+                orderId: { type: string }
+                modality: { type: string }
+                studyAt: { type: string, format: date-time }
+      responses:
+        '200':
+          description: 接收结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/LisResultAck' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/cln/his/patients:
+    post:
+      tags: [患者主索引]
+      summary: HIS 患者同步（BOUNDARY 模式）
+      operationId: syncHisPatient
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hisPatientNo, name, gender, birthDate]
+              properties:
+                hisPatientNo: { type: string }
+                name: { type: string }
+                gender: { type: string }
+                birthDate: { type: string, format: date }
+                phone: { type: string }
+      responses:
+        '200':
+          description: 同步结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Patient' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 补充：收费与医保
+  /api/fin/medical/charges/draft-lines:
+    post:
+      tags: [医疗收费]
+      summary: 医嘱提交生成待收费明细
+      operationId: createChargeDraftLines
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [visitId, orderIds]
+              properties:
+                visitId: { type: string }
+                orderIds:
+                  type: array
+                  items: { type: string }
+      responses:
+        '200':
+          description: 生成结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Charge' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/DependencyUnavailable' }
+  /api/fin/medical/charges/{chargeId}/cancel:
+    post:
+      tags: [医疗收费]
+      summary: 作废收费单（未收款）
+      operationId: cancelCharge
+      parameters:
+        - { $ref: '#/components/parameters/ChargeId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: 作废结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Charge' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/charges/{chargeId}/invoice:
+    post:
+      tags: [医疗收费]
+      summary: 开票
+      operationId: issueMedicalInvoice
+      parameters:
+        - { $ref: '#/components/parameters/ChargeId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                invoiceType: { type: string, enum: [ELECTRONIC, PAPER] }
+                buyerTitle: { type: string }
+      responses:
+        '200':
+          description: 开票结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { type: object } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/DependencyUnavailable' }
+  /api/fin/medical/refunds/{refundId}/approve:
+    post:
+      tags: [医疗收费]
+      summary: 审批退费
+      operationId: approveMedicalRefund
+      parameters:
+        - { name: refundId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [approved]
+              properties:
+                approved: { type: boolean }
+                comment: { type: string }
+      responses:
+        '200':
+          description: 审批结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Refund' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/items/{itemId}:
+    put:
+      tags: [医疗收费]
+      summary: 修改收费项目
+      operationId: updateMedicalItem
+      parameters:
+        - { name: itemId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MedicalItem' }
+      responses:
+        '200':
+          description: 项目
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/MedicalItem' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/items/{itemId}/prices:
+    post:
+      tags: [医疗收费]
+      summary: 调价（版本化）
+      operationId: createMedicalItemPrice
+      parameters:
+        - { name: itemId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [price, effectiveFrom]
+              properties:
+                price: { type: number }
+                effectiveFrom: { type: string, format: date }
+      responses:
+        '200':
+          description: 调价结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { type: object } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/items/{itemId}/insurance-mapping:
+    post:
+      tags: [医保结算]
+      summary: 收费项目-医保目录映射
+      operationId: mapMedicalItemInsurance
+      parameters:
+        - { name: itemId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [regionCode, policyVersion, insuranceCode, grade]
+              properties:
+                regionCode: { type: string }
+                policyVersion: { type: string }
+                insuranceCode: { type: string }
+                grade: { type: string, enum: [A, B, C, SELF] }
+      responses:
+        '200':
+          description: 映射结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { type: object } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/insurance-catalogs:
+    get:
+      tags: [医保结算]
+      summary: 医保目录查询
+      operationId: listInsuranceCatalogs
+      parameters:
+        - { name: regionCode, in: query, schema: { type: string } }
+        - { name: policyVersion, in: query, schema: { type: string } }
+        - { name: catalogType, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: 目录分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { type: object } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [医保结算]
+      summary: 导入/新增医保目录版本
+      operationId: createInsuranceCatalog
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InsuranceCatalog' }
+      responses:
+        '200':
+          description: 目录版本
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/InsuranceCatalog' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/settlements:
+    post:
+      tags: [医保结算]
+      summary: 创建结算单
+      operationId: createSettlement
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [chargeId, visitId, regionCode]
+              properties:
+                chargeId: { type: string }
+                visitId: { type: string }
+                regionCode: { type: string }
+                policyVersion: { type: string }
+      responses:
+        '200':
+          description: 结算单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Settlement' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/settlements/{settlementId}:
+    get:
+      tags: [医保结算]
+      summary: 结算单详情
+      operationId: getSettlement
+      parameters:
+        - { name: settlementId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 结算单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Settlement' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/fin/medical/settlements/{settlementId}/void:
+    post:
+      tags: [医保结算]
+      summary: 撤销结算
+      operationId: voidSettlement
+      parameters:
+        - { name: settlementId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: 撤销结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Settlement' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/claims/{claimId}:
+    get:
+      tags: [医保结算]
+      summary: 申报批次详情
+      operationId: getClaim
+      parameters:
+        - { name: claimId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 批次
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/Claim' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/fin/medical/receipts:
+    post:
+      tags: [医保结算]
+      summary: 登记医保回款
+      operationId: createInsuranceReceipt
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [claimId, amount, receivedDate]
+              properties:
+                claimId: { type: string }
+                amount: { type: number }
+                receivedDate: { type: string, format: date }
+                bankReference: { type: string }
+      responses:
+        '200':
+          description: 回款登记结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { type: object } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/recon/diffs:
+    get:
+      tags: [医保结算]
+      summary: 对账差异列表
+      operationId: listReconDiffs
+      parameters:
+        - { name: claimId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: 差异分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { type: object } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/fin/medical/recon/diffs/{diffId}/resolve:
+    post:
+      tags: [医保结算]
+      summary: 处理对账差异
+      operationId: resolveReconDiff
+      parameters:
+        - { name: diffId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution, reason]
+              properties:
+                resolution: { type: string, enum: [RE_CLAIM, WRITE_OFF, ADJUST] }
+                reason: { type: string, maxLength: 200 }
+                voucherRef: { type: string }
+      responses:
+        '200':
+          description: 处理结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/ReconDiff' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/fin/medical/day-closes:
+    post:
+      tags: [医疗收费]
+      summary: 日结
+      operationId: createDayClose
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [closeDate, cashierId]
+              properties:
+                closeDate: { type: string, format: date }
+                cashierId: { type: string }
+      responses:
+        '200':
+          description: 日结单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/DayClose' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    get:
+      tags: [医疗收费]
+      summary: 日结单列表
+      operationId: listDayCloses
+      parameters:
+        - { name: closeDate, in: query, schema: { type: string, format: date } }
+        - { name: cashierId, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: 日结分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { type: object } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/fin/medical/day-closes/{dayCloseId}:
+    get:
+      tags: [医疗收费]
+      summary: 日结单详情
+      operationId: getDayClose
+      parameters:
+        - { name: dayCloseId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 日结单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/DayClose' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/fin/medical/drg/simulate:
+    get:
+      tags: [医保结算]
+      summary: DRG/DIP 模拟
+      operationId: simulateDrg
+      parameters:
+        - { name: visitId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 模拟结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/DrgSimulation' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+components:
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, default: 1, minimum: 1 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, default: 20, maximum: 100 }
+    PatientId:
+      name: patientId
+      in: path
+      required: true
+      schema: { type: string }
+    RegistrationId:
+      name: registrationId
+      in: path
+      required: true
+      schema: { type: string }
+    VisitId:
+      name: visitId
+      in: path
+      required: true
+      schema: { type: string }
+    ChargeId:
+      name: chargeId
+      in: path
+      required: true
+      schema: { type: string }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, maxLength: 80 }
+
+  responses:
+    BadRequest:
+      description: 参数非法（FL21xxxx/FL24xxxx 类别 1）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: 无权限或数据范围外（类别 4）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 资源不存在（类别 5）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 状态/重复/并发冲突（类别 2、3）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unprocessable:
+      description: 业务前置条件不满足（类别 6）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    DependencyUnavailable:
+      description: 下游/连接器不可用（类别 7）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Envelope:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, example: OK }
+        message: { type: string, example: success }
+        requestId: { type: string }
+        data: {}
+    Error:
+      type: object
+      properties:
+        code: { type: string, example: FL210201 }
+        message: { type: string }
+        requestId: { type: string }
+    Page:
+      type: object
+      properties:
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        pages: { type: integer }
+
+    Address:
+      type: object
+      properties:
+        province: { type: string }
+        city: { type: string }
+        district: { type: string }
+        detail: { type: string }
+
+    PatientCreateRequest:
+      type: object
+      required: [name, gender, birthDate, insuranceType, privacyConsent]
+      properties:
+        name: { type: string, maxLength: 64 }
+        gender: { type: string, enum: [MALE, FEMALE, UNKNOWN] }
+        birthDate: { type: string, format: date }
+        idType: { type: string, enum: [ID_CARD, PASSPORT, HK_MACAO, TAIWAN, MILITARY, OTHER] }
+        idNo: { type: string, description: 仅入不出 }
+        phone: { type: string, description: E.164 }
+        insuranceType: { type: string, enum: [URBAN_EMPLOYEE, URBAN_RESIDENT, RURAL, COMMERCIAL, SELF_PAY, MILITARY] }
+        insuranceNo: { type: string }
+        primaryCampusId: { type: string }
+        guardianName: { type: string }
+        guardianPhone: { type: string }
+        address: { $ref: '#/components/schemas/Address' }
+        privacyConsent: { type: boolean }
+
+    Patient:
+      type: object
+      properties:
+        patientId: { type: string }
+        patientNo: { type: string }
+        name: { type: string }
+        gender: { type: string }
+        birthDate: { type: string, format: date }
+        idNoMasked: { type: string, example: 110***********1234 }
+        phoneMasked: { type: string }
+        insuranceType: { type: string }
+        campusId: { type: string }
+        status: { type: string, enum: [ACTIVE, MERGED, INACTIVE, DECEASED] }
+        mergedInto: { type: string, nullable: true }
+        version: { type: integer }
+        duplicateCandidates:
+          type: array
+          items: { $ref: '#/components/schemas/PatientMatchCandidate' }
+    PatientPage:
+      allOf:
+        - { $ref: '#/components/schemas/Page' }
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Patient' }
+
+    PatientMatchRequest:
+      type: object
+      properties:
+        idType: { type: string }
+        idNo: { type: string }
+        name: { type: string }
+        gender: { type: string }
+        birthDate: { type: string, format: date }
+        phone: { type: string }
+    PatientMatchCandidate:
+      type: object
+      properties:
+        patientId: { type: string }
+        patientNo: { type: string }
+        name: { type: string }
+        gender: { type: string }
+        birthDate: { type: string, format: date }
+        idNoMasked: { type: string }
+        matchScore: { type: number, format: float }
+        matchedFields:
+          type: array
+          items: { type: string }
+    PatientMatchResponse:
+      type: object
+      properties:
+        matchType: { type: string, enum: [EXACT, CANDIDATE, NONE] }
+        patient: { allOf: [{ $ref: '#/components/schemas/Patient' }], nullable: true }
+        candidates:
+          type: array
+          items: { $ref: '#/components/schemas/PatientMatchCandidate' }
+    PatientMergeRequest:
+      type: object
+      required: [targetPatientId, confirmed]
+      properties:
+        targetPatientId: { type: string }
+        reason: { type: string, maxLength: 200 }
+        confirmed: { type: boolean }
+    PatientMergeResult:
+      type: object
+      properties:
+        mergeLogId: { type: string }
+        sourcePatientId: { type: string }
+        targetPatientId: { type: string }
+        affected:
+          type: object
+          properties:
+            visits: { type: integer }
+            orders: { type: integer }
+            charges: { type: integer }
+        mergedAt: { type: string, format: date-time }
+
+    Slot:
+      type: object
+      properties:
+        slotId: { type: string }
+        campusId: { type: string }
+        departmentId: { type: string }
+        doctorId: { type: string }
+        doctorName: { type: string }
+        slotDate: { type: string, format: date }
+        period: { type: string, enum: [AM, PM, NIGHT] }
+        startTime: { type: string }
+        endTime: { type: string }
+        regType: { type: string, enum: [NORMAL, EXPERT, EMERGENCY, FOLLOW_UP] }
+        feeAmount: { type: number }
+        capacity: { type: integer }
+        bookedCount: { type: integer }
+        heldCount: { type: integer }
+        available: { type: integer }
+        status: { type: string, enum: [DRAFT, PUBLISHED, FULL, CLOSED] }
+        version: { type: integer }
+    SlotPage:
+      allOf:
+        - { $ref: '#/components/schemas/Page' }
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Slot' }
+    SlotCreateRequest:
+      type: object
+      required: [campusId, departmentId, doctorId, slotDate, period, regType, feeAmount, capacity]
+      properties:
+        campusId: { type: string }
+        departmentId: { type: string }
+        doctorId: { type: string }
+        slotDate: { type: string, format: date }
+        period: { type: string, enum: [AM, PM, NIGHT] }
+        regType: { type: string, enum: [NORMAL, EXPERT, EMERGENCY, FOLLOW_UP] }
+        feeAmount: { type: number }
+        capacity: { type: integer, minimum: 1 }
+    SlotBatchResult:
+      type: object
+      properties:
+        created: { type: integer }
+        skipped: { type: integer }
+        slotIds:
+          type: array
+          items: { type: string }
+
+    RegistrationCreateRequest:
+      type: object
+      required: [patientId, slotId, channel]
+      properties:
+        patientId: { type: string }
+        slotId: { type: string }
+        regType: { type: string, enum: [NORMAL, EXPERT, EMERGENCY, FOLLOW_UP] }
+        channel: { type: string, enum: [WINDOW, SELF_KIOSK, APP, PHONE, HIS] }
+        insuranceType: { type: string }
+        remark: { type: string, maxLength: 200 }
+    Registration:
+      type: object
+      properties:
+        registrationId: { type: string }
+        registrationNo: { type: string }
+        patientId: { type: string }
+        slotId: { type: string }
+        departmentName: { type: string }
+        doctorName: { type: string }
+        visitDate: { type: string, format: date }
+        period: { type: string }
+        queueNo: { type: string }
+        feeAmount: { type: number }
+        chargeId: { type: string }
+        status: { type: string, enum: [PENDING_PAYMENT, REGISTERED, CHECKED_IN, IN_VISIT, COMPLETED, CANCELLED, NO_SHOW] }
+        paymentStatus: { type: string, enum: [UNPAID, PAID, REFUND_PENDING, REFUNDED] }
+        holdExpiresAt: { type: string, format: date-time }
+        version: { type: integer }
+    RegistrationCancelRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 200 }
+        refundFee: { type: boolean, default: true }
+    RegistrationCancelResult:
+      type: object
+      properties:
+        registrationId: { type: string }
+        status: { type: string }
+        paymentStatus: { type: string }
+        refundAmount: { type: number }
+        slotReleased: { type: boolean }
+
+    CheckInResult:
+      type: object
+      properties:
+        visitId: { type: string }
+        visitNo: { type: string }
+        queueTicketId: { type: string }
+        queueNo: { type: string }
+        departmentName: { type: string }
+        doctorName: { type: string }
+        waitingAhead: { type: integer }
+        status: { type: string }
+    QueueTicket:
+      type: object
+      properties:
+        ticketId: { type: string }
+        visitId: { type: string }
+        queueNo: { type: string }
+        priority: { type: integer }
+        status: { type: string, enum: [WAITING, CALLED, SERVING, DONE, SKIPPED, NO_SHOW, VOID] }
+        callCount: { type: integer }
+        calledAt: { type: string, format: date-time }
+    QueueView:
+      type: object
+      properties:
+        departmentId: { type: string }
+        queueDate: { type: string, format: date }
+        currentCalled:
+          type: array
+          items: { $ref: '#/components/schemas/QueueTicket' }
+        waiting:
+          type: array
+          items: { $ref: '#/components/schemas/QueueTicket' }
+        estimatedWaitMinutes: { type: integer }
+
+    VisitStartRequest:
+      type: object
+      required: [registrationId]
+      properties:
+        registrationId: { type: string }
+        doctorId: { type: string }
+    VisitFinishRequest:
+      type: object
+      properties:
+        diagnosisSummary: { type: string, maxLength: 500 }
+        needFollowUp: { type: boolean }
+        followUpDays: { type: integer }
+    Visit:
+      type: object
+      properties:
+        visitId: { type: string }
+        visitNo: { type: string }
+        patientId: { type: string }
+        registrationId: { type: string }
+        departmentId: { type: string }
+        doctorId: { type: string }
+        visitType: { type: string }
+        triageLevel: { type: string, nullable: true }
+        status: { type: string, enum: [WAITING, IN_PROGRESS, FINISHED, TRANSFERRED, CANCELLED] }
+        startedAt: { type: string, format: date-time }
+        finishedAt: { type: string, format: date-time }
+        orderCount: { type: integer }
+        version: { type: integer }
+    VisitFinishResult:
+      type: object
+      properties:
+        visitId: { type: string }
+        status: { type: string }
+        finishedAt: { type: string, format: date-time }
+        charge:
+          type: object
+          properties:
+            chargeId: { type: string, nullable: true }
+            status: { type: string, enum: [PENDING, GENERATED] }
+
+    OrderLine:
+      type: object
+      required: [orderType, chargeItemId, quantity]
+      properties:
+        orderType: { type: string, enum: [LAB, EXAM, PROCEDURE, TREATMENT, PRESCRIPTION] }
+        chargeItemId: { type: string }
+        itemName: { type: string }
+        spec: { type: string }
+        unit: { type: string }
+        quantity: { type: number }
+        priority: { type: string, enum: [STAT, URGENT, ROUTINE] }
+        dosage: { type: number }
+        dosageUnit: { type: string }
+        frequency: { type: string }
+        route: { type: string }
+        days: { type: integer }
+        clinicalNote: { type: string }
+    OrderBatchRequest:
+      type: object
+      required: [visitId, orders]
+      properties:
+        visitId: { type: string }
+        orders:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/OrderLine' }
+    Order:
+      type: object
+      properties:
+        orderId: { type: string }
+        orderNo: { type: string }
+        visitId: { type: string }
+        orderType: { type: string }
+        itemName: { type: string }
+        quantity: { type: number }
+        amount: { type: number }
+        status: { type: string, enum: [DRAFT, SUBMITTED, EXECUTING, EXECUTED, STOPPED, CANCELLED] }
+        revision: { type: integer }
+    OrderBatchResult:
+      type: object
+      properties:
+        visitId: { type: string }
+        created:
+          type: array
+          items: { $ref: '#/components/schemas/Order' }
+        rejected:
+          type: array
+          items:
+            type: object
+            properties:
+              index: { type: integer }
+              code: { type: string }
+              message: { type: string }
+    OrderCancelRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 200 }
+
+    EmrCreateRequest:
+      type: object
+      required: [visitId]
+      properties:
+        visitId: { type: string }
+        templateId: { type: string }
+        chiefComplaint: { type: string }
+        presentIllness: { type: string }
+        diagnosis:
+          type: array
+          items: { $ref: '#/components/schemas/Diagnosis' }
+    Diagnosis:
+      type: object
+      properties:
+        icdCode: { type: string }
+        icdName: { type: string }
+        type: { type: string, enum: [PRIMARY, SECONDARY] }
+        certainty: { type: string, enum: [SUSPECTED, CONFIRMED] }
+    EmrSignRequest:
+      type: object
+      properties:
+        confirm: { type: boolean, default: true }
+        signatureMethod: { type: string, enum: [PASSWORD, CA], default: PASSWORD }
+    EmrDocument:
+      type: object
+      properties:
+        documentId: { type: string }
+        visitId: { type: string }
+        patientId: { type: string }
+        chiefComplaint: { type: string }
+        presentIllness: { type: string }
+        diagnosis:
+          type: array
+          items: { $ref: '#/components/schemas/Diagnosis' }
+        status: { type: string, enum: [DRAFT, SIGNED, AMENDED, ARCHIVED] }
+        signedAt: { type: string, format: date-time }
+        signatureHash: { type: string }
+        revision: { type: integer }
+
+    LisResultRequest:
+      type: object
+      required: [specimenNo, resultNo, patientId, items]
+      properties:
+        specimenNo: { type: string }
+        resultNo: { type: string }
+        patientId: { type: string }
+        visitId: { type: string }
+        orderId: { type: string }
+        reportedAt: { type: string, format: date-time }
+        criticalFlag: { type: boolean }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/LisResultItem' }
+    LisResultItem:
+      type: object
+      properties:
+        code: { type: string }
+        name: { type: string }
+        value: { type: string }
+        unit: { type: string }
+        refRange: { type: string }
+        abnormalFlag: { type: string, enum: [N, H, L, HH, LL] }
+    LisResultAck:
+      type: object
+      properties:
+        accepted: { type: boolean }
+        resultId: { type: string }
+        orderStatus: { type: string }
+        duplicated: { type: boolean }
+    PacsReportRequest:
+      type: object
+      required: [studyInstanceUid, reportVersion]
+      properties:
+        studyInstanceUid: { type: string }
+        visitId: { type: string }
+        orderId: { type: string }
+        modality: { type: string }
+        reportVersion: { type: integer }
+        conclusion: { type: string }
+        reportUrl: { type: string }
+        releasedAt: { type: string, format: date-time }
+
+    MedicalItem:
+      type: object
+      required: [itemCode, itemName, category, currentPrice, insuranceCategory]
+      properties:
+        itemId: { type: string }
+        itemCode: { type: string }
+        itemName: { type: string }
+        category: { type: string, enum: [REGISTRATION, EXAM, LAB, TREATMENT, DRUG, MATERIAL, OTHER] }
+        spec: { type: string }
+        unit: { type: string }
+        currentPrice: { type: number }
+        insuranceCategory: { type: string, enum: [A, B, C, SELF] }
+        taxRate: { type: number }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+    MedicalItemPage:
+      allOf:
+        - { $ref: '#/components/schemas/Page' }
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/MedicalItem' }
+    ChargeCreateRequest:
+      type: object
+      properties:
+        visitId: { type: string }
+        registrationId: { type: string }
+        patientId: { type: string }
+        source: { type: string, enum: [OUTPATIENT, REGISTRATION] }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              itemId: { type: string }
+              quantity: { type: number }
+    Charge:
+      type: object
+      properties:
+        chargeId: { type: string }
+        chargeNo: { type: string }
+        visitId: { type: string }
+        patientId: { type: string }
+        totalAmount: { type: number }
+        discountAmount: { type: number }
+        insuranceAmount: { type: number }
+        selfPayAmount: { type: number }
+        paidAmount: { type: number }
+        refundedAmount: { type: number }
+        status: { type: string, enum: [DRAFT, PENDING_PAYMENT, PAYING, PAID, PARTIALLY_REFUNDED, REFUNDED, CANCELLED] }
+        paymentMethod: { type: string }
+        invoiceStatus: { type: string, enum: [NONE, PENDING, ISSUED, VOIDED] }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/ChargeLine' }
+        version: { type: integer }
+    ChargeLine:
+      type: object
+      properties:
+        lineId: { type: string }
+        sourceOrderId: { type: string }
+        itemName: { type: string }
+        quantity: { type: number }
+        unitPrice: { type: number }
+        amount: { type: number }
+        insuranceCategory: { type: string }
+        selfPayRatio: { type: number }
+        status: { type: string, enum: [PENDING, BILLED, REFUNDED, VOID] }
+    ChargePreviewRequest:
+      type: object
+      properties:
+        regionCode: { type: string }
+        policyVersion: { type: string }
+    ChargePreview:
+      type: object
+      properties:
+        chargeId: { type: string }
+        totalAmount: { type: number }
+        insuranceAmount: { type: number }
+        selfPayAmount: { type: number }
+        personalAccountAmount: { type: number }
+        roundingAdjustment: { type: number }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/ChargeLine' }
+    ChargePayRequest:
+      type: object
+      required: [payments]
+      properties:
+        payments:
+          type: array
+          items:
+            type: object
+            required: [method, amount]
+            properties:
+              method: { type: string, enum: [CASH, WECHAT, ALIPAY, BANK_CARD, INSURANCE_ACCOUNT] }
+              amount: { type: number }
+              transactionNo: { type: string }
+        invoiceRequested: { type: boolean }
+        remark: { type: string }
+    ChargePayResult:
+      type: object
+      properties:
+        chargeId: { type: string }
+        chargeNo: { type: string }
+        status: { type: string }
+        totalAmount: { type: number }
+        paidAmount: { type: number }
+        insuranceAmount: { type: number }
+        selfPayAmount: { type: number }
+        invoice:
+          type: object
+          properties:
+            status: { type: string }
+            invoiceNo: { type: string }
+        paidAt: { type: string, format: date-time }
+    RefundCreateRequest:
+      type: object
+      required: [amount, reason]
+      properties:
+        amount: { type: number }
+        lines:
+          type: array
+          items: { type: string }
+        reason: { type: string, maxLength: 200 }
+        refundMethod: { type: string, enum: [ORIGINAL, CASH], default: ORIGINAL }
+    Refund:
+      type: object
+      properties:
+        refundId: { type: string }
+        refundNo: { type: string }
+        status: { type: string, enum: [DRAFT, PENDING_APPROVAL, APPROVED, REFUNDING, REFUNDED, REJECTED, FAILED] }
+        amount: { type: number }
+        reason: { type: string }
+
+    SettlementPreviewRequest:
+      type: object
+      required: [visitId, chargeId, regionCode]
+      properties:
+        visitId: { type: string }
+        chargeId: { type: string }
+        regionCode: { type: string }
+        policyVersion: { type: string }
+    SettlementPreview:
+      type: object
+      properties:
+        preview: { type: boolean }
+        totalAmount: { type: number }
+        fundAmount: { type: number }
+        accountAmount: { type: number }
+        selfPayAmount: { type: number }
+        selfFundAmount: { type: number }
+        deductibleAmount: { type: number }
+        reimburseRatio: { type: number }
+        source: { type: string, enum: [LOCAL_RULE, PLATFORM] }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              chargeLineId: { type: string }
+              insuranceCode: { type: string }
+              grade: { type: string }
+              amount: { type: number }
+              fundAmount: { type: number }
+              selfPayAmount: { type: number }
+              selfFundAmount: { type: number }
+              rejectReason: { type: string }
+    Settlement:
+      type: object
+      properties:
+        settlementId: { type: string }
+        settlementNo: { type: string }
+        visitId: { type: string }
+        chargeId: { type: string }
+        fundAmount: { type: number }
+        accountAmount: { type: number }
+        selfPayAmount: { type: number }
+        selfFundAmount: { type: number }
+        policyVersion: { type: string }
+        platformSerial: { type: string }
+        status: { type: string, enum: [DRAFT, CONFIRMED, FAILED, CLAIMED, RECONCILED, VOIDED] }
+        settledAt: { type: string, format: date-time }
+        revision: { type: integer }
+    ClaimCreateRequest:
+      type: object
+      required: [periodStart, periodEnd, regionCode]
+      properties:
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        regionCode: { type: string }
+        settlementIds:
+          type: array
+          items: { type: string }
+    Claim:
+      type: object
+      properties:
+        claimId: { type: string }
+        claimNo: { type: string }
+        settlementCount: { type: integer }
+        totalAmount: { type: number }
+        fundAmount: { type: number }
+        status: { type: string, enum: [DRAFT, SUBMITTED, ACCEPTED, REJECTED, RECONCILED, CANCELLED] }
+        platformBatchNo: { type: string }
+        submittedAt: { type: string, format: date-time }
+        rejectReason: { type: string }
+
+    PatientIdentifierRequest:
+      type: object
+      required: [idType, idNo]
+      properties:
+        idType: { type: string, enum: [ID_CARD, PASSPORT, HK_MACAO, TAIWAN, MILITARY, OTHER, MEDICAL_CARD, INSURANCE] }
+        idNo: { type: string }
+        issuer: { type: string }
+        isPrimary: { type: boolean, default: false }
+
+    TriageRecord:
+      type: object
+      required: [triageLevel]
+      properties:
+        temperature: { type: number }
+        pulse: { type: integer }
+        respiration: { type: integer }
+        systolic: { type: integer }
+        diastolic: { type: integer }
+        height: { type: number }
+        weight: { type: number }
+        painScore: { type: integer, minimum: 0, maximum: 10 }
+        triageLevel: { type: string, enum: [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4] }
+        overrideReason: { type: string }
+        note: { type: string }
+
+    InsuranceCatalog:
+      type: object
+      required: [regionCode, policyVersion, catalogType, insuranceCode, reimburseGrade, selfPayRatio, effectiveFrom]
+      properties:
+        catalogId: { type: string }
+        regionCode: { type: string }
+        policyVersion: { type: string }
+        catalogType: { type: string, enum: [DRUG, TREATMENT, MATERIAL] }
+        insuranceCode: { type: string }
+        itemCode: { type: string }
+        reimburseGrade: { type: string, enum: [A, B, C, SELF] }
+        selfPayRatio: { type: number }
+        limitAmount: { type: number }
+        effectiveFrom: { type: string, format: date }
+        effectiveTo: { type: string, format: date }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+
+    ReconDiff:
+      type: object
+      properties:
+        diffId: { type: string }
+        claimId: { type: string }
+        settlementId: { type: string }
+        diffType: { type: string, enum: [SHORT_PAY, REJECT, AMOUNT_MISMATCH, OTHER] }
+        diffAmount: { type: number }
+        reason: { type: string }
+        status: { type: string, enum: [OPEN, PROCESSING, RESOLVED, WRITTEN_OFF] }
+        resolvedBy: { type: string }
+        resolvedAt: { type: string, format: date-time }
+        voucherRef: { type: string }
+
+    DayClose:
+      type: object
+      properties:
+        dayCloseId: { type: string }
+        closeNo: { type: string }
+        campusId: { type: string }
+        cashierId: { type: string }
+        closeDate: { type: string, format: date }
+        chargeCount: { type: integer }
+        totalAmount: { type: number }
+        cashAmount: { type: number }
+        electronicAmount: { type: number }
+        refundAmount: { type: number }
+        differenceAmount: { type: number }
+        status: { type: string, enum: [OPEN, CONFIRMED, REOPENED] }
+        confirmedAt: { type: string, format: date-time }
+
+    DrgSimulation:
+      type: object
+      properties:
+        visitId: { type: string }
+        available: { type: boolean }
+        drgCode: { type: string }
+        drgName: { type: string }
+        weight: { type: number }
+        estimatedPayment: { type: number }
+        feeForServiceAmount: { type: number }
+        diffAmount: { type: number }
+        source: { type: string, enum: [LOCAL, CONNECTOR, NOT_AVAILABLE] }

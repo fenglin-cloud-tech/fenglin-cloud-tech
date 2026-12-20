@@ -1,5 +1,5 @@
 server:
-  port: 8086
+  port: 8103
   max-http-request-header-size: 32KB
   shutdown: graceful
 
@@ -38,7 +38,7 @@ fl:
       source: fl-mid-suite
   suite:
     storage-dir: ${FL_SUITE_STORAGE_DIR:${java.io.tmpdir}/fl-suite}
-    public-base-url: ${FL_SUITE_PUBLIC_BASE_URL:http://localhost:8086}
+    public-base-url: ${FL_SUITE_PUBLIC_BASE_URL:http://localhost:8103}
     platform-version: ${FL_PLATFORM_VERSION:5.0.0}
     sandbox-tenant-id: ${FL_SUITE_SANDBOX_TENANT:__sandbox__}
     upload-ttl-seconds: ${FL_SUITE_UPLOAD_TTL_SECONDS:86400}

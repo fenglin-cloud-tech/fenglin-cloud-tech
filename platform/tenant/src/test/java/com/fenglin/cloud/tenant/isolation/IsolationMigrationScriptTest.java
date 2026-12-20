@@ -13,27 +13,27 @@ class IsolationMigrationScriptTest {
 
     @Test
     void routeAndMigrationTablesMatchContract() throws Exception {
-        String v129 = resource("/db/migration/V129__tenant_db_route.sql");
-        assertTrue(v129.contains("CREATE TABLE tenant_db_route"), v129);
-        assertTrue(v129.contains("UNIQUE (tenant_id, database_name)"), v129);
-        assertTrue(v129.contains("CREATE TABLE tenant_db_instance"), v129);
-        assertTrue(v129.contains("db-s"), v129);
+        String v130 = resource("/db/migration/V130__tenant_db_route.sql");
+        assertTrue(v130.contains("CREATE TABLE tenant_db_route"), v130);
+        assertTrue(v130.contains("UNIQUE (tenant_id, database_name)"), v130);
+        assertTrue(v130.contains("CREATE TABLE tenant_db_instance"), v130);
+        assertTrue(v130.contains("db-s"), v130);
 
-        String v130 = resource("/db/migration/V130__tenant_isolation_migration.sql");
-        assertTrue(v130.contains("CREATE TABLE tenant_isolation_migration"), v130);
-        assertTrue(v130.contains("rollback_deadline"), v130);
-        assertTrue(v130.contains("confirm_token"), v130);
-        assertTrue(v130.contains("CLONING"), v130);
-        assertTrue(v130.contains("CREATE TABLE tenant_backup"), v130);
+        String v131 = resource("/db/migration/V131__tenant_isolation_migration.sql");
+        assertTrue(v131.contains("CREATE TABLE tenant_isolation_migration"), v131);
+        assertTrue(v131.contains("rollback_deadline"), v131);
+        assertTrue(v131.contains("confirm_token"), v131);
+        assertTrue(v131.contains("CLONING"), v131);
+        assertTrue(v131.contains("CREATE TABLE tenant_backup"), v131);
     }
 
     @Test
     void rlsAndBackfillScriptsArePresent() throws Exception {
-        String v132 = resource("/db/postgresql/V132__isolation_rls.sql");
-        assertTrue(v132.contains("ALTER TABLE tenant_db_route ENABLE ROW LEVEL SECURITY"), v132);
-        assertTrue(v132.contains("current_setting('app.platform_admin', true)"), v132);
-        assertTrue(v132.contains("ALTER TABLE tenant_isolation_migration FORCE ROW LEVEL SECURITY"),
-                v132);
+        String v133 = resource("/db/postgresql/V133__isolation_rls.sql");
+        assertTrue(v133.contains("ALTER TABLE tenant_db_route ENABLE ROW LEVEL SECURITY"), v133);
+        assertTrue(v133.contains("current_setting('app.platform_admin', true)"), v133);
+        assertTrue(v133.contains("ALTER TABLE tenant_isolation_migration FORCE ROW LEVEL SECURITY"),
+                v133);
 
         String v201 = resource("/db/migration/V201__tenant_route_backfill.sql");
         assertTrue(v201.contains("NOT EXISTS"), v201);

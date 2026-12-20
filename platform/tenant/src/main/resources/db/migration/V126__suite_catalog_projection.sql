@@ -1,5 +1,5 @@
 -- 套件目录投影（fl_mid_tenant）：从 fl_mid_suite 同步的只读副本，
--- 保证安装链路不跨库调用（设计 any-01 §2.1、§8 V125）。
+-- 保证安装链路不跨库调用（设计 any-01 §2.1、§8 V126）。
 
 CREATE TABLE suite_catalog_projection (
     suite_code         VARCHAR(32)     NOT NULL,

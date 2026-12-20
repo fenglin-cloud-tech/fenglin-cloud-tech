@@ -1,0 +1,1104 @@
+openapi: 3.1.0
+info:
+  title: 丰麟云枢 · 连接器平台 API
+  version: 1.0.0
+  description: |
+    归属服务：`fl-mid-integration`（连接器目录、实例、字段映射、同步任务、Webhook、死信）。
+    设计文档：`docs/design-any/02-连接器平台.md`。
+    所有实例与映射均以 `tenant_id` 隔离；凭据只写不读（读取返回指纹 `credentialFingerprint`）。
+servers:
+  - url: https://admin.fenglincloud.com
+    description: 管理端（连接器控制台）
+security:
+  - bearerAuth: []
+tags:
+  - name: Catalog
+    description: 连接器目录（平台预置 + 已认证第三方）
+  - name: Instance
+    description: 租户连接器实例与凭据
+  - name: Mapping
+    description: 字段映射与预览
+  - name: Sync
+    description: 同步任务与执行记录
+  - name: Webhook
+    description: Webhook 订阅与投递
+  - name: Dlq
+    description: 死信与重放
+paths:
+  /api/admin/connectors/catalog:
+    get:
+      tags: [Catalog]
+      operationId: listConnectorCatalog
+      summary: 连接器目录
+      parameters:
+        - name: domain
+          in: query
+          schema: { enum: [HEALTHCARE, RETAIL, LOGISTICS, OFFICE, ERP, FINANCE, HR, OTHER] }
+        - name: protocol
+          in: query
+          schema: { enum: [REST, SOAP, JDBC, FILE, SFTP, MQ, HL7V2, FHIR] }
+        - name: direction
+          in: query
+          schema: { enum: [INBOUND, OUTBOUND, BIDIRECTIONAL] }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/CatalogItem' }
+                          page: { $ref: '#/components/schemas/PageInfo' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/admin/connectors/catalog/{connectorCode}:
+    get:
+      tags: [Catalog]
+      operationId: getConnectorCatalogItem
+      summary: 连接器详情（对象模型、认证方式、限流建议、字段元数据）
+      parameters:
+        - name: connectorCode
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-z][a-z0-9-]{2,31}$' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CatalogDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/admin/connectors/instances:
+    get:
+      tags: [Instance]
+      operationId: listConnectorInstances
+      summary: 租户连接器实例
+      parameters:
+        - name: status
+          in: query
+          schema: { enum: [DRAFT, ACTIVE, DEGRADED, PAUSED, DISABLED] }
+        - name: connectorCode
+          in: query
+          schema: { type: string }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/ConnectorInstance' }
+                          page: { $ref: '#/components/schemas/PageInfo' }
+    post:
+      tags: [Instance]
+      operationId: createConnectorInstance
+      summary: 创建连接器实例（凭据写入后不可回读）
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConnectorInstanceCreate' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ConnectorInstance' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/admin/connectors/instances/{instanceId}:
+    get:
+      tags: [Instance]
+      operationId: getConnectorInstance
+      summary: 实例详情
+      parameters:
+        - $ref: '#/components/parameters/InstanceId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ConnectorInstance' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Instance]
+      operationId: updateConnectorInstance
+      summary: 更新实例（endpoint/限流/开关；凭据走 rotate 接口）
+      parameters:
+        - $ref: '#/components/parameters/InstanceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConnectorInstanceUpdate' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ConnectorInstance' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    delete:
+      tags: [Instance]
+      operationId: disableConnectorInstance
+      summary: 停用实例（逻辑删除，保留运行历史与死信）
+      parameters:
+        - $ref: '#/components/parameters/InstanceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204':
+          description: Disabled
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/connectors/instances/{instanceId}/test-connection:
+    post:
+      tags: [Instance]
+      operationId: testConnectorConnection
+      summary: 连通性与权限探测（只读探测，不落业务数据）
+      parameters:
+        - $ref: '#/components/parameters/InstanceId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                objectCode: { type: string }
+                dryRunLimit: { type: integer, minimum: 1, maximum: 20, default: 1 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ConnectionTestResult' }
+        '424':
+          description: 依赖不可用（FL140104）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/admin/connectors/instances/{instanceId}/credentials/rotate:
+    post:
+      tags: [Instance]
+      operationId: rotateConnectorCredential
+      summary: 轮换凭据（新旧双活 10 分钟后旧凭据失效）
+      parameters:
+        - $ref: '#/components/parameters/InstanceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [authType, credential]
+              properties:
+                authType: { $ref: '#/components/schemas/AuthType' }
+                credential: { $ref: '#/components/schemas/Credential' }
+                overlapMinutes: { type: integer, minimum: 0, maximum: 60, default: 10 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          credentialFingerprint: { type: string }
+                          rotatedAt: { type: string, format: date-time }
+                          oldCredentialExpiresAt: { type: string, format: date-time }
+  /api/admin/connectors/instances/{instanceId}/mappings/{objectCode}:
+    put:
+      tags: [Mapping]
+      operationId: putConnectorMapping
+      summary: 保存字段映射（版本化，发布前需 validate）
+      parameters:
+        - $ref: '#/components/parameters/InstanceId'
+        - $ref: '#/components/parameters/ObjectCode'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Mapping' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Mapping' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    get:
+      tags: [Mapping]
+      operationId: getConnectorMapping
+      summary: 读取当前生效映射
+      parameters:
+        - $ref: '#/components/parameters/InstanceId'
+        - $ref: '#/components/parameters/ObjectCode'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Mapping' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/admin/connectors/instances/{instanceId}/mappings/{objectCode}/preview:
+    post:
+      tags: [Mapping]
+      operationId: previewConnectorMapping
+      summary: 用真实样本预览映射结果（最多 20 条，敏感字段脱敏）
+      parameters:
+        - $ref: '#/components/parameters/InstanceId'
+        - $ref: '#/components/parameters/ObjectCode'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [limit]
+              properties:
+                limit: { type: integer, minimum: 1, maximum: 20 }
+                direction: { enum: [INBOUND, OUTBOUND] }
+                sample:
+                  type: array
+                  description: 可选，直接给样本做离线预览
+                  items: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MappingPreview' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/admin/connectors/instances/{instanceId}/mappings/{objectCode}/validate:
+    post:
+      tags: [Mapping]
+      operationId: validateConnectorMapping
+      summary: 校验映射（必填/类型/枚举/外键解析/环回风险）
+      parameters:
+        - $ref: '#/components/parameters/InstanceId'
+        - $ref: '#/components/parameters/ObjectCode'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          passed: { type: boolean }
+                          errors:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                sourcePath: { type: string }
+                                targetField: { type: string }
+                                reason: { type: string }
+                          warnings:
+                            type: array
+                            items: { type: string }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/admin/connectors/instances/{instanceId}/sync-jobs:
+    get:
+      tags: [Sync]
+      operationId: listSyncJobs
+      summary: 同步任务列表
+      parameters:
+        - $ref: '#/components/parameters/InstanceId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/SyncJob' }
+    post:
+      tags: [Sync]
+      operationId: createSyncJob
+      summary: 创建同步任务（游标/冲突策略/调度）
+      parameters:
+        - $ref: '#/components/parameters/InstanceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SyncJobCreate' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SyncJob' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/admin/connectors/sync-jobs/{jobId}/runs:
+    post:
+      tags: [Sync]
+      operationId: runSyncJob
+      summary: 触发一次执行（手动补跑；与调度执行互斥）
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                mode: { enum: [DELTA, FULL, REPLAY_FAILED], default: DELTA }
+                windowStart: { type: string, format: date-time }
+                windowEnd: { type: string, format: date-time }
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SyncRun' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/connectors/sync-jobs/{jobId}/pause:
+    post:
+      tags: [Sync]
+      operationId: pauseSyncJob
+      summary: 暂停任务（当前批次执行完成后暂停）
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SyncJob' }
+  /api/admin/connectors/sync-jobs/{jobId}/runs:
+    get:
+      tags: [Sync]
+      operationId: listSyncRuns
+      summary: 执行记录（含读/写/跳过/失败计数与延迟）
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+        - name: status
+          in: query
+          schema: { enum: [RUNNING, SUCCEEDED, PARTIAL, FAILED, CANCELLED] }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/SyncRun' }
+                          page: { $ref: '#/components/schemas/PageInfo' }
+  /api/admin/connectors/instances/{instanceId}/webhooks:
+    get:
+      tags: [Webhook]
+      operationId: listWebhookSubscriptions
+      summary: Webhook 订阅列表
+      parameters:
+        - $ref: '#/components/parameters/InstanceId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/WebhookSubscription' }
+    post:
+      tags: [Webhook]
+      operationId: createWebhookSubscription
+      summary: 创建 Webhook 订阅（返回一次性签名密钥）
+      parameters:
+        - $ref: '#/components/parameters/InstanceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WebhookSubscriptionCreate' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WebhookSubscription' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/admin/connectors/webhook-deliveries:
+    get:
+      tags: [Webhook]
+      operationId: listWebhookDeliveries
+      summary: 投递记录
+      parameters:
+        - name: subscriptionId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { enum: [PENDING, DELIVERING, SUCCEEDED, RETRYING, DEAD, DROPPED] }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/WebhookDelivery' }
+                          page: { $ref: '#/components/schemas/PageInfo' }
+  /api/admin/connectors/webhook-deliveries/{deliveryId}/replay:
+    post:
+      tags: [Webhook]
+      operationId: replayWebhookDelivery
+      summary: 重放单次投递（保留原 deliveryId 作为幂等键）
+      parameters:
+        - name: deliveryId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WebhookDelivery' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/connectors/dead-letters:
+    get:
+      tags: [Dlq]
+      operationId: listDeadLetters
+      summary: 死信列表（Webhook 与同步共用视图）
+      parameters:
+        - name: source
+          in: query
+          schema: { enum: [WEBHOOK, SYNC, EVENT] }
+        - name: status
+          in: query
+          schema: { enum: [OPEN, REPLAYED, DISCARDED] }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/DeadLetter' }
+                          page: { $ref: '#/components/schemas/PageInfo' }
+  /api/admin/connectors/dead-letters/{deadLetterId}/replay:
+    post:
+      tags: [Dlq]
+      operationId: replayDeadLetter
+      summary: 重放死信（幂等：同一 payloadHash 不重复写业务）
+      parameters:
+        - name: deadLetterId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DeadLetter' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/connectors/dead-letters/{deadLetterId}/discard:
+    post:
+      tags: [Dlq]
+      operationId: discardDeadLetter
+      summary: 标记丢弃（必须填写原因，写审计）
+      parameters:
+        - name: deadLetterId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DeadLetter' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    InstanceId:
+      name: instanceId
+      in: path
+      required: true
+      schema: { type: string, maxLength: 40 }
+    ObjectCode:
+      name: objectCode
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[a-z][a-z0-9_.]{2,63}$' }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 80 }
+  responses:
+    Unauthorized:
+      description: 未认证
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 不存在（FL100404）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 状态冲突（FL140103 任务执行中 / FL140105 凭据轮换中）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unprocessable:
+      description: 配置或映射非法（FL140101 / FL140102）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Envelope:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        requestId: { type: string }
+        data: { type: [object, 'null'], additionalProperties: true }
+    Error:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, pattern: '^FL\d{6}$' }
+        message: { type: string }
+        requestId: { type: string }
+        data:
+          type: [object, 'null']
+          properties:
+            details:
+              type: array
+              items: { type: object, additionalProperties: true }
+    PageInfo:
+      type: object
+      required: [page, size, total]
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        total: { type: integer }
+    AuthType:
+      enum: [NONE, BASIC, API_KEY, OAUTH2_CLIENT_CREDENTIALS, OAUTH2_AUTHORIZATION_CODE, JWT_BEARER, HMAC_SHA256, MTLS, DB_ACCOUNT, SSH_KEY]
+    Credential:
+      type: object
+      additionalProperties: false
+      description: 只写字段；`secret` 类字段入库即加密（信封加密），接口不回显。
+      properties:
+        username: { type: string, maxLength: 200 }
+        password: { type: string, maxLength: 500, writeOnly: true }
+        clientId: { type: string, maxLength: 200 }
+        clientSecret: { type: string, maxLength: 500, writeOnly: true }
+        tokenUrl: { type: string, format: uri }
+        scopes: { type: array, items: { type: string } }
+        apiKeyName: { type: string, maxLength: 64 }
+        apiKeyValue: { type: string, maxLength: 500, writeOnly: true }
+        hmacSecret: { type: string, maxLength: 500, writeOnly: true }
+        certificatePem: { type: string, maxLength: 8000, writeOnly: true }
+        privateKeyPem: { type: string, maxLength: 8000, writeOnly: true }
+        extra: { type: object, additionalProperties: true }
+    RateLimit:
+      type: object
+      additionalProperties: false
+      properties:
+        maxRequestsPerSecond: { type: integer, minimum: 1, maximum: 5000 }
+        maxConcurrency: { type: integer, minimum: 1, maximum: 50 }
+        burst: { type: integer, minimum: 1, maximum: 1000 }
+    CatalogItem:
+      type: object
+      properties:
+        connectorCode: { type: string }
+        name: { type: string }
+        vendor: { type: string }
+        domain: { enum: [HEALTHCARE, RETAIL, LOGISTICS, OFFICE, ERP, FINANCE, HR, OTHER] }
+        protocol: { enum: [REST, SOAP, JDBC, FILE, SFTP, MQ, HL7V2, FHIR] }
+        direction: { enum: [INBOUND, OUTBOUND, BIDIRECTIONAL] }
+        authTypes:
+          type: array
+          items: { $ref: '#/components/schemas/AuthType' }
+        objectCount: { type: integer }
+        certified: { type: boolean }
+        version: { type: string }
+    CatalogDetail:
+      allOf:
+        - $ref: '#/components/schemas/CatalogItem'
+        - type: object
+          properties:
+            description: { type: string }
+            objects:
+              type: array
+              items:
+                type: object
+                properties:
+                  objectCode: { type: string }
+                  name: { type: string }
+                  direction: { enum: [INBOUND, OUTBOUND, BIDIRECTIONAL] }
+                  primaryKey: { type: string }
+                  watermarkField: { type: string }
+                  fields:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path: { type: string }
+                        name: { type: string }
+                        type: { enum: [STRING, NUMBER, DECIMAL, BOOLEAN, DATE, DATETIME, JSON, ARRAY] }
+                        required: { type: boolean }
+                        pii: { type: boolean }
+                        sample: { type: string }
+    ConnectorInstanceCreate:
+      type: object
+      additionalProperties: false
+      required: [connectorCode, name, endpoint, authType, credential, mappings]
+      properties:
+        connectorCode: { type: string }
+        name: { type: string, maxLength: 128 }
+        endpoint: { type: string, maxLength: 500 }
+        authType: { $ref: '#/components/schemas/AuthType' }
+        credential: { $ref: '#/components/schemas/Credential' }
+        networkProfile: { enum: [PUBLIC, PRIVATE_VPC, PROXY], default: PUBLIC }
+        rateLimit: { $ref: '#/components/schemas/RateLimit' }
+        timezone: { type: string, maxLength: 64, default: Asia/Shanghai }
+        mappings:
+          type: array
+          items: { $ref: '#/components/schemas/Mapping' }
+        tags:
+          type: array
+          items: { type: string, maxLength: 32 }
+    ConnectorInstanceUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 128 }
+        endpoint: { type: string, maxLength: 500 }
+        status: { enum: [ACTIVE, PAUSED, DISABLED] }
+        networkProfile: { enum: [PUBLIC, PRIVATE_VPC, PROXY] }
+        rateLimit: { $ref: '#/components/schemas/RateLimit' }
+        timezone: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+    ConnectorInstance:
+      type: object
+      required: [instanceId, connectorCode, name, status, authType]
+      properties:
+        instanceId: { type: string }
+        connectorCode: { type: string }
+        name: { type: string }
+        endpoint: { type: string }
+        status: { enum: [DRAFT, ACTIVE, DEGRADED, PAUSED, DISABLED] }
+        authType: { $ref: '#/components/schemas/AuthType' }
+        credentialFingerprint: { type: string, description: '凭据指纹（sha256 前 16 位），用于确认轮换是否生效' }
+        credentialRotatedAt: { type: [string, 'null'], format: date-time }
+        networkProfile: { enum: [PUBLIC, PRIVATE_VPC, PROXY] }
+        rateLimit: { $ref: '#/components/schemas/RateLimit' }
+        health:
+          type: object
+          properties:
+            lastCheckAt: { type: [string, 'null'], format: date-time }
+            status: { enum: [HEALTHY, DEGRADED, UNREACHABLE, UNKNOWN] }
+            message: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ConnectionTestResult:
+      type: object
+      required: [ok, latencyMs, checks]
+      properties:
+        ok: { type: boolean }
+        latencyMs: { type: integer }
+        checks:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              ok: { type: boolean }
+              message: { type: string }
+        sampleCount: { type: integer }
+    Mapping:
+      type: object
+      additionalProperties: false
+      required: [objectCode, direction, version, rules]
+      properties:
+        objectCode: { type: string }
+        direction: { enum: [INBOUND, OUTBOUND] }
+        version: { type: integer, minimum: 1 }
+        mode: { enum: [APPEND, UPSERT, REPLACE], default: UPSERT }
+        idempotencyKey:
+          type: object
+          required: [fields]
+          properties:
+            fields:
+              type: array
+              minItems: 1
+              items: { type: string }
+        rules:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/MappingRule' }
+        defaults:
+          type: object
+          additionalProperties: true
+        postConditions:
+          type: array
+          description: 写后校验（如金额合计一致），失败进入死信
+          items:
+            type: object
+            properties:
+              expression: { type: string }
+              message: { type: string }
+    MappingRule:
+      type: object
+      additionalProperties: false
+      required: [source, target]
+      properties:
+        source:
+          type: string
+          description: 'JSONPath / XPath / CSV 列名；常量用 const: 前缀'
+        target: { type: string, description: 目标域字段（必须在本域 OpenAPI 字段清单内） }
+        transforms:
+          type: array
+          description: 白名单函数链，按顺序执行；不允许脚本/SQL
+          items:
+            type: object
+            required: [fn]
+            properties:
+              fn:
+                enum: [trim, upper, lower, dateFormat, decimal, divide, multiply, concat, split, substring, codeMap, lookup, defaultIfNull, mask, encrypt]
+              args: { type: object, additionalProperties: true }
+        required: { type: boolean, default: false }
+        pii: { type: boolean, default: false }
+        onError: { enum: [FAIL, SKIP, DEFAULT], default: FAIL }
+    MappingPreview:
+      type: object
+      properties:
+        sampled: { type: integer }
+        mapped: { type: integer }
+        failed: { type: integer }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              source: { type: object, additionalProperties: true }
+              target: { type: object, additionalProperties: true }
+              errors: { type: array, items: { type: string } }
+    SyncJobCreate:
+      type: object
+      additionalProperties: false
+      required: [objectCode, direction, schedule, conflictPolicy]
+      properties:
+        objectCode: { type: string }
+        direction: { enum: [INBOUND, OUTBOUND, BIDIRECTIONAL] }
+        schedule:
+          type: object
+          required: [type]
+          properties:
+            type: { enum: [MANUAL, INTERVAL, CRON] }
+            intervalSeconds: { type: integer, minimum: 60, maximum: 86400 }
+            cron: { type: string, maxLength: 64 }
+        window:
+          type: object
+          properties:
+            lookbackMinutes: { type: integer, minimum: 1, maximum: 10080, default: 30 }
+            pageSize: { type: integer, minimum: 1, maximum: 500, default: 100 }
+        conflictPolicy: { enum: [SOURCE_WINS, TARGET_WINS, NEWEST_WINS, MANUAL] }
+        deletePolicy: { enum: [IGNORE, SOFT_DELETE, TOMBSTONE], default: SOFT_DELETE }
+        loopPrevention:
+          type: object
+          properties:
+            enabled: { type: boolean, default: true }
+            windowMinutes: { type: integer, minimum: 1, maximum: 1440, default: 10 }
+    SyncJob:
+      type: object
+      properties:
+        jobId: { type: string }
+        instanceId: { type: string }
+        objectCode: { type: string }
+        direction: { enum: [INBOUND, OUTBOUND, BIDIRECTIONAL] }
+        status: { enum: [ACTIVE, PAUSED, FAILED, DISABLED] }
+        schedule: { type: object, additionalProperties: true }
+        cursor:
+          type: object
+          properties:
+            watermark: { type: [string, 'null'] }
+            lastExternalId: { type: [string, 'null'] }
+        stats:
+          type: object
+          properties:
+            lastRunAt: { type: [string, 'null'], format: date-time }
+            lastSuccessAt: { type: [string, 'null'], format: date-time }
+            successRate24h: { type: number }
+            lagSeconds: { type: integer }
+    SyncRun:
+      type: object
+      properties:
+        runId: { type: string }
+        jobId: { type: string }
+        mode: { enum: [DELTA, FULL, REPLAY_FAILED] }
+        status: { enum: [RUNNING, SUCCEEDED, PARTIAL, FAILED, CANCELLED] }
+        counters:
+          type: object
+          properties:
+            read: { type: integer }
+            written: { type: integer }
+            skipped: { type: integer }
+            failed: { type: integer }
+            conflicts: { type: integer }
+        startedAt: { type: string, format: date-time }
+        finishedAt: { type: [string, 'null'], format: date-time }
+        errorCode: { type: [string, 'null'] }
+        errorMessage: { type: [string, 'null'] }
+    WebhookSubscriptionCreate:
+      type: object
+      additionalProperties: false
+      required: [objectCode, events, url]
+      properties:
+        objectCode: { type: string }
+        events:
+          type: array
+          minItems: 1
+          items: { enum: [created, updated, deleted, sync.failed, sync.succeeded] }
+        url: { type: string, format: uri, maxLength: 500 }
+        headers:
+          type: object
+          additionalProperties: { type: string, maxLength: 500 }
+        maxAttempts: { type: integer, minimum: 1, maximum: 12, default: 8 }
+        timeoutMs: { type: integer, minimum: 1000, maximum: 15000, default: 5000 }
+        ordering: { enum: [NONE, PER_OBJECT], default: PER_OBJECT }
+    WebhookSubscription:
+      type: object
+      properties:
+        subscriptionId: { type: string }
+        instanceId: { type: string }
+        objectCode: { type: string }
+        events:
+          type: array
+          items: { type: string }
+        url: { type: string }
+        status: { enum: [ACTIVE, PAUSED, DISABLED] }
+        secretLast4: { type: string, description: 签名密钥只回显末 4 位 }
+        createdAt: { type: string, format: date-time }
+    WebhookDelivery:
+      type: object
+      properties:
+        deliveryId: { type: string }
+        subscriptionId: { type: string }
+        eventId: { type: string }
+        status: { enum: [PENDING, DELIVERING, SUCCEEDED, RETRYING, DEAD, DROPPED] }
+        attempts: { type: integer }
+        nextAttemptAt: { type: [string, 'null'], format: date-time }
+        lastHttpStatus: { type: [integer, 'null'] }
+        lastError: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    DeadLetter:
+      type: object
+      properties:
+        deadLetterId: { type: string }
+        source: { enum: [WEBHOOK, SYNC, EVENT] }
+        refId: { type: string }
+        errorCode: { type: string }
+        errorMessage: { type: string }
+        payloadHash: { type: string }
+        status: { enum: [OPEN, REPLAYED, DISCARDED] }
+        attempts: { type: integer }
+        createdAt: { type: string, format: date-time }
+        replayedAt: { type: [string, 'null'], format: date-time }

@@ -1,5 +1,5 @@
 -- PostgreSQL 行级安全：套件投影（平台级只读）与租户自定义/扩展字段（租户隔离）。
--- 编号按 any-01 §8 V131；上下文变量沿用平台既有 app.tenant_id / app.platform_admin。
+-- 编号按 any-01 §8 V132；上下文变量沿用平台既有 app.tenant_id / app.platform_admin。
 
 ALTER TABLE suite_catalog_projection ENABLE ROW LEVEL SECURITY;
 ALTER TABLE suite_catalog_projection FORCE ROW LEVEL SECURITY;
