@@ -6,7 +6,7 @@ const baseForm = {
   tenantName: 'ACME 精密制造有限公司',
   planCode: 'PRO',
   industryCode: 'MANUFACTURING_DISCRETE',
-  suiteCodes: ['MFG_DISCRETE'],
+  suiteCodes: ['manufacturing'],
   isolationLevel: 0,
   seatQuota: 200,
   trialDays: 14,

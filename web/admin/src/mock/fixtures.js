@@ -1,7 +1,7 @@
 // 管理端演示数据：仅在 mock 模式（VITE_USE_MOCK=1 或 ?mock=1）下装载。
 // 字段严格对齐 docs/design/04-接口与错误码.md：
 //   §2.1.1 租户开通、§2.1.2 套件目录、§2.1.3 套件安装/升级/卸载、§2.1.4 权益。
-// 套件内容来自 shared/suite-catalog.js（设计文档 01 §3），演示用主数据/示例单据为占位数据。
+// 套件内容来自 shared/suite-catalog.js（行业内容包 v2 suite.yaml / gaps.md），演示用主数据/示例单据为占位数据。
 
 import { SUITES, UNIT_BY_CODE, unitEntriesOfSuite } from '../../../shared/suite-catalog.js'
 
@@ -17,48 +17,32 @@ export const PLAN_COVERAGE = {
   ULTIMATE: Object.keys(UNIT_BY_CODE)
 }
 
-// 差异配置归属的单元：只用于把 suite.config 落到 suite_unit.config_json
-const CONFIG_UNIT_HINTS = [
-  [/^bom\.|^routing\.|^mrp\.|^mfg\./, 'P2-01'],
-  [/^quality\./, 'P2-04'],
-  [/^eam\./, 'P2-05'],
-  [/^scm\./, 'P1-9'],
-  [/^fin\./, 'P0-4'],
-  [/^crm\.pricePolicy|^crm\.credit/, 'P1-10'],
-  [/^crm\./, 'P1-14'],
-  [/^pm\./, 'P1-15'],
-  [/^grc\./, 'P0-6'],
-  [/^org\./, 'P0-2'],
-  [/^oac\./, 'P0-8'],
-  [/^hcm\./, 'P0-2']
-]
-
 const SAMPLE_DOCUMENTS = {
-  MFG_DISCRETE: [
+  manufacturing: [
     { docType: 'WORK_ORDER', sampleCode: 'WO-SAMPLE-001', unitCode: 'P2-03', scenario: '标准工单下达' },
     { docType: 'PURCHASE_ORDER', sampleCode: 'PO-SAMPLE-001', unitCode: 'P1-8', scenario: '原料采购' }
   ],
-  MFG_PROCESS: [
+  'process-manufacturing': [
     { docType: 'BATCH_WORK_ORDER', sampleCode: 'BWO-SAMPLE-001', unitCode: 'P2-03', scenario: '批次工单下达' },
     { docType: 'QUALITY_RELEASE', sampleCode: 'QR-SAMPLE-001', unitCode: 'P2-04', scenario: '批次放行' }
   ],
-  TRADE_DISTRIBUTION: [
+  distribution: [
     { docType: 'SALES_ORDER', sampleCode: 'SO-SAMPLE-001', unitCode: 'P1-13', scenario: '渠道销售订单' },
     { docType: 'REBATE_SETTLEMENT', sampleCode: 'RB-SAMPLE-001', unitCode: 'P2-14', scenario: '返利结算' }
   ],
-  RETAIL_CHAIN: [
+  'retail-chain': [
     { docType: 'MEMBER_PROFILE', sampleCode: 'MB-SAMPLE-001', unitCode: 'P1-14', scenario: '会员档案' },
     { docType: 'STORE_REQUISITION', sampleCode: 'SR-SAMPLE-001', unitCode: 'P2-12', scenario: '门店要货' }
   ],
-  CONSTRUCTION: [
+  construction: [
     { docType: 'PROJECT_INITIATION', sampleCode: 'PI-SAMPLE-001', unitCode: 'P1-15', scenario: '项目立项' },
     { docType: 'PROGRESS_PAYMENT', sampleCode: 'PP-SAMPLE-001', unitCode: 'P1-3', scenario: '进度款申请' }
   ],
-  PROFESSIONAL_SERVICE: [
+  'professional-services': [
     { docType: 'SOW_CONTRACT', sampleCode: 'SOW-SAMPLE-001', unitCode: 'P1-12', scenario: 'SOW 合同' },
     { docType: 'TIMESHEET', sampleCode: 'TS-SAMPLE-001', unitCode: 'P1-16', scenario: '工时单' }
   ],
-  GROUP_HOLDING: [
+  'holding-group': [
     { docType: 'LEGAL_ENTITY', sampleCode: 'LE-SAMPLE-001', unitCode: 'P0-2', scenario: '法人档案' },
     { docType: 'ELIMINATION_ENTRY', sampleCode: 'EE-SAMPLE-001', unitCode: 'P2-08', scenario: '抵消分录' }
   ]
@@ -71,11 +55,6 @@ const MASTER_DATA = [
   { dataSet: 'COST_CENTER', naturalKey: 'CC-HQ', ownerDomain: 'FIN', applyOrder: 40, row: { code: 'CC-HQ', name: '总部成本中心' } }
 ]
 
-function configUnitCode(key) {
-  const hit = CONFIG_UNIT_HINTS.find(([pattern]) => pattern.test(key))
-  return hit ? hit[1] : null
-}
-
 function checksumOf(text) {
   // 演示用稳定伪校验和（64 位十六进制），真实校验由 tenant 服务按 manifest 规范化 JSON 计算 SHA-256
   let seed = 0
@@ -87,15 +66,8 @@ function checksumOf(text) {
 
 // GET /api/admin/suites/{suiteCode} 的响应体（04 §2.1.2 字段）
 export function buildSuiteDetail(suite) {
-  const units = unitEntriesOfSuite(suite).map(unit => {
-    const config = {}
-    Object.entries(suite.config || {}).forEach(([key, value]) => {
-      if (configUnitCode(key) === unit.unitCode) {
-        config[key] = value
-      }
-    })
-    return { ...unit, config }
-  })
+  // 内容包不提供单元级 config / 功能开关，等后端 suite_unit.config_json 与 feature flag 能力补齐
+  const units = unitEntriesOfSuite(suite)
 
   const roles = (suite.roles || []).map(role => ({
     roleCode: role.roleCode,
@@ -122,15 +94,7 @@ export function buildSuiteDetail(suite) {
     permissionCode: 'bi:dashboard:read'
   }))
 
-  const featureFlags = Object.entries(suite.config || {})
-    .filter(([, value]) => typeof value === 'boolean')
-    .map(([flagKey, defaultValue]) => ({
-      flagKey,
-      defaultValue,
-      valueType: 'BOOLEAN',
-      unitCode: configUnitCode(flagKey),
-      description: '套件差异功能开关'
-    }))
+  const featureFlags = []
 
   return {
     suiteCode: suite.suiteCode,
@@ -241,7 +205,7 @@ export function createInstallations() {
     {
       installId: 'ins_demo_mfg',
       tenantId: 'tnt_demo',
-      suiteCode: 'MFG_DISCRETE',
+      suiteCode: 'manufacturing',
       suiteVersion: '0.9.0',
       status: 'INSTALLED',
       mode: 'PRODUCTION',
@@ -259,12 +223,12 @@ export function createInstallations() {
         finishedAt: `2026-11-28T02:10:${String(index * 7 + 5).padStart(2, '0')}Z`,
         error: null
       })),
-      result: installResult('MFG_DISCRETE')
+      result: installResult('manufacturing')
     },
     {
       installId: 'ins_demo_grp',
       tenantId: 'tnt_demo',
-      suiteCode: 'GROUP_HOLDING',
+      suiteCode: 'holding-group',
       suiteVersion: '1.0.0',
       status: 'INSTALLED',
       mode: 'PRODUCTION',
@@ -282,12 +246,12 @@ export function createInstallations() {
         finishedAt: '2026-12-02T06:00:50Z',
         error: null
       })),
-      result: installResult('GROUP_HOLDING')
+      result: installResult('holding-group')
     },
     {
       installId: 'ins_second_retail',
       tenantId: 'tnt_second',
-      suiteCode: 'RETAIL_CHAIN',
+      suiteCode: 'retail-chain',
       suiteVersion: '1.0.0',
       status: 'FAILED',
       mode: 'TRIAL',
@@ -372,7 +336,7 @@ export const AUDIT_EVENTS = [
     actorName: '平台管理员',
     action: 'SUITE_VERSION_PUBLISHED',
     objectType: 'SUITE',
-    objectId: 'MFG_DISCRETE@1.0.0',
+    objectId: 'manufacturing@1.0.0',
     result: 'SUCCESS',
     tenantId: null,
     requestId: 'req_01HZ5D4'
