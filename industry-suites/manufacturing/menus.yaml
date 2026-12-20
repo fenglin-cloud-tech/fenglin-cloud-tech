@@ -75,6 +75,17 @@ menu:
               - {id: mom.equipment.repair, title: 维修工单, route: "/apps/mom?tab=equipment&sub=repair", view_key: repair, permission: mom:equipment:maintain}
               - {id: mom.equipment.spare, title: 备件领用, route: "/apps/mom?tab=equipment&sub=spare", view_key: spare, permission: mom:equipment:write}
               - {id: mom.equipment.downtime, title: 停机与 OEE, route: "/apps/mom?tab=equipment&sub=downtime", view_key: downtime, permission: mom:equipment:read}
+          # 制造成本核算（MOM-V01）：后端 /api/mom/cost/** 已交付，mom 微应用 cost 页签随后端契约补齐
+          - id: mom.cost
+            title: 制造成本核算
+            app_id: fl-mom-cost
+            route: "/apps/mom?tab=cost"
+            permission: mom:cost:read
+            children:
+              - {id: mom.cost.standards, title: 标准成本, route: "/apps/mom?tab=cost&sub=standards", view_key: standards, permission: mom:cost:read}
+              - {id: mom.cost.collections, title: 成本归集, route: "/apps/mom?tab=cost&sub=collections", view_key: collections, permission: mom:cost:read}
+              - {id: mom.cost.runs, title: 成本运行与结算, route: "/apps/mom?tab=cost&sub=runs", view_key: runs, permission: mom:cost:read}
+              - {id: mom.cost.variance, title: 成本差异分析, route: "/apps/mom?tab=cost&sub=variance", view_key: variance, permission: mom:cost:read}
       - id: grp02
         title: 供应链
         type: group

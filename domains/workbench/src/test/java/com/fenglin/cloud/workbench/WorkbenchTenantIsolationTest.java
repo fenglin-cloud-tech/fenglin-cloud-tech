@@ -78,16 +78,16 @@ class WorkbenchTenantIsolationTest {
     void appsAndSummaryAreTenantScoped() throws Exception {
         mockMvc.perform(as(get("/api/workbench/apps"), "tnt_demo", "workbench:read"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.subscribedCount").value(57))
+                .andExpect(jsonPath("$.data.subscribedCount").value(58))
                 .andExpect(jsonPath("$.data.availableCount").value(2))
-                .andExpect(jsonPath("$.data.items.length()").value(59));
+                .andExpect(jsonPath("$.data.items.length()").value(60));
 
         mockMvc.perform(as(get("/api/workbench/summary"), "tnt_demo", "workbench:read"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.tenantId").value("tnt_demo"))
                 .andExpect(jsonPath("$.data.pendingTodoCount").value(2))
                 .andExpect(jsonPath("$.data.unreadMessageCount").value(3))
-                .andExpect(jsonPath("$.data.subscribedAppCount").value(57))
+                .andExpect(jsonPath("$.data.subscribedAppCount").value(58))
                 .andExpect(jsonPath("$.data.availableAppCount").value(2));
     }
 

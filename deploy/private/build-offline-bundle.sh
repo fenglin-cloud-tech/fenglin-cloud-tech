@@ -67,7 +67,7 @@ else
     echo "  - $image"
     docker build -f "$ROOT/deploy/Dockerfile.service" --build-arg "MODULE=$module" -t "$image" "$ROOT"
   done
-  echo "==> 构建 Web 镜像（18 个前端）"
+  echo "==> 构建 Web 镜像（19 个前端）"
   docker build -f "$ROOT/deploy/Dockerfile.web" -t "$REGISTRY/fl-web:$TAG" "$ROOT"
   echo "==> 拉取基础设施镜像"
   for image in "${INFRA_IMAGES[@]}"; do
@@ -87,8 +87,8 @@ cat > "$BUNDLE/manifest.json" <<EOF
   "edition": "private",
   "version": "$TAG",
   "createdAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-  "frontends": 15,
-  "microApps": 13,
+  "frontends": 19,
+  "microApps": 17,
   "backendServices": 19,
   "gateways": 2,
   "infrastructure": ["postgresql", "redis", "kafka", "minio"],

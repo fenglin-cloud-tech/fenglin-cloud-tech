@@ -772,4 +772,21 @@ describe('工作台应用清单接管', () => {
     expect([registration, visit, emr, charge, insurance]
       .every(item => item.availability === 'READY')).toBe(true)
   })
+
+  it('零售 POS 套件入口接管为可启动的门店收银微应用并深链收银台页签', () => {
+    const app = normalizeAppManifest({
+      appId: 'fl-pos',
+      name: '丰麟云零售',
+      brand: '丰麟云零售',
+      domain: 'CRM',
+      description: '门店收银与全渠道履约',
+      subscription: 'NOT_SUBSCRIBED',
+      availability: 'PLANNED',
+      entryPath: null
+    })
+    expect(app.name).toBe('丰麟云零售·门店收银')
+    expect(app.entryPath).toBe('/apps/pos?tab=cashier')
+    expect(app.subscription).toBe('SUBSCRIBED')
+    expect(app.availability).toBe('READY')
+  })
 })

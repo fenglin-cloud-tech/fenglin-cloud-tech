@@ -267,6 +267,7 @@ HIS/EMR、教务/学籍这类能力，拥有**独立的 SoR、独立的生命周
 `P0`｜`EXT（CRM）`｜`L / 8-10 人周`｜适用：零售连锁
 
 - **职责**：门店收银台、扫码/称重、挂单/取单、优惠/会员价、聚合支付、小票、日结、现金盘点、交班、离线补单。
+- **交付状态**：`MVP 已交付`（套件单元 `CRM-V01`，P12）。后端 `/api/crm/retail/**`、`/api/crm/pos/**` 与契约 `crm-retail.yaml` 已交付，权限 `crm:retail:*`、`crm:pos:*` 已入 IAM；前端 pos 页签待交付，离线补单未实现。
 - **核心实体**：`crm_pos_order`、`crm_pos_order_line`、`crm_pos_payment`、`crm_pos_shift`、`crm_pos_dayclose`。
 - **API**：`POST /api/crm/pos/orders`；`POST /api/crm/pos/orders/{id}/checkout`；`POST /api/crm/pos/shifts/close`；`POST /api/crm/pos/dayclose`。
 - **事件**：`fl.crm.pos.order.paid.v1`、`fl.crm.pos.dayclose.completed.v1`、`fl.crm.pos.refunded.v1`。
@@ -278,6 +279,7 @@ HIS/EMR、教务/学籍这类能力，拥有**独立的 SoR、独立的生命周
 `P0`｜`EXT（CRM）+ CON`｜`L / 10-12 人周`｜适用：零售连锁、商贸分销
 
 - **职责**：线上/门店/自提/到家订单接入、渠道来源路由、拆单合单、库存分配、门店履约、自提核销、逆向退货、代发直运。
+- **交付状态**：`MVP 已交付`（套件单元 `CRM-V02`，P12）。后端 `/api/crm/omni/**` 与契约 `crm-retail.yaml` 已交付，权限 `crm:omni:*` 已入 IAM；前端 omni 页签与电商连接器（`PLT-V04`）待交付。
 - **核心实体**：`crm_omni_order`、`crm_omni_channel`、`crm_omni_fulfillment`、`crm_omni_split`、`crm_omni_pickup`。
 - **API**：`POST /api/crm/omni/orders`；`POST /api/crm/omni/orders/{id}/route`；`POST /api/crm/omni/orders/{id}/split`；`POST /api/crm/omni/pickup/{code}/verify`。
 - **事件**：`fl.crm.omni.order.accepted.v1`、`fl.crm.omni.order.routed.v1`、`fl.crm.omni.order.fulfilled.v1`。
@@ -289,6 +291,7 @@ HIS/EMR、教务/学籍这类能力，拥有**独立的 SoR、独立的生命周
 `P0`｜`EXT（CRM）`｜`M / 6-8 人周`｜适用：零售连锁、商贸分销
 
 - **职责**：组合促销、阶梯折扣、会员价、限时特价、满减/满赠、渠道价与返利表达式、价格优先级、试算与冲突校验、促销/返利 ROI 回溯。
+- **交付状态**：`MVP 已交付（零售口径）`（套件单元 `CRM-V03`，P12）。后端 `/api/crm/promotions/**` 与促销/价格试算已交付，权限 `crm:promo:*` 已入 IAM；渠道返利表达式（distribution G-01）与前端 promo 页签未交付。
 - **核心实体**：`crm_promo_campaign`、`crm_promo_rule`、`crm_price_book`、`crm_price_calc_log`。
 - **API**：`POST /api/crm/pricing/calculate`；`POST /api/crm/promotions`；`POST /api/crm/promotions/{id}/publish`。
 - **事件**：`fl.crm.promotion.published.v1`、`fl.crm.price.calculated.v1`。
@@ -337,6 +340,7 @@ HIS/EMR、教务/学籍这类能力，拥有**独立的 SoR、独立的生命周
 `P0`｜`EXT（PM）`｜`L / 10-12 人周`｜适用：建筑工程
 
 - **职责**：工程量清单、月度计量、签证变更、业主结算书、产值确认、质保金、分包计量联动、与应收/收入对接。
+- **交付状态**：`MVP 已交付`（套件单元 `PM-V01`，P12）。后端 `/api/pm/projects/{id}/boq-items`、`/api/pm/measurement/sheets`、`/api/pm/change-orders`、`/api/pm/settlements` 与契约 `pm.yaml` 已交付；前端 measurement 页签待交付，`GRC-V01` 分包合同仍缺。
 - **核心实体**：`pm_boq_item`、`pm_measurement_sheet`、`pm_change_order`、`pm_owner_settlement`、`pm_retention`。
 - **API**：`POST /api/pm/measurement/sheets`；`POST /api/pm/measurement/sheets/{id}/approve`；`POST /api/pm/settlements`；`GET /api/pm/projects/{id}/output-value`。
 - **事件**：`fl.pm.measurement.approved.v1`、`fl.pm.settlement.confirmed.v1`、`fl.pm.output_value.recognized.v1`。
@@ -385,6 +389,7 @@ HIS/EMR、教务/学籍这类能力，拥有**独立的 SoR、独立的生命周
 `P0`｜`EXT（MOM）`｜`L / 12-15 人周`｜适用：离散制造、流程制造
 
 - **职责**：按工单归集材料/人工/制造费用，实际成本、标准成本、差异分析、联副产品分摊、在制与完工结转、凭证输出。
+- **交付状态**：`MVP 已交付（工单口径）`（套件单元 `MOM-V01`，P12，离散/流程两套件共用）。后端 `/api/mom/cost/**`（标准成本、成本归集、成本运行）与契约已交付，权限 `mom:cost:read|run` 已入 IAM；联产品/副产品与步骤成本分摊、前端 cost 页签待交付。
 - **核心实体**：`mom_cost_collect`、`mom_cost_standard`、`mom_cost_variance`、`mom_cost_allocation`、`mom_wip_balance`。
 - **API**：`POST /api/mom/cost/collect`；`POST /api/mom/cost/run`；`GET /api/mom/cost/orders/{id}/variance`。
 - **事件**：`fl.mom.cost.collected.v1`、`fl.mom.cost.settled.v1`、`fl.mom.cost.variance.raised.v1`。
@@ -759,6 +764,7 @@ HIS/EMR、教务/学籍这类能力，拥有**独立的 SoR、独立的生命周
 ## 附录 A：套件缺口 → 模块映射
 
 > 只列 P0/P1；P2 与未覆盖项标注「候补」。括号内为优先级。
+> 已交付单元（P12，状态「MVP 已交付」）：manufacturing/process-manufacturing `G-01→MOM-V01`、retail-chain `G-01→CRM-V01`、`G-02→CRM-V02`、`G-03→CRM-V03`、construction `G-01→PM-V01`。其中 process-manufacturing G-01、distribution G-01（与 CRM-V03 同源返利）为部分交付。
 
 | 套件 | 映射 |
 | --- | --- |

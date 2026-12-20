@@ -1662,3 +1662,365 @@ export function toOeeView(payload = []) {
     }
   }
 }
+
+// ---------------------------------------------------------------- MOM-V01 制造成本核算
+// 契约：MomCostDtos。字段已为 camelCase，适配层只做数值归一与视图辅助字段。
+
+function toCostStandardLine(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    lineNo: num(pick(payload, ['lineNo'], 0)),
+    element: text(pick(payload, ['element'], 'MATERIAL')),
+    costObject: text(pick(payload, ['costObject'], '')),
+    componentMaterialId: text(pick(payload, ['componentMaterialId'], '')),
+    componentMaterialCode: text(pick(payload, ['componentMaterialCode'], '')),
+    operationSeq: payload.operationSeq === null || payload.operationSeq === undefined
+      ? null : num(payload.operationSeq),
+    operationCode: text(pick(payload, ['operationCode'], '')),
+    workCenterId: text(pick(payload, ['workCenterId'], '')),
+    quantity: num(pick(payload, ['quantity'], 0)),
+    rate: num(pick(payload, ['rate'], 0)),
+    amount: num(pick(payload, ['amount'], 0)),
+    unit: text(pick(payload, ['unit'], '')),
+    remark: text(pick(payload, ['remark'], ''))
+  }
+}
+
+export function toCostStandard(payload = {}) {
+  const baseQty = num(pick(payload, ['baseQty'], 1)) || 1
+  return {
+    id: text(pick(payload, ['id'], '')),
+    standardNo: text(pick(payload, ['standardNo'], '')),
+    materialId: text(pick(payload, ['materialId'], '')),
+    materialCode: text(pick(payload, ['materialCode'], '')),
+    materialName: text(pick(payload, ['materialName'], '')),
+    plantId: text(pick(payload, ['plantId'], '')),
+    period: text(pick(payload, ['period'], '')),
+    version: num(pick(payload, ['version'], 0)),
+    status: text(pick(payload, ['status'], 'DRAFT')),
+    statusLabel: text(pick(payload, ['statusLabel'], '')),
+    source: text(pick(payload, ['source'], 'MANUAL')),
+    baseQty,
+    materialCost: num(pick(payload, ['materialCost'], 0)),
+    laborCost: num(pick(payload, ['laborCost'], 0)),
+    overheadCost: num(pick(payload, ['overheadCost'], 0)),
+    totalCost: num(pick(payload, ['totalCost'], 0)),
+    unitCost: round(num(pick(payload, ['totalCost'], 0)) / baseQty, 4),
+    currency: text(pick(payload, ['currency'], 'CNY')),
+    description: text(pick(payload, ['description'], '')),
+    createdBy: text(pick(payload, ['createdBy'], '')),
+    releasedBy: text(pick(payload, ['releasedBy'], '')),
+    releasedAt: text(pick(payload, ['releasedAt'], '')),
+    createdAt: text(pick(payload, ['createdAt'], '')),
+    lines: listOf(payload.lines).map(toCostStandardLine)
+  }
+}
+
+export function toCostStandardPage(payload) {
+  const items = mapItems(payload, toCostStandard)
+  return {
+    items,
+    total: items.length,
+    summary: {
+      total: items.length,
+      released: items.filter(item => item.status === 'RELEASED').length,
+      draft: items.filter(item => item.status === 'DRAFT').length,
+      obsolete: items.filter(item => item.status === 'OBSOLETE').length,
+      totalCost: round(items.filter(item => item.status === 'RELEASED')
+        .reduce((total, item) => total + item.totalCost, 0), 2)
+    }
+  }
+}
+
+export function toCostCollection(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    collectNo: text(pick(payload, ['collectNo'], '')),
+    orderId: text(pick(payload, ['orderId'], '')),
+    orderNo: text(pick(payload, ['orderNo'], '')),
+    materialId: text(pick(payload, ['materialId'], '')),
+    materialCode: text(pick(payload, ['materialCode'], '')),
+    plantId: text(pick(payload, ['plantId'], '')),
+    period: text(pick(payload, ['period'], '')),
+    element: text(pick(payload, ['element'], 'MATERIAL')),
+    sourceType: text(pick(payload, ['sourceType'], 'MANUAL')),
+    sourceRef: text(pick(payload, ['sourceRef'], '')),
+    componentMaterialId: text(pick(payload, ['componentMaterialId'], '')),
+    componentMaterialCode: text(pick(payload, ['componentMaterialCode'], '')),
+    quantity: num(pick(payload, ['quantity'], 0)),
+    unit: text(pick(payload, ['unit'], '')),
+    rate: num(pick(payload, ['rate'], 0)),
+    amount: num(pick(payload, ['amount'], 0)),
+    currency: text(pick(payload, ['currency'], 'CNY')),
+    collectedBy: text(pick(payload, ['collectedBy'], '')),
+    collectedAt: text(pick(payload, ['collectedAt'], '')),
+    remark: text(pick(payload, ['remark'], ''))
+  }
+}
+
+export function toCostCollectionPage(payload) {
+  const items = mapItems(payload, toCostCollection)
+  const byElement = { MATERIAL: 0, LABOR: 0, OVERHEAD: 0 }
+  items.forEach(item => {
+    byElement[item.element] = round((byElement[item.element] || 0) + item.amount, 2)
+  })
+  return {
+    items,
+    total: items.length,
+    summary: {
+      total: items.length,
+      amount: round(items.reduce((total, item) => total + item.amount, 0), 2),
+      ...byElement
+    }
+  }
+}
+
+function toCostVariance(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    settlementId: text(pick(payload, ['settlementId'], '')),
+    orderId: text(pick(payload, ['orderId'], '')),
+    orderNo: text(pick(payload, ['orderNo'], '')),
+    period: text(pick(payload, ['period'], '')),
+    element: text(pick(payload, ['element'], 'MATERIAL')),
+    varianceType: text(pick(payload, ['varianceType'], 'PRICE')),
+    varianceTypeLabel: text(pick(payload, ['varianceTypeLabel'], '')),
+    actualQty: num(pick(payload, ['actualQty'], 0)),
+    standardQty: num(pick(payload, ['standardQty'], 0)),
+    actualRate: num(pick(payload, ['actualRate'], 0)),
+    standardRate: num(pick(payload, ['standardRate'], 0)),
+    amount: num(pick(payload, ['amount'], 0)),
+    favorable: Boolean(payload.favorable),
+    remark: text(pick(payload, ['remark'], ''))
+  }
+}
+
+export function toCostSettlement(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    runId: text(pick(payload, ['runId'], '')),
+    orderId: text(pick(payload, ['orderId'], '')),
+    orderNo: text(pick(payload, ['orderNo'], '')),
+    materialId: text(pick(payload, ['materialId'], '')),
+    materialCode: text(pick(payload, ['materialCode'], '')),
+    plantId: text(pick(payload, ['plantId'], '')),
+    period: text(pick(payload, ['period'], '')),
+    orderQty: num(pick(payload, ['orderQty'], 0)),
+    completedQty: num(pick(payload, ['completedQty'], 0)),
+    openingWip: num(pick(payload, ['openingWip'], 0)),
+    openingMaterial: num(pick(payload, ['openingMaterial'], 0)),
+    openingLabor: num(pick(payload, ['openingLabor'], 0)),
+    openingOverhead: num(pick(payload, ['openingOverhead'], 0)),
+    actualMaterial: num(pick(payload, ['actualMaterial'], 0)),
+    actualLabor: num(pick(payload, ['actualLabor'], 0)),
+    actualOverhead: num(pick(payload, ['actualOverhead'], 0)),
+    actualTotal: num(pick(payload, ['actualTotal'], 0)),
+    standardMaterial: num(pick(payload, ['standardMaterial'], 0)),
+    standardLabor: num(pick(payload, ['standardLabor'], 0)),
+    standardOverhead: num(pick(payload, ['standardOverhead'], 0)),
+    standardTotal: num(pick(payload, ['standardTotal'], 0)),
+    transferredMaterial: num(pick(payload, ['transferredMaterial'], 0)),
+    transferredLabor: num(pick(payload, ['transferredLabor'], 0)),
+    transferredOverhead: num(pick(payload, ['transferredOverhead'], 0)),
+    transferredCost: num(pick(payload, ['transferredCost'], 0)),
+    closingWip: num(pick(payload, ['closingWip'], 0)),
+    closingMaterial: num(pick(payload, ['closingMaterial'], 0)),
+    closingLabor: num(pick(payload, ['closingLabor'], 0)),
+    closingOverhead: num(pick(payload, ['closingOverhead'], 0)),
+    unitCost: num(pick(payload, ['unitCost'], 0)),
+    varianceTotal: num(pick(payload, ['varianceTotal'], 0)),
+    standardId: text(pick(payload, ['standardId'], '')),
+    status: text(pick(payload, ['status'], 'WIP')),
+    statusLabel: text(pick(payload, ['statusLabel'], '')),
+    createdAt: text(pick(payload, ['createdAt'], '')),
+    variances: listOf(payload.variances).map(toCostVariance)
+  }
+}
+
+export function toCostRun(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    runNo: text(pick(payload, ['runNo'], '')),
+    period: text(pick(payload, ['period'], '')),
+    plantId: text(pick(payload, ['plantId'], '')),
+    status: text(pick(payload, ['status'], 'COMPLETED')),
+    statusLabel: text(pick(payload, ['statusLabel'], '')),
+    orderCount: num(pick(payload, ['orderCount'], 0)),
+    totalActual: num(pick(payload, ['totalActual'], 0)),
+    totalStandard: num(pick(payload, ['totalStandard'], 0)),
+    totalVariance: num(pick(payload, ['totalVariance'], 0)),
+    totalTransferred: num(pick(payload, ['totalTransferred'], 0)),
+    totalClosingWip: num(pick(payload, ['totalClosingWip'], 0)),
+    currency: text(pick(payload, ['currency'], 'CNY')),
+    runBy: text(pick(payload, ['runBy'], '')),
+    runAt: text(pick(payload, ['runAt'], '')),
+    remark: text(pick(payload, ['remark'], '')),
+    settlements: listOf(payload.settlements).map(toCostSettlement)
+  }
+}
+
+export function toCostRunPage(payload) {
+  const items = mapItems(payload, toCostRun)
+  return { items, total: items.length }
+}
+
+export function toCostVarianceReport(payload = {}) {
+  return {
+    orderId: text(pick(payload, ['orderId'], '')),
+    orderNo: text(pick(payload, ['orderNo'], '')),
+    period: text(pick(payload, ['period'], '')),
+    actualTotal: num(pick(payload, ['actualTotal'], 0)),
+    standardTotal: num(pick(payload, ['standardTotal'], 0)),
+    varianceTotal: num(pick(payload, ['varianceTotal'], 0)),
+    variances: listOf(payload.variances).map(toCostVariance)
+  }
+}
+
+export function toWipBalance(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    orderId: text(pick(payload, ['orderId'], '')),
+    orderNo: text(pick(payload, ['orderNo'], '')),
+    materialId: text(pick(payload, ['materialId'], '')),
+    materialCode: text(pick(payload, ['materialCode'], '')),
+    plantId: text(pick(payload, ['plantId'], '')),
+    period: text(pick(payload, ['period'], '')),
+    openingWip: num(pick(payload, ['openingWip'], 0)),
+    openingMaterial: num(pick(payload, ['openingMaterial'], 0)),
+    openingLabor: num(pick(payload, ['openingLabor'], 0)),
+    openingOverhead: num(pick(payload, ['openingOverhead'], 0)),
+    currentMaterial: num(pick(payload, ['currentMaterial'], 0)),
+    currentLabor: num(pick(payload, ['currentLabor'], 0)),
+    currentOverhead: num(pick(payload, ['currentOverhead'], 0)),
+    currentTotal: num(pick(payload, ['currentTotal'], 0)),
+    transferredMaterial: num(pick(payload, ['transferredMaterial'], 0)),
+    transferredLabor: num(pick(payload, ['transferredLabor'], 0)),
+    transferredOverhead: num(pick(payload, ['transferredOverhead'], 0)),
+    transferredCost: num(pick(payload, ['transferredCost'], 0)),
+    closingWip: num(pick(payload, ['closingWip'], 0)),
+    closingMaterial: num(pick(payload, ['closingMaterial'], 0)),
+    closingLabor: num(pick(payload, ['closingLabor'], 0)),
+    closingOverhead: num(pick(payload, ['closingOverhead'], 0)),
+    status: text(pick(payload, ['status'], 'WIP')),
+    statusLabel: text(pick(payload, ['statusLabel'], '')),
+    runId: text(pick(payload, ['runId'], '')),
+    updatedAt: text(pick(payload, ['updatedAt'], ''))
+  }
+}
+
+export function toCostRestorationLine(payload = {}) {
+  return {
+    level: num(pick(payload, ['level'], 0)),
+    materialId: text(pick(payload, ['materialId'], '')),
+    materialCode: text(pick(payload, ['materialCode'], '')),
+    materialName: text(pick(payload, ['materialName'], '')),
+    element: text(pick(payload, ['element'], 'MATERIAL')),
+    elementLabel: text(pick(payload, ['elementLabel'], '')),
+    quantity: num(pick(payload, ['quantity'], 0)),
+    unitCost: num(pick(payload, ['unitCost'], 0)),
+    amount: num(pick(payload, ['amount'], 0)),
+    remark: text(pick(payload, ['remark'], ''))
+  }
+}
+
+export function toCostRestoration(payload = {}) {
+  return {
+    orderId: text(pick(payload, ['orderId'], '')),
+    orderNo: text(pick(payload, ['orderNo'], '')),
+    materialId: text(pick(payload, ['materialId'], '')),
+    materialCode: text(pick(payload, ['materialCode'], '')),
+    period: text(pick(payload, ['period'], '')),
+    quantity: num(pick(payload, ['quantity'], 0)),
+    unitCost: num(pick(payload, ['unitCost'], 0)),
+    totalCost: num(pick(payload, ['totalCost'], 0)),
+    materialCost: num(pick(payload, ['materialCost'], 0)),
+    laborCost: num(pick(payload, ['laborCost'], 0)),
+    overheadCost: num(pick(payload, ['overheadCost'], 0)),
+    standardId: text(pick(payload, ['standardId'], '')),
+    lines: listOf(payload.lines).map(toCostRestorationLine)
+  }
+}
+
+export function toProductionOrderOption(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    orderNo: text(pick(payload, ['orderNo'], '')),
+    materialId: text(pick(payload, ['materialId'], '')),
+    materialCode: text(pick(payload, ['materialCode'], '')),
+    materialName: text(pick(payload, ['materialName'], '')),
+    plantId: text(pick(payload, ['plantId'], '')),
+    quantity: num(pick(payload, ['quantity', 'qty'], 0)),
+    unit: text(pick(payload, ['unit'], '')),
+    status: text(pick(payload, ['status'], ''))
+  }
+}
+
+export function toMaterialOption(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    code: text(pick(payload, ['code'], '')),
+    name: text(pick(payload, ['name'], '')),
+    unit: text(pick(payload, ['unit'], '')),
+    spec: text(pick(payload, ['spec'], ''))
+  }
+}
+
+export function toPlantOption(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    code: text(pick(payload, ['code'], '')),
+    name: text(pick(payload, ['name'], '')),
+    companyId: text(pick(payload, ['companyId'], ''))
+  }
+}
+
+export function toCostStandardRequest(body = {}, material = null, plantId = '') {
+  return {
+    materialId: body.materialId || material?.id || '',
+    plantId: body.plantId || plantId || '',
+    period: body.period,
+    currency: body.currency || 'CNY',
+    description: body.description || null,
+    lines: (body.lines || []).map(line => ({
+      element: line.element,
+      componentMaterialId: line.componentMaterialId || null,
+      operationSeq: line.operationSeq === '' || line.operationSeq === undefined
+        ? null : Number(line.operationSeq),
+      operationCode: line.operationCode || null,
+      quantity: Number(line.quantity || 1),
+      rate: Number(line.rate || line.amount || 0),
+      amount: Number(line.amount || 0),
+      unit: line.unit || null,
+      remark: line.remark || null
+    }))
+  }
+}
+
+export function toCostRollupRequest(body = {}, material = null, plantId = '') {
+  return {
+    materialId: body.materialId || material?.id || '',
+    plantId: body.plantId || plantId || '',
+    period: body.period,
+    currency: body.currency || 'CNY',
+    laborRate: Number(body.laborRate || 0),
+    overheadRate: Number(body.overheadRate || 0),
+    description: body.description || null
+  }
+}
+
+export function toCostCollectRequest(body = {}, order = null) {
+  return {
+    orderId: body.orderId || order?.id || '',
+    element: body.element,
+    sourceType: body.sourceType || 'MANUAL',
+    sourceRef: body.sourceRef || `MANUAL-${Date.now()}`,
+    componentMaterialId: body.componentMaterialId || null,
+    quantity: Number(body.quantity || 0),
+    unit: body.unit || null,
+    rate: Number(body.rate || 0),
+    amount: Number(body.amount || 0),
+    period: body.period,
+    currency: body.currency || 'CNY',
+    remark: body.remark || null
+  }
+}

@@ -26,7 +26,7 @@ describe('套件目录覆盖度', () => {
     })
   })
 
-  it('覆盖度按 61 个平台单元计算', () => {
+  it('覆盖度按 66 个平台单元计算', () => {
     SUITES.forEach(suite => {
       const coverage = coverageOfSuite(buildSuiteDetail(suite))
       expect(coverage.unitCount).toBeGreaterThan(20)

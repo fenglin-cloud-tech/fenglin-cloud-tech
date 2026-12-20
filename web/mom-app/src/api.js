@@ -11,6 +11,17 @@ import {
   toBom,
   toBomPage,
   toCapacityView,
+  toCostCollectRequest,
+  toCostCollection,
+  toCostCollectionPage,
+  toCostRestoration,
+  toCostRollupRequest,
+  toCostRun,
+  toCostRunPage,
+  toCostStandard,
+  toCostStandardPage,
+  toCostStandardRequest,
+  toCostVarianceReport,
   toDispatch,
   toDispatchPage,
   toDowntimeRecord,
@@ -45,6 +56,10 @@ import {
   toSparePage,
   toSpcChart,
   toSpcList,
+  toMaterialOption,
+  toPlantOption,
+  toProductionOrderOption,
+  toWipBalance,
   toTrace,
   toTraceBatches,
   toWipView,
@@ -192,7 +207,13 @@ export function createApi({
   transport
 } = {}) {
   const mockTransport = mock ? (transport || createMockTransport()) : null
-  const cache = { plantId: '', materials: new Map() }
+  const cache = {
+    plantId: '',
+    materials: new Map(),
+    plants: null,
+    materialOptions: null,
+    productionOrders: null
+  }
 
   async function request(path, { method = 'GET', body } = {}) {
     if (mockTransport && mockTransport.handles(path)) {
@@ -247,6 +268,36 @@ export function createApi({
     }
     cache.plantId = plant.id
     return cache.plantId
+  }
+
+  async function plantOptions() {
+    if (!cache.plants) {
+      cache.plants = (await request('/api/mom/plants') || []).map(toPlantOption)
+    }
+    return cache.plants
+  }
+
+  async function materialOptions(keyword = '') {
+    const text = String(keyword || '').trim()
+    if (!text && cache.materialOptions) {
+      return cache.materialOptions
+    }
+    const list = await request(withQuery('/api/mom/materials', { keyword: text }))
+    const options = (Array.isArray(list) ? list : []).map(toMaterialOption)
+    if (!text) {
+      cache.materialOptions = options
+    }
+    return options
+  }
+
+  /** 成本归集 / 结算 / 差异 / 还原的工单口径：统一取制造工单，避免页面写死单号 */
+  async function productionOrderOptions() {
+    if (!cache.productionOrders) {
+      const list = await request('/api/mom/production-orders')
+      cache.productionOrders = (Array.isArray(list) ? list : []).map(toProductionOrderOption)
+        .filter(item => item.id && item.orderNo)
+    }
+    return cache.productionOrders
   }
 
   async function materialByCode(code) {
@@ -1401,6 +1452,142 @@ export function createApi({
         return value ? { ...value, equipmentName: item.name, workCenterName: item.workCenterCode } : null
       }))
       return toOeeView(rows.filter(Boolean))
+    },
+
+    // ------------------------------------------------ MOM-V01 制造成本核算
+    costOptions: async () => {
+      const [plants, materials, orders] = await Promise.all([
+        plantOptions().catch(() => []),
+        materialOptions().catch(() => []),
+        productionOrderOptions().catch(() => [])
+      ])
+      return { plants, materials, orders }
+    },
+    costMaterials: keyword => materialOptions(keyword),
+    costBomTree: async materialId => {
+      if (mock) {
+        return call(withQuery('/api/mom/cost/bom-tree', { materialId }), {}, payload => payload)
+      }
+      const list = await request(withQuery('/api/mom/boms', { materialId, status: 'RELEASED' }))
+      const bom = (Array.isArray(list) ? list : [])[0]
+      if (!bom) {
+        return null
+      }
+      const tree = await request(`/api/mom/boms/${bom.id}/tree`).catch(() => null)
+      return {
+        bom: toBom(bom),
+        lines: tree?.children || []
+      }
+    },
+    costStandardList: async params => {
+      const list = await request(withQuery('/api/mom/cost/standards', {
+        materialId: params.materialId,
+        plantId: params.plantId,
+        period: params.period,
+        status: params.status
+      }))
+      const page = toCostStandardPage(list)
+      const keyword = String(params.keyword || '').trim().toLowerCase()
+      if (!keyword) {
+        return page
+      }
+      const items = page.items.filter(item => [item.standardNo, item.materialCode, item.materialName]
+        .some(value => String(value || '').toLowerCase().includes(keyword)))
+      return { ...page, items, total: items.length }
+    },
+    costStandard: async id => toCostStandard(await request(`/api/mom/cost/standards/${id}`)),
+    costStandardVersions: async (materialId, plantId, period) => toCostStandardPage(
+      await request(withQuery('/api/mom/cost/standards', { materialId, plantId, period }))
+    ),
+    createCostStandard: async body => {
+      if (mock) {
+        return toCostStandard(await request('/api/mom/cost/standards', { method: 'POST', body }))
+      }
+      return toCostStandard(await request('/api/mom/cost/standards', {
+        method: 'POST',
+        body: toCostStandardRequest(body)
+      }))
+    },
+    rollupCostStandard: async body => {
+      if (mock) {
+        return toCostStandard(await request('/api/mom/cost/standards/rollup', {
+          method: 'POST',
+          body
+        }))
+      }
+      return toCostStandard(await request('/api/mom/cost/standards/rollup', {
+        method: 'POST',
+        body: toCostRollupRequest(body)
+      }))
+    },
+    releaseCostStandard: async id => toCostStandard(await request(
+      `/api/mom/cost/standards/${id}/release`,
+      { method: 'POST', body: {} }
+    )),
+    costCollections: async params => {
+      const page = toCostCollectionPage(await request(withQuery('/api/mom/cost/collections', {
+        orderId: params.orderId,
+        period: params.period
+      })))
+      if (mock) {
+        return page
+      }
+      const keyword = String(params.keyword || '').trim().toLowerCase()
+      if (!keyword) {
+        return page
+      }
+      const items = page.items.filter(item => [item.collectNo, item.orderNo, item.materialCode,
+        item.componentMaterialCode, item.sourceRef].some(value =>
+        String(value || '').toLowerCase().includes(keyword)))
+      return { ...page, items, total: items.length }
+    },
+    collectCost: async body => {
+      if (mock) {
+        return toCostCollection(await request('/api/mom/cost/collect', { method: 'POST', body }))
+      }
+      const order = (await productionOrderOptions()).find(item => item.id === body.orderId)
+      return toCostCollection(await request('/api/mom/cost/collect', {
+        method: 'POST',
+        body: toCostCollectRequest(body, order)
+      }))
+    },
+    costRuns: async params => toCostRunPage(await request(
+      withQuery('/api/mom/cost/runs', { period: params.period })
+    )),
+    costRun: async id => toCostRun(await request(`/api/mom/cost/runs/${id}`)),
+    runCostSettlement: async body => {
+      if (mock) {
+        return toCostRun(await request('/api/mom/cost/run', { method: 'POST', body }))
+      }
+      return toCostRun(await request('/api/mom/cost/run', {
+        method: 'POST',
+        body: {
+          period: body.period,
+          plantId: body.plantId || null,
+          orders: (body.orders || []).map(item => ({
+            orderId: item.orderId,
+            completedQty: Number(item.completedQty || 0)
+          })),
+          remark: body.remark || null
+        }
+      }))
+    },
+    costVariance: async (orderId, period) => toCostVarianceReport(await request(
+      withQuery(`/api/mom/cost/orders/${orderId}/variance`, { period })
+    )),
+    costRestoration: async (orderId, period, quantity) => toCostRestoration(await request(
+      withQuery(`/api/mom/cost/orders/${orderId}/restoration`, { period, quantity })
+    )),
+    wipBalances: async params => {
+      const list = await request(withQuery('/api/mom/cost/wip-balances', {
+        period: params.period,
+        plantId: params.plantId,
+        orderId: params.orderId
+      }))
+      return {
+        items: (Array.isArray(list) ? list : []).map(toWipBalance),
+        total: (Array.isArray(list) ? list : []).length
+      }
     },
 
     // 兼容旧视图的通用列表映射（保留给未来子资源）

@@ -7,8 +7,12 @@ import {
   toApprovalRequest,
   toBaseline,
   toBillingPlan,
+  toBoqItem,
+  toBoqItemRequest,
   toBudget,
   toChange,
+  toChangeOrder,
+  toChangeOrderRequest,
   toChangeRequest,
   toCharter,
   toCharterRequest,
@@ -18,8 +22,11 @@ import {
   toIssue,
   toIssueRequest,
   toIssueStatusRequest,
+  toMeasurementSheet,
+  toMeasurementSheetRequest,
   toMilestone,
   toMilestoneRequest,
+  toOutputValue,
   toProject,
   toProjectPage,
   toProjectQuery,
@@ -27,12 +34,23 @@ import {
   toResource,
   toRevenue,
   toRevenueRequest,
+  toSubcontract,
+  toSubcontractMeasurement,
+  toSubcontractMeasurementRequest,
+  toSubcontractRequest,
+  toSubcontractSettlement,
+  toSubcontractSettlementRequest,
   toTask,
   toTaskRequest,
   toTaskStatusRequest,
   toTimesheet,
   toTimesheetQuery,
-  toTimesheetRequest
+  toTimesheetRequest,
+  toVisualProgress,
+  toVisualProgressRequest,
+  toWbsNode,
+  toWbsProgress,
+  toWbsProgressRequest
 } from './backend'
 
 const BASE = import.meta.env.VITE_API_BASE || ''
@@ -583,6 +601,150 @@ export function createApi({
         },
         toBillingPlan
       )
-    }
+    },
+
+    // ------------------------------------------------ PM-V01 施工进度计量
+    wbsNodes: projectId => call(
+      `/api/pm/projects/${projectId}/wbs`,
+      {},
+      payload => mapList(payload, toWbsNode)
+    ),
+
+    boqItems: projectId => call(
+      `/api/pm/projects/${projectId}/boq-items`,
+      {},
+      payload => mapList(payload, toBoqItem)
+    ),
+    createBoqItem: (projectId, body) => call(
+      `/api/pm/projects/${projectId}/boq-items`,
+      { method: 'POST', body: mock ? body : toBoqItemRequest(body) },
+      toBoqItem
+    ),
+
+    wbsProgress: (projectId, period) => call(
+      withQuery(`/api/pm/projects/${projectId}/wbs-progress`, { period }),
+      {},
+      payload => mapList(payload, toWbsProgress)
+    ),
+    createWbsProgress: (projectId, body) => call(
+      `/api/pm/projects/${projectId}/wbs-progress`,
+      { method: 'POST', body: mock ? body : toWbsProgressRequest(body) },
+      toWbsProgress
+    ),
+    submitWbsProgress: id => call(
+      `/api/pm/wbs-progress/${id}/submit`,
+      { method: 'POST', body: {} },
+      toWbsProgress
+    ),
+    decideWbsProgress: (id, body) => decide(`/api/pm/wbs-progress/${id}`, body, toWbsProgress),
+
+    visualProgress: (projectId, period) => call(
+      withQuery(`/api/pm/projects/${projectId}/visual-progress`, { period }),
+      {},
+      payload => mapList(payload, toVisualProgress)
+    ),
+    createVisualProgress: (projectId, body) => call(
+      `/api/pm/projects/${projectId}/visual-progress`,
+      { method: 'POST', body: mock ? body : toVisualProgressRequest(body) },
+      toVisualProgress
+    ),
+    confirmVisualProgress: id => call(
+      `/api/pm/visual-progress/${id}/confirm`,
+      { method: 'POST', body: {} },
+      toVisualProgress
+    ),
+
+    changeOrders: (projectId, status) => call(
+      withQuery(`/api/pm/projects/${projectId}/change-orders`, { status }),
+      {},
+      payload => mapList(payload, toChangeOrder)
+    ),
+    createChangeOrder: (projectId, body) => call(
+      `/api/pm/projects/${projectId}/change-orders`,
+      { method: 'POST', body: mock ? body : toChangeOrderRequest(body) },
+      toChangeOrder
+    ),
+    submitChangeOrder: id => call(
+      `/api/pm/change-orders/${id}/submit`,
+      { method: 'POST', body: {} },
+      toChangeOrder
+    ),
+    decideChangeOrder: (id, body) => decide(`/api/pm/change-orders/${id}`, body, toChangeOrder),
+
+    measurementSheets: (projectId, params = {}) => call(
+      withQuery(`/api/pm/projects/${projectId}/measurement-sheets`, mock ? params : {
+        period: params.period,
+        status: params.status
+      }),
+      {},
+      payload => mapList(payload, toMeasurementSheet)
+    ),
+    createMeasurementSheet: body => call(
+      '/api/pm/measurement/sheets',
+      { method: 'POST', body: mock ? body : toMeasurementSheetRequest(body) },
+      toMeasurementSheet
+    ),
+    measurementSheet: id => call(
+      `/api/pm/measurement/sheets/${id}`,
+      {},
+      toMeasurementSheet
+    ),
+    submitMeasurementSheet: id => call(
+      `/api/pm/measurement/sheets/${id}/submit`,
+      { method: 'POST', body: {} },
+      toMeasurementSheet
+    ),
+    decideMeasurementSheet: (id, body) => decide(
+      `/api/pm/measurement/sheets/${id}`,
+      body,
+      toMeasurementSheet
+    ),
+
+    outputValue: projectId => call(
+      `/api/pm/projects/${projectId}/output-value`,
+      {},
+      toOutputValue
+    ),
+
+    subcontracts: projectId => call(
+      `/api/pm/projects/${projectId}/subcontracts`,
+      {},
+      payload => mapList(payload, toSubcontract)
+    ),
+    createSubcontract: (projectId, body) => call(
+      `/api/pm/projects/${projectId}/subcontracts`,
+      { method: 'POST', body: mock ? body : toSubcontractRequest(body) },
+      toSubcontract
+    ),
+    subcontractMeasurements: subcontractId => call(
+      `/api/pm/subcontracts/${subcontractId}/measurements`,
+      {},
+      payload => mapList(payload, toSubcontractMeasurement)
+    ),
+    createSubcontractMeasurement: (subcontractId, body) => call(
+      `/api/pm/subcontracts/${subcontractId}/measurements`,
+      { method: 'POST', body: mock ? body : toSubcontractMeasurementRequest(body) },
+      toSubcontractMeasurement
+    ),
+    confirmSubcontractMeasurement: id => call(
+      `/api/pm/subcontract-measurements/${id}/confirm`,
+      { method: 'POST', body: {} },
+      toSubcontractMeasurement
+    ),
+    subcontractSettlements: subcontractId => call(
+      `/api/pm/subcontracts/${subcontractId}/settlements`,
+      {},
+      payload => mapList(payload, toSubcontractSettlement)
+    ),
+    createSubcontractSettlement: (subcontractId, body) => call(
+      `/api/pm/subcontracts/${subcontractId}/settlements`,
+      { method: 'POST', body: mock ? body : toSubcontractSettlementRequest(body) },
+      toSubcontractSettlement
+    ),
+    confirmSubcontractSettlement: id => call(
+      `/api/pm/settlements/${id}/confirm`,
+      { method: 'POST', body: {} },
+      toSubcontractSettlement
+    )
   }
 }

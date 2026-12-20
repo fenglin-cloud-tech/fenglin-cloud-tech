@@ -1,8 +1,9 @@
-# 平台业务单元目录（61 个原子单元 = 47 个通用单元 + 14 个行业垂直单元）快照。
+# 平台业务单元目录（66 个原子单元 = 47 个通用单元 + 19 个行业垂直单元）快照。
 # 维护来源：platform/tenant/src/main/java/com/fenglin/cloud/tenant/suite/SuiteUnits.java。
 # 套件工厂用于依赖闭合校验（设计 01 §4.2），单元目录变更须随平台版本同步。
 # 垂直单元：CLN-V01/V02a/V02b/V03、FIN-V01a/V01b（医疗门诊）；
-# EDU-ADM/STU/ACA/FEE（教育）；SCM-TMS-01~04（物流运输）。
+# EDU-ADM/STU/ACA/FEE（教育）；SCM-TMS-01~04（物流运输）；
+# CRM-V01/V02/V03（零售 POS/全渠道/促销）、MOM-V01（制造成本）、PM-V01（工程计量）。
 P0-1
 P0-2
 P0-3
@@ -64,3 +65,8 @@ SCM-TMS-01
 SCM-TMS-02
 SCM-TMS-03
 SCM-TMS-04
+CRM-V01
+CRM-V02
+CRM-V03
+MOM-V01
+PM-V01

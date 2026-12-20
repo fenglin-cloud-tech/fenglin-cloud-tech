@@ -23,7 +23,9 @@ const resources = computed(() => resourceSummaryOfSuite(detail.value))
 const unitRows = computed(() => unitRowsWithConfig(detail.value))
 const catalogSuite = computed(() => SUITE_BY_CODE[selectedCode.value] || null)
 const gaps = computed(() => catalogSuite.value?.gaps || [])
-const p0GapCount = computed(() => gaps.value.filter(gap => gap.priority === 'P0').length)
+const p0GapCount = computed(() => gaps.value
+  .filter(gap => gap.priority === 'P0' && !gap.status)
+  .length)
 const publishedCount = computed(() => suites.value.filter(item => item.status === 'PUBLISHED').length)
 
 async function loadList() {
@@ -283,6 +285,7 @@ onMounted(loadList)
                 <span class="mono">{{ gap.id }}</span>
                 <span class="pill" :class="gap.priority === 'P0' ? 'red' : 'gray'">{{ gap.priority }}</span>
                 {{ gap.title }}
+                <span v-if="gap.status" class="pill gray">{{ gap.status }}</span>
               </li>
               <li v-if="!gaps.length">暂无缺口记录。</li>
             </ul>

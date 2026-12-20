@@ -27,6 +27,12 @@ import MaintenanceView from './components/equipment/MaintenanceView.vue'
 import RepairView from './components/equipment/RepairView.vue'
 import SpareView from './components/equipment/SpareView.vue'
 import OeeView from './components/equipment/OeeView.vue'
+import CostStandardsView from './components/cost/CostStandardsView.vue'
+import CostRollupView from './components/cost/CostRollupView.vue'
+import CostCollectView from './components/cost/CostCollectView.vue'
+import CostSettleView from './components/cost/CostSettleView.vue'
+import CostVarianceView from './components/cost/CostVarianceView.vue'
+import CostRestorationView from './components/cost/CostRestorationView.vue'
 import { createApi, isMockEnabled, persistMockEnabled } from './api'
 import { MODULES, MODULE_MAP, MOM_PERMISSIONS, PERSONAS } from './constants'
 import { createPermissionSet, personaByPermissions, resolveViewMode } from './permissions'
@@ -103,7 +109,8 @@ const activeSubs = reactive({
   planning: 'mps',
   execution: 'dispatch',
   quality: 'inspection',
-  equipment: 'assets'
+  equipment: 'assets',
+  cost: 'standards'
 })
 const requestedSub = (props.initialSub || readParam('sub') || '').trim()
 if (requestedSub) {
@@ -262,9 +269,9 @@ function retryPermissions() {
         <h3>无制造域微应用访问权限</h3>
         <p class="mom-muted">
           当前账号缺少制造域读取权限，无法查看工艺与 BOM、生产计划与排程、车间执行、质量管理、
-          设备与 TPM。请联系租户管理员在角色中授予
+          设备与 TPM、成本核算。请联系租户管理员在角色中授予
           <code>mom:bom:read</code>、<code>mom:plan:read</code>、<code>mom:execution:read</code>、
-          <code>mom:quality:read</code> 或 <code>mom:equipment:read</code>；
+          <code>mom:quality:read</code>、<code>mom:equipment:read</code> 或 <code>mom:cost:read</code>；
           维护动作还需要对应的 <code>mom:*:write</code> 权限。
         </p>
         <p v-if="mockEnabled" class="mom-muted">
@@ -308,7 +315,7 @@ function retryPermissions() {
           <strong>制造域 · 微应用</strong>
           租户 {{ tenantName || '—' }}<br />
           权限 {{ effectivePermissions.length }} 项 · {{ today() }}<br />
-          BOM / 计划 / 执行 / 质量 / 设备统一工作台
+          BOM / 计划 / 执行 / 质量 / 设备 / 成本统一工作台
         </div>
       </aside>
 
@@ -441,7 +448,7 @@ function retryPermissions() {
           />
         </template>
 
-        <template v-else>
+        <template v-else-if="activeModule === 'equipment'">
           <AssetView
             v-if="activeSub === 'assets'"
             :key="`assets-${refreshKey}`"
@@ -467,10 +474,42 @@ function retryPermissions() {
           />
         </template>
 
+        <template v-else>
+          <CostStandardsView
+            v-if="activeSub === 'standards'"
+            :key="`cost-standards-${refreshKey}`"
+            :permission-set="permissionSet"
+          />
+          <CostRollupView
+            v-else-if="activeSub === 'rollup'"
+            :key="`cost-rollup-${refreshKey}`"
+            :permission-set="permissionSet"
+          />
+          <CostCollectView
+            v-else-if="activeSub === 'collect'"
+            :key="`cost-collect-${refreshKey}`"
+            :permission-set="permissionSet"
+          />
+          <CostSettleView
+            v-else-if="activeSub === 'settle'"
+            :key="`cost-settle-${refreshKey}`"
+            :permission-set="permissionSet"
+          />
+          <CostVarianceView
+            v-else-if="activeSub === 'variance'"
+            :key="`cost-variance-${refreshKey}`"
+          />
+          <CostRestorationView
+            v-else
+            :key="`cost-restoration-${refreshKey}`"
+          />
+        </template>
+
         <footer class="mom-app-foot">
           <span>
             权限口径：<code>mom:bom:*</code> · <code>mom:plan:*</code> ·
-            <code>mom:execution:*</code> · <code>mom:quality:*</code> · <code>mom:equipment:*</code>
+            <code>mom:execution:*</code> · <code>mom:quality:*</code> · <code>mom:equipment:*</code> ·
+            <code>mom:cost:*</code>
           </span>
           <span>数据模式：{{ mockEnabled ? '演示数据（右上角可切换真实接口）' : '真实接口 /api/mom/**' }}</span>
         </footer>

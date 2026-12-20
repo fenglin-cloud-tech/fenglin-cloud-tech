@@ -1,5 +1,6 @@
 # 丰麟云枢 · 建筑工程行业套件（construction）
-# 内容资产：只描述现有 47 个业务单元在建筑工程场景下的开通组合，不含业务代码。
+# 内容资产：只描述现有业务单元在建筑工程场景下的开通组合，不含业务代码。
+# 工程进度计量与产值结算（PM-V01）已于 P12 交付后端与契约。
 
 suite:
   code: construction
@@ -12,19 +13,29 @@ suite:
   owner: 业务域产品组
   brand: 丰麟云枢
 
+  delivered:
+    scope: 工程进度计量与产值结算（工程量清单、月度计量、签证变更、业主结算与产值确认）
+    backend:
+      - fl-biz-pm:8096（/api/pm/projects/{id}/boq-items、/api/pm/measurement/sheets、/api/pm/change-orders、/api/pm/settlements）
+    frontend:
+      - 待交付：pm 微应用 measurement 页签（当前仅后端与契约）
+    vertical_units: [PM-V01]
+    boundary: 劳务实名制与闸机考勤、BIM 图纸会审、现场限额领料仍为缺口（gaps.md G-02/G-03/G-04）
+
   positioning:
-    one_liner: 以「项目立项到结项 + 合同到收款 + 采购到付款」为主轴，覆盖施工企业总部与项目部的开通包。
+    one_liner: 以「项目立项到结项 + 进度计量到产值结算 + 合同到收款 + 采购到付款」为主轴，覆盖施工企业总部与项目部的开通包。
     value:
-      - 项目立项、章程、WBS、里程碑、基线、预算与工时成本在同一条链路上，项目损益可核算。
+      - 工程量清单、月度计量、签证变更、业主结算书与进度款申请在同一链路闭环，产值可确认到应收。
+      - 项目立项、章程、WBS、里程碑、基线、预算与工时成本贯通，项目损益可核算。
       - 合同起草到归档与法务诉讼、内控审计打通，合同风险与案件可追溯。
       - 材料采购、现场库存、供应商准入与资金计划联动，项目资金可编排。
     non_goals:
-      - 不提供进度计量、产值确认与业主结算（见 gaps.md G-01）。
-      - 不提供劳务实名制、闸机考勤、安全教育与现场隐患整改（见 G-02）。
+      - 不提供劳务实名制、闸机考勤、安全教育与现场隐患整改（见 gaps.md G-02）。
       - 不提供 BIM 模型、图纸会审与竣工资料归档（见 G-03）。
+      - 不提供现场材料验收与限额领料、分包结算（见 G-04/G-05）。
     assumptions:
       - 首发口径按《01-行业套件设计》§3.3 的 7 个首发套件定义确定：本套件对应「建筑工程」，面向房建、市政、机电安装与工程总承包企业。
-      - 本组合按现有单元真实能力收敛，未新增单元。
+      - 通用单元按现有真实能力收敛；进度计量与产值结算由垂直单元 PM-V01 补充，随套件默认开通。
       - 「项目」使用 PM 域原生项目实体；「工地」不是独立实体，用项目 + 设施 + 合同描述，缺口见 G-02。
 
   target:
@@ -47,17 +58,19 @@ suite:
       - 资金计划、收付款指令与银企支付
 
   coverage:
-    covered_units: 25
+    covered_units: 26
     optional_units: 3
     optional_units_extra: 4
-    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元"
+    vertical_units: 1
+    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元；vertical_units=PM-V01 工程进度计量与产值结算"
     domains: [PM, SCM, GRC, FIN, EAM, HCM, PAY, EXP, OAC, BI, AI]
-    basis: 现有 47 单元真实能力；进度计量、工地与 BIM 缺口单列 gaps.md
+    basis: 通用单元真实能力 + 进度计量垂直单元；劳务实名、工地与 BIM 缺口单列 gaps.md
 
   units:
     - {unit_id: fl-pm-project, delivery_id: P1-15, unit_code: FL-PM-01, name: 立项与计划, domain: PM, version: 0.1.0, tier: core, required: true, entry: "/apps/pm?tab=project", service: "fl-biz-pm:8096", contract: pm.yaml, permissions: [pm:project:read, pm:project:write, pm:project:approve, pm:task:write], capabilities: [立项审批与项目章程, WBS/任务树, 里程碑与依赖, 基线与资源预算]}
     - {unit_id: fl-pm-execution, delivery_id: P1-16, unit_code: FL-PM-02, name: 执行与工时, domain: PM, version: 0.1.0, tier: core, required: true, entry: "/apps/pm?tab=execution", service: "fl-biz-pm:8096", contract: pm.yaml, permissions: [pm:timesheet:read, pm:timesheet:write, pm:timesheet:approve, pm:task:write], capabilities: [任务看板与进度, 工时填报与审批, 问题与风险, 变更请求]}
     - {unit_id: fl-pm-finance, delivery_id: P1-17, unit_code: FL-PM-03, name: 成本与收入, domain: PM, version: 0.1.0, tier: core, required: true, entry: "/apps/pm?tab=finance", service: "fl-biz-pm:8096", contract: pm.yaml, permissions: [pm:cost:write, pm:revenue:write, pm:project:read], capabilities: [人工/费用/采购成本归集, 里程碑与完工百分比收入, 开票计划, 项目损益与毛利率]}
+    - {unit_id: fl-pm-measurement, delivery_id: PM-V01, unit_code: PM-V01, name: 工程进度计量与产值结算, domain: PM, version: 1.0.0, tier: core, required: true, entry: "/apps/pm?tab=measurement", service: "fl-biz-pm:8096", contract: pm.yaml, permissions: [pm:project:read, pm:project:write, pm:project:approve, pm:task:write, pm:revenue:write, pm:cost:write], capabilities: [工程量清单（BOQ）与计量单位, 月度计量单与形象进度, 签证变更（Change Order）审批, 业主结算书与质保金, 产值确认与应收联动, 分包计量联动]}
     - {unit_id: fl-scm-supplier, delivery_id: P1-7, unit_code: FL-SCM-01, name: 供应商管理, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=supplier", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:supplier:read, scm:supplier:write, scm:supplier:approve], capabilities: [材料/分包/设备供应商准入, 冻结与黑名单, 绩效评估]}
     - {unit_id: fl-scm-purchase, delivery_id: P1-8, unit_code: FL-SCM-02, name: 采购管理, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=purchase", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:purchase:read, scm:purchase:write, scm:purchase:approve], capabilities: [项目请购, 询价比价, 采购订单, 收货退货, 价格库]}
     - {unit_id: fl-scm-inventory, delivery_id: P1-9, unit_code: FL-SCM-03, name: 库存与仓储, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=inventory", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:inventory:read, scm:inventory:write, scm:inventory:adjust], capabilities: [项目现场库与中心仓, 出入库调拨, 盘点与差异, 安全库存与移动加权成本]}
@@ -95,6 +108,8 @@ suite:
     middleware: [PostgreSQL 16 或 H2 演示, Outbox 事件中继]
     unit_edges:
       - {from: fl-pm-project, to: fl-pm-finance, type: event, event: fl.pm.project.approved.v1, purpose: 立项通过后可归集成本与收入}
+      - {from: fl-prj, to: fl-pm-finance, type: event, event: fl.pm.output_value.recognized.v1, purpose: 计量审批后确认产值并进入项目收入}
+      - {from: fl-prj, to: fl-fin-ar, type: event, event: fl.pm.settlement.confirmed.v1, purpose: 业主结算确认后生成进度款应收}
       - {from: fl-pm-execution, to: fl-pm-finance, type: event, event: fl.pm.timesheet.approved.v1, purpose: 工时审批后归集人工成本}
       - {from: fl-pm-finance, to: fl-fin-ar, type: event, event: fl.pm.revenue.recognized.v1, purpose: 收入确认驱动开票}
       - {from: fl-scm-purchase, to: fl-pm-finance, type: event, event: fl.scm.goods.receipt.v1, purpose: 材料收货形成项目采购成本}
@@ -103,18 +118,18 @@ suite:
 
   minimum_combo:
     - code: demo
-      name: 最小可演示组合（9 单元）
-      units: [fl-pm-project, fl-pm-execution, fl-pm-finance, fl-ctr, fl-scm-purchase, fl-scm-inventory, fl-fin, fl-fin-ar, fl-bi]
-      scenario: 立项→WBS→工时→成本→合同→采购→收入确认→项目损益
+      name: 最小可演示组合（10 单元）
+      units: [fl-pm-project, fl-pm-execution, fl-pm-finance, fl-pm-measurement, fl-ctr, fl-scm-purchase, fl-scm-inventory, fl-fin, fl-fin-ar, fl-bi]
+      scenario: 立项→WBS→计量→产值确认→成本→合同→采购→收入确认→项目损益
       note: 适合项目型售前演示
     - code: standard
-      name: 标准开通组合（22 单元）
-      units: [fl-pm-project, fl-pm-execution, fl-pm-finance, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-ctr, fl-grc-legal, fl-grc-audit, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-asset, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oac-archive, fl-bi]
-      scenario: 施工企业总部+项目部的完整业务与风控
+      name: 标准开通组合（23 单元）
+      units: [fl-pm-project, fl-pm-execution, fl-pm-finance, fl-pm-measurement, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-ctr, fl-grc-legal, fl-grc-audit, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-asset, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oac-archive, fl-bi]
+      scenario: 施工企业总部+项目部的完整业务与风控，含进度计量与产值结算
       note: 建议作为标准报价组合
     - code: full
-      name: 全量组合（26 单元）
-      units: [fl-pm-project, fl-pm-execution, fl-pm-finance, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-logistics, fl-ctr, fl-grc-legal, fl-grc-audit, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-fin-consolidation, fl-asset, fl-eam-facility, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-oac-archive, fl-bi]
+      name: 全量组合（27 单元）
+      units: [fl-pm-project, fl-pm-execution, fl-pm-finance, fl-pm-measurement, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-logistics, fl-ctr, fl-grc-legal, fl-grc-audit, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-fin-consolidation, fl-asset, fl-eam-facility, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-oac-archive, fl-bi]
       scenario: 集团多法人、项目现场、资产设施与合并报表
 
   selling:
@@ -131,7 +146,7 @@ suite:
     tenant_enablement:
       mechanism: wb_app_subscription
       note: 仅应用级订阅；项目维度数据隔离需平台补数据范围能力（gaps.md G-11）
-      default_subscribed_apps: [fl-pm-project, fl-pm-execution, fl-pm-finance, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-ctr, fl-grc-legal, fl-grc-audit, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-asset, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-oac-archive, fl-bi, fl-bi-analysis, fl-bi-metric]
+      default_subscribed_apps: [fl-pm-project, fl-pm-execution, fl-pm-finance, fl-pm-measurement, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-ctr, fl-grc-legal, fl-grc-audit, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-asset, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-oac-archive, fl-bi, fl-bi-analysis, fl-bi-metric]
     trial_scope:
       - 演示租户 tnt_demo 可复用项目与合同种子数据
       - 试用开 demo 组合

@@ -1,5 +1,6 @@
 // 项目域演示数据：项目、WBS 任务、里程碑、基线、资源计划、预算、工时、问题风险、变更、成本、收入与开票计划
 // 数据仅用于 mock 模式；真实模式由 /api/pm/** 提供，字段经 backend.js 适配
+import { createConstructionSeed } from './constructionData'
 
 function pad(value) {
   return String(value).padStart(2, '0')
@@ -434,6 +435,8 @@ export function createSeed() {
     { id: 'bil_1005_2', projectId: 'prj_1005', no: 'BIL-2026-0202', name: 'DRG 看板上线 75%', milestoneId: 'ms_1005_2', amount: 930000, plannedDate: dateOffset(46), invoicedDate: '', receivedDate: '', invoiceNo: '', status: 'PLANNED' }
   ]
 
+  const construction = createConstructionSeed({ tasks })
+
   return {
     meta: {
       managers: PROJECT_MANAGERS,
@@ -453,6 +456,7 @@ export function createSeed() {
     changes,
     costs,
     revenues,
-    billingPlans
+    billingPlans,
+    construction
   }
 }

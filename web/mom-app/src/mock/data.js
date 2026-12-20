@@ -1,5 +1,6 @@
 // 制造域演示数据：BOM / 工艺路线 / ECN / MPS / MRP / 产能 / APS / 工单
 // 数据形态与 /api/mom/** 的 REST 约定保持一致，真实模式仅需后端按同名字段返回
+import { createCostSeed } from './costData'
 
 function line(seq, materialCode, materialName, spec, unit, qty, scrapRate, extra = {}) {
   return {
@@ -1241,6 +1242,11 @@ export const MOM_OEE_ROWS = [
 ]
 
 export function createSeed() {
+  const costSeed = createCostSeed({
+    boms: MOM_BOMS,
+    routes: MOM_ROUTES,
+    workOrders: MOM_WORK_ORDERS
+  })
   return {
     boms: JSON.parse(JSON.stringify(MOM_BOMS)),
     routes: JSON.parse(JSON.stringify(MOM_ROUTES)),
@@ -1268,6 +1274,13 @@ export function createSeed() {
     spareParts: JSON.parse(JSON.stringify(MOM_SPARE_PARTS)),
     spareIssues: JSON.parse(JSON.stringify(MOM_SPARE_ISSUES)),
     downtimeRecords: JSON.parse(JSON.stringify(MOM_DOWNTIME_RECORDS)),
-    oeeRows: JSON.parse(JSON.stringify(MOM_OEE_ROWS))
+    oeeRows: JSON.parse(JSON.stringify(MOM_OEE_ROWS)),
+    costPlants: JSON.parse(JSON.stringify(costSeed.plants)),
+    costMaterials: JSON.parse(JSON.stringify(costSeed.materials)),
+    costLeafPrices: { ...costSeed.leafPrices },
+    costStandards: JSON.parse(JSON.stringify(costSeed.standards)),
+    costCollections: JSON.parse(JSON.stringify(costSeed.collections)),
+    costRuns: JSON.parse(JSON.stringify(costSeed.runs)),
+    costWipBalances: JSON.parse(JSON.stringify(costSeed.wipBalances))
   }
 }

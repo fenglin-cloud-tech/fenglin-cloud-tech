@@ -1,6 +1,6 @@
 import { PLATFORM_UNIT_TOTAL, DOMAIN_LABELS, UNIT_BY_CODE } from '../../../shared/suite-catalog'
 
-// 覆盖度口径：套件包含的单元数 / 平台单元目录总数（47 个通用 + 14 个行业垂直 = 61）；
+// 覆盖度口径：套件包含的单元数 / 平台单元目录总数（47 个通用 + 19 个行业垂直 = 66）；
 // 数据来自 GET /api/admin/suites/{suiteCode} 的 units[]，不在前端另造字段。
 export function coverageOfSuite(detail) {
   const units = Array.isArray(detail?.units) ? detail.units : []

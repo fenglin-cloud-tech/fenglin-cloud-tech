@@ -1,6 +1,8 @@
 // 本地 mock 传输层：与 /api/mom/** 的 REST 约定同形，返回与真实适配层一致的视图模型
 // 通过 VITE_MOM_MOCK、?momMock=、localStorage fl.mom.mock 或界面开关显式切换
 import { createSeed } from './data'
+import { buildCostRun, buildStandardRow, materialOfCode, restoreStandard, rollupLines, round2, round4,
+  settlementToWip } from './costData'
 import { addDays, daysBetween, isWeekend, round, today } from '../format'
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -193,6 +195,68 @@ function scheduleSummary(schedule) {
 export function createMockTransport(seed = createSeed(), options = {}) {
   const latency = options.delay ?? 80
   const state = clone(seed)
+
+  // ---------------------------------------------------------------- 成本核算辅助
+  function costMaterial(idOrCode) {
+    return state.costMaterials.find(item => item.id === idOrCode || item.code === idOrCode)
+      || materialOfCode(idOrCode)
+  }
+
+  function costStandardRows() {
+    return state.costStandards.slice().sort((left, right) =>
+      `${right.period}-${String(right.version).padStart(3, '0')}`
+        .localeCompare(`${left.period}-${String(left.version).padStart(3, '0')}`))
+  }
+
+  function nextCostVersion(materialId, plantId, period) {
+    const versions = state.costStandards
+      .filter(item => item.materialId === materialId && item.plantId === plantId
+        && item.period === period)
+      .map(item => Number(item.version) || 0)
+    return (versions.length ? Math.max(...versions) : 0) + 1
+  }
+
+  function costRunOf(id) {
+    const run = state.costRuns.find(item => item.id === id)
+    if (!run) {
+      throw fail(404, 'FL404404', '成本结算批次不存在')
+    }
+    return run
+  }
+
+  function costOrderView(order) {
+    const material = costMaterial(order.materialCode)
+    return {
+      id: order.id,
+      orderNo: order.orderNo,
+      materialId: material.id,
+      materialCode: order.materialCode,
+      materialName: order.materialName,
+      plantId: state.costPlants[0].id,
+      quantity: Number(order.qty || 0),
+      unit: order.unit,
+      status: order.status
+    }
+  }
+
+  function openingOf(orderId, period) {
+    const rows = state.costWipBalances
+      .filter(item => item.orderId === orderId && item.period < period)
+      .sort((left, right) => String(right.period).localeCompare(String(left.period)))
+    const row = rows[0]
+    return row ? { material: row.closingMaterial, labor: row.closingLabor,
+      overhead: row.closingOverhead } : { material: 0, labor: 0, overhead: 0 }
+  }
+
+  function bomTreePayload(materialId) {
+    const material = costMaterial(materialId)
+    const bom = state.boms.find(item => item.materialCode === material.code)
+    if (!bom) {
+      return null
+    }
+    return { bom: bomListItem(bom), lines: clone(bom.lines) }
+  }
+
 
   if (!state.mrpRuns.length) {
     const run = buildMrpRun(
@@ -1147,6 +1211,280 @@ export function createMockTransport(seed = createSeed(), options = {}) {
   }
 
   async function routeRequest(pathname, query, method, body, actor) {
+    // ---------------- 成本核算（MOM-V01）
+    if (pathname === '/api/mom/plants' && method === 'GET') {
+      return clone(state.costPlants)
+    }
+    if (pathname === '/api/mom/materials' && method === 'GET') {
+      return clone(state.costMaterials
+        .filter(item => includesKeyword(query.keyword, [item.code, item.name, item.spec])))
+    }
+    if (pathname === '/api/mom/production-orders' && method === 'GET') {
+      return clone(state.workOrders.map(costOrderView))
+    }
+    if (pathname === '/api/mom/cost/bom-tree' && method === 'GET') {
+      const payload = bomTreePayload(requireText(query.materialId, '请选择卷积物料'))
+      if (!payload) {
+        throw fail(404, 'FL404404', '该物料未维护生效 BOM')
+      }
+      return payload
+    }
+    if (pathname === '/api/mom/cost/standards' && method === 'GET') {
+      return clone(costStandardRows()
+        .filter(item => (query.materialId ? item.materialId === query.materialId : true))
+        .filter(item => (query.plantId ? item.plantId === query.plantId : true))
+        .filter(item => (query.period ? item.period === query.period : true))
+        .filter(item => (query.status ? item.status === query.status : true)))
+    }
+    if (pathname === '/api/mom/cost/standards' && method === 'POST') {
+      const material = costMaterial(requireText(body.materialId, '请选择标准成本物料'))
+      const plantId = body.plantId || state.costPlants[0].id
+      const period = requireText(body.period, '请选择标准成本期间')
+      if (!body.lines?.length) {
+        throw fail(400, 'FL400400', '标准成本至少需要一条成本行')
+      }
+      const lines = body.lines.map((line, index) => {
+        const quantity = Number(line.quantity || 1)
+        const amount = Number(line.amount || 0)
+        return {
+          lineNo: index + 1,
+          element: line.element || 'MATERIAL',
+          costObject: line.element === 'MATERIAL' ? 'COMPONENT' : 'OPERATION',
+          componentMaterialId: line.componentMaterialId || null,
+          componentMaterialCode: line.componentMaterialCode || '',
+          operationSeq: line.operationSeq ?? null,
+          operationCode: line.operationCode || '',
+          workCenterId: line.workCenterId || '',
+          quantity,
+          rate: Number(line.rate || (quantity ? amount / quantity : 0)),
+          amount,
+          unit: line.unit || '',
+          remark: line.remark || ''
+        }
+      })
+      const standard = buildStandardRow({
+        material,
+        plantId,
+        period,
+        version: nextCostVersion(material.id, plantId, period),
+        status: 'DRAFT',
+        source: 'MANUAL',
+        lines,
+        description: body.description || '',
+        createdBy: actor
+      })
+      state.costStandards.push(standard)
+      return clone(standard)
+    }
+    if (pathname === '/api/mom/cost/standards/rollup' && method === 'POST') {
+      const material = costMaterial(requireText(body.materialId, '请选择卷积物料'))
+      const plantId = body.plantId || state.costPlants[0].id
+      const period = requireText(body.period, '请选择卷积期间')
+      let result
+      try {
+        result = rollupLines({
+          boms: state.boms,
+          routes: state.routes,
+          standards: state.costStandards,
+          materialCode: material.code,
+          plantId,
+          period,
+          laborRate: Number(body.laborRate || 100),
+          overheadRate: Number(body.overheadRate || 80)
+        })
+      } catch (error) {
+        throw fail(422, 'FL422422', error.message)
+      }
+      const standard = buildStandardRow({
+        material,
+        plantId,
+        period,
+        version: nextCostVersion(material.id, plantId, period),
+        status: 'DRAFT',
+        source: 'ROLLUP',
+        lines: result.lines,
+        description: body.description || 'BOM 逐层卷积',
+        createdBy: actor
+      })
+      state.costStandards.push(standard)
+      return clone(standard)
+    }
+    const costStandardMatch = pathname.match(/^\/api\/mom\/cost\/standards\/([^/]+)$/)
+    if (costStandardMatch && method === 'GET') {
+      const standard = state.costStandards.find(item => item.id === costStandardMatch[1])
+      if (!standard) {
+        throw fail(404, 'FL404404', '标准成本不存在')
+      }
+      return clone(standard)
+    }
+    const costStandardRelease = pathname.match(/^\/api\/mom\/cost\/standards\/([^/]+)\/release$/)
+    if (costStandardRelease && method === 'POST') {
+      const standard = state.costStandards.find(item => item.id === costStandardRelease[1])
+      if (!standard) {
+        throw fail(404, 'FL404404', '标准成本不存在')
+      }
+      if (standard.status === 'RELEASED') {
+        throw fail(409, 'FL409409', `标准成本已发布：${standard.standardNo}`)
+      }
+      state.costStandards
+        .filter(item => item.materialId === standard.materialId
+          && item.plantId === standard.plantId && item.period === standard.period
+          && item.status === 'RELEASED')
+        .forEach(item => {
+          item.status = 'OBSOLETE'
+          item.statusLabel = '已废止'
+        })
+      standard.status = 'RELEASED'
+      standard.statusLabel = '已发布'
+      standard.releasedBy = actor
+      standard.releasedAt = nowText()
+      return clone(standard)
+    }
+    if (pathname === '/api/mom/cost/collections' && method === 'GET') {
+      return clone(state.costCollections
+        .filter(item => (query.orderId ? item.orderId === query.orderId : true))
+        .filter(item => (query.period ? item.period === query.period : true))
+        .sort((left, right) => String(right.collectedAt).localeCompare(String(left.collectedAt))))
+    }
+    if (pathname === '/api/mom/cost/collect' && method === 'POST') {
+      const order = state.workOrders.find(item => item.id === body.orderId)
+      if (!order) {
+        throw fail(404, 'FL404404', '工单不存在')
+      }
+      const element = requireText(body.element, '请选择成本要素')
+      if (!['MATERIAL', 'LABOR', 'OVERHEAD'].includes(element)) {
+        throw fail(400, 'FL400400', '成本要素仅支持材料 / 人工 / 制造费用')
+      }
+      const sourceType = body.sourceType || 'MANUAL'
+      const sourceRef = String(body.sourceRef || `MANUAL-${Date.now()}`).trim()
+      if (state.costCollections.some(item => item.orderId === order.id
+        && item.element === element && item.sourceType === sourceType
+        && item.sourceRef === sourceRef)) {
+        throw fail(409, 'FL409409', '相同来源单据已归集，请勿重复提交')
+      }
+      const quantity = Number(body.quantity || 0)
+      const amount = Number(body.amount || (quantity * Number(body.rate || 0)))
+      if (!(amount > 0)) {
+        throw fail(400, 'FL400400', '归集金额必须大于 0')
+      }
+      const material = costMaterial(order.materialCode)
+      const item = {
+        id: nextId('cc'),
+        collectNo: `CC-${new Date().getFullYear()}-${String(state.costCollections.length + 1).padStart(4, '0')}`,
+        orderId: order.id,
+        orderNo: order.orderNo,
+        materialId: material.id,
+        materialCode: material.code,
+        plantId: body.plantId || state.costPlants[0].id,
+        period: requireText(body.period, '请选择归集期间'),
+        element,
+        sourceType,
+        sourceRef,
+        componentMaterialId: body.componentMaterialId || null,
+        componentMaterialCode: body.componentMaterialCode
+          || costMaterial(body.componentMaterialId || '')?.code || '',
+        quantity: round4(quantity),
+        unit: body.unit || (element === 'LABOR' || element === 'OVERHEAD' ? 'HOUR' : 'PCS'),
+        rate: round4(quantity ? amount / quantity : Number(body.rate || 0)),
+        amount: round2(amount),
+        currency: body.currency || 'CNY',
+        collectedBy: actor,
+        collectedAt: nowText(),
+        remark: body.remark || ''
+      }
+      state.costCollections.unshift(item)
+      return clone(item)
+    }
+    if (pathname === '/api/mom/cost/runs' && method === 'GET') {
+      return clone(state.costRuns
+        .filter(item => (query.period ? item.period === query.period : true))
+        .sort((left, right) => String(right.runAt).localeCompare(String(left.runAt)))
+        .map(item => ({ ...item, settlements: [] })))
+    }
+    const costRunMatch = pathname.match(/^\/api\/mom\/cost\/runs\/([^/]+)$/)
+    if (costRunMatch && method === 'GET') {
+      return clone(costRunOf(costRunMatch[1]))
+    }
+    if (pathname === '/api/mom/cost/run' && method === 'POST') {
+      const period = requireText(body.period, '请选择结算期间')
+      const orders = Array.isArray(body.orders) ? body.orders : []
+      if (!orders.length) {
+        throw fail(400, 'FL400400', '请选择参与结算的工单')
+      }
+      const plantId = body.plantId || state.costPlants[0].id
+      const opening = {}
+      orders.forEach(item => {
+        opening[item.orderId] = openingOf(item.orderId, period)
+      })
+      const seq = state.costRuns.filter(item => item.period === period).length + 1
+      const run = buildCostRun({
+        id: nextId('run'),
+        runNo: `CR-${period.replace('-', '')}-${String(seq).padStart(2, '0')}`,
+        period,
+        plantId,
+        orders,
+        workOrders: state.workOrders,
+        standards: state.costStandards,
+        collections: state.costCollections,
+        opening,
+        actor,
+        createdAt: nowText()
+      })
+      state.costRuns.unshift(run)
+      run.settlements.forEach(settlement => {
+        state.costWipBalances = state.costWipBalances.filter(item =>
+          !(item.orderId === settlement.orderId && item.period === settlement.period))
+        state.costWipBalances.push(settlementToWip(settlement))
+      })
+      return clone(run)
+    }
+    const costVarianceMatch = pathname.match(/^\/api\/mom\/cost\/orders\/([^/]+)\/variance$/)
+    if (costVarianceMatch && method === 'GET') {
+      const order = state.workOrders.find(item => item.id === costVarianceMatch[1])
+      if (!order) {
+        throw fail(404, 'FL404404', '工单不存在')
+      }
+      const period = query.period || today().slice(0, 7)
+      const settlements = state.costRuns
+        .filter(item => item.period === period)
+        .flatMap(item => item.settlements || [])
+        .filter(item => item.orderId === order.id)
+      const settlement = settlements[0]
+      return clone({
+        orderId: order.id,
+        orderNo: order.orderNo,
+        period,
+        actualTotal: settlement?.actualTotal || 0,
+        standardTotal: settlement?.standardTotal || 0,
+        varianceTotal: settlement?.varianceTotal || 0,
+        variances: settlement?.variances || []
+      })
+    }
+    const costRestorationMatch = pathname.match(/^\/api\/mom\/cost\/orders\/([^/]+)\/restoration$/)
+    if (costRestorationMatch && method === 'GET') {
+      const order = state.workOrders.find(item => item.id === costRestorationMatch[1])
+      if (!order) {
+        throw fail(404, 'FL404404', '工单不存在')
+      }
+      const period = query.period || today().slice(0, 7)
+      try {
+        return clone(restoreStandard({
+          order: { ...order, plantId: state.costPlants[0].id },
+          standards: state.costStandards,
+          period,
+          quantity: query.quantity
+        }))
+      } catch (error) {
+        throw fail(422, 'FL422422', error.message)
+      }
+    }
+    if (pathname === '/api/mom/cost/wip-balances' && method === 'GET') {
+      return clone(state.costWipBalances
+        .filter(item => (query.period ? item.period === query.period : true))
+        .filter(item => (query.plantId ? item.plantId === query.plantId : true))
+        .filter(item => (query.orderId ? item.orderId === query.orderId : true)))
+    }
+
     // ---------------- BOM
     if (pathname === '/api/mom/boms' && method === 'GET') {
       return listBoms(query)

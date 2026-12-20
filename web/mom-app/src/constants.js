@@ -16,7 +16,9 @@ export const MOM_PERMISSIONS = {
   QUALITY_INSPECT: 'mom:quality:inspect',
   EQUIPMENT_READ: 'mom:equipment:read',
   EQUIPMENT_WRITE: 'mom:equipment:write',
-  EQUIPMENT_MAINTAIN: 'mom:equipment:maintain'
+  EQUIPMENT_MAINTAIN: 'mom:equipment:maintain',
+  COST_READ: 'mom:cost:read',
+  COST_RUN: 'mom:cost:run'
 }
 
 export const PERMISSION_LABELS = {
@@ -34,7 +36,9 @@ export const PERMISSION_LABELS = {
   'mom:quality:inspect': '执行检验判定与 SPC 子组记录',
   'mom:equipment:read': '查看设备台账、点检保养、维修、备件、停机与 OEE',
   'mom:equipment:write': '维护设备台账与设备报修',
-  'mom:equipment:maintain': '执行点检保养、维修完工与备件领用'
+  'mom:equipment:maintain': '执行点检保养、维修完工与备件领用',
+  'mom:cost:read': '查看标准成本、成本归集、结算、差异与成本还原',
+  'mom:cost:run': '维护标准成本、执行卷积、归集与期间结算'
 }
 
 // 顶层页签对应工作台两个入口：工艺与 BOM / 生产计划与排程
@@ -112,6 +116,22 @@ export const MODULES = [
       { key: 'repair', label: '维修工单', permission: MOM_PERMISSIONS.EQUIPMENT_READ },
       { key: 'spare', label: '备件领用', permission: MOM_PERMISSIONS.EQUIPMENT_READ },
       { key: 'downtime', label: '停机与 OEE', permission: MOM_PERMISSIONS.EQUIPMENT_READ }
+    ]
+  },
+  {
+    key: 'cost',
+    label: '成本核算',
+    icon: '本',
+    permission: MOM_PERMISSIONS.COST_READ,
+    kicker: 'MOM-V01 · MANUFACTURING COSTING',
+    desc: '标准成本与版本、BOM 逐层卷积、料工费归集、在制与完工结转、价差量差分析与成本还原。',
+    tabs: [
+      { key: 'standards', label: '标准成本与版本', permission: MOM_PERMISSIONS.COST_READ },
+      { key: 'rollup', label: 'BOM 逐层卷积', permission: MOM_PERMISSIONS.COST_READ },
+      { key: 'collect', label: '料工费归集', permission: MOM_PERMISSIONS.COST_READ },
+      { key: 'settle', label: '在制与完工结转', permission: MOM_PERMISSIONS.COST_READ },
+      { key: 'variance', label: '价差量差', permission: MOM_PERMISSIONS.COST_READ },
+      { key: 'restoration', label: '成本还原', permission: MOM_PERMISSIONS.COST_READ }
     ]
   }
 ]
@@ -310,6 +330,50 @@ export const DOWNTIME_REASONS = [
   { value: 'NO_ORDER', label: '无订单停机', tone: 'gray' }
 ]
 
+// ---------- 成本核算
+export const COST_ELEMENTS = [
+  { value: 'MATERIAL', label: '材料成本', tone: 'info' },
+  { value: 'LABOR', label: '人工成本', tone: 'gray' },
+  { value: 'OVERHEAD', label: '制造费用', tone: 'warn' }
+]
+
+export const COST_STANDARD_STATUSES = [
+  { value: 'DRAFT', label: '草稿', tone: 'gray' },
+  { value: 'RELEASED', label: '已发布', tone: 'ok' },
+  { value: 'OBSOLETE', label: '已废止', tone: 'danger' }
+]
+
+export const COST_SOURCES = [
+  { value: 'ROLLUP', label: 'BOM 卷积' },
+  { value: 'MANUAL', label: '手工维护' }
+]
+
+export const COST_COLLECT_SOURCES = [
+  { value: 'MATERIAL_ISSUE', label: '生产领料' },
+  { value: 'LABOR_REPORT', label: '工时报工' },
+  { value: 'OVERHEAD_ALLOC', label: '费用分配' },
+  { value: 'MANUAL', label: '手工归集' }
+]
+
+export const COST_RUN_STATUSES = [
+  { value: 'COMPLETED', label: '结算完成', tone: 'ok' },
+  { value: 'FAILED', label: '结算失败', tone: 'danger' }
+]
+
+export const WIP_STATUSES = [
+  { value: 'WIP', label: '在制', tone: 'warn' },
+  { value: 'SETTLED', label: '已结转', tone: 'ok' }
+]
+
+export const COST_VARIANCE_TYPES = [
+  { value: 'PRICE', label: '材料价差', tone: 'info' },
+  { value: 'QUANTITY', label: '材料量差', tone: 'warn' },
+  { value: 'RATE', label: '工资率差异', tone: 'gray' },
+  { value: 'EFFICIENCY', label: '人工效率差异', tone: 'warn' },
+  { value: 'SPENDING', label: '费用耗费差异', tone: 'info' },
+  { value: 'VOLUME', label: '费用产量差异', tone: 'warn' }
+]
+
 // 制造域演示视角：mock 模式可切换，真实模式以工作台透传权限为准
 export const PERSONAS = [
   {
@@ -384,6 +448,18 @@ export const PERSONAS = [
     ]
   },
   {
+    key: 'cost',
+    label: '成本会计',
+    description: '标准成本、BOM 卷积、成本归集与期间结算全权限，BOM 与执行数据只读',
+    permissions: [
+      MOM_PERMISSIONS.BOM_READ,
+      MOM_PERMISSIONS.PLAN_READ,
+      MOM_PERMISSIONS.EXEC_READ,
+      MOM_PERMISSIONS.COST_READ,
+      MOM_PERMISSIONS.COST_RUN
+    ]
+  },
+  {
     key: 'viewer',
     label: '只读访客',
     description: '仅查看，所有维护与处理入口隐藏或禁用',
@@ -392,7 +468,8 @@ export const PERSONAS = [
       MOM_PERMISSIONS.PLAN_READ,
       MOM_PERMISSIONS.EXEC_READ,
       MOM_PERMISSIONS.QUALITY_READ,
-      MOM_PERMISSIONS.EQUIPMENT_READ
+      MOM_PERMISSIONS.EQUIPMENT_READ,
+      MOM_PERMISSIONS.COST_READ
     ]
   },
   {

@@ -6,6 +6,10 @@ import {
   ANDON_TYPES,
   BARCODE_STATUSES,
   BOM_STATUSES,
+  COST_ELEMENTS,
+  COST_RUN_STATUSES,
+  COST_STANDARD_STATUSES,
+  COST_VARIANCE_TYPES,
   CRITICALITIES,
   DISPATCH_STATUSES,
   DOWNTIME_REASONS,
@@ -21,6 +25,7 @@ import {
   REPAIR_LEVELS,
   REPAIR_STATUSES,
   ROUTE_STATUSES,
+  WIP_STATUSES,
   WORK_ORDER_STATUSES,
   metaOf
 } from '../constants'
@@ -53,7 +58,12 @@ const MAPS = {
   maintenance: MAINTENANCE_STATUSES,
   repair: REPAIR_STATUSES,
   repairLevel: REPAIR_LEVELS,
-  downtime: DOWNTIME_REASONS
+  downtime: DOWNTIME_REASONS,
+  costStandard: COST_STANDARD_STATUSES,
+  costElement: COST_ELEMENTS,
+  costRun: COST_RUN_STATUSES,
+  wip: WIP_STATUSES,
+  varianceType: COST_VARIANCE_TYPES
 }
 
 const meta = computed(() => {

@@ -2451,3 +2451,37 @@
   width: 100%;
   min-width: 0;
 }
+
+/* ---------- 施工计量：可选行、层级缩进与差异色 ---------- */
+.pm-row-select {
+  cursor: pointer;
+}
+
+.pm-table tbody tr.is-selected {
+  background: rgba(180, 120, 60, 0.1);
+}
+
+.pm-cost-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.pm-inline-input {
+  width: 104px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: #fff;
+  color: inherit;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  text-align: right;
+}
+
+@media (max-width: 1180px) {
+  .pm-cost-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
