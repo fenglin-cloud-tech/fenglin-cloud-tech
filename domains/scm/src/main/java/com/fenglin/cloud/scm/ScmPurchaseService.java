@@ -77,15 +77,28 @@ public class ScmPurchaseService {
     private final AuditClient auditClient;
     private final ScmSupplierService supplierService;
     private final ScmInventoryService inventoryService;
+    private final ScmIntegrationClient integration;
+    private final boolean budgetCheckEnabled;
+    private final String budgetAccountCode;
 
     public ScmPurchaseService(JdbcTemplate jdbc, DomainEventPublisher eventPublisher,
                               AuditClient auditClient, ScmSupplierService supplierService,
-                              ScmInventoryService inventoryService) {
+                              ScmInventoryService inventoryService,
+                              ScmIntegrationClient integration,
+                              @org.springframework.beans.factory.annotation.Value(
+                                      "${fl.scm.budget-check-enabled:false}")
+                              boolean budgetCheckEnabled,
+                              @org.springframework.beans.factory.annotation.Value(
+                                      "${fl.scm.budget-account-code:1401}")
+                              String budgetAccountCode) {
         this.jdbc = jdbc;
         this.eventPublisher = eventPublisher;
         this.auditClient = auditClient;
         this.supplierService = supplierService;
         this.inventoryService = inventoryService;
+        this.integration = integration;
+        this.budgetCheckEnabled = budgetCheckEnabled;
+        this.budgetAccountCode = budgetAccountCode;
     }
 
     // ---------------------------------------------------------------- 请购单
@@ -615,6 +628,7 @@ public class ScmPurchaseService {
         if (updated == 0) {
             throw ScmSupport.conflict("采购订单状态已变化，请刷新后重试");
         }
+        commitBudget(tenantId, row);
         audit(tenantId, "SCM_ORDER_SUBMIT", orderId, "提交采购订单 " + row.orderNo());
         return toOrder(requireOrder(tenantId, orderId), true);
     }
@@ -698,9 +712,31 @@ public class ScmPurchaseService {
         if (updated == 0) {
             throw ScmSupport.conflict("采购订单状态已变化，请刷新后重试");
         }
+        if (budgetCheckEnabled) {
+            integration.releaseBudget(tenantId, orderId, "采购订单取消释放预算");
+        }
         audit(tenantId, "SCM_ORDER_CANCEL", orderId, "取消采购订单 " + row.orderNo()
                 + (reason == null ? "" : "，原因：" + reason));
         return toOrder(requireOrder(tenantId, orderId), true);
+    }
+
+    /** 采购订单提交占用预算：businessType + orderId 幂等，未配置预算时 FIN 直接放行。 */
+    private void commitBudget(String tenantId, OrderRow row) {
+        if (!budgetCheckEnabled) {
+            return;
+        }
+        if (!integration.configured()) {
+            throw ApiException.serviceUnavailable("采购预算强控已启用但未配置 FIN 地址");
+        }
+        java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("businessType", "SCM_PURCHASE_ORDER");
+        body.put("businessId", row.id());
+        body.put("businessNo", row.orderNo());
+        body.put("accountCode", budgetAccountCode);
+        body.put("periodNo", java.time.YearMonth.now().toString());
+        body.put("amount", row.totalAmount());
+        body.put("description", "采购订单提交占用预算 " + row.orderNo());
+        integration.commitBudget(tenantId, body);
     }
 
     // ---------------------------------------------------------------- 收货与退货
@@ -872,10 +908,18 @@ public class ScmPurchaseService {
         payload.put("orderId", confirmed.orderId());
         payload.put("orderNo", confirmed.orderNo());
         payload.put("supplierId", confirmed.supplierId());
+        payload.put("supplierCode", order.supplierCode());
         payload.put("supplierName", confirmed.supplierName());
         payload.put("warehouseId", confirmed.warehouseId());
         payload.put("receiptDate", ScmSupport.dateText(confirmed.receiptDate()));
         payload.put("totalAmount", confirmed.totalAmount());
+        BigDecimal net = order.amountNet() == null
+                ? confirmed.totalAmount().divide(new BigDecimal("1.13"), 4,
+                        java.math.RoundingMode.HALF_UP)
+                : order.amountNet();
+        payload.put("amountNet", net);
+        payload.put("taxRate", new BigDecimal("0.13"));
+        payload.put("taxAmount", confirmed.totalAmount().subtract(net));
         payload.put("operator", confirmed.operator());
         payload.put("confirmedAt", ScmSupport.iso(confirmed.confirmedAt()));
         payload.put("lines", lines.stream().map(line -> {

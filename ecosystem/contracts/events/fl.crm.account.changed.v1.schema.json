@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.account.changed.v1.schema.json",
+  "title": "fl.crm.account.changed.v1",
+  "description": "客户主数据变更（C1/MDM）：FIN/SCM 按 accountCode 与 external_ref 对齐，不做名称匹配。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "accountId",
+    "accountCode",
+    "accountName",
+    "tenantId",
+    "status",
+    "changedAt"
+  ],
+  "properties": {
+    "accountId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "accountCode": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "accountName": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "level": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "taxNo": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "ownerId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "ownerName": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "changedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.order.paid.v1.schema.json",
+  "title": "fl.crm.order.paid.v1",
+  "description": "销售订单回款完成（C4）：FIN 收款已登记并核销。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "orderNo",
+    "tenantId",
+    "paymentNo",
+    "amount",
+    "currency",
+    "paidAt"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "orderNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "paymentNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "amount": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "finReceiptId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "paidAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

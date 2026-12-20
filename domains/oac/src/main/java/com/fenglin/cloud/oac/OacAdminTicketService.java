@@ -37,10 +37,23 @@ public class OacAdminTicketService {
 
     private final JdbcTemplate jdbc;
     private final OacAudit audit;
+    private final OacEamFacilityClient eamClient;
+    private final boolean repairLinkageEnabled;
+    private final String repairCatalogKeywords;
 
-    public OacAdminTicketService(JdbcTemplate jdbc, OacAudit audit) {
+    public OacAdminTicketService(JdbcTemplate jdbc, OacAudit audit,
+                                 OacEamFacilityClient eamClient,
+                                 @org.springframework.beans.factory.annotation.Value(
+                                         "${fl.oac.eam-repair-linkage-enabled:false}")
+                                 boolean repairLinkageEnabled,
+                                 @org.springframework.beans.factory.annotation.Value(
+                                         "${fl.oac.eam-repair-catalogs:报修,维修}")
+                                 String repairCatalogKeywords) {
         this.jdbc = jdbc;
         this.audit = audit;
+        this.eamClient = eamClient;
+        this.repairLinkageEnabled = repairLinkageEnabled;
+        this.repairCatalogKeywords = repairCatalogKeywords;
     }
 
     // ---------------------------------------------------------------- 服务目录
@@ -171,6 +184,10 @@ public class OacAdminTicketService {
                 OacSupport.optionalText(request.location(), 200, "位置"), now,
                 OacSupport.optionalText(request.remark(), 500, "备注"), now, now);
         log(id, "SUBMIT", "提交工单：" + request.title());
+        if (repairLinkageEnabled && isRepairTicket(catalog.name(), title)) {
+            createEamWorkOrder(tenantId, id, ticketNo, catalog.name(), title,
+                    request.description(), request.location(), request.priority());
+        }
         audit.record("OAC_ADMIN_TICKET_CREATE", "oac_admin_ticket", id,
                 "提交行政工单：" + ticketNo + "，" + title);
         return detail(id).ticket();
@@ -250,6 +267,7 @@ public class OacAdminTicketService {
                 now, tenantId, ticketId);
         OacAdminSupport.requireUpdated(rows, "工单已被处理，请刷新后重试");
         log(ticketId, "COMPLETE", "完成工单：" + solution);
+        closeEamWorkOrder(tenantId, ticketId);
         audit.record("OAC_ADMIN_TICKET_COMPLETE", "oac_admin_ticket", ticketId,
                 "完成工单：" + current.ticketNo());
         return detail(ticketId).ticket();
@@ -285,6 +303,61 @@ public class OacAdminTicketService {
                         OacAdminRepository.CATALOG_MAPPER, tenantId, catalogId).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.badRequest("服务目录不存在：" + catalogId));
+    }
+
+    private boolean isRepairTicket(String catalogName, String title) {
+        if (repairCatalogKeywords == null || repairCatalogKeywords.isBlank()) {
+            return false;
+        }
+        String haystack = (catalogName == null ? "" : catalogName)
+                + (title == null ? "" : title);
+        for (String keyword : repairCatalogKeywords.split(",")) {
+            if (!keyword.isBlank() && haystack.contains(keyword.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void createEamWorkOrder(String tenantId, String ticketId, String ticketNo,
+                                    String catalogName, String title, String description,
+                                    String location, String priority) {
+        java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("sourceType", "OAC_REPAIR");
+        body.put("sourceRef", ticketId);
+        body.put("orderType", "REPAIR");
+        body.put("title", "[" + catalogName + "] " + title);
+        body.put("description", description == null || description.isBlank()
+                ? "OAC 行政报修工单 " + ticketNo : description);
+        body.put("locationText", location);
+        body.put("priority", "HIGH".equalsIgnoreCase(priority) ? "HIGH" : "NORMAL");
+        body.put("reporterId", OacSupport.operatorId());
+        body.put("reporterName", OacSupport.operatorName());
+        body.put("remark", "来源 OAC 行政工单 " + ticketNo);
+        com.fasterxml.jackson.databind.JsonNode data = eamClient.createWorkOrder(tenantId, body);
+        String workOrderId = data.path("id").asText(null);
+        jdbc.update("""
+                UPDATE oac_admin_ticket SET eam_work_order_id = ?, eam_work_order_no = ?,
+                    eam_sync_status = 'CREATED', updated_at = ?
+                WHERE tenant_id = ? AND id = ?
+                """, workOrderId, data.path("orderNo").asText(null), OacAdminSupport.now(),
+                tenantId, ticketId);
+    }
+
+    private void closeEamWorkOrder(String tenantId, String ticketId) {
+        List<java.util.Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT eam_work_order_id FROM oac_admin_ticket
+                WHERE tenant_id = ? AND id = ?
+                """, tenantId, ticketId);
+        if (rows.isEmpty() || rows.get(0).get("eam_work_order_id") == null) {
+            return;
+        }
+        String workOrderId = String.valueOf(rows.get(0).get("eam_work_order_id"));
+        eamClient.closeWorkOrder(tenantId, workOrderId);
+        jdbc.update("""
+                UPDATE oac_admin_ticket SET eam_sync_status = 'CLOSED', updated_at = ?
+                WHERE tenant_id = ? AND id = ?
+                """, OacAdminSupport.now(), tenantId, ticketId);
     }
 
     private TicketRow requireTicket(String tenantId, String ticketId) {

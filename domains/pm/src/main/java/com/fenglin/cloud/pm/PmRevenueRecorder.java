@@ -78,6 +78,9 @@ class PmRevenueRecorder {
         payload.put("amount", PmSupport.amount(row.amount()));
         payload.put("recognizedOn", PmSupport.dateText(row.recognizedOn()));
         payload.put("currency", project.currency());
+        payload.put("customerId", project.customerId());
+        payload.put("customerName", project.customerName());
+        payload.put("taxRate", new BigDecimal("0.13"));
         eventPublisher.publish(PmTopics.REVENUE_RECOGNIZED, PmTopics.REVENUE_RECOGNIZED, payload);
     }
 

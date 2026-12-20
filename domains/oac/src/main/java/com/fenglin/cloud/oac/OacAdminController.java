@@ -76,6 +76,7 @@ public class OacAdminController {
     private final OacAdminDormService dormService;
     private final OacAdminExpenseService expenseService;
     private final OacAdminTicketService ticketService;
+    private final OacAdminAssetService assetService;
 
     public OacAdminController(OacAdminMetaService metaService,
                               OacAdminVehicleService vehicleService,
@@ -84,7 +85,8 @@ public class OacAdminController {
                               OacAdminMealService mealService,
                               OacAdminDormService dormService,
                               OacAdminExpenseService expenseService,
-                              OacAdminTicketService ticketService) {
+                              OacAdminTicketService ticketService,
+                              OacAdminAssetService assetService) {
         this.metaService = metaService;
         this.vehicleService = vehicleService;
         this.visitorService = visitorService;
@@ -93,6 +95,7 @@ public class OacAdminController {
         this.dormService = dormService;
         this.expenseService = expenseService;
         this.ticketService = ticketService;
+        this.assetService = assetService;
     }
 
     // ---------------------------------------------------------------- 元数据
@@ -581,6 +584,19 @@ public class OacAdminController {
     public ApiResponse<Ticket> completeTicket(@PathVariable String ticketId,
                                               @RequestBody TicketCompleteRequest request) {
         return ApiResponse.ok(ticketService.complete(ticketId, request));
+    }
+
+    @PostMapping("/asset-issues")
+    @RequirePermission({"oac:admin:write"})
+    public ApiResponse<OacAdminAssetService.AssetIssue> issueAsset(
+            @RequestBody OacAdminAssetService.AssetIssueRequest request) {
+        return ApiResponse.ok(assetService.issue(request));
+    }
+
+    @GetMapping("/asset-issues")
+    @RequirePermission({"oac:admin:read"})
+    public ApiResponse<java.util.List<OacAdminAssetService.AssetIssue>> assetIssues() {
+        return ApiResponse.ok(assetService.list());
     }
 
     @PostMapping("/tickets/{ticketId}/cancel")

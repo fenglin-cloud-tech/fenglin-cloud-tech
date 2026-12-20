@@ -1,0 +1,83 @@
+package com.fenglin.cloud.scm;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.event.EventEnvelope;
+import com.fenglin.cloud.event.IdempotentEventHandler;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * 供应链事件入口：接收 FIN 应付发票登记结果，回写采购收货单，形成「入库 → 应付 → 回执」闭环。
+ */
+@RestController
+public class ScmEventController {
+
+    static final String CONSUMER = "scm-fin-ap-writeback";
+    static final String FIN_AP_REGISTERED = "fl.fin.ap.invoice.registered.v1";
+
+    private final JdbcTemplate jdbc;
+    private final ObjectMapper objectMapper;
+    private final IdempotentEventHandler idempotentEventHandler;
+
+    public ScmEventController(JdbcTemplate jdbc, ObjectMapper objectMapper,
+                              IdempotentEventHandler idempotentEventHandler) {
+        this.jdbc = jdbc;
+        this.objectMapper = objectMapper;
+        this.idempotentEventHandler = idempotentEventHandler;
+    }
+
+    @PostMapping("/internal/events")
+    public ApiResponse<Map<String, Object>> ingest(
+            @RequestBody String body,
+            @RequestHeader(value = "X-FL-Event-Topic", required = false) String topic) {
+        EventEnvelope envelope;
+        try {
+            envelope = objectMapper.readValue(body, EventEnvelope.class);
+        } catch (Exception ex) {
+            throw ApiException.badRequest("事件信封解析失败");
+        }
+        String tenantId = TenantContext.requireTenantId();
+        if (envelope.tenantId() != null && !envelope.tenantId().isBlank()
+                && !tenantId.equals(envelope.tenantId())) {
+            throw ApiException.badRequest("事件租户与请求租户不一致");
+        }
+        String eventType = envelope.eventType() == null || envelope.eventType().isBlank()
+                ? topic : envelope.eventType();
+        boolean handled = false;
+        if (FIN_AP_REGISTERED.equals(eventType)) {
+            handled = idempotentEventHandler.handle(CONSUMER, envelope, Map.class,
+                    payload -> applyApRegistered(tenantId, payload));
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("eventId", envelope.eventId());
+        result.put("eventType", eventType);
+        result.put("handled", handled);
+        return ApiResponse.ok(result);
+    }
+
+    private void applyApRegistered(String tenantId, Map<String, Object> payload) {
+        if (!"SCM_RECEIPT".equals(String.valueOf(payload.get("source")))) {
+            return;
+        }
+        String receiptId = String.valueOf(payload.get("sourceRef"));
+        if (receiptId.isBlank() || "null".equals(receiptId)) {
+            return;
+        }
+        jdbc.update("""
+                UPDATE scm_goods_receipt SET ap_invoice_id = ?, ap_invoice_no = ?,
+                    ap_sync_status = 'REGISTERED'
+                WHERE tenant_id = ? AND id = ?
+                """, payload.get("invoiceId"), payload.get("invoiceNo"), tenantId, receiptId);
+    }
+}

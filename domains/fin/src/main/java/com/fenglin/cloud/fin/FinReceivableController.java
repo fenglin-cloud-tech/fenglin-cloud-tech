@@ -96,6 +96,14 @@ public class FinReceivableController {
         return ApiResponse.ok(receivableService.cancelInvoice(invoiceId, request));
     }
 
+    @PostMapping("/invoices/{invoiceId}/void")
+    @RequirePermission({"fin:ar:issue"})
+    public ApiResponse<ArInvoice> voidInvoice(
+            @PathVariable String invoiceId,
+            @RequestBody(required = false) ActionRequest request) {
+        return ApiResponse.ok(receivableService.voidInvoice(invoiceId, request));
+    }
+
     @PostMapping("/invoices/{invoiceId}/dunning")
     @RequirePermission({"fin:ar:write"})
     public ApiResponse<DunningRecord> remind(@PathVariable String invoiceId,
