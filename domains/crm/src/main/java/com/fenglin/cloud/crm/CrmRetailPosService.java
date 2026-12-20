@@ -39,6 +39,7 @@ import com.fenglin.cloud.crm.CrmRetailRepository.RegisterRow;
 import com.fenglin.cloud.crm.CrmRetailRepository.ShiftRow;
 import com.fenglin.cloud.crm.CrmRetailRepository.StoreRow;
 import com.fenglin.cloud.event.DomainEventPublisher;
+import com.fenglin.cloud.event.SearchIndexEvents;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -536,7 +537,9 @@ public class CrmRetailPosService {
         }
         audit(tenantId, "CRM_POS_ORDER_CREATE", orderId,
                 "POS 订单 " + orderNo + " 金额 " + total + (offline ? "（离线补传）" : ""));
-        return detail(tenantId, requireOrder(tenantId, orderId));
+        PosOrderRow finalRow = requireOrder(tenantId, orderId);
+        indexPosOrder(finalRow);
+        return detail(tenantId, finalRow);
     }
 
     @Transactional
@@ -1104,6 +1107,35 @@ public class CrmRetailPosService {
         auditClient.record(new AuditEvent(null, tenantId, TenantContext.userId(),
                 TenantContext.userName(), TenantContext.clientId(), action, "crm_pos_order",
                 objectId, "SUCCESS", detail, null, null, Instant.now()));
+    }
+
+    /**
+     * 统一搜索索引投影（crm POS 订单）：订单号/门店/会员可检索，权限点 crm:pos:read，
+     * 单元 CRM-V01；金额取订单总额，支持金额区间过滤。POS 订单无 version 列，
+     * 以创建时间秒级时间戳作为外部版本，保证同一 docId 幂等收敛。
+     */
+    private void indexPosOrder(PosOrderRow order) {
+        String summary = order.storeName() + " · " + CrmSupport.amount(order.totalAmount())
+                + " " + order.currency();
+        Map<String, Object> doc = SearchIndexEvents.document("crm.pos_order", order.id(),
+                order.orderNo(), summary, "CRM-V01", "crm:pos:read");
+        SearchIndexEvents.with(doc, "body", "渠道 " + order.salesChannel()
+                + " 会员 " + (order.memberName() == null ? "-" : order.memberName())
+                + " 收银台 " + order.registerId());
+        SearchIndexEvents.with(doc, "ownerId", TenantContext.userId());
+        SearchIndexEvents.with(doc, "orgId", order.storeId());
+        SearchIndexEvents.with(doc, "orgPath", order.storeId() == null ? null : "/" + order.storeId());
+        SearchIndexEvents.with(doc, "status", order.status());
+        SearchIndexEvents.with(doc, "amount", CrmSupport.amount(order.totalAmount()));
+        SearchIndexEvents.with(doc, "currency", order.currency());
+        SearchIndexEvents.with(doc, "keywords", SearchIndexEvents.keywords(order.orderNo(),
+                order.storeName(), order.memberName()));
+        SearchIndexEvents.with(doc, "url", "/apps/pos?tab=orders&id=" + order.id());
+        doc.put("version", Math.max(1, order.createdAt() == null ? 1
+                : order.createdAt().getTime() / 1000));
+        doc.put("updatedAt", (order.updatedAt() == null ? Instant.now() : order.updatedAt().toInstant())
+                .toString());
+        eventPublisher.publish(SearchIndexEvents.TOPIC, SearchIndexEvents.UPDATED, doc);
     }
 
     private record PreparedPayment(String paymentNo, String method, BigDecimal amount,

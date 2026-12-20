@@ -243,7 +243,7 @@ public class TuitionController {
     }
 
     @PostMapping("/refunds/{refundId}/approve")
-    @RequirePermission("fin:education:refund")
+    @RequirePermission({"edu:tuition:refund:approve", "fin:education:refund"})
     public ApiResponse<Object> approveRefund(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @PathVariable String refundId, @RequestBody RefundApproveRequest request) {

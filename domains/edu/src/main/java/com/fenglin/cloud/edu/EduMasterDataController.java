@@ -1,0 +1,112 @@
+package com.fenglin.cloud.edu;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.edu.EduMasterDtos.Campus;
+import com.fenglin.cloud.edu.EduMasterDtos.ClassInfo;
+import com.fenglin.cloud.edu.EduMasterDtos.Course;
+import com.fenglin.cloud.edu.EduMasterDtos.Grade;
+import com.fenglin.cloud.edu.EduMasterDtos.Page;
+import com.fenglin.cloud.edu.EduMasterDtos.Semester;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 教育主数据只读接口：校区、学期、年级、课程、班级的列表与详情。
+ *
+ * <p>校区/学期/年级面向招生、学籍、教务三类岗位（任一权限即可读）；
+ * 课程与班级仅教务读写权限可读。写操作沿用 /api/edu/academic 既有接口。</p>
+ */
+@RestController
+@RequestMapping("/api/edu/master")
+public class EduMasterDataController {
+
+    private final EduMasterDataService masterDataService;
+
+    EduMasterDataController(EduMasterDataService masterDataService) {
+        this.masterDataService = masterDataService;
+    }
+
+    @GetMapping("/campuses")
+    @RequirePermission({"edu:academic:read", "edu:admission:read", "edu:student:read"})
+    public ApiResponse<Page<Campus>> campuses(@RequestParam(required = false) String keyword,
+                                              @RequestParam(required = false) String status,
+                                              @RequestParam(required = false) String page,
+                                              @RequestParam(required = false) String size) {
+        return ApiResponse.ok(masterDataService.campuses(keyword, status, page, size));
+    }
+
+    @GetMapping("/campuses/{campusId}")
+    @RequirePermission({"edu:academic:read", "edu:admission:read", "edu:student:read"})
+    public ApiResponse<Campus> campus(@PathVariable String campusId) {
+        return ApiResponse.ok(masterDataService.campus(campusId));
+    }
+
+    @GetMapping("/semesters")
+    @RequirePermission({"edu:academic:read", "edu:admission:read", "edu:student:read"})
+    public ApiResponse<Page<Semester>> semesters(@RequestParam(required = false) String schoolYear,
+                                                 @RequestParam(required = false) String status,
+                                                 @RequestParam(required = false) String page,
+                                                 @RequestParam(required = false) String size) {
+        return ApiResponse.ok(masterDataService.semesters(schoolYear, status, page, size));
+    }
+
+    @GetMapping("/semesters/{semesterId}")
+    @RequirePermission({"edu:academic:read", "edu:admission:read", "edu:student:read"})
+    public ApiResponse<Semester> semester(@PathVariable String semesterId) {
+        return ApiResponse.ok(masterDataService.semester(semesterId));
+    }
+
+    @GetMapping("/grades")
+    @RequirePermission({"edu:academic:read", "edu:admission:read", "edu:student:read"})
+    public ApiResponse<Page<Grade>> grades(@RequestParam(required = false) String level,
+                                           @RequestParam(required = false) String status,
+                                           @RequestParam(required = false) String page,
+                                           @RequestParam(required = false) String size) {
+        return ApiResponse.ok(masterDataService.grades(level, status, page, size));
+    }
+
+    @GetMapping("/grades/{gradeId}")
+    @RequirePermission({"edu:academic:read", "edu:admission:read", "edu:student:read"})
+    public ApiResponse<Grade> grade(@PathVariable String gradeId) {
+        return ApiResponse.ok(masterDataService.grade(gradeId));
+    }
+
+    @GetMapping("/courses")
+    @RequirePermission({"edu:academic:read"})
+    public ApiResponse<Page<Course>> courses(@RequestParam(required = false) String keyword,
+                                             @RequestParam(required = false) String courseType,
+                                             @RequestParam(required = false) String departmentId,
+                                             @RequestParam(required = false) String page,
+                                             @RequestParam(required = false) String size) {
+        return ApiResponse.ok(masterDataService.courses(keyword, courseType, departmentId, page,
+                size));
+    }
+
+    @GetMapping("/courses/{courseId}")
+    @RequirePermission({"edu:academic:read"})
+    public ApiResponse<Course> course(@PathVariable String courseId) {
+        return ApiResponse.ok(masterDataService.course(courseId));
+    }
+
+    @GetMapping("/classes")
+    @RequirePermission({"edu:academic:read"})
+    public ApiResponse<Page<ClassInfo>> classes(@RequestParam(required = false) String term,
+                                                @RequestParam(required = false) String classType,
+                                                @RequestParam(required = false) String campusId,
+                                                @RequestParam(required = false) String status,
+                                                @RequestParam(required = false) String page,
+                                                @RequestParam(required = false) String size) {
+        return ApiResponse.ok(masterDataService.classes(term, classType, campusId, status, page,
+                size));
+    }
+
+    @GetMapping("/classes/{classId}")
+    @RequirePermission({"edu:academic:read"})
+    public ApiResponse<ClassInfo> clazz(@PathVariable String classId) {
+        return ApiResponse.ok(masterDataService.clazz(classId));
+    }
+}

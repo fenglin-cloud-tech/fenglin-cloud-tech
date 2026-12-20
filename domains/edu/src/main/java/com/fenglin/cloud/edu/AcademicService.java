@@ -15,6 +15,7 @@ import com.fenglin.cloud.edu.AcademicDtos.ScheduleRequest;
 import com.fenglin.cloud.edu.AcademicDtos.ScheduleSubstituteRequest;
 import com.fenglin.cloud.edu.AcademicDtos.TeachingPlanRequest;
 import com.fenglin.cloud.event.DomainEventPublisher;
+import com.fenglin.cloud.event.SearchIndexEvents;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -391,7 +392,9 @@ public class AcademicService {
         } catch (DuplicateKeyException ex) {
             throw EduErrors.academicParam("班级编号或班级名称已存在");
         }
-        return classView(requireClass(tenantId, classId));
+        Map<String, Object> created = requireClass(tenantId, classId);
+        indexClass(created);
+        return classView(created);
     }
 
     @Transactional
@@ -432,7 +435,9 @@ public class AcademicService {
             scheduleLog(tenantId, "0", "TEACHER_CHANGE", EduRows.str(row, "teacher_id"), teacherId,
                     null, null, null, null, "更换任课教师");
         }
-        return classView(requireClass(tenantId, classId));
+        Map<String, Object> updatedRow = requireClass(tenantId, classId);
+        indexClass(updatedRow);
+        return classView(updatedRow);
     }
 
     @Transactional
@@ -1636,6 +1641,31 @@ public class AcademicService {
                 .append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")))
                 .append(")");
         args.addAll(campuses);
+    }
+
+    /**
+     * 统一搜索索引投影：班级名称/班号/教师可检索，权限点 edu:academic:read，单元 EDU-ACA。
+     */
+    private void indexClass(Map<String, Object> row) {
+        String classId = EduRows.str(row, "id");
+        String classNo = EduRows.str(row, "class_no");
+        String className = EduRows.str(row, "class_name");
+        Map<String, Object> doc = SearchIndexEvents.document("edu.class", classId, className,
+                classNo + " · " + EduRows.str(row, "term"), "EDU-ACA", "edu:academic:read");
+        SearchIndexEvents.with(doc, "body", "教师 " + EduRows.str(row, "teacher_name")
+                + " 院系 " + EduRows.str(row, "department_id")
+                + " 专业 " + EduRows.str(row, "major_code"));
+        SearchIndexEvents.with(doc, "ownerId", EduSupport.operatorId());
+        SearchIndexEvents.with(doc, "orgId", EduRows.str(row, "campus_id"));
+        SearchIndexEvents.with(doc, "orgPath", EduRows.str(row, "campus_id") == null ? null
+                : "/" + EduRows.str(row, "campus_id"));
+        SearchIndexEvents.with(doc, "status", EduRows.str(row, "status"));
+        SearchIndexEvents.with(doc, "keywords",
+                SearchIndexEvents.keywords(classNo, className, EduRows.str(row, "teacher_name")));
+        SearchIndexEvents.with(doc, "url", "/apps/edu?tab=academic-classes&id=" + classId);
+        doc.put("version", EduRows.intOr(row, "version", 0) + 1);
+        doc.put("updatedAt", Instant.now().toString());
+        eventPublisher.publish(SearchIndexEvents.TOPIC, SearchIndexEvents.UPDATED, doc);
     }
 
     private record Slot(String term, String classId, String teacherId, String roomId,

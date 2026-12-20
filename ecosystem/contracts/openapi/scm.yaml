@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 丰麟云枢 · 丰麟云供应链（FL-SCM-01）API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     供应链 P1 接口：供应商管理（主数据、准入审核、冻结/黑名单、资质附件元数据、绩效评估）、
     采购管理（请购 → 询价比价 → 采购订单 → 收货/退货、价格库与历史价、可选合同引用）、
@@ -11,6 +11,10 @@ info:
     `StockPage { items, total, page, size, pages }`；`page` 缺省 1，`size` 缺省 20、上限 100，
     越界返回 `400 / FL100400`。消费方按 `data.items` 读取列表，分页信息取 `total/page/size/pages`。
 
+
+    **0.3.0（P46 缺口补齐）**：新增 `GET /api/scm/products`（商品目录含最新有效售价，
+    供零售 POS 定价；size 上限 200），契约见 Product/ProductPage；TMS 司机/承运商主数据补充见
+    `docs/vertical-prd/contracts/logistics.openapi.yaml` 的 `/api/scm/tms/meta/**`。
 
     P2 批次二扩展：
     - 物流与运输（SCM-04）：承运商与线路、运输计划与配载、运单与状态、轨迹节点、
@@ -1313,6 +1317,38 @@ paths:
                       data: { $ref: '#/components/schemas/Location' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/scm/products:
+    get:
+      tags: [库存与仓储]
+      summary: 商品目录（含最新有效售价，供零售 POS 定价）
+      description: |
+        返回物料档案与「当前有效」价格库记录（effective_from <= 今日 <= effective_to，
+        取生效日最新一条）。POS 首屏一次性拉取整店目录，故 size 上限放宽到 200（其它列表为 100）。
+        未命中价格时 salePrice/price 为 null，消费方回退到库存移动平均成本。
+        权限任一命中：scm:inventory:read、scm:purchase:read、scm:tms:read、crm:pos:read。
+      operationId: listProducts
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:inventory:read|crm:pos:read
+      parameters:
+        - { name: keyword, in: query, schema: { type: string }, description: SKU/名称/规格模糊匹配 }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, DISABLED] } }
+        - { name: page, in: query, schema: { type: string, example: '1' } }
+        - { name: size, in: query, schema: { type: string, example: '200' }, description: 1-200 }
+      responses:
+        '200':
+          description: 商品分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ProductPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   /api/scm/materials:
     get:
@@ -3621,6 +3657,36 @@ components:
         name: { type: string }
         status: { type: string, enum: [ACTIVE, DISABLED] }
 
+    Product:
+      type: object
+      description: 商品主数据视图；salePrice/price 同值，兼容 POS 价格字段别名
+      properties:
+        id: { type: string }
+        productCode: { type: string }
+        skuCode: { type: string }
+        skuName: { type: string }
+        name: { type: string }
+        spec: { type: string, nullable: true }
+        unit: { type: string }
+        category: { type: string, nullable: true }
+        barcode: { type: string, description: 无独立条码时回填 skuCode }
+        salePrice: { type: number, nullable: true, example: 1500.00 }
+        price: { type: number, nullable: true, description: 同 salePrice }
+        currency: { type: string, example: CNY }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        priceSource: { type: string, nullable: true, description: RFQ/ORDER 等价格来源 }
+        effectiveFrom: { type: string, format: date, nullable: true }
+        updatedAt: { type: string, format: date-time }
+    ProductPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Product' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        pages: { type: integer }
     Material:
       type: object
       properties:

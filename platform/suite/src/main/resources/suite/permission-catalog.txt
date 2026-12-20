@@ -283,6 +283,8 @@ edu:admission:write
 edu:student:read
 edu:student:status
 edu:student:write
+# 教育退费审批（edu 命名空间，前端 edu:*refund* 可用；与资金操作 fin:education:refund 分离）
+edu:tuition:refund:approve
 fin:education:bill
 fin:education:read
 fin:education:refund
