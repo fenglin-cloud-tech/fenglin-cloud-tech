@@ -1,0 +1,65 @@
+package com.fenglin.cloud.suite.bundle;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fenglin.cloud.suite.SuiteFactoryProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * 读取租户自定义覆盖（私有导出合并用）。
+ *
+ * <p>租户自定义的 SoR 在 fl-mid-tenant，套件服务不直连其库；通过内部 API 获取
+ * 已发布的覆盖层（设计 01 §2.1 / §5.4）。未配置租户服务地址时返回空覆盖，
+ * 用于单机/离线导出。</p>
+ */
+@Component
+public class TenantOverrideClient {
+
+    private static final Logger log = LoggerFactory.getLogger(TenantOverrideClient.class);
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    private final SuiteFactoryProperties properties;
+
+    public TenantOverrideClient(SuiteFactoryProperties properties) {
+        this.properties = properties;
+    }
+
+    public Map<String, Object> overrides(String tenantId, String suiteCode, String version) {
+        String baseUrl = properties.getTenantBaseUrl();
+        if (baseUrl == null || baseUrl.isBlank()) {
+            return new LinkedHashMap<>();
+        }
+        try {
+            String body = RestClient.create(baseUrl)
+                    .get()
+                    .uri(uri -> uri.path("/api/internal/tenants/{tenantId}/suite-customizations/overrides")
+                            .queryParam("suiteCode", suiteCode)
+                            .queryParam("version", version)
+                            .build(tenantId))
+                    .retrieve()
+                    .body(String.class);
+            if (body == null || body.isBlank()) {
+                return new LinkedHashMap<>();
+            }
+            Map<String, Object> wrapper = MAPPER.readValue(body, new TypeReference<>() {
+            });
+            Object data = wrapper.get("data");
+            if (data instanceof Map<?, ?> map) {
+                Map<String, Object> result = new LinkedHashMap<>();
+                map.forEach((key, value) -> result.put(String.valueOf(key), value));
+                return result;
+            }
+            return new LinkedHashMap<>();
+        } catch (Exception ex) {
+            log.warn("读取租户覆盖失败：tenant={}，suite={}@{}，原因={}", tenantId, suiteCode,
+                    version, ex.getMessage());
+            return new LinkedHashMap<>();
+        }
+    }
+}

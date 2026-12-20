@@ -1,0 +1,75 @@
+server:
+  port: 8086
+  max-http-request-header-size: 32KB
+  shutdown: graceful
+
+spring:
+  application:
+    name: fl-mid-suite
+  datasource:
+    url: jdbc:h2:mem:suite;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  sql:
+    init:
+      mode: never
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 210MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+fl:
+  audit:
+    base-url: ${FL_AUDIT_URI:http://localhost:8084}
+  events:
+    transport: ${FL_EVENTS_TRANSPORT:logging}
+    relay:
+      source: fl-mid-suite
+  suite:
+    storage-dir: ${FL_SUITE_STORAGE_DIR:${java.io.tmpdir}/fl-suite}
+    public-base-url: ${FL_SUITE_PUBLIC_BASE_URL:http://localhost:8086}
+    platform-version: ${FL_PLATFORM_VERSION:5.0.0}
+    sandbox-tenant-id: ${FL_SUITE_SANDBOX_TENANT:__sandbox__}
+    upload-ttl-seconds: ${FL_SUITE_UPLOAD_TTL_SECONDS:86400}
+    export-ttl-seconds: ${FL_SUITE_EXPORT_TTL_SECONDS:86400}
+    max-archive-bytes: ${FL_SUITE_MAX_ARCHIVE_BYTES:209715200}
+    max-uncompressed-bytes: ${FL_SUITE_MAX_UNCOMPRESSED_BYTES:1073741824}
+    max-config-file-bytes: ${FL_SUITE_MAX_CONTENT_FILE_BYTES:52428800}
+    import:
+      # ASYNC = 接口返回 202 后由有界线程池执行；SYNC 仅供测试/单机排障。
+      mode: ${FL_SUITE_IMPORT_MODE:ASYNC}
+      worker-core: ${FL_SUITE_IMPORT_WORKER_CORE:2}
+      worker-max: ${FL_SUITE_IMPORT_WORKER_MAX:4}
+      worker-queue: ${FL_SUITE_IMPORT_WORKER_QUEUE:50}
+    # 平台信任密钥（生产由 KMS/HSM 管理，公钥同步到本表；测试通过同等配置注入）。
+    trusted-keys: []
+    export-signing:
+      key-id: ${FL_SUITE_EXPORT_KEY_ID:}
+      algorithm: ${FL_SUITE_EXPORT_KEY_ALGORITHM:Ed25519}
+      private-key: ${FL_SUITE_EXPORT_PRIVATE_KEY:}
+    tenant-base-url: ${FL_TENANT_URI:}
+    allowed-role-codes: []
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${FL_DB_HOST:localhost}:${FL_DB_PORT:5432}/fl_suite
+    driver-class-name: org.postgresql.Driver
+    username: ${FL_DB_USER:fenglin}
+    password: ${FL_DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration,classpath:db/postgresql

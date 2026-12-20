@@ -57,6 +57,7 @@ public class SuiteInstallService {
             Set.of("HCM", "FIN", "SCM", "EAM", "BI", "OAC", "CRM", "MOM", "PAY", "AI");
 
     private final SuiteCatalog catalog;
+    private final com.fenglin.cloud.tenant.customization.SuiteCatalogProjectionRepository projectionRepository;
     private final SuiteInstallRepository installRepository;
     private final TenantStateRepository tenantState;
     private final IdempotencyRepository idempotency;
@@ -69,6 +70,7 @@ public class SuiteInstallService {
     private final Duration lockTtl;
 
     public SuiteInstallService(SuiteCatalog catalog,
+                               com.fenglin.cloud.tenant.customization.SuiteCatalogProjectionRepository projectionRepository,
                                SuiteInstallRepository installRepository,
                                TenantStateRepository tenantState,
                                IdempotencyRepository idempotency,
@@ -80,6 +82,7 @@ public class SuiteInstallService {
                                @Value("${fl.suite.platform-version:5.0.0}") String platformVersion,
                                @Value("${fl.suite.lock-ttl-seconds:900}") long lockTtlSeconds) {
         this.catalog = catalog;
+        this.projectionRepository = projectionRepository;
         this.installRepository = installRepository;
         this.tenantState = tenantState;
         this.idempotency = idempotency;
@@ -413,6 +416,17 @@ public class SuiteInstallService {
             throw SuiteErrors.stateConflict("目标版本必须高于当前版本：当前 "
                     + install.suiteVersion() + "，目标 " + target.version());
         }
+        projectionRepository.findStatus(install.suiteCode(), target.version())
+                .ifPresent(status -> {
+                    if ("REVOKED".equals(status)) {
+                        throw SuiteErrors.stateConflict("目标版本已召回，禁止升级："
+                                + install.suiteCode() + "@" + target.version());
+                    }
+                    if ("DEPRECATED".equals(status)) {
+                        throw SuiteErrors.stateConflict("目标版本已弃用，禁止升级："
+                                + install.suiteCode() + "@" + target.version());
+                    }
+                });
         validateDefinition(target, false);
         String requestHash = SuiteJson.sha256(SuiteJson.canonical(Map.of(
                 "installId", installId, "version", target.version())));
@@ -943,6 +957,18 @@ public class SuiteInstallService {
         if (!"PUBLISHED".equals(definition.status())) {
             throw SuiteErrors.versionUnavailable("套件版本不可安装：" + definition.version());
         }
+        // 召回/弃用按投影状态阻断新装（设计 any-01 §6.3）：已装租户保留可运行，但不允许新装。
+        projectionRepository.findStatus(definition.suiteCode(), definition.version())
+                .ifPresent(status -> {
+                    if ("REVOKED".equals(status)) {
+                        throw SuiteErrors.versionUnavailable("套件版本已召回，禁止新装："
+                                + definition.suiteCode() + "@" + definition.version());
+                    }
+                    if ("DEPRECATED".equals(status)) {
+                        throw SuiteErrors.versionUnavailable("套件版本已弃用，禁止新装："
+                                + definition.suiteCode() + "@" + definition.version());
+                    }
+                });
         return definition;
     }
 

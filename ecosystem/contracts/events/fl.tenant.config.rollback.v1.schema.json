@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.tenant.config.rollback.v1.schema.json",
+  "title": "fl.tenant.config.rollback.v1",
+  "description": "租户套件自定义回滚（生成新版本，历史只追加）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "suiteCode", "objectType", "customizationId", "version",
+               "configHash", "fromVersion", "toVersion"],
+  "properties": {
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "suiteCode": { "type": "string", "maxLength": 32 },
+    "objectType": { "type": "string", "enum": ["FIELD", "MENU", "FLOW", "REPORT", "DICTIONARY", "FLAG"] },
+    "customizationId": { "type": "string", "maxLength": 40 },
+    "version": { "type": "integer", "minimum": 1 },
+    "configHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "fromVersion": { "type": "integer", "minimum": 1 },
+    "toVersion": { "type": "integer", "minimum": 1 },
+    "reason": { "type": ["string", "null"], "maxLength": 500 }
+  }
+}
