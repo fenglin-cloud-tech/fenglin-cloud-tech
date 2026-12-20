@@ -160,10 +160,11 @@
 
 | 项 | 内容 |
 | --- | --- |
-| 分支 | `trae/agent-98d37e745acc7c83`（本地分支，未 push） |
+| 分支 | `trae/agent-98d37e745acc7c83`（本地分支，未 push；`git worktree list` 仅剩主工作树） |
 | 基线 | `82a0603`（main）+ 工作区快照提交 `3d76157`（已含 IAM `V128__search_permission.sql`、`web/expense-app/src/main.js` 类型列中文化、前一轮测试产物） |
-| 本轮修复提交 | `6c56965`（fix(fin): 修复应收看板挂载即 emit changed 导致的重挂载死循环） |
-| patch 目录 | `click-test/fin/patches/`（共享盘，父任务指定路径） |
+| 本轮修复提交 | `6c56965` fix(fin): 修复应收看板挂载即 emit changed 导致的重挂载死循环（2 files, +1 −4） |
+| 本轮报告提交 | `344290f` docs(qa): 工作台与财务类分片收尾（报告 + 复测截图 + 采样日志） |
+| patch 目录 | `test-reports/patches/`（**父任务指定的 `/trae/shared/agv2_b75d62c1b5191c9a4e72e25e46a7e5e46801141f/click-test/fin/patches/` 在当前沙箱不可写**：`/trae/shared` 属于 `root:root 755` 且为空目录，本容器用户非 root，`mkdir` 返回「权限不够」，已改为落在工作区内可交付路径） |
 
 本轮代码改动（2 个文件）：
 
@@ -172,9 +173,12 @@
 
 补丁与校验结果：
 
-- `0001-iam-v128-and-expense-i18n.patch`：IAM `V128__search_permission.sql` + `web/expense-app/src/main.js`（来源提交 `3d76157`，仅源码，不含二进制产物）。
-- `0002-fin-ar-dashboard-remount-loop.patch`：本轮 FIN-07 修复（2 个文件）。
-- 校验方式：在 `82a0603` 的干净副本上按序 `git apply --check` + `git apply`，再对 4 个受影响文件用 `git hash-object` 与当前仓库 HEAD 比对，全部一致；同时记录两份 patch 的 `sha256`（见 `click-test/fin/patches/SHA256SUMS`）。
+| patch | 内容 | 文件数 | 大小 | sha256 |
+| --- | --- | --- | --- | --- |
+| `0001-iam-v128-and-expense-i18n.patch` | IAM `V128__search_permission.sql` + `web/expense-app/src/main.js`（取 `82a0603..3d76157`，仅源码，不含二进制产物） | 2 | 2,316 B | `51e49441c749b8a9c90363c95f5a0c4ddbe5296b87bbe0e70e39eef79af20e50` |
+| `0002-fin-ar-dashboard-remount-loop.patch` | 本轮 FIN-07 修复（`git format-patch` 自 `6c56965`） | 2 | 2,545 B | `ec7b110d537a73321fa7cf26c0f5a5934d0e0fa2ef439d65b5ca14d98ffdd3b1` |
+
+校验方式与结果：在 `82a0603` 的干净 worktree 上按序执行 `git apply --check` + `git apply`，两份 patch 均 `check ok`、无冲突；随后对 4 个受影响文件逐一 `git hash-object`（打补丁后的工作区）与 `git rev-parse HEAD:<file>`（当前仓库）比对，**4/4 全部一致**；校验完成后已 `git worktree remove/prune`，仓库未残留额外工作树或 detached HEAD。校验和见 `test-reports/patches/SHA256SUMS`。
 
 ## 十、复测截图（本轮）
 

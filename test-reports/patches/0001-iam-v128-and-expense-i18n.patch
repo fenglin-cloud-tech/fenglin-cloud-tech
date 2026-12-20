@@ -1,0 +1,50 @@
+diff --git a/platform/iam/src/main/resources/db/migration/V128__search_permission.sql b/platform/iam/src/main/resources/db/migration/V128__search_permission.sql
+new file mode 100644
+index 0000000..f554488
+--- /dev/null
++++ b/platform/iam/src/main/resources/db/migration/V128__search_permission.sql
+@@ -0,0 +1,7 @@
++-- 统一搜索权限点：SearchController 以 @RequirePermission({"search:read"}) 保护 /api/search/**，
++-- 但历史权限种子（V5 工作台权限、各域权限）从未授予该权限点，导致任何账号访问全局搜索均为 403。
++-- 本迁移补齐用户端角色：平台管理员、租户管理员与员工均可在已订阅单元范围内检索。
++INSERT INTO role_permission (role, permission) VALUES
++ ('PLATFORM_ADMIN', 'search:read'),
++ ('TENANT_ADMIN', 'search:read'),
++ ('EMPLOYEE', 'search:read');
+diff --git a/web/expense-app/src/main.js b/web/expense-app/src/main.js
+index d5d255b..1c0a1f7 100644
+--- a/web/expense-app/src/main.js
++++ b/web/expense-app/src/main.js
+@@ -57,6 +57,14 @@ const statusText = {
+   REJECTED: '已驳回'
+ }
+ 
++// 费用类型枚举 → 中文标签，与提交表单下拉保持一致，避免列表出现 MEAL/TRAVEL 等原始码值
++const categoryText = {
++  TRAVEL: '差旅',
++  MEAL: '餐饮',
++  EQUIPMENT: '设备',
++  MEETING: '会议'
++}
++
+ const approverSourceText = {
+   MANAGER: '直属上级',
+   TENANT_ADMIN: '租户管理员（回退）',
+@@ -182,7 +190,7 @@ export function mount(el, props) {
+   const App = {
+     setup() {
+       onMounted(load)
+-      return { state, submit, gotoPage, money, statusText, approverSourceText, canSubmit, props }
++      return { state, submit, gotoPage, money, statusText, categoryText, approverSourceText, canSubmit, props }
+     },
+     template: `
+       <div class="fl-exp">
+@@ -246,7 +254,7 @@ export function mount(el, props) {
+               <tr v-for="r in state.reports" :key="r.id">
+                 <td>{{ r.reportNo }}</td>
+                 <td>{{ r.applicant }}</td>
+-                <td>{{ r.category }}</td>
++                <td>{{ categoryText[r.category] || r.category }}</td>
+                 <td>{{ money(r.amount) }} {{ r.currency }}</td>
+                 <td><span class="status" :class="r.status">{{ statusText[r.status] || r.status }}</span></td>
+               </tr>

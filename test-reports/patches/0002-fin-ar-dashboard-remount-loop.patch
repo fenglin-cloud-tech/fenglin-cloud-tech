@@ -1,0 +1,65 @@
+From 6c56965e765483c30f12499c4c5d504d94075b02 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=B5=8B=E8=AF=95=E5=B7=A5=E7=A8=8B=E5=B8=88?=
+ <qa@fenglin.cloud>
+Date: Mon, 21 Dec 2026 02:32:47 +0800
+Subject: [PATCH] =?UTF-8?q?fix(fin):=20=E4=BF=AE=E5=A4=8D=E5=BA=94?=
+ =?UTF-8?q?=E6=94=B6=E7=9C=8B=E6=9D=BF=E6=8C=82=E8=BD=BD=E5=8D=B3=20emit?=
+ =?UTF-8?q?=20changed=20=E5=AF=BC=E8=87=B4=E7=9A=84=E9=87=8D=E6=8C=82?=
+ =?UTF-8?q?=E8=BD=BD=E6=AD=BB=E5=BE=AA=E7=8E=AF?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+ArDashboard 在 onMounted 中 emit('changed')，父组件 ArView 的 onChanged
+执行 reloadKey += 1，而子组件以 :key="ar-dash-${reloadKey}" 绑定该值，
+形成「挂载 -> emit -> key 变化 -> 重挂载」死循环，每轮循环还请求一次应收
+看板接口，导致主线程被占满（浏览器内可读文本 12s 取不到）。
+
+- 移除 ArDashboard 挂载时的 emit('changed')（初始挂载无数据变更语义）
+- 移除 ArView 上该组件已失效的 @changed 监听
+
+复测：/apps/fin?tab=ar 首屏文本就绪 272ms（原 >12000ms），应收 KPI 与账龄
+正常渲染，应收看板请求数稳定不增长；应付页签回归正常；web/fin-app 单测
+27 文件 139 条全部通过。
+---
+ web/fin-app/src/ar/ArDashboard.vue | 3 ---
+ web/fin-app/src/ar/ArView.vue      | 2 +-
+ 2 files changed, 1 insertion(+), 4 deletions(-)
+
+diff --git a/web/fin-app/src/ar/ArDashboard.vue b/web/fin-app/src/ar/ArDashboard.vue
+index c714f60..2cda721 100644
+--- a/web/fin-app/src/ar/ArDashboard.vue
++++ b/web/fin-app/src/ar/ArDashboard.vue
+@@ -9,8 +9,6 @@ const props = defineProps({
+   client: { type: Object, required: true }
+ })
+ 
+-const emit = defineEmits(['changed'])
+-
+ const data = ref(null)
+ const loading = ref(true)
+ const error = ref('')
+@@ -46,7 +44,6 @@ function barWidth(ratio) {
+ 
+ onMounted(() => {
+   load()
+-  emit('changed')
+ })
+ </script>
+ 
+diff --git a/web/fin-app/src/ar/ArView.vue b/web/fin-app/src/ar/ArView.vue
+index e30ccae..46ce779 100644
+--- a/web/fin-app/src/ar/ArView.vue
++++ b/web/fin-app/src/ar/ArView.vue
+@@ -94,7 +94,7 @@ onBeforeUnmount(() => clearTimeout(toastTimer))
+         </button>
+       </nav>
+ 
+-      <ArDashboard v-if="active === 'dashboard'" :key="`ar-dash-${reloadKey}`" :client="client" @changed="onChanged" />
++      <ArDashboard v-if="active === 'dashboard'" :key="`ar-dash-${reloadKey}`" :client="client" />
+       <CustomerList
+         v-else-if="active === 'customers'"
+         :key="`ar-cus-${reloadKey}`"
+-- 
+2.47.3
+
