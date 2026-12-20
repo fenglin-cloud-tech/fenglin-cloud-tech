@@ -35,6 +35,15 @@ import {
 const BASE = import.meta.env.VITE_API_BASE || ''
 const MOCK_STORAGE_KEY = 'fl.pos.mock'
 
+// 后端按 ISO-8601 Instant 解析（需带时区），请求体里的本地时间统一转成带偏移的 ISO 串
+function toInstant(value) {
+  if (!value) {
+    return undefined
+  }
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toISOString()
+}
+
 export function isMockEnabled(hasToken = false) {
   const env = import.meta.env.VITE_POS_MOCK
   if (env === '0' || env === 'false') {
@@ -228,7 +237,10 @@ export function createApi({
     order: id => call(`/api/crm/pos/orders/${id}`, {}, toPosOrder),
     createOrder: body => call(
       '/api/crm/pos/orders',
-      { method: 'POST', body: mock ? body : toPosOrderRequest(body) },
+      {
+        method: 'POST',
+        body: mock ? body : { ...toPosOrderRequest(body), occurredAt: toInstant(body.occurredAt) }
+      },
       toPosOrder
     ),
     checkout: (id, payments) => call(
@@ -247,7 +259,14 @@ export function createApi({
     promotion: id => call(`/api/crm/promotions/${id}`, {}, toPromotion),
     createPromotion: body => call(
       '/api/crm/promotions',
-      { method: 'POST', body: mock ? body : toPromotionRequest(body) },
+      {
+        method: 'POST',
+        body: mock ? body : {
+          ...toPromotionRequest(body),
+          startAt: toInstant(body.startAt),
+          endAt: toInstant(body.endAt)
+        }
+      },
       toPromotion
     ),
     publishPromotion: id => call(
@@ -257,7 +276,7 @@ export function createApi({
     ),
     priceCalc: body => call(
       '/api/crm/pricing/calculate',
-      { method: 'POST', body },
+      { method: 'POST', body: mock ? body : { ...body, at: toInstant(body.at) } },
       payload => payload
     ),
 

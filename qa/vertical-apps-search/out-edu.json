@@ -1,0 +1,155 @@
+[
+  {
+    "id": "01",
+    "title": "招生计划创建",
+    "status": "PASS",
+    "evidence": "UI 发布 PLN2026FALL000001→PUBLISHED；UI 新建 PLN2026SPRING000001；计划数 2→2；下拉选项 校区1/院系1/专业1/收费项目1",
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "http400 http://localhost:5173/api/edu/admissions/plans",
+      "console: Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ],
+    "shots": [
+      "/workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots/EDU-01.png"
+    ]
+  },
+  {
+    "id": "02",
+    "title": "报名与审核",
+    "status": "PASS",
+    "evidence": "报名已受理→审核通过；报名总数 1→2；POST 200",
+    "errors": [],
+    "shots": [
+      "/workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots/EDU-02.png"
+    ]
+  },
+  {
+    "id": "03",
+    "title": "录取与确认",
+    "status": "PASS",
+    "evidence": "批量录取成功 1 人→已录取；线下凭证确认→已接受（acceptedCount=2）；在线确认返回错误「线下缴费人工确认必须提供 manualPaymentNo · 错误码 FL220601 」；重复确认按钮隐藏=true、接口 200 未重复计数",
+    "errors": [
+      "http422 http://localhost:5173/api/edu/admissions/offers/ofr_4087145d8a9b4390/confirm",
+      "console: Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    ],
+    "shots": [
+      "/workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots/EDU-03.png"
+    ]
+  },
+  {
+    "id": "04",
+    "title": "报到注册生成学籍",
+    "status": "PASS",
+    "evidence": "学号=2026CS0100000002；报到单=ENR20261221000002；花名册可见；重复报到返回 200 且学籍数=1",
+    "errors": [],
+    "shots": [
+      "/workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots/EDU-04.png"
+    ]
+  },
+  {
+    "id": "05",
+    "title": "学籍花名册筛选",
+    "status": "PASS",
+    "evidence": "校区选项 1 个；在籍命中 1 条；退学空态正确；重置恢复",
+    "errors": [],
+    "shots": [
+      "/workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots/EDU-05.png"
+    ]
+  },
+  {
+    "id": "07",
+    "title": "学期注册批量注册",
+    "status": "FAIL",
+    "evidence": "ERR: 重复注册未被拦截：成功 2 人后页面仍显示可注册=2、按钮 disabled=false（注册名单的“注册/未注册”取最新学期快照，与目标学期脱节，已注册学生无法从可注册集合剔除）",
+    "errors": [],
+    "shots": [
+      "/workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots/EDU-07-FAIL.png"
+    ]
+  },
+  {
+    "id": "06",
+    "title": "学籍异动办理与审批",
+    "status": "FAIL",
+    "evidence": "ERR: 接口 GET /students/{id}/status-changes 返回 1 条（STC20261221000002 PENDING），但页面「异动台账」渲染 0 条、无「审批/撤回」入口：backend.js toList 仅接受数组，契约返回 {items,total,...} 分页对象 → 台账恒空",
+    "errors": [],
+    "shots": [
+      "/workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots/EDU-06-FAIL.png"
+    ]
+  },
+  {
+    "id": "08",
+    "title": "课程库新建与编码重复",
+    "status": "PASS",
+    "evidence": "CS101 存在；重复编码接口返回 400 课程编码已存在：CS101",
+    "errors": [
+      "http400 http://localhost:5173/api/edu/academic/courses",
+      "console: Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ],
+    "shots": [
+      "/workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots/EDU-08.png"
+    ]
+  },
+  {
+    "id": "09",
+    "title": "新建班级与名单",
+    "status": "PASS",
+    "evidence": "班级 XZ-CS-7300 创建成功；名单空态→加入 1 人",
+    "errors": [],
+    "shots": [
+      "/workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots/EDU-09.png"
+    ]
+  },
+  {
+    "id": "10",
+    "title": "排课冲突校验",
+    "status": "PASS",
+    "evidence": "预检提示冲突明细；提交被阻断「排课冲突，已拒绝写入（明细见 data.conflicts） · 错误码 FL220221 · re」；排课数仍为 3",
+    "errors": [
+      "http409 http://localhost:5173/api/edu/academic/schedules",
+      "console: Failed to load resource: the server responded with a status of 409 (Conflict)"
+    ],
+    "shots": [
+      "/workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots/EDU-10.png"
+    ]
+  },
+  {
+    "id": "11",
+    "title": "学期出账",
+    "status": "PASS",
+    "evidence": "批次=TBL20261221000002；成功 1 人；账单应收 6000",
+    "errors": [
+      "http400 http://localhost:5173/api/fin/education/bills/batch",
+      "console: Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ],
+    "shots": [
+      "/workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots/EDU-11.png"
+    ]
+  },
+  {
+    "id": "12",
+    "title": "收费台缴费",
+    "status": "PASS",
+    "evidence": "缴费 2000 成功；账单 PARTIALLY_PAID；已收 2000，应收余额 4000（视图无 arrearsAmount 字段，「欠费」列恒空）",
+    "errors": [],
+    "shots": [
+      "/workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots/EDU-12.png"
+    ]
+  },
+  {
+    "id": "13",
+    "title": "退费申请与审批",
+    "status": "FAIL",
+    "evidence": "ERR: locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('table.edu-table tbody tr').first().getByRole('button', { name: '审批', exact: true })\n    - locator resolved to <button type=\"button\" class=\"edu-btn is-text is-small\">审批</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - sc",
+    "errors": [
+      "http409 http://localhost:5173/api/fin/education/refunds/quote",
+      "console: Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "http400 http://localhost:5173/api/fin/education/refunds",
+      "console: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "http403 http://localhost:5173/api/fin/education/refunds/rfd_6c46218c4ae7471e/approve",
+      "console: Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    ],
+    "shots": [
+      "/workspace/fenglin-cloud-tech-jugazhqo/qa/vertical-apps-search/screenshots/EDU-13-FAIL.png"
+    ]
+  }
+]

@@ -515,4 +515,8 @@ export const PERSONAS = [
   }
 ]
 
-export const PERSONA_MAP = toMap(PERSONAS)
+// 视角以 key 为唯一标识（toMap 按 value 建索引，会把所有视角折叠成 undefined，真实模式下 personaByPermissions 取不到值）
+export const PERSONA_MAP = PERSONAS.reduce((result, item) => {
+  result[item.key] = item
+  return result
+}, {})

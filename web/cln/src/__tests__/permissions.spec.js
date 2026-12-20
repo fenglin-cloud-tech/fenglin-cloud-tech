@@ -5,6 +5,7 @@ import {
   claimActionState,
   createPermissionSet,
   emrActionState,
+  personaByPermissions,
   orderActionState,
   reconDiffActionState,
   registrationActionState,
@@ -146,5 +147,14 @@ describe('医疗权限与动作状态', () => {
     ).toBe(false)
     expect(claimActionState({ status: 'SUBMITTED' }, { can: all }).submit.allowed).toBe(false)
     expect(reconDiffActionState({ status: 'RESOLVED' }, { can: all }).resolve.allowed).toBe(false)
+  })
+
+  it('真实模式按权限推导视角时能取到已命名的视角', () => {
+    expect(personaByPermissions(doctor).key).toBe('doctor')
+    expect(personaByPermissions([CLN_PERMISSIONS.FIN_CHARGE]).key).toBe('cashier')
+    expect(personaByPermissions([CLN_PERMISSIONS.FIN_SETTLE]).key).toBe('insurance')
+    expect(personaByPermissions([CLN_PERMISSIONS.QUEUE_CALL]).key).toBe('nurse')
+    expect(personaByPermissions([CLN_PERMISSIONS.REGISTRATION_WRITE]).key).toBe('clerk')
+    expect(personaByPermissions([CLN_PERMISSIONS.PATIENT_READ]).key).toBe('viewer')
   })
 })

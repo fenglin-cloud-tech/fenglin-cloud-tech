@@ -42,6 +42,23 @@ class ClnPatientMergeTest {
     private JdbcTemplate jdbc;
 
     @Test
+    void createWithoutIdNoSucceeds() throws Exception {
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("name", "无证件患者");
+        body.put("gender", "FEMALE");
+        body.put("birthDate", "1992-03-04");
+        body.put("phone", "13800007777");
+        body.put("insuranceType", "SELF_PAY");
+        body.put("privacyConsent", true);
+        String patientId = ClnTestSupport.readField(
+                postJson(mockMvc, "/api/cln/patients", json(body)), "patientId");
+        mockMvc.perform(asAll(get("/api/cln/patients/" + patientId), "u_data_steward",
+                        "CLN_DATA_STEWARD"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.name").value("无证件患者"));
+    }
+
+    @Test
     void duplicateIdentityIsRejectedWithExistingPatient() throws Exception {
         String patientId = ClnTestSupport.createPatient(mockMvc, "查重患者",
                 "110105200001010059");

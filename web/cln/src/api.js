@@ -736,7 +736,6 @@ export function createApi({
     /* ---------- 演示数据补充查询（契约未提供列表） ---------- */
     supplement: {
       listRegistrations: async (params = {}) => {
-        requireMock('挂号记录列表')
         return toPage(
           await request(
             withQuery('/api/cln/registrations', {
@@ -770,8 +769,7 @@ export function createApi({
         )
       },
       visitOrders: async visitId => {
-        requireMock('就诊医嘱列表')
-        return listOf(await request(`/api/cln/visits/${visitId}/orders`)).map(toOrder)
+        return listOf(await request(withQuery('/api/cln/orders', { visitId, size: 200 }))).map(toOrder)
       },
       visitEmrDocuments: async visitId => {
         requireMock('就诊病历列表')
@@ -780,7 +778,6 @@ export function createApi({
         )
       },
       listCharges: async (params = {}) => {
-        requireMock('收费单列表')
         return toPage(
           await request(
             withQuery('/api/fin/medical/charges', {

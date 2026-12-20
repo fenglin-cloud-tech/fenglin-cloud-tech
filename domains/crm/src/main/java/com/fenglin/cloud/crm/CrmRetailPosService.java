@@ -584,7 +584,7 @@ public class CrmRetailPosService {
             String paymentNo = CrmSupport.trimToNull(input.paymentNo());
             if (paymentNo == null) {
                 paymentNo = CrmRetailSupport.nextNo(jdbc, tenantId, "crm_pos_payment",
-                        "payment_no", "PAY");
+                        "payment_no", "PAY", seenPaymentNos);
             }
             String transactionNo = CrmSupport.trimToNull(input.transactionNo());
             if (seenPaymentNos.contains(paymentNo)) {

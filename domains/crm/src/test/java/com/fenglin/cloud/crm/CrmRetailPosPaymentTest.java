@@ -76,6 +76,25 @@ class CrmRetailPosPaymentTest {
     }
 
     @Test
+    void mixedPaymentWithoutPaymentNoGetsDistinctNumbers() throws Exception {
+        String orderId = createPendingOrder("PAY-MIX-ORDER-1", 2, 50);
+        String payments = """
+                {"method":"CASH","amount":60,"transactionNo":"TX-MIX-CASH"},
+                {"method":"WECHAT","amount":40,"transactionNo":"TX-MIX-WECHAT"}
+                """;
+        mockMvc.perform(as(post("/api/crm/pos/orders/" + orderId + "/checkout")
+                                .contentType("application/json").content(checkoutBody(payments)),
+                        TENANT, USER, "CASHIER", PERMS))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("PAID"))
+                .andExpect(jsonPath("$.data.payments.length()").value(2));
+        assertEquals(2, jdbc.queryForObject("""
+                SELECT COUNT(DISTINCT payment_no) FROM crm_pos_payment
+                WHERE tenant_id = ? AND order_id = ?
+                """, Integer.class, TENANT, orderId));
+    }
+
+    @Test
     void duplicateChannelTransactionIsRejected() throws Exception {
         String firstOrder = createPendingOrder("PAY-TXN-ORDER-1", 1, 100);
         mockMvc.perform(as(post("/api/crm/pos/orders/" + firstOrder + "/checkout")

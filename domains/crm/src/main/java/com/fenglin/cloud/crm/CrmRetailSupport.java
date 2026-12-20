@@ -108,13 +108,19 @@ final class CrmRetailSupport {
 
     static String nextNo(JdbcTemplate jdbc, String tenantId, String table, String column,
                          String prefix) {
+        return nextNo(jdbc, tenantId, table, column, prefix, java.util.List.of());
+    }
+
+    static String nextNo(JdbcTemplate jdbc, String tenantId, String table, String column,
+                         String prefix, java.util.Collection<String> reserved) {
         Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM " + table
                 + " WHERE tenant_id = ?", Integer.class, tenantId);
         int sequence = (total == null ? 0 : total) + 1;
         int year = LocalDate.now().getYear();
         String candidate = prefix + "-" + year + "-" + String.format("%04d", sequence);
         int guard = 0;
-        while (existsNo(jdbc, tenantId, table, column, candidate) && guard++ < 500) {
+        while ((reserved.contains(candidate) || existsNo(jdbc, tenantId, table, column, candidate))
+                && guard++ < 500) {
             sequence++;
             candidate = prefix + "-" + year + "-" + String.format("%04d", sequence);
         }

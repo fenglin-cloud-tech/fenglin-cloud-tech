@@ -150,12 +150,13 @@ public class PatientService {
         }
 
         PatientRow row = require(tenantId, patientId);
+        String idNoMasked = ClnSupport.maskIdNo(idNo);
         publish(ClnTopics.PATIENT_CREATED, Map.of(
                 "patientId", patientId, "patientNo", patientNo, "name", name, "gender", gender,
                 "birthDate", birthDate.toString(), "insuranceType", insuranceType,
                 "campusId", campusId == null ? "" : campusId, "revision", 0,
                 "effectiveAt", Instant.now().toString(), "idNoMasked",
-                ClnSupport.maskIdNo(idNo)));
+                idNoMasked == null ? "" : idNoMasked));
         audit("cln.patient.create", "cln_patient", patientId, "SUCCESS", "建档：" + patientNo);
         return toView(row);
     }

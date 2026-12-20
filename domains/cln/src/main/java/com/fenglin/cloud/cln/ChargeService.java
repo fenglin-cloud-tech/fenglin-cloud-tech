@@ -489,6 +489,16 @@ public class ChargeService {
                     WHERE tenant_id = ? AND id = ?
                     """, invoiceNo, tenantId, chargeId);
         }
+        if (charge.registrationId() != null) {
+            // 挂号费收款成功后回写挂号单，APP 预约挂号据此放行签到
+            jdbc.update("""
+                    UPDATE cln_registration
+                    SET payment_status = 'PAID',
+                        status = CASE WHEN status = 'PENDING_PAYMENT' THEN 'REGISTERED' ELSE status END,
+                        hold_expires_at = NULL, version = version + 1, updated_at = ?
+                    WHERE tenant_id = ? AND id = ?
+                    """, now, tenantId, charge.registrationId());
+        }
         publishPaid(chargeId, charge.chargeNo(), charge.visitId(), charge.patientId(),
                 charge.totalAmount(), BigDecimal.ZERO, charge.totalAmount(), paymentEvents);
         ChargeRow updatedRow = require(tenantId, chargeId);
