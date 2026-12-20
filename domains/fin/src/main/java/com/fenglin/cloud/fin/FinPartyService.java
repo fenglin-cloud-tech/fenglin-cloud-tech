@@ -38,15 +38,15 @@ public class FinPartyService {
 
     private static final String COLUMNS = """
             id, tenant_id, partner_type, code, name, tax_no, credit_limit, credit_days,
-            contact_name, contact_phone, contact_email, status, source_system, remark,
-            created_at, updated_at
+            contact_name, contact_phone, contact_email, status, source_system, external_ref,
+            remark, created_at, updated_at
             """;
 
     record PartnerRow(String id, String tenantId, String type, String code, String name,
                       String taxNo, BigDecimal creditLimit, int creditDays, String contactName,
                       String contactPhone, String contactEmail, String status,
-                      String sourceSystem, String remark, Timestamp createdAt,
-                      Timestamp updatedAt) {
+                      String sourceSystem, String externalRef, String remark,
+                      Timestamp createdAt, Timestamp updatedAt) {
     }
 
     private final JdbcTemplate jdbc;
@@ -188,6 +188,60 @@ public class FinPartyService {
                 .orElseThrow(() -> ApiException.notFound("往来单位不存在：" + partnerId));
     }
 
+    /** 按业务编码查找往来单位（CRM/SCM 主数据对齐，不做名称模糊匹配）。 */
+    PartnerRow findByCode(String tenantId, String code) {
+        return jdbc.query("SELECT " + COLUMNS + " FROM fin_business_partner"
+                        + " WHERE tenant_id = ? AND code = ?", MAPPER, tenantId, code)
+                .stream().findFirst().orElse(null);
+    }
+
+    /** 读取往来单位外部引用（JSON 字符串，例如 {"crmAccountId":"acc_xxx"}）。 */
+    String externalRef(String tenantId, String partnerId) {
+        if (partnerId == null || partnerId.isBlank()) {
+            return null;
+        }
+        return jdbc.query("SELECT external_ref FROM fin_business_partner WHERE tenant_id = ? AND id = ?",
+                        (rs, i) -> rs.getString(1), tenantId, partnerId).stream()
+                .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
+
+    /**
+     * 主数据同步（客户/供应商）：按编码 upsert，保存外部引用供跨域反查。
+     * 已存在时只更新名称、税号、状态与外部引用，不覆盖信用额度与账期等财务参数。
+     */
+    @Transactional
+    public Partner syncFromMasterData(String tenantId, String type, String code, String name,
+                                      String taxNo, String externalRef, String status,
+                                      String sourceSystem) {
+        PartnerRow existing = findByCode(tenantId, code);
+        Timestamp now = Timestamp.from(Instant.now());
+        if (existing == null) {
+            jdbc.update("""
+                    INSERT INTO fin_business_partner (id, tenant_id, partner_type, code, name,
+                        tax_no, credit_limit, credit_days, contact_name, contact_phone,
+                        contact_email, status, source_system, external_ref, remark,
+                        created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, NULL, 30, NULL, NULL, NULL, ?, ?, ?, ?, ?, ?)
+                    """, FinSupport.id("bp"), tenantId, normalizeType(type), code.trim(),
+                    name.trim(), FinSupport.clip(text(taxNo), 40),
+                    status == null || status.isBlank() ? "ACTIVE" : normalizeStatus(status),
+                    sourceSystem, FinSupport.clip(externalRef, 500),
+                    "由 " + sourceSystem + " 主数据同步", now, now);
+            audit(tenantId, "FIN_PARTNER_SYNC_CREATE", code, "主数据同步新增往来单位 " + code);
+        } else {
+            jdbc.update("""
+                    UPDATE fin_business_partner SET name = ?, tax_no = COALESCE(?, tax_no),
+                        status = ?, source_system = ?, external_ref = ?, updated_at = ?
+                    WHERE tenant_id = ? AND id = ?
+                    """, name.trim(), FinSupport.clip(text(taxNo), 40),
+                    status == null || status.isBlank() ? existing.status() : normalizeStatus(status),
+                    sourceSystem, FinSupport.clip(externalRef, 500), now, tenantId, existing.id());
+            audit(tenantId, "FIN_PARTNER_SYNC_UPDATE", existing.id(),
+                    "主数据同步更新往来单位 " + code);
+        }
+        return detail(findByCode(tenantId, code).id());
+    }
+
     void requireWritePermission(String type) {
         if (TenantContext.isPlatformAdmin()) {
             return;
@@ -271,7 +325,8 @@ public class FinPartyService {
                 rs.getString("tax_no"), rs.getBigDecimal("credit_limit"),
                 rs.getInt("credit_days"), rs.getString("contact_name"),
                 rs.getString("contact_phone"), rs.getString("contact_email"),
-                rs.getString("status"), rs.getString("source_system"), rs.getString("remark"),
+                rs.getString("status"), rs.getString("source_system"),
+                rs.getString("external_ref"), rs.getString("remark"),
                 rs.getTimestamp("created_at"), rs.getTimestamp("updated_at"));
     }
 }

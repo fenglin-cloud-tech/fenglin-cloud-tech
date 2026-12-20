@@ -30,6 +30,18 @@ final class CrmTopics {
     /** 销售订单关闭。 */
     static final String ORDER_CLOSED = "fl.crm.order.closed.v1";
 
+    /** 销售订单开票完成（FIN 应收发票已生成）。 */
+    static final String ORDER_INVOICED = "fl.crm.order.invoiced.v1";
+
+    /** 销售订单回款完成（FIN 收款已登记）。 */
+    static final String ORDER_PAID = "fl.crm.order.paid.v1";
+
+    /** 销售订单退货登记（SCM 销售退货入库）。 */
+    static final String ORDER_RETURNED = "fl.crm.order.returned.v1";
+
+    /** 客户主数据变更（供 FIN/SCM 编码对齐）。 */
+    static final String ACCOUNT_CHANGED = "fl.crm.account.changed.v1";
+
     /** 会员等级变更（积分升级或人工调整）。 */
     static final String MEMBER_LEVEL_CHANGED = "fl.crm.member.level_changed.v1";
 

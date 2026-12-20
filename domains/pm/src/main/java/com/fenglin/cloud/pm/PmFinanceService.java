@@ -106,6 +106,36 @@ public class PmFinanceService {
         return toCost(row);
     }
 
+    /**
+     * 报销审批通过后归集项目成本（C8）：source_type=EXPENSE、source_id=报表 ID，
+     * 由唯一索引保证重复投递不重复入账。
+     */
+    @Transactional
+    public CostEntry recordExternalExpenseCost(String tenantId, String projectId, String reportId,
+                                               BigDecimal amount, LocalDate incurredOn,
+                                               String employeeName, String reportNo) {
+        ProjectRow project = projectService.requireApprovedProject(tenantId, projectId);
+        String id = PmSupport.id("cost");
+        String costNo = nextCostNo(tenantId);
+        Timestamp now = Timestamp.from(Instant.now());
+        jdbc.update("""
+                INSERT INTO pm_cost_entry (id, tenant_id, project_id, cost_no, cost_type,
+                    source_type, source_id, amount, hours, incurred_on, vendor, description,
+                    created_by, created_at)
+                VALUES (?, ?, ?, ?, 'EXPENSE', 'EXPENSE', ?, ?, 0, ?, ?, ?, ?, ?)
+                """, id, tenantId, projectId, costNo, reportId, PmSupport.amount(amount),
+                incurredOn == null ? LocalDate.now() : incurredOn, PmSupport.trimToNull(employeeName),
+                "费用报销 " + (reportNo == null ? reportId : reportNo) + " 审批通过归集",
+                "system", now);
+        CostRow row = jdbc.query("SELECT * FROM pm_cost_entry WHERE tenant_id = ? AND id = ?",
+                        PmRepository.COST_MAPPER, tenantId, id).stream().findFirst()
+                .orElseThrow(() -> new IllegalStateException("成本写入失败：" + id));
+        publishCostPosted(tenantId, project, row);
+        audit(tenantId, "PM_COST_POST", id, "报销 " + reportNo + " 归集到项目 "
+                + project.projectNo() + "，金额 " + amount);
+        return toCost(row);
+    }
+
     // ---------------------------------------------------------------- 收入确认
 
     public List<Revenue> revenues(String projectId) {
@@ -320,6 +350,9 @@ public class PmFinanceService {
         payload.put("hours", PmSupport.hours(row.hours()));
         payload.put("incurredOn", PmSupport.dateText(row.incurredOn()));
         payload.put("currency", project.currency());
+        payload.put("costCenterId", project.department());
+        payload.put("vendor", row.vendor());
+        payload.put("description", row.description());
         eventPublisher.publish(PmTopics.COST_POSTED, PmTopics.COST_POSTED, payload);
     }
 

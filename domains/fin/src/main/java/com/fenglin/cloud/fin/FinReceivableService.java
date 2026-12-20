@@ -64,7 +64,8 @@ public class FinReceivableService {
     static final String SOURCE_RECEIPT = "AR_RECEIPT";
     static final String DIRECTION = "AR";
 
-    private static final Set<String> INVOICE_SOURCES = Set.of("MANUAL", "CONTRACT");
+    private static final Set<String> INVOICE_SOURCES =
+            Set.of("MANUAL", "CONTRACT", "CRM_ORDER");
     private static final Set<String> OPEN_STATUSES = Set.of("ISSUED", "PARTIALLY_RECEIVED");
     private static final Set<String> RECEIPT_METHODS = Set.of("BANK", "CASH", "OTHER");
     private static final Set<String> RECEIPT_STATUSES =
@@ -407,6 +408,11 @@ public class FinReceivableService {
         payload.put("totalAmount", issued.totalAmount());
         payload.put("source", issued.source());
         payload.put("sourceRef", issued.sourceRef());
+        payload.put("billToName", issued.customerName());
+        String externalRef = partyService.externalRef(tenantId, issued.customerId());
+        if (externalRef != null) {
+            payload.put("externalRef", externalRef);
+        }
         payload.put("voucherId", issued.revenueVoucherId());
         payload.put("voucherNo", issued.revenueVoucherNo());
         payload.put("issuedBy", issued.issuedBy());
@@ -434,6 +440,47 @@ public class FinReceivableService {
                 WHERE tenant_id = ? AND id = ? AND status = 'DRAFT'
                 """, now, tenantId, invoiceId);
         audit(tenantId, "FIN_AR_INVOICE_CANCEL", invoiceId, "取消销售发票 " + row.invoiceNo()
+                + (request == null || request.comment() == null ? "" : "，原因：" + request.comment()));
+        return invoice(invoiceId);
+    }
+
+    /**
+     * 作废已开具且未收款的发票：CANCELLED 并发布 {@code fl.fin.ar.invoice.voided.v1}，
+     * CRM 客户 360 据此把发票快照置为 VOID。
+     */
+    @Transactional
+    public ArInvoice voidInvoice(String invoiceId, ActionRequest request) {
+        String tenantId = FinSupport.requireTenant();
+        InvoiceRow row = requireInvoice(tenantId, invoiceId);
+        if (!"ISSUED".equals(row.status()) && !"PARTIALLY_RECEIVED".equals(row.status())) {
+            throw ApiException.conflict("只有已开具发票可以作废，当前状态：" + row.status());
+        }
+        if (row.receivedAmount().signum() > 0) {
+            throw ApiException.conflict("发票已收款，不能直接作废，请先红冲收款");
+        }
+        Timestamp now = Timestamp.from(Instant.now());
+        int updated = jdbc.update("""
+                UPDATE fin_ar_invoice SET status = 'CANCELLED', updated_at = ?
+                WHERE tenant_id = ? AND id = ? AND status IN ('ISSUED', 'PARTIALLY_RECEIVED')
+                """, now, tenantId, invoiceId);
+        if (updated == 0) {
+            throw ApiException.conflict("发票状态已变化，请刷新后重试");
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("invoiceId", row.id());
+        payload.put("invoiceNo", row.invoiceNo());
+        payload.put("tenantId", tenantId);
+        payload.put("customerId", row.customerId());
+        payload.put("customerCode", row.customerCode());
+        payload.put("totalAmount", row.totalAmount());
+        payload.put("reason", request == null ? null : request.comment());
+        payload.put("voidedAt", now.toInstant().toString());
+        String externalRef = partyService.externalRef(tenantId, row.customerId());
+        if (externalRef != null) {
+            payload.put("externalRef", externalRef);
+        }
+        eventPublisher.publish(FinTopics.AR_INVOICE_VOIDED, FinTopics.AR_INVOICE_VOIDED, payload);
+        audit(tenantId, "FIN_AR_INVOICE_VOID", invoiceId, "作废销售发票 " + row.invoiceNo()
                 + (request == null || request.comment() == null ? "" : "，原因：" + request.comment()));
         return invoice(invoiceId);
     }
@@ -833,7 +880,7 @@ public class FinReceivableService {
         Optional<FinPartyService.PartnerRow> partner = jdbc.query("""
                         SELECT id, tenant_id, partner_type, code, name, tax_no, credit_limit,
                                credit_days, contact_name, contact_phone, contact_email, status,
-                               source_system, remark, created_at, updated_at
+                               source_system, external_ref, remark, created_at, updated_at
                         FROM fin_business_partner WHERE tenant_id = ? AND id = ?
                         """, (rs, index) -> new FinPartyService.PartnerRow(rs.getString("id"),
                         rs.getString("tenant_id"), rs.getString("partner_type"),
@@ -841,8 +888,9 @@ public class FinReceivableService {
                         rs.getBigDecimal("credit_limit"), rs.getInt("credit_days"),
                         rs.getString("contact_name"), rs.getString("contact_phone"),
                         rs.getString("contact_email"), rs.getString("status"),
-                        rs.getString("source_system"), rs.getString("remark"),
-                        rs.getTimestamp("created_at"), rs.getTimestamp("updated_at")),
+                        rs.getString("source_system"), rs.getString("external_ref"),
+                        rs.getString("remark"), rs.getTimestamp("created_at"),
+                        rs.getTimestamp("updated_at")),
                 tenantId, customerId.trim()).stream().findFirst();
         if (partner.isEmpty()) {
             return null;

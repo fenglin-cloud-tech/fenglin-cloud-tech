@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.grc.contract.effective.v1.schema.json",
+  "title": "fl.grc.contract.effective.v1",
+  "description": "合同生效（C6）：FIN 生成应收计划、PM 回写项目合同字段。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractId",
+    "contractNo",
+    "tenantId",
+    "amount",
+    "currency",
+    "taxRate",
+    "effectiveAt"
+  ],
+  "properties": {
+    "contractId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "contractNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "contractName": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "amount": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "taxRate": {
+      "type": "number"
+    },
+    "paymentTerms": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 32
+    },
+    "projectId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "crmContractId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "counterpartyName": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 160
+    },
+    "effectiveAt": {
+      "type": "string",
+      "format": "date"
+    },
+    "revision": {
+      "type": "string"
+    }
+  }
+}

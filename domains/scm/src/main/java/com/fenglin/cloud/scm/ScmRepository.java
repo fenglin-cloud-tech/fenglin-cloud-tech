@@ -134,8 +134,9 @@ final class ScmRepository {
     }
 
     record ReservationRow(String id, String materialId, String materialCode, String materialName,
-                          String warehouseId, BigDecimal quantity, String status, String sourceType,
-                          String sourceRef, String remark, Timestamp createdAt) {
+                          String warehouseId, BigDecimal quantity, BigDecimal consumedQuantity,
+                          String status, String sourceType, String sourceRef, String remark,
+                          Timestamp expiresAt, Timestamp createdAt) {
     }
 
     record StocktakeRow(String id, String stocktakeNo, String warehouseId, String warehouseName,
@@ -304,8 +305,9 @@ final class ScmRepository {
     static final RowMapper<ReservationRow> RESERVATION_MAPPER = (rs, i) -> new ReservationRow(
             rs.getString("id"), rs.getString("material_id"), rs.getString("material_code"),
             rs.getString("material_name"), rs.getString("warehouse_id"),
-            rs.getBigDecimal("quantity"), rs.getString("status"), rs.getString("source_type"),
-            rs.getString("source_ref"), rs.getString("remark"), rs.getTimestamp("created_at"));
+            rs.getBigDecimal("quantity"), rs.getBigDecimal("consumed_quantity"),
+            rs.getString("status"), rs.getString("source_type"), rs.getString("source_ref"),
+            rs.getString("remark"), rs.getTimestamp("expires_at"), rs.getTimestamp("created_at"));
 
     static final RowMapper<StocktakeRow> STOCKTAKE_MAPPER = (rs, i) -> new StocktakeRow(
             rs.getString("id"), rs.getString("stocktake_no"), rs.getString("warehouse_id"),

@@ -20,6 +20,9 @@ final class GrcTopics {
     /** 合同终止。 */
     static final String CONTRACT_TERMINATED = "fl.grc.contract.terminated.v1";
 
+    /** 合同生效（C6）：FIN 生成应收计划、PM 回写项目合同字段。 */
+    static final String CONTRACT_EFFECTIVE = "fl.grc.contract.effective.v1";
+
     /** 法务案件结案（GRC-02）：下游可冲销预计负债、释放风险敞口或触发回款核销。 */
     static final String LEGAL_CASE_CLOSED = "fl.grc.legal.case.closed.v1";
 

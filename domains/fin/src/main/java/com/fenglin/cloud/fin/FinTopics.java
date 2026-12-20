@@ -18,6 +18,13 @@ final class FinTopics {
     static final String PERIOD_CLOSED = "fl.fin.period.closed.v1";
     static final String AR_INVOICE_ISSUED = "fl.fin.ar.invoice.issued.v1";
     static final String AR_RECEIPT_REGISTERED = "fl.fin.ar.receipt.registered.v1";
+    static final String AR_INVOICE_VOIDED = "fl.fin.ar.invoice.voided.v1";
+    static final String GRC_CONTRACT_EFFECTIVE = "fl.grc.contract.effective.v1";
+    static final String PM_COST_POSTED = "fl.pm.cost.posted.v1";
+    static final String PM_REVENUE_RECOGNIZED = "fl.pm.revenue.recognized.v1";
+    static final String SCM_GOODS_RECEIPT = "fl.scm.goods.receipt.v1";
+    static final String CRM_ACCOUNT_CHANGED = "fl.crm.account.changed.v1";
+    static final String SCM_SUPPLIER_CHANGED = "fl.scm.supplier.changed.v1";
     static final String AP_INVOICE_REGISTERED = "fl.fin.ap.invoice.registered.v1";
     static final String AP_PAYMENT_COMPLETED = "fl.fin.ap.payment.completed.v1";
     static final String BUDGET_APPROVED = "fl.fin.budget.approved.v1";

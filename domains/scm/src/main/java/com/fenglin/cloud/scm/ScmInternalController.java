@@ -4,18 +4,23 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 /**
- * 供应链服务间内部接口：向制造域（fl-mom）提供只读库存快照，用于 MRP 净需求计算。
- * 不经过用户端网关，调用方通过受信头携带租户；禁止跨租户读取。
+ * 供应链服务间内部接口：
+ * <ul>
+ *   <li>{@code /internal/scm/stock-snapshot}：向制造域（fl-mom）提供只读库存快照；</li>
+ *   <li>{@code /api/internal/scm/**}：供 CRM 按预留做库存分配、发货出库、退货入库与释放。</li>
+ * </ul>
+ * 不经过用户端网关，调用方通过受信头携带租户；禁止跨租户读取/写入。
  */
 @RestController
-@RequestMapping("/internal/scm")
 public class ScmInternalController {
 
     private final ScmInventoryService inventoryService;
@@ -24,7 +29,7 @@ public class ScmInternalController {
         this.inventoryService = inventoryService;
     }
 
-    @GetMapping("/stock-snapshot")
+    @GetMapping("/internal/scm/stock-snapshot")
     public ApiResponse<List<ScmDtos.StockSnapshot>> stockSnapshot(
             @RequestParam(required = false) String tenantId) {
         String contextTenant = TenantContext.tenantId();
@@ -38,5 +43,29 @@ public class ScmInternalController {
             throw ApiException.unauthorized("缺少租户上下文");
         }
         return ApiResponse.ok(inventoryService.stockSnapshot(tenantId));
+    }
+
+    @PostMapping("/api/internal/scm/stock-reservations")
+    public ApiResponse<Map<String, Object>> reserve(
+            @RequestBody ScmCrossDomainDtos.ReserveBatch request) {
+        return ApiResponse.ok(inventoryService.reserveForSource(request));
+    }
+
+    @PostMapping("/api/internal/scm/stock-issues")
+    public ApiResponse<Map<String, Object>> issue(
+            @RequestBody ScmCrossDomainDtos.IssueBatch request) {
+        return ApiResponse.ok(inventoryService.issueFromReservation(request));
+    }
+
+    @PostMapping("/api/internal/scm/stock-returns")
+    public ApiResponse<Map<String, Object>> stockReturn(
+            @RequestBody ScmCrossDomainDtos.ReturnBatch request) {
+        return ApiResponse.ok(inventoryService.stockReturn(request));
+    }
+
+    @PostMapping("/api/internal/scm/stock-reservations/release")
+    public ApiResponse<Map<String, Object>> release(
+            @RequestBody ScmCrossDomainDtos.ReleaseRequest request) {
+        return ApiResponse.ok(inventoryService.releaseBySource(request));
     }
 }

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.scm.stock.issued.v1.schema.json",
+  "title": "fl.scm.stock.issued.v1",
+  "description": "按预留出库完成（C3）：同一预留不会重复消耗。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reservationId",
+    "tenantId",
+    "materialCode",
+    "warehouseId",
+    "quantity",
+    "sourceRef"
+  ],
+  "properties": {
+    "reservationId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "materialId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "materialCode": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "warehouseId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "quantity": {
+      "type": "number"
+    },
+    "consumedQuantity": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string"
+    },
+    "sourceType": {
+      "type": "string"
+    },
+    "sourceRef": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "orderId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    }
+  }
+}

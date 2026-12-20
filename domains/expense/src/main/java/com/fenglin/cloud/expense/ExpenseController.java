@@ -38,16 +38,34 @@ public class ExpenseController {
     private final DomainEventPublisher domainEventPublisher;
     private final ExpenseEmployeeService employeeService;
     private final org.springframework.transaction.support.TransactionTemplate transactionTemplate;
+    private final ExpenseIntegrationClient integration;
+    private final boolean projectLinkageEnabled;
+    private final boolean budgetCheckEnabled;
+    private final String budgetAccountCode;
 
     public ExpenseController(JdbcTemplate jdbc, AuditClient auditClient,
                              DomainEventPublisher domainEventPublisher,
                              ExpenseEmployeeService employeeService,
-                             org.springframework.transaction.support.TransactionTemplate transactionTemplate) {
+                             org.springframework.transaction.support.TransactionTemplate transactionTemplate,
+                             ExpenseIntegrationClient integration,
+                             @org.springframework.beans.factory.annotation.Value(
+                                     "${fl.expense.project-linkage-enabled:false}")
+                             boolean projectLinkageEnabled,
+                             @org.springframework.beans.factory.annotation.Value(
+                                     "${fl.expense.budget-check-enabled:false}")
+                             boolean budgetCheckEnabled,
+                             @org.springframework.beans.factory.annotation.Value(
+                                     "${fl.expense.budget-account-code:6602}")
+                             String budgetAccountCode) {
         this.jdbc = jdbc;
         this.auditClient = auditClient;
         this.domainEventPublisher = domainEventPublisher;
         this.employeeService = employeeService;
         this.transactionTemplate = transactionTemplate;
+        this.integration = integration;
+        this.projectLinkageEnabled = projectLinkageEnabled;
+        this.budgetCheckEnabled = budgetCheckEnabled;
+        this.budgetAccountCode = budgetAccountCode;
     }
 
     @GetMapping("/api/expense/employee/me")
@@ -179,6 +197,13 @@ public class ExpenseController {
                 + String.format("%04d", ThreadLocalRandom.current().nextInt(10_000));
         String applicant = employee.name();
         Timestamp now = Timestamp.from(Instant.now());
+        String projectId = blankToNull(request.projectId());
+        String projectNo = null;
+        if (projectId != null && projectLinkageEnabled) {
+            projectNo = integration.requireProject(tenantId, projectId);
+        }
+        final String targetProjectId = projectId;
+        final String targetProjectNo = projectNo;
 
         // 事务只包住「单据 + 审计 Outbox + 领域事件 Outbox」这三步本地写，保证同事务原子性
         return transactionTemplate.execute(status -> {
@@ -186,15 +211,32 @@ public class ExpenseController {
                             INSERT INTO expense_report (id, tenant_id, report_no, applicant, amount,
                                 currency, category, status, submitted_at, employee_id, department_id,
                                 department_name, cost_center, manager_id, manager_name, approver_id,
-                                approver_name, approver_source)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                approver_name, approver_source, project_id, project_no, budget_status)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                             """,
                     id, tenantId, reportNo, applicant, request.amount(),
                     request.currency() == null ? "CNY" : request.currency(),
                     request.category(), "PENDING", now, employee.employeeId(),
                     employee.departmentId(), employee.departmentName(), employee.costCenter(),
                     employee.managerId(), employee.managerName(), approver.approverId(),
-                    approver.approverName(), approver.approverSource());
+                    approver.approverName(), approver.approverSource(), targetProjectId,
+                    targetProjectNo, budgetCheckEnabled ? "PENDING" : "DISABLED");
+            if (budgetCheckEnabled) {
+                Map<String, Object> budget = new LinkedHashMap<>();
+                budget.put("businessType", "EXPENSE_REPORT");
+                budget.put("businessId", id);
+                budget.put("businessNo", reportNo);
+                budget.put("accountCode", budgetAccountCode);
+                budget.put("periodNo", java.time.YearMonth.now().toString());
+                budget.put("costCenter", employee.costCenter());
+                budget.put("department", employee.departmentName());
+                budget.put("project", targetProjectId);
+                budget.put("amount", request.amount());
+                budget.put("description", "报销单 " + reportNo + " 提交占用预算");
+                integration.commitBudget(tenantId, budget);
+                jdbc.update("UPDATE expense_report SET budget_status = 'COMMITTED'"
+                        + " WHERE tenant_id = ? AND id = ?", tenantId, id);
+            }
             auditClient.record(new AuditEvent(null, tenantId, TenantContext.userId(), applicant,
                     TenantContext.clientId(), "EXPENSE_REPORT_SUBMIT", "expense_report", id,
                     "SUCCESS", "提交报销单 " + reportNo + "，金额 " + request.amount()
@@ -219,6 +261,10 @@ public class ExpenseController {
             payload.put("approverId", approver.approverId());
             payload.put("approverName", approver.approverName());
             payload.put("approverSource", approver.approverSource());
+            payload.put("projectId", targetProjectId);
+            payload.put("projectNo", targetProjectNo);
+            payload.put("glAccountCode", budgetAccountCode);
+            payload.put("costCenterId", employee.costCenter());
             payload.put("submittedAt", now.toInstant().toString());
             domainEventPublisher.publish(REPORT_SUBMITTED_TOPIC, REPORT_SUBMITTED_TOPIC, payload);
 
@@ -277,9 +323,9 @@ public class ExpenseController {
     }
 
     public record SubmitRequest(BigDecimal amount, String currency, String category, String remark,
-                                String employeeId, String departmentId, String departmentName,
-                                String costCenter, String managerId, String managerName,
-                                String approverId) {
+                                String projectId, String employeeId, String departmentId,
+                                String departmentName, String costCenter, String managerId,
+                                String managerName, String approverId) {
     }
 
     public record Summary(long count, long pending, BigDecimal totalAmount) {
