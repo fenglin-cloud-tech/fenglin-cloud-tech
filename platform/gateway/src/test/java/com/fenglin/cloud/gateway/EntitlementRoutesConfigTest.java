@@ -57,6 +57,18 @@ class EntitlementRoutesConfigTest {
         assertThat(properties.requiredUnits("/api/fin/vouchers")).contains("P0-4").doesNotContain("FIN-V01a");
         assertThat(properties.requiredUnits("/api/scm/purchase/orders")).contains("P1-8")
                 .doesNotContain("SCM-TMS-01");
+
+        // 平台能力路由：统一搜索不受单元裁剪门禁（历史缺口：未配置导致网关不注入单元头，
+        // /api/search 经网关稳定 0 行）
+        List<String> platformPaths = new Binder(ConfigurationPropertySources.from(sources))
+                .bind("fl.gateway.entitlement.platform-paths", Bindable.listOf(String.class))
+                .orElseGet(List::of);
+        assertThat(platformPaths).contains("/api/search");
+        properties.setPlatformPaths(platformPaths);
+        assertThat(properties.isPlatformPath("/api/search")).isTrue();
+        assertThat(properties.isPlatformPath("/api/search/suggest")).isTrue();
+        assertThat(properties.isPlatformPath("/api/searchx")).isFalse();
+        assertThat(properties.requiredUnits("/api/search")).isEmpty();
     }
 
     @Test

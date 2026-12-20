@@ -23,6 +23,7 @@ import com.fenglin.cloud.cln.FinDtos.MedicalItemView;
 import com.fenglin.cloud.cln.FinDtos.PaymentLine;
 import com.fenglin.cloud.cln.FinDtos.RefundApproveRequest;
 import com.fenglin.cloud.cln.FinDtos.RefundCreateRequest;
+import com.fenglin.cloud.cln.FinDtos.RefundPage;
 import com.fenglin.cloud.cln.FinDtos.RefundView;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.event.DomainEventPublisher;
@@ -489,6 +490,16 @@ public class ChargeService {
                     WHERE tenant_id = ? AND id = ?
                     """, invoiceNo, tenantId, chargeId);
         }
+        if (charge.registrationId() != null) {
+            // 挂号费收款成功后回写挂号单，APP 预约挂号据此放行签到
+            jdbc.update("""
+                    UPDATE cln_registration
+                    SET payment_status = 'PAID',
+                        status = CASE WHEN status = 'PENDING_PAYMENT' THEN 'REGISTERED' ELSE status END,
+                        hold_expires_at = NULL, version = version + 1, updated_at = ?
+                    WHERE tenant_id = ? AND id = ?
+                    """, now, tenantId, charge.registrationId());
+        }
         publishPaid(chargeId, charge.chargeNo(), charge.visitId(), charge.patientId(),
                 charge.totalAmount(), BigDecimal.ZERO, charge.totalAmount(), paymentEvents);
         ChargeRow updatedRow = require(tenantId, chargeId);
@@ -558,10 +569,10 @@ public class ChargeService {
         if (autoApprove) {
             applyRefund(tenantId, charge, refundId, amount, reason);
         }
-        return new RefundView(refundId, refundNo, chargeId, amount, reason,
-                autoApprove ? "REFUNDED" : "PENDING_APPROVAL", ClnSupport.operatorId(),
-                autoApprove ? ClnSupport.operatorId() : null,
-                autoApprove ? ClnSupport.iso(now) : null);
+        return new RefundView(refundId, refundNo, chargeId, charge.visitId(), charge.patientId(),
+                amount, reason, autoApprove ? "REFUNDED" : "PENDING_APPROVAL",
+                ClnSupport.operatorId(), autoApprove ? ClnSupport.operatorId() : null,
+                autoApprove ? ClnSupport.iso(now) : null, ClnSupport.iso(now));
     }
 
     @Transactional
@@ -573,10 +584,7 @@ public class ChargeService {
                 """, tenantId, refundId);
         String status = String.valueOf(refund.get("status"));
         if ("REFUNDED".equals(status)) {
-            return new RefundView(refundId, String.valueOf(refund.get("refund_no")),
-                    String.valueOf(refund.get("charge_id")),
-                    (BigDecimal) refund.get("amount"), String.valueOf(refund.get("reason")),
-                    status, null, null, null);
+            return refundView(tenantId, refundId);
         }
         if (!"PENDING_APPROVAL".equals(status)) {
             throw ClnErrors.refundTransition("退费单状态 " + status + " 不允许审批");
@@ -590,15 +598,13 @@ public class ChargeService {
                         updated_at = ? WHERE tenant_id = ? AND id = ?
                     """, ClnSupport.operatorId(), ClnSupport.now(), ClnSupport.now(), tenantId,
                     refundId);
-            return new RefundView(refundId, String.valueOf(refund.get("refund_no")),
-                    String.valueOf(refund.get("charge_id")), (BigDecimal) refund.get("amount"),
-                    String.valueOf(refund.get("reason")), "REJECTED", null,
-                    ClnSupport.operatorId(), null);
+            return refundView(tenantId, refundId);
         }
         if (refund.get("charge_id") == null) {
             throw ClnErrors.chargeNotFound();
         }
         ChargeRow charge = require(tenantId, String.valueOf(refund.get("charge_id")));
+        ClnSupport.assertCampus(charge.campusId(), "FL240401");
         Timestamp now = ClnSupport.now();
         jdbc.update("""
                 UPDATE fin_med_refund SET status = 'REFUNDED', approved_by = ?, approved_at = ?,
@@ -606,10 +612,94 @@ public class ChargeService {
                 """, ClnSupport.operatorId(), now, now, now, tenantId, refundId);
         applyRefund(tenantId, charge, refundId, (BigDecimal) refund.get("amount"),
                 String.valueOf(refund.get("reason")));
-        return new RefundView(refundId, String.valueOf(refund.get("refund_no")),
-                charge.id(), (BigDecimal) refund.get("amount"),
-                String.valueOf(refund.get("reason")), "REFUNDED", null,
-                ClnSupport.operatorId(), ClnSupport.iso(now));
+        return refundView(tenantId, refundId);
+    }
+
+    // ---------------------------------------------------------------- 退费单查询
+
+    /** 退费单列表：状态/时间/收费单/就诊筛选，院区数据范围按所属收费单收敛。 */
+    public RefundPage refunds(String status, String chargeId, String visitId, String patientId,
+                              String from, String to, String page, String size) {
+        String tenantId = ClnSupport.requireTenant();
+        int currentPage = ClnSupport.page(page);
+        int pageSize = ClnSupport.size(size);
+        String resolvedStatus = ClnSupport.optionalEnumValue(status, ClnSupport.REFUND_STATUSES,
+                "退费单状态");
+        StringBuilder where = new StringBuilder(" WHERE r.tenant_id = ?");
+        List<Object> args = new ArrayList<>();
+        args.add(tenantId);
+        if (resolvedStatus != null) {
+            where.append(" AND r.status = ?");
+            args.add(resolvedStatus);
+        }
+        if (ClnSupport.trimToNull(chargeId) != null) {
+            where.append(" AND r.charge_id = ?");
+            args.add(chargeId.trim());
+        }
+        if (ClnSupport.trimToNull(visitId) != null) {
+            where.append(" AND c.visit_id = ?");
+            args.add(visitId.trim());
+        }
+        if (ClnSupport.trimToNull(patientId) != null) {
+            where.append(" AND c.patient_id = ?");
+            args.add(patientId.trim());
+        }
+        Timestamp fromAt = ClnSupport.ts(ClnSupport.instant(from, "from", null));
+        if (fromAt != null) {
+            where.append(" AND r.created_at >= ?");
+            args.add(fromAt);
+        }
+        Timestamp toAt = ClnSupport.ts(ClnSupport.instant(to, "to", null));
+        if (toAt != null) {
+            where.append(" AND r.created_at <= ?");
+            args.add(toAt);
+        }
+        where.append(ClnSupport.campusScope("c.campus_id", args, "FL240401"));
+        String fromWhere = " FROM fin_med_refund r JOIN fin_med_charge c"
+                + " ON c.id = r.charge_id AND c.tenant_id = r.tenant_id" + where;
+        Integer total = jdbc.queryForObject("SELECT COUNT(*)" + fromWhere, Integer.class,
+                args.toArray());
+        List<Object> pageArgs = new ArrayList<>(args);
+        pageArgs.add(pageSize);
+        pageArgs.add((currentPage - 1) * pageSize);
+        List<RefundView> items = jdbc.queryForList("SELECT r.id" + fromWhere
+                        + " ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?", String.class,
+                pageArgs.toArray()).stream().map(id -> refundView(tenantId, id)).toList();
+        int totalValue = total == null ? 0 : total;
+        return new RefundPage(items, totalValue, currentPage, pageSize,
+                pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
+    }
+
+    public RefundView refund(String refundId) {
+        String tenantId = ClnSupport.requireTenant();
+        RefundView view = refundView(tenantId, refundId);
+        ClnSupport.assertCampus(refundCampus(tenantId, view.chargeId()), "FL240401");
+        return view;
+    }
+
+    private RefundView refundView(String tenantId, String refundId) {
+        List<RefundView> rows = jdbc.query("""
+                SELECT r.*, c.visit_id, c.patient_id
+                FROM fin_med_refund r
+                JOIN fin_med_charge c ON c.id = r.charge_id AND c.tenant_id = r.tenant_id
+                WHERE r.tenant_id = ? AND r.id = ?
+                """, (rs, index) -> new RefundView(rs.getString("id"), rs.getString("refund_no"),
+                rs.getString("charge_id"), rs.getString("visit_id"), rs.getString("patient_id"),
+                rs.getBigDecimal("amount"), rs.getString("reason"), rs.getString("status"),
+                rs.getString("requested_by"), rs.getString("approved_by"),
+                ClnSupport.iso(rs.getTimestamp("refunded_at")),
+                ClnSupport.iso(rs.getTimestamp("created_at"))), tenantId, refundId);
+        if (rows.isEmpty()) {
+            throw ClnErrors.chargeNotFound();
+        }
+        return rows.get(0);
+    }
+
+    private String refundCampus(String tenantId, String chargeId) {
+        List<String> campuses = jdbc.queryForList("""
+                SELECT campus_id FROM fin_med_charge WHERE tenant_id = ? AND id = ?
+                """, String.class, tenantId, chargeId);
+        return campuses.isEmpty() ? null : campuses.get(0);
     }
 
     // ---------------------------------------------------------------- 票据与日结

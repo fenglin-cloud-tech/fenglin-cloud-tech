@@ -297,7 +297,21 @@ describe('医疗门诊 mock 闭环', () => {
 
   it('真实模式拒绝契约外的演示列表查询，避免打到网关', async () => {
     const api = createApi({ mock: false, token: 'token', apiBase: 'http://127.0.0.1:9' })
-    await expect(api.supplement.listCharges({})).rejects.toThrow('不在 healthcare.openapi.yaml 契约内')
     await expect(api.supplement.lisResults({})).rejects.toThrow('不在 healthcare.openapi.yaml 契约内')
+    await expect(api.supplement.listRefunds({})).rejects.toThrow('不在 healthcare.openapi.yaml 契约内')
+  })
+
+  it('挂号记录与收费单列表在真实模式走已有后端接口', async () => {
+    const api = createApi({ mock: false, token: 'token', apiBase: 'http://127.0.0.1:9' })
+    const calls = [() => api.supplement.listRegistrations({}), () => api.supplement.listCharges({})]
+    for (const call of calls) {
+      let message = ''
+      try {
+        await call()
+      } catch (error) {
+        message = error.message
+      }
+      expect(message).not.toContain('不在 healthcare.openapi.yaml 契约内')
+    }
   })
 })

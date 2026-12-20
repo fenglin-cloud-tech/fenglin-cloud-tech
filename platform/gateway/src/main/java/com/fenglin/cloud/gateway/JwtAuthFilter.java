@@ -48,6 +48,9 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
+        // 必须在剥离伪造头之前读取：平台管理员可指定本次请求的租户上下文。
+        String requestedActiveTenant =
+                exchange.getRequest().getHeaders().getFirst("X-FL-Active-Tenant");
         ServerHttpRequest.Builder builder = exchange.getRequest().mutate().headers(this::stripSpoofed);
         ServerWebExchange sanitized = exchange.mutate().request(builder.build()).build();
 
@@ -94,12 +97,23 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
             requestId = UUID.randomUUID().toString();
         }
 
+        // 平台管理员在管理端可通过 X-FL-Active-Tenant 指定本次请求的租户上下文
+        // （连接器控制台等平台级页面没有租户归属）。仅 PLATFORM_ADMIN 生效，
+        // 其余角色一律忽略该头，仍使用令牌内的租户。
+        String activeTenant = requestedActiveTenant;
+        String tenantHeader = claims.tenantId() == null ? "" : claims.tenantId();
+        if ("admin".equals(mode) && activeTenant != null
+                && claims.roles().contains("PLATFORM_ADMIN")
+                && activeTenant.matches("^tnt_[A-Za-z0-9_-]{2,64}$")) {
+            tenantHeader = activeTenant;
+        }
+
         ServerHttpRequest request = sanitized.getRequest().mutate()
                 .headers(headers -> headers.remove(HttpHeaders.AUTHORIZATION))
                 .header("X-FL-Request-Id", requestId)
                 .header("X-FL-User", claims.userId())
                 .header("X-FL-User-Name", encode(claims.userName()))
-                .header("X-FL-Tenant", claims.tenantId() == null ? "" : claims.tenantId())
+                .header("X-FL-Tenant", tenantHeader)
                 .header("X-FL-Roles", String.join(",", claims.roles()))
                 .header("X-FL-Perms", String.join(",", claims.permissions()))
                 .header("X-FL-Client", claims.clientId() == null ? "" : claims.clientId())

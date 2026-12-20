@@ -20,10 +20,13 @@ import com.fenglin.cloud.cln.FinDtos.ReconDiffPage;
 import com.fenglin.cloud.cln.FinDtos.ReconDiffResolveRequest;
 import com.fenglin.cloud.cln.FinDtos.ReconDiffView;
 import com.fenglin.cloud.cln.FinDtos.SettlementCreateRequest;
+import com.fenglin.cloud.cln.FinDtos.SettlementEstimateRequest;
+import com.fenglin.cloud.cln.FinDtos.SettlementEstimateView;
 import com.fenglin.cloud.cln.FinDtos.SettlementLineView;
 import com.fenglin.cloud.cln.FinDtos.SettlementPage;
 import com.fenglin.cloud.cln.FinDtos.SettlementPreviewRequest;
 import com.fenglin.cloud.cln.FinDtos.SettlementPreviewView;
+import com.fenglin.cloud.cln.FinDtos.SettlementSegmentView;
 import com.fenglin.cloud.cln.FinDtos.SettlementView;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.event.DomainEventPublisher;
@@ -191,15 +194,8 @@ public class InsuranceService {
 
     public SettlementPreviewView previewSettlement(SettlementPreviewRequest request) {
         String tenantId = ClnSupport.requireTenant();
-        String chargeId = ClnSupport.trimToNull(request == null ? null : request.chargeId());
-        if (chargeId == null && request != null && request.visitId() != null) {
-            ChargeRow charge = chargeService.findChargeByVisit(tenantId, request.visitId());
-            chargeId = charge == null ? null : charge.id();
-        }
-        if (chargeId == null) {
-            throw ClnErrors.settlementNotFound();
-        }
-        ChargeRow charge = chargeService.require(tenantId, chargeId);
+        ChargeRow charge = requireCharge(tenantId, request == null ? null : request.chargeId(),
+                request == null ? null : request.visitId());
         String region = ClnSupport.requireText(request.regionCode(), "参保地");
         Calc calc = calculate(tenantId, charge, region, request.policyVersion());
         List<SettlementLineView> lines = calc.lines.stream().map(line -> new SettlementLineView(
@@ -207,6 +203,46 @@ public class InsuranceService {
                 line.selfPay, line.selfFund, line.rejectReason)).toList();
         return new SettlementPreviewView(true, calc.total, calc.fund, BigDecimal.ZERO.setScale(4),
                 calc.selfPay, calc.selfFund, calc.deductible, calc.ratio, "LOCAL_RULE", lines);
+    }
+
+    /**
+     * 医保预结算测算：按现行政策参数（目录报销等级、自付比例、默认报销比例）输出分段金额、
+     * 报销比例、自付与自费；只读测算，不落结算单。
+     */
+    public SettlementEstimateView estimate(SettlementEstimateRequest request) {
+        String tenantId = ClnSupport.requireTenant();
+        ChargeRow charge = requireCharge(tenantId, request == null ? null : request.chargeId(),
+                request == null ? null : request.visitId());
+        ClnSupport.assertCampus(charge.campusId(), "FL240411");
+        String region = ClnSupport.requireText(request == null ? null : request.regionCode(), "参保地");
+        String policyVersion = ClnSupport.defaultIfBlank(
+                ClnSupport.trimToNull(request.policyVersion()), latestPolicyVersion(tenantId, region));
+        Calc calc = calculate(tenantId, charge, region, policyVersion);
+        if (calc.lines.isEmpty()) {
+            throw ClnErrors.catalogNotMatched("收费单无有效计费明细，无法测算");
+        }
+        Map<String, SegmentAccumulator> byGrade = new LinkedHashMap<>();
+        for (CalcLine line : calc.lines) {
+            byGrade.computeIfAbsent(line.grade, grade -> new SegmentAccumulator()).add(line);
+        }
+        List<SettlementSegmentView> segments = new ArrayList<>();
+        BigDecimal policyAmount = BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP);
+        for (Map.Entry<String, SegmentAccumulator> entry : byGrade.entrySet()) {
+            SegmentAccumulator accumulator = entry.getValue();
+            policyAmount = policyAmount.add(accumulator.policyAmount);
+            segments.add(new SettlementSegmentView(entry.getKey(), gradeLabel(entry.getKey()),
+                    accumulator.lineCount, accumulator.amount, accumulator.policyAmount,
+                    accumulator.fund, accumulator.selfPay, accumulator.selfFund,
+                    ratio(accumulator.fund, accumulator.policyAmount)));
+        }
+        List<SettlementLineView> lines = calc.lines.stream().map(line -> new SettlementLineView(
+                line.line.id(), line.insuranceCode, line.grade, line.amount, line.fund,
+                line.selfPay, line.selfFund, line.rejectReason)).toList();
+        BigDecimal totalRatio = ratio(calc.fund, policyAmount);
+        return new SettlementEstimateView(true, charge.id(), charge.visitId(), region,
+                policyVersion, calc.total, policyAmount, calc.selfFund, calc.deductible, calc.fund,
+                BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP), calc.selfPay, calc.selfFund,
+                totalRatio, "LOCAL_RULE", segments, lines);
     }
 
     // ---------------------------------------------------------------- 结算单
@@ -718,25 +754,29 @@ public class InsuranceService {
                     : ((BigDecimal) catalog.get("self_pay_ratio")).setScale(6,
                     RoundingMode.HALF_UP);
             BigDecimal amount = line.amount();
+            BigDecimal policyAmount;
             BigDecimal fund;
             BigDecimal selfPay;
             BigDecimal selfFund = BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP);
             String rejectReason = null;
             switch (grade) {
                 case "A" -> {
-                    fund = amount.multiply(calc.ratio).setScale(4, RoundingMode.HALF_UP);
+                    policyAmount = amount;
+                    fund = policyAmount.multiply(calc.ratio).setScale(4, RoundingMode.HALF_UP);
                     selfPay = amount.subtract(fund);
                 }
                 case "B", "C" -> {
-                    BigDecimal reimb = amount.multiply(BigDecimal.ONE.subtract(selfPayRatio))
+                    policyAmount = amount.multiply(BigDecimal.ONE.subtract(selfPayRatio))
                             .setScale(4, RoundingMode.HALF_UP);
                     if ("C".equals(grade)) {
-                        reimb = reimb.multiply(new BigDecimal("0.5")).setScale(4, RoundingMode.HALF_UP);
+                        policyAmount = policyAmount.multiply(new BigDecimal("0.5"))
+                                .setScale(4, RoundingMode.HALF_UP);
                     }
-                    fund = reimb.multiply(calc.ratio).setScale(4, RoundingMode.HALF_UP);
+                    fund = policyAmount.multiply(calc.ratio).setScale(4, RoundingMode.HALF_UP);
                     selfPay = amount.subtract(fund);
                 }
                 default -> {
+                    policyAmount = BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP);
                     fund = BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP);
                     selfPay = BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP);
                     selfFund = amount;
@@ -748,8 +788,8 @@ public class InsuranceService {
             calc.selfPay = calc.selfPay.add(selfPay);
             calc.selfFund = calc.selfFund.add(selfFund);
             calc.lines.add(new CalcLine(line, catalog == null ? null
-                    : String.valueOf(catalog.get("insurance_code")), grade, amount, fund, selfPay,
-                    selfFund, rejectReason));
+                    : String.valueOf(catalog.get("insurance_code")), grade, amount, policyAmount,
+                    fund, selfPay, selfFund, rejectReason));
         }
         return calc;
     }
@@ -901,7 +941,53 @@ public class InsuranceService {
     }
 
     private record CalcLine(ChargeLineRow line, String insuranceCode, String grade,
-                            BigDecimal amount, BigDecimal fund, BigDecimal selfPay,
-                            BigDecimal selfFund, String rejectReason) {
+                            BigDecimal amount, BigDecimal policyAmount, BigDecimal fund,
+                            BigDecimal selfPay, BigDecimal selfFund, String rejectReason) {
+    }
+
+    private static final class SegmentAccumulator {
+        private int lineCount;
+        private BigDecimal amount = BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP);
+        private BigDecimal policyAmount = BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP);
+        private BigDecimal fund = BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP);
+        private BigDecimal selfPay = BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP);
+        private BigDecimal selfFund = BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP);
+
+        private void add(CalcLine line) {
+            lineCount++;
+            amount = amount.add(line.amount);
+            policyAmount = policyAmount.add(line.policyAmount);
+            fund = fund.add(line.fund);
+            selfPay = selfPay.add(line.selfPay);
+            selfFund = selfFund.add(line.selfFund);
+        }
+    }
+
+    private ChargeRow requireCharge(String tenantId, String chargeId, String visitId) {
+        String resolved = ClnSupport.trimToNull(chargeId);
+        if (resolved == null && ClnSupport.trimToNull(visitId) != null) {
+            ChargeRow charge = chargeService.findChargeByVisit(tenantId, visitId.trim());
+            resolved = charge == null ? null : charge.id();
+        }
+        if (resolved == null) {
+            throw ClnErrors.settlementNotFound();
+        }
+        return chargeService.require(tenantId, resolved);
+    }
+
+    private static String gradeLabel(String grade) {
+        return switch (grade) {
+            case "A" -> "甲类";
+            case "B" -> "乙类";
+            case "C" -> "丙类";
+            default -> "自费";
+        };
+    }
+
+    private static BigDecimal ratio(BigDecimal fund, BigDecimal base) {
+        if (base == null || base.signum() <= 0) {
+            return BigDecimal.ZERO.setScale(6, RoundingMode.HALF_UP);
+        }
+        return fund.divide(base, 6, RoundingMode.HALF_UP);
     }
 }

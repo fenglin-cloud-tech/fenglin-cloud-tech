@@ -32,8 +32,11 @@ import com.fenglin.cloud.cln.FinDtos.ReconDiffResolveRequest;
 import com.fenglin.cloud.cln.FinDtos.ReconDiffView;
 import com.fenglin.cloud.cln.FinDtos.RefundApproveRequest;
 import com.fenglin.cloud.cln.FinDtos.RefundCreateRequest;
+import com.fenglin.cloud.cln.FinDtos.RefundPage;
 import com.fenglin.cloud.cln.FinDtos.RefundView;
 import com.fenglin.cloud.cln.FinDtos.SettlementCreateRequest;
+import com.fenglin.cloud.cln.FinDtos.SettlementEstimateRequest;
+import com.fenglin.cloud.cln.FinDtos.SettlementEstimateView;
 import com.fenglin.cloud.cln.FinDtos.SettlementPage;
 import com.fenglin.cloud.cln.FinDtos.SettlementPreviewRequest;
 import com.fenglin.cloud.cln.FinDtos.SettlementPreviewView;
@@ -212,6 +215,26 @@ public class FinMedicalController {
                 RefundView.class, () -> chargeService.approveRefund(refundId, request)));
     }
 
+    @GetMapping("/refunds")
+    @RequirePermission("fin:medical:read")
+    public ApiResponse<RefundPage> refunds(@RequestParam(required = false) String status,
+                                           @RequestParam(required = false) String chargeId,
+                                           @RequestParam(required = false) String visitId,
+                                           @RequestParam(required = false) String patientId,
+                                           @RequestParam(required = false) String from,
+                                           @RequestParam(required = false) String to,
+                                           @RequestParam(required = false) String page,
+                                           @RequestParam(required = false) String size) {
+        return ApiResponse.ok(chargeService.refunds(status, chargeId, visitId, patientId, from, to,
+                page, size));
+    }
+
+    @GetMapping("/refunds/{refundId}")
+    @RequirePermission("fin:medical:read")
+    public ApiResponse<RefundView> refund(@PathVariable String refundId) {
+        return ApiResponse.ok(chargeService.refund(refundId));
+    }
+
     @PostMapping("/charges/{chargeId}/invoice")
     @RequirePermission("fin:medical:invoice:write")
     public ApiResponse<InvoiceResult> invoice(
@@ -272,11 +295,18 @@ public class FinMedicalController {
                 InsuranceCatalogView.class, () -> insuranceService.createCatalog(request)));
     }
 
-    @PostMapping("/insurance/settlements/preview")
+    @PostMapping({"/insurance/settlements/preview", "/settlements/preview"})
     @RequirePermission("fin:medical:settlement:write")
     public ApiResponse<SettlementPreviewView> previewSettlement(
             @RequestBody SettlementPreviewRequest request) {
         return ApiResponse.ok(insuranceService.previewSettlement(request));
+    }
+
+    @PostMapping({"/insurance/settlements/estimate", "/settlements/estimate"})
+    @RequirePermission("fin:medical:settlement:read")
+    public ApiResponse<SettlementEstimateView> estimateSettlement(
+            @RequestBody SettlementEstimateRequest request) {
+        return ApiResponse.ok(insuranceService.estimate(request));
     }
 
     @PostMapping("/insurance/settlements")

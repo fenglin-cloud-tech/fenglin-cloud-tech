@@ -443,6 +443,11 @@ onBeforeUnmount(() => {
               <p class="cln-muted">{{ ticket.doctorName }} · 叫号 {{ ticket.callCount }} 次 · {{ ticket.calledAt ? dateTimeText(ticket.calledAt) : '—' }}</p>
             </div>
             <StatusBadge :value="ticket.status" kind="TICKET_STATUSES" />
+            <div v-if="props.can('cln:visit:start')" class="cln-inline">
+              <button class="cln-btn tiny primary" type="button" @click="startVisit(ticket)">
+                接诊
+              </button>
+            </div>
           </article>
         </div>
 

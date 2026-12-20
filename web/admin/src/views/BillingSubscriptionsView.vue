@@ -54,7 +54,13 @@ const activeVersion = computed(() => {
   if (!planDetail.value || !subscription.value) {
     return null
   }
-  return planDetail.value.versions.find(version => version.version === subscription.value.planVersion) || null
+  // 后端详情契约（04 §2.2.1）：单个 version，units 平级返回；兼容 versions 数组。
+  const versions = planDetail.value.versions
+    || (planDetail.value.version ? [planDetail.value.version] : [])
+  const found = versions.find(version => version.version === subscription.value.planVersion) || null
+  return found
+    ? { ...found, units: found.units || planDetail.value.units || [] }
+    : null
 })
 const addonUnits = computed(() =>
   (activeVersion.value?.units || []).filter(unit => !unit.included && Number(unit.addonPrice) > 0)

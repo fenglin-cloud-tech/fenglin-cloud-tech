@@ -4,8 +4,15 @@ const BASE = import.meta.env.VITE_API_BASE || ''
 
 export const USING_MOCK = isMockEnabled()
 
-function queryString(params = {}) {
-  const query = new URLSearchParams()
+// 连接器控制台等平台级页面没有租户归属：平台管理员选定租户后经 X-FL-Active-Tenant 传入，
+// 网关仅对 PLATFORM_ADMIN 生效（其他角色忽略），服务端仍按租户隔离校验。
+let activeTenantId = ''
+
+export function setActiveTenant(tenantId) {
+  activeTenantId = tenantId || ''
+}
+
+function queryString(params = {}) {  const query = new URLSearchParams()
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null && String(value).trim() !== '') {
       query.set(key, value)
@@ -30,6 +37,9 @@ async function request(path, { method = 'GET', body, token, headers = {}, idempo
   }
   if (idempotencyKey) {
     finalHeaders['Idempotency-Key'] = idempotencyKey
+  }
+  if (activeTenantId && /^\/api\/(admin\/connectors|internal\/integration)\//.test(path)) {
+    finalHeaders['X-FL-Active-Tenant'] = activeTenantId
   }
 
   if (USING_MOCK) {
@@ -205,6 +215,16 @@ export const api = {
       { method: 'DELETE', token, idempotencyKey: createIdempotencyKey() }
     ),
   createTenant: (token, payload) => write('/api/admin/tenants', { token, body: payload }),
+  // 租户成员与角色授权（管理端 → IAM /api/admin/console/tenants/{tenantId}/members）
+  tenantMembers: (token, tenantId) =>
+    request(`/api/admin/console/tenants/${encodeURIComponent(tenantId)}/members`, { token }),
+  assignTenantRoles: (token, tenantId, userId, roles) =>
+    request(
+      `/api/admin/console/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(userId)}/roles`,
+      { method: 'POST', token, body: { roles } }
+    ),
+  tenantAdminAccount: (token, tenantId) =>
+    request(`/api/admin/tenants/${encodeURIComponent(tenantId)}/admin-account`, { token }),
 
   // 开通编排读取（套件向导与计费开通页共用同一实例）
   provisioning: (token, tenantId) =>

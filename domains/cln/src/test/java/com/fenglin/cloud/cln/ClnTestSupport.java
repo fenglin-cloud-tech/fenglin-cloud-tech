@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -38,10 +39,11 @@ final class ClnTestSupport {
             "cln:order:read", "cln:order:write", "cln:order:submit", "cln:order:execute",
             "cln:prescription:read", "cln:prescription:verify", "cln:prescription:dispense",
             "cln:emr:read", "cln:emr:write", "cln:emr:sign",
+            "cln:lis:read", "cln:pacs:read",
             "cln:connector:write",
             "fin:medical:catalog:read", "fin:medical:catalog:write",
             "fin:medical:charge:read", "fin:medical:charge:write", "fin:medical:charge:pay",
-            "fin:medical:refund:write", "fin:medical:refund:approve",
+            "fin:medical:read", "fin:medical:refund:write", "fin:medical:refund:approve",
             "fin:medical:invoice:write", "fin:medical:dayclose:read", "fin:medical:dayclose:write",
             "fin:medical:settlement:read", "fin:medical:settlement:write",
             "fin:medical:settlement:confirm", "fin:medical:claim:read", "fin:medical:claim:write",
@@ -77,6 +79,13 @@ final class ClnTestSupport {
         return as(builder, user, role, CAMPUS, ALL_PERMISSIONS.split(","));
     }
 
+    /** 跨租户/跨院区组合：显式指定租户与院区，权限仍为全集，便于验证隔离。 */
+    static MockHttpServletRequestBuilder asScoped(MockHttpServletRequestBuilder builder,
+                                                  String tenantId, String user, String role,
+                                                  String campus) {
+        return asTenant(builder, tenantId, user, role, campus, ALL_PERMISSIONS.split(","));
+    }
+
     static String idem() {
         return UUID.randomUUID().toString();
     }
@@ -106,6 +115,10 @@ final class ClnTestSupport {
     }
 
     static String slotBody(String date, String period, int capacity, String fee) {
+        return slotBody(date, period, capacity, fee, "NORMAL");
+    }
+
+    static String slotBody(String date, String period, int capacity, String fee, String regType) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("campusId", CAMPUS);
         body.put("departmentId", DEPT);
@@ -113,7 +126,7 @@ final class ClnTestSupport {
         body.put("doctorName", "测试医生");
         body.put("slotDate", date == null ? LocalDate.now().toString() : date);
         body.put("period", period);
-        body.put("regType", "NORMAL");
+        body.put("regType", regType);
         body.put("feeAmount", new java.math.BigDecimal(fee));
         body.put("capacity", capacity);
         return json(body);
@@ -173,11 +186,48 @@ final class ClnTestSupport {
 
     static String createSlot(MockMvc mockMvc, String date, String period, int capacity,
                              String fee) throws Exception {
+        return createSlot(mockMvc, date, period, capacity, fee, "NORMAL");
+    }
+
+    static String createSlot(MockMvc mockMvc, String date, String period, int capacity,
+                             String fee, String regType) throws Exception {
         String slotId = readField(postJson(mockMvc, "/api/cln/schedule-slots",
-                slotBody(date, period, capacity, fee)), "slotId");
+                slotBody(date, period, capacity, fee, regType)), "slotId");
         postJson(mockMvc, "/api/cln/schedule-slots/publish",
                 json(Map.of("slotIds", List.of(slotId))));
         return slotId;
+    }
+
+    /** 建档 → 挂号 → 签到 → 接诊：返回进行中就诊 ID，用于读取类接口测试。 */
+    static String inProgressVisit(MockMvc mockMvc, String name, String idNo, String period,
+                                  String regType) throws Exception {
+        String patientId = createPatient(mockMvc, name, idNo);
+        String slotId = createSlot(mockMvc, LocalDate.now().toString(), period, 3, "10", regType);
+        String registrationId = register(mockMvc, patientId, slotId);
+        checkIn(mockMvc, registrationId);
+        return startVisit(mockMvc, registrationId);
+    }
+
+    /** 生成已收款收费单：开医嘱 → 提交 → 病历签名 → 结束就诊 → 现金收款。 */
+    static String paidCharge(MockMvc mockMvc, String visitId) throws Exception {
+        String labOrderId = createOrder(mockMvc, visitId, "mci_demo_cbc", "LAB", "1");
+        postJson(mockMvc, "/api/cln/orders/" + labOrderId + "/submit", "{}");
+        signEmr(mockMvc, visitId);
+        MvcResult finish = postJson(mockMvc, "/api/cln/visits/" + visitId + "/finish",
+                json(Map.of("diagnosisSummary", "读取接口测试")));
+        String chargeId = readPath(finish, "charge", "chargeId");
+        MvcResult charge = mockMvc.perform(asAll(get("/api/fin/medical/charges/" + chargeId),
+                CASHIER, "CLN_CASHIER")).andExpect(status().isOk()).andReturn();
+        java.math.BigDecimal total = new java.math.BigDecimal(readPath(charge, "totalAmount"));
+        mockMvc.perform(asAll(post("/api/fin/medical/charges/" + chargeId + "/pay")
+                                .contentType("application/json")
+                                .content(json(Map.of("payments", List.of(Map.of("method", "CASH",
+                                                "amount", total, "transactionNo",
+                                                "TXN-" + chargeId)),
+                                        "invoiceRequested", true)))
+                                .header("Idempotency-Key", idem()), CASHIER, "CLN_CASHIER"))
+                .andExpect(status().isOk());
+        return chargeId;
     }
 
     static String register(MockMvc mockMvc, String patientId, String slotId) throws Exception {

@@ -6,8 +6,8 @@ package com.fenglin.cloud.tenant;
  */
 public interface TenantAdminAccountClient {
 
-    Result ensureAdmin(String tenantId, String username, String displayName, String employeeId,
-                       String mobile, String email);
+    Result ensureAdmin(String tenantId, String tenantName, String username, String displayName,
+                       String employeeId, String mobile, String email);
 
     Result reissue(String tenantId, String userId);
 

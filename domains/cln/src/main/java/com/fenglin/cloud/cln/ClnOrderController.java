@@ -2,12 +2,16 @@ package com.fenglin.cloud.cln;
 
 import com.fenglin.cloud.cln.ClnDtos.DispenseRequest;
 import com.fenglin.cloud.cln.ClnDtos.DispenseResult;
+import com.fenglin.cloud.cln.ClnDtos.LisResultPage;
+import com.fenglin.cloud.cln.ClnDtos.LisResultView;
 import com.fenglin.cloud.cln.ClnDtos.OrderBatchRequest;
 import com.fenglin.cloud.cln.ClnDtos.OrderBatchResult;
 import com.fenglin.cloud.cln.ClnDtos.OrderExecuteRequest;
 import com.fenglin.cloud.cln.ClnDtos.OrderPage;
 import com.fenglin.cloud.cln.ClnDtos.OrderReasonRequest;
 import com.fenglin.cloud.cln.ClnDtos.OrderView;
+import com.fenglin.cloud.cln.ClnDtos.PacsReportPage;
+import com.fenglin.cloud.cln.ClnDtos.PacsReportView;
 import com.fenglin.cloud.cln.ClnDtos.PrescriptionView;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
@@ -50,9 +54,19 @@ public class ClnOrderController {
     public ApiResponse<OrderPage> list(@RequestParam(required = false) String visitId,
                                        @RequestParam(required = false) String patientId,
                                        @RequestParam(required = false) String status,
+                                       @RequestParam(required = false) String from,
+                                       @RequestParam(required = false) String to,
                                        @RequestParam(required = false) String page,
                                        @RequestParam(required = false) String size) {
-        return ApiResponse.ok(orderService.list(visitId, patientId, status, page, size));
+        return ApiResponse.ok(orderService.list(visitId, patientId, status, from, to, page, size));
+    }
+
+    @GetMapping("/visits/{visitId}/orders")
+    @RequirePermission("cln:order:read")
+    public ApiResponse<java.util.List<OrderView>> visitOrders(@PathVariable String visitId,
+                                                             @RequestParam(required = false)
+                                                             String status) {
+        return ApiResponse.ok(orderService.listByVisit(visitId, status));
     }
 
     @PostMapping("/orders/{orderId}/submit")
@@ -133,5 +147,44 @@ public class ClnOrderController {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("prescription.dispense", key, request,
                 DispenseResult.class, () -> orderService.dispense(prescriptionId, request)));
+    }
+
+    // ---------------------------------------------------------------- LIS / PACS 结果读取
+
+    @GetMapping("/lis/results")
+    @RequirePermission("cln:lis:read")
+    public ApiResponse<LisResultPage> lisResults(@RequestParam(required = false) String patientId,
+                                                 @RequestParam(required = false) String visitId,
+                                                 @RequestParam(required = false)
+                                                 String abnormalOnly,
+                                                 @RequestParam(required = false) String from,
+                                                 @RequestParam(required = false) String to,
+                                                 @RequestParam(required = false) String page,
+                                                 @RequestParam(required = false) String size) {
+        return ApiResponse.ok(orderService.lisResults(patientId, visitId, abnormalOnly, from, to,
+                page, size));
+    }
+
+    @GetMapping("/lis/results/{resultId}")
+    @RequirePermission("cln:lis:read")
+    public ApiResponse<LisResultView> lisResult(@PathVariable String resultId) {
+        return ApiResponse.ok(orderService.lisResult(resultId));
+    }
+
+    @GetMapping("/pacs/reports")
+    @RequirePermission("cln:pacs:read")
+    public ApiResponse<PacsReportPage> pacsReports(@RequestParam(required = false) String patientId,
+                                                   @RequestParam(required = false) String visitId,
+                                                   @RequestParam(required = false) String from,
+                                                   @RequestParam(required = false) String to,
+                                                   @RequestParam(required = false) String page,
+                                                   @RequestParam(required = false) String size) {
+        return ApiResponse.ok(orderService.pacsReports(patientId, visitId, from, to, page, size));
+    }
+
+    @GetMapping("/pacs/reports/{reportId}")
+    @RequirePermission("cln:pacs:read")
+    public ApiResponse<PacsReportView> pacsReport(@PathVariable String reportId) {
+        return ApiResponse.ok(orderService.pacsReport(reportId));
     }
 }

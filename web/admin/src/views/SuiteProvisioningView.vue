@@ -94,7 +94,8 @@ const presetPreview = computed(() => {
 })
 
 const provisioningStatus = computed(() => provisioning.value?.status || result.value?.status || '')
-const canRetryProvisioning = computed(() => provisioningStatus.value === 'PROVISION_FAILED')
+const canRetryProvisioning = computed(() => provisioningStatus.value === 'FAILED')
+const adminAccount = ref(null)
 
 function toggleSuite(suite) {
   const index = form.suiteCodes.indexOf(suite.suiteCode)
@@ -180,6 +181,7 @@ async function submit() {
   }
   submitting.value = true
   error.value = ''
+  adminAccount.value = null
   try {
     result.value = await api.createTenant(session.token, buildProvisionRequest(form))
     current.value = 4
@@ -213,10 +215,34 @@ async function poll() {
     provisioning.value = await api.provisioning(session.token, result.value.tenantId)
     if (provisioning.value.status !== 'PROVISIONING') {
       stopPolling()
+      loadAdminAccount()
     }
   } catch (e) {
     error.value = describeError(e)
     stopPolling()
+  }
+}
+
+async function loadAdminAccount() {
+  if (!result.value?.tenantId) {
+    return
+  }
+  try {
+    adminAccount.value = await api.tenantAdminAccount(session.token, result.value.tenantId)
+  } catch {
+    adminAccount.value = null
+  }
+}
+
+async function copyActivationLink() {
+  const link = adminAccount.value?.activationLink
+  if (!link) {
+    return
+  }
+  try {
+    await navigator.clipboard.writeText(link)
+  } catch {
+    // 非安全上下文下剪贴板不可用，链接仍可在输入框中手工复制
   }
 }
 
@@ -522,6 +548,27 @@ onBeforeUnmount(stopPolling)
 
       <div v-if="provisioning?.lastError" class="notice-box">{{ provisioning.lastError }}</div>
 
+      <div v-if="adminAccount" class="card" style="background: #f7fbfd; margin-bottom: 12px;">
+        <div class="section-head-row">
+          <h3 style="font-size: 14px;">租户管理员账号与激活链接</h3>
+          <span class="pill" :class="{ gray: adminAccount.status !== 'ACTIVE' }">{{ adminAccount.status }}</span>
+        </div>
+        <p class="muted" style="font-size: 12px; margin: 8px 0;">
+          账号 {{ adminAccount.username }}（{{ adminAccount.employeeId }}）。
+          激活链接含一次性令牌，仅本次可读取，请通过可信渠道交付租户管理员，24 小时内完成首次口令设置。
+        </p>
+        <div class="field" style="margin: 0;">
+          <label>激活链接</label>
+          <input :value="adminAccount.activationLink || '—'" readonly data-testid="activation-link" />
+        </div>
+        <p class="muted" style="font-size: 12px; margin-top: 8px;">
+          有效期至 {{ adminAccount.activationExpiresAt?.replace('T', ' ').slice(0, 19) || '—' }}
+        </p>
+        <button class="btn small" type="button" :disabled="!adminAccount.activationLink" @click="copyActivationLink">
+          复制链接
+        </button>
+      </div>
+
       <table>
         <thead><tr><th>步骤</th><th>状态</th><th>尝试</th><th>开始</th><th>结束</th><th>错误</th></tr></thead>
         <tbody>
@@ -548,7 +595,7 @@ onBeforeUnmount(stopPolling)
         <button v-if="canRetryProvisioning" class="btn primary" type="button" @click="retryProvisioning">
           重试失败步骤
         </button>
-        <button v-if="provisioningStatus === 'ACTIVE'" class="btn primary" type="button" @click="goTenantSuites">
+        <button v-if="provisioningStatus === 'SUCCEEDED'" class="btn primary" type="button" @click="goTenantSuites">
           查看租户套件
         </button>
         <button class="btn" type="button" @click="router.push({ name: 'suite-catalog' })">返回套件目录</button>

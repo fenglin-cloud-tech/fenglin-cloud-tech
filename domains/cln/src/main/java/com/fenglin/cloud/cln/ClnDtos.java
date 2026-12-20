@@ -168,6 +168,9 @@ public final class ClnDtos {
                             QueueTicketView queueTicket) {
     }
 
+    public record VisitPage(List<VisitView> items, int total, int page, int size, int pages) {
+    }
+
     public record VisitFinishRequest(String diagnosisSummary, Boolean needFollowUp,
                                      Integer followUpDays) {
     }
@@ -298,6 +301,26 @@ public final class ClnDtos {
 
     public record LisResultAck(boolean accepted, String resultId, String orderStatus,
                                boolean duplicated) {
+    }
+
+    public record LisResultView(String resultId, String specimenNo, String resultNo, String orderId,
+                                String visitId, String patientId, String reportedAt,
+                                boolean criticalFlag, int abnormalCount,
+                                List<LisResultItem> items) {
+    }
+
+    public record LisResultPage(List<LisResultView> items, int total, int page, int size,
+                                int pages) {
+    }
+
+    public record PacsReportView(String reportId, String studyId, String studyInstanceUid,
+                                 String visitId, String patientId, String orderId, String modality,
+                                 String studyAt, int reportVersion, String conclusion,
+                                 String reportUrl, String releasedAt) {
+    }
+
+    public record PacsReportPage(List<PacsReportView> items, int total, int page, int size,
+                                 int pages) {
     }
 
     public record LisSpecimenRequest(String specimenNo, String orderId, String status,

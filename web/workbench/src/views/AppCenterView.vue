@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { session } from '../store'
 import { workbench, refreshSummary, refreshEntitlements } from '../workbench-store'
@@ -9,9 +9,16 @@ import StatusState from '../components/StatusState.vue'
 import AppTile from '../components/AppTile.vue'
 import { formatRelative } from '../format'
 import { normalizeAppManifest, expandAppEntries, appendBiEntries, appendAiEntries, appendOacEntries, appendMomEntries } from '../constants'
-import { partitionAppsByUnits } from '../suite/derive'
+import { partitionAppsByUnits, entitlementUnits } from '../suite/derive'
 
 const router = useRouter()
+const route = useRoute()
+const blockedNotice = computed(() => {
+  const blocked = String(route.query.blocked || '')
+  return blocked
+    ? `「${blocked}」所属业务单元未安装或已卸载，已拦截直达访问；请先在应用中心确认可用入口。`
+    : ''
+})
 
 const keywordInput = ref('')
 const keyword = ref('')
@@ -27,11 +34,15 @@ let noticeTimer = null
 let searchTimer = null
 
 const hasResult = computed(() => subscribed.value.length + available.value.length > 0)
-const installedUnitCodes = computed(() => workbench.entitlements?.units || [])
+const installedUnitCodes = computed(() => entitlementUnits(workbench.entitlements) || [])
+const snapshotReady = computed(() => entitlementUnits(workbench.entitlements) !== null)
 const subtitle = computed(() => {
   const base = `已订阅 ${subscribed.value.length} 个应用，另有 ${available.value.length} 个可开通；应用入口由租户订阅与角色权限共同决定`
-  if (!installedUnitCodes.value.length) {
+  if (!snapshotReady.value) {
     return base
+  }
+  if (!installedUnitCodes.value.length) {
+    return `${base}；当前租户未安装任何业务单元，应用入口已全部隐藏（${hiddenCount.value} 个）`
   }
   return `${base}；当前租户已安装 ${installedUnitCodes.value.length} 个业务单元，未安装单元的入口已隐藏（${hiddenCount.value} 个）`
 })
@@ -53,7 +64,8 @@ async function load() {
       // 权益快照失败时返回 null，应用清单按原样展示（不伪造单元）
       refreshEntitlements()
     ])
-    const units = workbench.entitlements?.units || []
+    // 权益快照不可用（或从未计算）时为 null，保持原清单；已计算时按 units 裁剪
+    const units = entitlementUnits(workbench.entitlements)
     const normalizedSubscribed = (data.subscribed || []).map(normalizeAppManifest)
     const normalizedAvailable = (data.available || []).map(normalizeAppManifest)
     // 前端接管的应用（如固定资产）即使后端仍为未订阅占位，也提升为已订阅可启动入口
@@ -150,6 +162,12 @@ onMounted(load)
       <button class="btn" type="button" @click="load">刷新</button>
     </template>
 
+    <div v-if="blockedNotice" class="notice-bar">
+      <span class="notice-tag">已拦截</span>
+      <span>{{ blockedNotice }}</span>
+      <button class="btn small" type="button" @click="router.replace({ name: 'apps' })">知道了</button>
+    </div>
+
     <section class="toolbar card">
       <div class="app-search">
         <input
@@ -202,6 +220,9 @@ onMounted(load)
           <span class="muted">
             <template v-if="installedUnitCodes.length">
               按已安装 {{ installedUnitCodes.length }} 个单元渲染，未安装单元的 {{ hiddenCount }} 个入口已隐藏
+            </template>
+            <template v-else-if="snapshotReady">
+              当前租户未安装业务单元，应用入口已全部隐藏
             </template>
             <template v-else>
               应用入口由租户订阅与角色权限共同决定；权益快照接入后将按已安装单元裁剪

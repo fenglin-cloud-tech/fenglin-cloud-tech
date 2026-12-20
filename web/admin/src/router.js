@@ -8,6 +8,7 @@ import AuditConsoleView from './views/AuditConsoleView.vue'
 import SuiteCatalogView from './views/SuiteCatalogView.vue'
 import SuiteProvisioningView from './views/SuiteProvisioningView.vue'
 import TenantSuitesView from './views/TenantSuitesView.vue'
+import TenantMembersView from './views/TenantMembersView.vue'
 import SuiteFactoryView from './views/SuiteFactoryView.vue'
 import ConnectorConsoleView from './views/ConnectorConsoleView.vue'
 import BillingPlansView from './views/BillingPlansView.vue'
@@ -31,6 +32,8 @@ export const router = createRouter({
     { path: '/suites', name: 'suite-catalog', component: SuiteCatalogView },
     { path: '/tenants/provision', name: 'suite-provisioning', component: SuiteProvisioningView },
     { path: '/tenant-suites', name: 'tenant-suites', component: TenantSuitesView },
+    // 租户成员与角色授权（IAM /api/admin/console/tenants/{tenantId}/members）
+    { path: '/tenants/members', name: 'tenant-members', component: TenantMembersView },
     // 生态控制台：套件工厂（制品/评审/市场）与连接器控制台（P7 后端）
     { path: '/ecosystem/suite-factory', name: 'suite-factory', component: SuiteFactoryView },
     { path: '/ecosystem/connectors', name: 'connector-console', component: ConnectorConsoleView },

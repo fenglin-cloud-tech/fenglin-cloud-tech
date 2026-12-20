@@ -20,6 +20,7 @@ const links = [
   { name: 'suite-catalog', label: '行业套件目录', to: '/suites' },
   { name: 'suite-provisioning', label: '租户开通向导', to: '/tenants/provision' },
   { name: 'tenant-suites', label: '租户套件管理', to: '/tenant-suites' },
+  { name: 'tenant-members', label: '租户成员与角色', to: '/tenants/members' },
   // 生态控制台（P7）
   { name: 'suite-factory', label: '套件工厂', to: '/ecosystem/suite-factory' },
   { name: 'connector-console', label: '连接器控制台', to: '/ecosystem/connectors' },

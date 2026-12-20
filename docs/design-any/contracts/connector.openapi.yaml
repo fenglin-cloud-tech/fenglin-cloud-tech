@@ -6,6 +6,8 @@ info:
     归属服务：`fl-mid-integration`（连接器目录、实例、字段映射、同步任务、Webhook、死信）。
     设计文档：`docs/design-any/02-连接器平台.md`。
     所有实例与映射均以 `tenant_id` 隔离；凭据只写不读（读取返回指纹 `credentialFingerprint`）。
+    平台管理员在管理端可通过请求头 `X-FL-Active-Tenant` 指定本次请求的租户上下文（连接器控制台
+    页面上选择租户后由前端注入）；网关仅对 `PLATFORM_ADMIN` 生效，其他角色忽略该头并沿用令牌租户。
 servers:
   - url: https://admin.fenglincloud.com
     description: 管理端（连接器控制台）
@@ -88,6 +90,11 @@ paths:
       operationId: listConnectorInstances
       summary: 租户连接器实例
       parameters:
+        - name: X-FL-Active-Tenant
+          in: header
+          required: false
+          description: 平台管理员指定租户上下文（如 tnt_demo）；非 PLATFORM_ADMIN 忽略
+          schema: { type: string, pattern: '^tnt_[A-Za-z0-9_-]{2,64}$' }
         - name: status
           in: query
           schema: { enum: [DRAFT, ACTIVE, DEGRADED, PAUSED, DISABLED] }

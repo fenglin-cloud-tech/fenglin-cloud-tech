@@ -8,6 +8,7 @@ import com.fenglin.cloud.cln.ClnDtos.TriageRequest;
 import com.fenglin.cloud.cln.ClnDtos.TriageView;
 import com.fenglin.cloud.cln.ClnDtos.VisitFinishRequest;
 import com.fenglin.cloud.cln.ClnDtos.VisitFinishResult;
+import com.fenglin.cloud.cln.ClnDtos.VisitPage;
 import com.fenglin.cloud.cln.ClnDtos.VisitStartRequest;
 import com.fenglin.cloud.cln.ClnDtos.VisitTransferRequest;
 import com.fenglin.cloud.cln.ClnDtos.VisitView;
@@ -287,6 +288,77 @@ public class VisitService {
         VisitRow visit = requireVisit(tenantId, visitId);
         ClnSupport.assertCampus(visit.campusId(), "FL210421");
         return toView(visit);
+    }
+
+    /** 就诊列表：科室/医生/状态/就诊日/时间区间/关键字筛选，按院区数据范围收敛。 */
+    public VisitPage list(String departmentId, String doctorId, String status, String visitDate,
+                          String from, String to, String keyword, String page, String size) {
+        String tenantId = ClnSupport.requireTenant();
+        int currentPage = ClnSupport.page(page);
+        int pageSize = ClnSupport.size(size);
+        LocalDate date = ClnSupport.date(visitDate, "visitDate", null);
+        Instant fromAt = ClnSupport.instant(from, "from", null);
+        Instant toAt = ClnSupport.instant(to, "to", null);
+        if (fromAt != null && toAt != null && toAt.isBefore(fromAt)) {
+            throw ClnErrors.visitParamInvalid("结束时间不能早于开始时间");
+        }
+        String resolvedStatus = ClnSupport.optionalEnumValue(status, ClnSupport.VISIT_STATUSES,
+                "就诊状态");
+        StringBuilder where = new StringBuilder(" WHERE v.tenant_id = ?");
+        List<Object> args = new ArrayList<>();
+        args.add(tenantId);
+        if (ClnSupport.trimToNull(departmentId) != null) {
+            where.append(" AND v.department_id = ?");
+            args.add(departmentId.trim());
+        }
+        if (ClnSupport.trimToNull(doctorId) != null) {
+            where.append(" AND v.doctor_id = ?");
+            args.add(doctorId.trim());
+        }
+        if (resolvedStatus != null) {
+            where.append(" AND v.status = ?");
+            args.add(resolvedStatus);
+        }
+        if (date != null) {
+            // 业务日按服务端时区切分，避免 TIMESTAMP WITH TIME ZONE 转 DATE 的时区漂移。
+            java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+            args.add(Timestamp.from(date.atStartOfDay(zone).toInstant()));
+            args.add(Timestamp.from(date.plusDays(1).atStartOfDay(zone).toInstant()));
+            where.append(" AND COALESCE(v.started_at, v.created_at) >= ?"
+                    + " AND COALESCE(v.started_at, v.created_at) < ?");
+        }
+        if (fromAt != null) {
+            where.append(" AND COALESCE(v.started_at, v.created_at) >= ?");
+            args.add(Timestamp.from(fromAt));
+        }
+        if (toAt != null) {
+            where.append(" AND COALESCE(v.started_at, v.created_at) <= ?");
+            args.add(Timestamp.from(toAt));
+        }
+        String resolvedKeyword = ClnSupport.trimToNull(keyword);
+        if (resolvedKeyword != null) {
+            where.append(" AND (v.id LIKE ? OR v.visit_no LIKE ? OR v.patient_id LIKE ?"
+                    + " OR p.patient_no LIKE ? OR p.name LIKE ?)");
+            String like = "%" + resolvedKeyword + "%";
+            for (int i = 0; i < 5; i++) {
+                args.add(like);
+            }
+        }
+        where.append(ClnSupport.campusScope("v.campus_id", args, "FL210421"));
+        String fromWhere = " FROM cln_visit v LEFT JOIN cln_patient p"
+                + " ON p.id = v.patient_id AND p.tenant_id = v.tenant_id" + where;
+        Integer total = jdbc.queryForObject("SELECT COUNT(*)" + fromWhere, Integer.class,
+                args.toArray());
+        List<Object> pageArgs = new ArrayList<>(args);
+        pageArgs.add(pageSize);
+        pageArgs.add((currentPage - 1) * pageSize);
+        List<VisitRow> rows = jdbc.query("SELECT v.*" + fromWhere
+                        + " ORDER BY COALESCE(v.started_at, v.created_at) DESC, v.id DESC"
+                        + " LIMIT ? OFFSET ?", ClnRows::visit, pageArgs.toArray());
+        List<VisitView> items = rows.stream().map(this::toView).toList();
+        int totalValue = total == null ? 0 : total;
+        return new VisitPage(items, totalValue, currentPage, pageSize,
+                pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
     // ---------------------------------------------------------------- 分诊

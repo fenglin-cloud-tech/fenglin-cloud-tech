@@ -7,7 +7,9 @@ import com.fenglin.cloud.cln.ClnDtos.DispenseShortage;
 import com.fenglin.cloud.cln.ClnDtos.HisPatientRequest;
 import com.fenglin.cloud.cln.ClnDtos.LisResultAck;
 import com.fenglin.cloud.cln.ClnDtos.LisResultItem;
+import com.fenglin.cloud.cln.ClnDtos.LisResultPage;
 import com.fenglin.cloud.cln.ClnDtos.LisResultRequest;
+import com.fenglin.cloud.cln.ClnDtos.LisResultView;
 import com.fenglin.cloud.cln.ClnDtos.LisSpecimenRequest;
 import com.fenglin.cloud.cln.ClnDtos.OrderBatchRequest;
 import com.fenglin.cloud.cln.ClnDtos.OrderBatchResult;
@@ -15,7 +17,9 @@ import com.fenglin.cloud.cln.ClnDtos.OrderExecuteRequest;
 import com.fenglin.cloud.cln.ClnDtos.OrderLineRequest;
 import com.fenglin.cloud.cln.ClnDtos.OrderPage;
 import com.fenglin.cloud.cln.ClnDtos.OrderView;
+import com.fenglin.cloud.cln.ClnDtos.PacsReportPage;
 import com.fenglin.cloud.cln.ClnDtos.PacsReportRequest;
+import com.fenglin.cloud.cln.ClnDtos.PacsReportView;
 import com.fenglin.cloud.cln.ClnDtos.PacsStudyRequest;
 import com.fenglin.cloud.cln.ClnDtos.PrescriptionItemView;
 import com.fenglin.cloud.cln.ClnDtos.PrescriptionView;
@@ -46,6 +50,9 @@ import java.util.Map;
  */
 @Service
 public class OrderService {
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON =
+            new com.fasterxml.jackson.databind.ObjectMapper();
 
     private final JdbcTemplate jdbc;
     private final VisitService visitService;
@@ -147,36 +154,71 @@ public class OrderService {
         return toView(requireOrder(tenantId, orderId));
     }
 
-    public OrderPage list(String visitId, String patientId, String status, String page, String size) {
+    public OrderPage list(String visitId, String patientId, String status, String from, String to,
+                          String page, String size) {
         String tenantId = ClnSupport.requireTenant();
         int currentPage = ClnSupport.page(page);
         int pageSize = ClnSupport.size(size);
-        StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
+        String resolvedStatus = resolveOrderStatus(status);
+        StringBuilder where = new StringBuilder(" WHERE o.tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (visitId != null && !visitId.isBlank()) {
-            where.append(" AND visit_id = ?");
+            where.append(" AND o.visit_id = ?");
             args.add(visitId.trim());
         }
         if (patientId != null && !patientId.isBlank()) {
-            where.append(" AND patient_id = ?");
+            where.append(" AND o.patient_id = ?");
             args.add(patientId.trim());
         }
-        if (status != null && !status.isBlank()) {
-            where.append(" AND status = ?");
-            args.add(status.trim().toUpperCase());
+        if (resolvedStatus != null) {
+            where.append(" AND o.status = ?");
+            args.add(resolvedStatus);
         }
-        Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM cln_order" + where,
+        if (ClnSupport.trimToNull(from) != null) {
+            where.append(" AND o.created_at >= ?");
+            args.add(Timestamp.from(ClnSupport.instant(from, "from", java.time.Instant.now())));
+        }
+        if (ClnSupport.trimToNull(to) != null) {
+            where.append(" AND o.created_at <= ?");
+            args.add(Timestamp.from(ClnSupport.instant(to, "to", java.time.Instant.now())));
+        }
+        // 院区数据范围：医嘱本身不带院区，按所属就诊的院区过滤（与开医嘱时的 assertCampus 口径一致）。
+        where.append(ClnSupport.campusScope("v.campus_id", args, "FL210431"));
+        String fromWhere = " FROM cln_order o JOIN cln_visit v"
+                + " ON v.id = o.visit_id AND v.tenant_id = o.tenant_id" + where;
+        Integer total = jdbc.queryForObject("SELECT COUNT(*)" + fromWhere,
                 Integer.class, args.toArray());
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<OrderView> items = jdbc.query("SELECT * FROM cln_order" + where
-                        + " ORDER BY created_at DESC LIMIT ? OFFSET ?", ClnRows::order,
-                pageArgs.toArray()).stream().map(this::toView).toList();
+        List<OrderView> items = jdbc.query("SELECT o.*" + fromWhere
+                        + " ORDER BY o.created_at DESC, o.id DESC LIMIT ? OFFSET ?",
+                ClnRows::order, pageArgs.toArray()).stream().map(this::toView).toList();
         int totalValue = total == null ? 0 : total;
         return new OrderPage(items, totalValue, currentPage, pageSize,
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
+    }
+
+    /** 就诊维度医嘱（就诊详情/病历页读取历史医嘱，按创建时间升序还原开立顺序）。 */
+    public List<OrderView> listByVisit(String visitId, String status) {
+        String tenantId = ClnSupport.requireTenant();
+        String resolvedVisitId = ClnSupport.requireText(visitId, "就诊");
+        VisitRow visit = visitService.requireVisit(tenantId, resolvedVisitId);
+        ClnSupport.assertCampus(visit.campusId(), "FL210431");
+        String resolvedStatus = resolveOrderStatus(status);
+        StringBuilder sql = new StringBuilder("""
+                SELECT o.* FROM cln_order o
+                WHERE o.tenant_id = ? AND o.visit_id = ?
+                """);
+        List<Object> args = new ArrayList<>(List.of(tenantId, resolvedVisitId));
+        if (resolvedStatus != null) {
+            sql.append(" AND o.status = ?");
+            args.add(resolvedStatus);
+        }
+        sql.append(" ORDER BY o.created_at, o.id");
+        return jdbc.query(sql.toString(), ClnRows::order, args.toArray()).stream()
+                .map(this::toView).toList();
     }
 
     @Transactional
@@ -389,13 +431,22 @@ public class OrderService {
             throw ClnErrors.connectorBadRequest("specimenNo/resultNo/patientId/items 不能为空");
         }
         patientService.require(tenantId, request.patientId());
-        String itemsJson = toJson(request.items().stream().map(item -> Map.of(
-                "code", ClnSupport.defaultIfBlank(item.code(), ""),
-                "name", ClnSupport.defaultIfBlank(item.name(), ""),
-                "value", ClnSupport.defaultIfBlank(item.value(), ""),
-                "unit", ClnSupport.defaultIfBlank(item.unit(), ""),
-                "refRange", ClnSupport.defaultIfBlank(item.refRange(), ""),
-                "abnormalFlag", ClnSupport.defaultIfBlank(item.abnormalFlag(), "N"))).toList());
+        List<LisResultItem> normalizedItems = request.items().stream()
+                .map(item -> new LisResultItem(ClnSupport.defaultIfBlank(item.code(), ""),
+                        ClnSupport.defaultIfBlank(item.name(), ""),
+                        ClnSupport.defaultIfBlank(item.value(), ""),
+                        ClnSupport.defaultIfBlank(item.unit(), ""),
+                        ClnSupport.defaultIfBlank(item.refRange(), ""),
+                        ClnSupport.defaultIfBlank(item.abnormalFlag(), "N"))).toList();
+        String itemsJson = toJson(normalizedItems.stream().map(item -> Map.of(
+                "code", item.code(),
+                "name", item.name(),
+                "value", item.value(),
+                "unit", item.unit(),
+                "refRange", item.refRange(),
+                "abnormalFlag", item.abnormalFlag())).toList());
+        int abnormalCount = (int) normalizedItems.stream()
+                .filter(item -> !"N".equals(item.abnormalFlag())).count();
         Timestamp reportedAt = Timestamp.from(ClnSupport.instant(request.reportedAt(),
                 "报告时间", java.time.Instant.now()));
         List<String> existing = jdbc.queryForList("""
@@ -408,12 +459,14 @@ public class OrderService {
         String resultId = ClnSupport.id("lrs");
         jdbc.update("""
                 INSERT INTO cln_lis_result (id, tenant_id, order_id, visit_id, patient_id,
-                    specimen_no, result_no, reported_at, critical_flag, items_json, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    specimen_no, result_no, reported_at, critical_flag, abnormal_count, items_json,
+                    created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, resultId, tenantId, ClnSupport.trimToNull(request.orderId()),
                 ClnSupport.trimToNull(request.visitId()), request.patientId(),
                 request.specimenNo(), request.resultNo(), reportedAt,
-                Boolean.TRUE.equals(request.criticalFlag()), itemsJson, ClnSupport.now());
+                Boolean.TRUE.equals(request.criticalFlag()), abnormalCount, itemsJson,
+                ClnSupport.now());
         String orderStatus = null;
         if (request.orderId() != null) {
             OrderRow order = jdbc.query("SELECT * FROM cln_order WHERE tenant_id = ? AND id = ?",
@@ -564,6 +617,176 @@ public class OrderService {
         return new LisResultAck(true, reportId, "RELEASED", false);
     }
 
+    // ---------------------------------------------------------------- LIS / PACS 结果读取
+
+    /** 检验结果读取：按患者/就诊检索，异常值标记来自回调入库时的 items_json 与 abnormal_count。 */
+    public LisResultPage lisResults(String patientId, String visitId, String abnormalOnly,
+                                    String from, String to, String page, String size) {
+        String tenantId = ClnSupport.requireTenant();
+        String resolvedPatient = ClnSupport.trimToNull(patientId);
+        String resolvedVisit = ClnSupport.trimToNull(visitId);
+        if (resolvedPatient == null && resolvedVisit == null) {
+            throw ClnErrors.orderParamInvalid("patientId 与 visitId 至少提供一个");
+        }
+        int currentPage = ClnSupport.page(page);
+        int pageSize = ClnSupport.size(size);
+        StringBuilder where = new StringBuilder(" WHERE r.tenant_id = ?");
+        List<Object> args = new ArrayList<>();
+        args.add(tenantId);
+        if (resolvedPatient != null) {
+            where.append(" AND r.patient_id = ?");
+            args.add(resolvedPatient);
+        }
+        if (resolvedVisit != null) {
+            where.append(" AND r.visit_id = ?");
+            args.add(resolvedVisit);
+        }
+        Timestamp fromAt = ClnSupport.ts(ClnSupport.instant(from, "from", null));
+        if (fromAt != null) {
+            where.append(" AND r.reported_at >= ?");
+            args.add(fromAt);
+        }
+        Timestamp toAt = ClnSupport.ts(ClnSupport.instant(to, "to", null));
+        if (toAt != null) {
+            where.append(" AND r.reported_at <= ?");
+            args.add(toAt);
+        }
+        if (Boolean.parseBoolean(ClnSupport.trimToNull(abnormalOnly))) {
+            where.append(" AND r.abnormal_count > 0");
+        }
+        where.append(ClnSupport.campusScope("v.campus_id", args, "FL210431"));
+        String fromWhere = " FROM cln_lis_result r LEFT JOIN cln_visit v"
+                + " ON v.id = r.visit_id AND v.tenant_id = r.tenant_id" + where;
+        Integer total = jdbc.queryForObject("SELECT COUNT(*)" + fromWhere, Integer.class,
+                args.toArray());
+        List<Object> pageArgs = new ArrayList<>(args);
+        pageArgs.add(pageSize);
+        pageArgs.add((currentPage - 1) * pageSize);
+        List<LisResultView> items = jdbc.query("SELECT r.*" + fromWhere
+                        + " ORDER BY r.reported_at DESC, r.id DESC LIMIT ? OFFSET ?",
+                this::mapLisResult, pageArgs.toArray());
+        int totalValue = total == null ? 0 : total;
+        return new LisResultPage(items, totalValue, currentPage, pageSize,
+                pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
+    }
+
+    public LisResultView lisResult(String resultId) {
+        String tenantId = ClnSupport.requireTenant();
+        LisResultView view = jdbc.query("SELECT * FROM cln_lis_result WHERE tenant_id = ? AND id = ?",
+                this::mapLisResult, tenantId, resultId).stream().findFirst()
+                .orElseThrow(ClnErrors::lisResultNotFound);
+        assertResultCampus(view.visitId(), "FL210431");
+        return view;
+    }
+
+    /** PACS 报告索引读取：不返回影像文件，仅返回报告元数据与检查索引字段。 */
+    public PacsReportPage pacsReports(String patientId, String visitId, String from, String to,
+                                      String page, String size) {
+        String tenantId = ClnSupport.requireTenant();
+        String resolvedPatient = ClnSupport.trimToNull(patientId);
+        String resolvedVisit = ClnSupport.trimToNull(visitId);
+        if (resolvedPatient == null && resolvedVisit == null) {
+            throw ClnErrors.orderParamInvalid("patientId 与 visitId 至少提供一个");
+        }
+        int currentPage = ClnSupport.page(page);
+        int pageSize = ClnSupport.size(size);
+        StringBuilder where = new StringBuilder(" WHERE p.tenant_id = ?");
+        List<Object> args = new ArrayList<>();
+        args.add(tenantId);
+        if (resolvedPatient != null) {
+            where.append(" AND v.patient_id = ?");
+            args.add(resolvedPatient);
+        }
+        if (resolvedVisit != null) {
+            where.append(" AND p.visit_id = ?");
+            args.add(resolvedVisit);
+        }
+        Timestamp fromAt = ClnSupport.ts(ClnSupport.instant(from, "from", null));
+        if (fromAt != null) {
+            where.append(" AND COALESCE(p.released_at, p.created_at) >= ?");
+            args.add(fromAt);
+        }
+        Timestamp toAt = ClnSupport.ts(ClnSupport.instant(to, "to", null));
+        if (toAt != null) {
+            where.append(" AND COALESCE(p.released_at, p.created_at) <= ?");
+            args.add(toAt);
+        }
+        where.append(ClnSupport.campusScope("v.campus_id", args, "FL210431"));
+        String fromWhere = " FROM cln_pacs_report p JOIN cln_pacs_study s"
+                + " ON s.id = p.study_id AND s.tenant_id = p.tenant_id"
+                + " LEFT JOIN cln_visit v ON v.id = p.visit_id AND v.tenant_id = p.tenant_id"
+                + where;
+        Integer total = jdbc.queryForObject("SELECT COUNT(*)" + fromWhere, Integer.class,
+                args.toArray());
+        List<Object> pageArgs = new ArrayList<>(args);
+        pageArgs.add(pageSize);
+        pageArgs.add((currentPage - 1) * pageSize);
+        List<PacsReportView> items = jdbc.query("SELECT p.*, s.study_instance_uid, s.modality,"
+                        + " s.study_at, s.order_id, v.patient_id" + fromWhere
+                        + " ORDER BY COALESCE(p.released_at, p.created_at) DESC, p.id DESC"
+                        + " LIMIT ? OFFSET ?", this::mapPacsReport, pageArgs.toArray());
+        int totalValue = total == null ? 0 : total;
+        return new PacsReportPage(items, totalValue, currentPage, pageSize,
+                pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
+    }
+
+    public PacsReportView pacsReport(String reportId) {
+        String tenantId = ClnSupport.requireTenant();
+        PacsReportView view = jdbc.query("""
+                SELECT p.*, s.study_instance_uid, s.modality, s.study_at, s.order_id, v.patient_id
+                FROM cln_pacs_report p
+                JOIN cln_pacs_study s ON s.id = p.study_id AND s.tenant_id = p.tenant_id
+                LEFT JOIN cln_visit v ON v.id = p.visit_id AND v.tenant_id = p.tenant_id
+                WHERE p.tenant_id = ? AND p.id = ?
+                """, this::mapPacsReport, tenantId, reportId).stream().findFirst()
+                .orElseThrow(ClnErrors::pacsReportNotFound);
+        assertResultCampus(view.visitId(), "FL210431");
+        return view;
+    }
+
+    private void assertResultCampus(String visitId, String forbiddenCode) {
+        if (visitId == null || visitId.isBlank()) {
+            if (!ClnSupport.allCampus()) {
+                throw new com.fenglin.cloud.common.api.ApiException(forbiddenCode,
+                        "无权访问该院区数据", org.springframework.http.HttpStatus.FORBIDDEN);
+            }
+            return;
+        }
+        VisitRow visit = visitService.requireVisit(ClnSupport.requireTenant(), visitId);
+        ClnSupport.assertCampus(visit.campusId(), forbiddenCode);
+    }
+
+    private LisResultView mapLisResult(java.sql.ResultSet rs, int index)
+            throws java.sql.SQLException {
+        return new LisResultView(rs.getString("id"), rs.getString("specimen_no"),
+                rs.getString("result_no"), rs.getString("order_id"), rs.getString("visit_id"),
+                rs.getString("patient_id"), ClnSupport.iso(rs.getTimestamp("reported_at")),
+                rs.getBoolean("critical_flag"), rs.getInt("abnormal_count"),
+                lisItems(rs.getString("items_json")));
+    }
+
+    private List<LisResultItem> lisItems(String json) {
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            return JSON.readValue(json, new com.fasterxml.jackson.core.type.TypeReference<>() {
+            });
+        } catch (Exception ex) {
+            return List.of();
+        }
+    }
+
+    private PacsReportView mapPacsReport(java.sql.ResultSet rs, int index)
+            throws java.sql.SQLException {
+        return new PacsReportView(rs.getString("id"), rs.getString("study_id"),
+                rs.getString("study_instance_uid"), rs.getString("visit_id"),
+                rs.getString("patient_id"), rs.getString("order_id"), rs.getString("modality"),
+                ClnSupport.iso(rs.getTimestamp("study_at")), rs.getInt("report_version"),
+                rs.getString("conclusion"), rs.getString("report_url"),
+                ClnSupport.iso(rs.getTimestamp("released_at")));
+    }
+
     /** HIS 患者同步（BOUNDARY 模式）：以 HIS 患者号作为非主标识，本地建档或复用。 */
     @Transactional
     public com.fenglin.cloud.cln.ClnDtos.PatientView syncHisPatient(HisPatientRequest request) {
@@ -663,9 +886,22 @@ public class OrderService {
                 tenantId, prescriptionId);
     }
 
+    /** 医嘱状态入参校验：非法枚举直接 400（FL210131），不再静默过滤成空页。 */
+    private String resolveOrderStatus(String status) {
+        String trimmed = ClnSupport.trimToNull(status);
+        if (trimmed == null) {
+            return null;
+        }
+        String normalized = trimmed.toUpperCase();
+        if (!ClnSupport.ORDER_STATUSES.contains(normalized)) {
+            throw ClnErrors.orderParamInvalid("医嘱状态不合法：" + status);
+        }
+        return normalized;
+    }
+
     private String toJson(Object value) {
         try {
-            return new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(value);
+            return JSON.writeValueAsString(value);
         } catch (Exception ex) {
             throw new IllegalStateException("JSON 序列化失败", ex);
         }

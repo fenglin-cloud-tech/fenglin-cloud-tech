@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 丰麟云枢 · 物流运输 TMS / 轨迹 / 运费计费 API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     物流运输候选行业 MVP 的待登记契约草案（**不覆盖** `ecosystem/contracts/openapi/scm.yaml`）。
     覆盖模块：
@@ -44,6 +44,65 @@ tags:
     description: SCM-V03
 
 paths:
+  # ------------------------------------------------------------------ TMS 主数据（P46 补齐）
+
+  /api/scm/tms/meta/drivers:
+    get:
+      tags: [TMS 调度与派车]
+      summary: 司机主数据列表（派车与班次选择）
+      description: |
+        司机档案（不含证件号明文，仅返回证照类型与资格有效期）。数据强制按 tenant_id 隔离，
+        非全校/全网角色按 X-FL-Site-Scope 过滤网点，越界网点返回空集。
+        权限任一命中：scm:tms:read、scm:tms:dispatch:read、scm:tms:shift:read、scm:tms:vehicle:read。
+      operationId: listTmsDrivers
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:dispatch:read
+      parameters:
+        - { name: keyword, in: query, schema: { type: string }, description: 姓名/工号/手机号模糊匹配 }
+        - { name: siteId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, INACTIVE] } }
+      responses:
+        '200':
+          description: 司机列表（默认按 driverNo 升序，最多 500 条）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/TmsDriver' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/scm/tms/meta/carriers:
+    get:
+      tags: [TMS 调度与派车]
+      summary: 承运商主数据列表（TMS 权限口径）
+      description: 与 SCM-04 `GET /api/scm/carriers` 同源，但以 TMS 权限点放行，避免调度员缺少
+        scm:logistics:read 时承运商下拉为空。
+      operationId: listTmsCarriers
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:read
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, INACTIVE, BLACKLISTED] } }
+      responses:
+        '200':
+          description: 承运商列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/TmsMetaCarrier' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   # ------------------------------------------------------------------ SCM-V01a 运输订单
 
   /api/scm/tms/orders:
@@ -2646,6 +2705,37 @@ components:
         vehicleId: { type: string, nullable: true }
         maxDrivingMinutes: { type: integer, default: 480 }
         maxContinuousMinutes: { type: integer, default: 240 }
+    TmsDriver:
+      type: object
+      description: 司机主数据；证照号仅保留脱敏值或空，资格有效期用于派车校验
+      properties:
+        id: { type: string, example: drv_demo_001 }
+        driverNo: { type: string, example: DRV-0001 }
+        name: { type: string, example: 张建国 }
+        phone: { type: string, example: '13800001001' }
+        driverLicenseNo: { type: string, nullable: true }
+        driverLicenseType: { type: string, example: A2 }
+        qualificationValidTo: { type: string, format: date, nullable: true, example: '2027-12-31' }
+        siteId: { type: string, nullable: true }
+        carrierId: { type: string, nullable: true }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    TmsMetaCarrier:
+      type: object
+      description: 承运商精简视图（与 SCM-04 Carrier 字段一致）
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        carrierType: { type: string, enum: [TRUCK, RAIL, AIR, SEA] }
+        serviceLevel: { type: string }
+        contactName: { type: string, nullable: true }
+        contactPhone: { type: string, nullable: true }
+        settlementCycle: { type: string, nullable: true }
+        currency: { type: string }
+        status: { type: string }
     TmsVehicle:
       type: object
       properties:

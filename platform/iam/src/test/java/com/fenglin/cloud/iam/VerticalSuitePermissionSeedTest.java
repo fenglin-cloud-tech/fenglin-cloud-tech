@@ -10,7 +10,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 行业垂直单元权限落库（V125）：106 个垂直权限码与 20 个行业租户角色模板。
+ * 行业垂直单元权限落库（V125 + V129）：107 个垂直权限码与 20 个行业租户角色模板。
  */
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:iam_vertical_perms;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
@@ -40,18 +40,18 @@ class VerticalSuitePermissionSeedTest {
 
     @Test
     void registersAllVerticalPermissionCodes() {
-        // 14 个垂直单元在权限目录中登记 106 个权限码（医疗 63、教育 15、物流 28）
+        // 14 个垂直单元在权限目录中登记 107 个权限码（医疗 63、教育 16、物流 28）
         Integer total = jdbc.queryForObject(
                 "SELECT COUNT(DISTINCT permission) FROM role_permission WHERE " + VERTICAL_SCOPE,
                 Integer.class);
-        assertThat(total).isEqualTo(106);
+        assertThat(total).isEqualTo(107);
 
         // 平台兜底角色持有全部垂直权限，供套件导入期 FL110107 校验对标平台目录
         Integer platform = jdbc.queryForObject(
                 "SELECT COUNT(DISTINCT permission) FROM role_permission"
                         + " WHERE role = 'PLATFORM_ADMIN' AND (" + VERTICAL_SCOPE + ")",
                 Integer.class);
-        assertThat(platform).isEqualTo(106);
+        assertThat(platform).isEqualTo(107);
     }
 
     @Test
@@ -75,6 +75,9 @@ class VerticalSuitePermissionSeedTest {
                 .contains("fin:medical:claim", "fin:medical:settle");
         assertThat(permissionsOf("EDU_REGISTRAR")).contains("edu:student:status");
         assertThat(permissionsOf("EDU_ADMISSION_OFFICER")).contains("edu:admission:offer");
+        // V129：退费审批独立权限点，财务经理与会计均持有（审批与资金操作分离）
+        assertThat(permissionsOf("FINANCE_MANAGER")).contains("edu:tuition:refund:approve");
+        assertThat(permissionsOf("FINANCE_ACCOUNTANT")).contains("edu:tuition:refund:approve");
         assertThat(permissionsOf("TMS_DISPATCHER"))
                 .contains("scm:tms:dispatch:write", "scm:tms:order:write");
         assertThat(permissionsOf("FLEET_MANAGER")).contains("scm:tms:geofence:write");

@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/vue'
 import TodoDrawer from '../TodoDrawer.vue'
+import { session } from '../../store'
 
 const pendingTodo = {
   id: 'td_001',
@@ -23,6 +24,15 @@ const pendingTodo = {
 }
 
 describe('TodoDrawer 待办详情抽屉', () => {
+  beforeEach(() => {
+    // 审批按钮按权限点渲染：默认给审批权限，无权限场景单独断言
+    session.permissions = ['workbench:read', 'workbench:todo:approve']
+  })
+
+  afterEach(() => {
+    session.permissions = []
+  })
+
   it('展示待办关键信息与明细', () => {
     render(TodoDrawer, { props: { todo: pendingTodo, open: true } })
 
@@ -70,5 +80,14 @@ describe('TodoDrawer 待办详情抽屉', () => {
 
     expect(screen.getByText('该待办已处理，无需重复操作。')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '通过' })).not.toBeInTheDocument()
+  })
+
+  it('无审批权限时不渲染审批按钮并给出说明', () => {
+    session.permissions = ['workbench:read']
+    render(TodoDrawer, { props: { todo: pendingTodo, open: true } })
+
+    expect(screen.queryByRole('button', { name: '通过' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '驳回' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('no-approve-permission')).toBeInTheDocument()
   })
 })

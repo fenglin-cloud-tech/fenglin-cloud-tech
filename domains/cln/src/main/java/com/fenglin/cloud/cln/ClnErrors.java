@@ -207,6 +207,14 @@ final class ClnErrors {
         return of("FL210531", "医嘱、病历或处方不存在", HttpStatus.NOT_FOUND);
     }
 
+    static ApiException lisResultNotFound() {
+        return of("FL210532", "检验结果不存在", HttpStatus.NOT_FOUND);
+    }
+
+    static ApiException pacsReportNotFound() {
+        return of("FL210533", "影像检查或报告不存在", HttpStatus.NOT_FOUND);
+    }
+
     static ApiException stockShortage(String message) {
         return of("FL210631", message, HttpStatus.UNPROCESSABLE_ENTITY);
     }

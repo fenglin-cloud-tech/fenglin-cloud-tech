@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { SUITES, UNITS } from '../../../shared/suite-catalog'
 import {
   appsAllowedByUnits,
+  entitlementUnits,
   kpisForUnits,
   partitionAppsByUnits,
   resolveInstalledSuites,
@@ -39,11 +40,21 @@ describe('按已安装单元裁剪应用中心', () => {
     expect(visible).not.toContain('fl-crm')
   })
 
-  it('目录之外的应用不被误伤，空 units 时保持原清单', () => {
-    expect(appsAllowedByUnits(APPS, []).map(app => app.appId)).toEqual(APPS.map(app => app.appId))
+  it('目录之外的应用不被误伤，权益快照不可用时保持原清单', () => {
+    // 快照缺失（null/undefined）→ 不裁剪，避免白屏；空数组 → 已装单元被全部卸载，入口全隐藏
+    expect(appsAllowedByUnits(APPS, null).map(app => app.appId)).toEqual(APPS.map(app => app.appId))
+    expect(appsAllowedByUnits(APPS, undefined).map(app => app.appId)).toEqual(APPS.map(app => app.appId))
+    expect(appsAllowedByUnits(APPS, [])).toEqual([])
     const partition = partitionAppsByUnits(APPS, ['P0-1'])
     expect(partition.hidden.map(app => app.appId)).toEqual(['fl-hcm', 'fl-crm', 'fl-scm', 'fl-bi-dashboard'])
     expect(partition.visible.map(app => app.appId)).toEqual(['fl-exp', 'fl-custom-app'])
+  })
+
+  it('空 units 快照按版本区分「未计算」与「全部卸载」', () => {
+    expect(entitlementUnits(null)).toBeNull()
+    expect(entitlementUnits({ units: [], version: 0 })).toBeNull()
+    expect(entitlementUnits({ units: [], version: 3 })).toEqual([])
+    expect(entitlementUnits({ units: ['P0-1'], version: 1 })).toEqual(['P0-1'])
   })
 })
 
