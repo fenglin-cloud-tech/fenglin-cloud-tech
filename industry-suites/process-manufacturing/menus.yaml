@@ -1,0 +1,345 @@
+# 丰麟云枢 · 流程制造行业套件 菜单树
+# 节点与现有前端路由、工作台应用清单（wb_app）一一对应；view_key 为微应用内页签键。
+# 事实来源：domains/workbench/src/main/resources/db/migration/V*.sql、web/*/src/constants.js
+suite: process-manufacturing
+version: 1.0.0
+route_basis:
+  home: /workbench
+  todos: /workbench/todos
+  messages: /workbench/messages
+  apps: /workbench/apps
+  note: 全部业务节点经 /apps/{app} 装载；tab/sub 参数由对应微应用读取，未在 URL 暴露的页签以 view_key 标注。
+  app_id_alias_note: 设施与空间在 wb_app 注册为 fl-eam-facility，web/workbench/src/constants.js 中存在别名 fl-asset-facility；安装以 wb_app 注册值为准。
+menu:
+  - id: root
+    title: 流程制造工作台
+    route: /workbench
+    permission: workbench:read
+    children:
+      - id: grp01
+        title: 配方与生产
+        type: group
+        children:
+          - id: mom.bom
+            title: 配方与工艺
+            app_id: fl-mom-bom
+            route: "/apps/mom?tab=bom"
+            permission: mom:bom:read
+            children:
+              - {id: mom.bom.boms, title: BOM 清单, route: "/apps/mom?tab=bom&sub=boms", view_key: boms, permission: mom:bom:read}
+              - {id: mom.bom.tree, title: 多级结构, route: "/apps/mom?tab=bom&sub=tree", view_key: tree, permission: mom:bom:read}
+              - {id: mom.bom.routing, title: 工艺路线, route: "/apps/mom?tab=bom&sub=routing", view_key: routing, permission: mom:bom:read}
+              - {id: mom.bom.params, title: 工序参数, route: "/apps/mom?tab=bom&sub=params", view_key: params, permission: mom:bom:read}
+              - {id: mom.bom.ecn, title: ECN 变更, route: "/apps/mom?tab=bom&sub=ecn", view_key: ecn, permission: mom:bom:read}
+          - id: mom.planning
+            title: 生产计划与排程
+            app_id: fl-mom-planning
+            route: "/apps/mom?tab=planning"
+            permission: mom:plan:read
+            children:
+              - {id: mom.planning.mps, title: MPS 主计划, route: "/apps/mom?tab=planning&sub=mps", view_key: mps, permission: mom:plan:read}
+              - {id: mom.planning.mrp, title: MRP 运算, route: "/apps/mom?tab=planning&sub=mrp", view_key: mrp, permission: mom:plan:read}
+              - {id: mom.planning.capacity, title: 产能负荷, route: "/apps/mom?tab=planning&sub=capacity", view_key: capacity, permission: mom:plan:read}
+              - {id: mom.planning.aps, title: APS 排程, route: "/apps/mom?tab=planning&sub=aps", view_key: aps, permission: mom:plan:read}
+              - {id: mom.planning.orders, title: 工单下达, route: "/apps/mom?tab=planning&sub=orders", view_key: orders, permission: mom:plan:read}
+          - id: mom.execution
+            title: 批次生产执行
+            app_id: fl-mom-execution
+            route: "/apps/mom?tab=execution"
+            permission: mom:execution:read
+            children:
+              - {id: mom.execution.dispatch, title: 工单派工, route: "/apps/mom?tab=execution&sub=dispatch", view_key: dispatch, permission: mom:execution:read}
+              - {id: mom.execution.report, title: 工序报工, route: "/apps/mom?tab=execution&sub=report", view_key: report, permission: mom:execution:report}
+              - {id: mom.execution.barcode, title: 条码信息, route: "/apps/mom?tab=execution&sub=barcode", view_key: barcode, permission: mom:execution:read}
+              - {id: mom.execution.wip, title: 在制与进度, route: "/apps/mom?tab=execution&sub=wip", view_key: wip, permission: mom:execution:read}
+              - {id: mom.execution.andon, title: 安灯异常, route: "/apps/mom?tab=execution&sub=andon", view_key: andon, permission: mom:execution:read}
+              - {id: mom.execution.board, title: 生产看板, route: "/apps/mom?tab=execution&sub=board", view_key: board, permission: mom:execution:read}
+          - id: mom.quality
+            title: 质量与批次放行
+            app_id: fl-mom-quality
+            route: "/apps/mom?tab=quality"
+            permission: mom:quality:read
+            children:
+              - {id: mom.quality.inspection, title: 检验单, route: "/apps/mom?tab=quality&sub=inspection", view_key: inspection, permission: mom:quality:read}
+              - {id: mom.quality.sampling, title: 抽样与判定, route: "/apps/mom?tab=quality&sub=sampling", view_key: sampling, permission: mom:quality:read}
+              - {id: mom.quality.ncr, title: NCR 与 8D, route: "/apps/mom?tab=quality&sub=ncr", view_key: ncr, permission: mom:quality:inspect}
+              - {id: mom.quality.trace, title: 批次追溯, route: "/apps/mom?tab=quality&sub=trace", view_key: trace, permission: mom:quality:read}
+              - {id: mom.quality.spc, title: SPC 图, route: "/apps/mom?tab=quality&sub=spc", view_key: spc, permission: mom:quality:read}
+          - id: mom.equipment
+            title: 设备与 TPM
+            app_id: fl-mom-equipment
+            route: "/apps/mom?tab=equipment"
+            permission: mom:equipment:read
+            children:
+              - {id: mom.equipment.assets, title: 设备台账, route: "/apps/mom?tab=equipment&sub=assets", view_key: assets, permission: mom:equipment:read}
+              - {id: mom.equipment.maintenance, title: 点检与保养, route: "/apps/mom?tab=equipment&sub=maintenance", view_key: maintenance, permission: mom:equipment:maintain}
+              - {id: mom.equipment.repair, title: 维修工单, route: "/apps/mom?tab=equipment&sub=repair", view_key: repair, permission: mom:equipment:maintain}
+              - {id: mom.equipment.spare, title: 备件领用, route: "/apps/mom?tab=equipment&sub=spare", view_key: spare, permission: mom:equipment:write}
+              - {id: mom.equipment.downtime, title: 停机与 OEE, route: "/apps/mom?tab=equipment&sub=downtime", view_key: downtime, permission: mom:equipment:read}
+      - id: grp02
+        title: 供应链
+        type: group
+        children:
+          - id: scm.supplier
+            title: 供应商管理
+            app_id: fl-scm-supplier
+            route: "/apps/scm?tab=supplier"
+            permission: scm:supplier:read
+            children:
+              - {id: scm.supplier.list, title: 供应商档案, route: "/apps/scm?tab=supplier&sub=list", view_key: list, permission: scm:supplier:read}
+              - {id: scm.supplier.review, title: 准入审核, route: "/apps/scm?tab=supplier&sub=review", view_key: review, permission: scm:supplier:approve}
+              - {id: scm.supplier.performance, title: 绩效评估, route: "/apps/scm?tab=supplier&sub=performance", view_key: performance, permission: scm:supplier:write}
+          - id: scm.purchase
+            title: 采购管理
+            app_id: fl-scm-purchase
+            route: "/apps/scm?tab=purchase"
+            permission: scm:purchase:read
+            children:
+              - {id: scm.purchase.requisitions, title: 请购单, route: "/apps/scm?tab=purchase&sub=requisitions", view_key: requisitions, permission: scm:purchase:read}
+              - {id: scm.purchase.rfq, title: 询价比价, route: "/apps/scm?tab=purchase&sub=rfq", view_key: rfq, permission: scm:purchase:read}
+              - {id: scm.purchase.orders, title: 采购订单, route: "/apps/scm?tab=purchase&sub=orders", view_key: orders, permission: scm:purchase:read}
+              - {id: scm.purchase.receipts, title: 收货与退货, route: "/apps/scm?tab=purchase&sub=receipts", view_key: receipts, permission: scm:purchase:write}
+              - {id: scm.purchase.prices, title: 价格库, route: "/apps/scm?tab=purchase&sub=prices", view_key: prices, permission: scm:purchase:read}
+          - id: scm.inventory
+            title: 批次库存与仓储
+            app_id: fl-scm-inventory
+            route: "/apps/scm?tab=inventory"
+            permission: scm:inventory:read
+            children:
+              - {id: scm.inventory.warehouses, title: 仓库与库位, route: "/apps/scm?tab=inventory&sub=warehouses", view_key: warehouses, permission: scm:inventory:read}
+              - {id: scm.inventory.materials, title: 物料档案, route: "/apps/scm?tab=inventory&sub=materials", view_key: materials, permission: scm:inventory:read}
+              - {id: scm.inventory.movements, title: 出入库与调拨, route: "/apps/scm?tab=inventory&sub=movements", view_key: movements, permission: scm:inventory:write}
+              - {id: scm.inventory.stocktakes, title: 盘点, route: "/apps/scm?tab=inventory&sub=stocktakes", view_key: stocktakes, permission: scm:inventory:adjust}
+              - {id: scm.inventory.reservations, title: 预留与预警, route: "/apps/scm?tab=inventory&sub=reservations", view_key: reservations, permission: scm:inventory:read}
+          - id: scm.replenishment
+            title: 原料需求与补货
+            app_id: fl-scm-replenishment
+            route: "/apps/scm?tab=replenishment"
+            permission: scm:replenish:read
+            children:
+              - {id: scm.replenishment.forecast, title: 需求预测与准确率, route: "/apps/scm?tab=replenishment&sub=forecast", view_key: forecast, permission: scm:replenish:read}
+              - {id: scm.replenishment.policy, title: 安全库存与服务水平, route: "/apps/scm?tab=replenishment&sub=policy", view_key: policy, permission: scm:replenish:write}
+              - {id: scm.replenishment.suggestions, title: 补货与调拨建议, route: "/apps/scm?tab=replenishment&sub=suggestions", view_key: suggestions, permission: scm:replenish:read}
+              - {id: scm.replenishment.shortage, title: 缺料与齐套预警, route: "/apps/scm?tab=replenishment&sub=shortage", view_key: shortage, permission: scm:replenish:read}
+          - id: scm.logistics
+            title: 物流与运输
+            app_id: fl-scm-logistics
+            route: "/apps/scm?tab=logistics"
+            permission: scm:logistics:read
+            children:
+              - {id: scm.logistics.carriers, title: 承运商与线路, route: "/apps/scm?tab=logistics&sub=carriers", view_key: carriers, permission: scm:logistics:read}
+              - {id: scm.logistics.plans, title: 运输计划与配载, route: "/apps/scm?tab=logistics&sub=plans", view_key: plans, permission: scm:logistics:write}
+              - {id: scm.logistics.waybills, title: 运单与轨迹, route: "/apps/scm?tab=logistics&sub=waybills", view_key: waybills, permission: scm:logistics:read}
+              - {id: scm.logistics.freight, title: 运费与对账, route: "/apps/scm?tab=logistics&sub=freight", view_key: freight, permission: scm:logistics:settle}
+              - {id: scm.logistics.exceptions, title: 异常与赔付, route: "/apps/scm?tab=logistics&sub=exceptions", view_key: exceptions, permission: scm:logistics:read}
+      - id: grp03
+        title: 财务与资产
+        type: group
+        children:
+          - id: fin
+            title: 财务会计
+            app_id: fl-fin
+            route: /apps/fin
+            permission: fin:read
+            children:
+              - {id: fin.accounts, title: 科目表, route: /apps/fin, view_key: accounts, permission: fin:read}
+              - {id: fin.vouchers, title: 凭证, route: /apps/fin, view_key: vouchers, permission: fin:read}
+              - {id: fin.periods, title: 期间管理, route: /apps/fin, view_key: periods, permission: fin:read}
+              - {id: fin.reports, title: 财务报表, route: /apps/fin, view_key: reports, permission: fin:report:read}
+          - id: fin.ar
+            title: 应收与收入
+            app_id: fl-fin-ar
+            route: "/apps/fin?tab=ar"
+            permission: fin:ar:read
+            children:
+              - {id: fin.ar.dashboard, title: 应收看板, route: "/apps/fin?tab=ar&asec=dashboard", view_key: dashboard, permission: fin:ar:read}
+              - {id: fin.ar.customers, title: 客户主数据, route: "/apps/fin?tab=ar&asec=customers", view_key: customers, permission: fin:ar:read}
+              - {id: fin.ar.invoices, title: 销售发票, route: "/apps/fin?tab=ar&asec=invoices", view_key: invoices, permission: fin:ar:issue}
+              - {id: fin.ar.receipts, title: 收款与核销, route: "/apps/fin?tab=ar&asec=receipts", view_key: receipts, permission: fin:ar:receipt}
+              - {id: fin.ar.aging, title: 账龄分析, route: "/apps/fin?tab=ar&asec=aging", view_key: aging, permission: fin:ar:read}
+              - {id: fin.ar.collections, title: 催收提醒, route: "/apps/fin?tab=ar&asec=collections", view_key: collections, permission: fin:ar:read}
+          - id: fin.ap
+            title: 应付与结算
+            app_id: fl-fin-ap
+            route: "/apps/fin?tab=ap"
+            permission: fin:ap:read
+            children:
+              - {id: fin.ap.dashboard, title: 应付看板, route: "/apps/fin?tab=ap&psec=dashboard", view_key: dashboard, permission: fin:ap:read}
+              - {id: fin.ap.suppliers, title: 供应商主数据, route: "/apps/fin?tab=ap&psec=suppliers", view_key: suppliers, permission: fin:ap:read}
+              - {id: fin.ap.invoices, title: 采购发票, route: "/apps/fin?tab=ap&psec=invoices", view_key: invoices, permission: fin:ap:register}
+              - {id: fin.ap.payments, title: 付款与核销, route: "/apps/fin?tab=ap&psec=payments", view_key: payments, permission: fin:ap:payment}
+              - {id: fin.ap.aging, title: 账龄分析, route: "/apps/fin?tab=ap&psec=aging", view_key: aging, permission: fin:ap:read}
+              - {id: fin.ap.prepayments, title: 预付款, route: "/apps/fin?tab=ap&psec=prepayments", view_key: prepayments, permission: fin:ap:read}
+          - id: fin.budget
+            title: 全面预算
+            app_id: fl-fin-budget
+            route: "/apps/fin?tab=budget"
+            permission: fin:budget:read
+            children:
+              - {id: fin.budget.dashboard, title: 预算看板, route: "/apps/fin?tab=budget&bsec=dashboard", view_key: dashboard, permission: fin:budget:read}
+              - {id: fin.budget.models, title: 模型与版本, route: "/apps/fin?tab=budget&bsec=models", view_key: models, permission: fin:budget:write}
+              - {id: fin.budget.prepare, title: 按维度编制, route: "/apps/fin?tab=budget&bsec=prepare", view_key: prepare, permission: fin:budget:write}
+              - {id: fin.budget.variance, title: 执行与差异, route: "/apps/fin?tab=budget&bsec=variance", view_key: variance, permission: fin:budget:read}
+              - {id: fin.budget.checks, title: 预算检查, route: "/apps/fin?tab=budget&bsec=checks", view_key: checks, permission: fin:budget:approve}
+          - id: fin.tax
+            title: 税务与发票
+            app_id: fl-fin-tax
+            route: "/apps/fin?tab=tax"
+            permission: fin:tax:read
+            children:
+              - {id: fin.tax.dashboard, title: 税务看板, route: "/apps/fin?tab=tax&tsec=dashboard", view_key: dashboard, permission: fin:tax:read}
+              - {id: fin.tax.rates, title: 税率税码, route: "/apps/fin?tab=tax&tsec=rates", view_key: rates, permission: fin:tax:write}
+              - {id: fin.tax.invoices, title: 发票池, route: "/apps/fin?tab=tax&tsec=invoices", view_key: invoices, permission: fin:tax:write}
+              - {id: fin.tax.vat, title: 增值税汇总, route: "/apps/fin?tab=tax&tsec=vat", view_key: vat, permission: fin:tax:read}
+              - {id: fin.tax.surtax, title: 附加税, route: "/apps/fin?tab=tax&tsec=surtax", view_key: surtax, permission: fin:tax:read}
+              - {id: fin.tax.cit, title: 企业所得税, route: "/apps/fin?tab=tax&tsec=cit", view_key: cit, permission: fin:tax:read}
+              - {id: fin.tax.payments, title: 税款缴纳, route: "/apps/fin?tab=tax&tsec=payments", view_key: payments, permission: fin:tax:file}
+              - {id: fin.tax.ledger, title: 税务台账, route: "/apps/fin?tab=tax&tsec=ledger", view_key: ledger, permission: fin:tax:read}
+          - id: eam
+            title: 固定资产
+            app_id: fl-asset
+            route: /apps/eam
+            permission: eam:read
+            children:
+              - {id: eam.overview, title: 资产总览, route: /apps/eam, view_key: overview, permission: eam:read}
+              - {id: eam.assets, title: 资产台账, route: /apps/eam, view_key: assets, permission: eam:read}
+              - {id: eam.inventory, title: 资产盘点, route: /apps/eam, view_key: inventory, permission: eam:read}
+              - {id: eam.depreciation, title: 折旧计提, route: /apps/eam, view_key: depreciation, permission: eam:depreciation:run}
+              - {id: eam.master, title: 分类与地点, route: /apps/eam, view_key: master, permission: eam:read}
+          - id: eam.facility
+            title: 设施与空间
+            app_id: fl-eam-facility
+            route: "/apps/eam?tab=facility"
+            permission: eam:facility:read
+            children:
+              - {id: eam.facility.facility, title: 设施与空间, route: "/apps/eam?tab=facility", view_key: facility, permission: eam:facility:read}
+              - {id: eam.facility.booking, title: 会议室预约, route: "/apps/eam?tab=facility", view_key: booking, permission: eam:facility:book}
+              - {id: eam.facility.visitor, title: 访客与门禁, route: "/apps/eam?tab=facility", view_key: visitor, permission: eam:visitor:read}
+              - {id: eam.facility.energy, title: 能耗分摊, route: "/apps/eam?tab=facility", view_key: energy, permission: eam:facility:read}
+      - id: grp04
+        title: 人力与协同
+        type: group
+        children:
+          - id: hcm
+            title: 组织人事
+            app_id: fl-hcm
+            route: /apps/hcm
+            permission: hcm:read
+            children:
+              - {id: hcm.org, title: 组织架构, route: /apps/hcm, view_key: org, permission: hcm:read}
+              - {id: hcm.roster, title: 员工花名册, route: /apps/hcm, view_key: roster, permission: hcm:read}
+              - {id: hcm.directory, title: 通讯录, route: /apps/hcm, view_key: directory, permission: hcm:read}
+          - id: hcm.att
+            title: 考勤与排班
+            app_id: fl-hcm-att
+            route: "/apps/hcm?tab=attendance"
+            permission: att:read
+            children:
+              - {id: hcm.att.home, title: 考勤首页, route: "/apps/hcm?tab=attendance&att=home", view_key: home, permission: att:read}
+              - {id: hcm.att.mine, title: 我的考勤, route: "/apps/hcm?tab=attendance&att=mine", view_key: mine, permission: att:read}
+              - {id: hcm.att.requests, title: 请假与加班申请, route: "/apps/hcm?tab=attendance&att=requests", view_key: requests, permission: att:read}
+              - {id: hcm.att.exceptions, title: 异常申诉, route: "/apps/hcm?tab=attendance&att=exceptions", view_key: exceptions, permission: att:read}
+              - {id: hcm.att.team, title: 团队考勤, route: "/apps/hcm?tab=attendance&att=team", view_key: team, permission: att:leave:approve}
+              - {id: hcm.att.admin, title: 班次与排班, route: "/apps/hcm?tab=attendance&att=admin", view_key: admin, permission: att:schedule:write}
+          - id: pay
+            title: 薪酬与个税
+            app_id: fl-pay
+            route: /apps/pay
+            permission: pay:read
+            children:
+              - {id: pay.dashboard, title: 薪酬看板, route: /apps/pay, view_key: dashboard, permission: pay:read}
+              - {id: pay.payroll, title: 工资表, route: /apps/pay, view_key: payroll, permission: pay:read}
+              - {id: pay.wizard, title: 算薪向导, route: /apps/pay, view_key: wizard, permission: pay:payroll:run}
+              - {id: pay.bank, title: 银行代发, route: /apps/pay, view_key: bank, permission: pay:read}
+              - {id: pay.profiles, title: 员工薪资档案, route: /apps/pay, view_key: profiles, permission: pay:read}
+              - {id: pay.config, title: 薪资项目与社保, route: /apps/pay, view_key: config, permission: pay:read}
+              - {id: pay.tax, title: 个税明细, route: /apps/pay, view_key: tax, permission: pay:tax:read}
+              - {id: pay.payslips, title: 工资条, route: /apps/pay, view_key: payslips, permission: pay:payslip:read}
+          - id: exp
+            title: 费用报销
+            app_id: fl-exp
+            route: /apps/expense
+            permission: expense.report.read
+            children:
+              - {id: exp.list, title: 报销单, route: /apps/expense, view_key: expense.list, permission: expense.report.read}
+              - {id: exp.summary, title: 报销汇总, route: /apps/expense, view_key: expense.summary, permission: expense.report.read}
+          - id: oac
+            title: 协同办公
+            app_id: fl-oa
+            route: /apps/oac
+            permission: oac:read
+            children:
+              - {id: oac.home, title: 协同首页, route: /apps/oac, view_key: home, permission: oac:read}
+              - {id: oac.announcements, title: 公告中心, route: /apps/oac, view_key: announcements, permission: oac:read}
+              - {id: oac.documents, title: 文档库, route: /apps/oac, view_key: documents, permission: oac:read}
+              - {id: oac.meetings, title: 会议室与预约, route: /apps/oac, view_key: meetings, permission: oac:read}
+              - {id: oac.schedules, title: 日程, route: /apps/oac, view_key: schedules, permission: oac:read}
+              - {id: oac.tasks, title: 任务, route: /apps/oac, view_key: tasks, permission: oac:read}
+          - id: grc
+            title: 合同全生命周期
+            app_id: fl-ctr
+            route: /apps/grc
+            permission: grc:read
+            children:
+              - {id: grc.dashboard, title: 合同看板, route: /apps/grc, view_key: dashboard, permission: grc:read}
+              - {id: grc.contracts, title: 合同列表, route: /apps/grc, view_key: contracts, permission: grc:read}
+              - {id: grc.reminders, title: 到期提醒, route: /apps/grc, view_key: reminders, permission: grc:read}
+              - {id: grc.templates, title: 模板与条款, route: /apps/grc, view_key: templates, permission: grc:read}
+              - {id: grc.parties, title: 相对方, route: /apps/grc, view_key: parties, permission: grc:read}
+          - id: grc.legal
+            title: 法务与合规
+            app_id: fl-grc-legal
+            route: "/apps/grc?tab=legal"
+            permission: grc:legal:read
+            children:
+              - {id: grc.legal.cases, title: 诉讼与仲裁, route: "/apps/grc?tab=legal&sub=cases", view_key: cases, permission: grc:legal:read}
+              - {id: grc.legal.risk, title: 法律风险, route: "/apps/grc?tab=legal&sub=risk", view_key: risk, permission: grc:legal:read}
+              - {id: grc.legal.license, title: 许可与知识产权, route: "/apps/grc?tab=legal&sub=ip", view_key: ip, permission: grc:legal:read}
+          - id: grc.audit
+            title: 内控与审计
+            app_id: fl-grc-audit
+            route: "/apps/grc?tab=audit"
+            permission: grc:audit:read
+            children:
+              - {id: grc.audit.matrix, title: 风险矩阵, route: "/apps/grc?tab=audit", view_key: matrix, permission: grc:audit:read}
+              - {id: grc.audit.controls, title: 内控流程与关键控制点, route: "/apps/grc?tab=audit", view_key: controls, permission: grc:audit:read}
+              - {id: grc.audit.plans, title: 审计计划与项目, route: "/apps/grc?tab=audit", view_key: plans, permission: grc:audit:read}
+              - {id: grc.audit.workpapers, title: 审计底稿, route: "/apps/grc?tab=audit", view_key: workpapers, permission: grc:audit:read}
+              - {id: grc.audit.issues, title: 问题与整改跟踪, route: "/apps/grc?tab=audit", view_key: issues, permission: grc:audit:read}
+              - {id: grc.audit.whistleblowing, title: 举报与调查, route: "/apps/grc?tab=audit", view_key: whistleblowing, permission: grc:audit:read}
+      - id: grp06
+        title: 经营分析
+        type: group
+        children:
+          - id: bi
+            title: 经营分析驾驶舱
+            app_id: fl-bi
+            route: "/apps/bi?tab=dashboard"
+            permission: bi:dashboard:read
+            children:
+              - {id: bi.list, title: 驾驶舱列表, route: "/apps/bi?tab=dashboard&sub=list", view_key: list, permission: bi:dashboard:read}
+          - id: bi.analysis
+            title: 自助分析与报表
+            app_id: fl-bi-analysis
+            route: "/apps/bi?tab=analysis"
+            permission: bi:report:read
+            children:
+              - {id: bi.analysis.query, title: 查询构建, route: "/apps/bi?tab=analysis&sub=query", view_key: query, permission: bi:report:read}
+              - {id: bi.analysis.reports, title: 已保存报表, route: "/apps/bi?tab=analysis&sub=reports", view_key: reports, permission: bi:report:read}
+          - id: bi.metric
+            title: 指标与数据资产
+            app_id: fl-bi-metric
+            route: "/apps/bi?tab=metric"
+            permission: bi:metric:read
+            children:
+              - {id: bi.metric.metrics, title: 指标目录, route: "/apps/bi?tab=metric&sub=metrics", view_key: metrics, permission: bi:metric:read}
+              - {id: bi.metric.assets, title: 数据资产, route: "/apps/bi?tab=metric&sub=assets", view_key: assets, permission: bi:asset:read}
+              - {id: bi.metric.quality, title: 质量规则, route: "/apps/bi?tab=metric&sub=quality", view_key: quality, permission: bi:asset:read}
+              - {id: bi.metric.glossary, title: 业务术语表, route: "/apps/bi?tab=metric&sub=glossary", view_key: glossary, permission: bi:asset:read}
+          - id: ai
+            title: 智能预测
+            app_id: fl-ai
+            route: "/apps/ai?tab=forecast"
+            permission: ai:forecast:read
+            children:
+              - {id: ai.forecast, title: 经营预测, route: "/apps/ai?tab=forecast&sub=forecast", view_key: forecast, permission: ai:forecast:read}

@@ -23,7 +23,8 @@ suite:
       - 不提供资源排班、利用率优化与人员技能匹配（见 G-02）。
       - 不提供客户交付门户与在线协作审阅（见 G-03）。
     assumptions:
-      - 仓库未定义行业套件，本组合为本轮假设。
+      - 首发口径按《01-行业套件设计》§3.3 的 7 个首发套件定义确定：本套件对应「专业服务」，面向咨询、审计、税务、法务与设计等知识密集型服务企业。
+      - 本组合按现有单元真实能力收敛，未新增单元。
       - 「交付物」用 OAC 文档/知识库承载，无版本审阅与客户签收闭环。
 
   target:
@@ -100,7 +101,7 @@ suite:
       units: [fl-crm-lead, fl-crm-quote, fl-ctr, fl-pm-project, fl-pm-execution, fl-pm-finance, fl-fin, fl-fin-ar]
       scenario: 商机→报价→合同→立项→工时→收入确认→开票
     - code: standard
-      name: 标准开通组合（19 单元）
+      name: 标准开通组合（21 单元）
       units: [fl-crm-account, fl-crm-lead, fl-crm-quote, fl-ctr, fl-pm-project, fl-pm-execution, fl-pm-finance, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-exp, fl-hcm, fl-hcm-att, fl-hcm-recruit, fl-hcm-perf, fl-hcm-training, fl-pay, fl-oac-knowledge, fl-bi]
       scenario: 项目交付+人才+财务的完整专业服务运营
     - code: full

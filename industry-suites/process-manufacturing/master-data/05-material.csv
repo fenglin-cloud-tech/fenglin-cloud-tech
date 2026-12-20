@@ -1,0 +1,10 @@
+sku,name,spec,unit,category,batch_managed,safety_stock,status
+SKU-PMF-0001,水性丙烯酸乳液,固含 45%,kg,成品,TRUE,0,ACTIVE
+SKU-PMF-0002,水性色浆,白色 W-01,kg,成品,TRUE,0,ACTIVE
+SKU-PMF-0003,丙烯酸单体,工业级 99.5%,kg,原材料,TRUE,2000,ACTIVE
+SKU-PMF-0004,去离子水,电导率 ≤5μS/cm,kg,原材料,TRUE,5000,ACTIVE
+SKU-PMF-0005,乳化剂 OP-10,工业级,kg,原材料,TRUE,300,ACTIVE
+SKU-PMF-0006,消泡剂 DF-100,工业级,kg,原材料,TRUE,120,ACTIVE
+SKU-PMF-0007,防腐剂 BIT-20,工业级,kg,原材料,TRUE,80,ACTIVE
+SKU-PMF-0008,塑料桶,25L 蓝色,个,包装,TRUE,500,ACTIVE
+SKU-PMF-0009,吨桶,IBC 1000L,个,包装,TRUE,50,ACTIVE

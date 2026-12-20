@@ -1,0 +1,17 @@
+legal_entity_name,code,name,parent_code,level_no,status,sort_order
+丰麟控股集团有限公司,HQ,集团总部,,1,ACTIVE,10
+丰麟控股集团有限公司,FIN-CENTER,集团财务中心,HQ,2,ACTIVE,20
+丰麟控股集团有限公司,TREASURY,资金中心,FIN-CENTER,3,ACTIVE,30
+丰麟控股集团有限公司,CONSOL,合并报表岗,FIN-CENTER,3,ACTIVE,40
+丰麟控股集团有限公司,INVEST,投资管理部,HQ,2,ACTIVE,50
+丰麟控股集团有限公司,AUDIT,审计监察部,HQ,2,ACTIVE,60
+丰麟控股集团有限公司,LEGAL,法务合规部,HQ,2,ACTIVE,70
+丰麟控股集团有限公司,HR-SSC,人力资源共享中心,HQ,2,ACTIVE,80
+丰麟控股集团有限公司,PROC-SSC,采购共享中心,HQ,2,ACTIVE,90
+丰麟控股集团有限公司,IT,信息技术部,HQ,2,ACTIVE,100
+丰麟智能制造有限公司,MFG-HQ,智造公司总部,,1,ACTIVE,110
+丰麟智能制造有限公司,MFG-PROD,生产制造部,MFG-HQ,2,ACTIVE,120
+丰麟商贸分销有限公司,DST-HQ,商贸公司总部,,1,ACTIVE,130
+丰麟商贸分销有限公司,DST-SALES,营销中心,DST-HQ,2,ACTIVE,140
+丰麟建设发展有限公司,CST-HQ,建设公司总部,,1,ACTIVE,150
+丰麟建设发展有限公司,CST-PM,工程管理部,CST-HQ,2,ACTIVE,160

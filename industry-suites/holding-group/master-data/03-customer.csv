@@ -1,0 +1,5 @@
+code,name,short_name,industry,company_scale,region,level,status,owner_name,province,city,address,source
+ACC-HLD-0001,上海临港产业发展集团有限公司,临港产业,产业投资,LARGE,华东,KA,ACTIVE,周投资,上海市,上海市,上海市浦东新区临港新片区环湖西二路 888 号,REFERRAL
+ACC-HLD-0002,苏州工业园区开发建设有限公司,园区开发,园区开发,LARGE,华东,A,ACTIVE,吴投资,江苏省,苏州市,苏州市工业园区星湖街 218 号,WEBSITE
+ACC-HLD-0003,杭州城市投资运营集团有限公司,杭州城投,政府平台,LARGE,华东,KA,ACTIVE,郑投资,浙江省,杭州市,杭州市上城区解放东路 18 号,EXHIBITION
+ACC-HLD-0004,宁波港产融合投资有限公司,宁波港产,产业投资,MEDIUM,华东,B,POTENTIAL,孙投资,浙江省,宁波市,宁波市北仑区港城路 66 号,PHONE

@@ -1,0 +1,12 @@
+code,name,job_family,job_level,status
+CFO-P9,集团财务总监,FIN,P9,ACTIVE
+CONS-P7,合并报表会计,FIN,P7,ACTIVE
+TRE-P6,资金主管,FIN,P6,ACTIVE
+INV-P7,投资经理,INV,P7,ACTIVE
+AUD-P7,内审经理,AUD,P7,ACTIVE
+LEG-P6,法务顾问,LEG,P6,ACTIVE
+HRBP-P6,人力资源业务伙伴,HR,P6,ACTIVE
+SSC-P5,共享服务专员,HR,P5,ACTIVE
+BUY-P6,集团采购经理,PUR,P6,ACTIVE
+IT-P6,信息化负责人,IT,P6,ACTIVE
+GM-P9,子公司总经理,OPS,P9,ACTIVE

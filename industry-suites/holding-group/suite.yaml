@@ -1,0 +1,136 @@
+# 丰麟云枢 · 集团控股行业套件（holding-group）
+# 内容资产：只描述现有 47 个业务单元在集团控股场景下的开通组合，不含业务代码。
+# 首发口径：按《01-行业套件设计》§3.3 的 7 个首发套件定义，本套件对应「集团控股」。
+
+suite:
+  code: holding-group
+  name: 集团控股行业套件
+  name_en: Holding Group Suite
+  version: 1.0.0
+  content_type: 行业内容包
+  release_status: 待评审
+  updated_at: "2026-12-20"
+  owner: 业务域产品组
+  brand: 丰麟云枢
+
+  positioning:
+    one_liner: 以「多法人账务合并 + 资金集中 + 集团管控」为主轴的控股集团开通包，面向多业态、多法人的集团总部。
+    value:
+      - 多法人主体、合并架构、内部交易与抵消分录、合并三表在同一链路内，月度合并可复算。
+      - 资金计划、账户与头寸、收付款指令与银企支付集中到集团资金中心，头寸按法人可下钻。
+      - 预算编制、合同审批、内控审计与法务案件形成集团管控闭环，问题整改可跟踪。
+      - 集团总部与下属公司的组织、员工、薪酬与共享服务在同租户内分级管理。
+    non_goals:
+      - 不提供长期股权投资（成本法/权益法）核算与投资处置（见 gaps.md G-01）。
+      - 不提供多维度合并（按业务板块/区域/币种）与合并抵销模板库（见 G-02）。
+      - 不提供集团级委派治理、法人间内部结算与共享服务中心工单（见 G-03）。
+    assumptions:
+      - 首发口径按《01-行业套件设计》§3.3 的 7 个首发套件定义确定：本套件对应「集团控股」，面向以股权为纽带、总部做管控与合并的控股集团。
+      - 集团总部不直接经营生产与零售，故不默认开通 MOM、门店与渠道能力；下属公司若需经营，叠加对应行业套件。
+      - 本组合按现有 47 单元真实能力收敛，未新增单元与代码。
+
+  target:
+    industries: [产业投资控股, 多元化集团, 国有资产运营平台, 集团财务共享, 控股型家族企业]
+    customer_size:
+      revenue: 10 亿元以上
+      legal_entities: 3 - 200 家
+      employees: 1000 - 50000 人
+      it_profile: 下属公司已有或计划统一到一套财务系统，集团希望先统一账务与资金，再统一业务
+    org_profile:
+      - 集团总部 + 板块 + 法人主体 + 部门四层
+      - 多法人、跨地区、部分法人跨币种（当前仅人民币核算口径可复算）
+      - 总部职能集中：财务、资金、投资、审计、法务、人力共享
+    key_scenarios:
+      - 月度结账与合并：单体关账 → 内部交易对账 → 抵消 → 合并三表
+      - 资金集中：账户与头寸、资金计划、收付款指令与银企支付
+      - 预算下达与执行监控、差异预警
+      - 合同审批与到期提醒、法务案件与内控审计整改
+      - 集团统采与共享服务（按需）
+
+  coverage:
+    covered_units: 23
+    optional_units: 6
+    domains: [FIN, GRC, HCM, PAY, EXP, OAC, EAM, PM, BI, AI]
+    basis: 现有 47 单元真实能力；长投核算、多维合并、委派治理与共享服务缺口单列 gaps.md
+
+  units:
+    - {unit_id: fl-fin, delivery_id: P0-4, unit_code: FL-FIN-01, name: 财务会计（总账）, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:read, fin:account:write, fin:voucher:write, fin:voucher:review, fin:voucher:post, fin:period:close, fin:report:read], capabilities: [多法人科目表与凭证, 期间管理与关账, 三大报表]}
+    - {unit_id: fl-fin-ar, delivery_id: P1-3, unit_code: FL-FIN-02, name: 应收与收入, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=ar", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:ar:read, fin:ar:write, fin:ar:issue, fin:ar:receipt], capabilities: [集团内外部应收与开票, 收款核销, 账龄与催收]}
+    - {unit_id: fl-fin-ap, delivery_id: P1-4, unit_code: FL-FIN-03, name: 应付与结算, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=ap", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:ap:read, fin:ap:write, fin:ap:register, fin:ap:payment], capabilities: [采购与服务发票登记, 付款核销与账龄, 预付款管理]}
+    - {unit_id: fl-fin-budget, delivery_id: P1-5, unit_code: FL-FIN-04, name: 全面预算, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=budget", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:budget:read, fin:budget:write, fin:budget:approve], capabilities: [集团-板块-法人三级预算编制与版本审批, 执行占用与差异预警]}
+    - {unit_id: fl-fin-tax, delivery_id: P1-6, unit_code: FL-FIN-05, name: 税务与发票, domain: FIN, version: 0.1.0, tier: standard, required: true, entry: "/apps/fin?tab=tax", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:tax:read, fin:tax:write, fin:tax:file], capabilities: [多法人税码与发票池, 增值税汇总, 税款缴纳台账]}
+    - {unit_id: fl-fin-treasury, delivery_id: P2-07, unit_code: FIN-06, name: 资金与银企, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=treasury", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:treasury:read, fin:treasury:write, fin:treasury:execute], capabilities: [银行账户与头寸, 资金计划与归集视图, 收付款指令与银企支付, 票据]}
+    - {unit_id: fl-fin-consolidation, delivery_id: P2-08, unit_code: FIN-09, name: 集团合并, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=consolidation", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:consolidation:read, fin:consolidation:write, fin:consolidation:run], capabilities: [合并架构与持股比例, 内部交易对账, 抵消分录与合并三表, 合并批次留痕]}
+    - {unit_id: fl-ctr, delivery_id: P0-6, unit_code: FL-GRC-01, name: 合同全生命周期, domain: GRC, version: 0.1.0, tier: core, required: true, entry: "/apps/grc", service: "fl-biz-grc:8091", contract: grc.yaml, permissions: [grc:read, grc:contract:write, grc:contract:approve, grc:contract:sign, grc:contract:archive], capabilities: [集团合同起草/审批/签署/履约/归档, 模板条款与相对方, 到期提醒]}
+    - {unit_id: fl-grc-legal, delivery_id: P2-09, unit_code: GRC-02, name: 法务与诉讼, domain: GRC, version: 0.1.0, tier: standard, required: true, entry: "/apps/grc?tab=legal", service: "fl-biz-grc:8091", contract: grc.yaml, permissions: [grc:legal:read, grc:legal:write, grc:legal:close], capabilities: [诉讼与仲裁案件, 外聘律所与费用, 法律咨询, 知识产权]}
+    - {unit_id: fl-grc-audit, delivery_id: P2-10, unit_code: GRC-03, name: 内控与审计, domain: GRC, version: 0.1.0, tier: core, required: true, entry: "/apps/grc?tab=audit", service: "fl-biz-grc:8091", contract: grc.yaml, permissions: [grc:audit:read, grc:audit:write, grc:audit:execute], capabilities: [风险矩阵与关键控制点, 审计计划/底稿/报告, 问题整改, 举报调查]}
+    - {unit_id: fl-hcm, delivery_id: P0-2, unit_code: FL-HCM-01, name: 组织人事, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [hcm:read, hcm:org:write, hcm:employee:write, hcm:employee:offboard], capabilities: [多法人组织与编制, 员工花名册与入转调离, 劳动合同]}
+    - {unit_id: fl-hcm-att, delivery_id: P0-3, unit_code: FL-HCM-02, name: 考勤与排班, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm?tab=attendance", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [att:read, att:clock, att:leave:approve, att:schedule:write, att:summary:close], capabilities: [总部与子公司班次排班, 打卡与请假加班, 月度考勤汇总]}
+    - {unit_id: fl-pay, delivery_id: P0-7, unit_code: FL-PAY-01, name: 薪酬与个税, domain: PAY, version: 0.1.0, tier: core, required: true, entry: "/apps/pay", service: "fl-biz-pay:8092", contract: pay.yaml, permissions: [pay:read, pay:salary:write, pay:payroll:run, pay:payroll:approve, pay:payslip:read, pay:tax:read], capabilities: [多法人薪资档案, 月度算薪与个税, 工资条]}
+    - {unit_id: fl-exp, delivery_id: P0-1, unit_code: FL-EXP-01, name: 费用报销, domain: EXP, version: 0.1.0, tier: standard, required: true, entry: "/apps/expense", service: "fl-biz-expense:8085", contract: expense.yaml, permissions: [expense.report.read, expense.report.submit], capabilities: [总部与子公司费用报销, 类别汇总与预算联动]}
+    - {unit_id: fl-oa, delivery_id: P0-8, unit_code: FL-OAC-01, name: 协同办公, domain: OAC, version: 0.1.0, tier: standard, required: true, entry: "/apps/oac", service: "fl-biz-oac:8093", contract: oac.yaml, permissions: [oac:read, oac:announcement:write, oac:document:write, oac:meeting:write, oac:task:write], capabilities: [集团公告、文档、会议、日程与任务]}
+    - {unit_id: fl-oac-archive, delivery_id: P1-21, unit_code: FL-OAC-02, name: 档案管理, domain: OAC, version: 0.1.0, tier: standard, required: true, entry: "/apps/oac?tab=archive", service: "fl-biz-oac:8093", contract: oac.yaml, permissions: [oac:archive:read, oac:archive:write, oac:archive:borrow], capabilities: [法人档案分类与案卷, 保管期限, 借阅审批]}
+    - {unit_id: fl-asset, delivery_id: P0-5, unit_code: FL-EAM-01, name: 固定资产, domain: EAM, version: 0.1.0, tier: standard, required: true, entry: "/apps/eam", service: "fl-biz-eam:8089", contract: eam.yaml, permissions: [eam:read, eam:asset:write, eam:asset:dispose, eam:inventory:write, eam:depreciation:run], capabilities: [多法人资产卡片与调拨, 折旧计提, 资产盘点]}
+    - {unit_id: fl-pm-project, delivery_id: P1-15, unit_code: FL-PM-01, name: 立项与计划, domain: PM, version: 0.1.0, tier: standard, required: true, entry: "/apps/pm?tab=project", service: "fl-biz-pm:8096", contract: pm.yaml, permissions: [pm:project:read, pm:project:write, pm:project:approve, pm:task:write], capabilities: [投资项目立项审批与章程, WBS 与里程碑, 基线与资源预算]}
+    - {unit_id: fl-pm-execution, delivery_id: P1-16, unit_code: FL-PM-02, name: 执行与工时, domain: PM, version: 0.1.0, tier: standard, required: true, entry: "/apps/pm?tab=execution", service: "fl-biz-pm:8096", contract: pm.yaml, permissions: [pm:timesheet:read, pm:timesheet:write, pm:timesheet:approve, pm:task:write], capabilities: [投后项目跟踪, 任务与工时, 问题与风险, 变更请求]}
+    - {unit_id: fl-pm-finance, delivery_id: P1-17, unit_code: FL-PM-03, name: 成本与收入, domain: PM, version: 0.1.0, tier: standard, required: true, entry: "/apps/pm?tab=finance", service: "fl-biz-pm:8096", contract: pm.yaml, permissions: [pm:cost:write, pm:revenue:write, pm:project:read], capabilities: [项目成本与收入, 开票计划, 项目损益]}
+    - {unit_id: fl-bi, delivery_id: P1-18, unit_code: FL-BI-01, name: 经营分析驾驶舱, domain: BI, version: 0.1.0, tier: core, required: true, entry: "/apps/bi?tab=dashboard", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:dashboard:read, bi:dashboard:write, bi:dashboard:publish], capabilities: [集团-板块-法人三级 KPI 卡片, 筛选与发布版本]}
+    - {unit_id: fl-bi-analysis, delivery_id: P1-19, unit_code: FL-BI-02, name: 自助分析与报表, domain: BI, version: 0.1.0, tier: standard, required: true, entry: "/apps/bi?tab=analysis", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:report:read, bi:report:write], capabilities: [语义层查询, 报表保存与 CSV 导出, 订阅]}
+    - {unit_id: fl-bi-metric, delivery_id: P1-20, unit_code: FL-BI-03, name: 指标与数据资产, domain: BI, version: 0.1.0, tier: standard, required: true, entry: "/apps/bi?tab=metric", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:metric:read, bi:metric:write, bi:asset:read], capabilities: [集团指标目录与口径, 数据资产与质量规则]}
+
+  optional_units:
+    - {unit_id: fl-scm-purchase, reason: 集团总部统采与集中采购需要请购、比价与采购订单时开通}
+    - {unit_id: fl-scm-inventory, reason: 集团统采物资需要中心仓与共享仓管理时开通}
+    - {unit_id: fl-scm-logistics, reason: 集团物流集中调度与运费结算需要时开通}
+    - {unit_id: fl-eam-facility, reason: 集团总部办公楼、会议室、门禁与能耗分摊需要时开通}
+    - {unit_id: fl-crm-account, reason: 集团级客户与投资伙伴关系维护需要客户 360 时开通}
+    - {unit_id: fl-ai, reason: 集团经营异常预警与现金流预测试点时开通}
+
+  dependencies:
+    platform_services: [fl-gateway:8080, fl-mid-iam:8081, fl-mid-tenant:8082, fl-mid-authz:8083, fl-mid-audit:8084, fl-biz-workbench:8086]
+    middleware: [PostgreSQL 16 或 H2 演示, Outbox 事件中继]
+    unit_edges:
+      - {from: fl-fin, to: fl-fin-consolidation, type: event, event: fl.fin.period.closed.v1, purpose: 单体关账后进入内部交易对账与合并}
+      - {from: fl-fin-consolidation, to: fl-bi, type: event, event: fl.fin.consolidation.completed.v1, purpose: 合并完成事实供集团驾驶舱消费}
+      - {from: fl-fin-treasury, to: fl-fin, type: event, event: fl.fin.treasury.payment.executed.v1, purpose: 支付执行回写总账生成付款凭证}
+      - {from: fl-ctr, to: fl-fin-ap, type: event, event: fl.grc.contract.signed.v1, purpose: 合同签署后形成付款计划与应付依据}
+      - {from: fl-grc-audit, to: fl-oa, type: event, event: fl.grc.audit.finding.raised.v1, purpose: 审计发现转整改任务}
+      - {from: fl-pm-project, to: fl-fin-budget, type: sync_api, api: "GET /api/pm/projects/{id}/budget", purpose: 投资项目预算与集团预算对齐}
+      - {from: fl-pm-finance, to: fl-fin-ar, type: event, event: fl.pm.revenue.recognized.v1, purpose: 项目收入确认驱动开票}
+      - {from: fl-hcm-att, to: fl-pay, type: event, event: fl.hcm.attendance.monthly_closed.v1, purpose: 月度考勤汇总驱动算薪}
+      - {from: fl-pay, to: fl-fin, type: event, event: fl.pay.payroll.approved.v1, purpose: 算薪审批生成工资凭证}
+
+  minimum_combo:
+    - code: demo
+      name: 最小可演示组合（9 单元）
+      units: [fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-treasury, fl-fin-consolidation, fl-ctr, fl-grc-audit, fl-hcm, fl-bi]
+      scenario: 多法人关账→内部交易对账→抵消→合并三表→资金头寸→合同与审计
+      note: 适合集团管控售前演示
+    - code: standard
+      name: 标准开通组合（18 单元）
+      units: [fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-fin-consolidation, fl-ctr, fl-grc-legal, fl-grc-audit, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-oac-archive, fl-asset, fl-bi]
+      scenario: 覆盖集团总部财务、资金、合并、合同、审计、人事与资产的完整管控
+      note: 建议作为集团控股标准报价组合
+    - code: full
+      name: 全量组合（23 单元）
+      units: [fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-fin-consolidation, fl-ctr, fl-grc-legal, fl-grc-audit, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-oac-archive, fl-asset, fl-pm-project, fl-pm-execution, fl-pm-finance, fl-bi, fl-bi-analysis, fl-bi-metric]
+      scenario: 集团管控 + 投资项目管理 + 多维分析；下属公司业务侧叠加对应行业套件
+
+  selling:
+    edition: 行业套件（在平台标准版之上叠加）
+    packaging:
+      - 按业务单元订阅，FIN 七单元（含合并与资金）为不可拆分的最小集团包
+      - 法人主体数量、合并层级、用户数为商务量纲
+      - 主数据（法人主体 + 合并架构）与演示脚本作为实施资产交付
+    metering:
+      - 法人主体数量（FIN 合并口径）
+      - 员工数（HCM/PAY 口径）
+      - 报表与合并批次数量（FIN 口径，待商务确认）
+      - 价格与折扣不在内容包内定义，由商务报价单出具
+    tenant_enablement:
+      mechanism: wb_app_subscription
+      note: 现有仓库仅实现应用级订阅；法人级数据隔离与委派授权需平台补能力（见 gaps.md G-03、G-09）
+      default_subscribed_apps: [fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-fin-consolidation, fl-ctr, fl-grc-legal, fl-grc-audit, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-oac-archive, fl-asset, fl-pm-project, fl-pm-execution, fl-pm-finance, fl-bi, fl-bi-analysis, fl-bi-metric]
+    trial_scope:
+      - 演示租户 tnt_demo 已有 3 个合并主体种子数据，可直接跑合并批次
+      - 试用期仅开 demo 组合，转正后补 standard 组合

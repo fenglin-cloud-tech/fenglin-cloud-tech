@@ -1,0 +1,6 @@
+dealer_no,name,short_name,level,region,contact_name,phone,email,tax_no,address,qualification_no,credit_limit,status
+DLR-DST-0001,上海优家连锁超市有限公司,优家超市,KA,华东,张渠道,021-60004001,dealer.sh01@fenglin.demo,91310000MA1FL30101,上海市闵行区七莘路 88 号,QY-2026-1001,3000000,APPROVED
+DLR-DST-0002,杭州云采贸易有限公司,云采贸易,A,华东,李渠道,0571-60004002,dealer.hz01@fenglin.demo,91330100MA1FL30202,杭州市余杭区文一西路 969 号,QY-2026-1002,1500000,APPROVED
+DLR-DST-0003,广州百汇商贸有限公司,百汇商贸,A,华南,黄渠道,020-60004003,dealer.gz01@fenglin.demo,91440100MA1FL30303,广州市白云区机场路 128 号,QY-2026-1003,2000000,APPROVED
+DLR-DST-0004,苏州万家便利店管理有限公司,万家便利,B,华东,王渠道,0512-60004004,dealer.sz01@fenglin.demo,91320500MA1FL30404,苏州市姑苏区人民路 210 号,QY-2026-1004,800000,APPROVED
+DLR-DST-0005,南京优选电商有限公司,优选电商,C,华东,赵渠道,025-60004005,dealer.nj01@fenglin.demo,91320100MA1FL30505,南京市建邺区江东中路 108 号,,300000,PENDING
