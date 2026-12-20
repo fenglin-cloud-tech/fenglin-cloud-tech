@@ -28,6 +28,8 @@ public class TenantContextFilter extends OncePerRequestFilter {
             "/api/auth/mfa/verify",
             "/api/auth/mfa/enroll",
             "/api/auth/mfa/activate",
+            // 连接器开放入站：由实例 HMAC 签名 + nonce 保护，租户由实例自身确定
+            "/api/open/",
             // 网关调用：仅返回账号状态与令牌版本，由服务令牌保护，不需要租户身份
             "/api/internal/iam/token-status");
 

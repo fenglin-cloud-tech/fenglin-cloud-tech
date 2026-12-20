@@ -28,6 +28,7 @@
     <module>platform/billing</module>
     <module>platform/authz</module>
     <module>platform/audit</module>
+    <module>platform/integration</module>
     <module>domains/expense</module>
     <module>domains/workbench</module>
     <module>domains/hcm</module>

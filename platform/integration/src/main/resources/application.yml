@@ -1,0 +1,90 @@
+server:
+  port: 8101
+  max-http-request-header-size: 32KB
+  shutdown: graceful
+
+spring:
+  application:
+    name: fl-mid-integration
+  datasource:
+    url: jdbc:h2:mem:integration;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  sql:
+    init:
+      mode: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+fl:
+  audit:
+    base-url: ${FL_AUDIT_URI:http://localhost:8084}
+  events:
+    transport: ${FL_EVENTS_TRANSPORT:logging}
+    relay:
+      source: fl-mid-integration
+  kms:
+    # 凭据与 Webhook 密钥信封加密；生产必须注入 FL_KMS_KEY_FILE 或 FL_KMS_KEY。
+    provider: ${FL_KMS_PROVIDER:local}
+    key-file: ${FL_KMS_KEY_FILE:}
+    key: ${FL_KMS_KEY:}
+  security:
+    crypto-salt: ${FL_CRYPTO_SALT:}
+  integration:
+    # SYNC 仅供测试/单机排障；生产使用 ASYNC 由工作线程执行。
+    sync:
+      mode: ${FL_INTEGRATION_SYNC_MODE:ASYNC}
+      worker-core: ${FL_INTEGRATION_SYNC_WORKER_CORE:2}
+      worker-max: ${FL_INTEGRATION_SYNC_WORKER_MAX:4}
+      worker-queue: ${FL_INTEGRATION_SYNC_WORKER_QUEUE:100}
+      max-attempts: ${FL_INTEGRATION_SYNC_MAX_ATTEMPTS:3}
+      retry-backoff-ms: ${FL_INTEGRATION_SYNC_RETRY_BACKOFF_MS:200}
+      scheduler-enabled: ${FL_INTEGRATION_SYNC_SCHEDULER_ENABLED:true}
+      scheduler-delay-ms: ${FL_INTEGRATION_SYNC_SCHEDULER_DELAY_MS:30000}
+      max-pages: ${FL_INTEGRATION_SYNC_MAX_PAGES:100}
+    webhook:
+      worker-enabled: ${FL_INTEGRATION_WEBHOOK_WORKER_ENABLED:true}
+      worker-delay-ms: ${FL_INTEGRATION_WEBHOOK_WORKER_DELAY_MS:5000}
+      connect-timeout-ms: ${FL_INTEGRATION_WEBHOOK_CONNECT_TIMEOUT_MS:2000}
+      pause-minutes: ${FL_INTEGRATION_WEBHOOK_PAUSE_MINUTES:10}
+      circuit-consecutive-failures: ${FL_INTEGRATION_WEBHOOK_CIRCUIT_FAILURES:20}
+      circuit-window-seconds: ${FL_INTEGRATION_WEBHOOK_CIRCUIT_WINDOW_SECONDS:300}
+    health:
+      scheduler-enabled: ${FL_INTEGRATION_HEALTH_SCHEDULER_ENABLED:true}
+      check-interval-ms: ${FL_INTEGRATION_HEALTH_INTERVAL_MS:300000}
+    quota:
+      max-instances: ${FL_INTEGRATION_MAX_INSTANCES:20}
+    security:
+      # 开放入站签名时间窗（秒）
+      ingest-window-seconds: ${FL_INTEGRATION_INGEST_WINDOW_SECONDS:300}
+      # 出口域名白名单（逗号分隔，空=不限，仍禁止元数据地址）
+      egress-allowlist: ${FL_INTEGRATION_EGRESS_ALLOWLIST:}
+      # 仅本地开发/自动化测试：允许 http://localhost（生产必须 false）
+      allow-insecure-localhost: ${FL_INTEGRATION_ALLOW_INSECURE_LOCALHOST:false}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${FL_DB_HOST:localhost}:${FL_DB_PORT:5432}/fl_mid_integration
+    driver-class-name: org.postgresql.Driver
+    username: ${FL_DB_USER:fenglin}
+    password: ${FL_DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration,classpath:db/postgresql
+
+fl:
+  tenancy:
+    rls:
+      enabled: ${FL_RLS_ENABLED:true}
