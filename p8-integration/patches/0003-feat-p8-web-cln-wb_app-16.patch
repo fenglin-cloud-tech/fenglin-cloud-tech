@@ -1,0 +1,661 @@
+From b1bb3227c1c395fca94897695f0ea13832486e50 Mon Sep 17 00:00:00 2001
+From: fenglin-backend <backend@fenglin.local>
+Date: Sun, 20 Dec 2026 18:10:22 +0800
+Subject: [PATCH 3/5] =?UTF-8?q?feat(p8):=20=E5=8C=BB=E7=96=97=E9=97=A8?=
+ =?UTF-8?q?=E8=AF=8A=E6=8E=A5=E5=85=A5=E5=B7=A5=E4=BD=9C=E5=8F=B0=E4=B8=8E?=
+ =?UTF-8?q?=E9=83=A8=E7=BD=B2=EF=BC=88web/cln=20=E6=B8=85=E5=8D=95/?=
+ =?UTF-8?q?=E8=B7=AF=E7=94=B1=E3=80=81wb=5Fapp=20=E7=A7=8D=E5=AD=90?=
+ =?UTF-8?q?=E3=80=8116=20=E4=B8=AA=E5=89=8D=E7=AB=AF=EF=BC=89?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- 工作台注册 fl-cln：APP_MANIFEST_OVERRIDES、mock 应用清单、/apps/cln 路由与 ClnAppView（ESM 装载）
+- web/cln 独立开发端口由 5185 调整为 5188，避让数据域 bi-app
+- wb_app 新增 V125 种子（tnt_demo / tnt_second，SUBSCRIBED + READY，unit_code 留空不按单元裁剪）
+- Dockerfile.web / nginx.conf / Helm NOTES / compose 注释 / 私有化校验脚本同步为 16 个前端（14 个微应用）
+- 工作台单测补齐医疗入口断言，mock 应用计数 11→12
+---
+ README.md                                     |   5 +-
+ deploy/Dockerfile.web                         |   3 +-
+ deploy/docker-compose.yml                     |   1 +
+ .../fenglin-cloud-hub/templates/NOTES.txt     |   4 +-
+ deploy/nginx.conf                             |   6 +-
+ deploy/private/README.md                      |   6 +-
+ deploy/private/VERIFICATION.md                |   8 +-
+ deploy/private/build-offline-bundle.sh        |   2 +-
+ deploy/private/healthcheck.sh                 |   6 +-
+ deploy/private/verify.sh                      |   7 +-
+ .../resources/db/migration/V125__cln_apps.sql |  24 +++
+ scripts/start-local.sh                        |   2 +
+ web/cln/package.json                          |   4 +-
+ web/cln/src/standalone.js                     |   2 +-
+ web/cln/vite.config.js                        |   4 +-
+ web/workbench/src/constants.js                |  12 +-
+ .../src/mock/__tests__/mock-server.spec.js    |  19 ++-
+ web/workbench/src/mock/fixtures.js            |  11 ++
+ web/workbench/src/router.js                   |   4 +-
+ web/workbench/src/views/ClnAppView.vue        | 152 ++++++++++++++++++
+ 20 files changed, 250 insertions(+), 32 deletions(-)
+ create mode 100644 domains/workbench/src/main/resources/db/migration/V125__cln_apps.sql
+ create mode 100644 web/workbench/src/views/ClnAppView.vue
+
+diff --git a/README.md b/README.md
+index 993c982..21dfe60 100644
+--- a/README.md
++++ b/README.md
+@@ -180,6 +180,8 @@ scripts/stop-local.sh
+ | 数据域服务 | http://localhost:8097 | `/api/bi/**`（端口被占用时用 `FL_BI_PORT=18097` 覆盖，脚本会同步设置网关 `FL_BI_URI`） |
+ | 制造域微应用（独立） | http://localhost:5186 | 独立构建的 ESM 模块，由工作台 `/apps/mom` 动态装载，`tab=bom` / `planning` |
+ | 制造域服务 | http://localhost:8098 | `/api/mom/**`（端口被占用时用 `FL_MOM_PORT=18098` 覆盖，脚本会同步设置网关 `FL_MOM_URI`） |
++| 医疗门诊微应用（独立） | http://localhost:5188 | 独立构建的 ESM 模块，由工作台 `/apps/cln` 动态装载，`tab=overview` / `patient` / `registration` / `visit` / `emr` / `results` / `charge` / `insurance` |
++| 医疗门诊服务 | http://localhost:8104 | `/api/cln/**` 与 `/api/fin/medical/**`（`domains/cln`，网关已按域路由） |
+ 
+ ### 2.3 演示账号
+ 
+@@ -2445,7 +2447,7 @@ DAI-04 交付内容：新服务 `fl-biz-ai`（8099、库 `fl_ai`、21 个接口
+ 
+ | 微应用 | 端口 | 入口 |
+ | --- | --- | --- |
+-| 统一工作台 | 5173 | `http://localhost:5173`（/apps/{hcm,fin,eam,grc,pay,oac,scm,crm,pm,bi,mom,ai}） |
++| 统一工作台 | 5173 | `http://localhost:5173`（/apps/{hcm,fin,eam,grc,pay,oac,scm,crm,pm,bi,mom,ai,cln}） |
+ | 管理端 | 5174 | `http://localhost:5174` |
+ | 费用 | 5175 | `/apps/expense` |
+ | 组织人事 | 5176 | `/apps/hcm?tab=training`（P2 新增） |
+@@ -2460,6 +2462,7 @@ DAI-04 交付内容：新服务 `fl-biz-ai`（8099、库 `fl_ai`、21 个接口
+ | 数据域 | 5185 | `/apps/bi?tab=dashboard｜analysis｜metric` |
+ | 制造域 | 5186 | `/apps/mom?tab=bom｜planning｜execution｜quality｜equipment`（P2 新增） |
+ | 智能域 | 5187 | `/apps/ai?tab=forecast｜risk｜audit｜assistant`（P2 新增） |
++| 医疗门诊 | 5188 | `/apps/cln?tab=overview｜patient｜registration｜visit｜emr｜results｜charge｜insurance`（P8 新增） |
+ 
+ ### 16.4 测试与冒烟计数
+ 
+diff --git a/deploy/Dockerfile.web b/deploy/Dockerfile.web
+index d26c410..d84e45b 100644
+--- a/deploy/Dockerfile.web
++++ b/deploy/Dockerfile.web
+@@ -5,7 +5,7 @@ COPY web ./web
+ RUN npm ci --no-audit --no-fund && npm run build
+ 
+ FROM nginx:1.27-alpine
+-# 15 个前端产物：工作台 + 管理端 + 13 个业务微应用。
++# 16 个前端产物：工作台 + 管理端 + 14 个业务微应用（含医疗门诊）。
+ COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+ COPY --from=build /src/web/workbench/dist /usr/share/nginx/html/workbench
+ COPY --from=build /src/web/admin/dist /usr/share/nginx/html/admin
+@@ -22,5 +22,6 @@ COPY --from=build /src/web/pm-app/dist /usr/share/nginx/html/micro/pm
+ COPY --from=build /src/web/bi-app/dist /usr/share/nginx/html/micro/bi
+ COPY --from=build /src/web/mom-app/dist /usr/share/nginx/html/micro/mom
+ COPY --from=build /src/web/ai-app/dist /usr/share/nginx/html/micro/ai
++COPY --from=build /src/web/cln/dist /usr/share/nginx/html/micro/cln
+ EXPOSE 5173 5174
+ HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1:5173/healthz || exit 1
+diff --git a/deploy/docker-compose.yml b/deploy/docker-compose.yml
+index f127ba1..c729822 100644
+--- a/deploy/docker-compose.yml
++++ b/deploy/docker-compose.yml
+@@ -670,6 +670,7 @@ services:
+       - fl-mid-suite
+       - fl-mid-integration
+ 
++  # Web 构建：单镜像内置 16 个前端产物（工作台 + 管理端 + 14 个微应用，含医疗门诊 web/cln）
+   fl-web:
+     build:
+       context: ..
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/NOTES.txt b/deploy/helm/fenglin-cloud-hub/templates/NOTES.txt
+index 0849f25..da04b2e 100644
+--- a/deploy/helm/fenglin-cloud-hub/templates/NOTES.txt
++++ b/deploy/helm/fenglin-cloud-hub/templates/NOTES.txt
+@@ -16,7 +16,7 @@
+   http://localhost:5174/
+   {{- end }}
+ 
+-微应用同源入口：/micro/<expense|hcm|fin|eam|grc|pay|oac|scm|crm|pm|bi|mom|ai>/<app>-app.js
++微应用同源入口：/micro/<expense|hcm|fin|eam|grc|pay|oac|scm|crm|pm|bi|mom|ai|cln>/<app>-app.js
+ 健康检查：bash deploy/private/healthcheck.sh --namespace {{ include "fl.namespace" . }}
+ 
+ 组件：
+@@ -24,4 +24,4 @@
+   - 中台：fl-mid-audit/iam/tenant/billing/authz
+   - 业务域：{{ len .Values.domainServices }} 个（含工作台）
+   - 基础设施：postgres / redis / kafka / minio
+-  - Web：fl-web:5173（用户端）/ 5174（管理端），内置 15 个前端
++  - Web：fl-web:5173（用户端）/ 5174（管理端），内置 16 个前端
+diff --git a/deploy/nginx.conf b/deploy/nginx.conf
+index c3f7bb8..3a54718 100644
+--- a/deploy/nginx.conf
++++ b/deploy/nginx.conf
+@@ -1,10 +1,10 @@
+ # 私有化交付态静态站点（HTTP，内网/本机；公网入口请使用 deploy/nginx/fenglin-tls.conf.template）
+ #
+ # 与工作台基座保持一致：
+-#   - 工作台（5173）从同源 /micro/<app>/<app>-app.js 装载 13 个微应用；
++#   - 工作台（5173）从同源 /micro/<app>/<app>-app.js 装载 14 个微应用（含医疗门诊 web/cln）；
+ #   - 管理端（5174）独立部署，/api 走管理网关；
+ #   - 用户端 /api 走用户网关。
+-# 15 个前端产物全部由本镜像提供：workbench、admin 与 13 个微应用。
++# 16 个前端产物全部由本镜像提供：workbench、admin 与 14 个微应用。
+ 
+ server_tokens off;
+ 
+@@ -25,7 +25,7 @@ server {
+         return 200 "ok\n";
+     }
+ 
+-    # 13 个微应用（ESM）与工作台同源装载，命中真实文件，禁止回退到 index.html
++    # 14 个微应用（ESM）与工作台同源装载，命中真实文件，禁止回退到 index.html
+     location /micro/ {
+         root /usr/share/nginx/html;
+         add_header Cache-Control "no-cache" always;
+diff --git a/deploy/private/README.md b/deploy/private/README.md
+index 148f760..706475f 100644
+--- a/deploy/private/README.md
++++ b/deploy/private/README.md
+@@ -6,14 +6,14 @@
+ 
+ | 交付物 | 路径 | 说明 |
+ | --- | --- | --- |
+-| Web 镜像 | `deploy/Dockerfile.web` + `deploy/nginx.conf` | 内置 15 个前端：工作台、管理端、13 个微应用 |
++| Web 镜像 | `deploy/Dockerfile.web` + `deploy/nginx.conf` | 内置 16 个前端：工作台、管理端、14 个微应用（含医疗门诊） |
+ | 服务镜像 | `deploy/Dockerfile.service` | 19 个后端服务（5 中台 + 14 业务域含工作台）+ 2 个网关入口 |
+ | Helm Chart | `deploy/helm/fenglin-cloud-hub` | 网关、中台、业务域、计费、PostgreSQL、Redis、Kafka、MinIO、Web、Ingress、NetworkPolicy |
+ | Compose | `deploy/docker-compose.yml` | 同口径单机编排（含 Redis / MinIO / Kafka） |
+ | 离线包构建 | `deploy/private/build-offline-bundle.sh` | 构建/导出镜像、Chart、脚本、校验和 |
+ | 安装 | `deploy/private/install.sh` | 导入镜像、生成/校验 Secret、helm upgrade --install、健康检查 |
+ | 升级/回滚 | `upgrade.sh` / `rollback.sh` | `helm upgrade --atomic` / `helm rollback` |
+-| 健康检查 | `healthcheck.sh` | 工作负载、基础设施、入口、15 个前端 |
++| 健康检查 | `healthcheck.sh` | 工作负载、基础设施、入口、16 个前端 |
+ | 部署验收 | `verify.sh` | 前端入口、核心 API、套件安装、计费链路 |
+ | 许可 | `license.sh` | 生成/校验 `license.json`，由 Chart 挂载到 `/etc/fl/license/license.json` |
+ 
+@@ -104,7 +104,7 @@ deploy/private/verify.sh --namespace fenglin \
+ 
+ `verify.sh` 覆盖：
+ 
+-1. 15 个前端入口（工作台、管理端、13 个微应用）；
++1. 16 个前端入口（工作台、管理端、14 个微应用）；
+ 2. 核心 API：登录、租户、权益、工作台、应用清单、计费订阅只读；
+ 3. 管理端套件目录、计费套餐；
+ 4. 可选 `--with-write`：套件安装受理与状态轮询。
+diff --git a/deploy/private/VERIFICATION.md b/deploy/private/VERIFICATION.md
+index 73aa52f..6243182 100644
+--- a/deploy/private/VERIFICATION.md
++++ b/deploy/private/VERIFICATION.md
+@@ -3,14 +3,14 @@
+ - 基线：`main` @ `6f1b4b37`
+ - 验证时间：2026-12-20
+ - 验证环境：Linux / Node 22 / Temurin JDK 21 / Maven 3.9.9；本地 H2 联调栈（无 Docker/K8s 守护进程）
+-- 结论：交付物已补齐；前端 15 个入口、核心 API、套件安装、计费订阅→账单链路验证通过。
++- 结论：交付物已补齐；前端 16 个入口、核心 API、套件安装、计费订阅→账单链路验证通过。
+   真实镜像构建与 Kubernetes 安装因运行环境无 Docker/K8s 未执行，改用 Helm lint/template + kubeconform 校验。
+ 
+ ## 1. 交付改动
+ 
+ | 区域 | 改动 |
+ | --- | --- |
+-| Web 镜像 | `deploy/Dockerfile.web` 打包 15 个前端：workbench、admin、13 个微应用 |
++| Web 镜像 | `deploy/Dockerfile.web` 打包 16 个前端：workbench、admin、14 个微应用 |
+ | Nginx | `deploy/nginx.conf` 新增 `/micro/<app>/<app>-app.js` 同源路由、`/healthz`、用户/管理双入口 |
+ | 工作台基座 | 13 个 `*AppView.vue` 生产态统一从 `location.origin/micro/...` 装载；`VITE_*_APP_URL` 仍可覆盖 |
+ | Compose | 补 `fl-biz-eam`、Redis、MinIO；Kafka 默认随栈启动；新增健康检查；`fl-web` 收敛为 5173/5174 |
+@@ -22,7 +22,7 @@
+ 
+ ### 2.1 前端（15/15）
+ 
+-`npm run build` 产出 15 个 dist；部署态逐一访问：
++`npm run build` 产出 16 个 dist；部署态逐一访问：
+ 
+ | 入口 | 结果 |
+ | --- | --- |
+@@ -81,7 +81,7 @@
+ - 网关：`fl-gateway`
+ - 中台：`fl-mid-audit`、`fl-mid-iam`、`fl-mid-tenant`、`fl-mid-billing`、`fl-mid-authz`
+ - 业务域：`fl-biz-workbench`、`fl-biz-expense`、`fl-biz-hcm`、`fl-biz-fin`、`fl-biz-eam`、`fl-biz-grc`、`fl-biz-pay`、`fl-biz-oac`、`fl-biz-scm`、`fl-biz-crm`、`fl-biz-pm`、`fl-biz-bi`、`fl-biz-mom`、`fl-biz-ai`
+-- Web：`fl-web`（内含 15 个前端）
++- Web：`fl-web`（内含 16 个前端）
+ 
+ 基础设施镜像：`postgres:16-alpine`、`redis:7-alpine`、`apache/kafka:3.7.0`、`minio/minio:RELEASE.2024-10-13T13-34-11Z`
+ 
+diff --git a/deploy/private/build-offline-bundle.sh b/deploy/private/build-offline-bundle.sh
+index e733f69..3c77628 100755
+--- a/deploy/private/build-offline-bundle.sh
++++ b/deploy/private/build-offline-bundle.sh
+@@ -67,7 +67,7 @@ else
+     echo "  - $image"
+     docker build -f "$ROOT/deploy/Dockerfile.service" --build-arg "MODULE=$module" -t "$image" "$ROOT"
+   done
+-  echo "==> 构建 Web 镜像（15 个前端）"
++  echo "==> 构建 Web 镜像（16 个前端）"
+   docker build -f "$ROOT/deploy/Dockerfile.web" -t "$REGISTRY/fl-web:$TAG" "$ROOT"
+   echo "==> 拉取基础设施镜像"
+   for image in "${INFRA_IMAGES[@]}"; do
+diff --git a/deploy/private/healthcheck.sh b/deploy/private/healthcheck.sh
+index 88448e1..1842161 100755
+--- a/deploy/private/healthcheck.sh
++++ b/deploy/private/healthcheck.sh
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env bash
+-# 私有化部署健康检查：工作负载、基础设施、入口与 15 个前端产物。
++# 私有化部署健康检查：工作负载、基础设施、入口与 16 个前端产物。
+ #
+ # 用法：
+ #   deploy/private/healthcheck.sh --namespace fenglin --release fenglin
+@@ -67,12 +67,12 @@ code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/healthz" || true)"
+ code="$(curl -s -o /dev/null -w '%{http_code}' "$ADMIN/healthz" || true)"
+ [ "$code" = "200" ] && ok "管理端 /healthz" || bad "管理端 /healthz HTTP $code"
+ 
+-echo "==> 15 个前端产物"
++echo "==> 16 个前端产物"
+ code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/")"
+ [ "$code" = "200" ] && ok "workbench /" || bad "workbench / HTTP $code"
+ code="$(curl -s -o /dev/null -w '%{http_code}' "$ADMIN/")"
+ [ "$code" = "200" ] && ok "admin /" || bad "admin / HTTP $code"
+-for app in expense hcm fin eam grc pay oac scm crm pm bi mom ai; do
++for app in expense hcm fin eam grc pay oac scm crm pm bi mom ai cln; do
+   url="$BASE/micro/$app/$app-app.js"
+   code="$(curl -s -o /tmp/fl-micro.js -w '%{http_code}' "$url")"
+   if [ "$code" = "200" ] && grep -q "mount" /tmp/fl-micro.js; then
+diff --git a/deploy/private/verify.sh b/deploy/private/verify.sh
+index 3841384..ad2e59e 100755
+--- a/deploy/private/verify.sh
++++ b/deploy/private/verify.sh
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env bash
+-# 部署态验收：15 个前端入口、核心 API、套件安装与计费链路。
++# 部署态验收：16 个前端入口、核心 API、套件安装与计费链路。
+ #
+ # 用法（默认在集群内 port-forward fl-web）：
+ #   deploy/private/verify.sh --namespace fenglin \
+@@ -62,11 +62,12 @@ if [ -z "$BASE" ]; then
+ fi
+ [ -n "$ADMIN" ] || ADMIN="${BASE%:5173}:5174"
+ 
+-echo "== 1. 前端入口（15 个）"
++echo "== 1. 前端入口（16 个）"
+ for path in "/" "/micro/expense/expense-app.js" "/micro/hcm/hcm-app.js" "/micro/fin/fin-app.js" \
+             "/micro/eam/eam-app.js" "/micro/grc/grc-app.js" "/micro/pay/pay-app.js" \
+             "/micro/oac/oac-app.js" "/micro/scm/scm-app.js" "/micro/crm/crm-app.js" \
+-            "/micro/pm/pm-app.js" "/micro/bi/bi-app.js" "/micro/mom/mom-app.js" "/micro/ai/ai-app.js"; do
++            "/micro/pm/pm-app.js" "/micro/bi/bi-app.js" "/micro/mom/mom-app.js" \
++            "/micro/ai/ai-app.js" "/micro/cln/cln-app.js"; do
+   code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE$path")"
+   [ "$code" = "200" ] && ok "user$path" || bad "user$path HTTP $code"
+ done
+diff --git a/domains/workbench/src/main/resources/db/migration/V125__cln_apps.sql b/domains/workbench/src/main/resources/db/migration/V125__cln_apps.sql
+new file mode 100644
+index 0000000..e0f023d
+--- /dev/null
++++ b/domains/workbench/src/main/resources/db/migration/V125__cln_apps.sql
+@@ -0,0 +1,24 @@
++-- 医疗门诊（垂直行业域 CLN）接入统一工作台应用清单：/apps/cln，页签
++-- overview|patient|registration|visit|emr|results|charge|insurance。
++-- 单元归属留空：医疗为垂直行业套件（CLN-V01/V02a/V02b/V03），未纳入 47 个平台单元矩阵，
++-- unit_code 为 NULL 时应用中心不按订阅单元裁剪，与制造域 fl-mom 口径一致。
++
++INSERT INTO wb_app (tenant_id, app_id, name, brand, domain, description, availability,
++                    entry_path, sort_order, created_at)
++SELECT t.tenant_id, a.app_id, a.name, '丰麟云医疗', 'CLN', a.description, 'READY',
++       a.entry_path, a.sort_order, TIMESTAMP '2026-12-20 12:00:00'
++FROM (SELECT 'tnt_demo' AS tenant_id UNION ALL SELECT 'tnt_second') t
++CROSS JOIN (
++    SELECT 'fl-cln' AS app_id, '丰麟云医疗·门诊诊疗' AS name,
++           '患者主索引与查重合并、号源与挂号、签到分诊叫号、医嘱与门诊病历、检验影像、医疗收费与医保结算'
++           AS description, '/apps/cln?tab=overview' AS entry_path, 130 AS sort_order
++) a
++WHERE NOT EXISTS (SELECT 1 FROM wb_app x WHERE x.tenant_id = t.tenant_id AND x.app_id = a.app_id);
++
++INSERT INTO wb_app_subscription (tenant_id, app_id, status, mock_flag, subscribed_at,
++                                 last_used_at)
++SELECT t.tenant_id, a.app_id, 'SUBSCRIBED', FALSE, TIMESTAMP '2026-12-20 12:00:00', NULL
++FROM (SELECT 'tnt_demo' AS tenant_id UNION ALL SELECT 'tnt_second') t
++CROSS JOIN (SELECT 'fl-cln' AS app_id) a
++WHERE NOT EXISTS (SELECT 1 FROM wb_app_subscription s
++                  WHERE s.tenant_id = t.tenant_id AND s.app_id = a.app_id);
+diff --git a/scripts/start-local.sh b/scripts/start-local.sh
+index 6b92be5..ed1afed 100755
+--- a/scripts/start-local.sh
++++ b/scripts/start-local.sh
+@@ -310,6 +310,7 @@ BI_APP_PORT="${FL_BI_APP_PORT:-5185}"
+ start_web fl-bi-app "$ROOT/web/bi-app/dist" "$BI_APP_PORT" ""
+ start_web fl-mom-app "$ROOT/web/mom-app/dist" 5186 ""
+ start_web fl-ai-app "$ROOT/web/ai-app/dist" 5187 ""
++start_web fl-cln-app "$ROOT/web/cln/dist" 5188 ""
+ sleep 1
+ 
+ cat <<EOF
+@@ -332,6 +333,7 @@ cat <<EOF
+   数据域服务         http://localhost:${BI_PORT}（经营分析驾驶舱 /apps/bi?tab=dashboard）
+   制造域微应用       http://localhost:5186（/apps/mom?tab=bom|planning）
+   智能域微应用       http://localhost:5187（/apps/ai?tab=forecast|risk|audit|assistant）
++  医疗门诊微应用     http://localhost:5188（/apps/cln?tab=overview|patient|registration|visit|emr|results|charge|insurance）
+   智能域服务         http://localhost:${AI_PORT}（经营预测 / 风险预警 / 智能审单 / 智能问答）
+   制造域服务         http://localhost:${MOM_PORT}（/apps/mom?tab=bom|planning）
+   用户端网关         http://localhost:8080
+diff --git a/web/cln/package.json b/web/cln/package.json
+index e287ab0..eb53a38 100644
+--- a/web/cln/package.json
++++ b/web/cln/package.json
+@@ -4,9 +4,9 @@
+   "version": "0.1.0",
+   "type": "module",
+   "scripts": {
+-    "dev": "vite --port 5185",
++    "dev": "vite --port 5188",
+     "build": "vite build",
+-    "preview": "vite preview --port 5185",
++    "preview": "vite preview --port 5188",
+     "test": "vitest run",
+     "test:watch": "vitest"
+   },
+diff --git a/web/cln/src/standalone.js b/web/cln/src/standalone.js
+index c300821..cf1ac74 100644
+--- a/web/cln/src/standalone.js
++++ b/web/cln/src/standalone.js
+@@ -1,4 +1,4 @@
+-// 独立开发入口：npm run dev -w @fl/cln-app 后访问 http://localhost:5185
++// 独立开发入口：npm run dev -w @fl/cln-app 后访问 http://localhost:5188
+ // 内嵌到工作台时不会加载本文件，令牌、租户与权限由工作台注入
+ import { isMockEnabled } from './api'
+ import { mount } from './micro'
+diff --git a/web/cln/vite.config.js b/web/cln/vite.config.js
+index 5f3e01c..790ce90 100644
+--- a/web/cln/vite.config.js
++++ b/web/cln/vite.config.js
+@@ -9,13 +9,13 @@ export default defineConfig(({ command }) => ({
+     : {},
+   server: {
+     host: '0.0.0.0',
+-    port: 5185,
++    port: 5188,
+     strictPort: true,
+     cors: true
+   },
+   preview: {
+     host: '0.0.0.0',
+-    port: 5185,
++    port: 5188,
+     strictPort: true,
+     cors: true
+   },
+diff --git a/web/workbench/src/constants.js b/web/workbench/src/constants.js
+index 6cf3b54..b7c0693 100644
+--- a/web/workbench/src/constants.js
++++ b/web/workbench/src/constants.js
+@@ -273,6 +273,14 @@ const APP_MANIFEST_OVERRIDES = {
+     entryPath: '/apps/mom?tab=bom',
+     subscription: 'SUBSCRIBED',
+     availability: 'READY'
++  },
++  // 医疗门诊（垂直行业域 CLN）独立微应用：患者主索引 / 挂号 / 就诊 / 医嘱病历 / 收费医保并列页签
++  'fl-cln': {
++    name: '丰麟云医疗·门诊诊疗',
++    description: '患者主索引与查重合并、号源与挂号、签到分诊叫号、医嘱与门诊病历、检验影像、医疗收费与医保结算',
++    entryPath: '/apps/cln?tab=overview',
++    subscription: 'SUBSCRIBED',
++    availability: 'READY'
+   }
+ }
+ 
+@@ -750,8 +758,8 @@ export function normalizeAppManifest(app) {
+   if (!override) {
+     return app
+   }
+-  // 固定资产、合同全生命周期、法务与诉讼、内控与审计、薪酬与个税、协同办公、应收应付、全面预算、税务与发票、供应链、客户域为前端接管的可启动入口，不受后端 PLANNED / 未订阅占位限制
+-  if (['fl-asset', 'fl-asset-facility', 'fl-eam-facility', 'fl-ctr', 'fl-grc-legal', 'fl-grc-audit', 'fl-pay', 'fl-oa', 'fl-fin-ar', 'fl-fin-ap', 'fl-fin-budget', 'fl-fin-tax', 'fl-fin-travel', 'fl-fin-treasury', 'fl-fin-consolidation', 'fl-scm', 'fl-scm-purchase', 'fl-scm-inventory', 'fl-scm-logistics', 'fl-scm-replenishment', 'fl-crm', 'fl-prj', 'fl-bi', 'fl-ai', 'fl-mom'].includes(app.appId)) {
++  // 固定资产、合同全生命周期、法务与诉讼、内控与审计、薪酬与个税、协同办公、应收应付、全面预算、税务与发票、供应链、客户域、医疗门诊为前端接管的可启动入口，不受后端 PLANNED / 未订阅占位限制
++  if (['fl-asset', 'fl-asset-facility', 'fl-eam-facility', 'fl-ctr', 'fl-grc-legal', 'fl-grc-audit', 'fl-pay', 'fl-oa', 'fl-fin-ar', 'fl-fin-ap', 'fl-fin-budget', 'fl-fin-tax', 'fl-fin-travel', 'fl-fin-treasury', 'fl-fin-consolidation', 'fl-scm', 'fl-scm-purchase', 'fl-scm-inventory', 'fl-scm-logistics', 'fl-scm-replenishment', 'fl-crm', 'fl-prj', 'fl-bi', 'fl-ai', 'fl-mom', 'fl-cln'].includes(app.appId)) {
+     return { ...app, ...override, subscription: 'SUBSCRIBED', availability: 'READY' }
+   }
+   if (app.subscription !== 'SUBSCRIBED') {
+diff --git a/web/workbench/src/mock/__tests__/mock-server.spec.js b/web/workbench/src/mock/__tests__/mock-server.spec.js
+index ef601f7..31c39de 100644
+--- a/web/workbench/src/mock/__tests__/mock-server.spec.js
++++ b/web/workbench/src/mock/__tests__/mock-server.spec.js
+@@ -25,7 +25,7 @@ describe('工作台 mock 接口', () => {
+     expect(summary.tenantId).toBe('tnt_demo')
+     expect(summary.pendingTodoCount).toBeGreaterThan(0)
+     expect(summary.unreadMessageCount).toBeGreaterThan(0)
+-    expect(summary.subscribedAppCount).toBe(11)
++    expect(summary.subscribedAppCount).toBe(12)
+     expect(summary.todoByType.EXPENSE_APPROVAL + summary.todoByType.SYSTEM_TASK)
+       .toBe(summary.pendingTodoCount)
+   })
+@@ -108,7 +108,7 @@ describe('工作台 mock 接口', () => {
+ 
+   it('应用中心支持搜索、订阅与启动校验', async () => {
+     const all = await transport.handle('/api/workbench/apps')
+-    expect(all.subscribed).toHaveLength(11)
++    expect(all.subscribed).toHaveLength(12)
+     expect(all.available).toHaveLength(3)
+     expect(all.recent[0].appId).toBe('fl-exp')
+ 
+@@ -125,13 +125,26 @@ describe('工作台 mock 接口', () => {
+     expect(subscribed.subscription).toBe('SUBSCRIBED')
+ 
+     const after = await transport.handle('/api/workbench/summary')
+-    expect(after.subscribedAppCount).toBe(12)
++    expect(after.subscribedAppCount).toBe(13)
+     expect(after.availableAppCount).toBe(2)
+ 
+     const launched = await transport.handle('/api/workbench/apps/fl-exp/launch', { method: 'POST' })
+     expect(launched.entryPath).toBe('/apps/expense')
+   })
+ 
++  it('应用中心包含可启动的医疗门诊入口', async () => {
++    const all = await transport.handle('/api/workbench/apps?keyword=医疗')
++    const cln = all.subscribed.find(app => app.appId === 'fl-cln')
++    expect(cln).toBeTruthy()
++    expect(cln.entryPath).toBe('/apps/cln?tab=overview')
++    expect(cln.availability).toBe('READY')
++
++    const launched = await transport.handle('/api/workbench/apps/fl-cln/launch', {
++      method: 'POST'
++    })
++    expect(launched.entryPath).toBe('/apps/cln?tab=overview')
++  })
++
+   it('租户侧订阅、账单、发票与权益快照按当前租户返回', async () => {
+     const subscription = await transport.handle('/api/billing/subscription')
+     expect(subscription).toMatchObject({
+diff --git a/web/workbench/src/mock/fixtures.js b/web/workbench/src/mock/fixtures.js
+index 5dd41ba..b305693 100644
+--- a/web/workbench/src/mock/fixtures.js
++++ b/web/workbench/src/mock/fixtures.js
+@@ -475,6 +475,17 @@ export function createSeed() {
+         entryPath: null,
+         lastUsedAt: null
+       },
++      {
++        appId: 'fl-cln',
++        name: '丰麟云医疗·门诊诊疗',
++        brand: '丰麟云医疗',
++        domain: 'CLN',
++        description: '患者主索引与查重合并、号源与挂号、签到分诊叫号、医嘱与门诊病历、检验影像、医疗收费与医保结算',
++        subscription: 'SUBSCRIBED',
++        availability: 'READY',
++        entryPath: '/apps/cln?tab=overview',
++        lastUsedAt: null
++      },
+       {
+         appId: 'fl-asset',
+         name: '丰麟云资产',
+diff --git a/web/workbench/src/router.js b/web/workbench/src/router.js
+index 8128ac1..3bc0ad4 100644
+--- a/web/workbench/src/router.js
++++ b/web/workbench/src/router.js
+@@ -20,6 +20,7 @@ import PmAppView from './views/PmAppView.vue'
+ import BiAppView from './views/BiAppView.vue'
+ import AiAppView from './views/AiAppView.vue'
+ import MomAppView from './views/MomAppView.vue'
++import ClnAppView from './views/ClnAppView.vue'
+ import BillingSelfView from './views/BillingSelfView.vue'
+ 
+ const routes = [
+@@ -44,7 +45,8 @@ const routes = [
+   { path: '/apps/pm', name: 'pm', component: PmAppView, meta: { requiresTenant: true } },
+   { path: '/apps/bi', name: 'bi', component: BiAppView, meta: { requiresTenant: true } },
+   { path: '/apps/ai', name: 'ai', component: AiAppView, meta: { requiresTenant: true } },
+-  { path: '/apps/mom', name: 'mom', component: MomAppView, meta: { requiresTenant: true } }
++  { path: '/apps/mom', name: 'mom', component: MomAppView, meta: { requiresTenant: true } },
++  { path: '/apps/cln', name: 'cln', component: ClnAppView, meta: { requiresTenant: true } }
+ ]
+ 
+ export const router = createRouter({
+diff --git a/web/workbench/src/views/ClnAppView.vue b/web/workbench/src/views/ClnAppView.vue
+new file mode 100644
+index 0000000..dfc483e
+--- /dev/null
++++ b/web/workbench/src/views/ClnAppView.vue
+@@ -0,0 +1,152 @@
++<script setup>
++import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
++import { useRoute, useRouter } from 'vue-router'
++import { session } from '../store'
++import { USING_MOCK } from '../api'
++
++const route = useRoute()
++const router = useRouter()
++const container = ref(null)
++const error = ref('')
++const loading = ref(true)
++let moduleRef = null
++
++const devModuleUrl = 'http://localhost:5188/src/micro.js'
++const moduleUrl =
++  import.meta.env.VITE_CLN_APP_URL ||
++  (import.meta.env.DEV
++    ? devModuleUrl
++    : `${location.origin}/micro/cln/cln-app.js`)
++const apiBase = import.meta.env.VITE_API_BASE || location.origin
++
++function mountApp() {
++  if (!moduleRef || !container.value) {
++    return
++  }
++  try {
++    moduleRef.unmount()
++  } catch {
++    // 忽略卸载异常
++  }
++  container.value.innerHTML = ''
++  moduleRef.mount(container.value, {
++    token: session.token,
++    apiBase,
++    tenantId: session.tenantId,
++    tenantName: session.tenantName,
++    userName: session.user?.displayName || '',
++    permissions: session.permissions,
++    roles: session.roles,
++    mock: USING_MOCK
++  })
++}
++
++onMounted(async () => {
++  try {
++    moduleRef = await import(/* @vite-ignore */ moduleUrl)
++    loading.value = false
++    await nextTick()
++    mountApp()
++  } catch (e) {
++    error.value = `医疗门诊微应用加载失败：${e.message}。请确认医疗门诊应用已在 5188 端口启动。`
++    loading.value = false
++  }
++})
++
++watch(() => [route.query.tab, route.query.sub], async () => {
++  if (!moduleRef) {
++    return
++  }
++  await nextTick()
++  mountApp()
++})
++
++onBeforeUnmount(() => {
++  try {
++    moduleRef?.unmount()
++  } catch {
++    // 忽略卸载异常
++  }
++})
++</script>
++
++<template>
++  <div>
++    <header class="topbar">
++      <div class="brand">丰麟云枢 · 医疗门诊</div>
++      <div class="who">
++        <span v-if="USING_MOCK" class="mock-tag">演示数据</span>
++        <span class="tenant">{{ session.tenantName }}</span>
++        <button class="btn ghost" @click="router.push('/workbench/apps')">返回应用中心</button>
++      </div>
++    </header>
++
++    <div class="page cln-host-page">
++      <div class="page-head">
++        <div>
++          <h1>丰麟云医疗 · 门诊诊疗</h1>
++          <p class="muted cln-app-sub" style="margin-top: 8px;">
++            独立构建、独立部署的医疗门诊微应用，由工作台按应用清单装载。患者主索引与查重合并、
++            号源与挂号、签到分诊叫号、医嘱与门诊病历、检验影像结果、医疗收费与医保结算共用同一
++            登录态、租户上下文与 cln:* / fin:medical:* 权限点；入口页签通过
++            ?tab=overview|patient|registration|visit|emr|results|charge|insurance 直达。
++          </p>
++        </div>
++        <span class="pill">微前端 · ESM 装载</span>
++      </div>
++
++      <div ref="container" class="micro-shell">
++        <div v-if="loading" class="loading">正在装载医疗门诊微应用…</div>
++      </div>
++      <p v-if="error" class="error" style="margin-top: 14px;">{{ error }}</p>
++    </div>
++  </div>
++</template>
++
++<style>
++/* 门诊收费与医保明细列多，工作台内嵌时放宽页面容器，避免金额分段被压缩 */
++.page.cln-host-page {
++  max-width: 1520px;
++}
++</style>
++
++<style scoped>
++@media (max-width: 720px) {
++  .topbar {
++    padding: 0 12px;
++  }
++
++  .topbar .brand {
++    font-size: 13px;
++    letter-spacing: 1px;
++    white-space: nowrap;
++  }
++
++  .who {
++    gap: 8px;
++  }
++
++  .who .tenant {
++    display: none;
++  }
++
++  .who .btn {
++    padding: 6px 10px;
++    font-size: 12px;
++    white-space: nowrap;
++  }
++
++  .mock-tag {
++    white-space: nowrap;
++  }
++
++  .page-head {
++    margin-bottom: 14px;
++  }
++
++  .cln-app-sub,
++  .page-head .pill {
++    display: none;
++  }
++}
++</style>

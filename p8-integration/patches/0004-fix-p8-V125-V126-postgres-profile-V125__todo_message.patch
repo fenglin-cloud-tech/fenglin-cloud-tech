@@ -1,0 +1,21 @@
+From ef04015c9c03474c2c6ca2afe6c5b03a7e1c77f7 Mon Sep 17 00:00:00 2001
+From: fenglin-backend <backend@fenglin.local>
+Date: Sun, 20 Dec 2026 18:10:41 +0800
+Subject: [PATCH 4/5] =?UTF-8?q?fix(p8):=20=E5=B7=A5=E4=BD=9C=E5=8F=B0?=
+ =?UTF-8?q?=E5=8C=BB=E7=96=97=E5=BA=94=E7=94=A8=E7=A7=8D=E5=AD=90=E8=BF=81?=
+ =?UTF-8?q?=E7=A7=BB=E5=8F=B7=20V125=E2=86=92V126=EF=BC=88postgres=20profi?=
+ =?UTF-8?q?le=20=E5=B7=B2=E5=8D=A0=20V125=5F=5Ftodo=5Fmessage=5Frls.sql?=
+ =?UTF-8?q?=EF=BC=89?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../db/migration/{V125__cln_apps.sql => V126__cln_apps.sql}       | 0
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ rename domains/workbench/src/main/resources/db/migration/{V125__cln_apps.sql => V126__cln_apps.sql} (100%)
+
+diff --git a/domains/workbench/src/main/resources/db/migration/V125__cln_apps.sql b/domains/workbench/src/main/resources/db/migration/V126__cln_apps.sql
+similarity index 100%
+rename from domains/workbench/src/main/resources/db/migration/V125__cln_apps.sql
+rename to domains/workbench/src/main/resources/db/migration/V126__cln_apps.sql
