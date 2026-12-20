@@ -104,12 +104,16 @@ public class ScmLogisticsService {
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher eventPublisher;
     private final AuditClient auditClient;
+    private final org.springframework.beans.factory.ObjectProvider<ScmTmsOrderService> tmsOrderService;
 
     public ScmLogisticsService(JdbcTemplate jdbc, DomainEventPublisher eventPublisher,
-                               AuditClient auditClient) {
+                               AuditClient auditClient,
+                               org.springframework.beans.factory.ObjectProvider<ScmTmsOrderService>
+                                       tmsOrderService) {
         this.jdbc = jdbc;
         this.eventPublisher = eventPublisher;
         this.auditClient = auditClient;
+        this.tmsOrderService = tmsOrderService;
     }
 
     // ---------------------------------------------------------------- 承运商与线路
@@ -331,7 +335,8 @@ public class ScmLogisticsService {
                 throw ApiException.badRequest("配载数量必须大于 0：" + materialCode);
             }
             String sourceType = ScmSupport.enumValue(input.sourceType(),
-                    Set.of("SALES_ORDER", "TRANSFER", "PURCHASE_RETURN"), "来源类型", "TRANSFER");
+                    Set.of("SALES_ORDER", "TRANSFER", "PURCHASE_RETURN", "TMS_ORDER"),
+                    "来源类型", "TRANSFER");
             normalized.add(new TransportPlanLineInput(sourceType,
                     ScmSupport.trimToNull(input.sourceRef()), ScmSupport.trimToNull(input.materialId()),
                     materialCode, ScmSupport.requireText(input.materialName(), "物料名称"),
@@ -567,6 +572,10 @@ public class ScmLogisticsService {
                         ? "客户签收" : request.description(), deliveredAt);
         ShipmentRow delivered = requireShipment(tenantId, shipmentId);
         publishDelivered(tenantId, delivered);
+        ScmTmsOrderService tmsOrder = tmsOrderService.getIfAvailable();
+        if (tmsOrder != null) {
+            tmsOrder.markDelivered(tenantId, shipmentId, deliveredAt, receiver);
+        }
         audit(tenantId, "SCM_LOGISTICS_SHIPMENT_DELIVER", shipmentId,
                 "运单签收 " + delivered.shipmentNo() + "，签收人 " + receiver);
         return toShipment(delivered);
@@ -589,6 +598,30 @@ public class ScmLogisticsService {
                 WHERE tenant_id = ? AND id = ?
                 """, freight, deduction, ScmSupport.amount(payable),
                 Timestamp.from(Instant.now()), tenantId, shipmentId);
+        return toShipment(requireShipment(tenantId, shipmentId));
+    }
+
+    /**
+     * 宿主契约增量（SCM-V01b §11.3）：派车后回写运单车辆/司机快照。
+     * 不 ALTER 内核表，只更新既有 {@code driver}/{@code vehicle_no} 列；运单状态仍由本域状态机驱动。
+     */
+    @Transactional
+    public Shipment assignShipment(String shipmentId, String driver, String vehicleNo) {
+        String tenantId = ScmSupport.requireTenant();
+        ShipmentRow shipment = requireShipment(tenantId, shipmentId);
+        if ("CANCELLED".equals(shipment.status()) || "DELIVERED".equals(shipment.status())) {
+            throw ScmSupport.conflict("运单已取消或已签收，不能回写车辆与司机");
+        }
+        String resolvedDriver = ScmSupport.trimToNull(driver);
+        String resolvedVehicle = ScmSupport.trimToNull(vehicleNo);
+        jdbc.update("""
+                UPDATE scm_shipment SET driver = ?, vehicle_no = ?, updated_at = ?
+                WHERE tenant_id = ? AND id = ?
+                """, resolvedDriver == null ? shipment.driver() : resolvedDriver,
+                resolvedVehicle == null ? shipment.vehicleNo() : resolvedVehicle,
+                Timestamp.from(Instant.now()), tenantId, shipmentId);
+        audit(tenantId, "SCM_LOGISTICS_SHIPMENT_ASSIGN", shipmentId,
+                "运单回写车辆 " + resolvedVehicle + "、司机 " + resolvedDriver);
         return toShipment(requireShipment(tenantId, shipmentId));
     }
 

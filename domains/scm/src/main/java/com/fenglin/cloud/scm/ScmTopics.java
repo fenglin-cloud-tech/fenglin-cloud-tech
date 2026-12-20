@@ -42,6 +42,53 @@ final class ScmTopics {
     /** 供应商主数据变更（供 FIN 客商对齐）。 */
     static final String SUPPLIER_CHANGED = "fl.scm.supplier.changed.v1";
 
+    // ---------------------------------------------------------------- 物流运输闭环 MVP
+
+    /** 运输订单确认（SCM-V01a）：计划已建，订单进入调度池。 */
+    static final String TMS_ORDER_CONFIRMED = "fl.scm.tms.order.confirmed.v1";
+
+    /** 运输订单取消（SCM-V01a）。 */
+    static final String TMS_ORDER_CANCELLED = "fl.scm.tms.order.cancelled.v1";
+
+    /** 调度派车确认（SCM-V01b）：运单已生成且车辆司机已回写。 */
+    static final String TMS_DISPATCH_CONFIRMED = "fl.scm.tms.dispatch.confirmed.v1";
+
+    /** 调度改派（SCM-V01b）。 */
+    static final String TMS_DISPATCH_REASSIGNED = "fl.scm.tms.dispatch.reassigned.v1";
+
+    /** 调度单取消（SCM-V01b）。 */
+    static final String TMS_DISPATCH_CANCELLED = "fl.scm.tms.dispatch.cancelled.v1";
+
+    /** 出车（SCM-V01b）。 */
+    static final String TMS_TRIP_STARTED = "fl.scm.tms.trip.started.v1";
+
+    /** 完结算（SCM-V01b）：趟次事实供 HCM 计薪与 SCM-V03 计费。 */
+    static final String TMS_TRIP_COMPLETED = "fl.scm.tms.trip.completed.v1";
+
+    /** 轨迹聚合更新（SCM-V02，每批次按运单聚合）。 */
+    static final String TMS_TRACK_UPDATED = "fl.scm.tms.track.updated.v1";
+
+    /** 围栏进入/离开/闯入（SCM-V02）。 */
+    static final String TMS_GEOFENCE_ALERT = "fl.scm.tms.geofence.alert.v1";
+
+    /** 温度越界确认（SCM-V02）。 */
+    static final String TMS_TEMPERATURE_EXCURSION = "fl.scm.tms.temperature.excursion.v1";
+
+    /** 告警关闭（SCM-V02）。 */
+    static final String TMS_ALERT_CLOSED = "fl.scm.tms.alert.closed.v1";
+
+    /** 计费单生成或重算（SCM-V03）。 */
+    static final String FREIGHT_CALCULATED = "fl.scm.freight.calculated.v1";
+
+    /** 计费规则发布/停用/替代（SCM-V03）。 */
+    static final String FREIGHT_RULE_CHANGED = "fl.scm.freight.rule.changed.v1";
+
+    /** 计费单确认（SCM-V03）。 */
+    static final String FREIGHT_CALC_CONFIRMED = "fl.scm.freight.calc.confirmed.v1";
+
+    /** 对账确认（SCM-V03）。 */
+    static final String FREIGHT_RECONCILED = "fl.scm.freight.reconciled.v1";
+
     private ScmTopics() {
     }
 }

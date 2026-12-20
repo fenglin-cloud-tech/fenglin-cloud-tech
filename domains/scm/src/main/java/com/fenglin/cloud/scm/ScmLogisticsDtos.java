@@ -128,6 +128,10 @@ public final class ScmLogisticsDtos {
                                          String deliveredAt) {
     }
 
+    /** 宿主契约增量：派车回写运单车辆/司机（SCM-V01b §11.3）。 */
+    public record ShipmentAssignmentRequest(String driver, String vehicleNo, Integer version) {
+    }
+
     // ---------------------------------------------------------------- 运费结算与对账
 
     public record FreightSettlementLine(String id, String shipmentId, String shipmentNo,
