@@ -201,3 +201,127 @@ curl -H "Authorization: Bearer $T" "http://localhost:8080/api/search?q=TMS2026&t
 # 挂号列表
 curl -H "Authorization: Bearer $T" "http://localhost:8080/api/cln/registrations?date=2026-12-21"
 ```
+
+---
+
+# 复测轮（补丁 0002，基于 0001）
+
+复测暴露 3 个必须闭环的点 + 1 条设计行为记录，全部在 `0001` 之上修复；提交 `6a13404`，补丁 `0002-retest-gap-close.patch`，报告更新为 `0003-retest-report.patch`。应用顺序：`0001` → `0002` → `0003`。
+
+## A. 教育收费项目生效日期
+
+**修复前**：表单未给「生效日期」默认值（提交空串），后端 `effectiveFrom` 空串被拒绝，返回 `400 FL100400 effectiveFrom不能为空`；无收费项目导致招生计划连带提示「请填写 feeStandardItemId」。
+
+**修复**：
+- 前端 `FeeItemsView`：「生效日期」默认今日（`todayText()`）、标必填、纳入提交校验；必填提示改为中文字段名。
+- 后端 `EduSupport.requireDate(value, field, label)` 增中文标签重载，`TuitionService` 生效/失效日期分别提示「生效日期 / 失效日期」并回显契约字段名；失效日期留空按未设置处理（可选）。
+- 收费项目视图补 `refundRuleCode`、`effectiveFrom`、`effectiveTo`（此前列表「有效期」列空白，同属 P3 空字段）。
+- `AdmissionPlansView`：必填提示改中文标签，无收费项目时提示「请先到收费项目新建（含生效日期）」。
+
+**修复后真实返回**（经网关 8080，管理员令牌）：
+
+```
+POST /api/fin/education/fee-items  {"effectiveFrom":""}
+ -> 400 {"code":"FL100400","message":"生效日期不能为空（字段 effectiveFrom）"}
+
+POST /api/fin/education/fee-items  {"itemCode":"FEE-GAP-01","term":"2026-2027-1",
+  "level":"HIGHER_VOCATIONAL","majorCode":"510201","amount":6800,
+  "invoiceType":"FINANCIAL_RECEIPT","effectiveFrom":"2026-12-21"}
+ -> 200 {"feeItemId":"fee_0896959f2a1f4df0","itemCode":"FEE-GAP-01",
+         "effectiveFrom":"2026-12-21","effectiveTo":null,"refundRuleCode":null}
+
+POST /api/edu/admissions/plans (feeStandardItemId=fee_0896959f2a1f4df0)
+ -> 200 {"planNo":"PLN2026FALL000001","majorName":"大数据技术",
+         "feeStandardItemId":"fee_0896959f2a1f4df0","status":"DRAFT"}
+```
+
+页面级（浏览器实测 `/apps/edu` 收费项目）：新建弹窗「生效日期」默认 `2026-12-21`，保存后提示「收费项目 FEE-UI-01 已创建」，列表新增一行且有效期列显示 `2026-12-21 → —`。
+
+**结论**：闭环。
+
+## B. TMS 客户主数据
+
+**修复前**：`GET /api/scm/tms/meta` 的 `customers` 仅由历史运单快照聚合，新租户/新库为 `[]`，建单被拦「请选择接单网点与客户」。
+
+**修复**：
+- 新增迁移 `V10__scm_customer_master.sql`：`scm_customer` 客户主数据（`source` 区分 CRM/SCM）+ tnt_demo 三个客户种子。
+- 新增 `ScmCustomerDirectory`：读取顺序 **CRM 客户域（`fl.scm.crm-base-url`，服务间调用，失败仅告警）→ SCM 客户主数据（CRM 来源优先）→ 运单快照兜底**；`ScmMasterDataService.meta()` 改用该目录。
+- 前端 TMS 已有 `meta.customers` 消费逻辑，无需改动即可渲染下拉。
+
+**修复后真实返回**（派车员 zhangsan 令牌）：
+
+```
+GET /api/scm/tms/meta -> 200
+sites 2 / customers 3 / carriers 3 / drivers 3 / lanes 3
+customers:
+ [{"id":"cus_demo_001","name":"丰麟回归客户","contactName":"李经理"},
+  {"id":"cus_demo_002","name":"华东制造集团","contactName":"陈主管"},
+  {"id":"cus_demo_003","name":"星河零售连锁","contactName":"周经理"}]
+```
+
+建单→提交→确认→派车（同一派车员令牌，车辆/班次由管理员建档）：
+
+```
+POST /api/scm/tms/orders   -> TMS20261221000001 DRAFT (customerName 丰麟回归客户)
+POST .../submit {version:0} -> SUBMITTED v1
+POST .../confirm {version:1} -> CONFIRMED v2
+POST /api/scm/tms/dispatches -> DSP20261221000001
+   {"vehicleId":"veh_de4994c8b0af4f36","driverId":"drv_demo_001","dispatchDate":"2026-12-22"}
+```
+
+页面级（浏览器实测 `/apps/tms`，zhangsan）：新建运输订单客户下拉三项中文名，可选中「华东制造集团」，页面无「请选择接单网点与客户」提示。
+
+**结论**：闭环（CRM 实时读取受 `fl.scm.crm-base-url` 控制；本地栈未部署 CRM，已验证回落链路）。
+
+## C. 挂号列表科室显示 D001
+
+**根因**：号源表单的院区/科室是可自由输入的 datalist，复测时手填 `D001`；挂号科室继承号源，联表按 `id` 匹配不到就回退显示原始标识。
+
+**修复**：
+- 新增 `GET /api/cln/org/options`（院区/科室/医生字典，院区按数据范围裁剪）。
+- 号源写入按 **id 或 code** 归一化为 id；字典未登记返回 `FL210111 科室不存在：D001，请从科室字典选择…`（不再落库裸标识）。
+- 挂号/号源/就诊联表在 id 命中失败后按 `code` 兜底匹配，保证历史数据也能显示中文名。
+- 前端：号源表单院区/科室改为字典下拉（按院区联动），`App.loadOrg` 合并字典接口，避免无当日号源时下拉为空。
+
+**修复后真实返回**（管理员令牌）：
+
+```
+GET /api/cln/org/options -> 200
+campuses    [("cmp_xh","丰麟示范医院·徐汇院区"),("cmp_demo_001","丰麟示范医院·总院")]
+departments [("dep_info","DEP-INF","信息科"),("dep_internal","DEP-INT","内科"),
+             ("dep_pediatrics","DEP-PED","儿科"),("dep_surgery","DEP-SUR","外科")]
+
+POST /api/cln/schedule-slots {"departmentId":"DEP-INT"} 
+ -> 200 {"departmentId":"dep_internal","departmentName":"内科","campusName":"丰麟示范医院·徐汇院区"}
+
+POST /api/cln/schedule-slots {"departmentId":"D001"}
+ -> 400 {"code":"FL210111","message":"科室不存在：D001，请从科室字典选择（如不显示请联系管理员维护组织字典）"}
+
+GET /api/cln/registrations?date=2026-12-21
+ -> {"registrationNo":"REG20261221000001","patientName":"张三丰",
+     "departmentId":"dep_internal","departmentName":"内科","doctorName":"王明"}
+```
+
+页面级（浏览器实测 `/apps/cln`）：号源弹窗院区/科室为下拉（徐汇院区下仅显示本院区科室），挂号记录行显示「张三丰 | 内科 / 王明」（截图 `/data/tool/browser_outputs/registration_records.jpg`、`generate_schedule_dialog.jpg`）。
+
+**结论**：闭环。
+
+## D. 教育校区字典按院区范围裁剪（设计行为记录）
+
+- 现状：`PLATFORM_ADMIN/TENANT_ADMIN/EDU_ADMISSION_MANAGER/EDU_ACADEMIC_MANAGER/FINANCE_*` 为全院区角色；其余角色只返回 `X-FL-Campus/Campuses` 声明的院区，未声明则为空。未放开数据范围（避免越权）。
+- 可读提示：真实模式下 `meta.campuses` 为空时，教育页展示「未分配院区，请联系管理员。当前账号的院区数据范围为空…」。
+- 实测：员工 zhangsan 追加 `EDU_TEACHER`（非全院区角色）且无院区声明时 `GET /api/edu/meta/options` 返回 `campuses 0 / departments 2 / majors 2`；前端单测 `App.spec.js` 新增「真实模式下未分配院区给出可读提示」通过。
+
+**结论**：按要求保留数据范围，仅补可读提示。
+
+## 复测轮测试与构建
+
+```
+mvn -B -o -pl domains/cln,domains/scm,domains/edu test
+fl-biz-scm Tests run: 55, Failures: 0, Errors: 0
+fl-biz-cln Tests run: 39, Failures: 0, Errors: 0   （新增 ClnOrgDictionaryTest 3 例）
+fl-biz-edu Tests run: 32, Failures: 0, Errors: 0   （新增生效日期校验 1 例）
+BUILD SUCCESS
+```
+
+前端：edu 67/67 通过（新增院区提示 1 例）、cln 48 通过 + 1 例基线既有失败、tms 39/39 通过；`edu/cln/tms` 构建成功。
