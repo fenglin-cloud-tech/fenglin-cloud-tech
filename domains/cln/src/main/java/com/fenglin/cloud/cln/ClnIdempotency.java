@@ -1,0 +1,79 @@
+package com.fenglin.cloud.cln;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.function.Supplier;
+
+/**
+ * 写接口幂等（Idempotency-Key）：同租户同 scope 下同键同请求回放首次响应，
+ * 同键不同请求返回 409；首次响应快照与业务同库保存，便于跨实例回放。
+ */
+@Component
+class ClnIdempotency {
+
+    private final JdbcTemplate jdbc;
+    private final ObjectMapper objectMapper;
+
+    ClnIdempotency(JdbcTemplate jdbc, ObjectMapper objectMapper) {
+        this.jdbc = jdbc;
+        this.objectMapper = objectMapper;
+    }
+
+    <T> T execute(String scope, String key, Object request, Class<T> responseType,
+                  Supplier<T> action) {
+        String tenantId = ClnSupport.requireTenant();
+        String requestHash = hash(request);
+        var existing = jdbc.query("""
+                        SELECT request_hash, response_json FROM cln_idempotency
+                        WHERE tenant_id = ? AND scope = ? AND idempotency_key = ?
+                        """,
+                (rs, i) -> new String[]{rs.getString("request_hash"),
+                        rs.getString("response_json")},
+                tenantId, scope, key).stream().findFirst();
+        if (existing.isPresent()) {
+            if (!existing.get()[0].equals(requestHash)) {
+                throw new com.fenglin.cloud.common.api.ApiException("FL100409",
+                        "幂等键冲突：同一 Idempotency-Key 对应不同请求内容",
+                        org.springframework.http.HttpStatus.CONFLICT);
+            }
+            if (existing.get()[1] != null) {
+                try {
+                    return objectMapper.readValue(existing.get()[1], responseType);
+                } catch (Exception ignored) {
+                    // 响应快照不可解析时按首次请求重放业务（极少数类型变更场景）
+                }
+            }
+        }
+        T result = action.get();
+        try {
+            jdbc.update("""
+                    INSERT INTO cln_idempotency (tenant_id, scope, idempotency_key, request_hash,
+                        response_json, created_at) VALUES (?, ?, ?, ?, ?, ?)
+                    """, tenantId, scope, key, requestHash, toJson(result),
+                    Timestamp.from(Instant.now()));
+        } catch (DuplicateKeyException ignored) {
+            // 并发同键：以先写入者为准，本次结果已按同一业务规则计算
+        }
+        return result;
+    }
+
+    private String hash(Object request) {
+        return ClnCrypto.sha256Hex(request == null ? "" : toJson(request));
+    }
+
+    private String toJson(Object value) {
+        if (value == null) {
+            return "{}";
+        }
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (Exception ex) {
+            throw new IllegalStateException("幂等请求序列化失败", ex);
+        }
+    }
+}

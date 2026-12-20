@@ -1,0 +1,79 @@
+server:
+  port: 8101
+  # 权限位图 X-FL-Perms/JWT 在 8KB 处会被容器拒绝（400/431），统一放宽到 32KB；网关仍限流。
+  max-http-request-header-size: 32KB
+  shutdown: graceful
+
+spring:
+  application:
+    name: fl-biz-cln
+  datasource:
+    url: jdbc:h2:mem:cln;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  sql:
+    init:
+      mode: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+fl:
+  audit:
+    base-url: ${FL_AUDIT_URI:http://localhost:8084}
+  events:
+    transport: ${FL_EVENTS_TRANSPORT:logging}
+    relay:
+      source: fl-biz-cln
+    http:
+      subscribers: ${FL_CLN_EVENT_SUBSCRIBERS:}
+    kafka:
+      bootstrap-servers: ${FL_KAFKA_BOOTSTRAP:localhost:9092}
+  cln:
+    # 敏感字段盲索引（HMAC）与字段加密密钥材料；生产由 KMS 注入，测试使用固定值。
+    crypto:
+      salt: ${FL_CRYPTO_SALT:}
+    registration:
+      # 待支付占号时长（分钟）
+      hold-minutes: 10
+      # 退号截止：就诊时段开始前 N 分钟
+      cancel-before-minutes: 30
+    visit:
+      # 结束就诊强校验：病历必须已签名
+      require-emr-signed: true
+    queue:
+      max-skip: 3
+    order:
+      max-batch-lines: 50
+  fin:
+    medical:
+      # 本地医保试算的默认报销比例（无平台时的降级规则）
+      default-reimburse-ratio: 0.55
+      # 退费审批阈值（元），超过需主管审批
+      refund-approval-threshold: 500
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${FL_DB_HOST:localhost}:${FL_DB_PORT:5432}/fl_cln
+    driver-class-name: org.postgresql.Driver
+    username: ${FL_DB_USER:fenglin}
+    password: ${FL_DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration,classpath:db/postgresql
+
+fl:
+  tenancy:
+    rls:
+      enabled: ${FL_RLS_ENABLED:true}
