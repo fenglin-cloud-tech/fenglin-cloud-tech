@@ -44,6 +44,7 @@
     <module>domains/pm</module>
     <module>domains/bi</module>
     <module>domains/mom</module>
+    <module>domains/cln</module>
     <module>domains/ai</module>
   </modules>
 

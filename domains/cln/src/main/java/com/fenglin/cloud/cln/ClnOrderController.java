@@ -1,0 +1,137 @@
+package com.fenglin.cloud.cln;
+
+import com.fenglin.cloud.cln.ClnDtos.DispenseRequest;
+import com.fenglin.cloud.cln.ClnDtos.DispenseResult;
+import com.fenglin.cloud.cln.ClnDtos.OrderBatchRequest;
+import com.fenglin.cloud.cln.ClnDtos.OrderBatchResult;
+import com.fenglin.cloud.cln.ClnDtos.OrderExecuteRequest;
+import com.fenglin.cloud.cln.ClnDtos.OrderPage;
+import com.fenglin.cloud.cln.ClnDtos.OrderReasonRequest;
+import com.fenglin.cloud.cln.ClnDtos.OrderView;
+import com.fenglin.cloud.cln.ClnDtos.PrescriptionView;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 医嘱与处方接口（/api/cln/orders、/api/cln/prescriptions）。
+ */
+@RestController
+@RequestMapping("/api/cln")
+public class ClnOrderController {
+
+    private final OrderService orderService;
+    private final ClnIdempotency idempotency;
+
+    public ClnOrderController(OrderService orderService, ClnIdempotency idempotency) {
+        this.orderService = orderService;
+        this.idempotency = idempotency;
+    }
+
+    @PostMapping("/orders")
+    @RequirePermission("cln:order:write")
+    public ApiResponse<OrderBatchResult> create(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @RequestBody OrderBatchRequest request) {
+        String key = ClnSupport.idempotencyKey(idempotencyKey);
+        return ApiResponse.ok(idempotency.execute("order.create", key, request,
+                OrderBatchResult.class, () -> orderService.create(request)));
+    }
+
+    @GetMapping("/orders")
+    @RequirePermission("cln:order:read")
+    public ApiResponse<OrderPage> list(@RequestParam(required = false) String visitId,
+                                       @RequestParam(required = false) String patientId,
+                                       @RequestParam(required = false) String status,
+                                       @RequestParam(required = false) String page,
+                                       @RequestParam(required = false) String size) {
+        return ApiResponse.ok(orderService.list(visitId, patientId, status, page, size));
+    }
+
+    @PostMapping("/orders/{orderId}/submit")
+    @RequirePermission("cln:order:submit")
+    public ApiResponse<OrderView> submit(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @PathVariable String orderId) {
+        String key = ClnSupport.idempotencyKey(idempotencyKey);
+        return ApiResponse.ok(idempotency.execute("order.submit", key,
+                java.util.Map.of("orderId", orderId), OrderView.class,
+                () -> orderService.submit(orderId)));
+    }
+
+    @PostMapping("/orders/{orderId}/execute")
+    @RequirePermission("cln:order:execute")
+    public ApiResponse<OrderView> execute(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @PathVariable String orderId, @RequestBody(required = false) OrderExecuteRequest request) {
+        String key = ClnSupport.idempotencyKey(idempotencyKey);
+        return ApiResponse.ok(idempotency.execute("order.execute", key, request, OrderView.class,
+                () -> orderService.execute(orderId, request)));
+    }
+
+    @PostMapping("/orders/{orderId}/stop")
+    @RequirePermission("cln:order:write")
+    public ApiResponse<OrderView> stop(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @PathVariable String orderId, @RequestBody OrderReasonRequest request) {
+        String key = ClnSupport.idempotencyKey(idempotencyKey);
+        return ApiResponse.ok(idempotency.execute("order.stop", key, request, OrderView.class,
+                () -> orderService.stop(orderId, request == null ? null : request.reason())));
+    }
+
+    @PostMapping("/orders/{orderId}/cancel")
+    @RequirePermission("cln:order:write")
+    public ApiResponse<OrderView> cancel(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @PathVariable String orderId, @RequestBody OrderReasonRequest request) {
+        String key = ClnSupport.idempotencyKey(idempotencyKey);
+        return ApiResponse.ok(idempotency.execute("order.cancel", key, request, OrderView.class,
+                () -> orderService.cancel(orderId, request == null ? null : request.reason())));
+    }
+
+    @GetMapping("/prescriptions/{prescriptionId}")
+    @RequirePermission("cln:prescription:read")
+    public ApiResponse<PrescriptionView> prescription(@PathVariable String prescriptionId) {
+        return ApiResponse.ok(orderService.prescription(prescriptionId));
+    }
+
+    @PostMapping("/prescriptions/{prescriptionId}/verify")
+    @RequirePermission("cln:prescription:verify")
+    public ApiResponse<PrescriptionView> verify(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @PathVariable String prescriptionId) {
+        String key = ClnSupport.idempotencyKey(idempotencyKey);
+        return ApiResponse.ok(idempotency.execute("prescription.verify", key,
+                java.util.Map.of("prescriptionId", prescriptionId), PrescriptionView.class,
+                () -> orderService.verify(prescriptionId)));
+    }
+
+    @PostMapping("/prescriptions/{prescriptionId}/reject")
+    @RequirePermission("cln:prescription:verify")
+    public ApiResponse<PrescriptionView> reject(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @PathVariable String prescriptionId, @RequestBody OrderReasonRequest request) {
+        String key = ClnSupport.idempotencyKey(idempotencyKey);
+        return ApiResponse.ok(idempotency.execute("prescription.reject", key, request,
+                PrescriptionView.class,
+                () -> orderService.reject(prescriptionId,
+                        request == null ? null : request.reason())));
+    }
+
+    @PostMapping("/prescriptions/{prescriptionId}/dispense")
+    @RequirePermission("cln:prescription:dispense")
+    public ApiResponse<DispenseResult> dispense(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @PathVariable String prescriptionId, @RequestBody DispenseRequest request) {
+        String key = ClnSupport.idempotencyKey(idempotencyKey);
+        return ApiResponse.ok(idempotency.execute("prescription.dispense", key, request,
+                DispenseResult.class, () -> orderService.dispense(prescriptionId, request)));
+    }
+}
