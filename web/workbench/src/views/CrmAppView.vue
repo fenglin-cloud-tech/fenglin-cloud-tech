@@ -16,7 +16,7 @@ const moduleUrl =
   import.meta.env.VITE_CRM_APP_URL ||
   (import.meta.env.DEV
     ? devModuleUrl
-    : `${location.protocol}//${location.hostname}:5183/crm-app.js`)
+    : `${location.origin}/micro/crm/crm-app.js`)
 const apiBase = import.meta.env.VITE_API_BASE || location.origin
 
 function mountApp() {

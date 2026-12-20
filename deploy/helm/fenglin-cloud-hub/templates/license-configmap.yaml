@@ -1,0 +1,23 @@
+{{- if .Values.license.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "fl.fullname" . }}-license
+  namespace: {{ include "fl.namespace" . }}
+  labels:
+    {{- include "fl.labels" . | nindent 4 }}
+data:
+  license.json: |
+    {{- if .Values.license.content }}
+    {{- .Values.license.content | nindent 4 }}
+    {{- else }}
+    {
+      "product": "Fenglin Cloud Hub",
+      "edition": "private",
+      "customer": {{ .Values.license.customer | quote }},
+      "expiresAt": {{ .Values.license.expiresAt | quote }},
+      "tenantLimit": {{ .Values.license.tenantLimit }},
+      "seatLimit": {{ .Values.license.seatLimit }}
+    }
+    {{- end }}
+{{- end }}

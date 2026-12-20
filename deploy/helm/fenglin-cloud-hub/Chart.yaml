@@ -1,0 +1,14 @@
+apiVersion: v2
+name: fenglin-cloud-hub
+description: 丰麟云枢（Fenglin Cloud Hub）私有化一体化交付 Chart：网关、平台中台、业务域、计费、基础设施与 Web 入口
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.25.0-0"
+keywords:
+  - fenglin
+  - cloud-hub
+  - saas
+  - private-deployment
+maintainers:
+  - name: Fenglin Cloud Platform Team

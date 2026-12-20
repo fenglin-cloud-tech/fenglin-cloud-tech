@@ -53,7 +53,7 @@ const moduleUrl =
   import.meta.env.VITE_FIN_APP_URL ||
   (import.meta.env.DEV
     ? devModuleUrl
-    : `${location.protocol}//${location.hostname}:5177/fin-app.js`)
+    : `${location.origin}/micro/fin/fin-app.js`)
 const apiBase = import.meta.env.VITE_API_BASE || location.origin
 
 onMounted(async () => {

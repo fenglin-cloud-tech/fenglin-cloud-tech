@@ -38,7 +38,7 @@ const moduleUrl =
   import.meta.env.VITE_HCM_APP_URL ||
   (import.meta.env.DEV
     ? devModuleUrl
-    : `${location.protocol}//${location.hostname}:5176/hcm-app.js`)
+    : `${location.origin}/micro/hcm/hcm-app.js`)
 const apiBase = import.meta.env.VITE_API_BASE || location.origin
 
 async function boot() {

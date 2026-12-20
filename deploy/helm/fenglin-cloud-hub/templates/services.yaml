@@ -1,0 +1,119 @@
+{{- $root := . }}
+{{- $services := concat .Values.platformServices .Values.domainServices }}
+{{- range $services }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .name }}
+  namespace: {{ include "fl.namespace" $root }}
+  labels:
+    {{- include "fl.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: {{ .name }}
+spec:
+  type: ClusterIP
+  selector:
+    app: {{ .name }}
+  ports:
+    - name: http
+      port: {{ .port }}
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .name }}
+  namespace: {{ include "fl.namespace" $root }}
+  labels:
+    {{- include "fl.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: {{ .name }}
+spec:
+  replicas: {{ $root.Values.serviceDefaults.replicas | default 2 }}
+  selector:
+    matchLabels:
+      app: {{ .name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .name }}
+        app.kubernetes.io/component: {{ .name }}
+      annotations:
+        checksum/config: {{ include (print $root.Template.BasePath "/configmap-common.yaml") $root | sha256sum }}
+    spec:
+      {{- with $root.Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml $root.Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .name }}
+          image: {{ include "fl.image" (list $root .name "") }}
+          imagePullPolicy: {{ $root.Values.global.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .port }}
+          envFrom:
+            {{- include "fl.commonEnvFrom" $root | nindent 12 }}
+          env:
+            - name: FL_REDIS_URI
+              value: "redis://:$(FL_REDIS_PASSWORD)@redis:6379/0"
+            - name: FL_MINIO_ACCESS_KEY
+              value: "$(FL_MINIO_ROOT_USER)"
+            - name: FL_MINIO_SECRET_KEY
+              value: "$(FL_MINIO_ROOT_PASSWORD)"
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            failureThreshold: {{ $root.Values.serviceDefaults.startupProbe.failureThreshold }}
+            periodSeconds: {{ $root.Values.serviceDefaults.startupProbe.periodSeconds }}
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            initialDelaySeconds: {{ $root.Values.serviceDefaults.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ $root.Values.serviceDefaults.livenessProbe.periodSeconds }}
+            timeoutSeconds: {{ $root.Values.serviceDefaults.livenessProbe.timeoutSeconds }}
+            failureThreshold: {{ $root.Values.serviceDefaults.livenessProbe.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            initialDelaySeconds: {{ $root.Values.serviceDefaults.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ $root.Values.serviceDefaults.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ $root.Values.serviceDefaults.readinessProbe.timeoutSeconds }}
+            failureThreshold: {{ $root.Values.serviceDefaults.readinessProbe.failureThreshold }}
+          resources:
+            {{- toYaml $root.Values.serviceDefaults.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml $root.Values.containerSecurityContext | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if $root.Values.license.enabled }}
+            - name: license
+              mountPath: /etc/fl/license
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- if $root.Values.license.enabled }}
+        - name: license
+          configMap:
+            name: {{ include "fl.fullname" $root }}-license
+        {{- end }}
+      {{- with $root.Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $root.Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $root.Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

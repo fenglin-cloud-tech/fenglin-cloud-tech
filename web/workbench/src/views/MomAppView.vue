@@ -16,7 +16,7 @@ const moduleUrl =
   import.meta.env.VITE_MOM_APP_URL ||
   (import.meta.env.DEV
     ? devModuleUrl
-    : `${location.protocol}//${location.hostname}:5186/mom-app.js`)
+    : `${location.origin}/micro/mom/mom-app.js`)
 const apiBase = import.meta.env.VITE_API_BASE || location.origin
 
 function mountApp() {

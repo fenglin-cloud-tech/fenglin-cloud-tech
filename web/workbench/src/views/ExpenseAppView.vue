@@ -9,7 +9,12 @@ const error = ref('')
 const loading = ref(true)
 let moduleRef = null
 
-const moduleUrl = import.meta.env.VITE_EXPENSE_APP_URL || `${location.protocol}//${location.hostname}:5175/expense-app.js`
+const devModuleUrl = 'http://localhost:5175/src/main.js'
+const moduleUrl =
+  import.meta.env.VITE_EXPENSE_APP_URL ||
+  (import.meta.env.DEV
+    ? devModuleUrl
+    : `${location.origin}/micro/expense/expense-app.js`)
 const apiBase = import.meta.env.VITE_API_BASE || location.origin
 
 onMounted(async () => {
