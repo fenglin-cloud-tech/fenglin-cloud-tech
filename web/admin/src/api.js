@@ -56,6 +56,64 @@ function write(path, { token, body = {}, idempotencyKey = createIdempotencyKey()
   return request(path, { method: 'POST', token, body, idempotencyKey })
 }
 
+function mutate(method, path, { token, body, idempotencyKey = createIdempotencyKey() } = {}) {
+  return request(path, { method, token, body, idempotencyKey })
+}
+
+// .flsuite 直传：PUT application/octet-stream，不接受 JSON 包装。
+// mock 模式下把二进制内容转成大小与摘要信息交给本地传输层。
+async function putBinary(path, { token, content, idempotencyKey } = {}) {
+  if (USING_MOCK) {
+    return mockTransport.handle(path, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      binary: content
+    })
+  }
+  const response = await fetch(/^https?:\/\//i.test(path) ? path : `${BASE}${path}`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/octet-stream',
+      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {})
+    },
+    body: content
+  })
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) {
+    const error = new Error(payload?.message || `上传失败（HTTP ${response.status}）`)
+    error.code = payload?.code
+    error.status = response.status
+    error.details = payload?.data ?? null
+    throw error
+  }
+  return payload?.data
+}
+
+async function download(path, { token } = {}) {
+  if (USING_MOCK) {
+    return mockTransport.download(path)
+  }
+  const response = await fetch(`${BASE}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
+  if (!response.ok) {
+    throw new Error(`导出下载失败（HTTP ${response.status}）`)
+  }
+  return {
+    blob: await response.blob(),
+    filename: filenameFromDisposition(response.headers.get('Content-Disposition'))
+  }
+}
+
+function filenameFromDisposition(value) {
+  if (!value) {
+    return 'export.flsuite'
+  }
+  const match = /filename="?([^";]+)"?/i.exec(value)
+  return match ? match[1] : 'export.flsuite'
+}
+
 export const api = {
   login: (username, password) =>
     request('/api/auth/login', { method: 'POST', body: { username, password, clientId: 'fl-admin' } }),
@@ -228,5 +286,149 @@ export const api = {
     write(`/api/admin/billing/invoices/${encodeURIComponent(invoiceId)}/void`, {
       token,
       body: reason ? { reason } : {}
+    }),
+
+  // ---- 套件工厂（contracts/suite-factory.openapi.yaml，经 8090 网关 /api/admin/suite-*）----
+  suiteBundles: (token, params = {}) =>
+    request(`/api/admin/suite-bundles?${queryString(params)}`, { token }),
+  createSuiteUpload: (token, body) =>
+    write('/api/admin/suite-bundles/uploads', { token, body }),
+  uploadSuiteContent: (token, uploadId, content, uploadUrl = '') =>
+    putBinary(
+      uploadUrl || `/api/admin/suite-bundles/uploads/${encodeURIComponent(uploadId)}/content`,
+      { token, content }
+    ),
+  startSuiteImport: (token, body) =>
+    write('/api/admin/suite-bundles/imports', { token, body }),
+  suiteImportTask: (token, importId) =>
+    request(`/api/admin/suite-bundles/imports/${encodeURIComponent(importId)}`, { token }),
+  validateSuiteVersion: (token, suiteCode, version) =>
+    mutate(
+      'POST',
+      `/api/admin/suite-bundles/${encodeURIComponent(suiteCode)}/versions/${encodeURIComponent(version)}/validate`,
+      { token }
+    ),
+  dryRunSuiteVersion: (token, suiteCode, version, body = {}) =>
+    write(
+      `/api/admin/suite-bundles/${encodeURIComponent(suiteCode)}/versions/${encodeURIComponent(version)}/dry-run`,
+      { token, body }
+    ),
+  publishSuiteVersion: (token, suiteCode, version, body) =>
+    write(
+      `/api/admin/suite-bundles/${encodeURIComponent(suiteCode)}/versions/${encodeURIComponent(version)}/publish`,
+      { token, body }
+    ),
+  deprecateSuiteVersion: (token, suiteCode, version, body) =>
+    write(
+      `/api/admin/suite-bundles/${encodeURIComponent(suiteCode)}/versions/${encodeURIComponent(version)}/deprecate`,
+      { token, body }
+    ),
+  exportSuiteVersion: (token, suiteCode, version, body = {}) =>
+    write(
+      `/api/admin/suite-bundles/${encodeURIComponent(suiteCode)}/versions/${encodeURIComponent(version)}/export`,
+      { token, body }
+    ),
+  downloadSuiteExport: (token, exportId) =>
+    download(`/api/admin/suite-bundles/exports/${encodeURIComponent(exportId)}/download`, { token }),
+  suiteMarketEntries: (token, params = {}) =>
+    request(`/api/admin/suite-market/entries?${queryString(params)}`, { token }),
+  submitSuiteReview: (token, entryId, body) =>
+    write(`/api/admin/suite-market/entries/${encodeURIComponent(entryId)}/reviews`, { token, body }),
+
+  // ---- 连接器控制台（contracts/connector.openapi.yaml，经 8090 网关 /api/admin/connectors）----
+  connectorCatalog: (token, params = {}) =>
+    request(`/api/admin/connectors/catalog?${queryString(params)}`, { token }),
+  connectorCatalogDetail: (token, connectorCode) =>
+    request(`/api/admin/connectors/catalog/${encodeURIComponent(connectorCode)}`, { token }),
+  connectorInstances: (token, params = {}) =>
+    request(`/api/admin/connectors/instances?${queryString(params)}`, { token }),
+  connectorInstance: (token, instanceId) =>
+    request(`/api/admin/connectors/instances/${encodeURIComponent(instanceId)}`, { token }),
+  createConnectorInstance: (token, body) =>
+    write('/api/admin/connectors/instances', { token, body }),
+  updateConnectorInstance: (token, instanceId, body) =>
+    mutate('PUT', `/api/admin/connectors/instances/${encodeURIComponent(instanceId)}`, {
+      token,
+      body
+    }),
+  disableConnectorInstance: (token, instanceId) =>
+    mutate('DELETE', `/api/admin/connectors/instances/${encodeURIComponent(instanceId)}`, { token }),
+  testConnectorInstance: (token, instanceId, body = {}) =>
+    request(`/api/admin/connectors/instances/${encodeURIComponent(instanceId)}/test-connection`, {
+      method: 'POST',
+      token,
+      body
+    }),
+  rotateConnectorCredential: (token, instanceId, body) =>
+    write(`/api/admin/connectors/instances/${encodeURIComponent(instanceId)}/credentials/rotate`, {
+      token,
+      body
+    }),
+  connectorMapping: (token, instanceId, objectCode, direction) =>
+    request(
+      `/api/admin/connectors/instances/${encodeURIComponent(instanceId)}/mappings/${encodeURIComponent(objectCode)}?${queryString({ direction })}`,
+      { token }
+    ),
+  saveConnectorMapping: (token, instanceId, objectCode, body) =>
+    mutate(
+      'PUT',
+      `/api/admin/connectors/instances/${encodeURIComponent(instanceId)}/mappings/${encodeURIComponent(objectCode)}`,
+      { token, body }
+    ),
+  previewConnectorMapping: (token, instanceId, objectCode, body) =>
+    request(
+      `/api/admin/connectors/instances/${encodeURIComponent(instanceId)}/mappings/${encodeURIComponent(objectCode)}/preview`,
+      { method: 'POST', token, body }
+    ),
+  validateConnectorMapping: (token, instanceId, objectCode, direction) =>
+    request(
+      `/api/admin/connectors/instances/${encodeURIComponent(instanceId)}/mappings/${encodeURIComponent(objectCode)}/validate?${queryString({ direction })}`,
+      { method: 'POST', token }
+    ),
+  connectorSyncJobs: (token, instanceId) =>
+    request(`/api/admin/connectors/instances/${encodeURIComponent(instanceId)}/sync-jobs`, { token }),
+  createConnectorSyncJob: (token, instanceId, body) =>
+    write(`/api/admin/connectors/instances/${encodeURIComponent(instanceId)}/sync-jobs`, {
+      token,
+      body
+    }),
+  runConnectorSyncJob: (token, jobId, body = {}) =>
+    write(`/api/admin/connectors/sync-jobs/${encodeURIComponent(jobId)}/runs`, { token, body }),
+  pauseConnectorSyncJob: (token, jobId) =>
+    write(`/api/admin/connectors/sync-jobs/${encodeURIComponent(jobId)}/pause`, { token }),
+  connectorSyncRuns: (token, jobId, params = {}) =>
+    request(`/api/admin/connectors/sync-jobs/${encodeURIComponent(jobId)}/runs?${queryString(params)}`, {
+      token
+    }),
+  connectorWebhooks: (token, instanceId) =>
+    request(`/api/admin/connectors/instances/${encodeURIComponent(instanceId)}/webhooks`, { token }),
+  createConnectorWebhook: (token, instanceId, body) =>
+    write(`/api/admin/connectors/instances/${encodeURIComponent(instanceId)}/webhooks`, {
+      token,
+      body
+    }),
+  connectorDeliveries: (token, params = {}) =>
+    request(`/api/admin/connectors/webhook-deliveries?${queryString(params)}`, { token }),
+  replayConnectorDelivery: (token, deliveryId) =>
+    write(`/api/admin/connectors/webhook-deliveries/${encodeURIComponent(deliveryId)}/replay`, {
+      token
+    }),
+  connectorDeadLetters: (token, params = {}) =>
+    request(`/api/admin/connectors/dead-letters?${queryString(params)}`, { token }),
+  replayConnectorDeadLetter: (token, deadLetterId) =>
+    write(`/api/admin/connectors/dead-letters/${encodeURIComponent(deadLetterId)}/replay`, { token }),
+  discardConnectorDeadLetter: (token, deadLetterId, reason) =>
+    write(`/api/admin/connectors/dead-letters/${encodeURIComponent(deadLetterId)}/discard`, {
+      token,
+      body: { reason }
+    }),
+  // 冲突裁决：P7 后端只提供内部端点（mTLS + 服务账号），网关默认拒绝 /api/internal/**。
+  // 真实环境需由运维 BFF/服务账号转发；mock 模式下可完整演示。
+  connectorConflicts: (token) => request('/api/internal/integration/conflicts', { token }),
+  resolveConnectorConflict: (token, conflictId, resolution) =>
+    request(`/api/internal/integration/conflicts/${encodeURIComponent(conflictId)}/resolve`, {
+      method: 'POST',
+      token,
+      body: { resolution }
     })
 }

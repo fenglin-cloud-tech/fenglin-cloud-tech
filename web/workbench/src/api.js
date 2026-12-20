@@ -74,6 +74,11 @@ export const api = {
 
   todos: (token, params = {}) =>
     request(withQuery('/api/workbench/todos', params), { token }),
+  todoStats: token => request('/api/workbench/todos/stats', { token }),
+  markTodosRead: (token, todoIds) =>
+    request('/api/workbench/todos/read', { method: 'POST', body: { todoIds }, token }),
+  actOnTodo: (token, todoId, body) =>
+    request(`/api/workbench/todos/${todoId}/actions`, { method: 'POST', body, token }),
   todo: (token, todoId) => request(`/api/workbench/todos/${todoId}`, { token }),
   readTodo: (token, todoId) =>
     request(`/api/workbench/todos/${todoId}/read`, { method: 'POST', token }),
@@ -84,10 +89,27 @@ export const api = {
 
   messages: (token, params = {}) =>
     request(withQuery('/api/workbench/messages', params), { token }),
+  messageDetail: (token, messageId) =>
+    request(`/api/workbench/messages/${messageId}`, { token }),
+  archiveMessage: (token, messageId, archived = true) =>
+    request(`/api/workbench/messages/${messageId}/archive`, {
+      method: archived ? 'POST' : 'DELETE',
+      token
+    }),
+  messagePreferences: token => request('/api/workbench/messages/preferences', { token }),
+  saveMessagePreferences: (token, preferences) =>
+    request('/api/workbench/messages/preferences', { method: 'PUT', body: preferences, token }),
   readMessage: (token, messageId) =>
     request(`/api/workbench/messages/${messageId}/read`, { method: 'POST', token }),
   readAllMessages: (token, category = 'ALL') =>
     request('/api/workbench/messages/read-all', { method: 'POST', body: { category }, token }),
+
+  // 统一搜索（fl-mid-search，经用户端网关 /api/search）
+  search: (token, params = {}) => request(withQuery('/api/search', params), { token }),
+  searchSuggest: (token, params = {}) =>
+    request(withQuery('/api/search/suggest', params), { token }),
+  searchFacets: (token, params = {}) =>
+    request(withQuery('/api/search/facets', params), { token }),
 
   apps: (token, params = {}) =>
     request(withQuery('/api/workbench/apps', params), { token }),

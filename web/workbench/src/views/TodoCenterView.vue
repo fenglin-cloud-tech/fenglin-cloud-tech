@@ -14,6 +14,7 @@ const keywordInput = ref('')
 
 const items = ref([])
 const counts = ref({ total: 0, pending: 0, unread: 0, approved: 0, rejected: 0 })
+const stats = ref(null)
 const loading = ref(true)
 const error = ref('')
 
@@ -36,13 +37,38 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const data = await api.todos(session.token, filters)
+    const [data, statsData] = await Promise.all([
+      api.todos(session.token, filters),
+      api.todoStats(session.token).catch(() => null)
+    ])
     items.value = data.items || []
     counts.value = data.counts || counts.value
+    stats.value = statsData
   } catch (e) {
     error.value = e.message || '待办加载失败'
   } finally {
     loading.value = false
+  }
+}
+
+async function markVisibleRead() {
+  const unreadIds = items.value.filter(todo => todo.unread).map(todo => todo.id)
+  if (!unreadIds.length) {
+    return
+  }
+  try {
+    await api.markTodosRead(session.token, unreadIds)
+    unreadIds.forEach(id => {
+      const target = items.value.find(todo => todo.id === id)
+      if (target) {
+        target.unread = false
+      }
+    })
+    showNotice(`已将 ${unreadIds.length} 条待办标记为已读`)
+    await load()
+    refreshSummary({ silent: true }).catch(() => {})
+  } catch (e) {
+    error.value = e.message || '批量已读失败'
   }
 }
 
@@ -134,8 +160,25 @@ onMounted(load)
     :subtitle="`聚合费用审批与系统待办，共 ${counts.total} 条，待处理 ${counts.pending} 条，未读 ${counts.unread} 条`"
   >
     <template #actions>
+      <button class="btn" type="button" :disabled="!items.some(todo => todo.unread)" @click="markVisibleRead">
+        标记当前页已读
+      </button>
       <button class="btn" type="button" @click="load">刷新</button>
     </template>
+
+    <div v-if="stats" class="todo-stats">
+      <div class="todo-stat"><span class="muted">待处理</span><div class="num">{{ stats.pending }}</div></div>
+      <div class="todo-stat"><span class="muted">已认领</span><div class="num">{{ stats.claimed }}</div></div>
+      <div class="todo-stat"><span class="muted">已逾期</span><div class="num">{{ stats.overdue }}</div></div>
+      <div class="todo-stat"><span class="muted">未读</span><div class="num">{{ stats.unread }}</div></div>
+      <div class="todo-stat">
+        <span class="muted">按来源应用</span>
+        <div class="num">{{ (stats.byApp || []).length }}</div>
+        <div class="muted">
+          {{ (stats.byApp || []).slice(0, 2).map(item => `${item.appName} ${item.count}`).join(' · ') || '—' }}
+        </div>
+      </div>
+    </div>
 
     <section class="toolbar card">
       <div class="filter-grid">

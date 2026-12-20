@@ -8,7 +8,7 @@ const props = defineProps({
   expanded: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['open'])
+const emit = defineEmits(['open', 'archive'])
 
 const categoryTone = computed(() => ({
   APPROVAL: 'warn',
@@ -35,5 +35,11 @@ const categoryTone = computed(() => ({
         </div>
       </div>
     </button>
+    <div v-if="expanded" class="msg-actions">
+      <button class="btn small" type="button" @click="emit('archive', message)">
+        {{ message.archived ? '取消归档' : '归档' }}
+      </button>
+      <span v-if="message.readAt" class="muted">已读于 {{ formatDateTime(message.readAt) }}</span>
+    </div>
   </article>
 </template>
