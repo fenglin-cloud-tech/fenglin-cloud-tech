@@ -1,0 +1,193 @@
+{
+  "chain": "A-01~A-06 + 抽查",
+  "cases": [
+    {
+      "id": "A-01",
+      "title": "登录统一工作台并选择租户",
+      "steps": [
+        "打开 5173/login",
+        "输入账号/口令",
+        "点击登录",
+        "选择“丰麟云创示范集团”进入"
+      ],
+      "expected": "登录成功进入租户选择页，进入后工作台显示租户名与角色，无空白页",
+      "actual": "进入工作台，显示“丰麟云创示范集团 / 租户管理员”",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a1-A-01-workbench.png"
+      ],
+      "errors": [],
+      "ms": 1938
+    },
+    {
+      "id": "A-02",
+      "title": "切换租户入口可返回租户选择并再次进入",
+      "steps": [
+        "工作台点击“切换租户”",
+        "租户卡片点击“进入租户”"
+      ],
+      "expected": "回到租户选择页并可再次进入，不丢登录态、不白屏",
+      "actual": "切换租户往返正常，重新进入工作台",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a1-A-02-tenant-select.png"
+      ],
+      "errors": [],
+      "ms": 943
+    },
+    {
+      "id": "A-03",
+      "title": "工作台应用中心按已安装单元渲染，客户/供应链入口可见",
+      "steps": [
+        "进入 /workbench/apps",
+        "检查已订阅应用区",
+        "查找客户域与供应链入口"
+      ],
+      "expected": "显示“已订阅应用”与已安装单元数量；客户域（CRM）与供应链（SCM）入口可见",
+      "actual": "应用中心正常；客户域入口与供应链入口均可见（已安装 55 个业务单元）",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a1-A-03-apps.png"
+      ],
+      "errors": [],
+      "ms": 2097
+    },
+    {
+      "id": "A-04",
+      "title": "报销单列表“类型”列显示中文",
+      "steps": [
+        "进入 /apps/expense",
+        "读取报销单列表类型列"
+      ],
+      "expected": "类型列显示 差旅/餐饮/设备/会议 等中文，不出现 TRAVEL/MEAL 等枚举值",
+      "actual": "类型列中文正常：餐饮/设备/差旅（共 4 行）",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a1-A-04-expense-list.png"
+      ],
+      "errors": [],
+      "ms": 2244
+    },
+    {
+      "id": "A-05",
+      "title": "财务应收页签首屏 1 秒内可读且 KPI 正常",
+      "steps": [
+        "计时进入 /apps/fin?tab=ar",
+        "统计 KPI 首次可见耗时",
+        "读取 KPI 数值"
+      ],
+      "expected": "首屏 KPI 在 1 秒内可见；应收余额/逾期/开票等 KPI 有数值且不为 0 或异常",
+      "actual": "KPI 首屏可见 179ms，页内含 107 个数值型 KPI",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a1-A-05-fin-ar.png"
+      ],
+      "errors": [],
+      "ms": 835
+    },
+    {
+      "id": "A-06",
+      "title": "HCM 深链 ?tab=roster 首屏有员工数据",
+      "steps": [
+        "直达 /apps/hcm?tab=roster&hcmMock=0",
+        "等待花名册表格渲染"
+      ],
+      "expected": "员工花名册页签激活，表格出现员工行（姓名/部门/状态等）",
+      "actual": "花名册首屏 10 行，表头 员工/部门/岗位/状态/入职日期/操作",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a1-A-06-hcm-roster.png"
+      ],
+      "errors": [],
+      "ms": 2263
+    },
+    {
+      "id": "A-S1",
+      "title": "抽查：错误口令登录提示",
+      "steps": [
+        "登录页输入错误口令",
+        "点击登录"
+      ],
+      "expected": "停留在登录页并显示错误提示，不出现白屏",
+      "actual": "错误口令被拒绝并给出提示",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [],
+      "errors": [],
+      "ms": 2339
+    },
+    {
+      "id": "A-S2",
+      "title": "抽查：待办中心与消息中心可打开",
+      "steps": [
+        "进入 /workbench/todos",
+        "进入 /workbench/messages"
+      ],
+      "expected": "两个页面均渲染列表或空状态，无错误提示",
+      "actual": "待办中心与消息中心均可打开",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a1-A-S2-todos.png",
+        "a1-A-S2-messages.png"
+      ],
+      "errors": [],
+      "ms": 3297
+    },
+    {
+      "id": "A-S3",
+      "title": "抽查：未知前端路由显示 404 兜底",
+      "steps": [
+        "访问 /not-exist-page"
+      ],
+      "expected": "显示 404 页面与返回入口，不白屏",
+      "actual": "未知路由显示 404 兜底页",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a1-A-S3-notfound.png"
+      ],
+      "errors": [],
+      "ms": 1188
+    },
+    {
+      "id": "A-S4",
+      "title": "抽查：订阅与用量页可打开",
+      "steps": [
+        "进入 /workbench/billing"
+      ],
+      "expected": "显示订阅与用量信息或明确的无权限提示，不白屏",
+      "actual": "订阅与用量页可读",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a1-A-S4-billing-self.png"
+      ],
+      "errors": [],
+      "ms": 1897
+    },
+    {
+      "id": "A-S5",
+      "title": "抽查：工作台摘要（待办/消息/应用数）加载",
+      "steps": [
+        "进入 /workbench",
+        "读取摘要卡片"
+      ],
+      "expected": "摘要卡片显示待办、消息、已订阅应用数量，不长期停留在加载中",
+      "actual": "工作台摘要正常加载",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a1-A-S5-workbench-summary.png"
+      ],
+      "errors": [],
+      "ms": 2480
+    }
+  ]
+}

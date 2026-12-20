@@ -1,0 +1,40 @@
+{
+  "chain": "A-23~A-24 统一搜索",
+  "cases": [
+    {
+      "id": "A-23",
+      "title": "统一搜索：员工令牌经网关不再 403 且命中运单号",
+      "steps": [
+        "员工 zhangsan 登录",
+        "进入全局搜索并输入运单/订单号",
+        "读取命中结果"
+      ],
+      "expected": "搜索返回 200，命中该运单号（scm.waybill 或 TMS 单据），不出现 403/无权限",
+      "actual": "员工令牌搜索返回 200（403 已修复），但命中 0 条：运单对象未进入搜索索引（无真实运单，索引亦无回填），缺陷 DEF-SEARCH-01",
+      "result": "FAIL",
+      "defects": [],
+      "screenshots": [
+        "a6-A-23-search-waybill.png"
+      ],
+      "errors": [],
+      "ms": 4275
+    },
+    {
+      "id": "A-24",
+      "title": "统一搜索：命中垂直对象（医疗患者）",
+      "steps": [
+        "在全局搜索输入刚建档患者关键字",
+        "读取结果分组与类型"
+      ],
+      "expected": "命中 cln.patient 垂直对象，结果展示患者姓名/患者号",
+      "actual": "搜索返回 200，但患者垂直对象命中 0 条（索引无回填/消费链路未生效），缺陷 DEF-SEARCH-01",
+      "result": "FAIL",
+      "defects": [],
+      "screenshots": [
+        "a6-A-24-search-patient.png"
+      ],
+      "errors": [],
+      "ms": 3147
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+{
+  "chain": "B-01~B-07 + 抽查",
+  "cases": [
+    {
+      "id": "B-01",
+      "title": "计费套餐详情与版本卡有数据、不白屏",
+      "steps": [
+        "管理端登录 platformadmin",
+        "进入 /billing/plans",
+        "读取套餐与版本卡片"
+      ],
+      "expected": "套餐目录 4 个套餐；详情展示版本号、周期/价格/席位/计量项，不白屏",
+      "actual": "套餐目录与版本卡片正常（版本 版本 v1）",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "b1-B-01-plans.png"
+      ],
+      "errors": [],
+      "ms": 3093
+    },
+    {
+      "id": "B-02",
+      "title": "订阅页与订阅详情不白屏",
+      "steps": [
+        "进入 /billing/subscriptions",
+        "读取订阅概览与单元"
+      ],
+      "expected": "订阅列表与详情展示订阅 ID、套餐、席位、单元清单",
+      "actual": "订阅列表与详情正常（含套餐、席位与单元清单）",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "b1-B-02-subscriptions.png"
+      ],
+      "errors": [],
+      "ms": 1925
+    },
+    {
+      "id": "B-03",
+      "title": "平台账号列表每个账号一行",
+      "steps": [
+        "qa_sysadmin（SYSTEM_ADMIN）登录",
+        "进入 /console/users",
+        "统计账号行"
+      ],
+      "expected": "账号列表按账号维度去重，每账号一行（platformadmin 跨两租户只出现一次）",
+      "actual": "共 4 个账号，每账号一行：platformadmin/qa_auditor/qa_secadmin/qa_sysadmin",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "b1-B-03-users.png"
+      ],
+      "errors": [],
+      "ms": 2960
+    },
+    {
+      "id": "B-04",
+      "title": "安全策略输入 abc 被拒并提示",
+      "steps": [
+        "qa_secadmin（SECURITY_ADMIN）登录",
+        "进入 /console/security",
+        "口令最小长度填 abc 并保存"
+      ],
+      "expected": "保存被拒绝，页面提示策略值需为整数/范围，策略值不被写入",
+      "actual": "非法值 abc 被拒绝：策略 password.min.length 的口令最小长度需为整数：abc（原值 12）",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "b1-B-04-security-abc.png"
+      ],
+      "errors": [],
+      "ms": 4749
+    },
+    {
+      "id": "B-05",
+      "title": "连接器实例列表不 500，且能新建实例",
+      "steps": [
+        "进入 /ecosystem/connectors",
+        "切换“实例与认证”",
+        "新建实例并创建"
+      ],
+      "expected": "实例列表正常返回（无 500/加载失败）；新建实例成功出现在列表",
+      "actual": "实例列表正常，新建实例 QA实例39423 成功",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "b1-B-05-connectors-instances.png",
+        "b1-B-05-connector-created.png"
+      ],
+      "errors": [],
+      "ms": 9177
+    },
+    {
+      "id": "B-06",
+      "title": "套件工厂与审计页面可达",
+      "steps": [
+        "进入 /ecosystem/suite-factory",
+        "qa_auditor 登录并进入 /console/audit"
+      ],
+      "expected": "套件工厂展示制品/评审/市场区块；审计页展示审计检索结果",
+      "actual": "套件工厂与审计页面可达，审计检索有数据",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "b1-B-06-suite-factory.png",
+        "b1-B-06-audit.png"
+      ],
+      "errors": [],
+      "ms": 6214
+    },
+    {
+      "id": "B-07",
+      "title": "未知 API 路径返回 404（登录态真实请求）",
+      "steps": [
+        "qa_sysadmin 登录管理端",
+        "在页面内以当前令牌请求 /api/admin/not-exist-qa"
+      ],
+      "expected": "返回 HTTP 404（非 500/401），响应为统一错误结构",
+      "actual": "未知 API 返回 404：{\"code\":\"FL100404\",\"message\":\"接口不存在：api/admin/not-exist-qa\",\"requestId\":\"9010eb98-458d-46be-8003-950",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [],
+      "errors": [],
+      "ms": 1151
+    },
+    {
+      "id": "B-S1",
+      "title": "抽查：套件目录可打开且详情有单元",
+      "steps": [
+        "platformadmin 进入 /suites"
+      ],
+      "expected": "套件目录与选中套件详情（单元覆盖率）渲染",
+      "actual": "套件目录与详情正常",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "b1-B-S1-suite-catalog.png"
+      ],
+      "errors": [],
+      "ms": 3385
+    },
+    {
+      "id": "B-S2",
+      "title": "抽查：用量与配额页正常",
+      "steps": [
+        "进入 /billing/usage"
+      ],
+      "expected": "展示用量/配额数据或明确空状态",
+      "actual": "用量与配额页正常",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "b1-B-S2-billing-usage.png"
+      ],
+      "errors": [],
+      "ms": 1912
+    },
+    {
+      "id": "B-S3",
+      "title": "抽查：账单与发票页正常",
+      "steps": [
+        "进入 /billing/bills 与 /billing/invoices"
+      ],
+      "expected": "两页均渲染列表或空状态，无 500",
+      "actual": "账单与发票页正常",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "b1-B-S3-billing-bills.png",
+        "b1-B-S3-billing-invoices.png"
+      ],
+      "errors": [],
+      "ms": 3291
+    },
+    {
+      "id": "B-S4",
+      "title": "抽查：租户成员与角色页可读取成员",
+      "steps": [
+        "进入 /tenants/members"
+      ],
+      "expected": "demo 租户成员列表渲染（含 zhangsan）",
+      "actual": "租户成员列表正常",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "b1-B-S4-tenant-members.png"
+      ],
+      "errors": [],
+      "ms": 1863
+    },
+    {
+      "id": "B-S5",
+      "title": "抽查：租户开通向导首步可加载套件",
+      "steps": [
+        "进入 /tenants/provision"
+      ],
+      "expected": "向导首步列出可选套件",
+      "actual": "开通向导首步正常",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "b1-B-S5-provision-step1.png"
+      ],
+      "errors": [],
+      "ms": 1856
+    }
+  ]
+}

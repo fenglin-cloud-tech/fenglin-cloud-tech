@@ -1,0 +1,65 @@
+{
+  "chain": "A-14~A-16 零售 POS",
+  "cases": [
+    {
+      "id": "A-14",
+      "title": "POS：新建促销并发布",
+      "steps": [
+        "进入 /apps/pos?tab=promo",
+        "点击新建促销",
+        "填写活动名称/满减门槛/立减/生效时间",
+        "保存草稿",
+        "点击发布"
+      ],
+      "expected": "促销保存为草稿，发布后状态为已发布/已生效",
+      "actual": "促销「回归满减222416」已保存并发布",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a3-A-14-promo-published.png"
+      ],
+      "errors": [],
+      "ms": 7275
+    },
+    {
+      "id": "A-15",
+      "title": "POS：收银台组合支付（现金+微信）",
+      "steps": [
+        "进入收银工作台",
+        "开班",
+        "扫码加入商品",
+        "收款并选择组合支付",
+        "填写两种支付方式金额并确认收款"
+      ],
+      "expected": "支付合计等于应收，收款成功生成已支付订单",
+      "actual": "组合支付成功（现金 8.55 + 微信 8.55，应收 17.1），订单 POS-2026-0007",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a3-A-15-checkout-done.png"
+      ],
+      "errors": [],
+      "ms": 12342
+    },
+    {
+      "id": "A-16",
+      "title": "POS：按订单退货",
+      "steps": [
+        "进入订单与退货",
+        "检索刚支付订单",
+        "点击退货并填写退货数量/原因",
+        "提交退货"
+      ],
+      "expected": "退货受理成功，退款金额与订单状态更新",
+      "actual": "退货提交成功，页面显示退款与订单状态更新",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a3-A-16-refund-dialog.png",
+        "a3-A-16-refund-done.png"
+      ],
+      "errors": [],
+      "ms": 10769
+    }
+  ]
+}

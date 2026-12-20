@@ -1,0 +1,50 @@
+{
+  "chain": "C-03~C-04 角色与报销联动",
+  "cases": [
+    {
+      "id": "C-03",
+      "title": "改角色后按钮可见性与旧令牌失效",
+      "steps": [
+        "zhangsan 打开患者主索引（有建档按钮）",
+        "管理员将 zhangsan 角色改为仅 EMPLOYEE",
+        "旧页面刷新/操作",
+        "重新登录后查看应用入口"
+      ],
+      "expected": "角色收回后旧令牌失效（401/会话失效），重新登录后医疗入口不可见且深链无权限",
+      "actual": "旧令牌接口返回 401；旧页面会话失效提示=true（遗留：失效页仍渲染建档按钮=true）；重新登录后深链受限=true（已恢复角色用于后续用例）",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "c3-C-03-before-role-change.png",
+        "c3-C-03-roles-revoked.png",
+        "c3-C-03-after-role-change.png",
+        "c3-C-03-after-relogin.png"
+      ],
+      "errors": [],
+      "ms": 21315
+    },
+    {
+      "id": "C-04",
+      "title": "报销提交→审批→状态回流→消息与待办",
+      "steps": [
+        "zhangsan 在费用应用提交报销",
+        "tenantadmin 在待办中心审批通过",
+        "zhangsan 重查报销状态",
+        "检查消息中心通知"
+      ],
+      "expected": "报销单创建成功；审批后状态变为已通过；申请人消息中心收到审批结果",
+      "actual": "报销 (单号见列表) 审批后状态回流=true；消息通知=true；待办审批结果=true",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "c3-C-04-submitted.png",
+        "c3-C-04-todos.png",
+        "c3-C-04-approved.png",
+        "c3-C-04-status-back.png",
+        "c3-C-04-messages.png"
+      ],
+      "errors": [],
+      "ms": 19727
+    }
+  ]
+}

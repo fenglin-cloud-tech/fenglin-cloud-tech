@@ -1,0 +1,61 @@
+{
+  "chain": "A-20~A-22 物流 TMS",
+  "cases": [
+    {
+      "id": "A-20",
+      "title": "TMS：车辆主数据建档",
+      "steps": [
+        "进入 /apps/tms?tab=fleet",
+        "点击车辆建档",
+        "填写车牌/车型/载重",
+        "保存车辆"
+      ],
+      "expected": "车辆建档成功并出现在车辆列表",
+      "actual": "车辆主数据依赖“所属网点”，真实态网点目录为空（0 网点），保存被拦截“请填写车牌号与所属网点”",
+      "result": "BLOCKED",
+      "defects": [],
+      "screenshots": [
+        "a5-A-20-tms-vehicle-blocked.png"
+      ],
+      "errors": [],
+      "ms": 9216
+    },
+    {
+      "id": "A-21",
+      "title": "TMS：新建运输订单并确认建运单",
+      "steps": [
+        "进入运输订单",
+        "新建运输订单并填写收发地址/货物明细",
+        "创建草稿订单",
+        "提交",
+        "选择承运商与线路确认订单并建运单"
+      ],
+      "expected": "订单草稿创建成功，提交并确认后生成运单号，状态为已确认/待调度",
+      "actual": "真实模式下新建运单弹窗“接单网点/客户/发货网点/收货网点”下拉为空（前端依赖的 /api/scm/tms/meta、/api/scm/tms/drivers 返回 404），提交被拦截“请选择接单网点与客户”",
+      "result": "BLOCKED",
+      "defects": [],
+      "screenshots": [
+        "a5-A-21-meta-empty.png"
+      ],
+      "errors": [],
+      "ms": 3639
+    },
+    {
+      "id": "A-22",
+      "title": "TMS：调度池生成派车单并指派车辆",
+      "steps": [
+        "进入调度池",
+        "勾选已确认订单",
+        "生成派车单（选择车辆/司机）",
+        "查看派车单"
+      ],
+      "expected": "派车单生成成功，状态为待出车/已派车，车辆与司机回写",
+      "actual": "GAP-TMS-01：运单无法创建，派车链路缺少已确认订单",
+      "result": "BLOCKED",
+      "defects": [],
+      "screenshots": [],
+      "errors": [],
+      "ms": 0
+    }
+  ]
+}

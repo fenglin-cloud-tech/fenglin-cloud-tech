@@ -1,0 +1,46 @@
+{
+  "chain": "C-01~C-02 租户开通与激活",
+  "cases": [
+    {
+      "id": "C-01",
+      "title": "租户开通向导全流程并可激活登录",
+      "steps": [
+        "platformadmin 进入 /tenants/provision",
+        "选套件→选单元→预置数据→企业信息→提交",
+        "轮询开通进度",
+        "复制激活链接并设置口令",
+        "用新租户管理员登录工作台"
+      ],
+      "expected": "开通成功（步骤全部成功、租户管理员已创建），激活链接可用，新管理员可登录并看到该租户",
+      "actual": "开通成功，租户 qa80375，管理员 qa_admin_80375，进度表 6 行，已返回激活链接",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "c1-C-01-confirm.png",
+        "c1-C-01-result.png"
+      ],
+      "errors": [],
+      "ms": 10491
+    },
+    {
+      "id": "C-02",
+      "title": "激活链接设置口令并以新租户管理员登录",
+      "steps": [
+        "打开激活链接",
+        "设置新口令",
+        "登录工作台并选择新租户"
+      ],
+      "expected": "激活成功，新管理员可登录并进入“QA 回归租户”",
+      "actual": "激活成功，qa_admin_80375 可登录并进入新租户工作台",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "c1-C-02-activated.png",
+        "c1-C-02-tenant-list.png",
+        "c1-C-02-workbench.png"
+      ],
+      "errors": [],
+      "ms": 7703
+    }
+  ]
+}

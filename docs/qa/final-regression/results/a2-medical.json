@@ -1,0 +1,137 @@
+{
+  "chain": "A-07~A-13 医疗闭环",
+  "cases": [
+    {
+      "id": "A-07",
+      "title": "医疗：患者建档（含隐私授权）",
+      "steps": [
+        "进入 /apps/cln?tab=patient",
+        "点击新建建档",
+        "填写姓名/出生日期并勾选隐私授权",
+        "保存建档"
+      ],
+      "expected": "建档成功提示，患者出现在主索引并生成患者号",
+      "actual": "建档成功，患者 回归患者621466（P20261221000010）",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a2-A-07-patient-created.png"
+      ],
+      "errors": [],
+      "ms": 4554
+    },
+    {
+      "id": "A-08",
+      "title": "医疗：生成并发布号源",
+      "steps": [
+        "切换“号源与挂号/号源看板”",
+        "批量生成号源",
+        "发布号源"
+      ],
+      "expected": "号源生成并发布，号源卡片显示已发布与余量（同医生同时段已存在时复用既有号源）",
+      "actual": "同医生同时段号源已存在，复用既有已发布号源（2026-12-21）",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a2-A-08-slot-published.png"
+      ],
+      "errors": [],
+      "ms": 5784
+    },
+    {
+      "id": "A-09",
+      "title": "医疗：为患者挂号并生成收费单",
+      "steps": [
+        "号源卡片点击“去挂号”",
+        "检索并选中患者",
+        "确认挂号"
+      ],
+      "expected": "挂号成功，生成挂号单号与收费单，收费状态未支付",
+      "actual": "挂号成功 REG20261221000005，收费单 chg_4f421e2f256c4ca4，状态未支付",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a2-A-09-registration-receipt.png"
+      ],
+      "errors": [],
+      "ms": 6464
+    },
+    {
+      "id": "A-10",
+      "title": "医疗：收费台完成挂号费收款",
+      "steps": [
+        "凭条点击“去收费”",
+        "收费试算",
+        "现金足额收款"
+      ],
+      "expected": "收费状态变为已收费，金额与应收一致",
+      "actual": "挂号费收款成功，收费状态已收费",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a2-A-10-charge-paid.png"
+      ],
+      "errors": [],
+      "ms": 7218
+    },
+    {
+      "id": "A-11",
+      "title": "医疗：挂号记录回查并签到",
+      "steps": [
+        "回到“号源与挂号”",
+        "挂号记录按单号查询并查看",
+        "点击签到"
+      ],
+      "expected": "签到成功，生成就诊号与排队号",
+      "actual": "签到成功，就诊号 VIS20261221000002，排队号 A006",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a2-A-11-checked-in.png"
+      ],
+      "errors": [],
+      "ms": 9411
+    },
+    {
+      "id": "A-12",
+      "title": "医疗：叫号并接诊",
+      "steps": [
+        "进入“就诊与叫号”",
+        "选择科室加载队列",
+        "叫号",
+        "接诊"
+      ],
+      "expected": "叫号成功，接诊后生成就诊单",
+      "actual": "叫号与接诊成功（VIS20261221000002）",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a2-A-12-called.png",
+        "a2-A-12-visit-started.png"
+      ],
+      "errors": [],
+      "ms": 7883
+    },
+    {
+      "id": "A-13",
+      "title": "医疗：病历书写并签名",
+      "steps": [
+        "进入“医嘱与病历”",
+        "选择就诊",
+        "填写主诉/现病史与诊断",
+        "保存草稿",
+        "病历签名"
+      ],
+      "expected": "草稿保存成功，签名后病历为已签名只读状态",
+      "actual": "病历保存并签名成功，页面显示已签名",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "a2-A-13-emr-saved.png",
+        "a2-A-13-emr-signed.png"
+      ],
+      "errors": [],
+      "ms": 10449
+    }
+  ]
+}

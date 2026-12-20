@@ -1,0 +1,59 @@
+{
+  "chain": "A-17~A-19 教育",
+  "cases": [
+    {
+      "id": "A-17",
+      "title": "教育：新建学籍主数据",
+      "steps": [
+        "进入 /apps/edu?tab=student-roster",
+        "点击新建学籍",
+        "填写姓名/出生日期/证件号/手机号及校区院系专业",
+        "提交建档"
+      ],
+      "expected": "建档成功，花名册出现该学生与学号",
+      "actual": "真实模式下学籍表单“校区/院系/专业/年级”下拉均为空（前端仅在 mock 分支加载 meta，无 /api/edu/meta/options 接口），提交被拦截“请填写 campusId, departmentId, majorCode”",
+      "result": "BLOCKED",
+      "defects": [],
+      "screenshots": [
+        "a4-A-17-meta-empty.png"
+      ],
+      "errors": [],
+      "ms": 3509
+    },
+    {
+      "id": "A-18",
+      "title": "教育：新建班级主数据",
+      "steps": [
+        "进入 /apps/edu?tab=academic-classes",
+        "点击新建班级",
+        "填写班级编号/名称并选择校区",
+        "创建班级"
+      ],
+      "expected": "班级创建成功并出现在班级列表",
+      "actual": "同 GAP-EDU-01：校区主数据为空，班级无法创建",
+      "result": "BLOCKED",
+      "defects": [],
+      "screenshots": [],
+      "errors": [],
+      "ms": 0
+    },
+    {
+      "id": "A-19",
+      "title": "教育：新建招生计划并发布",
+      "steps": [
+        "进入 /apps/edu?tab=admission-plans",
+        "点击新建计划",
+        "填写学年/批次/校区/院系/专业/计划数/收费项目/报名时间",
+        "保存",
+        "列表点击发布"
+      ],
+      "expected": "计划保存为草稿，发布后状态为已发布",
+      "actual": "同 GAP-EDU-01：校区/院系/专业主数据为空，招生计划无法创建",
+      "result": "BLOCKED",
+      "defects": [],
+      "screenshots": [],
+      "errors": [],
+      "ms": 0
+    }
+  ]
+}

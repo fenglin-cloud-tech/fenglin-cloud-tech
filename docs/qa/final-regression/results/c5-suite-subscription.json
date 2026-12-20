@@ -1,0 +1,54 @@
+{
+  "chain": "C-05~C-06 订阅与套件联动",
+  "cases": [
+    {
+      "id": "C-05",
+      "title": "订阅暂停/恢复对用户端权益生效",
+      "steps": [
+        "管理员在订阅页停用 demo 租户订阅",
+        "用户端应用中心查看权益",
+        "管理员恢复订阅",
+        "用户端再次查看"
+      ],
+      "expected": "暂停后用户端提示订阅已停用/应用不可用；恢复后应用入口与已安装单元恢复",
+      "actual": "暂停后用户端受限提示=true；后台恢复为 ACTIVE=true；用户端应用恢复=true",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "c5-C-05-suspended.png",
+        "c5-C-05-user-paused.png",
+        "c5-C-05-resumed.png",
+        "c5-C-05-user-resumed.png"
+      ],
+      "errors": [],
+      "ms": 22913
+    },
+    {
+      "id": "C-06",
+      "title": "安装/卸载/重装套件后应用入口与深链同步",
+      "steps": [
+        "为 demo 租户安装制造套件",
+        "用户端应用中心出现制造入口",
+        "卸载套件",
+        "用户端入口消失且深链受限",
+        "重新安装套件",
+        "入口恢复"
+      ],
+      "expected": "安装后入口出现；卸载后入口停用且深链无权限；重装后入口恢复",
+      "actual": "安装后入口=true（深链可用=true）；卸载完成=true，入口消失=true，深链受限=true；重装=true，入口恢复=true",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "c5-C-06-installed.png",
+        "c5-C-06-deep-installed.png",
+        "c5-C-06-uninstalled.png",
+        "c5-C-06-uninstalled.png",
+        "c5-C-06-deep-uninstalled.png",
+        "c5-C-06-reinstalled.png",
+        "c5-C-06-user-back.png"
+      ],
+      "errors": [],
+      "ms": 86004
+    }
+  ]
+}

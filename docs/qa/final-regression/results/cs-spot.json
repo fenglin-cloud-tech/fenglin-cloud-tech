@@ -1,0 +1,91 @@
+{
+  "chain": "C 链路抽查",
+  "cases": [
+    {
+      "id": "C-S1",
+      "title": "抽查：成员角色保存后行内标签同步",
+      "steps": [
+        "管理员打开 /tenants/members（demo）",
+        "读取 zhangsan 行角色标签",
+        "打开授权角色弹窗后取消"
+      ],
+      "expected": "zhangsan 行显示 EMPLOYEE 与行业角色标签，弹窗可正常打开/关闭",
+      "actual": "角色标签与授权结果一致（EMPLOYEE/CLN_DOCTOR 等）",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "cs-C-S1-members.png"
+      ],
+      "errors": [],
+      "ms": 4238
+    },
+    {
+      "id": "C-S2",
+      "title": "抽查：套件安装详情步骤表完整",
+      "steps": [
+        "进入 /tenant-suites",
+        "点击医疗套件“步骤”"
+      ],
+      "expected": "步骤表展示多步安装明细且状态为成功",
+      "actual": "安装步骤明细可展开（当前表 23 行，状态含成功）",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "cs-C-S2-suite-steps.png"
+      ],
+      "errors": [],
+      "ms": 6021
+    },
+    {
+      "id": "C-S3",
+      "title": "抽查：订阅状态机与可用操作一致",
+      "steps": [
+        "打开订阅管理（demo）",
+        "读取状态横幅与操作按钮"
+      ],
+      "expected": "ACTIVE 状态显示停用/取消等操作，横幅说明清晰",
+      "actual": "ACTIVE 横幅与生命周期操作匹配",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "cs-C-S3-subscription-state.png"
+      ],
+      "errors": [],
+      "ms": 4479
+    },
+    {
+      "id": "C-S4",
+      "title": "抽查：待办中心审批记录可回查",
+      "steps": [
+        "tenantadmin 打开待办中心",
+        "筛选已完成/查看审批记录"
+      ],
+      "expected": "已处理待办可查到审批结果，不报错",
+      "actual": "待办中心可回查审批记录",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "cs-C-S4-todos-done.png"
+      ],
+      "errors": [],
+      "ms": 3808
+    },
+    {
+      "id": "C-S5",
+      "title": "抽查：新开通租户工作台可进入",
+      "steps": [
+        "使用新租户管理员登录",
+        "进入工作台/应用中心"
+      ],
+      "expected": "新租户工作台正常渲染，应用中心为空态但可打开",
+      "actual": "新租户 qa_admin_80375 应用中心可打开",
+      "result": "PASS",
+      "defects": [],
+      "screenshots": [
+        "cs-C-S5-new-tenant-apps.png"
+      ],
+      "errors": [],
+      "ms": 3250
+    }
+  ]
+}
