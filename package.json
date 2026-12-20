@@ -18,10 +18,11 @@
     "web/bi-app",
     "web/mom-app",
     "web/ai-app",
-    "web/cln"
+    "web/cln",
+    "web/tms"
   ],
   "scripts": {
-    "build": "npm run build -w @fl/workbench && npm run build -w @fl/admin && npm run build -w @fl/expense-app && npm run build -w @fl/hcm-app && npm run build -w @fl/fin-app && npm run build -w @fl/eam-app && npm run build -w @fl/grc-app && npm run build -w @fl/pay-app && npm run build -w @fl/oac-app && npm run build -w @fl/scm-app && npm run build -w @fl/crm-app && npm run build -w @fl/pm-app && npm run build -w @fl/bi-app && npm run build -w @fl/mom-app && npm run build -w @fl/ai-app && npm run build -w @fl/cln-app",
+    "build": "npm run build -w @fl/workbench && npm run build -w @fl/admin && npm run build -w @fl/expense-app && npm run build -w @fl/hcm-app && npm run build -w @fl/fin-app && npm run build -w @fl/eam-app && npm run build -w @fl/grc-app && npm run build -w @fl/pay-app && npm run build -w @fl/oac-app && npm run build -w @fl/scm-app && npm run build -w @fl/crm-app && npm run build -w @fl/pm-app && npm run build -w @fl/bi-app && npm run build -w @fl/mom-app && npm run build -w @fl/ai-app && npm run build -w @fl/cln-app && npm run build -w @fl/tms-app",
     "dev:workbench": "npm run dev -w @fl/workbench",
     "dev:admin": "npm run dev -w @fl/admin",
     "test:admin": "npm run test -w @fl/admin",
@@ -51,7 +52,9 @@
     "dev:ai": "npm run dev -w @fl/ai-app",
     "test:ai": "npm run test -w @fl/ai-app",
     "dev:cln": "npm run dev -w @fl/cln-app",
-    "test:cln": "npm run test -w @fl/cln-app"
+    "test:cln": "npm run test -w @fl/cln-app",
+    "dev:tms": "npm run dev -w @fl/tms-app",
+    "test:tms": "npm run test -w @fl/tms-app"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.1.4",
