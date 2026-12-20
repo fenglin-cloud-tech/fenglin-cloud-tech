@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglincloud.com/suite/v1/suite-manifest.schema.json",
+  "title": "丰麟云枢行业套件清单 suite-manifest v1",
+  "description": "行业套件包（.flsuite）内 manifest.json 的权威结构。套件包 = manifest.json + contents/ + checksums.sha256 + manifest.sig。清单在发布后不可变，任何修正必须发新版本。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifestVersion", "suite", "platform", "contents", "checksum"],
+  "properties": {
+    "manifestVersion": { "const": "1.0" },
+    "suite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "name", "version", "channel", "releaseStatus", "owner", "brand"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^[a-z][a-z0-9-]{2,31}$", "description": "套件代码，发布后不可改；与 fl_mid_suite.suite_bundle.suite_code 对应" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "nameEn": { "type": "string", "maxLength": 128 },
+        "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.]+)?$", "description": "语义化版本；同一 suite_code 下版本号全局唯一且只增不改" },
+        "channel": { "enum": ["GA", "BETA", "INTERNAL"] },
+        "releaseStatus": { "enum": ["DRAFT", "SUBMITTED", "TECH_REVIEW", "SECURITY_REVIEW", "BUSINESS_REVIEW", "APPROVED", "PUBLISHED", "DEPRECATED", "REVOKED"] },
+        "positioning": { "type": "string", "maxLength": 1000 },
+        "industryCode": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,31}$", "description": "对应 tenant.industry_code，如 DISCRETE_MFG" },
+        "owner": { "type": "string", "maxLength": 128 },
+        "brand": { "const": "丰麟云枢" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "deprecatedAt": { "type": "string", "format": "date-time" },
+        "replacement": { "type": "string", "description": "被弃用时的替代套件代码或版本，如 manufacturing@2.0.0" }
+      }
+    },
+    "platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minVersion"],
+      "properties": {
+        "minVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "maxVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "requiredModules": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "依赖的中台能力键，如 tenant.entitlement.v1、search.index.v1、integration.connector.v1" }
+      }
+    },
+    "publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["publisherId", "name"],
+      "properties": {
+        "publisherId": { "type": "string", "pattern": "^[a-z0-9-]{4,40}$" },
+        "name": { "type": "string", "maxLength": 128 },
+        "contact": { "type": "string", "maxLength": 200 },
+        "certified": { "type": "boolean", "default": false, "description": "是否通过平台官方认证（认证套件在市场带标识且享受优先排序）" }
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "suites": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["suiteCode", "versionRange"],
+            "properties": {
+              "suiteCode": { "type": "string", "pattern": "^[a-z][a-z0-9-]{2,31}$" },
+              "versionRange": { "type": "string", "description": "区间表达式，如 >=1.2.0 <2.0.0" }
+            }
+          }
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["unitCode", "minVersion"],
+            "properties": {
+              "unitCode": { "type": "string", "pattern": "^[A-Z]{2,4}-[A-Z0-9-]{2,32}$" },
+              "minVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+              "required": { "type": "boolean", "default": true }
+            }
+          }
+        },
+        "connectors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["connectorCode", "optional"],
+            "properties": {
+              "connectorCode": { "type": "string", "pattern": "^[a-z][a-z0-9-]{2,31}$" },
+              "optional": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "contents": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["units", "menus"],
+      "properties": {
+        "units": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["unitCode", "unitName", "required"],
+            "properties": {
+              "unitCode": { "type": "string" },
+              "unitName": { "type": "string", "maxLength": 128 },
+              "required": { "type": "boolean" },
+              "defaultEnabled": { "type": "boolean" },
+              "appIds": { "type": "array", "items": { "type": "string" } },
+              "config": { "type": "object", "description": "单元级默认配置，必须能通过 configSchema 校验" }
+            }
+          }
+        },
+        "menus": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["menuId", "name", "appId", "route"],
+            "properties": {
+              "menuId": { "type": "string", "maxLength": 64 },
+              "parentId": { "type": ["string", "null"] },
+              "name": { "type": "string", "maxLength": 128 },
+              "appId": { "type": "string", "maxLength": 32 },
+              "route": { "type": "string", "maxLength": 200 },
+              "permission": { "type": ["string", "null"], "maxLength": 64 },
+              "viewKey": { "type": ["string", "null"], "maxLength": 64 },
+              "featureFlag": { "type": ["string", "null"], "maxLength": 64 },
+              "sortOrder": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["roleCode", "roleName", "permissions"],
+            "properties": {
+              "roleCode": { "type": "string" },
+              "roleName": { "type": "string" },
+              "roleType": { "enum": ["BUILTIN", "INDUSTRY", "CUSTOM"] },
+              "permissions": { "type": "array", "items": { "type": "string" } },
+              "dataScope": { "type": "object", "additionalProperties": true }
+            }
+          }
+        },
+        "kpis": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kpiCode", "name", "formula"],
+            "properties": {
+              "kpiCode": { "type": "string" },
+              "name": { "type": "string" },
+              "formula": { "type": "string", "maxLength": 1000 },
+              "datasetCode": { "type": "string" },
+              "dimensions": { "type": "array", "items": { "type": "string" } },
+              "permission": { "type": "string" },
+              "status": { "enum": ["CATALOG", "PAGE", "CONFIGURABLE", "GAP"] }
+            }
+          }
+        },
+        "masterData": {
+          "type": "array",
+          "description": "主数据随包分发，导入顺序由 applyOrder 决定",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["dataSet", "ownerDomain", "applyOrder", "file"],
+            "properties": {
+              "dataSet": { "type": "string" },
+              "ownerDomain": { "enum": ["HCM", "FIN", "SCM", "CRM", "MOM", "EAM", "PM", "GRC", "OAC", "BI", "PAY", "EXP", "AI"] },
+              "applyOrder": { "type": "integer", "minimum": 1 },
+              "naturalKey": { "type": "string" },
+              "file": { "type": "string", "pattern": "^contents/master-data/[A-Za-z0-9._-]+\\.csv$" }
+            }
+          }
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["docType", "sampleCode"],
+            "properties": {
+              "docType": { "type": "string" },
+              "sampleCode": { "type": "string" },
+              "unitCode": { "type": "string" },
+              "scenario": { "type": "string" }
+            }
+          }
+        },
+        "featureFlags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["flagKey", "valueType", "defaultValue"],
+            "properties": {
+              "flagKey": { "type": "string", "pattern": "^[a-z][a-z0-9_.]{2,63}$" },
+              "valueType": { "enum": ["BOOLEAN", "NUMBER", "STRING", "JSON"] },
+              "defaultValue": { "type": "string" },
+              "unitCode": { "type": "string" },
+              "description": { "type": "string", "maxLength": 500 }
+            }
+          }
+        },
+        "configSchema": {
+          "type": "object",
+          "description": "套件可配置项（JSON Schema 2020-12 子集）。只允许 x-fl-scope=suite|tenant 的叶子节点被租户覆盖；默认值必须在 defaultValue 中给出。",
+          "additionalProperties": true
+        }
+      }
+    },
+    "checksum": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "canonicalization", "value"],
+      "properties": {
+        "algorithm": { "const": "sha256" },
+        "canonicalization": { "const": "RFC8785" },
+        "value": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "fileChecksums": {
+          "type": "object",
+          "description": "contents/ 下每个文件的 sha256，键为相对路径",
+          "additionalProperties": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "keyId", "value", "signedAt"],
+      "properties": {
+        "algorithm": { "enum": ["SM2-SM3", "Ed25519", "RS256"] },
+        "keyId": { "type": "string", "maxLength": 64 },
+        "value": { "type": "string", "description": "Base64 分离签名，签名对象为 canonical(manifest 去除 signature 字段) 的 sha256 摘要" },
+        "signedAt": { "type": "string", "format": "date-time" },
+        "certChain": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

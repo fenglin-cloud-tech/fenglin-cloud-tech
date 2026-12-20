@@ -1,5 +1,5 @@
 -- 租户扩展字段值兜底表（无 DDL）：未改造 ext_json 的业务域使用本表承载自定义值。
--- 设计来源：any-01 §5.4 V128。
+-- 设计来源：any-01 §5.4 V129。
 
 CREATE TABLE tenant_ext_value (
     tenant_id   VARCHAR(32)   NOT NULL,

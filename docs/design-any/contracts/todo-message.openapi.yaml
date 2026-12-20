@@ -1,0 +1,641 @@
+openapi: 3.1.0
+info:
+  title: 丰麟云枢 · 统一待办与消息中心 API
+  version: 1.0.0
+  description: |
+    归属服务：`fl-biz-workbench`（沿用 `wb_todo` / `wb_message`，见 `domains/workbench/src/main/resources/db/migration/V1__init.sql`）。
+    设计文档：`docs/design-any/03-统一搜索与待办消息.md` §5-§7。
+    待办是「业务域任务」的投影，业务状态以源单据为准；工作台只做聚合、路由与状态回写。
+servers:
+  - url: https://work.fenglincloud.com
+    description: 用户端工作台
+security:
+  - bearerAuth: []
+tags:
+  - name: Todo
+    description: 统一待办
+  - name: Message
+    description: 消息中心
+  - name: Internal
+    description: 业务域投影写入（服务间）
+paths:
+  /api/workbench/todos:
+    get:
+      tags: [Todo]
+      operationId: listTodos
+      summary: 待办列表（按状态/类型/优先级/SLA 过滤）
+      parameters:
+        - name: status
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { enum: [PENDING, CLAIMED, DONE, CANCELLED, EXPIRED] }
+        - name: type
+          in: query
+          schema: { type: string, maxLength: 32 }
+        - name: priority
+          in: query
+          schema: { enum: [URGENT, HIGH, NORMAL, LOW] }
+        - name: sourceAppId
+          in: query
+          schema: { type: string, maxLength: 32 }
+        - name: dueBefore
+          in: query
+          schema: { type: string, format: date-time }
+        - name: keyword
+          in: query
+          schema: { type: string, maxLength: 64 }
+        - name: sort
+          in: query
+          schema: { enum: [DUE_ASC, SUBMITTED_DESC, PRIORITY_DESC], default: DUE_ASC }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/Todo' }
+                          page: { $ref: '#/components/schemas/PageInfo' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/workbench/todos/stats:
+    get:
+      tags: [Todo]
+      operationId: todoStats
+      summary: 待办统计（角标、逾期、按应用分组）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TodoStats' }
+  /api/workbench/todos/{todoId}:
+    get:
+      tags: [Todo]
+      operationId: getTodo
+      summary: 待办详情（含来源单据摘要与可执行动作）
+      parameters:
+        - $ref: '#/components/parameters/TodoId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TodoDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/workbench/todos/{todoId}/actions:
+    post:
+      tags: [Todo]
+      operationId: actOnTodo
+      summary: 待办动作（认领/转交/催办/完成/取消；完成类动作需回调源域校验）
+      parameters:
+        - $ref: '#/components/parameters/TodoId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action]
+              properties:
+                action: { enum: [CLAIM, RELEASE, TRANSFER, URGE, COMPLETE, CANCEL] }
+                assigneeId: { type: string, maxLength: 40, description: TRANSFER 必填 }
+                comment: { type: string, maxLength: 500 }
+                resolution:
+                  type: object
+                  additionalProperties: true
+                  description: 业务动作参数（如审批意见/驳回原因），透传源域
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Todo' }
+        '409':
+          description: 状态冲突（FL160101）或版本过期（FL160103）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '424':
+          description: 源域不可用（FL160104），本次动作未生效
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/workbench/todos/read:
+    post:
+      tags: [Todo]
+      operationId: markTodosRead
+      summary: 批量标记已读
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [todoIds]
+              properties:
+                todoIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          updated: { type: integer }
+  /api/workbench/messages:
+    get:
+      tags: [Message]
+      operationId: listMessages
+      summary: 消息列表
+      parameters:
+        - name: category
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { enum: [SYSTEM, APPROVAL, ALERT, BUSINESS, MARKETING] }
+        - name: unreadOnly
+          in: query
+          schema: { type: boolean, default: false }
+        - name: level
+          in: query
+          schema: { enum: [INFO, WARN, ERROR] }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/Message' }
+                          page: { $ref: '#/components/schemas/PageInfo' }
+                          unreadCount: { type: integer }
+  /api/workbench/messages/{messageId}:
+    get:
+      tags: [Message]
+      operationId: getMessage
+      summary: 消息详情（读取即置已读，写回执）
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Message' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/workbench/messages/{messageId}/read:
+    post:
+      tags: [Message]
+      operationId: markMessageRead
+      summary: 标记单条已读（幂等）
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          messageId: { type: string }
+                          readAt: { type: string, format: date-time }
+  /api/workbench/messages/read-all:
+    post:
+      tags: [Message]
+      operationId: markAllMessagesRead
+      summary: 全部已读（可按分类）
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                category: { enum: [SYSTEM, APPROVAL, ALERT, BUSINESS, MARKETING] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          updated: { type: integer }
+  /api/workbench/message-preferences:
+    get:
+      tags: [Message]
+      operationId: getMessagePreferences
+      summary: 消息偏好（渠道 × 分类）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MessagePreference' }
+    put:
+      tags: [Message]
+      operationId: putMessagePreferences
+      summary: 更新消息偏好（免打扰时段、渠道开关）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessagePreference' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MessagePreference' }
+  /api/internal/workbench/todos:
+    put:
+      tags: [Internal]
+      operationId: upsertTodoProjection
+      summary: 业务域写入待办投影（幂等 upsert，键 = tenant + sourceAppId + businessId）
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/TenantHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TodoUpsert' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Todo' }
+        '409':
+          description: 版本回退（FL160103），旧事件不覆盖新状态
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/internal/workbench/todos/{todoId}/status:
+    put:
+      tags: [Internal]
+      operationId: syncTodoStatus
+      summary: 源域回写状态（审批完成/单据撤销后关闭待办）
+      parameters:
+        - name: todoId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 64 }
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/TenantHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status, version]
+              properties:
+                status: { enum: [DONE, CANCELLED, EXPIRED] }
+                version: { type: integer, minimum: 1 }
+                resolutionAction: { type: string, maxLength: 16 }
+                resolutionComment: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Todo' }
+  /api/internal/workbench/messages:
+    post:
+      tags: [Internal]
+      operationId: createMessage
+      summary: 业务域/平台写入消息（按 dedupeKey 去重，多渠道按偏好分发）
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/TenantHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageCreate' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Message' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    TodoId:
+      name: todoId
+      in: path
+      required: true
+      schema: { type: string, maxLength: 64 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 80 }
+    TenantHeader:
+      name: X-FL-Tenant
+      in: header
+      required: true
+      schema: { type: string, maxLength: 32 }
+  responses:
+    Unauthorized:
+      description: 未认证
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 不存在或不属于当前用户数据范围（FL100404，防越权探测）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Envelope:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        requestId: { type: string }
+        data: { type: [object, 'null'], additionalProperties: true }
+    Error:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, pattern: '^FL\d{6}$' }
+        message: { type: string }
+        requestId: { type: string }
+    PageInfo:
+      type: object
+      required: [page, size, total]
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        total: { type: integer }
+    Todo:
+      type: object
+      required: [todoId, type, title, status, priority, sourceAppId, submittedAt, version]
+      properties:
+        todoId: { type: string }
+        type: { type: string, maxLength: 32 }
+        title: { type: string, maxLength: 200 }
+        status: { enum: [PENDING, CLAIMED, DONE, CANCELLED, EXPIRED] }
+        priority: { enum: [URGENT, HIGH, NORMAL, LOW] }
+        unread: { type: boolean }
+        sourceAppId: { type: string }
+        sourceAppName: { type: string }
+        applicant: { type: string }
+        amount: { type: [number, 'null'] }
+        currency: { type: [string, 'null'] }
+        businessId: { type: [string, 'null'] }
+        businessNo: { type: [string, 'null'] }
+        category: { type: [string, 'null'] }
+        submittedAt: { type: string, format: date-time }
+        dueAt: { type: [string, 'null'], format: date-time }
+        summary: { type: [string, 'null'] }
+        actions:
+          type: array
+          items: { enum: [CLAIM, RELEASE, TRANSFER, URGE, COMPLETE, CANCEL] }
+        version: { type: integer }
+    TodoDetail:
+      allOf:
+        - $ref: '#/components/schemas/Todo'
+        - type: object
+          properties:
+            link: { type: string, description: 微应用内路由 }
+            sla:
+              type: object
+              properties:
+                dueAt: { type: [string, 'null'], format: date-time }
+                overdueMinutes: { type: integer }
+            history:
+              type: array
+              items:
+                type: object
+                properties:
+                  action: { type: string }
+                  operator: { type: string }
+                  comment: { type: string }
+                  at: { type: string, format: date-time }
+    TodoStats:
+      type: object
+      properties:
+        pending: { type: integer }
+        claimed: { type: integer }
+        overdue: { type: integer }
+        unread: { type: integer }
+        byApp:
+          type: array
+          items:
+            type: object
+            properties:
+              appId: { type: string }
+              appName: { type: string }
+              count: { type: integer }
+    TodoUpsert:
+      type: object
+      additionalProperties: false
+      required: [sourceAppId, businessId, type, title, status, priority, submittedAt, version, assignee]
+      properties:
+        sourceAppId: { type: string, maxLength: 32 }
+        businessId: { type: string, maxLength: 64 }
+        businessNo: { type: string, maxLength: 64 }
+        type: { type: string, maxLength: 32 }
+        title: { type: string, maxLength: 200 }
+        status: { enum: [PENDING, CLAIMED, DONE, CANCELLED, EXPIRED] }
+        priority: { enum: [URGENT, HIGH, NORMAL, LOW] }
+        applicant: { type: string, maxLength: 64 }
+        amount: { type: [number, 'null'] }
+        currency: { type: [string, 'null'] }
+        category: { type: [string, 'null'] }
+        summary: { type: [string, 'null'], maxLength: 500 }
+        submittedAt: { type: string, format: date-time }
+        dueAt: { type: [string, 'null'], format: date-time }
+        link: { type: [string, 'null'], maxLength: 200 }
+        assignee:
+          type: object
+          required: [type, id]
+          properties:
+            type: { enum: [USER, ROLE, ORG] }
+            id: { type: string, maxLength: 40 }
+        dataScope:
+          type: object
+          properties:
+            orgIds:
+              type: array
+              items: { type: string }
+            selfOnly: { type: boolean }
+        version: { type: integer, minimum: 1 }
+    Message:
+      type: object
+      required: [messageId, category, title, body, level, read, createdAt]
+      properties:
+        messageId: { type: string }
+        category: { enum: [SYSTEM, APPROVAL, ALERT, BUSINESS, MARKETING] }
+        title: { type: string, maxLength: 200 }
+        body: { type: string, maxLength: 2000 }
+        level: { enum: [INFO, WARN, ERROR] }
+        read: { type: boolean }
+        link: { type: [string, 'null'], maxLength: 200 }
+        createdAt: { type: string, format: date-time }
+        readAt: { type: [string, 'null'], format: date-time }
+    MessageCreate:
+      type: object
+      additionalProperties: false
+      required: [category, title, body, level, audience]
+      properties:
+        category: { enum: [SYSTEM, APPROVAL, ALERT, BUSINESS, MARKETING] }
+        title: { type: string, maxLength: 200 }
+        body: { type: string, maxLength: 2000 }
+        level: { enum: [INFO, WARN, ERROR] }
+        link: { type: [string, 'null'], maxLength: 200 }
+        audience:
+          type: object
+          required: [type]
+          properties:
+            type: { enum: [USER, ROLE, ORG, TENANT] }
+            ids:
+              type: array
+              items: { type: string }
+        dedupeKey: { type: string, maxLength: 128, description: '同租户同 dedupeKey 24 小时内只落一条' }
+        channels:
+          type: array
+          items: { enum: [INBOX, EMAIL, SMS, IM, PUSH] }
+        expireAt: { type: [string, 'null'], format: date-time }
+    MessagePreference:
+      type: object
+      additionalProperties: false
+      properties:
+        channels:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              enabled: { type: boolean }
+        quietHours:
+          type: object
+          properties:
+            enabled: { type: boolean }
+            start: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$' }
+            end: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$' }
+            timezone: { type: string, maxLength: 64 }
+        digest:
+          type: object
+          properties:
+            enabled: { type: boolean }
+            frequency: { enum: [DAILY, WEEKLY] }
+            time: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$' }

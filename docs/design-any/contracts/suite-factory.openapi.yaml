@@ -1,0 +1,849 @@
+openapi: 3.1.0
+info:
+  title: 丰麟云枢 · 行业套件工厂与套件市场 API
+  version: 1.0.0
+  description: |
+    归属服务：`fl-mid-suite`（套件制品 / 市场 / 评审）与 `fl-mid-tenant`（租户安装与自定义生效）。
+    约定见 `contracts/README.md`：统一响应体、`X-FL-Tenant`、`Idempotency-Key`、分页与错误码。
+    路径前缀 `/api/admin/**` 仅管理端（`client_id=fl-admin`）可访问；`/api/internal/**` 仅服务间 mTLS 调用。
+servers:
+  - url: https://admin.fenglincloud.com
+    description: 生产管理端
+  - url: https://api.fenglincloud.com
+    description: 开放 API（仅 /api/internal 以外不对外暴露套件工厂）
+security:
+  - bearerAuth: []
+tags:
+  - name: Bundle
+    description: 套件包导入、校验、发布、导出
+  - name: Market
+    description: 套件市场条目与评审
+  - name: Customization
+    description: 租户级自定义（字段/菜单/流程/报表）
+  - name: Internal
+    description: 服务间有效配置解析
+paths:
+  /api/admin/suite-bundles:
+    get:
+      tags: [Bundle]
+      operationId: listSuiteBundles
+      summary: 套件包列表
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 64 }
+        - name: channel
+          in: query
+          schema: { $ref: '#/components/schemas/Channel' }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/BundleStatus' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BundlePage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/admin/suite-bundles/uploads:
+    post:
+      tags: [Bundle]
+      operationId: createSuiteUpload
+      summary: 申请上传 URL（分片上传，单包上限 200MB）
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [fileName, sizeBytes, sha256]
+              properties:
+                fileName: { type: string, pattern: '^[A-Za-z0-9._-]+\.flsuite$' }
+                sizeBytes: { type: integer, minimum: 1, maximum: 209715200 }
+                sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [uploadId, uploadUrl, expiresAt]
+                        properties:
+                          uploadId: { type: string, maxLength: 40 }
+                          uploadUrl: { type: string, format: uri }
+                          expiresAt: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/suite-bundles/imports:
+    post:
+      tags: [Bundle]
+      operationId: importSuiteBundle
+      summary: 导入套件包（异步：校验→冲突检测→沙箱试装）
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [uploadId]
+              properties:
+                uploadId: { type: string, maxLength: 40 }
+                channel: { $ref: '#/components/schemas/Channel' }
+                submitForReview: { type: boolean, default: false }
+                dryRunTenantId:
+                  type: string
+                  maxLength: 32
+                  description: 指定租户做沙箱试装；缺省使用平台沙箱租户 `__sandbox__`
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ImportTask' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/admin/suite-bundles/imports/{importId}:
+    get:
+      tags: [Bundle]
+      operationId: getSuiteImport
+      summary: 查询导入任务（含逐项校验结果）
+      parameters:
+        - name: importId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ImportTask' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/admin/suite-bundles/{suiteCode}/versions/{version}/validate:
+    post:
+      tags: [Bundle]
+      operationId: validateSuiteVersion
+      summary: 对已导入版本重新执行校验（签名/依赖/冲突/配置 schema）
+      parameters:
+        - $ref: '#/components/parameters/SuiteCode'
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ValidationReport' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/suite-bundles/{suiteCode}/versions/{version}/dry-run:
+    post:
+      tags: [Bundle]
+      operationId: dryRunSuiteVersion
+      summary: 在沙箱租户试装（不落正式数据，返回差异与耗时）
+      parameters:
+        - $ref: '#/components/parameters/SuiteCode'
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                sampleData: { type: boolean, default: false }
+                expectedUnitCodes:
+                  type: array
+                  items: { type: string }
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DryRunResult' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/admin/suite-bundles/{suiteCode}/versions/{version}/publish:
+    post:
+      tags: [Bundle]
+      operationId: publishSuiteVersion
+      summary: 发布版本（评审通过后方可调用；发布后版本不可变）
+      parameters:
+        - $ref: '#/components/parameters/SuiteCode'
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reviewId]
+              properties:
+                reviewId: { type: string, maxLength: 40 }
+                releaseNotes: { type: string, maxLength: 2000 }
+                effectiveFrom: { type: string, format: date-time }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BundleVersion' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/suite-bundles/{suiteCode}/versions/{version}/deprecate:
+    post:
+      tags: [Bundle]
+      operationId: deprecateSuiteVersion
+      summary: 弃用版本（在装租户保留可运行，市场停止新增）
+      parameters:
+        - $ref: '#/components/parameters/SuiteCode'
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 500 }
+                replacement: { type: string, maxLength: 64 }
+                revoke:
+                  type: boolean
+                  default: false
+                  description: true 表示强制召回（在装租户收到升级/停用提示）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BundleVersion' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/suite-bundles/{suiteCode}/versions/{version}/export:
+    post:
+      tags: [Bundle]
+      operationId: exportSuiteVersion
+      summary: 导出套件包（可选导出含租户覆盖的私有包）
+      parameters:
+        - $ref: '#/components/parameters/SuiteCode'
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                tenantId:
+                  type: string
+                  maxLength: 32
+                  description: 指定后导出租户覆盖合并后的私有包
+                includeMasterData: { type: boolean, default: true }
+                includeSamples: { type: boolean, default: false }
+                sign: { type: boolean, default: true }
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [exportId, status]
+                        properties:
+                          exportId: { type: string, maxLength: 40 }
+                          status: { enum: [PENDING, RUNNING, SUCCEEDED, FAILED] }
+                          downloadUrl: { type: [string, 'null'], format: uri }
+                          sha256: { type: [string, 'null'], pattern: '^[a-f0-9]{64}$' }
+                          expiresAt: { type: [string, 'null'], format: date-time }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/admin/suite-market/entries:
+    get:
+      tags: [Market]
+      operationId: listMarketEntries
+      summary: 套件市场条目
+      parameters:
+        - name: industryCode
+          in: query
+          schema: { type: string }
+        - name: pricing
+          in: query
+          schema: { enum: [FREE, PAID, INTERNAL] }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/MarketEntry' }
+                          page: { $ref: '#/components/schemas/PageInfo' }
+  /api/admin/suite-market/entries/{entryId}/reviews:
+    post:
+      tags: [Market]
+      operationId: submitMarketReview
+      summary: 提交评审（技术/安全/商务三阶段，任一阶段可驳回）
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [stage, decision]
+              properties:
+                stage: { enum: [TECH_REVIEW, SECURITY_REVIEW, BUSINESS_REVIEW] }
+                decision: { enum: [APPROVE, REJECT, RETURN] }
+                comment: { type: string, maxLength: 2000 }
+                checklist:
+                  type: object
+                  additionalProperties: { type: boolean }
+                  description: 评审清单项 → 是否通过；缺失项视为未通过
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ReviewTask' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/tenants/{tenantId}/suite-customizations:
+    get:
+      tags: [Customization]
+      operationId: listTenantCustomizations
+      summary: 租户自定义清单（含生效版本与差异摘要）
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - name: objectType
+          in: query
+          schema: { enum: [FIELD, MENU, FLOW, REPORT, DICTIONARY, FLAG] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items: { $ref: '#/components/schemas/Customization' }
+    post:
+      tags: [Customization]
+      operationId: createTenantCustomization
+      summary: 新建租户自定义（草稿；发布后生效）
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomizationDraft' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Customization' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/admin/tenants/{tenantId}/suite-customizations/{customizationId}:
+    get:
+      tags: [Customization]
+      operationId: getTenantCustomization
+      summary: 自定义详情（含 schema 校验结果与影响面）
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - name: customizationId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Customization' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Customization]
+      operationId: updateTenantCustomization
+      summary: 更新草稿（已发布版本只读，修正需新建草稿）
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - name: customizationId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomizationDraft' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Customization' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/admin/tenants/{tenantId}/suite-customizations/{customizationId}/publish:
+    post:
+      tags: [Customization]
+      operationId: publishTenantCustomization
+      summary: 发布自定义（生成新版本，写审计并广播配置变更事件）
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - name: customizationId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Customization' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/admin/tenants/{tenantId}/suite-customizations/{customizationId}/rollback:
+    post:
+      tags: [Customization]
+      operationId: rollbackTenantCustomization
+      summary: 回滚到指定历史版本
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - name: customizationId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [targetVersion]
+              properties:
+                targetVersion: { type: integer, minimum: 1 }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Customization' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/internal/suites/{suiteCode}/versions/{version}/effective-config:
+    get:
+      tags: [Internal]
+      operationId: getEffectiveSuiteConfig
+      summary: 解析租户有效配置（套件默认 → 租户覆盖 → 灰度开关），供各域与服务端渲染使用
+      parameters:
+        - $ref: '#/components/parameters/SuiteCode'
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/TenantIdHeader'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EffectiveConfig' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    SuiteCode:
+      name: suiteCode
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[a-z][a-z0-9-]{2,31}$' }
+    Version:
+      name: version
+      in: path
+      required: true
+      schema: { type: string, pattern: '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$' }
+    TenantId:
+      name: tenantId
+      in: path
+      required: true
+      schema: { type: string, maxLength: 32 }
+    TenantIdHeader:
+      name: X-FL-Tenant
+      in: header
+      required: true
+      schema: { type: string, maxLength: 32 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 80 }
+  responses:
+    BadRequest:
+      description: 参数非法（FL130100 等）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: 未认证
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: 无权限（FL100403 / FL110602）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 资源不存在（FL100404）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 状态/版本冲突（FL130103、FL130104）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unprocessable:
+      description: 校验不通过（FL130101、FL130102）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Envelope:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        requestId: { type: string }
+        data: { type: [object, 'null'], additionalProperties: true }
+    Error:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, pattern: '^FL\d{6}$' }
+        message: { type: string }
+        requestId: { type: string }
+        data:
+          type: [object, 'null']
+          properties:
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: string }
+                  reason: { type: string }
+    Channel:
+      enum: [GA, BETA, INTERNAL]
+    BundleStatus:
+      enum: [UPLOADED, VALIDATING, VALIDATED, REVIEWING, PUBLISHED, DEPRECATED, REVOKED, REJECTED]
+    PageInfo:
+      type: object
+      required: [page, size, total]
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        total: { type: integer }
+    BundleVersion:
+      type: object
+      required: [suiteCode, version, channel, status, checksum, createdAt]
+      properties:
+        suiteCode: { type: string }
+        version: { type: string }
+        channel: { $ref: '#/components/schemas/Channel' }
+        status: { $ref: '#/components/schemas/BundleStatus' }
+        checksum: { type: string }
+        signatureKeyId: { type: string }
+        minPlatformVersion: { type: string }
+        unitCount: { type: integer }
+        menuCount: { type: integer }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+    BundlePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              suiteCode: { type: string }
+              suiteName: { type: string }
+              industryCode: { type: string }
+              latestVersion: { type: string }
+              channel: { $ref: '#/components/schemas/Channel' }
+              status: { $ref: '#/components/schemas/BundleStatus' }
+              installedTenantCount: { type: integer }
+        page: { $ref: '#/components/schemas/PageInfo' }
+    ImportTask:
+      type: object
+      required: [importId, status, stages]
+      properties:
+        importId: { type: string }
+        suiteCode: { type: string }
+        version: { type: string }
+        status: { enum: [PENDING, VALIDATING, SANDBOX_RUNNING, SUCCEEDED, FAILED] }
+        stages:
+          type: array
+          items:
+            type: object
+            required: [stage, status]
+            properties:
+              stage: { enum: [FORMAT, SIGNATURE, SCHEMA, DEPENDENCY, CONFLICT, SANDBOX] }
+              status: { enum: [PENDING, PASSED, FAILED, SKIPPED] }
+              message: { type: string }
+              durationMs: { type: integer }
+        report: { $ref: '#/components/schemas/ValidationReport' }
+        startedAt: { type: string, format: date-time }
+        finishedAt: { type: [string, 'null'], format: date-time }
+    ValidationReport:
+      type: object
+      properties:
+        passed: { type: boolean }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [code, path, message]
+            properties:
+              code: { type: string }
+              path: { type: string }
+              message: { type: string }
+              severity: { enum: [ERROR, WARNING] }
+        warnings:
+          type: array
+          items: { type: object, additionalProperties: true }
+        unitDiff:
+          type: object
+          properties:
+            added: { type: array, items: { type: string } }
+            removed: { type: array, items: { type: string } }
+            changed: { type: array, items: { type: string } }
+    DryRunResult:
+      type: object
+      required: [dryRunId, status]
+      properties:
+        dryRunId: { type: string }
+        status: { enum: [PENDING, RUNNING, SUCCEEDED, FAILED] }
+        sandboxTenantId: { type: string }
+        steps:
+          type: array
+          items:
+            type: object
+            properties:
+              stepCode: { type: string }
+              status: { enum: [PASSED, FAILED, SKIPPED] }
+              durationMs: { type: integer }
+              message: { type: string }
+        menuPreview:
+          type: array
+          items: { type: object, additionalProperties: true }
+    MarketEntry:
+      type: object
+      properties:
+        entryId: { type: string }
+        suiteCode: { type: string }
+        version: { type: string }
+        title: { type: string }
+        industryCode: { type: string }
+        pricing: { enum: [FREE, PAID, INTERNAL] }
+        certified: { type: boolean }
+        installCount: { type: integer }
+        rating: { type: number, minimum: 0, maximum: 5 }
+        reviewStatus: { $ref: '#/components/schemas/BundleStatus' }
+        listedAt: { type: [string, 'null'], format: date-time }
+    ReviewTask:
+      type: object
+      required: [reviewId, stage, status]
+      properties:
+        reviewId: { type: string }
+        entryId: { type: string }
+        stage: { enum: [TECH_REVIEW, SECURITY_REVIEW, BUSINESS_REVIEW] }
+        status: { enum: [PENDING, APPROVED, REJECTED, RETURNED] }
+        reviewer: { type: string }
+        comment: { type: string }
+        updatedAt: { type: string, format: date-time }
+    CustomizationDraft:
+      type: object
+      additionalProperties: false
+      required: [objectType, suiteCode, payload]
+      properties:
+        objectType: { enum: [FIELD, MENU, FLOW, REPORT, DICTIONARY, FLAG] }
+        suiteCode: { type: string }
+        targetUnitCode: { type: string }
+        payload:
+          type: object
+          additionalProperties: true
+          description: 结构由 objectType 决定，必须通过套件 configSchema 的对应子 schema
+        description: { type: string, maxLength: 500 }
+    Customization:
+      type: object
+      properties:
+        customizationId: { type: string }
+        tenantId: { type: string }
+        objectType: { enum: [FIELD, MENU, FLOW, REPORT, DICTIONARY, FLAG] }
+        suiteCode: { type: string }
+        status: { enum: [DRAFT, PUBLISHED, ROLLED_BACK] }
+        version: { type: integer }
+        effectiveAt: { type: [string, 'null'], format: date-time }
+        payload: { type: object, additionalProperties: true }
+        validation:
+          type: object
+          properties:
+            passed: { type: boolean }
+            errors: { type: array, items: { type: string } }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    EffectiveConfig:
+      type: object
+      required: [tenantId, suiteCode, version, configHash, config]
+      properties:
+        tenantId: { type: string }
+        suiteCode: { type: string }
+        version: { type: string }
+        configHash: { type: string, description: 'sha256(canonical(config))，用于客户端缓存校验' }
+        config:
+          type: object
+          additionalProperties: true
+        appliedOverrides:
+          type: array
+          items:
+            type: object
+            properties:
+              customizationId: { type: string }
+              objectType: { type: string }
+              version: { type: integer }

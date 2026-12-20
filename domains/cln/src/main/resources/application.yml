@@ -1,5 +1,5 @@
 server:
-  port: 8101
+  port: 8104
   # 权限位图 X-FL-Perms/JWT 在 8KB 处会被容器拒绝（400/431），统一放宽到 32KB；网关仍限流。
   max-http-request-header-size: 32KB
   shutdown: graceful

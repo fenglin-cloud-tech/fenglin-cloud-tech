@@ -1,6 +1,6 @@
 -- 租户级套件自定义（覆盖层）：字段/菜单/流程/报表/字典/开关六类。
 -- 只增不改：发布生成新版本，回滚生成新版本（内容等于目标版本），历史表只追加。
--- 设计来源：any-01 §5.4 V126。
+-- 设计来源：any-01 §5.4 V127。
 
 CREATE TABLE tenant_suite_customization (
     customization_id VARCHAR(40)    PRIMARY KEY,

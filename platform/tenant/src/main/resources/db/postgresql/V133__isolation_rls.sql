@@ -1,4 +1,4 @@
--- 路由与迁移表 RLS（设计 04 §12 V132）：平台管理员可跨租户；租户只能读自己的路由/迁移。
+-- 路由与迁移表 RLS（设计 04 §12 V133）：平台管理员可跨租户；租户只能读自己的路由/迁移。
 -- 运行时由 TenantRoutingDataSource 在事务内注入 app.tenant_id / app.platform_admin。
 
 ALTER TABLE tenant_db_route ENABLE ROW LEVEL SECURITY;
