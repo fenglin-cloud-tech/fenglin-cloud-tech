@@ -1,0 +1,1625 @@
+openapi: 3.0.3
+info:
+  title: 丰麟云枢 · 丰麟云客户（FL-CRM-01）零售 P0 API
+  version: 0.1.0
+  description: |
+    零售连锁 P0 后端契约（行业矩阵零售缺口 CRM-V01/V02/V03）：
+    门店与收银台、班次与交班、POS 离线订单与补传、支付与退货、促销与优惠分摊、
+    全渠道订单接入与拆单履约、门店库存与渠道库存对账。
+
+    统一约定：
+    - 所有接口经用户端网关（`/api/crm/**` → 8095）访问，网关注入
+      `X-FL-User` / `X-FL-Tenant` / `X-FL-Perms` 受信头；域内按 `@RequirePermission` 二次校验。
+    - 响应体复用 `crm.yaml#/components/schemas/Envelope`；金额 DECIMAL(20,2)，数量/单价 DECIMAL(20,4)，
+      折扣率为小数（0.10 = 10%）。
+    - 幂等键：离线补传 `clientOrderNo`，支付 `paymentNo` 与 `method + transactionNo`，
+      退款 `refundNo`，全渠道外部单 `channelCode + externalOrderNo`。
+    - 库存扣减/预留使用条件 UPDATE 原子执行，库存不足返回 409 且整单回滚，防止超卖。
+    - 事件：`fl.crm.pos.order.paid.v1`、`fl.crm.pos.refunded.v1`、
+      `fl.crm.pos.dayclose.completed.v1`、`fl.crm.promotion.published.v1`、
+      `fl.crm.price.calculated.v1`、`fl.crm.omni.order.accepted.v1`、
+      `fl.crm.omni.order.routed.v1`、`fl.crm.omni.order.fulfilled.v1`。
+    - 权限点：`crm:retail:read/write`、`crm:pos:read/write/checkout/refund/shift/dayclose`、
+      `crm:promo:read/write`、`crm:omni:read/write/split/fulfill`、
+      `crm:inventory:read/write/reconcile`。
+
+tags:
+  - name: 门店与班次
+  - name: POS 收银
+  - name: 促销与价格
+  - name: 全渠道履约
+  - name: 门店库存与对账
+
+paths:
+  /api/crm/retail/stores:
+    get:
+      tags: [门店与班次]
+      summary: 门店列表
+      operationId: listRetailStores
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:retail:read
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, INACTIVE] } }
+      responses:
+        '200':
+          description: 门店列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/RetailStore' }
+        '401': { $ref: 'crm.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+    post:
+      tags: [门店与班次]
+      summary: 新建门店
+      operationId: createRetailStore
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:retail:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RetailStoreRequest' }
+      responses:
+        '200':
+          description: 门店
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/RetailStore' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/retail/stores/{storeId}/registers:
+    get:
+      tags: [门店与班次]
+      summary: 收银台列表
+      operationId: listRetailRegisters
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:retail:read
+      parameters:
+        - { name: storeId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 收银台列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/RetailRegister' }
+        '401': { $ref: 'crm.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+    post:
+      tags: [门店与班次]
+      summary: 新增收银台
+      operationId: createRetailRegister
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:retail:write
+      parameters:
+        - { name: storeId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RetailRegisterRequest' }
+      responses:
+        '200':
+          description: 收银台
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/RetailRegister' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/retail/shifts:
+    get:
+      tags: [门店与班次]
+      summary: 班次列表
+      operationId: listPosShifts
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:retail:read
+      parameters:
+        - { name: storeId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [OPEN, CLOSED] } }
+      responses:
+        '200':
+          description: 班次列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/PosShift' }
+        '401': { $ref: 'crm.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+    post:
+      tags: [门店与班次]
+      summary: 开班
+      description: 同一收银台只允许一个 OPEN 班次。
+      operationId: openPosShift
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:retail:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShiftRequest' }
+      responses:
+        '200':
+          description: 班次
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PosShift' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/pos/shifts/close:
+    post:
+      tags: [门店与班次]
+      summary: 交班
+      description: 汇总班次现金销售与退款，计算应缴现金与长短款；仅 OPEN 可交班。
+      operationId: closePosShift
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:pos:shift
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShiftCloseRequest' }
+      responses:
+        '200':
+          description: 已交班
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PosShift' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/pos/dayclose:
+    post:
+      tags: [门店与班次]
+      summary: 门店日结
+      description: 同一门店同一营业日只允许一次日结；重复日结返回 409。
+      operationId: createPosDayclose
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:pos:dayclose
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DaycloseRequest' }
+      responses:
+        '200':
+          description: 日结单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PosDayclose' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/pos/orders:
+    get:
+      tags: [POS 收银]
+      summary: POS 订单分页
+      operationId: listPosOrders
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:pos:read
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - name: status
+          in: query
+          schema: { type: string, enum: [PENDING_PAYMENT, PAID, PARTIALLY_REFUNDED, REFUNDED, CANCELLED] }
+        - { name: storeId, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: string, default: '1' } }
+        - { name: size, in: query, schema: { type: string, default: '20' } }
+      responses:
+        '200':
+          description: 订单分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PosOrderPage' }
+        '401': { $ref: 'crm.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+    post:
+      tags: [POS 收银]
+      summary: 创建 POS 订单（支持离线补传）
+      description: |
+        离线订单必须提供 clientOrderNo；重复补传命中已有客户端单号时返回原单，
+        不重复扣库存、不重复写支付、不重复投递事件。请求携带 payments 时一次性完成支付。
+      operationId: createPosOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:pos:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PosOrderRequest' }
+      responses:
+        '200':
+          description: 订单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PosOrder' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/pos/orders/{orderId}:
+    get:
+      tags: [POS 收银]
+      summary: POS 订单详情
+      operationId: getPosOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:pos:read
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 订单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PosOrder' }
+        '401': { $ref: 'crm.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+
+  /api/crm/pos/orders/{orderId}/checkout:
+    post:
+      tags: [POS 收银]
+      summary: POS 聚合支付
+      description: 支付总额必须等于订单应收；重复 paymentNo 幂等返回，重复渠道流水返回 409。
+      operationId: checkoutPosOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:pos:checkout
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: '#/components/schemas/PosPaymentInput' }
+      responses:
+        '200':
+          description: 支付后订单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PosOrder' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/pos/orders/{orderId}/refunds:
+    post:
+      tags: [POS 收银]
+      summary: POS 退货冲正
+      description: 退款金额按行净额（含促销分摊）计算；累计不超过已支付金额与可退数量；恢复库存并冲减销量。
+      operationId: refundPosOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:pos:refund
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PosRefundRequest' }
+      responses:
+        '200':
+          description: 退款后订单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PosOrder' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/promotions:
+    get:
+      tags: [促销与价格]
+      summary: 促销活动列表
+      operationId: listPromotions
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:promo:read
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [DRAFT, ACTIVE, EXPIRED, CANCELLED] }
+        - { name: storeId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 活动列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Promotion' }
+        '401': { $ref: 'crm.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+    post:
+      tags: [促销与价格]
+      summary: 新建促销活动（草稿）
+      operationId: createPromotion
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:promo:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PromotionRequest' }
+      responses:
+        '200':
+          description: 活动
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Promotion' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/promotions/{promotionId}:
+    get:
+      tags: [促销与价格]
+      summary: 促销活动详情
+      operationId: getPromotion
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:promo:read
+      parameters:
+        - { name: promotionId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 活动详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Promotion' }
+        '401': { $ref: 'crm.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+
+  /api/crm/promotions/{promotionId}/publish:
+    post:
+      tags: [促销与价格]
+      summary: 发布促销活动
+      description: 同门店、同优先级且时间重叠的活动发布冲突返回 409；发布投递 fl.crm.promotion.published.v1。
+      operationId: publishPromotion
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:promo:write
+      parameters:
+        - { name: promotionId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 已发布
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Promotion' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/pricing/calculate:
+    post:
+      tags: [促销与价格]
+      summary: 价格试算与优惠分摊
+      description: 按 priority 降序执行活动，非叠加活动命中后跳过后续非叠加活动；优惠按行金额比例分摊，末行吸收尾差。
+      operationId: calculatePrice
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:promo:read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PriceCalcRequest' }
+      responses:
+        '200':
+          description: 试算结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PriceCalcResult' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+
+  /api/crm/omni/channels:
+    get:
+      tags: [全渠道履约]
+      summary: 全渠道列表
+      operationId: listOmniChannels
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:omni:read
+      responses:
+        '200':
+          description: 渠道列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/OmniChannel' }
+        '401': { $ref: 'crm.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+    post:
+      tags: [全渠道履约]
+      summary: 新增全渠道
+      operationId: createOmniChannel
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:omni:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OmniChannelRequest' }
+      responses:
+        '200':
+          description: 渠道
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/OmniChannel' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/omni/orders:
+    get:
+      tags: [全渠道履约]
+      summary: 全渠道订单列表
+      operationId: listOmniOrders
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:omni:read
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - name: status
+          in: query
+          schema: { type: string, enum: [ACCEPTED, ROUTED, SPLIT, FULFILLING, FULFILLED, CANCELLED] }
+      responses:
+        '200':
+          description: 订单列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/OmniOrder' }
+        '401': { $ref: 'crm.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+    post:
+      tags: [全渠道履约]
+      summary: 接入全渠道订单
+      description: 以 channelCode + externalOrderNo 幂等，重复推送返回原单；需自提时生成自提码。
+      operationId: acceptOmniOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:omni:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OmniOrderRequest' }
+      responses:
+        '200':
+          description: 订单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/OmniOrder' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/omni/orders/{orderId}:
+    get:
+      tags: [全渠道履约]
+      summary: 全渠道订单详情
+      operationId: getOmniOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:omni:read
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 订单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/OmniOrder' }
+        '401': { $ref: 'crm.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+
+  /api/crm/omni/orders/{orderId}/route:
+    post:
+      tags: [全渠道履约]
+      summary: 门店路由并锁库
+      description: 未指定门店时选择可满足全部 SKU 且可用量最大的门店；锁库失败返回 409 并整单回滚。
+      operationId: routeOmniOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:omni:write
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OmniRouteRequest' }
+      responses:
+        '200':
+          description: 已路由
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/OmniOrder' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/omni/orders/{orderId}/split:
+    post:
+      tags: [全渠道履约]
+      summary: 多门店拆单并锁库
+      description: 仅 ACCEPTED 订单可拆单；各分组数量合计不得超过订单行可履约数量；任一门店锁库失败整单回滚。
+      operationId: splitOmniOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:omni:split
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OmniSplitRequest' }
+      responses:
+        '200':
+          description: 已拆单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/OmniOrder' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/omni/fulfillments/{fulfillmentId}/ship:
+    post:
+      tags: [全渠道履约]
+      summary: 履约发货
+      description: 预留库存转为已售；全部订单行履约后订单置 FULFILLED 并投递一次 fulfilled 事件。
+      operationId: shipOmniFulfillment
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:omni:fulfill
+      parameters:
+        - { name: fulfillmentId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                carrier: { type: string }
+                trackingNo: { type: string }
+      responses:
+        '200':
+          description: 订单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/OmniOrder' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/omni/fulfillments/{fulfillmentId}/ready-pickup:
+    post:
+      tags: [全渠道履约]
+      summary: 自提备货完成
+      operationId: readyOmniPickup
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:omni:fulfill
+      parameters:
+        - { name: fulfillmentId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 订单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/OmniOrder' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/omni/pickup/{pickupCode}/verify:
+    post:
+      tags: [全渠道履约]
+      summary: 自提核销
+      description: 核销后扣减预留库存；重复核销幂等返回原订单，不重复扣库存与投递事件。
+      operationId: verifyOmniPickup
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:omni:fulfill
+      parameters:
+        - { name: pickupCode, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 订单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/OmniOrder' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/retail/inventory:
+    get:
+      tags: [门店库存与对账]
+      summary: 门店库存列表
+      operationId: listRetailStocks
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:inventory:read
+      parameters:
+        - { name: storeId, in: query, schema: { type: string } }
+        - { name: skuCode, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 库存列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/RetailStock' }
+        '401': { $ref: 'crm.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+    post:
+      tags: [门店库存与对账]
+      summary: 初始化或调整门店库存
+      description: 在手数量不得低于已预留数量；可用量 = 在手量 − 预留量。
+      operationId: upsertRetailStock
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:inventory:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StockRequest' }
+      responses:
+        '200':
+          description: 库存
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/RetailStock' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/retail/inventory/{storeId}/{skuCode}:
+    get:
+      tags: [门店库存与对账]
+      summary: 门店 SKU 库存
+      operationId: getRetailStock
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:inventory:read
+      parameters:
+        - { name: storeId, in: path, required: true, schema: { type: string } }
+        - { name: skuCode, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 库存
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/RetailStock' }
+        '401': { $ref: 'crm.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+
+  /api/crm/retail/inventory/reconcile:
+    post:
+      tags: [门店库存与对账]
+      summary: 创建渠道库存对账
+      operationId: reconcileRetailInventory
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:inventory:reconcile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReconRequest' }
+      responses:
+        '200':
+          description: 对账单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/InventoryRecon' }
+        '400': { $ref: 'crm.yaml#/components/responses/BadRequest' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+  /api/crm/retail/inventory/reconciliations:
+    get:
+      tags: [门店库存与对账]
+      summary: 库存对账单列表
+      operationId: listInventoryRecons
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:inventory:read
+      parameters:
+        - { name: storeId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 对账单列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/InventoryRecon' }
+        '401': { $ref: 'crm.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+
+  /api/crm/retail/inventory/reconciliations/{reconId}:
+    get:
+      tags: [门店库存与对账]
+      summary: 库存对账单详情
+      operationId: getInventoryRecon
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:inventory:read
+      parameters:
+        - { name: reconId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 对账单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/InventoryRecon' }
+        '401': { $ref: 'crm.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+
+  /api/crm/retail/inventory/reconciliations/{reconId}/confirm:
+    post:
+      tags: [门店库存与对账]
+      summary: 确认库存对账并回写
+      description: 按渠道数量回写在手数量；渠道数量低于已预留数量返回 409。
+      operationId: confirmInventoryRecon
+      security: [{ bearerAuth: [] }]
+      x-permission: crm:inventory:reconcile
+      parameters:
+        - { name: reconId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 已确认
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'crm.yaml#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/InventoryRecon' }
+        '403': { $ref: 'crm.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'crm.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'crm.yaml#/components/responses/Conflict' }
+
+components:
+  schemas:
+    RetailStore:
+      type: object
+      properties:
+        id: { type: string }
+        storeNo: { type: string }
+        name: { type: string }
+        region: { type: string, nullable: true }
+        address: { type: string, nullable: true }
+        contactName: { type: string, nullable: true }
+        contactPhone: { type: string, nullable: true }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        statusLabel: { type: string }
+        remark: { type: string, nullable: true }
+        registerCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    RetailStoreRequest:
+      type: object
+      required: [name]
+      properties:
+        storeNo: { type: string, description: 为空自动生成 }
+        name: { type: string }
+        region: { type: string }
+        address: { type: string }
+        contactName: { type: string }
+        contactPhone: { type: string }
+        status: { type: string, enum: [ACTIVE, INACTIVE], default: ACTIVE }
+        remark: { type: string }
+    RetailRegister:
+      type: object
+      properties:
+        id: { type: string }
+        storeId: { type: string }
+        registerNo: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        statusLabel: { type: string }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    RetailRegisterRequest:
+      type: object
+      required: [registerNo, name]
+      properties:
+        registerNo: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [ACTIVE, INACTIVE], default: ACTIVE }
+        remark: { type: string }
+    ShiftRequest:
+      type: object
+      required: [storeId, registerId]
+      properties:
+        storeId: { type: string }
+        registerId: { type: string }
+        cashierId: { type: string, nullable: true }
+        cashierName: { type: string, nullable: true }
+        openingCash: { type: number, default: 0 }
+        remark: { type: string }
+    ShiftCloseRequest:
+      type: object
+      required: [shiftId, countedCash]
+      properties:
+        shiftId: { type: string }
+        countedCash: { type: number }
+        remark: { type: string }
+    PosShift:
+      type: object
+      properties:
+        id: { type: string }
+        shiftNo: { type: string }
+        storeId: { type: string }
+        storeName: { type: string }
+        registerId: { type: string }
+        registerNo: { type: string }
+        cashierId: { type: string, nullable: true }
+        cashierName: { type: string, nullable: true }
+        status: { type: string, enum: [OPEN, CLOSED] }
+        statusLabel: { type: string }
+        openingCash: { type: number }
+        cashSales: { type: number }
+        cashRefunds: { type: number }
+        expectedCash: { type: number }
+        countedCash: { type: number, nullable: true }
+        differenceAmount: { type: number, nullable: true }
+        orderCount: { type: integer }
+        openedAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time, nullable: true }
+        closedBy: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+    DaycloseRequest:
+      type: object
+      required: [storeId, countedCash]
+      properties:
+        storeId: { type: string }
+        businessDate: { type: string, format: date, description: 为空取当日 }
+        countedCash: { type: number }
+        remark: { type: string }
+    PosDayclose:
+      type: object
+      properties:
+        id: { type: string }
+        daycloseNo: { type: string }
+        storeId: { type: string }
+        storeName: { type: string }
+        businessDate: { type: string, format: date }
+        orderCount: { type: integer }
+        grossAmount: { type: number }
+        discountAmount: { type: number }
+        refundAmount: { type: number }
+        netAmount: { type: number }
+        cashAmount: { type: number }
+        nonCashAmount: { type: number }
+        openingCash: { type: number }
+        expectedCash: { type: number }
+        countedCash: { type: number }
+        differenceAmount: { type: number }
+        status: { type: string, enum: [CLOSED] }
+        closedBy: { type: string, nullable: true }
+        closedAt: { type: string, format: date-time }
+        remark: { type: string, nullable: true }
+    PosLineInput:
+      type: object
+      required: [skuCode, quantity, unitPrice]
+      properties:
+        skuCode: { type: string }
+        skuName: { type: string }
+        unit: { type: string }
+        quantity: { type: number }
+        listPrice: { type: number }
+        unitPrice: { type: number }
+        remark: { type: string }
+    PosPaymentInput:
+      type: object
+      required: [method, amount]
+      properties:
+        paymentNo: { type: string, description: 为空自动生成；重复提交幂等 }
+        method: { type: string, enum: [CASH, WECHAT, ALIPAY, BANK_CARD, STORED_VALUE, OTHER] }
+        amount: { type: number }
+        transactionNo: { type: string, description: 渠道流水，租户内唯一 }
+        paidAt: { type: string, format: date-time }
+        remark: { type: string }
+    PosOrderRequest:
+      type: object
+      required: [storeId, lines]
+      properties:
+        clientOrderNo: { type: string, description: 离线补传幂等键；offline=true 时必填 }
+        storeId: { type: string }
+        registerId: { type: string }
+        shiftId: { type: string, description: 为空时自动使用收银台当前 OPEN 班次 }
+        memberId: { type: string }
+        memberName: { type: string }
+        salesChannel: { type: string, enum: [STORE, PICKUP, OMNI], default: STORE }
+        offline: { type: boolean, default: false }
+        occurredAt: { type: string, format: date-time }
+        discountAmount: { type: number, description: 手工优惠，按行金额比例分摊 }
+        autoPricing: { type: boolean, default: true }
+        promotionIds: { type: array, items: { type: string } }
+        remark: { type: string }
+        lines: { type: array, items: { $ref: '#/components/schemas/PosLineInput' }, minItems: 1 }
+        payments: { type: array, items: { $ref: '#/components/schemas/PosPaymentInput' } }
+    PosOrder:
+      type: object
+      properties:
+        id: { type: string }
+        orderNo: { type: string }
+        clientOrderNo: { type: string, nullable: true }
+        storeId: { type: string }
+        storeName: { type: string }
+        registerId: { type: string, nullable: true }
+        shiftId: { type: string, nullable: true }
+        memberId: { type: string, nullable: true }
+        memberName: { type: string, nullable: true }
+        status: { type: string, enum: [PENDING_PAYMENT, PAID, PARTIALLY_REFUNDED, REFUNDED, CANCELLED] }
+        statusLabel: { type: string }
+        salesChannel: { type: string }
+        salesChannelLabel: { type: string }
+        offline: { type: boolean }
+        subtotalAmount: { type: number }
+        discountAmount: { type: number }
+        promotionDiscountAmount: { type: number }
+        totalAmount: { type: number }
+        paidAmount: { type: number }
+        refundedAmount: { type: number }
+        currency: { type: string }
+        occurredAt: { type: string, format: date-time }
+        paidAt: { type: string, format: date-time, nullable: true }
+        syncedAt: { type: string, format: date-time, nullable: true }
+        remark: { type: string, nullable: true }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/PosOrderLine' }
+        payments:
+          type: array
+          items: { $ref: '#/components/schemas/PosPayment' }
+        refunds:
+          type: array
+          items: { $ref: '#/components/schemas/PosRefund' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    PosOrderLine:
+      type: object
+      properties:
+        id: { type: string }
+        lineNo: { type: integer }
+        skuCode: { type: string }
+        skuName: { type: string }
+        unit: { type: string, nullable: true }
+        quantity: { type: number }
+        listPrice: { type: number }
+        unitPrice: { type: number }
+        lineAmount: { type: number }
+        discountAmount: { type: number }
+        promotionDiscountAmount: { type: number }
+        netAmount: { type: number }
+        refundedQuantity: { type: number }
+        refundedAmount: { type: number }
+        remark: { type: string, nullable: true }
+        allocations:
+          type: array
+          items:
+            type: object
+            properties:
+              campaignId: { type: string }
+              campaignName: { type: string }
+              ruleId: { type: string, nullable: true }
+              discountAmount: { type: number }
+    PosPayment:
+      type: object
+      properties:
+        id: { type: string }
+        paymentNo: { type: string }
+        method: { type: string }
+        methodLabel: { type: string }
+        amount: { type: number }
+        status: { type: string, enum: [SUCCESS, PARTIALLY_REFUNDED, REFUNDED] }
+        statusLabel: { type: string }
+        transactionNo: { type: string, nullable: true }
+        paidAt: { type: string, format: date-time }
+        refundedAmount: { type: number }
+        remark: { type: string, nullable: true }
+    PosRefund:
+      type: object
+      properties:
+        id: { type: string }
+        refundNo: { type: string }
+        orderId: { type: string }
+        paymentId: { type: string, nullable: true }
+        amount: { type: number }
+        reason: { type: string }
+        status: { type: string, enum: [COMPLETED] }
+        operatorId: { type: string, nullable: true }
+        operatorName: { type: string, nullable: true }
+        refundedAt: { type: string, format: date-time }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              orderLineId: { type: string }
+              skuCode: { type: string }
+              skuName: { type: string }
+              quantity: { type: number }
+              amount: { type: number }
+    PosRefundRequest:
+      type: object
+      required: [reason]
+      properties:
+        refundNo: { type: string, description: 重复退款单号幂等 }
+        paymentId: { type: string, description: 指定退款支付记录；为空按支付顺序冲减 }
+        reason: { type: string }
+        lines:
+          type: array
+          description: 为空时退剩余全部行
+          items:
+            type: object
+            required: [orderLineId, quantity]
+            properties:
+              orderLineId: { type: string }
+              quantity: { type: number }
+    PosOrderPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PosOrder' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+    PromotionRuleInput:
+      type: object
+      properties:
+        skuCode: { type: string, nullable: true, description: 为空表示全店商品 }
+        minQuantity: { type: number }
+        minAmount: { type: number }
+        discountRate: { type: number }
+        reduceAmount: { type: number }
+    PromotionRequest:
+      type: object
+      required: [name, type]
+      properties:
+        campaignNo: { type: string }
+        name: { type: string }
+        type: { type: string, enum: [FULL_REDUCTION, PERCENT_DISCOUNT, THRESHOLD_DISCOUNT] }
+        priority: { type: integer, default: 0 }
+        stackable: { type: boolean, default: false }
+        storeId: { type: string, nullable: true }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        minAmount: { type: number }
+        discountRate: { type: number }
+        reduceAmount: { type: number }
+        description: { type: string }
+        rules:
+          type: array
+          items: { $ref: '#/components/schemas/PromotionRuleInput' }
+    Promotion:
+      type: object
+      properties:
+        id: { type: string }
+        campaignNo: { type: string }
+        name: { type: string }
+        type: { type: string }
+        typeLabel: { type: string }
+        status: { type: string, enum: [DRAFT, ACTIVE, EXPIRED, CANCELLED] }
+        statusLabel: { type: string }
+        priority: { type: integer }
+        stackable: { type: boolean }
+        storeId: { type: string, nullable: true }
+        startAt: { type: string, format: date-time, nullable: true }
+        endAt: { type: string, format: date-time, nullable: true }
+        minAmount: { type: number }
+        discountRate: { type: number, nullable: true }
+        reduceAmount: { type: number, nullable: true }
+        description: { type: string, nullable: true }
+        rules:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              skuCode: { type: string, nullable: true }
+              minQuantity: { type: number }
+              minAmount: { type: number }
+              discountRate: { type: number, nullable: true }
+              reduceAmount: { type: number, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    PriceCalcRequest:
+      type: object
+      required: [lines]
+      properties:
+        storeId: { type: string }
+        memberId: { type: string }
+        at: { type: string, format: date-time }
+        lines:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [skuCode, quantity, unitPrice]
+            properties:
+              skuCode: { type: string }
+              skuName: { type: string }
+              quantity: { type: number }
+              unitPrice: { type: number }
+              listPrice: { type: number }
+    PriceCalcResult:
+      type: object
+      properties:
+        storeId: { type: string, nullable: true }
+        memberId: { type: string, nullable: true }
+        subtotalAmount: { type: number }
+        discountAmount: { type: number }
+        totalAmount: { type: number }
+        currency: { type: string }
+        appliedCampaignIds:
+          type: array
+          items: { type: string }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              skuCode: { type: string }
+              skuName: { type: string }
+              quantity: { type: number }
+              unitPrice: { type: number }
+              lineAmount: { type: number }
+              discountAmount: { type: number }
+              netAmount: { type: number }
+              allocations:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    campaignId: { type: string }
+                    campaignName: { type: string }
+                    ruleId: { type: string, nullable: true }
+                    discountAmount: { type: number }
+    OmniChannelRequest:
+      type: object
+      required: [channelCode, channelName, channelType]
+      properties:
+        channelCode: { type: string }
+        channelName: { type: string }
+        channelType: { type: string, enum: [ONLINE, STORE, PICKUP, DELIVERY, THIRD_PARTY] }
+        status: { type: string, enum: [ACTIVE, INACTIVE], default: ACTIVE }
+        remark: { type: string }
+    OmniChannel:
+      type: object
+      properties:
+        id: { type: string }
+        channelCode: { type: string }
+        channelName: { type: string }
+        channelType: { type: string }
+        channelTypeLabel: { type: string }
+        status: { type: string }
+        statusLabel: { type: string }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    OmniLineInput:
+      type: object
+      required: [skuCode, quantity, unitPrice]
+      properties:
+        skuCode: { type: string }
+        skuName: { type: string }
+        quantity: { type: number }
+        unitPrice: { type: number }
+        remark: { type: string }
+    OmniOrderRequest:
+      type: object
+      required: [externalOrderNo, channelCode, lines]
+      properties:
+        externalOrderNo: { type: string }
+        channelCode: { type: string }
+        memberId: { type: string }
+        memberName: { type: string }
+        receiverName: { type: string }
+        receiverPhone: { type: string }
+        receiverAddress: { type: string }
+        pickupRequired: { type: boolean, default: false }
+        storeId: { type: string, description: 指定履约门店；为空由路由算法选择 }
+        remark: { type: string }
+        lines: { type: array, minItems: 1, items: { $ref: '#/components/schemas/OmniLineInput' } }
+    OmniRouteRequest:
+      type: object
+      properties:
+        storeId: { type: string }
+        strategy: { type: string, enum: [STORE, AUTO] }
+    OmniSplitRequest:
+      type: object
+      required: [splits]
+      properties:
+        splits:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [storeId, lines]
+            properties:
+              storeId: { type: string }
+              lines:
+                type: array
+                minItems: 1
+                items:
+                  type: object
+                  required: [orderLineId, quantity]
+                  properties:
+                    orderLineId: { type: string }
+                    quantity: { type: number }
+    OmniOrder:
+      type: object
+      properties:
+        id: { type: string }
+        omniNo: { type: string }
+        externalOrderNo: { type: string }
+        channelId: { type: string }
+        channelCode: { type: string }
+        channelType: { type: string }
+        channelTypeLabel: { type: string }
+        storeId: { type: string, nullable: true }
+        status: { type: string, enum: [ACCEPTED, ROUTED, SPLIT, FULFILLING, FULFILLED, CANCELLED] }
+        statusLabel: { type: string }
+        memberId: { type: string, nullable: true }
+        memberName: { type: string, nullable: true }
+        receiverName: { type: string, nullable: true }
+        receiverPhone: { type: string, nullable: true }
+        receiverAddress: { type: string, nullable: true }
+        subtotalAmount: { type: number }
+        discountAmount: { type: number }
+        totalAmount: { type: number }
+        currency: { type: string }
+        pickupRequired: { type: boolean }
+        pickupCode: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              lineNo: { type: integer }
+              skuCode: { type: string }
+              skuName: { type: string }
+              quantity: { type: number }
+              unitPrice: { type: number }
+              amount: { type: number }
+              fulfilledQuantity: { type: number }
+              remark: { type: string, nullable: true }
+        splits:
+          type: array
+          items: { $ref: '#/components/schemas/OmniSplit' }
+        pickup:
+          allOf:
+            - $ref: '#/components/schemas/OmniPickup'
+          nullable: true
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    OmniSplit:
+      type: object
+      properties:
+        id: { type: string }
+        splitNo: { type: string }
+        orderId: { type: string }
+        storeId: { type: string }
+        storeName: { type: string }
+        status: { type: string }
+        statusLabel: { type: string }
+        totalAmount: { type: number }
+        fulfillments:
+          type: array
+          items: { $ref: '#/components/schemas/OmniFulfillment' }
+    OmniFulfillment:
+      type: object
+      properties:
+        id: { type: string }
+        fulfillmentNo: { type: string }
+        orderId: { type: string }
+        splitId: { type: string }
+        storeId: { type: string }
+        storeName: { type: string }
+        type: { type: string, enum: [SHIP, PICKUP, DELIVERY] }
+        typeLabel: { type: string }
+        status: { type: string, enum: [RESERVED, SHIPPED, READY, PICKED_UP, FULFILLED, CANCELLED] }
+        statusLabel: { type: string }
+        carrier: { type: string, nullable: true }
+        trackingNo: { type: string, nullable: true }
+        fulfilledAt: { type: string, format: date-time, nullable: true }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              orderLineId: { type: string }
+              skuCode: { type: string }
+              quantity: { type: number }
+    OmniPickup:
+      type: object
+      properties:
+        id: { type: string }
+        pickupCode: { type: string }
+        status: { type: string, enum: [PENDING, VERIFIED] }
+        statusLabel: { type: string }
+        verifiedAt: { type: string, format: date-time, nullable: true }
+        verifiedBy: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+    StockRequest:
+      type: object
+      required: [storeId, skuCode, onHandQuantity]
+      properties:
+        storeId: { type: string }
+        skuCode: { type: string }
+        skuName: { type: string }
+        onHandQuantity: { type: number }
+        unitCost: { type: number, default: 0 }
+    RetailStock:
+      type: object
+      properties:
+        id: { type: string }
+        storeId: { type: string }
+        storeName: { type: string }
+        skuCode: { type: string }
+        skuName: { type: string }
+        onHandQuantity: { type: number }
+        reservedQuantity: { type: number }
+        availableQuantity: { type: number }
+        soldQuantity: { type: number }
+        unitCost: { type: number }
+        updatedAt: { type: string, format: date-time }
+    ReconRequest:
+      type: object
+      required: [storeId, lines]
+      properties:
+        storeId: { type: string }
+        businessDate: { type: string, format: date, description: 为空取当日 }
+        remark: { type: string }
+        applyAdjustment: { type: boolean, default: false, description: true 时创建即确认并回写 }
+        lines:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [skuCode, channelQuantity]
+            properties:
+              skuCode: { type: string }
+              skuName: { type: string }
+              channelQuantity: { type: number }
+              unitCost: { type: number }
+              reason: { type: string }
+    InventoryRecon:
+      type: object
+      properties:
+        id: { type: string }
+        reconNo: { type: string }
+        storeId: { type: string }
+        storeName: { type: string }
+        businessDate: { type: string, format: date }
+        status: { type: string, enum: [DRAFT, CONFIRMED] }
+        statusLabel: { type: string }
+        lineCount: { type: integer }
+        systemQuantity: { type: number }
+        channelQuantity: { type: number }
+        diffQuantity: { type: number }
+        diffAmount: { type: number }
+        remark: { type: string, nullable: true }
+        createdBy: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        confirmedAt: { type: string, format: date-time, nullable: true }
+        confirmedBy: { type: string, nullable: true }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              skuCode: { type: string }
+              skuName: { type: string }
+              systemQuantity: { type: number }
+              channelQuantity: { type: number }
+              diffQuantity: { type: number }
+              unitCost: { type: number }
+              diffAmount: { type: number }
+              reason: { type: string, nullable: true }

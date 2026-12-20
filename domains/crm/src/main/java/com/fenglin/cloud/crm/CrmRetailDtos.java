@@ -1,0 +1,288 @@
+package com.fenglin.cloud.crm;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 零售 P0 接口数据传输对象：门店与收银台、班次与交班、POS 收银、促销价格、
+ * 全渠道订单与门店库存对账。字段口径与 ecosystem/contracts/openapi/crm.yaml 一致。
+ * 金额 BigDecimal（DECIMAL(20,2)），数量/单价 BigDecimal（DECIMAL(20,4)）。
+ */
+public final class CrmRetailDtos {
+
+    private CrmRetailDtos() {
+    }
+
+    // ---------------------------------------------------------------- 门店与收银台
+
+    public record StoreRequest(String storeNo, String name, String region, String address,
+                               String contactName, String contactPhone, String status, String remark) {
+    }
+
+    public record Store(String id, String storeNo, String name, String region, String address,
+                        String contactName, String contactPhone, String status, String statusLabel,
+                        String remark, int registerCount, String createdAt, String updatedAt) {
+    }
+
+    public record RegisterRequest(String registerNo, String name, String status, String remark) {
+    }
+
+    public record Register(String id, String storeId, String registerNo, String name, String status,
+                           String statusLabel, String remark, String createdAt) {
+    }
+
+    // ---------------------------------------------------------------- 班次与日结
+
+    public record ShiftRequest(String storeId, String registerId, String cashierId,
+                               String cashierName, BigDecimal openingCash, String remark) {
+    }
+
+    public record ShiftCloseRequest(String shiftId, BigDecimal countedCash, String remark) {
+    }
+
+    public record Shift(String id, String shiftNo, String storeId, String storeName,
+                        String registerId, String registerNo, String cashierId, String cashierName,
+                        String status, String statusLabel, BigDecimal openingCash,
+                        BigDecimal cashSales, BigDecimal cashRefunds, BigDecimal expectedCash,
+                        BigDecimal countedCash, BigDecimal differenceAmount, int orderCount,
+                        String openedAt, String closedAt, String closedBy, String remark) {
+    }
+
+    public record DaycloseRequest(String storeId, String businessDate, BigDecimal countedCash,
+                                  String remark) {
+    }
+
+    public record Dayclose(String id, String daycloseNo, String storeId, String storeName,
+                           String businessDate, int orderCount, BigDecimal grossAmount,
+                           BigDecimal discountAmount, BigDecimal refundAmount, BigDecimal netAmount,
+                           BigDecimal cashAmount, BigDecimal nonCashAmount, BigDecimal openingCash,
+                           BigDecimal expectedCash, BigDecimal countedCash,
+                           BigDecimal differenceAmount, String status, String closedBy,
+                           String closedAt, String remark) {
+    }
+
+    // ---------------------------------------------------------------- POS 订单
+
+    public record PosLineInput(String skuCode, String skuName, String unit, BigDecimal quantity,
+                               BigDecimal listPrice, BigDecimal unitPrice, String remark) {
+    }
+
+    public record PosPaymentInput(String paymentNo, String method, BigDecimal amount,
+                                  String transactionNo, String paidAt, String remark) {
+    }
+
+    public record PosOrderRequest(String clientOrderNo, String storeId, String registerId,
+                                  String shiftId, String memberId, String memberName,
+                                  String salesChannel, Boolean offline, String occurredAt,
+                                  BigDecimal discountAmount, Boolean autoPricing,
+                                  List<String> promotionIds, String remark,
+                                  List<PosLineInput> lines, List<PosPaymentInput> payments) {
+    }
+
+    public record PosAllocation(String campaignId, String campaignName, String ruleId,
+                                BigDecimal discountAmount) {
+    }
+
+    public record PosOrderLine(String id, int lineNo, String skuCode, String skuName, String unit,
+                               BigDecimal quantity, BigDecimal listPrice, BigDecimal unitPrice,
+                               BigDecimal lineAmount, BigDecimal discountAmount,
+                               BigDecimal promotionDiscountAmount, BigDecimal netAmount,
+                               BigDecimal refundedQuantity, BigDecimal refundedAmount,
+                               String remark, List<PosAllocation> allocations) {
+    }
+
+    public record PosPayment(String id, String paymentNo, String method, String methodLabel,
+                             BigDecimal amount, String status, String statusLabel,
+                             String transactionNo, String paidAt, BigDecimal refundedAmount,
+                             String remark) {
+    }
+
+    public record PosRefundLine(String id, String orderLineId, String skuCode, String skuName,
+                                BigDecimal quantity, BigDecimal amount) {
+    }
+
+    public record PosRefund(String id, String refundNo, String orderId, String paymentId,
+                            BigDecimal amount, String reason, String status, String operatorId,
+                            String operatorName, String refundedAt, List<PosRefundLine> lines) {
+    }
+
+    public record PosOrder(String id, String orderNo, String clientOrderNo, String storeId,
+                           String storeName, String registerId, String shiftId, String memberId,
+                           String memberName, String status, String statusLabel,
+                           String salesChannel, String salesChannelLabel, boolean offline,
+                           BigDecimal subtotalAmount, BigDecimal discountAmount,
+                           BigDecimal promotionDiscountAmount, BigDecimal totalAmount,
+                           BigDecimal paidAmount, BigDecimal refundedAmount, String currency,
+                           String occurredAt, String paidAt, String syncedAt, String remark,
+                           List<PosOrderLine> lines, List<PosPayment> payments,
+                           List<PosRefund> refunds, String createdAt, String updatedAt) {
+    }
+
+    public record PosOrderPage(List<PosOrder> items, int total, int page, int size,
+                               Map<String, Integer> statusCounts) {
+    }
+
+    public record PosRefundRequest(String refundNo, String paymentId, String reason,
+                                   List<PosRefundLineInput> lines) {
+    }
+
+    public record PosRefundLineInput(String orderLineId, BigDecimal quantity) {
+    }
+
+    // ---------------------------------------------------------------- 促销与价格
+
+    public record PromotionRuleInput(String skuCode, BigDecimal minQuantity,
+                                     BigDecimal minAmount, BigDecimal discountRate,
+                                     BigDecimal reduceAmount) {
+    }
+
+    public record PromotionRequest(String campaignNo, String name, String type, Integer priority,
+                                   Boolean stackable, String storeId, String startAt, String endAt,
+                                   BigDecimal minAmount, BigDecimal discountRate,
+                                   BigDecimal reduceAmount, String description,
+                                   List<PromotionRuleInput> rules) {
+    }
+
+    public record PromotionRule(String id, String skuCode, BigDecimal minQuantity,
+                                BigDecimal minAmount, BigDecimal discountRate,
+                                BigDecimal reduceAmount) {
+    }
+
+    public record Promotion(String id, String campaignNo, String name, String type,
+                            String typeLabel, String status, String statusLabel, int priority,
+                            boolean stackable, String storeId, String startAt, String endAt,
+                            BigDecimal minAmount, BigDecimal discountRate, BigDecimal reduceAmount,
+                            String description, List<PromotionRule> rules, String createdAt,
+                            String updatedAt) {
+    }
+
+    public record PriceLineInput(String skuCode, String skuName, BigDecimal quantity,
+                                 BigDecimal unitPrice, BigDecimal listPrice) {
+    }
+
+    public record PriceCalcRequest(String storeId, String memberId, String at,
+                                   List<PriceLineInput> lines) {
+    }
+
+    public record PriceAllocation(String campaignId, String campaignName, String ruleId,
+                                  BigDecimal discountAmount) {
+    }
+
+    public record PriceLineResult(String skuCode, String skuName, BigDecimal quantity,
+                                  BigDecimal unitPrice, BigDecimal lineAmount,
+                                  BigDecimal discountAmount, BigDecimal netAmount,
+                                  List<PriceAllocation> allocations) {
+    }
+
+    public record PriceCalcResult(String storeId, String memberId, BigDecimal subtotalAmount,
+                                  BigDecimal discountAmount, BigDecimal totalAmount,
+                                  String currency, List<PriceLineResult> lines,
+                                  List<String> appliedCampaignIds) {
+    }
+
+    // ---------------------------------------------------------------- 全渠道订单
+
+    public record ChannelRequest(String channelCode, String channelName, String channelType,
+                                 String status, String remark) {
+    }
+
+    public record Channel(String id, String channelCode, String channelName, String channelType,
+                          String channelTypeLabel, String status, String statusLabel,
+                          String remark, String createdAt) {
+    }
+
+    public record OmniLineInput(String skuCode, String skuName, BigDecimal quantity,
+                                BigDecimal unitPrice, String remark) {
+    }
+
+    public record OmniOrderRequest(String externalOrderNo, String channelCode, String memberId,
+                                   String memberName, String receiverName, String receiverPhone,
+                                   String receiverAddress, Boolean pickupRequired, String storeId,
+                                   String remark, List<OmniLineInput> lines) {
+    }
+
+    public record OmniRouteRequest(String storeId, String strategy) {
+    }
+
+    public record OmniSplitLineInput(String orderLineId, BigDecimal quantity) {
+    }
+
+    public record OmniSplitInput(String storeId, List<OmniSplitLineInput> lines) {
+    }
+
+    public record OmniSplitRequest(List<OmniSplitInput> splits) {
+    }
+
+    public record OmniOrderLine(String id, int lineNo, String skuCode, String skuName,
+                                BigDecimal quantity, BigDecimal unitPrice, BigDecimal amount,
+                                BigDecimal fulfilledQuantity, String remark) {
+    }
+
+    public record OmniFulfillmentLine(String id, String orderLineId, String skuCode,
+                                      BigDecimal quantity) {
+    }
+
+    public record OmniFulfillment(String id, String fulfillmentNo, String orderId, String splitId,
+                                  String storeId, String storeName, String type, String typeLabel,
+                                  String status, String statusLabel, String carrier,
+                                  String trackingNo, String fulfilledAt,
+                                  List<OmniFulfillmentLine> lines) {
+    }
+
+    public record OmniSplit(String id, String splitNo, String orderId, String storeId,
+                            String storeName, String status, String statusLabel,
+                            BigDecimal totalAmount, List<OmniFulfillment> fulfillments) {
+    }
+
+    public record OmniPickup(String id, String pickupCode, String status, String statusLabel,
+                             String verifiedAt, String verifiedBy, String remark) {
+    }
+
+    public record OmniOrder(String id, String omniNo, String externalOrderNo, String channelId,
+                            String channelCode, String channelType, String channelTypeLabel,
+                            String storeId, String status, String statusLabel, String memberId,
+                            String memberName, String receiverName, String receiverPhone,
+                            String receiverAddress, BigDecimal subtotalAmount,
+                            BigDecimal discountAmount, BigDecimal totalAmount, String currency,
+                            boolean pickupRequired, String pickupCode, String remark,
+                            List<OmniOrderLine> lines, List<OmniSplit> splits,
+                            OmniPickup pickup, String createdAt, String updatedAt) {
+    }
+
+    public record FulfillRequest(String carrier, String trackingNo, String remark) {
+    }
+
+    // ---------------------------------------------------------------- 门店库存与对账
+
+    public record StockRequest(String storeId, String skuCode, String skuName,
+                               BigDecimal onHandQuantity, BigDecimal unitCost) {
+    }
+
+    public record Stock(String id, String storeId, String storeName, String skuCode,
+                        String skuName, BigDecimal onHandQuantity, BigDecimal reservedQuantity,
+                        BigDecimal availableQuantity, BigDecimal soldQuantity, BigDecimal unitCost,
+                        String updatedAt) {
+    }
+
+    public record ReconLineInput(String skuCode, String skuName, BigDecimal channelQuantity,
+                                 BigDecimal unitCost, String reason) {
+    }
+
+    public record ReconRequest(String storeId, String businessDate, String remark,
+                               Boolean applyAdjustment, List<ReconLineInput> lines) {
+    }
+
+    public record ReconLine(String id, String skuCode, String skuName, BigDecimal systemQuantity,
+                            BigDecimal channelQuantity, BigDecimal diffQuantity,
+                            BigDecimal unitCost, BigDecimal diffAmount, String reason) {
+    }
+
+    public record Recon(String id, String reconNo, String storeId, String storeName,
+                        String businessDate, String status, String statusLabel, int lineCount,
+                        BigDecimal systemQuantity, BigDecimal channelQuantity,
+                        BigDecimal diffQuantity, BigDecimal diffAmount, String remark,
+                        String createdBy, String createdAt, String confirmedAt,
+                        String confirmedBy, List<ReconLine> lines) {
+    }
+}

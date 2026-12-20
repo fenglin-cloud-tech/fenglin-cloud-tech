@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.pos.refunded.v1.schema.json",
+  "title": "fl.crm.pos.refunded.v1",
+  "description": "零售 POS 订单退货冲正完成：退款金额按行净额（含优惠分摊）计算，库存与销量同步冲回。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "orderNo",
+    "tenantId",
+    "refundId",
+    "refundNo",
+    "storeId",
+    "amount",
+    "currency",
+    "reason",
+    "lines",
+    "refundedAt"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "orderNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "refundId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "refundNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "storeId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "amount": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["orderLineId", "skuCode", "quantity", "amount"],
+        "properties": {
+          "orderLineId": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "skuCode": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "amount": {
+            "type": "number"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "refundedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

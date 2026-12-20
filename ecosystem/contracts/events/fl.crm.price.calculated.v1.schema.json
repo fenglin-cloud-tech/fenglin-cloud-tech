@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.price.calculated.v1.schema.json",
+  "title": "fl.crm.price.calculated.v1",
+  "description": "价格试算完成：仅价格试算接口投递，POS/全渠道落单内部定价不投递。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "lineCount",
+    "discountAmount",
+    "totalAmount",
+    "currency"
+  ],
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "storeId": {
+      "type": ["string", "null"],
+      "maxLength": 40
+    },
+    "memberId": {
+      "type": ["string", "null"],
+      "maxLength": 40
+    },
+    "lineCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "discountAmount": {
+      "type": "number"
+    },
+    "totalAmount": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    }
+  }
+}

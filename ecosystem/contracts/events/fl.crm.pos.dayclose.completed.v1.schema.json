@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.pos.dayclose.completed.v1.schema.json",
+  "title": "fl.crm.pos.dayclose.completed.v1",
+  "description": "零售门店日结完成：按营业日汇总销售、退款、现金长短款。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "daycloseId",
+    "daycloseNo",
+    "tenantId",
+    "storeId",
+    "businessDate",
+    "orderCount",
+    "grossAmount",
+    "refundAmount",
+    "netAmount",
+    "differenceAmount"
+  ],
+  "properties": {
+    "daycloseId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "daycloseNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "storeId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "businessDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "orderCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "grossAmount": {
+      "type": "number"
+    },
+    "refundAmount": {
+      "type": "number"
+    },
+    "netAmount": {
+      "type": "number"
+    },
+    "differenceAmount": {
+      "type": "number"
+    }
+  }
+}

@@ -15,7 +15,12 @@ final class CrmTestSupport {
             + "crm:contract:write,crm:order:read,crm:order:write,crm:order:confirm,"
             + "crm:order:ship,crm:member:read,crm:member:write,crm:campaign:read,"
             + "crm:campaign:write,crm:service:read,crm:service:write,crm:service:dispatch,"
-            + "crm:channel:read,crm:channel:write,crm:channel:settle";
+            + "crm:channel:read,crm:channel:write,crm:channel:settle,"
+            + "crm:retail:read,crm:retail:write,crm:pos:read,crm:pos:write,"
+            + "crm:pos:checkout,crm:pos:refund,crm:pos:shift,crm:pos:dayclose,"
+            + "crm:promo:read,crm:promo:write,crm:omni:read,crm:omni:write,"
+            + "crm:omni:split,crm:omni:fulfill,crm:inventory:read,crm:inventory:write,"
+            + "crm:inventory:reconcile";
 
     private CrmTestSupport() {
     }
@@ -322,6 +327,154 @@ final class CrmTestSupport {
                   "quantityOnHand":30,"quantityInTransit":5,"quantitySold":10,
                   "warehouseName":"华东渠道仓","remark":"集成测试库存"}]}
                 """.formatted(dealerId);
+    }
+
+    // ---------------------------------------------------------------- 零售 POS 与全渠道
+
+    static String retailStoreBody(String storeNo, String name) {
+        return """
+                {"storeNo":"%s","name":"%s","region":"华东","address":"上海市测试路 100 号",
+                 "contactName":"测试店长","contactPhone":"021-60008001","status":"ACTIVE",
+                 "remark":"集成测试门店"}
+                """.formatted(storeNo, name);
+    }
+
+    static String registerBody(String registerNo, String name) {
+        return """
+                {"registerNo":"%s","name":"%s","status":"ACTIVE","remark":"集成测试收银台"}
+                """.formatted(registerNo, name);
+    }
+
+    static String shiftBody(String storeId, String registerId, double openingCash) {
+        return """
+                {"storeId":"%s","registerId":"%s","cashierId":"u_test_cashier",
+                 "cashierName":"测试收银员","openingCash":%s,"remark":"集成测试班次"}
+                """.formatted(storeId, registerId, openingCash);
+    }
+
+    static String shiftCloseBody(String shiftId, double countedCash) {
+        return """
+                {"shiftId":"%s","countedCash":%s,"remark":"集成测试交班"}
+                """.formatted(shiftId, countedCash);
+    }
+
+    static String daycloseBody(String storeId, String businessDate, double countedCash) {
+        return """
+                {"storeId":"%s","businessDate":"%s","countedCash":%s,"remark":"集成测试日结"}
+                """.formatted(storeId, businessDate, countedCash);
+    }
+
+    static String stockBody(String storeId, String skuCode, String skuName, double onHand) {
+        return """
+                {"storeId":"%s","skuCode":"%s","skuName":"%s","onHandQuantity":%s,
+                 "unitCost":10}
+                """.formatted(storeId, skuCode, skuName, onHand);
+    }
+
+    static String posLine(String skuCode, String skuName, double quantity, double unitPrice) {
+        return """
+                {"skuCode":"%s","skuName":"%s","unit":"件","quantity":%s,"listPrice":%s,
+                 "unitPrice":%s,"remark":"集成测试商品"}
+                """.formatted(skuCode, skuName, quantity, unitPrice, unitPrice);
+    }
+
+    static String posPayment(String paymentNo, String method, double amount,
+                             String transactionNo) {
+        return """
+                {"paymentNo":"%s","method":"%s","amount":%s,"transactionNo":%s,
+                 "paidAt":"2026-12-20T10:00:00Z","remark":"集成测试支付"}
+                """.formatted(paymentNo, method, amount, nullable(transactionNo));
+    }
+
+    static String posOrderBody(String clientOrderNo, String storeId, String registerId,
+                               String shiftId, boolean offline, String linesJson,
+                               String paymentsJson) {
+        return """
+                {"clientOrderNo":%s,"storeId":"%s","registerId":"%s","shiftId":"%s",
+                 "memberId":"member_demo_001","memberName":"测试会员","salesChannel":"STORE",
+                 "offline":%s,"occurredAt":"2026-12-20T10:00:00Z","discountAmount":0,
+                 "autoPricing":true,"remark":"集成测试 POS 订单",
+                 "lines":[%s],"payments":%s}
+                """.formatted(nullable(clientOrderNo), storeId, registerId, shiftId, offline,
+                linesJson, paymentsJson == null ? "[]" : paymentsJson);
+    }
+
+    static String checkoutBody(String paymentsJson) {
+        return "[" + paymentsJson + "]";
+    }
+
+    static String refundBody(String refundNo, String reason, String lineId, double quantity) {
+        return """
+                {"refundNo":"%s","reason":"%s","lines":[{"orderLineId":"%s","quantity":%s}]}
+                """.formatted(refundNo, reason, lineId, quantity);
+    }
+
+    static String fullRefundBody(String refundNo, String reason) {
+        return """
+                {"refundNo":"%s","reason":"%s"}
+                """.formatted(refundNo, reason);
+    }
+
+    static String promotionBody(String campaignNo, String name, String type, String storeId,
+                                double minAmount, String discountRate, String reduceAmount,
+                                String startAt, String endAt) {
+        return promotionBody(campaignNo, name, type, storeId, 100, minAmount, discountRate,
+                reduceAmount, startAt, endAt);
+    }
+
+    static String promotionBody(String campaignNo, String name, String type, String storeId,
+                                int priority, double minAmount, String discountRate,
+                                String reduceAmount, String startAt, String endAt) {
+        return """
+                {"campaignNo":"%s","name":"%s","type":"%s","priority":%s,"stackable":false,
+                 "storeId":"%s","startAt":"%s","endAt":"%s","minAmount":%s,
+                 "discountRate":%s,"reduceAmount":%s,"description":"集成测试促销",
+                 "rules":[{"skuCode":null,"minQuantity":0,"minAmount":%s,
+                 "discountRate":%s,"reduceAmount":%s}]}
+                """.formatted(campaignNo, name, type, priority, storeId, startAt, endAt, minAmount,
+                discountRate == null ? "null" : discountRate, reduceAmount == null ? "null"
+                        : reduceAmount, minAmount, discountRate == null ? "null" : discountRate,
+                reduceAmount == null ? "null" : reduceAmount);
+    }
+
+    static String channelBody(String channelCode, String channelName, String channelType) {
+        return """
+                {"channelCode":"%s","channelName":"%s","channelType":"%s","status":"ACTIVE",
+                 "remark":"集成测试渠道"}
+                """.formatted(channelCode, channelName, channelType);
+    }
+
+    static String omniOrderBody(String externalOrderNo, String channelCode, String storeId,
+                                boolean pickupRequired, String linesJson) {
+        return """
+                {"externalOrderNo":"%s","channelCode":"%s","memberId":"member_demo_001",
+                 "memberName":"测试会员","receiverName":"测试收货人","receiverPhone":"13800008001",
+                 "receiverAddress":"上海市测试路 100 号","pickupRequired":%s,
+                 "storeId":%s,"remark":"集成测试全渠道订单","lines":[%s]}
+                """.formatted(externalOrderNo, channelCode, pickupRequired, nullable(storeId),
+                linesJson);
+    }
+
+    static String omniLine(String skuCode, String skuName, double quantity, double unitPrice) {
+        return """
+                {"skuCode":"%s","skuName":"%s","quantity":%s,"unitPrice":%s,
+                 "remark":"集成测试全渠道商品"}
+                """.formatted(skuCode, skuName, quantity, unitPrice);
+    }
+
+    static String routeBody(String storeId) {
+        return """
+                {"storeId":"%s","strategy":"STORE"}
+                """.formatted(storeId);
+    }
+
+    static String reconBody(String storeId, String businessDate, String skuCode, String skuName,
+                            double channelQuantity) {
+        return """
+                {"storeId":"%s","businessDate":"%s","remark":"集成测试对账","applyAdjustment":false,
+                 "lines":[{"skuCode":"%s","skuName":"%s","channelQuantity":%s,
+                 "unitCost":10,"reason":"集成测试差异"}]}
+                """.formatted(storeId, businessDate, skuCode, skuName, channelQuantity);
     }
 
     static String readId(MvcResult result) throws Exception {
