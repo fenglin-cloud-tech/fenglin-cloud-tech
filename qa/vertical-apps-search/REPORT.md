@@ -193,5 +193,6 @@
 | 代码提交 | `5b91207`（基线 `82a0603` 之上） |
 | 代码文件数 | 19 个（18 个修改 + 1 个新增 `GlobalExceptionHandlerTest.java`） |
 | 补丁文件 | `/trae/shared/agv2_b75d62c1b5191c9a4e72e25e46a7e5e46801141f/click-test/vertical/patches/vertical-apps-search-code.patch` |
-| 校验方式 | `git diff 82a0603 5b91207 -- <19 个文件>` 生成；在 `82a0603` 的临时 worktree 上 `git apply --check` 通过、`--stat` 显示 19 个文件，补丁内不含 `qa/` 截图与报告产物 |
+| 校验方式 | `git diff 82a0603 5b91207 -- <19 个文件>` 生成；在 `82a0603` 的临时 worktree 上 `git apply --check` 通过、`--stat` 显示 19 files changed, 235 insertions(+), 45 deletions(-)，补丁内不含 `qa/` 截图与报告产物 |
+| 补丁 SHA256 | `93cfd6cc2c34d7c9991b73a173ac9e3ab7a01688ef93667424d4e3ab4b8efd6a`（601 行） |
 | 未推送 | 是（无远端写入） |
