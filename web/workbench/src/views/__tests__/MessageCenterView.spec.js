@@ -4,12 +4,14 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 const messagesApi = vi.fn()
 const readMessageApi = vi.fn()
+const messageDetailApi = vi.fn()
 const readAllApi = vi.fn()
 
 vi.mock('../../api', () => ({
   USING_MOCK: true,
   api: {
     messages: (...args) => messagesApi(...args),
+    messageDetail: (...args) => messageDetailApi(...args),
     readMessage: (...args) => readMessageApi(...args),
     readAllMessages: (...args) => readAllApi(...args),
     workbenchSummary: vi.fn(() =>
@@ -69,8 +71,14 @@ async function mountView() {
 beforeEach(() => {
   messagesApi.mockReset()
   readMessageApi.mockReset()
+  messageDetailApi.mockReset()
   readAllApi.mockReset()
   readMessageApi.mockResolvedValue({ id: 'msg_001', read: true })
+  messageDetailApi.mockResolvedValue({
+    ...allMessages[0],
+    read: true,
+    readAt: '2026-12-17T02:00:00Z'
+  })
   readAllApi.mockResolvedValue({ unreadCount: 0 })
   messagesApi.mockImplementation(async () => ({
     items: allMessages,
@@ -88,8 +96,8 @@ describe('MessageCenterView 消息中心', () => {
 
     await fireEvent.click(screen.getByText('你有 2 笔费用报销待审批'))
 
-    await waitFor(() => expect(readMessageApi).toHaveBeenCalledTimes(1))
-    expect(readMessageApi.mock.calls[0][1]).toBe('msg_001')
+    await waitFor(() => expect(messageDetailApi).toHaveBeenCalledTimes(1))
+    expect(messageDetailApi.mock.calls[0][1]).toBe('msg_001')
     expect(screen.getByText('费用报销 EXP202612010001 已进入你的审批队列。')).toBeInTheDocument()
   })
 

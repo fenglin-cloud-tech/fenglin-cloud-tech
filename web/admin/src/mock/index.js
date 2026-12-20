@@ -1,5 +1,6 @@
 import { createSeed, PLAN_COVERAGE, PROVISION_STEPS, INSTALL_STEPS, UNINSTALL_STEPS, UPGRADE_STEPS } from './fixtures'
 import { billingTransport } from './billing-transport'
+import { createEcosystemTransport } from './ecosystem'
 import { UNIT_BY_CODE, unitCodesOfSuite, SUITE_BY_CODE } from '../../../shared/suite-catalog'
 
 const MOCK_QUERY_KEY = 'mock'
@@ -16,6 +17,7 @@ export function isMockEnabled() {
   try {
     const flag = new URLSearchParams(window.location.search).get(MOCK_QUERY_KEY)
     if (flag === '1' || flag === 'true') {
+      window.localStorage.setItem('fl.admin.mock', '1')
       return true
     }
     return window.localStorage.getItem('fl.admin.mock') === '1'
@@ -246,6 +248,7 @@ function publicProvisioning(provisioning) {
 export function createMockTransport(seed = createSeed(), options = {}) {
   const latency = options.delay ?? 120
   const state = seed
+  const ecosystem = createEcosystemTransport(options)
 
   function findSuite(suiteCode) {
     return state.suites.find(item => item.suiteCode === suiteCode)
@@ -261,11 +264,19 @@ export function createMockTransport(seed = createSeed(), options = {}) {
     return list.map(publicInstallation)
   }
 
-  async function handle(path, { method = 'GET', body, headers = {} } = {}) {
+  async function handle(path, { method = 'GET', body, headers = {}, binary } = {}) {
     const { pathname, query } = splitPath(path)
     const verb = method.toUpperCase()
     const payload = body || {}
     const idempotencyKey = headers['Idempotency-Key'] || headers['idempotency-key'] || payload.idempotencyKey
+
+    // 生态控制台（套件工厂 / 连接器 / 内部冲突裁决）由独立 mock 模块承载
+    if (pathname.startsWith('/api/admin/suite-bundles')
+      || pathname.startsWith('/api/admin/suite-market')
+      || pathname.startsWith('/api/admin/connectors')
+      || pathname.startsWith('/api/internal/integration')) {
+      return ecosystem.handle(path, { method, body, headers, binary })
+    }
 
     // 计费控制台接口由计费 mock 模块承载（P6 合并：套件 mock + 计费 mock 各管一域）
     if (pathname.startsWith('/api/admin/billing')) {
@@ -593,7 +604,7 @@ export function createMockTransport(seed = createSeed(), options = {}) {
     throw fail(404, 'FL100404', `mock 未实现该接口：${verb} ${pathname}`)
   }
 
-  return { handle, state }
+  return { handle, state, ecosystem, download: path => ecosystem.download(path) }
 }
 
 export const mockTransport = createMockTransport()

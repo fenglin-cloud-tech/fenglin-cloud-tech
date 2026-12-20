@@ -1,4 +1,5 @@
 import { createSeed } from './fixtures'
+import { createSearchSeed } from './search-fixtures'
 
 const MOCK_QUERY_KEY = 'mock'
 
@@ -99,6 +100,12 @@ export function createMockTransport(seed = createSeed(), options = {}) {
   const state = JSON.parse(JSON.stringify(seed))
   state.tenantId = ''
   state.tenantName = ''
+  state.searchDocs = createSearchSeed()
+  state.messagePreferences = {
+    channels: { IN_APP: true, EMAIL: true, SMS: false, DINGTALK: false },
+    categories: { APPROVAL: true, SYSTEM: true, ANNOUNCEMENT: true, BILLING: true },
+    quietHours: { enabled: false, start: '22:00', end: '08:00' }
+  }
 
   // 刷新页面后 mock 进程状态会重置，从持久化 token 还原当前租户，避免订阅/账单 404
   function hydrateTenant(headers = {}) {
@@ -315,6 +322,164 @@ export function createMockTransport(seed = createSeed(), options = {}) {
       return buildSummary(state)
     }
 
+    // ---- 统一搜索（fl-mid-search 同形实现：关键词 + 类型/应用过滤 + 聚合 + 联想）----
+    if (pathname === '/api/search' && verb === 'GET') {
+      const keyword = String(query.q || '').trim().toLowerCase()
+      if (!keyword) {
+        throw fail(400, 'FL150101', 'q 必填')
+      }
+      const types = String(query.types || '').split(',').map(item => item.trim()).filter(Boolean)
+      const appId = String(query.appId || '').trim()
+      const matched = state.searchDocs.filter(doc => {
+        if (types.length && !types.includes(doc.type)) return false
+        if (appId && doc.appId !== appId) return false
+        const haystack = `${doc.title} ${doc.summary} ${doc.body} ${(doc.keywords || []).join(' ')}`
+          .toLowerCase()
+        return haystack.includes(keyword)
+      })
+      const page = Math.max(1, Number(query.page) || 1)
+      const size = Math.min(50, Math.max(1, Number(query.size) || 20))
+      const items = matched.slice((page - 1) * size, (page - 1) * size + size).map(doc => {
+        const index = doc.title.toLowerCase().indexOf(keyword)
+        const titleHighlight = index >= 0
+          ? `${doc.title.slice(0, index)}<em>${doc.title.slice(index, index + keyword.length)}</em>${doc.title.slice(index + keyword.length)}`
+          : doc.title
+        return {
+          type: doc.type,
+          docId: doc.docId,
+          title: doc.title,
+          titleHighlight,
+          summary: doc.summary,
+          highlights: [doc.summary],
+          appId: doc.appId,
+          appName: doc.appName,
+          ownerId: doc.ownerId,
+          orgId: doc.orgId,
+          status: doc.status,
+          updatedAt: doc.updatedAt,
+          score: 1,
+          url: doc.url,
+          badges: doc.badges || []
+        }
+      })
+      return {
+        total: matched.length,
+        partial: false,
+        took: 9,
+        items,
+        page: { page, size, total: matched.length },
+        failedTypes: []
+      }
+    }
+
+    if (pathname === '/api/search/suggest' && verb === 'GET') {
+      const keyword = String(query.q || '').trim().toLowerCase()
+      if (!keyword) {
+        return { items: [] }
+      }
+      const limit = Math.min(10, Math.max(1, Number(query.limit) || 8))
+      const counters = new Map()
+      state.searchDocs.forEach(doc => {
+        const candidates = [doc.title, ...(doc.keywords || [])]
+        candidates.forEach(text => {
+          if (!String(text).toLowerCase().includes(keyword)) return
+          const key = `${doc.type}::${text}`
+          const existing = counters.get(key)
+          counters.set(key, {
+            text,
+            type: doc.type,
+            count: (existing?.count || 0) + 1
+          })
+        })
+      })
+      const items = [...counters.values()]
+        .sort((a, b) => {
+          const aPrefix = a.text.toLowerCase().startsWith(keyword) ? 0 : 1
+          const bPrefix = b.text.toLowerCase().startsWith(keyword) ? 0 : 1
+          return aPrefix - bPrefix || b.count - a.count
+        })
+        .slice(0, limit)
+      return { items }
+    }
+
+    if (pathname === '/api/search/facets' && verb === 'GET') {
+      const keyword = String(query.q || '').trim().toLowerCase()
+      const types = String(query.types || '').split(',').map(item => item.trim()).filter(Boolean)
+      const matched = state.searchDocs.filter(doc => {
+        if (types.length && !types.includes(doc.type)) return false
+        return `${doc.title} ${doc.summary} ${doc.body} ${(doc.keywords || []).join(' ')}`
+          .toLowerCase()
+          .includes(keyword)
+      })
+      const countBy = field => {
+        const map = new Map()
+        matched.forEach(doc => {
+          const key = doc[field]
+          map.set(key, (map.get(key) || 0) + 1)
+        })
+        return [...map.entries()].map(([value, count]) => ({ value, count }))
+      }
+      return { total: matched.length, facets: { type: countBy('type'), appId: countBy('appId') } }
+    }
+
+    // ---- 统一待办统计 / 批量已读 / 通用动作（P7 状态机接口）----
+    if (pathname === '/api/workbench/todos/stats' && verb === 'GET') {
+      const now = Date.now()
+      const pending = state.todos.filter(todo => todo.status === 'PENDING')
+      const byAppMap = new Map()
+      pending.forEach(todo => {
+        const key = todo.sourceApp?.appId || 'unknown'
+        const current = byAppMap.get(key) || {
+          appId: key,
+          appName: todo.sourceApp?.name || '未归属应用',
+          count: 0
+        }
+        current.count += 1
+        byAppMap.set(key, current)
+      })
+      return {
+        pending: pending.length,
+        claimed: pending.filter(todo => todo.claimedBy).length,
+        overdue: pending.filter(todo => todo.dueAt && new Date(todo.dueAt).getTime() < now).length,
+        unread: state.todos.filter(todo => todo.unread).length,
+        byApp: [...byAppMap.values()]
+      }
+    }
+
+    if (pathname === '/api/workbench/todos/read' && verb === 'POST') {
+      const ids = Array.isArray(payload.todoIds) ? payload.todoIds : []
+      let updated = 0
+      state.todos.forEach(todo => {
+        if (ids.includes(todo.id) && todo.unread) {
+          todo.unread = false
+          updated += 1
+        }
+      })
+      return { updated }
+    }
+
+    const todoActionMatch = pathname.match(/^\/api\/workbench\/todos\/([^/]+)\/actions$/)
+    if (todoActionMatch && verb === 'POST') {
+      const todo = state.todos.find(item => item.id === todoActionMatch[1])
+      if (!todo) {
+        throw fail(404, 'FL100404', '待办不存在或已被撤回')
+      }
+      const action = String(payload.action || '').toUpperCase()
+      if (action === 'CLAIM') {
+        todo.claimedBy = state.user.displayName
+        todo.claimedAt = new Date().toISOString()
+      } else if (action === 'COMPLETE') {
+        todo.status = 'APPROVED'
+        todo.resolvedAt = new Date().toISOString()
+      } else if (action === 'CANCEL') {
+        todo.status = 'CANCELLED'
+        todo.resolvedAt = new Date().toISOString()
+      } else if (!['RELEASE', 'TRANSFER', 'URGE'].includes(action)) {
+        throw fail(400, 'FL100400', `不支持的待办动作：${action}`)
+      }
+      return { ...todo, todoId: todo.id, actions: todo.actions || ['CLAIM', 'COMPLETE'] }
+    }
+
     if (pathname === '/api/workbench/todos' && verb === 'GET') {
       const { type, status, priority, keyword } = query
       const keywordText = (keyword || '').trim().toLowerCase()
@@ -431,6 +596,36 @@ export function createMockTransport(seed = createSeed(), options = {}) {
         }
       })
       return { unreadCount: messageCounts(state.messages).unread }
+    }
+
+    if (pathname === '/api/workbench/messages/preferences' && verb === 'GET') {
+      return JSON.parse(JSON.stringify(state.messagePreferences))
+    }
+
+    if (pathname === '/api/workbench/messages/preferences' && verb === 'PUT') {
+      state.messagePreferences = { ...state.messagePreferences, ...payload }
+      return JSON.parse(JSON.stringify(state.messagePreferences))
+    }
+
+    const archiveMatch = pathname.match(/^\/api\/workbench\/messages\/([^/]+)\/archive$/)
+    if (archiveMatch && (verb === 'POST' || verb === 'DELETE')) {
+      const message = state.messages.find(item => item.id === archiveMatch[1])
+      if (!message) {
+        throw fail(404, 'FL100404', '消息不存在')
+      }
+      message.archived = verb === 'POST'
+      return message
+    }
+
+    const messageDetailMatch = pathname.match(/^\/api\/workbench\/messages\/([^/]+)$/)
+    if (messageDetailMatch && verb === 'GET') {
+      const message = state.messages.find(item => item.id === messageDetailMatch[1])
+      if (!message) {
+        throw fail(404, 'FL100404', '消息不存在')
+      }
+      message.read = true
+      message.readAt = message.readAt || new Date().toISOString()
+      return message
     }
 
     if (pathname === '/api/workbench/apps' && verb === 'GET') {

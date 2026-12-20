@@ -17,6 +17,9 @@ const error = ref('')
 const expandedId = ref('')
 const busy = ref(false)
 const notice = ref('')
+const prefs = ref(null)
+const prefsOpen = ref(false)
+const prefsBusy = ref(false)
 let noticeTimer = null
 
 const unreadCount = computed(() => counts.value.unread || 0)
@@ -75,10 +78,10 @@ async function open(message) {
   expandedId.value = message.id
   if (!message.read) {
     try {
-      await api.readMessage(session.token, message.id)
+      const detail = await api.messageDetail(session.token, message.id)
       const target = items.value.find(item => item.id === message.id)
       if (target) {
-        target.read = true
+        Object.assign(target, detail, { read: true })
       }
       counts.value = {
         ...counts.value,
@@ -87,8 +90,51 @@ async function open(message) {
       }
       refreshSummary({ silent: true }).catch(() => {})
     } catch {
-      // 标记已读失败不阻断阅读
+      // 详情失败不阻断阅读，列表内容已足够展示
     }
+  }
+}
+
+async function toggleArchive(message) {
+  try {
+    const updated = await api.archiveMessage(session.token, message.id, !message.archived)
+    const target = items.value.find(item => item.id === message.id)
+    if (target) {
+      target.archived = Boolean(updated?.archived ?? !message.archived)
+    }
+    showNotice(target?.archived ? '已归档，可在偏好/归档筛选中查看' : '已取消归档')
+  } catch (e) {
+    error.value = e.message || '归档操作失败'
+  }
+}
+
+async function loadPreferences() {
+  try {
+    prefs.value = await api.messagePreferences(session.token)
+  } catch (e) {
+    error.value = e.message || '消息偏好加载失败'
+  }
+}
+
+async function togglePrefs() {
+  prefsOpen.value = !prefsOpen.value
+  if (prefsOpen.value && !prefs.value) {
+    await loadPreferences()
+  }
+}
+
+async function savePreferences() {
+  if (!prefs.value) {
+    return
+  }
+  prefsBusy.value = true
+  try {
+    prefs.value = await api.saveMessagePreferences(session.token, prefs.value)
+    showNotice('消息偏好已保存，渠道分发将按新配置生效')
+  } catch (e) {
+    error.value = e.message || '消息偏好保存失败'
+  } finally {
+    prefsBusy.value = false
   }
 }
 
@@ -119,10 +165,54 @@ onMounted(load)
     :subtitle="`未读 ${unreadCount} 条，共 ${counts.total} 条消息；按业务分类集中处理，避免在多套系统间切换`"
   >
     <template #actions>
+      <button class="btn" type="button" @click="togglePrefs">{{ prefsOpen ? '收起偏好' : '消息偏好' }}</button>
       <button class="btn primary" type="button" :disabled="!unreadCount || busy" @click="markAllRead">
         {{ busy ? '处理中…' : '全部已读' }}
       </button>
     </template>
+
+    <section v-if="prefsOpen" class="card">
+      <div class="section-head">
+        <h2>消息偏好</h2>
+        <span class="muted">渠道 × 分类；免打扰时段仅影响外部渠道</span>
+      </div>
+      <div v-if="!prefs" class="muted">正在加载偏好…</div>
+      <template v-else>
+        <div class="pref-grid">
+          <div>
+            <h3 style="font-size: 13px; margin-bottom: 6px;">渠道</h3>
+            <label v-for="(value, key) in prefs.channels" :key="`ch-${key}`" class="pref-row">
+              <span>{{ key }}</span>
+              <input v-model="prefs.channels[key]" type="checkbox" />
+            </label>
+          </div>
+          <div>
+            <h3 style="font-size: 13px; margin-bottom: 6px;">分类</h3>
+            <label v-for="(value, key) in prefs.categories" :key="`cat-${key}`" class="pref-row">
+              <span>{{ key }}</span>
+              <input v-model="prefs.categories[key]" type="checkbox" />
+            </label>
+          </div>
+        </div>
+        <div class="pref-grid" style="margin-top: 12px;">
+          <label class="pref-row">
+            <span>免打扰</span>
+            <input v-model="prefs.quietHours.enabled" type="checkbox" />
+          </label>
+          <div class="pref-row">
+            <span>时段</span>
+            <span>
+              <input v-model="prefs.quietHours.start" style="width: 72px;" />
+              –
+              <input v-model="prefs.quietHours.end" style="width: 72px;" />
+            </span>
+          </div>
+        </div>
+        <button class="btn primary" type="button" style="margin-top: 12px;" :disabled="prefsBusy" @click="savePreferences">
+          {{ prefsBusy ? '保存中…' : '保存偏好' }}
+        </button>
+      </template>
+    </section>
 
     <section class="toolbar card">
       <div class="tabs" role="tablist" aria-label="消息分类">
@@ -186,6 +276,7 @@ onMounted(load)
           :message="message"
           :expanded="expandedId === message.id"
           @open="open"
+          @archive="toggleArchive"
         />
       </div>
     </section>
