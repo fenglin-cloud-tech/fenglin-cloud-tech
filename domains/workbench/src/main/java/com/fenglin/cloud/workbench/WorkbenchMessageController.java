@@ -1,0 +1,61 @@
+package com.fenglin.cloud.workbench;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
+
+/**
+ * 消息中心接口：详情（打开即已读）、归档、订阅偏好与内部投递。
+ * 列表/单条已读/全部已读由历史 WorkbenchController 承载并委托 MessageCenterService。
+ */
+@RestController
+@RequestMapping("/api/workbench/messages")
+public class WorkbenchMessageController {
+
+    private final MessageCenterService messageService;
+
+    public WorkbenchMessageController(MessageCenterService messageService) {
+        this.messageService = messageService;
+    }
+
+    @GetMapping("/{messageId}")
+    @RequirePermission({"workbench:read"})
+    public ApiResponse<WorkbenchDtos.Message> detail(@PathVariable String messageId) {
+        return ApiResponse.ok(messageService.detail(messageId));
+    }
+
+    @PostMapping("/{messageId}/archive")
+    @RequirePermission({"workbench:read"})
+    public ApiResponse<WorkbenchDtos.Message> archive(@PathVariable String messageId) {
+        return ApiResponse.ok(messageService.archive(messageId, true));
+    }
+
+    @DeleteMapping("/{messageId}/archive")
+    @RequirePermission({"workbench:read"})
+    public ApiResponse<WorkbenchDtos.Message> unarchive(@PathVariable String messageId) {
+        return ApiResponse.ok(messageService.archive(messageId, false));
+    }
+
+    @GetMapping("/preferences")
+    @RequirePermission({"workbench:read"})
+    public ApiResponse<Map<String, Object>> preferences() {
+        return ApiResponse.ok(messageService.preferences());
+    }
+
+    @PutMapping("/preferences")
+    @RequirePermission({"workbench:read"})
+    public ApiResponse<Map<String, Object>> savePreferences(
+            @RequestBody(required = false) Map<String, Object> preferences) {
+        return ApiResponse.ok(messageService.savePreferences(preferences));
+    }
+}
