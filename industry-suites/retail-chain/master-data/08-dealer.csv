@@ -1,0 +1,5 @@
+dealer_no,name,short_name,level,region,contact_name,phone,email,tax_no,address,qualification_no,credit_limit,status
+DLR-RTL-0001,上海南京东路店,南京东路店,A,华东,周店长,021-60001201,store.sh01@fenglin.demo,91310000MA1FL20101,上海市黄浦区南京东路 300 号,SP-2026-0001,500000,APPROVED
+DLR-RTL-0002,杭州湖滨店,湖滨店,A,华东,吴店长,0571-60001202,store.hz01@fenglin.demo,91330100MA1FL20202,杭州市上城区湖滨路 18 号,SP-2026-0002,400000,APPROVED
+DLR-RTL-0003,苏州观前店,观前店,B,华东,郑店长,0512-60001203,store.sz01@fenglin.demo,91320500MA1FL20303,苏州市姑苏区观前街 66 号,SP-2026-0003,300000,APPROVED
+DLR-RTL-0004,南京新街口店（筹备）,新街口店,C,华东,王筹备,025-60001204,store.nj01@fenglin.demo,91320100MA1FL20404,南京市秦淮区中山南路 1 号,,200000,PENDING

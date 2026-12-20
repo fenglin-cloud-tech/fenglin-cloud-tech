@@ -1,0 +1,10 @@
+kpis:
+  - id: TEST-KPI-01
+    name: 应收周转天数
+    formula: SUM(fin_ar.amount) / AVG(fin_ar.balance)
+    dimensions: [org, customer]
+    target:
+      value: 45
+      unit: day
+    dataset: ds_test_ar
+    api: /api/fin/metrics/ar-days

@@ -1,0 +1,5 @@
+code,name,short_name,industry,company_scale,region,level,status,owner_name,province,city,address,source
+ACC-CST-0001,上海临港科创投资有限公司,临港科创,园区开发,LARGE,华东,KA,ACTIVE,张经营,上海市,上海市,上海市浦东新区临港新片区环湖西二路 888 号,REFERRAL
+ACC-CST-0002,苏州生物医药产业园有限公司,生物医药园,产业地产,MEDIUM,华东,A,ACTIVE,李经营,江苏省,苏州市,苏州市工业园区星湖街 218 号,WEBSITE
+ACC-CST-0003,杭州城投人才公寓有限公司,杭州城投,政府平台,LARGE,华东,KA,ACTIVE,王经营,浙江省,杭州市,杭州市上城区解放东路 18 号,EXHIBITION
+ACC-CST-0004,南京江北新区建设投资集团,江北建投,政府平台,LARGE,华东,A,POTENTIAL,赵经营,江苏省,南京市,南京市浦口区浦滨路 211 号,PHONE

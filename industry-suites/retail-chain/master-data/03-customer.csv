@@ -1,0 +1,5 @@
+code,name,short_name,industry,company_scale,region,level,status,owner_name,province,city,address,source
+ACC-RTL-0001,上海城光企业管理有限公司,城光企业,企业团购,MEDIUM,华东,A,ACTIVE,周团购,上海市,上海市,上海市静安区南京西路 1266 号,REFERRAL
+ACC-RTL-0002,杭州云栖科技园区管委会,云栖园区,园区团购,MEDIUM,华东,B,ACTIVE,吴园区,浙江省,杭州市,杭州市西湖区云栖小镇 1 号,WEBSITE
+ACC-RTL-0003,苏州工业园区工会,园区工会,企业福利,SMALL,华东,B,ACTIVE,孙工会,江苏省,苏州市,苏州市工业园区星湖街 66 号,PHONE
+ACC-RTL-0004,南京航空航天大学校友会,南航校友会,院校团购,SMALL,华东,C,POTENTIAL,李校友,江苏省,南京市,南京市秦淮区御道街 29 号,EXHIBITION

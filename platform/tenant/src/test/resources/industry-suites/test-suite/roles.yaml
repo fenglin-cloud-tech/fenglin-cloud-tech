@@ -1,0 +1,11 @@
+roles:
+  - role_code: TENANT_ADMIN
+    industry_titles: [租户管理员]
+    permissions: [tenant:member:read, tenant:role:read]
+  - role_code: TEST_AR_CLERK
+    role_name: 应收专员
+    role_type: TENANT
+    permissions: [fin:ar:read, fin:ar:write]
+    data_scope:
+      type: TENANT
+    description: 测试套件创建的租户角色

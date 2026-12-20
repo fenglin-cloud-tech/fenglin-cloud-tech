@@ -1,0 +1,3 @@
+code,name,parent_code
+ORG-ROOT,测试集团,
+ORG-001,测试事业部,ORG-ROOT

@@ -1,0 +1,10 @@
+legal_entity_name,code,name,parent_code,level_no,status,sort_order
+丰麟教育科技有限公司,HQ,集团总部,,1,ACTIVE,10
+丰麟教育科技有限公司,ACAD,教学管理部,HQ,2,ACTIVE,20
+丰麟教育科技有限公司,ADM,招生与学工部,HQ,2,ACTIVE,30
+丰麟教育科技有限公司,RES,教研中心,HQ,2,ACTIVE,40
+丰麟教育科技有限公司,FIN,财务部,HQ,2,ACTIVE,50
+丰麟教育科技有限公司,HR,人力资源部,HQ,2,ACTIVE,60
+丰麟教育科技有限公司,LOG,后勤与资产部,HQ,2,ACTIVE,70
+丰麟教育科技有限公司,CAMPUS-SH,上海校区,ACAD,3,ACTIVE,80
+丰麟教育科技有限公司,CAMPUS-SZ,苏州校区,ACAD,3,ACTIVE,90

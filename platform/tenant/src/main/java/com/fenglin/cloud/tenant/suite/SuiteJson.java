@@ -1,0 +1,78 @@
+package com.fenglin.cloud.tenant.suite;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * 套件清单 JSON 规范化与 SHA-256 校验和。
+ *
+ * <p>规范化规则：对象键按字典序、数组保持顺序、去除 null，保证同一清单在不同 JVM /
+ * 不同内容包加载顺序下 checksum 一致（设计 01 §2.3 校验规则 7）。</p>
+ */
+public final class SuiteJson {
+
+    public static final ObjectMapper MAPPER = new ObjectMapper()
+            .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS);
+
+    private SuiteJson() {
+    }
+
+    public static String canonical(Object value) {
+        try {
+            return MAPPER.writeValueAsString(normalize(value));
+        } catch (Exception ex) {
+            throw new IllegalStateException("套件清单序列化失败", ex);
+        }
+    }
+
+    public static String sha256(String value) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception ex) {
+            throw new IllegalStateException("计算套件 checksum 失败", ex);
+        }
+    }
+
+    public static String requestHash(Object request) {
+        return sha256(canonical(request));
+    }
+
+    @SuppressWarnings("unchecked")
+    public static Object normalize(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            Map<String, Object> sorted = new TreeMap<>();
+            map.forEach((key, item) -> {
+                if (item != null) {
+                    sorted.put(String.valueOf(key), normalize(item));
+                }
+            });
+            return sorted;
+        }
+        if (value instanceof Iterable<?> iterable) {
+            List<Object> items = new ArrayList<>();
+            iterable.forEach(item -> items.add(normalize(item)));
+            return items;
+        }
+        return value;
+    }
+
+    public static Map<String, Object> sortedMap(Object value) {
+        Object normalized = normalize(value);
+        if (normalized instanceof Map<?, ?> map) {
+            return (Map<String, Object>) map;
+        }
+        Map<String, Object> wrapper = new LinkedHashMap<>();
+        wrapper.put("value", normalized);
+        return wrapper;
+    }
+}

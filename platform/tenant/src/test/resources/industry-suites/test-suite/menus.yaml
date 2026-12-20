@@ -1,0 +1,16 @@
+suite: test-suite
+version: 1.0.0
+menu:
+  - id: test-exp
+    title: 费用报销
+    app_id: fl-exp
+    route: /apps/expense
+    permission: exp:claim:read
+  - id: test-fin
+    title: 财务管理
+    children:
+      - id: test-ar
+        title: 应收与收入
+        app_id: fl-fin-ar
+        route: /apps/fin?tab=ar
+        permission: fin:ar:read

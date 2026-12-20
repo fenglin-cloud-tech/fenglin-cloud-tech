@@ -1,0 +1,5 @@
+code,name,carrier_type,service_level,contact_name,contact_phone,settlement_cycle,currency,status
+CAR-LOG-0001,中远海运集运,SEA,STANDARD,海远,021-60001501,月结 30 天,CNY,ACTIVE
+CAR-LOG-0002,德邦物流,TRUCK,STANDARD,德邦,021-60001502,月结 30 天,CNY,ACTIVE
+CAR-LOG-0003,顺丰速运,EXPRESS,EXPRESS,顺丰,0755-60001503,月结 15 天,CNY,ACTIVE
+CAR-LOG-0004,上海港城运输,TRUCK,ECONOMY,港运,021-60001504,月结 30 天,CNY,ACTIVE

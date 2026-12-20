@@ -1,0 +1,255 @@
+# 丰麟云枢 · 智能制造行业套件 KPI 卡与指标口径
+# 口径原则：已有指标沿用 bi_metric 注册口径；域内页面已计算但未入指标目录的标为 page_metric；
+# 现有数据集无法支撑的标为 gap 并关联 gaps.md，不虚构分子分母。
+
+suite: manufacturing
+version: 1.0.0
+updated_at: "2026-12-20"
+
+metric_sources:
+  metric_catalog:
+    - code: metric_revenue
+      name: 营业收入
+      formula: SUM(order_revenue.revenue_amount)
+      caliber: 按订单确认收入口径，含税金额，按自然月结算
+      unit: CNY
+      dimensions: [period, region, channel]
+    - code: metric_gross_margin
+      name: 毛利率
+      formula: (SUM(revenue_amount) - SUM(cost_amount)) / SUM(revenue_amount)
+      caliber: 毛利额除以营业收入，收入为 0 时记 0，保留四位小数
+      unit: "%"
+      dimensions: [period, region]
+    - code: metric_headcount
+      name: 期末人数
+      formula: SUM(headcount)
+      caliber: 按期末在册人数统计，含试用期员工
+      unit: 人
+      dimensions: [period, department]
+    - code: metric_inventory_value
+      name: 库存金额
+      formula: SUM(inventory_value)
+      caliber: 按期末库存金额统计，不含在途库存
+      unit: CNY
+      dimensions: [period, warehouse]
+  dashboard_widgets:
+    - code: kpi_revenue
+      title: 营业收入
+      widget_type: KPI
+      dataset: ds_order_revenue
+      measure: revenue_amount
+      aggregation: SUM
+      compare: MoM
+      drill: /apps/bi?tab=analysis
+    - code: kpi_order
+      title: 订单量
+      dataset: ds_order_revenue
+      measure: order_count
+      aggregation: SUM
+      unit: 单
+    - code: kpi_headcount
+      title: 期末人数
+      dataset: ds_headcount_cost
+      measure: headcount
+      aggregation: SUM
+      unit: 人
+    - code: kpi_inventory
+      title: 库存金额
+      dataset: ds_inventory_cost
+      measure: inventory_value
+      aggregation: SUM
+      unit: CNY
+    - code: bar_region_revenue
+      title: 区域收入分布
+      widget_type: BAR
+      dataset: ds_order_revenue
+      dimension: region
+      measure: revenue_amount
+  datasets:
+    - code: ds_order_revenue
+      dimensions: [period, region, channel, product_category]
+      measures: [order_count, revenue_amount, cost_amount, gross_profit_amount, customer_count]
+    - code: ds_headcount_cost
+      dimensions: [period, department, region]
+      measures: [headcount, new_hires, turnover_count, payroll_amount]
+    - code: ds_inventory_cost
+      dimensions: [period, warehouse, product_category]
+      measures: [inventory_qty, inventory_value, slow_moving_qty, cost_amount]
+
+kpis:
+  - id: MFG-KPI-01
+    name: 设备综合效率 OEE
+    domain: MOM
+    unit: "%"
+    page: /apps/mom?tab=equipment
+    view_key: downtime
+    api: GET /api/mom/equipment/oee?equipmentId={id}&from={date}&to={date}
+    formula: 可用率 × 性能 × 质量
+    caliber: >-
+      可用率 = 运行分钟 / 计划分钟；性能 = 标准工时 / 运行分钟；
+      质量 = 良品数 / 总产出；三者均按设备与统计区间实时计算。
+    dimensions: [设备, 统计区间]
+    target: 装备制造行业建议 ≥ 85%（目标值为实施建议，仓库未内置阈值）
+    status: page_metric
+    note: 停机记录来源 mom_equipment_downtime；维修工单影响可用率
+  - id: MFG-KPI-02
+    name: 工单达成率
+    domain: MOM
+    unit: "%"
+    page: /apps/mom?tab=execution
+    view_key: board
+    api: GET /api/mom/execution/dashboard?plantId={id}
+    formula: 良品产出 / 计划数量
+    caliber: 按工厂汇总，分母取已下达工单计划数量，分子取报工良品累计；含在制工单
+    dimensions: [工厂, 工单, 统计日期]
+    target: ≥ 95%
+    status: page_metric
+    note: 看板同时给出在制/完工工单数与安灯未关闭数
+  - id: MFG-KPI-03
+    name: 工作中心负荷率
+    domain: MOM
+    unit: "%"
+    page: /apps/mom?tab=planning
+    view_key: capacity
+    api: GET /api/mom/capacity/loads
+    formula: 需求工时 / 可用工时
+    caliber: 按工作中心 × 日期；可用工时取工作日历 available_minutes，需求工时取排程 required_minutes
+    dimensions: [工作中心, 日期]
+    target: 85% 为饱和、>100% 为超载（与前端阈值一致）
+    status: page_metric
+  - id: MFG-KPI-04
+    name: 检验合格率
+    domain: MOM
+    unit: "%"
+    page: /apps/mom?tab=quality
+    view_key: inspection
+    api: GET /api/mom/inspections
+    formula: 判定 PASS 的检验单数 / 检验单总数
+    caliber: IQC/IPQC/OQC 分类型统计；result 取 PASS/FAIL/CONDITIONAL，CONDITIONAL 不计合格
+    dimensions: [检验类型, 物料, 批次, 期间]
+    target: 来料 ≥ 98%，过程 ≥ 99%
+    status: page_metric
+    note: 需在自助分析中先落检验数据集方可做趋势（见 G-06）
+  - id: MFG-KPI-05
+    name: 批次不良率
+    domain: MOM
+    unit: "%"
+    page: /apps/mom?tab=execution
+    view_key: report
+    api: GET /api/mom/production-reports
+    formula: 不良数量 / (良品数量 + 不良数量 + 返工数量)
+    caliber: 按报工记录汇总，不良原因取 defect_reason；返工单列不计入良品
+    dimensions: [工单, 工序, 班次, 批次]
+    target: ≤ 2%
+    status: page_metric
+  - id: MFG-KPI-06
+    name: NCR 关闭率
+    domain: MOM
+    unit: "%"
+    page: /apps/mom?tab=quality
+    view_key: ncr
+    api: GET /api/mom/ncrs
+    formula: 已关闭 NCR 数 / NCR 总数
+    caliber: 关闭以 closed_at 非空为准；8D 报告结案与 NCR 关闭分别统计
+    dimensions: [严重度, 责任工序, 期间]
+    target: 月度 ≥ 90%
+    status: page_metric
+  - id: MFG-KPI-07
+    name: 需求预测准确率
+    domain: SCM
+    unit: "%"
+    page: /apps/scm?tab=replenishment
+    view_key: forecast
+    api: GET /api/scm/replenishment/forecasts
+    formula: max(0, 1 - |预测数量 - 实际需求| / 实际需求) × 100
+    caliber: 以目标期实际需求回算，逐物料计算后按物料平均；无实际需求时不计入
+    dimensions: [物料, 仓库, 预测期间, 预测方法]
+    target: ≥ 80%
+    status: page_metric
+    note: 结果落 scm_demand_forecast.avg_accuracy 与行级 accuracy_rate
+  - id: MFG-KPI-08
+    name: 库存金额
+    domain: SCM
+    unit: CNY
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_inventory_value（指标目录）
+    formula: SUM(inventory_value)
+    caliber: 期末库存金额，不含在途库存
+    dimensions: [期间, 仓库]
+    target: 按预算控制，月度环比下降
+    status: metric_catalog
+  - id: MFG-KPI-09
+    name: 营业收入
+    domain: FIN
+    unit: CNY
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_revenue（指标目录）
+    formula: SUM(order_revenue.revenue_amount)
+    caliber: 按订单确认收入口径，含税金额，按自然月结算
+    dimensions: [期间, 区域, 渠道]
+    target: 按年度经营目标分解
+    status: metric_catalog
+  - id: MFG-KPI-10
+    name: 毛利率
+    domain: FIN
+    unit: "%"
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_gross_margin（指标目录）
+    formula: (SUM(revenue_amount) - SUM(cost_amount)) / SUM(revenue_amount)
+    caliber: 毛利额除以营业收入，收入为 0 时记 0
+    dimensions: [期间, 区域]
+    target: 按产品线设定
+    status: metric_catalog
+  - id: MFG-KPI-11
+    name: 应付账款账龄
+    domain: FIN
+    unit: 天
+    page: /apps/fin?tab=ap
+    view_key: aging
+    api: GET /api/fin/ap/aging
+    formula: 按发票到期日分 30/60/90/90+ 天区间汇总未付金额
+    caliber: 以采购发票登记日期与账期计算，未核销金额计入账龄
+    dimensions: [供应商, 账龄区间, 法人主体]
+    target: 90 天以上占比 ≤ 10%
+    status: page_metric
+  - id: MFG-KPI-12
+    name: 供应商准时交付率
+    domain: SCM
+    unit: "%"
+    page: /apps/scm?tab=supplier
+    view_key: performance
+    api: GET /api/scm/suppliers/{id}/evaluations
+    formula: 按承诺交期准时收货行数 / 收货总行数
+    caliber: 现有绩效评估只落 delivery_score 评分，未落逐单准时率
+    dimensions: [供应商, 期间]
+    target: ≥ 95%
+    status: gap
+    gap_ref: gaps.md#G-05
+  - id: MFG-KPI-13
+    name: 单位产品制造成本
+    domain: MOM
+    unit: CNY/台
+    page: /apps/mom?tab=execution
+    view_key: board
+    api: 无
+    formula: （材料 + 人工 + 制造费用）/ 完工数量
+    caliber: 需按工单归集实际领料、报工工时与制造费用分摊
+    dimensions: [产品, 工单, 期间]
+    target: 按标准成本对比
+    status: gap
+    gap_ref: gaps.md#G-01
+  - id: MFG-KPI-14
+    name: 期末人数
+    domain: HCM
+    unit: 人
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_headcount（指标目录）
+    formula: SUM(headcount)
+    caliber: 按期末在册人数统计，含试用期员工
+    dimensions: [期间, 部门]
+    target: 按编制控制
+    status: metric_catalog
