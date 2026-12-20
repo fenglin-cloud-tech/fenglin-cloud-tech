@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 业务单元 | 47 个（P0 8 + P1 21 + P2 18） | `README.md` 第 13、16 节；`P46-P2-COMPLETE-REPORT.md` 第 8 节 |
 | 后端服务 | 20 个进程：用户/管理双网关 + IAM/Tenant/AuthZ/Audit + 14 个业务域 | `pom.xml`、`platform/*`、`domains/*` |
-| 前端 | 15 个：工作台 + 管理端 + 13 个微应用（5173–5187） | `web/*/vite.config.*`、`package.json` workspaces |
+| 前端 | 18 个：工作台 + 管理端 + 16 个微应用（5173–5189） | `web/*/vite.config.*`、`package.json` workspaces |
 | 契约 | 15 份 OpenAPI 3.0.3，共 818 个 path；事件 Schema 86 份 + 1 份信封 | `ecosystem/contracts/openapi/*.yaml`、`ecosystem/contracts/events/` |
 | 迁移 | 196 个 Flyway 脚本（150 主迁移 + 46 PostgreSQL 专用），按服务独立库；现已出现 `V100`–`V110` | 各模块 `src/main/resources/db/migration` 与 `db/postgresql` |
 | 事件机制 | 事务性 Outbox + 日志/Kafka/HTTP 三种适配器 + `consumed_event` 幂等 | `platform/eventbus` |
