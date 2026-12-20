@@ -1,0 +1,6 @@
+code,name,address,manager,status
+WH-PMF-RAW,原料仓,上海市金山区化工区纬三路 88 号 A 库,陈仓,ACTIVE
+WH-PMF-SOL,溶剂罐区,上海市金山区化工区纬三路 88 号罐区,顾罐,ACTIVE
+WH-PMF-QC,待检仓,上海市金山区化工区纬三路 88 号 B 库,周检,ACTIVE
+WH-PMF-FG,成品仓,上海市金山区化工区纬三路 88 号 C 库,钱成,ACTIVE
+WH-PMF-PKG,包材仓,上海市金山区化工区纬三路 88 号 D 库,孙包,ACTIVE

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.order.returned.v1.schema.json",
+  "title": "fl.crm.order.returned.v1",
+  "description": "销售订单退货登记（C3）：SCM 销售退货入库完成。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "orderNo",
+    "tenantId",
+    "returnId",
+    "returnNo",
+    "lines"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "orderNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "returnId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "returnNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "lineId",
+          "materialCode",
+          "quantity"
+        ],
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "materialCode": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "quantity": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

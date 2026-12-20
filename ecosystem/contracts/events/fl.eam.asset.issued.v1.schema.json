@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.eam.asset.issued.v1.schema.json",
+  "title": "fl.eam.asset.issued.v1",
+  "description": "资产领用完成（OAC 发起），OAC 回写领用申请状态。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "assetId",
+    "assetNo",
+    "sourceType",
+    "sourceRef",
+    "issuedAt"
+  ],
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "assetId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "assetNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "custodianId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "custodianName": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "sourceType": {
+      "type": "string"
+    },
+    "sourceRef": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

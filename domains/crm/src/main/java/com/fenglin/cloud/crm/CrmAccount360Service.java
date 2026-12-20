@@ -22,8 +22,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 客户 360 视图：聚合本域商机、报价、销售合同与活动时间线，
- * 只读展示由 FIN / SCM 同步到本域的应收发票与订单快照，不跨域写入来源系统。
+ * 客户 360 视图：聚合本域商机、报价、销售合同、销售订单与活动时间线，
+ * 只读展示由 FIN 事件投影的应收发票快照（C1），不跨域写入来源系统。
+ * 订单区直接按本域 {@code crm_sales_order} 派生（C2），不再读取跨域订单快照。
  */
 @Service
 public class CrmAccount360Service {
@@ -125,11 +126,21 @@ public class CrmAccount360Service {
                 .map(this::toInvoice).toList();
     }
 
+    /**
+     * 订单来自本域销售订单（SoR = CRM），履约状态汇总自发货/签收；不再读取 SCM 假快照。
+     */
     private List<OrderSnapshot> orderSnapshots(String tenantId, String accountId) {
         return jdbc.query("""
-                        SELECT * FROM crm_account_order_snapshot
-                        WHERE tenant_id = ? AND account_id = ? ORDER BY order_date DESC
-                        """, CrmRepository.ORDER_MAPPER, tenantId, accountId).stream()
+                        SELECT id, order_no, order_date, total_amount, currency, status, updated_at
+                        FROM crm_sales_order
+                        WHERE tenant_id = ? AND account_id = ?
+                        ORDER BY order_date DESC, order_no DESC
+                        """, (rs, index) -> new OrderSnapshotRow(rs.getString("id"),
+                        rs.getString("order_no"), rs.getDate("order_date") == null ? null
+                        : rs.getDate("order_date").toLocalDate(),
+                        rs.getBigDecimal("total_amount"), rs.getString("currency"),
+                        rs.getString("status"), "CRM", rs.getTimestamp("updated_at")),
+                tenantId, accountId).stream()
                 .map(this::toOrder).toList();
     }
 

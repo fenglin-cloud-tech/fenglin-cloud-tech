@@ -1,12 +1,31 @@
 // 工作台演示数据：与 ecosystem/contracts/openapi/workbench.yaml 的响应结构保持一致
 // 仅在 mock 模式（VITE_USE_MOCK=1 或 ?mock=1）下装载，真实环境仍走网关接口
 
+import { SUITES, UNITS } from '../../../shared/suite-catalog'
+
+const manufacturing = SUITES.find(suite => suite.suiteCode === 'manufacturing')
+
 export function createSeed() {
   return {
     user: { id: 'usr_zhangsan', username: 'zhangsan', displayName: '张三' },
+    // unitCodes 用于 mock 的 GET /api/tenants/current/entitlements：
+    // 示范集团按全量单元演示，制造示范租户按离散制造套件必选单元演示「未安装单元不展示」
     tenants: [
-      { tenantId: 'tnt_demo', tenantName: '丰麟云创示范集团', roles: ['EMPLOYEE'] },
-      { tenantId: 'tnt_second', tenantName: '丰麟云创制造示范', roles: ['EMPLOYEE'] }
+      {
+        tenantId: 'tnt_demo',
+        tenantName: '丰麟云创示范集团',
+        roles: ['EMPLOYEE'],
+        planCode: 'ULTIMATE',
+        unitCodes: UNITS.map(unit => unit.unitCode)
+      },
+      {
+        tenantId: 'tnt_second',
+        tenantName: '丰麟云创制造示范',
+        roles: ['EMPLOYEE'],
+        planCode: 'PRO',
+        // 制造示范租户：离散制造套件全量单元（必选 + 可选），用于演示套件识别与 KPI
+        unitCodes: [...manufacturing.requiredUnits, ...manufacturing.optionalUnits]
+      }
     ],
     todos: [
       {

@@ -1,0 +1,209 @@
+package com.fenglin.cloud.tenant.suite;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * 租户状态、权益快照与功能开关。
+ *
+ * <p>权益聚合规则（设计 01 §2.2）：单元来自 {@code tenant_unit_subscription} 的有效行，
+ * 多来源互不覆盖；快照按租户维度保存版本号，写入时自增 {@code tenant.entitlement_version}，
+ * 网关按版本失效本地缓存。</p>
+ */
+@Repository
+public class TenantStateRepository {
+
+    private final JdbcTemplate jdbc;
+
+    public TenantStateRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public record TenantRow(String tenantId, String tenantCode, String tenantName,
+                            String industryCode, int isolationLevel, String planCode,
+                            String status, int seatQuota, int entitlementVersion,
+                            Instant trialExpireAt, Instant serviceExpireAt, Instant createdAt) {
+    }
+
+    public Optional<TenantRow> findTenant(String tenantId) {
+        return jdbc.query("""
+                        SELECT tenant_id, tenant_code, tenant_name, industry_code, isolation_level,
+                               plan_code, status, seat_quota, entitlement_version, trial_expire_at,
+                               service_expire_at, created_at
+                          FROM tenant WHERE tenant_id = ?
+                        """,
+                this::mapTenant, tenantId).stream().findFirst();
+    }
+
+    public Optional<TenantRow> findTenantByCode(String tenantCode) {
+        return jdbc.query("""
+                        SELECT tenant_id, tenant_code, tenant_name, industry_code, isolation_level,
+                               plan_code, status, seat_quota, entitlement_version, trial_expire_at,
+                               service_expire_at, created_at
+                          FROM tenant WHERE tenant_code = ?
+                        """,
+                this::mapTenant, tenantCode).stream().findFirst();
+    }
+
+    public void insertTenant(String tenantId, String tenantCode, String tenantName,
+                             String industryCode, int isolationLevel, String planCode,
+                             String status, int seatQuota, Instant trialExpireAt) {
+        Instant now = Instant.now();
+        jdbc.update("""
+                        INSERT INTO tenant (tenant_id, tenant_code, tenant_name, industry_code,
+                            isolation_level, plan_code, status, seat_quota, entitlement_version,
+                            trial_expire_at, updated_at, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+                        """,
+                tenantId, tenantCode, tenantName, industryCode, isolationLevel, planCode,
+                status, seatQuota,
+                trialExpireAt == null ? null : Timestamp.from(trialExpireAt),
+                Timestamp.from(now), Timestamp.from(now));
+    }
+
+    public void updateTenantStatus(String tenantId, String status) {
+        jdbc.update("UPDATE tenant SET status = ?, updated_at = ? WHERE tenant_id = ?",
+                status, Timestamp.from(Instant.now()), tenantId);
+    }
+
+    public int bumpEntitlementVersion(String tenantId) {
+        jdbc.update("""
+                        UPDATE tenant SET entitlement_version = entitlement_version + 1,
+                               updated_at = ? WHERE tenant_id = ?
+                        """, Timestamp.from(Instant.now()), tenantId);
+        Integer version = jdbc.queryForObject(
+                "SELECT entitlement_version FROM tenant WHERE tenant_id = ?",
+                Integer.class, tenantId);
+        return version == null ? 0 : version;
+    }
+
+    // ---------------------------------------------------------------- 权益快照
+
+    public void putEntitlement(String tenantId, String key, String valueJson, String valueType,
+                               String source, int version) {
+        Timestamp now = Timestamp.from(Instant.now());
+        int updated = jdbc.update("""
+                        UPDATE tenant_entitlement
+                           SET value_json = ?, value_type = ?, source = ?, effective_at = ?,
+                               version = ?, updated_at = ?
+                         WHERE tenant_id = ? AND entitlement_key = ?
+                        """,
+                valueJson, valueType, source, now, version, now, tenantId, key);
+        if (updated == 0) {
+            jdbc.update("""
+                            INSERT INTO tenant_entitlement (tenant_id, entitlement_key, value_json,
+                                value_type, source, effective_at, version, updated_at)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                            """,
+                    tenantId, key, valueJson, valueType, source, now, version, now);
+        }
+    }
+
+    public Optional<String> entitlement(String tenantId, String key) {
+        return jdbc.query("""
+                        SELECT value_json FROM tenant_entitlement
+                         WHERE tenant_id = ? AND entitlement_key = ?
+                        """,
+                (rs, i) -> rs.getString("value_json"), tenantId, key).stream().findFirst();
+    }
+
+    public void deleteEntitlement(String tenantId, String key) {
+        jdbc.update("DELETE FROM tenant_entitlement WHERE tenant_id = ? AND entitlement_key = ?",
+                tenantId, key);
+    }
+
+    public void deleteEntitlementsBySource(String tenantId, String source) {
+        jdbc.update("""
+                        DELETE FROM tenant_entitlement
+                         WHERE tenant_id = ? AND source = ? AND entitlement_key LIKE 'feature.%'
+                        """, tenantId, source);
+    }
+
+    // ---------------------------------------------------------------- 功能开关
+
+    public record FeatureFlagRow(String tenantId, String flagKey, boolean enabled,
+                                 String source, String suiteCode) {
+    }
+
+    public void putFeatureFlag(String tenantId, String flagKey, boolean enabled,
+                               String source, String suiteCode, String updatedBy) {
+        Timestamp now = Timestamp.from(Instant.now());
+        int updated = jdbc.update("""
+                        UPDATE tenant_feature_flag
+                           SET enabled = ?, source = ?, suite_code = ?, updated_by = ?, updated_at = ?
+                         WHERE tenant_id = ? AND flag_key = ?
+                        """,
+                enabled, source, suiteCode, updatedBy, now, tenantId, flagKey);
+        if (updated == 0) {
+            jdbc.update("""
+                            INSERT INTO tenant_feature_flag (tenant_id, flag_key, enabled, source,
+                                suite_code, updated_by, updated_at)
+                            VALUES (?, ?, ?, ?, ?, ?, ?)
+                            """,
+                    tenantId, flagKey, enabled, source, suiteCode, updatedBy, now);
+        }
+    }
+
+    public Optional<FeatureFlagRow> featureFlag(String tenantId, String flagKey) {
+        return jdbc.query("""
+                        SELECT tenant_id, flag_key, enabled, source, suite_code
+                          FROM tenant_feature_flag WHERE tenant_id = ? AND flag_key = ?
+                        """,
+                (rs, i) -> new FeatureFlagRow(rs.getString("tenant_id"),
+                        rs.getString("flag_key"), rs.getBoolean("enabled"),
+                        rs.getString("source"), rs.getString("suite_code")),
+                tenantId, flagKey).stream().findFirst();
+    }
+
+    public Map<String, Boolean> featureFlags(String tenantId) {
+        Map<String, Boolean> flags = new LinkedHashMap<>();
+        jdbc.query("""
+                        SELECT flag_key, enabled FROM tenant_feature_flag
+                         WHERE tenant_id = ? ORDER BY flag_key
+                        """,
+                rs -> {
+                    flags.put(rs.getString("flag_key"), rs.getBoolean("enabled"));
+                }, tenantId);
+        return flags;
+    }
+
+    public List<FeatureFlagRow> featureFlagsWithSource(String tenantId) {
+        return jdbc.query("""
+                        SELECT tenant_id, flag_key, enabled, source, suite_code
+                          FROM tenant_feature_flag WHERE tenant_id = ? ORDER BY flag_key
+                        """,
+                (rs, i) -> new FeatureFlagRow(rs.getString("tenant_id"),
+                        rs.getString("flag_key"), rs.getBoolean("enabled"),
+                        rs.getString("source"), rs.getString("suite_code")), tenantId);
+    }
+
+    public void disableSuiteFlags(String tenantId, String suiteCode) {
+        jdbc.update("""
+                        UPDATE tenant_feature_flag SET enabled = FALSE, updated_at = ?
+                         WHERE tenant_id = ? AND suite_code = ? AND source = 'SUITE'
+                        """, Timestamp.from(Instant.now()), tenantId, suiteCode);
+    }
+
+    private TenantRow mapTenant(ResultSet rs, int index) throws SQLException {
+        return new TenantRow(rs.getString("tenant_id"), rs.getString("tenant_code"),
+                rs.getString("tenant_name"), rs.getString("industry_code"),
+                rs.getInt("isolation_level"), rs.getString("plan_code"), rs.getString("status"),
+                rs.getInt("seat_quota"), rs.getInt("entitlement_version"),
+                instant(rs, "trial_expire_at"), instant(rs, "service_expire_at"),
+                instant(rs, "created_at"));
+    }
+
+    private static Instant instant(ResultSet rs, String column) throws SQLException {
+        Timestamp value = rs.getTimestamp(column);
+        return value == null ? null : value.toInstant();
+    }
+}

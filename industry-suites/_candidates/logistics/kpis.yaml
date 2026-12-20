@@ -1,0 +1,212 @@
+# 丰麟云枢 · 物流运输行业套件 KPI 卡与指标口径
+# 状态：metric_catalog / page_metric / configurable / gap
+
+suite: logistics
+version: 1.0.0
+updated_at: "2026-12-20"
+
+metric_sources:
+  metric_catalog:
+    - {code: metric_revenue, name: 营业收入, formula: "SUM(order_revenue.revenue_amount)", caliber: 按订单确认收入口径，含税金额，按自然月结算, unit: CNY, dimensions: [period, region, channel]}
+    - {code: metric_gross_margin, name: 毛利率, formula: "(SUM(revenue_amount) - SUM(cost_amount)) / SUM(revenue_amount)", caliber: 毛利额除以营业收入，收入为 0 时记 0, unit: "%", dimensions: [period, region]}
+    - {code: metric_inventory_value, name: 库存金额, formula: SUM(inventory_value), caliber: 按期末库存金额统计，不含在途库存, unit: CNY, dimensions: [period, warehouse]}
+    - {code: metric_headcount, name: 期末人数, formula: SUM(headcount), caliber: 按期末在册人数统计，含试用期员工, unit: 人, dimensions: [period, department]}
+
+kpis:
+  - id: LOG-KPI-01
+    name: 运单量
+    domain: SCM
+    unit: 单
+    page: /apps/scm?tab=logistics
+    view_key: waybills
+    api: GET /api/scm/shipments
+    formula: 统计期内创建运单数，按状态分组
+    caliber: 状态取 CREATED/IN_TRANSIT/DELIVERED/EXCEPTION/CANCELLED，取消单不计有效运单
+    dimensions: [客户, 线路, 承运商, 期间]
+    target: 按月度计划
+    status: page_metric
+  - id: LOG-KPI-02
+    name: 运输及时率
+    domain: SCM
+    unit: "%"
+    page: /apps/scm?tab=logistics
+    view_key: waybills
+    api: GET /api/scm/shipments
+    formula: delivered_at ≤ expected_arrival 的运单数 / 已签收运单数
+    caliber: 以运单签收时间与计划到达时间比较；异常单计入分母不计分子
+    dimensions: [承运商, 线路, 客户, 期间]
+    target: ≥ 95%
+    status: gap
+    gap_ref: gaps.md#G-06
+  - id: LOG-KPI-03
+    name: 装载率
+    domain: SCM
+    unit: "%"
+    page: /apps/scm?tab=logistics
+    view_key: plans
+    api: GET /api/scm/transport-plans
+    formula: 计划总重量 / 车辆核定载重（total_weight / vehicle_capacity）
+    caliber: 取运输计划上的 load_rate 字段，按计划维度统计
+    dimensions: [线路, 承运商, 日期]
+    target: ≥ 85%
+    status: page_metric
+  - id: LOG-KPI-04
+    name: 运输异常率
+    domain: SCM
+    unit: "%"
+    page: /apps/scm?tab=logistics
+    view_key: exceptions
+    api: GET /api/scm/transport-exceptions
+    formula: 异常运单数 / 运单总数
+    caliber: 异常类型取 DELAY/DAMAGE/LOSS/SHORTAGE/ACCIDENT，按发生时间归期
+    dimensions: [异常类型, 承运商, 线路, 期间]
+    target: ≤ 2%
+    status: page_metric
+  - id: LOG-KPI-05
+    name: 运费差异率
+    domain: SCM
+    unit: "%"
+    page: /apps/scm?tab=logistics
+    view_key: freight
+    api: GET /api/scm/freight-settlements
+    formula: 对账差异金额绝对值合计 / 承运商账单金额合计
+    caliber: 以结算单 variance_amount 为准，匹配与不匹配行分别统计
+    dimensions: [承运商, 结算期间]
+    target: ≤ 1%
+    status: page_metric
+  - id: LOG-KPI-06
+    name: 单公斤运费成本
+    domain: SCM
+    unit: CNY/kg
+    page: /apps/scm?tab=logistics
+    view_key: freight
+    api: GET /api/scm/freight-settlements
+    formula: 应付运费合计 / 运单总重量
+    caliber: 应付金额取 payable_amount，重量取运单 total_weight
+    dimensions: [线路, 承运商, 期间]
+    target: 按线路基准价
+    status: configurable
+    note: 需在指标目录新增派生指标，数据来自结算单与运单
+  - id: LOG-KPI-07
+    name: 承运商准时交付率
+    domain: SCM
+    unit: "%"
+    page: /apps/scm?tab=supplier
+    view_key: performance
+    api: GET /api/scm/suppliers/{id}/evaluations
+    formula: 准时签收运单数 / 承运商运单数
+    caliber: 现有绩效评估只落 delivery_score，未按运单计算准时率
+    dimensions: [承运商, 期间]
+    target: ≥ 95%
+    status: gap
+    gap_ref: gaps.md#G-06
+  - id: LOG-KPI-08
+    name: 需求预测准确率
+    domain: SCM
+    unit: "%"
+    page: /apps/scm?tab=replenishment
+    view_key: forecast
+    api: GET /api/scm/replenishment/forecasts
+    formula: max(0, 1 - |预测 - 实际| / 实际) × 100，逐物料平均
+    caliber: 以目标期实际出入库需求回算
+    dimensions: [物料, 仓库, 期间]
+    target: ≥ 75%
+    status: page_metric
+  - id: LOG-KPI-09
+    name: 库存金额
+    domain: SCM
+    unit: CNY
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_inventory_value（指标目录）
+    formula: SUM(inventory_value)
+    caliber: 期末库存金额，不含在途；在途运单需另行口径
+    dimensions: [期间, 仓库]
+    target: 按周转天数控制
+    status: metric_catalog
+  - id: LOG-KPI-10
+    name: 客户工单 SLA 达成率
+    domain: CRM
+    unit: "%"
+    page: /apps/crm?tab=service
+    view_key: requests
+    api: GET /api/crm/service-requests/{id}/sla
+    formula: 未超时工单数 / 工单总数
+    caliber: 响应/解决分别以 response_breached、resolve_breached 判定
+    dimensions: [客户, 服务类型, 工程师, 期间]
+    target: ≥ 95%
+    status: page_metric
+  - id: LOG-KPI-11
+    name: 应收账款账龄
+    domain: FIN
+    unit: 天
+    page: /apps/fin?tab=ar
+    view_key: aging
+    api: GET /api/fin/ar/aging
+    formula: 未核销应收按 30/60/90/90+ 天分区间
+    caliber: 按客户与账期归集
+    dimensions: [客户, 账龄区间]
+    target: 90 天以上 ≤ 5%
+    status: page_metric
+  - id: LOG-KPI-12
+    name: 承运商运费应付账龄
+    domain: FIN
+    unit: 天
+    page: /apps/fin?tab=ap
+    view_key: aging
+    api: GET /api/fin/ap/aging
+    formula: 未付运费按 30/60/90/90+ 天分区间
+    caliber: 按承运商归集，来源为运费结算单
+    dimensions: [承运商, 账龄区间]
+    target: 90 天以上 ≤ 10%
+    status: page_metric
+  - id: LOG-KPI-13
+    name: 营业收入
+    domain: FIN
+    unit: CNY
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_revenue（指标目录）
+    formula: SUM(order_revenue.revenue_amount)
+    caliber: 按订单确认收入口径
+    dimensions: [期间, 区域, 渠道]
+    target: 按年度目标
+    status: metric_catalog
+  - id: LOG-KPI-14
+    name: 毛利率
+    domain: FIN
+    unit: "%"
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_gross_margin（指标目录）
+    formula: (SUM(revenue_amount) - SUM(cost_amount)) / SUM(revenue_amount)
+    caliber: 收入为 0 时记 0
+    dimensions: [期间, 区域]
+    target: 专线 ≥ 12%
+    status: metric_catalog
+  - id: LOG-KPI-15
+    name: 车辆利用率
+    domain: EAM
+    unit: "%"
+    page: /apps/eam
+    view_key: overview
+    api: 无
+    formula: 出车天数 / 可用天数
+    caliber: 需车辆调度与出车记录，现有 EAM 只有资产台账
+    dimensions: [车辆, 期间]
+    target: ≥ 75%
+    status: gap
+    gap_ref: gaps.md#G-01
+  - id: LOG-KPI-16
+    name: 电子回单回收率
+    domain: SCM
+    unit: "%"
+    page: /apps/scm?tab=logistics
+    view_key: waybills
+    api: 无
+    formula: 已回收 POD 运单数 / 已签收运单数
+    caliber: 需电子回单与影像上传能力
+    dimensions: [承运商, 客户, 期间]
+    target: ≥ 98%
+    status: gap
+    gap_ref: gaps.md#G-04

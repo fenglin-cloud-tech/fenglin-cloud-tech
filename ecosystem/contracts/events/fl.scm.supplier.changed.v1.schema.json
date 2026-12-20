@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.scm.supplier.changed.v1.schema.json",
+  "title": "fl.scm.supplier.changed.v1",
+  "description": "供应商主数据变更（MDM）：FIN 按 supplierCode + external_ref 对齐客商。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "supplierId",
+    "supplierCode",
+    "supplierName",
+    "tenantId",
+    "status",
+    "changedAt"
+  ],
+  "properties": {
+    "supplierId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "supplierCode": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "supplierName": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "taxNo": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "status": {
+      "type": "string"
+    },
+    "categoryCode": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 32
+    },
+    "changedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

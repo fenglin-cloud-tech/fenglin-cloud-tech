@@ -110,6 +110,18 @@ onMounted(load)
       </div>
 
       <div class="card">
+        <h2 style="font-size: 16px; margin-bottom: 12px;">行业套件</h2>
+        <p class="muted" style="font-size: 12px; margin-bottom: 12px;">
+          首发 7 个套件、47 个业务单元；套件定义版本不可变，安装/升级/卸载按步骤异步执行并支持断点重试。
+        </p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <router-link to="/suites" class="btn ghost" style="text-decoration: none;">套件目录</router-link>
+          <router-link to="/tenants/provision" class="btn ghost" style="text-decoration: none;">租户开通向导</router-link>
+          <router-link to="/tenant-suites" class="btn ghost" style="text-decoration: none;">租户套件管理</router-link>
+        </div>
+      </div>
+
+      <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
           <h2 style="font-size: 16px;">三员控制台入口</h2>
           <span class="pill">职责分离</span>

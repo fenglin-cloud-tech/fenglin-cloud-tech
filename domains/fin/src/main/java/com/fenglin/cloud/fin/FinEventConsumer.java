@@ -36,17 +36,21 @@ public class FinEventConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(FinEventConsumer.class);
     static final String CONSUMER = "fin-expense-voucher";
+    static final String CROSS_CONSUMER = "fin-cross-domain";
 
     private final ObjectMapper objectMapper;
     private final IdempotentEventHandler idempotentEventHandler;
     private final FinVoucherService voucherService;
+    private final FinCrossDomainService crossDomainService;
     private final JdbcTemplate jdbc;
 
     public FinEventConsumer(ObjectMapper objectMapper, IdempotentEventHandler idempotentEventHandler,
-                            FinVoucherService voucherService, JdbcTemplate jdbc) {
+                            FinVoucherService voucherService,
+                            FinCrossDomainService crossDomainService, JdbcTemplate jdbc) {
         this.objectMapper = objectMapper;
         this.idempotentEventHandler = idempotentEventHandler;
         this.voucherService = voucherService;
+        this.crossDomainService = crossDomainService;
         this.jdbc = jdbc;
     }
 
@@ -76,6 +80,19 @@ public class FinEventConsumer {
         } else if (FinTopics.PAYROLL_APPROVED.equals(eventType)) {
             handled = idempotentEventHandler.handle(CONSUMER, envelope, Map.class,
                     payload -> generated.set(applyPayrollApproved(tenantId, envelope, payload)));
+        } else if (FinTopics.PM_COST_POSTED.equals(eventType)) {
+            handled = idempotentEventHandler.handle(CROSS_CONSUMER, envelope, Map.class,
+                    payload -> generated.set(crossDomainService.applyProjectCost(tenantId, payload)));
+        } else if (FinTopics.PM_REVENUE_RECOGNIZED.equals(eventType)) {
+            handled = idempotentEventHandler.handle(CROSS_CONSUMER, envelope, Map.class,
+                    payload -> generated.set(
+                            crossDomainService.applyProjectRevenue(tenantId, payload)));
+        } else if (FinTopics.GRC_CONTRACT_EFFECTIVE.equals(eventType)
+                || FinTopics.SCM_GOODS_RECEIPT.equals(eventType)
+                || FinTopics.CRM_ACCOUNT_CHANGED.equals(eventType)
+                || FinTopics.SCM_SUPPLIER_CHANGED.equals(eventType)) {
+            handled = idempotentEventHandler.handle(CROSS_CONSUMER, envelope, Map.class,
+                    payload -> applyCrossDomain(tenantId, eventType, envelope.eventId(), payload));
         } else {
             log.debug("忽略财务会计不关心的事件：{}", eventType);
         }
@@ -213,6 +230,23 @@ public class FinEventConsumer {
                 FinSupport.decimal(payload.get("netTotal"), "实发合计"));
         return voucherService.createPayrollVoucher(tenantId, batchId, batchNo, period, amounts,
                 businessDate);
+    }
+
+    private void applyCrossDomain(String tenantId, String eventType, String eventId,
+                                  Map<String, Object> payload) {
+        String payloadTenant = FinSupport.nullableText(payload.get("tenantId"));
+        if (payloadTenant != null && !payloadTenant.equals(tenantId)) {
+            throw ApiException.badRequest("跨域事件租户与投递租户不一致，已拒绝消费");
+        }
+        if (FinTopics.GRC_CONTRACT_EFFECTIVE.equals(eventType)) {
+            crossDomainService.applyContractEffective(tenantId, eventId, payload);
+        } else if (FinTopics.SCM_GOODS_RECEIPT.equals(eventType)) {
+            crossDomainService.applyGoodsReceipt(tenantId, eventId, payload);
+        } else if (FinTopics.CRM_ACCOUNT_CHANGED.equals(eventType)) {
+            crossDomainService.syncCustomer(tenantId, payload);
+        } else if (FinTopics.SCM_SUPPLIER_CHANGED.equals(eventType)) {
+            crossDomainService.syncSupplier(tenantId, payload);
+        }
     }
 
     private LocalDate businessDate(Map<String, Object> payload, EventEnvelope envelope) {

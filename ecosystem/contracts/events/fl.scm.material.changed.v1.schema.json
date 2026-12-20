@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.scm.material.changed.v1.schema.json",
+  "title": "fl.scm.material.changed.v1",
+  "description": "物料主数据变更（MDM）：下游按 SKU 对齐，不依赖物料 ID。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "materialId",
+    "materialCode",
+    "materialName",
+    "tenantId",
+    "status",
+    "changedAt"
+  ],
+  "properties": {
+    "materialId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "materialCode": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "materialName": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "spec": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 160
+    },
+    "unit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 16
+    },
+    "category": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 32
+    },
+    "status": {
+      "type": "string"
+    },
+    "changedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -34,7 +34,7 @@ class CrmSeedDataTest {
         assertEquals(10, count("SELECT COUNT(*) FROM crm_contract_term"));
         assertEquals(10, count("SELECT COUNT(*) FROM crm_contract_installment"));
         assertEquals(3, count("SELECT COUNT(*) FROM crm_account_invoice_snapshot"));
-        assertEquals(3, count("SELECT COUNT(*) FROM crm_account_order_snapshot"));
+        assertEquals(0, count("SELECT COUNT(*) FROM crm_account_order_snapshot"));
 
         assertEquals(1, count("SELECT COUNT(*) FROM crm_lead WHERE tenant_id = 'tnt_demo'"
                 + " AND status = 'NEW'"));

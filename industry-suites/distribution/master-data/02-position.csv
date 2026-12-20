@@ -1,0 +1,12 @@
+code,name,job_family,job_level,status
+CHN-P6,渠道经理,SALES,P6,ACTIVE
+KA-P6,大客户经理,SALES,P6,ACTIVE
+REP-P4,销售代表,SALES,P4,ACTIVE
+CRD-P5,信用与应收专员,FIN,P5,ACTIVE
+REB-P5,返利结算专员,FIN,P5,ACTIVE
+BUY-P6,采购经理,SCM,P6,ACTIVE
+WH-P4,仓储主管,SCM,P4,ACTIVE
+LOG-P4,物流调度员,SCM,P4,ACTIVE
+FIN-P7,财务经理,FIN,P7,ACTIVE
+GRC-P6,合同与法务专员,GRC,P6,ACTIVE
+HRBP-P6,人力资源业务伙伴,HR,P6,ACTIVE

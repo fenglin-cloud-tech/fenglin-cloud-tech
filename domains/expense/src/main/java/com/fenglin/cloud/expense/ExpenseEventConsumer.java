@@ -44,17 +44,25 @@ public class ExpenseEventConsumer {
     private final AuditClient auditClient;
     private final ObjectMapper objectMapper;
     private final EmployeeProjectionService projectionService;
+    private final ExpenseIntegrationClient integration;
+    private final String budgetAccountCode;
 
     public ExpenseEventConsumer(JdbcTemplate jdbc, IdempotentEventHandler idempotentEventHandler,
                                 DomainEventPublisher eventPublisher, AuditClient auditClient,
                                 ObjectMapper objectMapper,
-                                EmployeeProjectionService projectionService) {
+                                EmployeeProjectionService projectionService,
+                                ExpenseIntegrationClient integration,
+                                @org.springframework.beans.factory.annotation.Value(
+                                        "${fl.expense.budget-account-code:6602}")
+                                String budgetAccountCode) {
         this.jdbc = jdbc;
         this.idempotentEventHandler = idempotentEventHandler;
         this.eventPublisher = eventPublisher;
         this.auditClient = auditClient;
         this.objectMapper = objectMapper;
         this.projectionService = projectionService;
+        this.integration = integration;
+        this.budgetAccountCode = budgetAccountCode;
     }
 
     @Transactional
@@ -106,7 +114,8 @@ public class ExpenseEventConsumer {
         String comment = text(payload.get("comment"));
 
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                        SELECT report_no, applicant, amount, currency, category, status
+                        SELECT report_no, applicant, amount, currency, category, status,
+                               project_id, project_no, cost_center
                         FROM expense_report WHERE tenant_id = ? AND id = ?
                         """, tenantId, reportId);
         if (rows.isEmpty()) {
@@ -150,9 +159,19 @@ public class ExpenseEventConsumer {
         event.put("currency", currency);
         event.put("category", category);
         event.put("status", status);
+        event.put("projectId", nullableText(report.get("project_id")));
+        event.put("projectNo", nullableText(report.get("project_no")));
+        event.put("costCenterId", nullableText(report.get("cost_center")));
+        event.put("glAccountCode", budgetAccountCode);
         event.put("operator", operator);
         event.put("comment", comment);
+        event.put("approvedAt", now.toString());
         event.put("resolvedAt", now.toString());
+        if (!approve) {
+            integration.releaseBudget(tenantId, reportId, "报销单驳回释放预算");
+            jdbc.update("UPDATE expense_report SET budget_status = 'RELEASED'"
+                    + " WHERE tenant_id = ? AND id = ?", tenantId, reportId);
+        }
         eventPublisher.publish(approve ? REPORT_APPROVED : REPORT_REJECTED,
                 approve ? REPORT_APPROVED : REPORT_REJECTED, event);
     }

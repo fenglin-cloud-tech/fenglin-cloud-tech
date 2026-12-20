@@ -1,5 +1,6 @@
 package com.fenglin.cloud.crm;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -68,13 +69,24 @@ public class CrmOrderService {
     private final CrmAccountService accountService;
     private final DomainEventPublisher eventPublisher;
     private final AuditClient auditClient;
+    private final CrmIntegrationClient integration;
+    private final boolean inventorySyncEnabled;
+    private final boolean financeSyncEnabled;
 
     public CrmOrderService(JdbcTemplate jdbc, CrmAccountService accountService,
-                           DomainEventPublisher eventPublisher, AuditClient auditClient) {
+                           DomainEventPublisher eventPublisher, AuditClient auditClient,
+                           CrmIntegrationClient integration,
+                           @org.springframework.beans.factory.annotation.Value(
+                                   "${fl.crm.order-inventory-sync:false}") boolean inventorySyncEnabled,
+                           @org.springframework.beans.factory.annotation.Value(
+                                   "${fl.crm.order-finance-sync:false}") boolean financeSyncEnabled) {
         this.jdbc = jdbc;
         this.accountService = accountService;
         this.eventPublisher = eventPublisher;
         this.auditClient = auditClient;
+        this.integration = integration;
+        this.inventorySyncEnabled = inventorySyncEnabled;
+        this.financeSyncEnabled = financeSyncEnabled;
     }
 
     // ---------------------------------------------------------------- 查询
@@ -308,6 +320,10 @@ public class CrmOrderService {
         String warehouseName = request.warehouseName() == null || request.warehouseName().isBlank()
                 ? warehouseId : request.warehouseName().trim();
         List<OrderLineRow> lines = orderLines(tenantId, orderId);
+        if (inventorySyncEnabled) {
+            return allocateWithInventorySync(tenantId, row, orderId, request, warehouseId,
+                    warehouseName);
+        }
         Timestamp now = Timestamp.from(Instant.now());
         if (request.lines() == null || request.lines().isEmpty()) {
             for (OrderLineRow line : lines) {
@@ -390,6 +406,21 @@ public class CrmOrderService {
         if (prepared.isEmpty()) {
             throw ApiException.badRequest("没有可发货的已分配数量");
         }
+        if (inventorySyncEnabled && row.allocateRevision() > 0) {
+            for (PreparedShipLine line : prepared) {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("reservationKey", reservationKey(orderId, line.line().id(),
+                        row.allocateRevision(), "ship"));
+                item.put("materialCode", line.line().productCode());
+                item.put("quantity", line.quantity());
+                Map<String, Object> issue = new LinkedHashMap<>();
+                issue.put("sourceType", "CRM_ORDER");
+                issue.put("sourceRef", reservationRef(orderId, row.allocateRevision()));
+                issue.put("warehouseId", warehouseId);
+                issue.put("lines", List.of(item));
+                integration.issue(tenantId, issue);
+            }
+        }
         Timestamp now = Timestamp.from(Instant.now());
         String shipmentId = CrmSupport.id("shp");
         String shipmentNo = nextNo(tenantId, "crm_order_shipment", "shipment_no", "SHP");
@@ -432,6 +463,15 @@ public class CrmOrderService {
         payload.put("accountId", shipped.accountId());
         payload.put("warehouseId", warehouseId);
         payload.put("status", shipped.status());
+        final String payloadWarehouseId = warehouseId;
+        payload.put("lines", prepared.stream().map(line -> {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("lineId", line.line().id());
+            item.put("materialCode", line.line().productCode());
+            item.put("quantity", line.quantity());
+            item.put("warehouseId", payloadWarehouseId);
+            return item;
+        }).toList());
         payload.put("shippedBy", CrmSupport.operatorId());
         payload.put("shippedAt", CrmSupport.iso(shipped.shippedAt()));
         eventPublisher.publish(CrmTopics.ORDER_SHIPPED, CrmTopics.ORDER_SHIPPED, payload);
@@ -531,6 +571,10 @@ public class CrmOrderService {
         if (updated == 0) {
             throw CrmSupport.conflict("订单状态已变化，请刷新后重试");
         }
+        if (inventorySyncEnabled && row.allocateRevision() > 0) {
+            releaseReservationsQuietly(tenantId, reservationRef(orderId, row.allocateRevision()),
+                    "订单取消释放预留");
+        }
         audit(tenantId, "CRM_ORDER_CANCEL", orderId,
                 "取消销售订单 " + row.orderNo() + "，原因：" + cancelReason);
         return detail(orderId);
@@ -575,6 +619,20 @@ public class CrmOrderService {
             totalQuantity = totalQuantity.add(quantity);
             totalAmount = totalAmount.add(amount);
         }
+        if (inventorySyncEnabled) {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("sourceType", "CRM_ORDER_RETURN");
+            body.put("sourceRef", "crm-order:" + orderId + ":return:" + returnId);
+            body.put("orderId", orderId);
+            body.put("warehouseId", lines.get(0).warehouseId());
+            body.put("lines", prepared.stream().map(line -> {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("materialCode", line.line().productCode());
+                item.put("quantity", line.quantity());
+                return item;
+            }).toList());
+            integration.stockReturns(tenantId, body);
+        }
         jdbc.update("""
                 INSERT INTO crm_order_return (id, tenant_id, return_no, order_id, shipment_id,
                     reason, status, quantity, amount, created_by, created_at, updated_at)
@@ -595,6 +653,21 @@ public class CrmOrderService {
                     WHERE tenant_id = ? AND id = ?
                     """, line.quantity(), tenantId, line.line().id());
         }
+        Map<String, Object> returned = new LinkedHashMap<>();
+        returned.put("orderId", orderId);
+        returned.put("orderNo", row.orderNo());
+        returned.put("returnId", returnId);
+        returned.put("returnNo", returnNo);
+        returned.put("tenantId", tenantId);
+        returned.put("reason", reason);
+        returned.put("lines", prepared.stream().map(line -> {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("lineId", line.line().id());
+            item.put("materialCode", line.line().productCode());
+            item.put("quantity", line.quantity());
+            return item;
+        }).toList());
+        eventPublisher.publish(CrmTopics.ORDER_RETURNED, CrmTopics.ORDER_RETURNED, returned);
         audit(tenantId, "CRM_ORDER_RETURN", orderId,
                 "销售订单 " + row.orderNo() + " 退货 " + returnNo);
         return detail(orderId);
@@ -628,13 +701,41 @@ public class CrmOrderService {
         String method = CrmSupport.enumValue(request.method(), CrmSupport.PAYMENT_METHODS,
                 "回款方式", "BANK_TRANSFER");
         Timestamp now = Timestamp.from(Instant.now());
+        Integer duplicatePayment = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM crm_order_payment WHERE tenant_id = ? AND payment_no = ?
+                """, Integer.class, tenantId, paymentNo);
+        if (duplicatePayment != null && duplicatePayment > 0) {
+            throw CrmSupport.conflict("回款单号已存在：" + paymentNo);
+        }
+        String finReceiptId = null;
+        if (financeSyncEnabled) {
+            if (!integration.finConfigured()) {
+                throw ApiException.serviceUnavailable("财务联动已启用但未配置 FIN 地址");
+            }
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("orderId", orderId);
+            body.put("orderNo", row.orderNo());
+            body.put("customerId", row.accountId());
+            body.put("customerCode", accountCode(tenantId, row.accountId()));
+            body.put("paymentNo", paymentNo);
+            body.put("amount", amount);
+            body.put("method", method);
+            body.put("paidAt", paidAt.toInstant().toString());
+            body.put("invoiceIds", invoices(tenantId, orderId).stream()
+                    .filter(invoice -> invoice.finInvoiceId() != null)
+                    .map(InvoiceRow::id).toList());
+            body.put("remark", CrmSupport.trimToNull(request.remark()));
+            JsonNode data = integration.financeReceipt(tenantId, body);
+            finReceiptId = data.path("id").asText(null);
+        }
         try {
             jdbc.update("""
                     INSERT INTO crm_order_payment (id, tenant_id, order_id, payment_no, amount,
-                        paid_at, method, remark, created_by, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        paid_at, method, remark, created_by, created_at, fin_receipt_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, CrmSupport.id("pay"), tenantId, orderId, paymentNo, amount, paidAt, method,
-                    CrmSupport.trimToNull(request.remark()), CrmSupport.operatorId(), now);
+                    CrmSupport.trimToNull(request.remark()), CrmSupport.operatorId(), now,
+                    finReceiptId);
         } catch (DuplicateKeyException ex) {
             throw CrmSupport.conflict("回款单号已存在：" + paymentNo);
         }
@@ -645,6 +746,16 @@ public class CrmOrderService {
                 UPDATE crm_sales_order SET paid_amount = ?, payment_status = ?, updated_at = ?
                 WHERE tenant_id = ? AND id = ?
                 """, paid, paymentStatus, now, tenantId, orderId);
+        Map<String, Object> paidEvent = new LinkedHashMap<>();
+        paidEvent.put("orderId", orderId);
+        paidEvent.put("orderNo", row.orderNo());
+        paidEvent.put("tenantId", tenantId);
+        paidEvent.put("paymentNo", paymentNo);
+        paidEvent.put("amount", amount);
+        paidEvent.put("currency", row.currency());
+        paidEvent.put("finReceiptId", finReceiptId);
+        paidEvent.put("paidAt", paidAt.toInstant().toString());
+        eventPublisher.publish(CrmTopics.ORDER_PAID, CrmTopics.ORDER_PAID, paidEvent);
         audit(tenantId, "CRM_ORDER_PAYMENT", orderId,
                 "销售订单 " + row.orderNo() + " 回款 " + amount + "，单号 " + paymentNo);
         return detail(orderId);
@@ -668,16 +779,52 @@ public class CrmOrderService {
             throw ApiException.badRequest("发票金额必须大于 0");
         }
         Timestamp now = Timestamp.from(Instant.now());
+        Integer duplicateInvoice = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM crm_order_invoice WHERE tenant_id = ? AND invoice_no = ?
+                """, Integer.class, tenantId, invoiceNo);
+        if (duplicateInvoice != null && duplicateInvoice > 0) {
+            throw CrmSupport.conflict("发票号已关联：" + invoiceNo);
+        }
+        String finInvoiceId = null;
+        LocalDate invoiceDate = CrmSupport.date(request.invoiceDate(), "开票日期", LocalDate.now());
+        if (financeSyncEnabled) {
+            if (!integration.finConfigured()) {
+                throw ApiException.serviceUnavailable("财务联动已启用但未配置 FIN 地址");
+            }
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("orderId", orderId);
+            body.put("orderNo", row.orderNo());
+            body.put("customerId", row.accountId());
+            body.put("customerCode", accountCode(tenantId, row.accountId()));
+            body.put("invoiceNo", invoiceNo);
+            body.put("invoiceDate", invoiceDate.toString());
+            body.put("taxRate", new BigDecimal("0.13"));
+            body.put("overrideCreditLimit", false);
+            body.put("lines", orderLines(tenantId, orderId).stream().map(line -> {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("materialCode", line.productCode());
+                item.put("description", line.productName());
+                item.put("quantity", line.quantity());
+                item.put("unitPrice", line.unitPrice());
+                return item;
+            }).toList());
+            body.put("description", "CRM 销售订单 " + row.orderNo() + " 发票 " + invoiceNo);
+            JsonNode data = integration.financeInvoice(tenantId, body);
+            finInvoiceId = data.path("id").asText(null);
+            if (data.path("totalAmount").isNumber()) {
+                amount = CrmSupport.amount(data.path("totalAmount").decimalValue());
+            }
+        }
         try {
             jdbc.update("""
                     INSERT INTO crm_order_invoice (id, tenant_id, order_id, invoice_no,
-                        invoice_date, amount, status, source_system, remark, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, 'FIN', ?, ?)
-                    """, CrmSupport.id("oinv"), tenantId, orderId, invoiceNo,
-                    CrmSupport.date(request.invoiceDate(), "开票日期", null), amount,
+                        invoice_date, amount, status, source_system, remark, created_at,
+                        fin_invoice_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'FIN', ?, ?, ?)
+                    """, CrmSupport.id("oinv"), tenantId, orderId, invoiceNo, invoiceDate, amount,
                     CrmSupport.enumValue(request.status(), SetHolder.ORDER_INVOICE_STATUSES,
                             "发票状态", "ISSUED"),
-                    CrmSupport.trimToNull(request.remark()), now);
+                    CrmSupport.trimToNull(request.remark()), now, finInvoiceId);
         } catch (DuplicateKeyException ex) {
             throw CrmSupport.conflict("发票号已关联：" + invoiceNo);
         }
@@ -691,9 +838,128 @@ public class CrmOrderService {
                 UPDATE crm_sales_order SET invoiced_amount = ?, invoice_status = ?, updated_at = ?
                 WHERE tenant_id = ? AND id = ?
                 """, invoiced, invoiceStatus, now, tenantId, orderId);
+        Map<String, Object> invoicedEvent = new LinkedHashMap<>();
+        invoicedEvent.put("orderId", orderId);
+        invoicedEvent.put("orderNo", row.orderNo());
+        invoicedEvent.put("tenantId", tenantId);
+        invoicedEvent.put("invoiceNo", invoiceNo);
+        invoicedEvent.put("finInvoiceId", finInvoiceId);
+        invoicedEvent.put("amount", amount);
+        invoicedEvent.put("currency", row.currency());
+        eventPublisher.publish(CrmTopics.ORDER_INVOICED, CrmTopics.ORDER_INVOICED, invoicedEvent);
         audit(tenantId, "CRM_ORDER_INVOICE", orderId,
                 "销售订单 " + row.orderNo() + " 关联发票 " + invoiceNo);
         return detail(orderId);
+    }
+
+    /**
+     * C3 库存同步分配 Saga：CONFIRMED → ALLOCATING → 逐行预留 → ALLOCATED。
+     * 任一行失败逆序释放已预留并回到 CONFIRMED；预留键含分配版本，重试幂等。
+     */
+    private Order allocateWithInventorySync(String tenantId, OrderRow row, String orderId,
+                                            AllocationRequest request, String warehouseId,
+                                            String warehouseName) {
+        if (!integration.scmConfigured()) {
+            throw ApiException.serviceUnavailable("库存同步已启用但未配置 SCM 地址");
+        }
+        List<OrderLineRow> lines = orderLines(tenantId, orderId);
+        List<LineAllocation> prepared = new ArrayList<>();
+        if (request.lines() == null || request.lines().isEmpty()) {
+            for (OrderLineRow line : lines) {
+                BigDecimal quantity = CrmSupport.qty(line.quantity())
+                        .subtract(CrmSupport.qty(line.allocatedQuantity()));
+                if (quantity.signum() > 0) {
+                    prepared.add(new LineAllocation(line, quantity));
+                }
+            }
+        } else {
+            for (AllocationLineInput input : request.lines()) {
+                OrderLineRow line = requireLine(lines, input.orderLineId());
+                BigDecimal quantity = CrmSupport.qty(input.quantity());
+                if (quantity.signum() <= 0) {
+                    throw ApiException.badRequest("分配数量必须大于 0");
+                }
+                BigDecimal available = CrmSupport.qty(line.quantity())
+                        .subtract(CrmSupport.qty(line.allocatedQuantity()));
+                if (quantity.compareTo(available) > 0) {
+                    throw ApiException.badRequest("分配数量超过订单数量：" + line.productName());
+                }
+                prepared.add(new LineAllocation(line, quantity));
+            }
+        }
+        if (prepared.isEmpty()) {
+            throw ApiException.badRequest("没有可分配的订单数量");
+        }
+        int revision = row.allocateRevision() + 1;
+        String sourceRef = reservationRef(orderId, revision);
+        Timestamp now = Timestamp.from(Instant.now());
+        int updated = jdbc.update("""
+                UPDATE crm_sales_order SET status = 'ALLOCATING', allocate_revision = ?,
+                    updated_at = ? WHERE tenant_id = ? AND id = ? AND status = 'CONFIRMED'
+                """, revision, now, tenantId, orderId);
+        if (updated == 0) {
+            throw CrmSupport.conflict("订单状态已变化，请刷新后重试");
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("sourceType", "CRM_ORDER");
+        body.put("sourceRef", sourceRef);
+        body.put("orderId", orderId);
+        body.put("warehouseId", warehouseId);
+        body.put("lines", prepared.stream().map(line -> {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("reservationKey", reservationKey(orderId, line.line().id(), revision,
+                    "reserve"));
+            item.put("materialCode", line.line().productCode());
+            item.put("quantity", line.quantity());
+            return item;
+        }).toList());
+        try {
+            integration.reserve(tenantId, body);
+        } catch (RuntimeException ex) {
+            releaseReservationsQuietly(tenantId, sourceRef, "分配失败回滚预留");
+            jdbc.update("""
+                    UPDATE crm_sales_order SET status = 'CONFIRMED', updated_at = ?
+                    WHERE tenant_id = ? AND id = ? AND status = 'ALLOCATING'
+                    """, Timestamp.from(Instant.now()), tenantId, orderId);
+            throw CrmSupport.conflict("库存不足，已释放预留并回到已确认（FL110603）："
+                    + ex.getMessage());
+        }
+        for (LineAllocation line : prepared) {
+            allocateLine(tenantId, line.line().id(), line.quantity(), warehouseId, warehouseName);
+        }
+        jdbc.update("""
+                UPDATE crm_sales_order SET status = 'ALLOCATED', allocated_at = ?, updated_at = ?
+                WHERE tenant_id = ? AND id = ? AND status = 'ALLOCATING'
+                """, Timestamp.from(Instant.now()), Timestamp.from(Instant.now()), tenantId, orderId);
+        audit(tenantId, "CRM_ORDER_ALLOCATE", orderId,
+                "销售订单 " + row.orderNo() + " 通过 SCM 预留仓库 " + warehouseId);
+        return detail(orderId);
+    }
+
+    private void releaseReservationsQuietly(String tenantId, String sourceRef, String reason) {
+        try {
+            integration.releaseReservations(tenantId, Map.of("sourceRef", sourceRef,
+                    "reason", reason));
+        } catch (RuntimeException ex) {
+            // 释放失败由 SCM 预留过期任务兜底，不能阻塞订单状态回滚
+            audit(tenantId, "CRM_ORDER_RELEASE_FAILED", sourceRef,
+                    "释放 SCM 预留失败：" + ex.getMessage());
+        }
+    }
+
+    private static String reservationRef(String orderId, int revision) {
+        return "crm-order:" + orderId + ":" + revision;
+    }
+
+    private static String reservationKey(String orderId, String lineId, int revision,
+                                         String stage) {
+        return reservationRef(orderId, revision) + ":" + lineId + ":" + stage;
+    }
+
+    private String accountCode(String tenantId, String accountId) {
+        return jdbc.query("SELECT code FROM crm_account WHERE tenant_id = ? AND id = ?",
+                        (rs, i) -> rs.getString(1), tenantId, accountId).stream().findFirst()
+                .orElse(null);
     }
 
     // ---------------------------------------------------------------- 内部方法
@@ -1011,6 +1277,9 @@ public class CrmOrderService {
     }
 
     private record PreparedShipLine(OrderLineRow line, BigDecimal quantity) {
+    }
+
+    private record LineAllocation(OrderLineRow line, BigDecimal quantity) {
     }
 
     private record PreparedReturnLine(OrderLineRow line, BigDecimal quantity, BigDecimal amount) {

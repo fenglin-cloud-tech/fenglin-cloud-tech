@@ -193,7 +193,9 @@ public class ScmSupplierService {
             throw ScmSupport.conflict("供应商编码已存在：" + code);
         }
         audit(tenantId, "SCM_SUPPLIER_CREATE", id, "新增供应商 " + code + " " + name);
-        return toSupplier(requireSupplier(tenantId, id));
+        SupplierRow created = requireSupplier(tenantId, id);
+        publishChanged(tenantId, created);
+        return toSupplier(created);
     }
 
     @Transactional
@@ -237,7 +239,23 @@ public class ScmSupplierService {
                 request.remark() == null ? row.remark() : ScmSupport.trimToNull(request.remark()),
                 Timestamp.from(Instant.now()), tenantId, supplierId);
         audit(tenantId, "SCM_SUPPLIER_UPDATE", supplierId, "修改供应商 " + row.code());
-        return toSupplier(requireSupplier(tenantId, supplierId));
+        SupplierRow updated = requireSupplier(tenantId, supplierId);
+        publishChanged(tenantId, updated);
+        return toSupplier(updated);
+    }
+
+    /** 供应商主数据变更：FIN 按 supplierCode + external_ref 对齐客商。 */
+    private void publishChanged(String tenantId, SupplierRow supplier) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("supplierId", supplier.id());
+        payload.put("supplierCode", supplier.code());
+        payload.put("supplierName", supplier.name());
+        payload.put("tenantId", tenantId);
+        payload.put("taxNo", supplier.taxNo());
+        payload.put("status", supplier.status());
+        payload.put("categoryCode", supplier.categoryCode());
+        payload.put("changedAt", ScmSupport.iso(Instant.now()));
+        eventPublisher.publish(ScmTopics.SUPPLIER_CHANGED, ScmTopics.SUPPLIER_CHANGED, payload);
     }
 
     // ---------------------------------------------------------------- 准入与状态机
@@ -295,6 +313,7 @@ public class ScmSupplierService {
         payload.put("approvedBy", approved.approvedBy());
         payload.put("approvedAt", ScmSupport.iso(approved.approvedAt()));
         eventPublisher.publish(ScmTopics.SUPPLIER_APPROVED, ScmTopics.SUPPLIER_APPROVED, payload);
+        publishChanged(tenantId, approved);
         audit(tenantId, "SCM_SUPPLIER_APPROVE", supplierId,
                 "供应商准入通过 " + approved.code()
                         + (request == null || request.comment() == null ? ""

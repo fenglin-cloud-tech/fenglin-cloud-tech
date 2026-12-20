@@ -1,0 +1,4 @@
+building_code,floor_code,code,name,room_type,area_sqm,capacity,status
+BLD-CST-SH,F01,R-101,临港项目会议室,MEETING,68,20,ACTIVE
+BLD-CST-SH,F01,R-102,项目部办公区,OFFICE,240,40,ACTIVE
+BLD-CST-SH,F02,R-201,安全体验区,OFFICE,120,30,ACTIVE

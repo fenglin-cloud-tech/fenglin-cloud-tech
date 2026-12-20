@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 @Configuration
-@EnableConfigurationProperties(ServiceAuthProperties.class)
+@EnableConfigurationProperties({ServiceAuthProperties.class, EntitlementProperties.class})
 public class GatewayConfig {
 
     @Bean

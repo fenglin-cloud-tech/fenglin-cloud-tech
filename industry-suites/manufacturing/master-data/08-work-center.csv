@@ -1,0 +1,5 @@
+plant_code,workshop_code,code,name,capacity_minutes_per_day,efficiency,status
+PLANT-SH,WS-MACH,WC-CUT,数控下料中心,480,100,ACTIVE
+PLANT-SH,WS-ASSY,WC-ASSY,总装线,480,95,ACTIVE
+PLANT-SH,WS-ASSY,WC-QC,成品检验台,480,100,ACTIVE
+PLANT-SH,WS-MACH,WC-WELD,焊接工作站,480,90,ACTIVE

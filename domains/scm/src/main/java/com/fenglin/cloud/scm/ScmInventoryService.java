@@ -266,7 +266,9 @@ public class ScmInventoryService {
             throw ScmSupport.conflict("物料 SKU 已存在：" + sku);
         }
         audit(tenantId, "SCM_MATERIAL_CREATE", id, "新增物料 " + sku + " " + name);
-        return toMaterial(requireMaterialRow(tenantId, id));
+        MaterialRow created = requireMaterialRow(tenantId, id);
+        publishMaterialChanged(tenantId, created);
+        return toMaterial(created);
     }
 
     @Transactional
@@ -302,7 +304,9 @@ public class ScmInventoryService {
             throw ScmSupport.conflict("物料 SKU 已存在：" + request.sku());
         }
         audit(tenantId, "SCM_MATERIAL_UPDATE", materialId, "修改物料 " + row.sku());
-        return toMaterial(requireMaterialRow(tenantId, materialId));
+        MaterialRow updated = requireMaterialRow(tenantId, materialId);
+        publishMaterialChanged(tenantId, updated);
+        return toMaterial(updated);
     }
 
     // ---------------------------------------------------------------- 库存查询
@@ -479,6 +483,239 @@ public class ScmInventoryService {
         audit(tenantId, "SCM_STOCK_RESERVE_RELEASE", row.materialId(),
                 "释放预留 " + row.materialCode() + "，数量=" + row.quantity());
         return requireReservationView(tenantId, reservationId);
+    }
+
+    // ---------------------------------------------------------------- 跨域预留与出库（C3）
+
+    /**
+     * 按来源批量预留库存：{@code reservationKey} 为业务幂等键。
+     * 已存在 ACTIVE/PARTIAL 预留时直接返回；已释放/已消耗的预留允许按新数量重新激活。
+     */
+    @Transactional
+    public Map<String, Object> reserveForSource(ScmCrossDomainDtos.ReserveBatch request) {
+        String tenantId = ScmSupport.requireTenant();
+        String warehouseId = ScmSupport.requireText(request.warehouseId(), "预留仓库");
+        requireWarehouseRow(tenantId, warehouseId);
+        if (request.lines() == null || request.lines().isEmpty()) {
+            throw ApiException.badRequest("预留明细不能为空");
+        }
+        String sourceType = ScmSupport.trimToNull(request.sourceType()) == null
+                ? "MANUAL" : request.sourceType().trim();
+        Timestamp expiresAt = ScmSupport.trimToNull(request.expiresAt()) == null ? null
+                : Timestamp.from(java.time.Instant.parse(request.expiresAt()));
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (ScmCrossDomainDtos.ReserveLine line : request.lines()) {
+            String key = ScmSupport.requireText(line.reservationKey(), "预留幂等键");
+            String materialCode = ScmSupport.requireText(line.materialCode(), "物料编码");
+            BigDecimal quantity = requireQuantity(line.quantity(), "预留数量");
+            MaterialRow material = requireMaterial(tenantId, null, materialCode);
+            ReservationRow existing = jdbc.query("""
+                            SELECT * FROM scm_stock_reservation
+                            WHERE tenant_id = ? AND source_type = ? AND source_ref = ?
+                            """, ScmRepository.RESERVATION_MAPPER, tenantId, sourceType, key)
+                    .stream().findFirst().orElse(null);
+            if (existing != null && ("ACTIVE".equals(existing.status())
+                    || "PARTIAL".equals(existing.status()))) {
+                result.add(reservationEventPayload(existing));
+                continue;
+            }
+            BigDecimal available = availableQuantity(tenantId, warehouseId, material.id(), null, null);
+            if (quantity.compareTo(available) > 0) {
+                throw ApiException.unprocessable("可用库存不足，物料 " + materialCode
+                        + " 当前可用 " + available.toPlainString());
+            }
+            allocateReserved(tenantId, warehouseId, material.id(), quantity, true);
+            Timestamp now = Timestamp.from(Instant.now());
+            if (existing == null) {
+                jdbc.update("""
+                        INSERT INTO scm_stock_reservation (id, tenant_id, material_id, material_code,
+                            material_name, warehouse_id, quantity, consumed_quantity, status,
+                            source_type, source_ref, remark, expires_at, created_at, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'ACTIVE', ?, ?, ?, ?, ?, ?)
+                        """, ScmSupport.id("rsv"), tenantId, material.id(), material.sku(),
+                        material.name(), warehouseId, quantity, sourceType, key,
+                        ScmSupport.trimToNull(request.orderId()), expiresAt, now, now);
+            } else {
+                jdbc.update("""
+                        UPDATE scm_stock_reservation SET quantity = ?, consumed_quantity = 0,
+                            status = 'ACTIVE', warehouse_id = ?, expires_at = ?, updated_at = ?
+                        WHERE tenant_id = ? AND id = ?
+                        """, quantity, warehouseId, expiresAt, now, tenantId, existing.id());
+            }
+            ReservationRow saved = jdbc.query("""
+                            SELECT * FROM scm_stock_reservation
+                            WHERE tenant_id = ? AND source_type = ? AND source_ref = ?
+                            """, ScmRepository.RESERVATION_MAPPER, tenantId, sourceType, key)
+                    .stream().findFirst().orElseThrow();
+            eventPublisher.publish(ScmTopics.STOCK_RESERVED, ScmTopics.STOCK_RESERVED,
+                    reservationEventPayload(saved));
+            result.add(reservationEventPayload(saved));
+        }
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("sourceRef", ScmSupport.trimToNull(request.sourceRef()));
+        response.put("reservations", result);
+        return response;
+    }
+
+    /**
+     * 按预留出库：先扣减预占再出库，保证同一预留在并发下不会被重复消耗。
+     * 以库存流水 source_ref = reservationKey 幂等，重复调用直接返回已出库结果。
+     */
+    @Transactional
+    public Map<String, Object> issueFromReservation(ScmCrossDomainDtos.IssueBatch request) {
+        String tenantId = ScmSupport.requireTenant();
+        if (request.lines() == null || request.lines().isEmpty()) {
+            throw ApiException.badRequest("出库明细不能为空");
+        }
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (ScmCrossDomainDtos.IssueLine line : request.lines()) {
+            String key = ScmSupport.requireText(line.reservationKey(), "预留幂等键");
+            String materialCode = ScmSupport.requireText(line.materialCode(), "物料编码");
+            BigDecimal quantity = requireQuantity(line.quantity(), "出库数量");
+            ReservationRow reservation = jdbc.query("""
+                            SELECT * FROM scm_stock_reservation
+                            WHERE tenant_id = ? AND source_ref = ?
+                            """, ScmRepository.RESERVATION_MAPPER, tenantId, key)
+                    .stream().findFirst()
+                    .orElseThrow(() -> ScmSupport.conflict("预留不存在或已失效：" + key));
+            boolean alreadyIssued = !jdbc.query("""
+                            SELECT id FROM scm_stock_movement
+                            WHERE tenant_id = ? AND movement_type = 'ISSUE' AND source_ref = ?
+                            """, (rs, i) -> rs.getString(1), tenantId, key).isEmpty();
+            if (alreadyIssued) {
+                result.add(reservationEventPayload(reservation));
+                continue;
+            }
+            if (!"ACTIVE".equals(reservation.status()) && !"PARTIAL".equals(reservation.status())) {
+                throw ScmSupport.conflict("预留状态不可出库：" + reservation.status());
+            }
+            BigDecimal consumed = ScmSupport.qty(reservation.consumedQuantity());
+            BigDecimal remaining = ScmSupport.qty(reservation.quantity()).subtract(consumed);
+            if (quantity.compareTo(remaining) > 0) {
+                throw ScmSupport.conflict("出库数量超过预留剩余量 " + remaining.toPlainString()
+                        + "（FL110603）");
+            }
+            allocateReserved(tenantId, reservation.warehouseId(), reservation.materialId(),
+                    quantity, false);
+            stockOut(tenantId, reservation.warehouseId(), null, reservation.materialId(),
+                    reservation.materialCode(), null, quantity, null, "ISSUE",
+                    ScmSupport.trimToNull(request.sourceType()) == null
+                            ? "CRM_ORDER" : request.sourceType().trim(),
+                    key, "销售发货出库 " + reservation.materialCode());
+            BigDecimal consumedAfter = consumed.add(quantity);
+            String status = consumedAfter.compareTo(ScmSupport.qty(reservation.quantity())) >= 0
+                    ? "CONSUMED" : "PARTIAL";
+            jdbc.update("""
+                    UPDATE scm_stock_reservation SET consumed_quantity = ?, status = ?,
+                        updated_at = ? WHERE tenant_id = ? AND id = ?
+                    """, consumedAfter, status, Timestamp.from(Instant.now()), tenantId,
+                    reservation.id());
+            ReservationRow updated = jdbc.query("SELECT * FROM scm_stock_reservation"
+                            + " WHERE tenant_id = ? AND id = ?", ScmRepository.RESERVATION_MAPPER,
+                    tenantId, reservation.id()).stream().findFirst().orElseThrow();
+            Map<String, Object> payload = reservationEventPayload(updated);
+            payload.put("quantity", ScmSupport.qty(quantity));
+            payload.put("orderId", ScmSupport.trimToNull(request.sourceRef()));
+            eventPublisher.publish(ScmTopics.STOCK_ISSUED, ScmTopics.STOCK_ISSUED, payload);
+            result.add(payload);
+        }
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("sourceRef", ScmSupport.trimToNull(request.sourceRef()));
+        response.put("issues", result);
+        return response;
+    }
+
+    /** 销售退货入库：按 {@code sourceRef:materialCode} 幂等，重复调用不重复入库。 */
+    @Transactional
+    public Map<String, Object> stockReturn(ScmCrossDomainDtos.ReturnBatch request) {
+        String tenantId = ScmSupport.requireTenant();
+        String warehouseId = ScmSupport.requireText(request.warehouseId(), "退货入库仓库");
+        requireWarehouseRow(tenantId, warehouseId);
+        if (request.lines() == null || request.lines().isEmpty()) {
+            throw ApiException.badRequest("退货明细不能为空");
+        }
+        String sourceRef = ScmSupport.requireText(request.sourceRef(), "退货来源");
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (ScmCrossDomainDtos.ReturnLine line : request.lines()) {
+            String materialCode = ScmSupport.requireText(line.materialCode(), "物料编码");
+            BigDecimal quantity = requireQuantity(line.quantity(), "退货数量");
+            String key = sourceRef + ":" + materialCode;
+            boolean exists = !jdbc.query("""
+                            SELECT id FROM scm_stock_movement
+                            WHERE tenant_id = ? AND movement_type = 'RETURN_IN' AND source_ref = ?
+                            """, (rs, i) -> rs.getString(1), tenantId, key).isEmpty();
+            if (exists) {
+                result.add(Map.of("materialCode", materialCode, "duplicated", true));
+                continue;
+            }
+            MaterialRow material = requireMaterial(tenantId, null, materialCode);
+            BigDecimal unitCost = line.unitPrice() == null ? material.avgCost() : line.unitPrice();
+            stockIn(tenantId, warehouseId, null, material.id(), material.sku(), material.name(),
+                    material.unit(), null, quantity, unitCost, "RETURN_IN", "CRM_ORDER_RETURN",
+                    key, "销售退货入库 " + materialCode);
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("tenantId", tenantId);
+            payload.put("materialId", material.id());
+            payload.put("materialCode", material.sku());
+            payload.put("warehouseId", warehouseId);
+            payload.put("quantity", ScmSupport.qty(quantity));
+            payload.put("unitCost", unitCost);
+            payload.put("sourceRef", sourceRef);
+            payload.put("returnedAt", ScmSupport.iso(Instant.now()));
+            eventPublisher.publish(ScmTopics.STOCK_RETURNED, ScmTopics.STOCK_RETURNED, payload);
+            result.add(payload);
+        }
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("sourceRef", sourceRef);
+        response.put("lines", result);
+        return response;
+    }
+
+    /**
+     * 按来源前缀释放未消耗预留（订单取消/超时）：只释放 remaining，已出库部分不回补。
+     */
+    @Transactional
+    public Map<String, Object> releaseBySource(ScmCrossDomainDtos.ReleaseRequest request) {
+        String tenantId = ScmSupport.requireTenant();
+        String sourceRef = ScmSupport.requireText(request.sourceRef(), "预留来源");
+        List<ReservationRow> rows = jdbc.query("""
+                        SELECT * FROM scm_stock_reservation
+                        WHERE tenant_id = ? AND source_ref LIKE ?
+                          AND status IN ('ACTIVE', 'PARTIAL')
+                        """, ScmRepository.RESERVATION_MAPPER, tenantId, sourceRef + "%");
+        for (ReservationRow row : rows) {
+            BigDecimal remaining = ScmSupport.qty(row.quantity())
+                    .subtract(ScmSupport.qty(row.consumedQuantity()));
+            if (remaining.signum() > 0) {
+                allocateReserved(tenantId, row.warehouseId(), row.materialId(), remaining, false);
+            }
+            jdbc.update("""
+                    UPDATE scm_stock_reservation SET status = 'RELEASED', updated_at = ?
+                    WHERE tenant_id = ? AND id = ? AND status IN ('ACTIVE', 'PARTIAL')
+                    """, Timestamp.from(Instant.now()), tenantId, row.id());
+            eventPublisher.publish(ScmTopics.STOCK_RELEASED, ScmTopics.STOCK_RELEASED,
+                    reservationEventPayload(row));
+        }
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("sourceRef", sourceRef);
+        response.put("released", rows.size());
+        return response;
+    }
+
+    private Map<String, Object> reservationEventPayload(ReservationRow row) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("reservationId", row.id());
+        payload.put("tenantId", ScmSupport.requireTenant());
+        payload.put("materialId", row.materialId());
+        payload.put("materialCode", row.materialCode());
+        payload.put("warehouseId", row.warehouseId());
+        payload.put("quantity", ScmSupport.qty(row.quantity()));
+        payload.put("consumedQuantity", ScmSupport.qty(row.consumedQuantity()));
+        payload.put("status", row.status());
+        payload.put("sourceType", row.sourceType());
+        payload.put("sourceRef", row.sourceRef());
+        payload.put("reservedAt", ScmSupport.iso(row.createdAt()));
+        return payload;
     }
 
     public List<Reservation> reservations(String materialId, String status) {
@@ -1143,6 +1380,21 @@ public class ScmInventoryService {
         payload.put("safetyStock", ScmSupport.qty(material.safetyStock()));
         payload.put("detectedAt", ScmSupport.iso(now));
         return eventPublisher.publish(ScmTopics.STOCK_LOW, ScmTopics.STOCK_LOW, payload);
+    }
+
+    /** 物料主数据变更：下游按 SKU 对齐，不依赖物料 ID。 */
+    private void publishMaterialChanged(String tenantId, MaterialRow material) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("materialId", material.id());
+        payload.put("materialCode", material.sku());
+        payload.put("materialName", material.name());
+        payload.put("tenantId", tenantId);
+        payload.put("spec", material.spec());
+        payload.put("unit", material.unit());
+        payload.put("category", material.category());
+        payload.put("status", material.status());
+        payload.put("changedAt", ScmSupport.iso(Instant.now()));
+        eventPublisher.publish(ScmTopics.MATERIAL_CHANGED, ScmTopics.MATERIAL_CHANGED, payload);
     }
 
     private String warehouseName(String tenantId, String warehouseId) {

@@ -571,6 +571,28 @@ public class FinVoucherService {
     }
 
     /**
+     * 项目维度自动凭证：在子账凭证基础上回填项目/成本中心辅助核算，
+     * 供项目损益与总账项目维度余额对账（C7）。
+     */
+    @Transactional
+    public Voucher createProjectVoucher(String tenantId, String source, String sourceRef,
+                                        String summary, String memo, String currency,
+                                        LocalDate businessDate, String projectId,
+                                        String costCenterId,
+                                        List<SubledgerLine> lineSpecs) {
+        Voucher voucher = createSubledgerVoucher(tenantId, source, sourceRef, summary, memo,
+                currency, businessDate, lineSpecs);
+        if (projectId != null || costCenterId != null) {
+            jdbc.update("""
+                    UPDATE fin_voucher_line SET aux_project = COALESCE(?, aux_project),
+                        aux_cost_center = COALESCE(?, aux_cost_center)
+                    WHERE tenant_id = ? AND voucher_id = ?
+                    """, projectId, costCenterId, tenantId, voucher.id());
+        }
+        return voucher;
+    }
+
+    /**
      * 工资表审批通过自动生成工资凭证：借职工薪酬费用，贷社保、公积金、个税与银行存款。
      *
      * <p>来源固定为 {@code PAYROLL}、来源单号取算薪批次 ID；借贷按各分项精确配平，
