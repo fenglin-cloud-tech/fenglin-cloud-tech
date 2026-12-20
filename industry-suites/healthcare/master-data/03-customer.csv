@@ -1,5 +1,0 @@
-code,name,short_name,industry,company_scale,region,level,status,owner_name,province,city,address,source
-ACC-HC-0001,上海临港企业员工健康管理中心,临港健康中心,企业健康,MEDIUM,华东,A,ACTIVE,张健康,上海市,上海市,上海市浦东新区临港新片区环湖西二路 888 号,REFERRAL
-ACC-HC-0002,苏州工业园区总工会,园区总工会,企业体检,MEDIUM,华东,A,ACTIVE,李工会,江苏省,苏州市,苏州市工业园区星湖街 66 号,WEBSITE
-ACC-HC-0003,平安健康保险股份有限公司上海分公司,平安健康险,商业保险,LARGE,华东,KA,ACTIVE,周保险,上海市,上海市,上海市浦东新区陆家嘴环路 1333 号,EXHIBITION
-ACC-HC-0004,杭州城投职工服务中心,城投职工中心,企业体检,SMALL,华东,B,POTENTIAL,吴城投,浙江省,杭州市,杭州市上城区解放东路 18 号,PHONE

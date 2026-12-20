@@ -1,6 +1,0 @@
-building_code,floor_code,code,name,room_type,area_sqm,capacity,status
-BLD-EDU-SH,F01,R-101,多媒体教室 1,OFFICE,90,40,ACTIVE
-BLD-EDU-SH,F01,R-102,多媒体教室 2,OFFICE,90,40,ACTIVE
-BLD-EDU-SH,F02,R-201,实训机房,OFFICE,120,45,ACTIVE
-BLD-EDU-SH,F02,R-202,教研会议室,MEETING,60,24,ACTIVE
-BLD-EDU-SH,F03,R-301,教材库,STORAGE,150,0,ACTIVE

@@ -1,6 +1,0 @@
-building_code,floor_code,code,name,room_type,area_sqm,capacity,status
-BLD-HC-01,F01,R-101,全科诊室 1,OFFICE,24,2,ACTIVE
-BLD-HC-01,F01,R-102,全科诊室 2,OFFICE,24,2,ACTIVE
-BLD-HC-01,F02,R-201,治疗室,OFFICE,40,6,ACTIVE
-BLD-HC-01,F02,R-202,会议室,MEETING,60,20,ACTIVE
-BLD-HC-01,F03,R-301,药库,STORAGE,120,0,ACTIVE

@@ -1,0 +1,5 @@
+code,name,short_name,industry,company_scale,region,level,status,owner_name,province,city,address,source
+ACC-LOG-0001,华东智造集团有限公司,华东智造,装备制造,LARGE,华东,KA,ACTIVE,张客户,上海市,上海市,上海市浦东新区临港新片区智造大道 100 号,REFERRAL
+ACC-LOG-0002,云启信息技术有限公司,云启信息,信息技术,MEDIUM,华东,A,ACTIVE,李客户,上海市,上海市,上海市浦东新区张江路 66 号,WEBSITE
+ACC-LOG-0003,顺达商贸有限公司,顺达商贸,商贸流通,MEDIUM,华南,A,ACTIVE,周客户,广东省,广州市,广州市白云区物流大道 18 号,EXHIBITION
+ACC-LOG-0004,宁波海创电气股份有限公司,海创电气,电子制造,MEDIUM,华东,B,ACTIVE,吴客户,浙江省,宁波市,宁波市北仑区港城路 18 号,PHONE

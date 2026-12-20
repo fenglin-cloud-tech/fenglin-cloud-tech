@@ -1,0 +1,15 @@
+legal_entity_name,code,name,parent_code,level_no,status,sort_order
+丰麟化工科技有限公司,HQ,集团总部,,1,ACTIVE,10
+丰麟化工科技有限公司,PLANT-SH,上海化工基地,HQ,2,ACTIVE,20
+丰麟化工科技有限公司,FIN,财务部,HQ,2,ACTIVE,30
+丰麟化工科技有限公司,HR,人力资源部,HQ,2,ACTIVE,40
+丰麟化工科技有限公司,SCM,供应链中心,HQ,2,ACTIVE,50
+丰麟化工科技有限公司,PROD,生产制造部,PLANT-SH,3,ACTIVE,60
+丰麟化工科技有限公司,REACT,反应车间,PROD,4,ACTIVE,70
+丰麟化工科技有限公司,FILL,灌装包装车间,PROD,4,ACTIVE,80
+丰麟化工科技有限公司,QA,质量保证部,PLANT-SH,3,ACTIVE,90
+丰麟化工科技有限公司,QC,质量检验中心,QA,4,ACTIVE,100
+丰麟化工科技有限公司,ENG,工艺技术部,PLANT-SH,3,ACTIVE,110
+丰麟化工科技有限公司,EHS,安全环保部,PLANT-SH,3,ACTIVE,120
+丰麟化工科技有限公司,EQP,设备动力部,PLANT-SH,3,ACTIVE,130
+丰麟化工科技有限公司,SALES,销售中心,HQ,2,ACTIVE,140

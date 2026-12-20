@@ -1,4 +1,4 @@
-# 丰麟云枢 · 建筑施工行业套件 菜单树
+# 丰麟云枢 · 建筑工程行业套件 菜单树
 # 节点与现有前端路由、工作台应用清单（wb_app）一一对应；view_key 为微应用内页签键。
 # 事实来源：domains/workbench/src/main/resources/db/migration/V*.sql、web/*/src/constants.js
 suite: construction
@@ -12,7 +12,7 @@ route_basis:
   app_id_alias_note: 设施与空间在 wb_app 注册为 fl-eam-facility，web/workbench/src/constants.js 中存在别名 fl-asset-facility；安装以 wb_app 注册值为准。
 menu:
   - id: root
-    title: 建筑施工工作台
+    title: 建筑工程工作台
     route: /workbench
     permission: workbench:read
     children:

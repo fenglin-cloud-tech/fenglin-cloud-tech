@@ -23,9 +23,10 @@ class SuiteCatalogLoaderTest {
                 mock(SuiteRegistryRepository.class));
 
         assertThat(loader.reload()).isEqualTo(7);
-        assertThat(catalog.suiteCodes()).containsExactlyInAnyOrder("construction", "education",
-                "healthcare", "logistics", "manufacturing", "professional-services",
-                "retail-chain");
+        // 内容包 v3：首发 7 套（教育/医疗/物流移入 _candidates，不参与加载）
+        assertThat(catalog.suiteCodes()).containsExactlyInAnyOrder("construction", "distribution",
+                "holding-group", "manufacturing", "process-manufacturing",
+                "professional-services", "retail-chain");
 
         SuiteDefinition manufacturing = catalog.latest("manufacturing").orElseThrow();
         assertThat(manufacturing.version()).isEqualTo("1.0.0");

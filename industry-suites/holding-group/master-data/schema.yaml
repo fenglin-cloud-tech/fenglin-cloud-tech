@@ -1,0 +1,79 @@
+# holding-group 预置主数据字段映射
+# 业务键列（legal_entity_name、parent_code、code）在导入时解析为外键 id；其余列名与仓库真实表字段一致。
+suite: holding-group
+version: 1.0.0
+encoding: UTF-8
+prerequisites:
+  - 租户 tnt_demo 已存在；08-legal-entity 必须先于 01-org 导入，01-org 的 legal_entity_name 依赖法人主体
+  - 09-group-entity 的 code 与 hcm_legal_entity 无外键关系，仅按名称对齐（合并架构独立维护）
+import_order:
+  - 1. 08-legal-entity.csv
+  - 2. 01-org.csv
+  - 3. 02-position.csv
+  - 4. 03-customer.csv
+  - 5. 04-supplier.csv
+  - 6. 05-material.csv
+  - 7. 06-account.csv
+  - 8. 07-warehouse.csv
+  - 9. 09-group-entity.csv
+files:
+  08-legal-entity.csv:
+    target_table: hcm_legal_entity
+    columns: name,short_name,credit_code,status
+    note: 5 个法人主体（控股 + 3 家控股子公司 + 1 家参股公司），必须先导入
+  01-org.csv:
+    target_table: hcm_department
+    columns: legal_entity_name→hcm_legal_entity.name / hcm_department.code,name,parent_code(→code),level_no,status,sort_order
+    note: 每个法人主体各有一条 level_no=1 的根节点；parent_code 为空表示该法人的根
+  02-position.csv:
+    target_table: hcm_position
+    columns: code,name,job_family,job_level,status
+  03-customer.csv:
+    target_table: crm_account
+    columns: code,name,short_name,industry,company_scale,region,level,status,owner_name,province,city,address,source
+  04-supplier.csv:
+    target_table: scm_supplier
+    columns: code,name,category_code,category_name,level,status,tax_no,contact_name,contact_phone,payment_terms,currency
+    note: category_code 为集团服务类供应商（SUP-AUDIT/SUP-LEGAL/SUP-CONSULT/SUP-PROP/SUP-IT）
+  05-material.csv:
+    target_table: scm_material
+    columns: sku,name,spec,unit,category,batch_managed,safety_stock,status
+    note: 集团统采物资，非批次管理
+  06-account.csv:
+    target_table: fin_account
+    columns: code,name,parent_code,level_no,account_type,balance_direction,auxiliary_dims,sort_order,status
+    note: 多法人共用同一套科目表；应收应付要求辅助核算到法人主体
+  07-warehouse.csv:
+    target_table: scm_warehouse
+    columns: code,name,address,manager,status
+  09-group-entity.csv:
+    target_table: fin_group_entity
+    columns: code,name,parent_code,ownership_pct,consolidation_method,investment_amount,currency,status,sort_order
+    note: consolidation_method 取 FULL（控股合并）/EQUITY（权益法）/NONE；参股 40% 的供应链公司按 EQUITY 处理，不进入合并三表
+data_volume:
+  01-org.csv: 16 行
+  02-position.csv: 11 行
+  03-customer.csv: 4 行
+  04-supplier.csv: 5 行
+  05-material.csv: 6 行
+  06-account.csv: 37 行
+  07-warehouse.csv: 2 行
+  08-legal-entity.csv: 5 行
+  09-group-entity.csv: 5 行
+resolutions:
+  01-org.csv:
+    legal_entity_name: 按 hcm_legal_entity.name 唯一匹配 → hcm_department.legal_entity_id
+    parent_code: 按同租户 hcm_department.code 匹配 → hcm_department.parent_id
+    path: 导入器按父子链生成 materialized path
+  06-account.csv:
+    parent_code: 按同租户 fin_account.code 匹配 → fin_account.parent_id
+  09-group-entity.csv:
+    parent_code: 按同租户 fin_group_entity.code 匹配 → fin_group_entity.parent_code（自引用，先父后子）
+  05-material.csv:
+    sku: 按同租户 scm_material.sku 匹配，供 SCM 采购与领用引用
+
+rules:
+  - 主数据为主数据域预置内容，不新增表结构；导入前须已存在对应租户
+  - 法人主体必须先于组织结构导入，否则 01-org 无法解析 legal_entity_id
+  - 合并架构（09-group-entity）与法人主体（08-legal-entity）是两套数据：法人主体用于组织与账务，合并架构用于合并报表范围，二者需人工保持一致
+  - 会计科目在仓库基线 29 个科目上追加行业科目，未改动既有科目编码

@@ -1,0 +1,141 @@
+# 丰麟云枢 · 商贸分销行业套件（distribution）
+# 内容资产：只描述现有 47 个业务单元在商贸分销场景下的开通组合，不含业务代码。
+# 首发口径：按《01-行业套件设计》§3.3 的 7 个首发套件定义，本套件对应「商贸分销」。
+
+suite:
+  code: distribution
+  name: 商贸分销行业套件
+  name_en: Distribution & Wholesale Suite
+  version: 1.0.0
+  content_type: 行业内容包
+  release_status: 待评审
+  updated_at: "2026-12-20"
+  owner: 业务域产品组
+  brand: 丰麟云枢
+
+  positioning:
+    one_liner: 以「渠道招募到返利结算 + 订单到回款 + 采购到付款」为主轴的商贸分销开通包，面向品牌商、总代理与区域分销企业。
+    value:
+      - 多级渠道（总代/区域/终端）准入、等级、渠道价格政策与返利规则在同一域内维护，返利可按规则结算并回写应收。
+      - 客户信用额度、账期、应收账龄与催收打通，赊销风险可控。
+      - 采购、库存、补货与分销订单联动，缺货与齐套可预警，代发/直运单据链路清晰。
+    non_goals:
+      - 不提供价格与返利规则引擎（阶梯价、组合促销、返利计算表达式）（见 gaps.md G-01）。
+      - 不提供电商平台订单对接与全渠道订单中心（见 G-02）。
+      - 不提供渠道库存上报的对账与真实性校验（见 G-03）。
+    assumptions:
+      - 首发口径按《01-行业套件设计》§3.3 的 7 个首发套件定义确定：本套件对应「商贸分销」，面向不自主生产、以采销与渠道分销为主的贸易企业。
+      - 「经销商/分销商」用 `crm_channel_dealer` 承载；「渠道库存上报」用 `crm_channel_inventory_report`，均为上报口径而非实时库存。
+      - 本组合按现有 47 单元真实能力收敛，未新增单元与代码。
+
+  target:
+    industries: [快消品分销, 建材与五金分销, 医药与器械流通, 3C 与家电分销, 品牌总代理]
+    customer_size:
+      revenue: 1 亿元以上
+      employees: 200 - 5000 人
+      dealers: 50 - 5000 家下游经销商与终端
+      it_profile: 已有或计划保留电商店铺与 WMS，希望总部统一渠道、商品、信用与财务
+    org_profile:
+      - 总部 + 大区 + 城市三级销售组织，单一法人或多法人贸易主体
+      - 中心仓 + 区域仓两级库存，部分品类走供应商直发
+      - 直营大客户与经销渠道并存，赊销比例高
+    key_scenarios:
+      - 经销商准入、等级评定与渠道价格政策
+      - 分销订单、发货签收、退货与开票
+      - 返利规则设定与月度/季度返利结算
+      - 客户信用额度、账期、账龄与催收
+      - 采购补货与库存周转、缺货预警
+      - 合同审批、到期提醒与法务风险
+
+  coverage:
+    covered_units: 25
+    optional_units: 1
+    optional_units_extra: 6
+    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元"
+    domains: [CRM, SCM, FIN, GRC, HCM, PAY, EXP, OAC, BI, AI]
+    basis: 现有 47 单元真实能力；价格返利引擎、电商对接、渠道库存对账缺口单列 gaps.md
+
+  units:
+    - {unit_id: fl-crm-account, delivery_id: P1-10, unit_code: FL-CRM-01, name: 客户 360, domain: CRM, version: 0.1.0, tier: core, required: true, entry: "/apps/crm?tab=account", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:account:read, crm:account:write], capabilities: [经销商与企业客户主数据, 合同/订单/发票聚合时间线]}
+    - {unit_id: fl-crm-lead, delivery_id: P1-11, unit_code: FL-CRM-02, name: 线索与商机, domain: CRM, version: 0.1.0, tier: standard, required: true, entry: "/apps/crm?tab=lead", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:lead:read, crm:lead:write, crm:opportunity:read, crm:opportunity:write], capabilities: [渠道招募线索来源与转化, 商机阶段与赢率, 赢输原因]}
+    - {unit_id: fl-crm-quote, delivery_id: P1-12, unit_code: FL-CRM-03, name: 报价与销售合同, domain: CRM, version: 0.1.0, tier: core, required: true, entry: "/apps/crm?tab=quote", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:quote:read, crm:quote:write, crm:quote:approve, crm:contract:read, crm:contract:write], capabilities: [多版本报价与折扣审批, 销售合同条款与分期]}
+    - {unit_id: fl-crm-order, delivery_id: P1-13, unit_code: FL-CRM-04, name: 订单与履约, domain: CRM, version: 0.1.0, tier: core, required: true, entry: "/apps/crm?tab=order", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:order:read, crm:order:write, crm:order:confirm, crm:order:ship], capabilities: [分销订单确认/发货/签收/退货, 库存分配与回款开票关联]}
+    - {unit_id: fl-crm-member, delivery_id: P1-14, unit_code: FL-CRM-05, name: 会员与营销, domain: CRM, version: 0.1.0, tier: standard, required: true, entry: "/apps/crm?tab=member", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:member:read, crm:member:write, crm:campaign:read, crm:campaign:write], capabilities: [终端会员档案与等级, 积分台账, 优惠券, 客群与活动 ROI]}
+    - {unit_id: fl-crm-channel, delivery_id: P2-14, unit_code: CRM-06, name: 渠道与经销, domain: CRM, version: 0.1.0, tier: core, required: true, entry: "/apps/crm?tab=channel", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:channel:read, crm:channel:write, crm:channel:settle], capabilities: [经销商准入与等级, 渠道政策与价格, 返利规则与结算, 渠道订单与库存上报]}
+    - {unit_id: fl-crm-service, delivery_id: P2-13, unit_code: CRM-05, name: 售后服务与工单, domain: CRM, version: 0.1.0, tier: optional, required: false, entry: "/apps/crm?tab=service", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:service:read, crm:service:write, crm:service:dispatch], capabilities: [售后受理与派单, SLA 计时与升级, 备件领用与回访]}
+    - {unit_id: fl-scm-supplier, delivery_id: P1-7, unit_code: FL-SCM-01, name: 供应商管理, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=supplier", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:supplier:read, scm:supplier:write, scm:supplier:approve], capabilities: [品牌方与工厂供应商主数据, 准入审核与冻结, 绩效评估评级]}
+    - {unit_id: fl-scm-purchase, delivery_id: P1-8, unit_code: FL-SCM-02, name: 采购管理, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=purchase", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:purchase:read, scm:purchase:write, scm:purchase:approve], capabilities: [请购与询价比价, 采购订单与价格库, 收货退货]}
+    - {unit_id: fl-scm-inventory, delivery_id: P1-9, unit_code: FL-SCM-03, name: 库存与仓储, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=inventory", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:inventory:read, scm:inventory:write, scm:inventory:adjust], capabilities: [中心仓/区域仓库存与库位, 出入库调拨盘点, 安全库存预警, 移动加权平均成本]}
+    - {unit_id: fl-scm-replenishment, delivery_id: P2-12, unit_code: SCM-05, name: 需求计划与补货, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=replenishment", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:replenish:read, scm:replenish:write, scm:replenish:run], capabilities: [需求预测与准确率, 安全库存与服务水平, 补货与调拨建议, 缺货与齐套预警]}
+    - {unit_id: fl-scm-logistics, delivery_id: P2-11, unit_code: SCM-04, name: 物流与运输, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=logistics", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:logistics:read, scm:logistics:write, scm:logistics:settle], capabilities: [承运商与线路, 运输计划配载, 运单轨迹, 运费结算对账]}
+    - {unit_id: fl-fin, delivery_id: P0-4, unit_code: FL-FIN-01, name: 财务会计（总账）, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:read, fin:account:write, fin:voucher:write, fin:voucher:review, fin:voucher:post, fin:period:close, fin:report:read], capabilities: [科目表与凭证, 期间管理, 三大报表]}
+    - {unit_id: fl-fin-ar, delivery_id: P1-3, unit_code: FL-FIN-02, name: 应收与收入, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=ar", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:ar:read, fin:ar:write, fin:ar:issue, fin:ar:receipt], capabilities: [销售发票与收入确认, 收款核销, 账龄与信用额度]}
+    - {unit_id: fl-fin-ap, delivery_id: P1-4, unit_code: FL-FIN-03, name: 应付与结算, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=ap", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:ap:read, fin:ap:write, fin:ap:register, fin:ap:payment], capabilities: [采购发票登记, 付款核销与账龄, 预付款管理]}
+    - {unit_id: fl-fin-budget, delivery_id: P1-5, unit_code: FL-FIN-04, name: 全面预算, domain: FIN, version: 0.1.0, tier: standard, required: true, entry: "/apps/fin?tab=budget", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:budget:read, fin:budget:write, fin:budget:approve], capabilities: [年度/季度预算编制与版本审批, 执行占用与差异预警]}
+    - {unit_id: fl-fin-tax, delivery_id: P1-6, unit_code: FL-FIN-05, name: 税务与发票, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=tax", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:tax:read, fin:tax:write, fin:tax:file], capabilities: [税率税码与发票池, 发票查验与增值税汇总, 税款缴纳台账]}
+    - {unit_id: fl-ctr, delivery_id: P0-6, unit_code: FL-GRC-01, name: 合同全生命周期, domain: GRC, version: 0.1.0, tier: core, required: true, entry: "/apps/grc", service: "fl-biz-grc:8091", contract: grc.yaml, permissions: [grc:read, grc:contract:write, grc:contract:approve, grc:contract:sign, grc:contract:archive], capabilities: [经销与采购合同起草/审批/签署/履约/归档, 模板条款与相对方, 到期提醒]}
+    - {unit_id: fl-hcm, delivery_id: P0-2, unit_code: FL-HCM-01, name: 组织人事, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [hcm:read, hcm:org:write, hcm:employee:write, hcm:employee:offboard], capabilities: [总部-大区-城市组织, 员工花名册与入转调离]}
+    - {unit_id: fl-hcm-att, delivery_id: P0-3, unit_code: FL-HCM-02, name: 考勤与排班, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm?tab=attendance", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [att:read, att:clock, att:leave:approve, att:schedule:write, att:summary:close], capabilities: [外勤与班次排班, 打卡与请假加班, 月度考勤汇总]}
+    - {unit_id: fl-pay, delivery_id: P0-7, unit_code: FL-PAY-01, name: 薪酬与个税, domain: PAY, version: 0.1.0, tier: core, required: true, entry: "/apps/pay", service: "fl-biz-pay:8092", contract: pay.yaml, permissions: [pay:read, pay:salary:write, pay:payroll:run, pay:payroll:approve, pay:payslip:read, pay:tax:read], capabilities: [薪资档案与提成项, 月度算薪与个税, 工资条]}
+    - {unit_id: fl-exp, delivery_id: P0-1, unit_code: FL-EXP-01, name: 费用报销, domain: EXP, version: 0.1.0, tier: standard, required: true, entry: "/apps/expense", service: "fl-biz-expense:8085", contract: expense.yaml, permissions: [expense.report.read, expense.report.submit], capabilities: [销售差旅与市场费用报销, 类别汇总与预算联动]}
+    - {unit_id: fl-oa, delivery_id: P0-8, unit_code: FL-OAC-01, name: 协同办公, domain: OAC, version: 0.1.0, tier: standard, required: true, entry: "/apps/oac", service: "fl-biz-oac:8093", contract: oac.yaml, permissions: [oac:read, oac:announcement:write, oac:document:write, oac:meeting:write, oac:task:write], capabilities: [公告文档会议日程任务]}
+    - {unit_id: fl-bi, delivery_id: P1-18, unit_code: FL-BI-01, name: 经营分析驾驶舱, domain: BI, version: 0.1.0, tier: core, required: true, entry: "/apps/bi?tab=dashboard", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:dashboard:read, bi:dashboard:write, bi:dashboard:publish], capabilities: [KPI 卡片与图表, 筛选与发布版本]}
+    - {unit_id: fl-bi-analysis, delivery_id: P1-19, unit_code: FL-BI-02, name: 自助分析与报表, domain: BI, version: 0.1.0, tier: standard, required: true, entry: "/apps/bi?tab=analysis", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:report:read, bi:report:write], capabilities: [语义层查询, 报表保存与 CSV 导出, 订阅]}
+    - {unit_id: fl-bi-metric, delivery_id: P1-20, unit_code: FL-BI-03, name: 指标与数据资产, domain: BI, version: 0.1.0, tier: standard, required: true, entry: "/apps/bi?tab=metric", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:metric:read, bi:metric:write, bi:asset:read], capabilities: [指标目录与口径, 数据资产与质量规则]}
+
+  optional_units:
+    - {unit_id: fl-fin-treasury, reason: 多法人贸易主体与集中收付时需要资金计划与银企直联}
+    - {unit_id: fl-asset, reason: 仓储设备、车辆与陈列资产需要台账与折旧时开通}
+    - {unit_id: fl-grc-legal, reason: 经销合同纠纷、应收诉讼与知识产权需要单独管理时开通}
+    - {unit_id: fl-grc-audit, reason: 渠道费用与返利的内控审计需要时开通}
+    - {unit_id: fl-oac-archive, reason: 经销合同与资质档案需按保管期限管理时开通}
+    - {unit_id: fl-ai, reason: 需求预测与渠道流失预警试点时开通}
+
+  dependencies:
+    platform_services: [fl-gateway:8080, fl-mid-iam:8081, fl-mid-tenant:8082, fl-mid-authz:8083, fl-mid-audit:8084, fl-biz-workbench:8086]
+    middleware: [PostgreSQL 16 或 H2 演示, Outbox 事件中继]
+    unit_edges:
+      - {from: fl-crm-quote, to: fl-ctr, type: sync_api, api: "POST /api/grc/contracts", purpose: 报价中标后转正式销售合同并进入审批}
+      - {from: fl-crm-channel, to: fl-crm-order, type: sync_api, api: "POST /api/crm/orders", purpose: 渠道订单转内部销售订单并按渠道价格政策计价}
+      - {from: fl-crm-order, to: fl-scm-inventory, type: sync_api, api: "POST /api/scm/stock/reservations", purpose: 分销订单确认后占用库存}
+      - {from: fl-crm-order, to: fl-fin-ar, type: event, event: fl.crm.order.shipped.v1, purpose: 发货签收后进入开票与应收核销}
+      - {from: fl-crm-channel, to: fl-fin-ar, type: event, event: fl.crm.channel.rebate.settled.v1, purpose: 返利结算冲减经销商应收}
+      - {from: fl-scm-purchase, to: fl-fin-ap, type: event, event: fl.scm.goods.receipt.v1, purpose: 收货确认形成应付发票登记依据}
+      - {from: fl-scm-purchase, to: fl-scm-logistics, type: sync_api, api: "POST /api/scm/transport/plans", purpose: 采购到货与分销发货共用运输计划}
+      - {from: fl-hcm-att, to: fl-pay, type: event, event: fl.hcm.attendance.monthly_closed.v1, purpose: 月度考勤汇总驱动算薪}
+      - {from: fl-pay, to: fl-fin, type: event, event: fl.pay.payroll.approved.v1, purpose: 算薪审批生成工资凭证}
+
+  minimum_combo:
+    - code: demo
+      name: 最小可演示组合（11 单元）
+      units: [fl-crm-account, fl-crm-order, fl-crm-channel, fl-scm-inventory, fl-scm-purchase, fl-scm-logistics, fl-fin, fl-fin-ar, fl-ctr, fl-hcm, fl-bi]
+      scenario: 经销商准入→渠道政策→渠道订单→发货签收→开票回款→合同到期提醒
+      note: 适合分销首轮售前演示，不含会员、售后与预算税票
+    - code: standard
+      name: 标准开通组合（22 单元）
+      units: [fl-crm-account, fl-crm-lead, fl-crm-quote, fl-crm-order, fl-crm-channel, fl-crm-member, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-scm-logistics, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-ctr, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-bi]
+      scenario: 渠道、订单、采购、库存、财务、人事的完整分销运营
+      note: 建议作为商贸分销标准报价组合
+    - code: full
+      name: 全量组合（26 单元）
+      units: [fl-crm-account, fl-crm-lead, fl-crm-quote, fl-crm-order, fl-crm-member, fl-crm-channel, fl-crm-service, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-scm-logistics, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-ctr, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-bi, fl-bi-analysis, fl-bi-metric]
+      scenario: 渠道 + 会员 + 售后 + 合同 + 分析；可按大区分批开通
+
+  selling:
+    edition: 行业套件（在平台标准版之上叠加）
+    packaging:
+      - 按业务单元订阅，渠道与订单单元为最小可售组合
+      - 经销商数量、订单行数、仓库数为商务量纲
+      - 主数据与演示脚本作为实施资产交付
+    metering:
+      - 经销商数量（CRM 渠道口径）
+      - 员工数（HCM/PAY 口径）
+      - 交易客户数与发票张数（FIN 口径）
+      - 价格与折扣不在内容包内定义，由商务报价单出具
+    tenant_enablement:
+      mechanism: wb_app_subscription
+      note: 现有仓库仅实现应用级订阅；渠道数据范围（大区/经销商隔离）需平台补能力（见 gaps.md G-06）
+      default_subscribed_apps: [fl-crm-account, fl-crm-lead, fl-crm-quote, fl-crm-order, fl-crm-member, fl-crm-channel, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-scm-logistics, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-ctr, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-bi, fl-bi-analysis, fl-bi-metric]
+    trial_scope:
+      - 演示租户 tnt_demo 可复用经销商与渠道订单种子数据
+      - 试用期仅开 demo 组合，转正后补 standard 组合

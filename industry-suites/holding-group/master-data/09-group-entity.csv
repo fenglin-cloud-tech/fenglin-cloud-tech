@@ -1,0 +1,6 @@
+code,name,parent_code,ownership_pct,consolidation_method,investment_amount,currency,status,sort_order
+LE-HOLDING,丰麟控股集团有限公司,,100.0000,FULL,0.0000,CNY,ACTIVE,1
+LE-MFG,丰麟智能制造有限公司,LE-HOLDING,100.0000,FULL,50000000.0000,CNY,ACTIVE,2
+LE-DST,丰麟商贸分销有限公司,LE-HOLDING,80.0000,FULL,20000000.0000,CNY,ACTIVE,3
+LE-CST,丰麟建设发展有限公司,LE-HOLDING,60.0000,FULL,12000000.0000,CNY,ACTIVE,4
+LE-SCM,丰麟供应链服务有限公司,LE-HOLDING,40.0000,EQUITY,6000000.0000,CNY,ACTIVE,5

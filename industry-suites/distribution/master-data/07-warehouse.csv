@@ -1,0 +1,5 @@
+code,name,address,manager,status
+WH-DST-DC-SH,上海中心仓,上海市青浦区华新镇物流大道 66 号,钱仓,ACTIVE
+WH-DST-DC-GZ,广州区域仓,广州市白云区太和镇物流园 9 号,吴仓,ACTIVE
+WH-DST-DC-HZ,杭州区域仓,杭州市余杭区仓前街道物流大道 18 号,郑仓,ACTIVE
+WH-DST-TRANSIT-SH,上海中转仓,上海市嘉定区曹安公路 2888 号,孙调,ACTIVE

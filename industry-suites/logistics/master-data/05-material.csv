@@ -1,5 +1,0 @@
-sku,name,spec,unit,category,batch_managed,safety_stock,status
-SKU-LOG-0001,标准托盘,1200×1000,块,周转器具,FALSE,200,ACTIVE
-SKU-LOG-0002,缠绕膜,PE 50cm,卷,包装耗材,TRUE,100,ACTIVE
-SKU-LOG-0003,纸箱,600×400×300,个,包装耗材,TRUE,1000,ACTIVE
-SKU-LOG-0004,冷链蓄冷冰袋,500g,个,冷链耗材,TRUE,300,ACTIVE

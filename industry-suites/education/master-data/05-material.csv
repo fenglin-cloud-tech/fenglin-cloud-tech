@@ -1,6 +1,0 @@
-sku,name,spec,unit,category,batch_managed,safety_stock,status
-SKU-EDU-0001,公共课教材,2026 版,册,教材,TRUE,500,ACTIVE
-SKU-EDU-0002,实训耗材包,电子类,套,实训耗材,TRUE,200,ACTIVE
-SKU-EDU-0003,交互式教学一体机,86 寸,台,教学设备,FALSE,2,ACTIVE
-SKU-EDU-0004,学生课桌椅,标准款,套,教学家具,FALSE,100,ACTIVE
-SKU-EDU-0005,在线课程学习卡,年度,张,数字资源,TRUE,300,ACTIVE

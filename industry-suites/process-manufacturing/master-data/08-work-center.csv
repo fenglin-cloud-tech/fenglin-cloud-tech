@@ -1,0 +1,6 @@
+plant_code,workshop_code,code,name,capacity_minutes_per_day,efficiency,status
+PLANT-SH,WS-REACT,WC-REACT-A,反应釜 A 线,1440,92,ACTIVE
+PLANT-SH,WS-REACT,WC-REACT-B,反应釜 B 线,1440,90,ACTIVE
+PLANT-SH,WS-FILL,WC-FILL-1,灌装一线,960,95,ACTIVE
+PLANT-SH,WS-FILL,WC-PKG-1,包装线,960,88,ACTIVE
+PLANT-SH,WS-REACT,WC-LAB-QC,成品检验（实验室）,480,100,ACTIVE
