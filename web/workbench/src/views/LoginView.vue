@@ -9,7 +9,7 @@ const username = ref('')
 const password = ref('')
 const loading = ref(false)
 const error = ref('')
-const adminUrl = `${location.protocol}//${location.hostname}:5174`
+const adminUrl = import.meta.env.VITE_ADMIN_URL || `${location.protocol}//${location.hostname}:5174`
 
 async function submit() {
   error.value = ''

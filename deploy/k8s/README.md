@@ -1,5 +1,8 @@
 # 私有化 Kubernetes 清单（安全底座部分）
 
+> 完整私有化部署（网关、中台、业务域、计费、PostgreSQL/Redis/Kafka/MinIO、15 个前端）请使用
+> `deploy/helm/fenglin-cloud-hub` 与 `deploy/private/` 离线安装脚本。本目录保留为安全底座参考清单。
+
 本目录只覆盖**传输加密、密钥注入、入口收敛**相关对象，业务服务的 Deployment 复用同一环境变量契约
 （`FL_DB_*`、`FL_JWT_*`、`FL_AUDIT_URI` 等），不在此重复维护 23 份清单。
 

@@ -16,7 +16,7 @@ const moduleUrl =
   import.meta.env.VITE_PM_APP_URL ||
   (import.meta.env.DEV
     ? devModuleUrl
-    : `${location.protocol}//${location.hostname}:5184/pm-app.js`)
+    : `${location.origin}/micro/pm/pm-app.js`)
 const apiBase = import.meta.env.VITE_API_BASE || location.origin
 
 function mountApp() {

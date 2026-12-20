@@ -16,7 +16,7 @@ const moduleUrl =
   import.meta.env.VITE_AI_APP_URL ||
   (import.meta.env.DEV
     ? devModuleUrl
-    : `${location.protocol}//${location.hostname}:5187/ai-app.js`)
+    : `${location.origin}/micro/ai/ai-app.js`)
 const apiBase = import.meta.env.VITE_API_BASE || location.origin
 
 function mountApp() {

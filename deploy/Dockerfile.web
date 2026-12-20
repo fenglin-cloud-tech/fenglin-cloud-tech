@@ -5,8 +5,22 @@ COPY web ./web
 RUN npm ci --no-audit --no-fund && npm run build
 
 FROM nginx:1.27-alpine
+# 15 个前端产物：工作台 + 管理端 + 13 个业务微应用。
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/web/workbench/dist /usr/share/nginx/html/workbench
 COPY --from=build /src/web/admin/dist /usr/share/nginx/html/admin
-COPY --from=build /src/web/expense-app/dist /usr/share/nginx/html/expense-app
-EXPOSE 5173 5174 5175
+COPY --from=build /src/web/expense-app/dist /usr/share/nginx/html/micro/expense
+COPY --from=build /src/web/hcm-app/dist /usr/share/nginx/html/micro/hcm
+COPY --from=build /src/web/fin-app/dist /usr/share/nginx/html/micro/fin
+COPY --from=build /src/web/eam-app/dist /usr/share/nginx/html/micro/eam
+COPY --from=build /src/web/grc-app/dist /usr/share/nginx/html/micro/grc
+COPY --from=build /src/web/pay-app/dist /usr/share/nginx/html/micro/pay
+COPY --from=build /src/web/oac-app/dist /usr/share/nginx/html/micro/oac
+COPY --from=build /src/web/scm-app/dist /usr/share/nginx/html/micro/scm
+COPY --from=build /src/web/crm-app/dist /usr/share/nginx/html/micro/crm
+COPY --from=build /src/web/pm-app/dist /usr/share/nginx/html/micro/pm
+COPY --from=build /src/web/bi-app/dist /usr/share/nginx/html/micro/bi
+COPY --from=build /src/web/mom-app/dist /usr/share/nginx/html/micro/mom
+COPY --from=build /src/web/ai-app/dist /usr/share/nginx/html/micro/ai
+EXPOSE 5173 5174
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1:5173/healthz || exit 1

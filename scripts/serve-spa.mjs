@@ -11,6 +11,17 @@ if (!dirArg || !portArg) {
 const root = path.resolve(dirArg)
 const port = Number(portArg)
 const target = apiTarget ? new URL(apiTarget) : null
+// 与交付镜像一致：/micro/<app>/<app>-app.js 从同级微应用 dist 目录读取。
+const microRoot = path.resolve(root, '../..')
+const MICRO_APPS = new Set(['expense', 'hcm', 'fin', 'eam', 'grc', 'pay', 'oac', 'scm', 'crm', 'pm', 'bi', 'mom', 'ai'])
+
+function resolveMicro(pathname) {
+  const match = /^\/micro\/([a-z0-9-]+)\/([A-Za-z0-9._-]+)$/.exec(pathname)
+  if (!match || !MICRO_APPS.has(match[1])) {
+    return null
+  }
+  return path.join(microRoot, `${match[1]}-app`, 'dist', match[2])
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -71,6 +82,21 @@ const server = http.createServer(async (req, res) => {
   }
   if (target && url.pathname.startsWith('/api/')) {
     proxy(req, res, url)
+    return
+  }
+  if (url.pathname === '/healthz') {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' })
+    res.end('ok\n')
+    return
+  }
+  const microFile = resolveMicro(url.pathname)
+  if (microFile) {
+    try {
+      await sendFile(res, microFile)
+    } catch {
+      res.writeHead(404)
+      res.end('not found')
+    }
     return
   }
 
