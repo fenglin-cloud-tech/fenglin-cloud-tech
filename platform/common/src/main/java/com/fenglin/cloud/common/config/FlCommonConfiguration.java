@@ -2,6 +2,7 @@ package com.fenglin.cloud.common.config;
 
 import com.fenglin.cloud.common.api.GlobalExceptionHandler;
 import com.fenglin.cloud.common.security.PermissionInterceptor;
+import com.fenglin.cloud.common.security.UnitEntitlementInterceptor;
 import com.fenglin.cloud.common.serviceauth.ServiceAuthFilter;
 import com.fenglin.cloud.common.serviceauth.ServiceAuthProperties;
 import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
@@ -57,11 +58,18 @@ public class FlCommonConfiguration {
     }
 
     @Bean
-    public WebMvcConfigurer permissionWebMvcConfigurer(PermissionInterceptor permissionInterceptor) {
+    public UnitEntitlementInterceptor unitEntitlementInterceptor() {
+        return new UnitEntitlementInterceptor();
+    }
+
+    @Bean
+    public WebMvcConfigurer permissionWebMvcConfigurer(PermissionInterceptor permissionInterceptor,
+                                                       UnitEntitlementInterceptor unitEntitlementInterceptor) {
         return new WebMvcConfigurer() {
             @Override
             public void addInterceptors(InterceptorRegistry registry) {
                 registry.addInterceptor(permissionInterceptor).addPathPatterns("/**");
+                registry.addInterceptor(unitEntitlementInterceptor).addPathPatterns("/**");
             }
         };
     }

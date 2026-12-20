@@ -1,0 +1,199 @@
+# 丰麟云枢 · 教育行业套件 KPI 卡与指标口径
+# 仅覆盖管理与运营后台；教务、学籍、收费指标不在现有单元能力内。
+
+suite: education
+version: 1.0.0
+updated_at: "2026-12-20"
+
+metric_sources:
+  metric_catalog:
+    - {code: metric_revenue, name: 营业收入, formula: "SUM(order_revenue.revenue_amount)", caliber: 按订单确认收入口径，含税金额，按自然月结算, unit: CNY, dimensions: [period, region, channel]}
+    - {code: metric_gross_margin, name: 毛利率, formula: "(SUM(revenue_amount) - SUM(cost_amount)) / SUM(revenue_amount)", caliber: 毛利额除以营业收入，收入为 0 时记 0, unit: "%", dimensions: [period, region]}
+    - {code: metric_headcount, name: 期末人数, formula: SUM(headcount), caliber: 按期末在册人数统计，含试用期员工, unit: 人, dimensions: [period, department]}
+    - {code: metric_inventory_value, name: 库存金额, formula: SUM(inventory_value), caliber: 按期末库存金额统计，不含在途库存, unit: CNY, dimensions: [period, warehouse]}
+
+kpis:
+  - id: EDU-KPI-01
+    name: 招生线索量与转化率
+    domain: CRM
+    unit: 条 / %
+    page: /apps/crm?tab=lead
+    view_key: leads
+    api: GET /api/crm/leads
+    formula: 线索量 = 期内新建线索数；转化率 = 已转化线索数 / 线索总数
+    caliber: 以 lead.status 判定转化，来源按渠道统计
+    dimensions: [来源渠道, 校区, 期间]
+    target: 转化率 ≥ 15%
+    status: page_metric
+  - id: EDU-KPI-02
+    name: 校企合作商机赢单率
+    domain: CRM
+    unit: "%"
+    page: /apps/crm?tab=lead
+    view_key: board
+    api: GET /api/crm/opportunities
+    formula: 赢单商机数 / 已关闭商机数
+    caliber: 按业务类型与期间统计，输单原因归类
+    dimensions: [业务类型, 客户, 期间]
+    target: ≥ 30%
+    status: page_metric
+  - id: EDU-KPI-03
+    name: 培训与合作收入
+    domain: FIN
+    unit: CNY
+    page: /apps/fin?tab=ar
+    view_key: dashboard
+    api: GET /api/fin/ar/invoices
+    formula: 培训与合作协议开票金额合计
+    caliber: 按客户与合同类型汇总，不等同财政拨款与学费收入
+    dimensions: [客户, 合同类型, 期间]
+    target: 按年度预算
+    status: gap
+    gap_ref: gaps.md#G-06
+  - id: EDU-KPI-04
+    name: 预收账款余额
+    domain: FIN
+    unit: CNY
+    page: /apps/fin
+    view_key: reports
+    api: GET /api/fin/reports/balance-sheet
+    formula: 科目 2203 预收账款期末余额
+    caliber: 来自资产负债表，按客户与合同拆分需辅助核算
+    dimensions: [客户, 期间]
+    target: 按合同履约进度
+    status: page_metric
+  - id: EDU-KPI-05
+    name: 预算执行率
+    domain: FIN
+    unit: "%"
+    page: /apps/fin?tab=budget
+    view_key: variance
+    api: GET /api/fin/budget/budgets/{budgetId}/variance
+    formula: 预算执行数 / 预算数
+    caliber: 按院系与费用类别统计
+    dimensions: [院系, 预算科目, 期间]
+    target: 85%-100%
+    status: page_metric
+  - id: EDU-KPI-06
+    name: 教材库存金额
+    domain: SCM
+    unit: CNY
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_inventory_value（指标目录）
+    formula: SUM(inventory_value)
+    caliber: 按教材库与备件库拆分，不含在途
+    dimensions: [期间, 仓库]
+    target: 按学期采购计划
+    status: metric_catalog
+  - id: EDU-KPI-07
+    name: 教材发放率
+    domain: SCM
+    unit: "%"
+    page: /apps/scm?tab=inventory
+    view_key: movements
+    api: GET /api/scm/stock-movements
+    formula: 已发放数量 / 采购入库数量
+    caliber: 需按学期与班级归集发放，现有出库无班级维度
+    dimensions: [教材, 校区, 学期]
+    target: ≥ 98%
+    status: gap
+    gap_ref: gaps.md#G-08
+  - id: EDU-KPI-08
+    name: 教学设备资产净值
+    domain: EAM
+    unit: CNY
+    page: /apps/eam
+    view_key: overview
+    api: GET /api/eam/assets
+    formula: 资产原值 - 累计折旧
+    caliber: 按资产分类与校区统计
+    dimensions: [资产分类, 校区]
+    target: 按资产配置标准
+    status: page_metric
+  - id: EDU-KPI-09
+    name: 资产盘点差异率
+    domain: EAM
+    unit: "%"
+    page: /apps/eam
+    view_key: inventory
+    api: GET /api/eam/inventory/plans/{planId}/tasks
+    formula: 盘亏与盘盈资产数 / 应盘资产数
+    caliber: 按盘点任务统计
+    dimensions: [校区, 资产分类, 期间]
+    target: ≤ 1%
+    status: page_metric
+  - id: EDU-KPI-10
+    name: 教师培训完成率
+    domain: HCM
+    unit: "%"
+    page: /apps/hcm?tab=training
+    view_key: compliance
+    api: GET /api/hcm/training/compliance
+    formula: 完成必修学时人数 / 应完成人数
+    caliber: 含继续教育与校本培训
+    dimensions: [课程, 院系, 期间]
+    target: ≥ 95%
+    status: page_metric
+  - id: EDU-KPI-11
+    name: 教职工离职率
+    domain: HCM
+    unit: "%"
+    page: /apps/bi?tab=analysis
+    view_key: query
+    api: "数据集 ds_headcount_cost"
+    formula: 期间离职人数 / 期初人数
+    caliber: 离职以员工状态变更记录为准
+    dimensions: [院系, 岗位类型, 期间]
+    target: ≤ 10%
+    status: configurable
+    note: 现有数据集有 turnover_count 度量，可直接配置
+  - id: EDU-KPI-12
+    name: 教研项目进度达成率
+    domain: PM
+    unit: "%"
+    page: /apps/pm?tab=execution
+    view_key: board
+    api: GET /api/pm/projects/{projectId}/tasks
+    formula: 按期完成任务数 / 应完成任务数
+    caliber: 按项目与里程碑统计
+    dimensions: [项目, 院系, 期间]
+    target: ≥ 90%
+    status: gap
+    gap_ref: gaps.md#G-09
+  - id: EDU-KPI-13
+    name: 营业收入
+    domain: FIN
+    unit: CNY
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_revenue（指标目录）
+    formula: SUM(order_revenue.revenue_amount)
+    caliber: 订单确认收入口径，不含财政拨款与学费
+    dimensions: [期间, 区域, 渠道]
+    target: 按年度预算
+    status: metric_catalog
+  - id: EDU-KPI-14
+    name: 毛利率
+    domain: FIN
+    unit: "%"
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_gross_margin（指标目录）
+    formula: (SUM(revenue_amount) - SUM(cost_amount)) / SUM(revenue_amount)
+    caliber: 收入为 0 时记 0
+    dimensions: [期间, 区域]
+    target: 按业务类型设定
+    status: metric_catalog
+  - id: EDU-KPI-15
+    name: 期末教职工人数
+    domain: HCM
+    unit: 人
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_headcount（指标目录）
+    formula: SUM(headcount)
+    caliber: 期末在册，含试用期
+    dimensions: [期间, 部门]
+    target: 按编制
+    status: metric_catalog

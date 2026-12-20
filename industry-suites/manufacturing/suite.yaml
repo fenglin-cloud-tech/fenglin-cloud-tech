@@ -1,0 +1,649 @@
+# 丰麟云枢 · 智能制造行业套件（manufacturing）
+# 内容资产，不含业务代码：仅描述在现有 47 个业务单元之上的行业开通组合、菜单、角色、KPI 与主数据。
+# 事实基线：仓库分支 trae/agent-365f4af3d100ec5f（提交 492c9f5），单元版本取各模块 0.1.0。
+
+suite:
+  code: manufacturing
+  name: 智能制造行业套件
+  name_en: Smart Manufacturing Suite
+  version: 1.0.0
+  content_type: 行业内容包
+  release_status: 待评审
+  updated_at: "2026-12-20"
+  owner: 业务域产品组
+  brand: 丰麟云枢
+
+  positioning:
+    one_liner: 以「订单到交付 + 采购到付款 + 设备到质量」三条闭环为主轴的制造业开通包。
+    value:
+      - 销售订单、主生产计划、物料需求、产能排程、车间报工在同一条链路上贯通，订单交期可回算。
+      - 批次追溯与 NCR/8D 把质量事件落到具体工单、批次、工序与设备。
+      - 设备点检、维修、停机与 OEE 与备件领用（SCM 库存）联动，设备异常可回到排程。
+    non_goals:
+      - 不提供 MES 设备协议采集驱动与产线 PLC 组态（仅提供 IoT 读数入库接口）。
+      - 不提供实际成本法/标准成本差异分摊的制造成本核算（见 gaps.md G-01）。
+      - 不提供 PLM 图文档与 CAD 集成、模具寿命管理（见 gaps.md G-02）。
+    assumptions:
+      - 本轮仓库 README 与 docs/architecture/01 未定义行业套件内容，行业组合按现有 47 单元真实能力收敛，属本轮假设。
+      - 套件不新增数据库、不改业务代码；所有“开关”均落在应用订阅（wb_app_subscription）与内容配置层。
+
+  target:
+    industries:
+      - 装备制造
+      - 汽车零部件
+      - 电子与电气制造
+      - 通用机械加工
+    customer_size:
+      revenue: 3 亿元以上
+      employees: 500 - 8000 人
+      plants: 1 - 6 个生产工厂
+      it_profile: 已有 ERP 或准备以丰麟云枢承接财务+供应链主数据，制造侧希望 MES 轻量化
+    org_profile:
+      - 多工厂/多车间，按工作中心做产能负荷
+      - 按库存生产（MTS）与按订单生产（MTO）并存
+      - 质量体系要求 IQC/IPQC/OQC 与批次正向追溯
+    key_scenarios:
+      - 月度 S&OP 到周计划：MPS → MRP → 产能负荷 → APS → 工单下达
+      - 车间派工与报工（含不良与工时），生产看板达成率
+      - 供应商准入与来料检验（IQC）联动
+      - 设备点检保养与停机损失分析（OEE）
+      - 订单交付后开票收款与项目/合同履约
+
+  coverage:
+    covered_units: 24
+    optional_units: 10
+    domains: [MOM, SCM, FIN, EAM, HCM, PAY, EXP, GRC, OAC, BI, AI]
+    basis: 全部能力来自仓库已交付单元；未覆盖能力逐条写入 gaps.md
+
+  units:
+    - unit_id: fl-mom-bom
+      delivery_id: P2-01
+      unit_code: MOM-05
+      name: 工艺与 BOM
+      domain: MOM
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/mom?tab=bom
+      service: fl-biz-mom:8098
+      contract: mom.yaml
+      permissions: [mom:bom:read, mom:bom:write, mom:bom:release]
+      capabilities:
+        - 多级 BOM、版本与生效状态、替代料与用量损耗
+        - 工艺路线与工序参数、工时定额
+        - ECN 变更发起、审批与生效
+    - unit_id: fl-mom-planning
+      delivery_id: P2-02
+      unit_code: MOM-01
+      name: 生产计划与排程
+      domain: MOM
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/mom?tab=planning
+      service: fl-biz-mom:8098
+      contract: mom.yaml
+      permissions: [mom:plan:read, mom:plan:write, mom:plan:run]
+      capabilities:
+        - MPS 主计划维护与确认
+        - MRP 逐层展开、毛/净需求与计划订单
+        - 产能负荷（工作中心 × 日期）与 APS 排程
+        - 生产工单下达与取消
+    - unit_id: fl-mom-execution
+      delivery_id: P2-03
+      unit_code: MOM-02
+      name: 生产执行
+      domain: MOM
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/mom?tab=execution
+      service: fl-biz-mom:8098
+      contract: mom.yaml
+      permissions: [mom:execution:read, mom:execution:write, mom:execution:report]
+      capabilities:
+        - 派工到班组/工位与开工完工
+        - 工序报工（良品/不良/返工/工时）
+        - 工单与批次条码、在制 WIP
+        - 安灯异常上报处理与生产看板达成率
+    - unit_id: fl-mom-quality
+      delivery_id: P2-04
+      unit_code: MOM-03
+      name: 质量管理
+      domain: MOM
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/mom?tab=quality
+      service: fl-biz-mom:8098
+      contract: mom.yaml
+      permissions: [mom:quality:read, mom:quality:write, mom:quality:inspect]
+      capabilities:
+        - IQC/IPQC/OQC 检验单与检验项
+        - 抽样方案与判定
+        - NCR 不良处理与 8D 报告
+        - 批次/序列号正向追溯与 SPC 控制图
+    - unit_id: fl-mom-equipment
+      delivery_id: P2-05
+      unit_code: MOM-04
+      name: 设备与 TPM
+      domain: MOM
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/mom?tab=equipment
+      service: fl-biz-mom:8098
+      contract: mom.yaml
+      permissions: [mom:equipment:read, mom:equipment:write, mom:equipment:maintain]
+      capabilities:
+        - 设备台账与关键度（关联 EAM 资产编号）
+        - 点检与保养计划/任务
+        - 维修工单与备件领用
+        - 停机记录与 OEE（可用率×性能×质量）
+        - IoT 读数入库接口
+    - unit_id: fl-scm-supplier
+      delivery_id: P1-7
+      unit_code: FL-SCM-01
+      name: 供应商管理
+      domain: SCM
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/scm?tab=supplier
+      service: fl-biz-scm:8094
+      contract: scm.yaml
+      permissions: [scm:supplier:read, scm:supplier:write, scm:supplier:approve]
+      capabilities:
+        - 供应商主数据、分类分级与联系人/银行
+        - 准入审核、冻结与黑名单
+        - 资质附件元数据与绩效评估评级
+    - unit_id: fl-scm-purchase
+      delivery_id: P1-8
+      unit_code: FL-SCM-02
+      name: 采购管理
+      domain: SCM
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/scm?tab=purchase
+      service: fl-biz-scm:8094
+      contract: scm.yaml
+      permissions: [scm:purchase:read, scm:purchase:write, scm:purchase:approve]
+      capabilities:
+        - 请购、询价比价与采购订单
+        - 收货与退货、价格库与历史价
+    - unit_id: fl-scm-inventory
+      delivery_id: P1-9
+      unit_code: FL-SCM-03
+      name: 库存与仓储
+      domain: SCM
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/scm?tab=inventory
+      service: fl-biz-scm:8094
+      contract: scm.yaml
+      permissions: [scm:inventory:read, scm:inventory:write, scm:inventory:adjust]
+      capabilities:
+        - 仓库库位、物料批次、出入库与调拨
+        - 预留、盘点与差异调整
+        - 安全库存预警与移动加权平均成本
+    - unit_id: fl-scm-replenishment
+      delivery_id: P2-12
+      unit_code: SCM-05
+      name: 需求计划与补货
+      domain: SCM
+      version: 0.1.0
+      tier: standard
+      required: true
+      entry: /apps/scm?tab=replenishment
+      service: fl-biz-scm:8094
+      contract: scm.yaml
+      permissions: [scm:replenish:read, scm:replenish:write, scm:replenish:run]
+      capabilities:
+        - 需求预测（移动平均/指数平滑）与准确率回算
+        - 安全库存与服务水平、补货与调拨建议
+        - 缺料与齐套预警
+    - unit_id: fl-scm-logistics
+      delivery_id: P2-11
+      unit_code: SCM-04
+      name: 物流与运输
+      domain: SCM
+      version: 0.1.0
+      tier: optional
+      required: false
+      entry: /apps/scm?tab=logistics
+      service: fl-biz-scm:8094
+      contract: scm.yaml
+      permissions: [scm:logistics:read, scm:logistics:write, scm:logistics:settle]
+      capabilities:
+        - 承运商与线路、运输计划与配载
+        - 运单与轨迹、运费结算对账
+        - 运输异常与赔付
+    - unit_id: fl-fin
+      delivery_id: P0-4
+      unit_code: FL-FIN-01
+      name: 财务会计（总账）
+      domain: FIN
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/fin
+      service: fl-biz-fin:8088
+      contract: fin.yaml
+      permissions: [fin:read, fin:account:write, fin:voucher:write, fin:voucher:review, fin:voucher:post, fin:period:close, fin:report:read]
+      capabilities:
+        - 科目表、凭证录入/复核/过账
+        - 期间管理与三大报表
+    - unit_id: fl-fin-ar
+      delivery_id: P1-3
+      unit_code: FL-FIN-02
+      name: 应收与收入
+      domain: FIN
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/fin?tab=ar
+      service: fl-biz-fin:8088
+      contract: fin.yaml
+      permissions: [fin:ar:read, fin:ar:write, fin:ar:issue, fin:ar:receipt]
+      capabilities:
+        - 销售发票、收入确认与收款核销
+        - 账龄与信用额度
+    - unit_id: fl-fin-ap
+      delivery_id: P1-4
+      unit_code: FL-FIN-03
+      name: 应付与结算
+      domain: FIN
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/fin?tab=ap
+      service: fl-biz-fin:8088
+      contract: fin.yaml
+      permissions: [fin:ap:read, fin:ap:write, fin:ap:register, fin:ap:payment]
+      capabilities:
+        - 采购发票登记、付款核销与账龄
+        - 预付款管理
+    - unit_id: fl-fin-budget
+      delivery_id: P1-5
+      unit_code: FL-FIN-04
+      name: 全面预算
+      domain: FIN
+      version: 0.1.0
+      tier: standard
+      required: true
+      entry: /apps/fin?tab=budget
+      service: fl-biz-fin:8088
+      contract: fin.yaml
+      permissions: [fin:budget:read, fin:budget:write, fin:budget:approve]
+      capabilities:
+        - 年度/季度/月度预算编制与版本审批
+        - 执行占用、实际与差异预警
+    - unit_id: fl-fin-tax
+      delivery_id: P1-6
+      unit_code: FL-FIN-05
+      name: 税务与发票
+      domain: FIN
+      version: 0.1.0
+      tier: standard
+      required: true
+      entry: /apps/fin?tab=tax
+      service: fl-biz-fin:8088
+      contract: fin.yaml
+      permissions: [fin:tax:read, fin:tax:write, fin:tax:file]
+      capabilities:
+        - 税率税码与销项/进项发票池
+        - 发票查验、增值税汇总与税款缴纳
+    - unit_id: fl-asset
+      delivery_id: P0-5
+      unit_code: FL-EAM-01
+      name: 固定资产
+      domain: EAM
+      version: 0.1.0
+      tier: standard
+      required: true
+      entry: /apps/eam
+      service: fl-biz-eam:8089
+      contract: eam.yaml
+      permissions: [eam:read, eam:asset:write, eam:asset:dispose, eam:inventory:write, eam:depreciation:run]
+      capabilities:
+        - 资产卡片、领用退库调拨借用维修报废
+        - 折旧计提与盘点
+    - unit_id: fl-eam-facility
+      delivery_id: P2-16
+      unit_code: EAM-02
+      name: 设施与空间
+      domain: EAM
+      version: 0.1.0
+      tier: optional
+      required: false
+      entry: /apps/eam?tab=facility
+      service: fl-biz-eam:8089
+      contract: eam.yaml
+      permissions: [eam:facility:read, eam:facility:write, eam:facility:book, eam:visitor:read, eam:visitor:write]
+      capabilities:
+        - 楼宇楼层房间、工位与会议室预约
+        - 门禁权限与访客登记
+        - 能耗抄表分摊与物业工单
+    - unit_id: fl-hcm
+      delivery_id: P0-2
+      unit_code: FL-HCM-01
+      name: 组织人事
+      domain: HCM
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/hcm
+      service: fl-biz-hcm:8087
+      contract: hcm.yaml
+      permissions: [hcm:read, hcm:org:write, hcm:employee:write, hcm:employee:offboard]
+      capabilities:
+        - 法人/部门/岗位/编制、员工花名册
+        - 入转调离异动与劳动合同
+    - unit_id: fl-hcm-att
+      delivery_id: P0-3
+      unit_code: FL-HCM-02
+      name: 考勤与排班
+      domain: HCM
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/hcm?tab=attendance
+      service: fl-biz-hcm:8087
+      contract: hcm.yaml
+      permissions: [att:read, att:clock, att:leave:approve, att:schedule:write, att:summary:close]
+      capabilities:
+        - 班次排班、打卡、请假加班
+        - 月度考勤汇总与关闭
+    - unit_id: fl-pay
+      delivery_id: P0-7
+      unit_code: FL-PAY-01
+      name: 薪酬与个税
+      domain: PAY
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/pay
+      service: fl-biz-pay:8092
+      contract: pay.yaml
+      permissions: [pay:read, pay:salary:write, pay:payroll:run, pay:payroll:approve, pay:payslip:read, pay:tax:read]
+      capabilities:
+        - 薪资档案与月度算薪
+        - 个税预扣、工资条与银行代发
+    - unit_id: fl-hcm-training
+      delivery_id: P2-15
+      unit_code: HCM-06
+      name: 培训与学习
+      domain: HCM
+      version: 0.1.0
+      tier: optional
+      required: false
+      entry: /apps/hcm?tab=training
+      service: fl-biz-hcm:8087
+      contract: hcm.yaml
+      permissions: [hcm:training:read, hcm:training:write, hcm:training:publish]
+      capabilities:
+        - 课程课件、讲师、计划预算
+        - 报名审批、签到学时、考试证书
+    - unit_id: fl-exp
+      delivery_id: P0-1
+      unit_code: FL-EXP-01
+      name: 费用报销
+      domain: EXP
+      version: 0.1.0
+      tier: standard
+      required: true
+      entry: /apps/expense
+      service: fl-biz-expense:8085
+      contract: expense.yaml
+      permissions: [expense.report.read, expense.report.submit]
+      capabilities:
+        - 报销单提交与审批
+        - 按类别汇总与预算占用联动
+    - unit_id: fl-ctr
+      delivery_id: P0-6
+      unit_code: FL-GRC-01
+      name: 合同全生命周期
+      domain: GRC
+      version: 0.1.0
+      tier: standard
+      required: true
+      entry: /apps/grc
+      service: fl-biz-grc:8091
+      contract: grc.yaml
+      permissions: [grc:read, grc:contract:write, grc:contract:approve, grc:contract:sign, grc:contract:archive]
+      capabilities:
+        - 合同起草、审批、签署、履约、变更、续签与归档
+        - 模板条款与相对方、到期提醒
+    - unit_id: fl-grc-audit
+      delivery_id: P2-10
+      unit_code: GRC-03
+      name: 内控与审计
+      domain: GRC
+      version: 0.1.0
+      tier: optional
+      required: false
+      entry: /apps/grc?tab=audit
+      service: fl-biz-grc:8091
+      contract: grc.yaml
+      permissions: [grc:audit:read, grc:audit:write, grc:audit:execute]
+      capabilities:
+        - 风险矩阵与内控关键控制点
+        - 审计计划/底稿/问题整改/举报调查
+    - unit_id: fl-oa
+      delivery_id: P0-8
+      unit_code: FL-OAC-01
+      name: 协同办公
+      domain: OAC
+      version: 0.1.0
+      tier: standard
+      required: true
+      entry: /apps/oac
+      service: fl-biz-oac:8093
+      contract: oac.yaml
+      permissions: [oac:read, oac:announcement:write, oac:document:write, oac:meeting:write, oac:task:write]
+      capabilities:
+        - 公告、文档、会议、日程与任务
+    - unit_id: fl-oac-archive
+      delivery_id: P1-21
+      unit_code: FL-OAC-02
+      name: 档案管理
+      domain: OAC
+      version: 0.1.0
+      tier: optional
+      required: false
+      entry: /apps/oac?tab=archive
+      service: fl-biz-oac:8093
+      contract: oac.yaml
+      permissions: [oac:archive:read, oac:archive:write, oac:archive:borrow]
+      capabilities:
+        - 档案分类、案卷与文件元数据
+        - 保管期限、借阅审批与版本
+    - unit_id: fl-bi
+      delivery_id: P1-18
+      unit_code: FL-BI-01
+      name: 经营分析驾驶舱
+      domain: BI
+      version: 0.1.0
+      tier: core
+      required: true
+      entry: /apps/bi?tab=dashboard
+      service: fl-biz-bi:8097
+      contract: bi.yaml
+      permissions: [bi:dashboard:read, bi:dashboard:write, bi:dashboard:publish]
+      capabilities:
+        - KPI 卡片与图表组件、筛选与发布版本
+    - unit_id: fl-bi-analysis
+      delivery_id: P1-19
+      unit_code: FL-BI-02
+      name: 自助分析与报表
+      domain: BI
+      version: 0.1.0
+      tier: standard
+      required: true
+      entry: /apps/bi?tab=analysis
+      service: fl-biz-bi:8097
+      contract: bi.yaml
+      permissions: [bi:report:read, bi:report:write]
+      capabilities:
+        - 数据集语义层、维度/度量查询、CSV 导出与订阅
+    - unit_id: fl-bi-metric
+      delivery_id: P1-20
+      unit_code: FL-BI-03
+      name: 指标与数据资产
+      domain: BI
+      version: 0.1.0
+      tier: standard
+      required: true
+      entry: /apps/bi?tab=metric
+      service: fl-biz-bi:8097
+      contract: bi.yaml
+      permissions: [bi:metric:read, bi:metric:write, bi:asset:read]
+      capabilities:
+        - 指标目录与口径版本、血缘
+        - 数据资产台账、质量规则与术语表
+    - unit_id: fl-ai
+      delivery_id: P2-18
+      unit_code: DAI-04
+      name: 智能预测与 AI 应用
+      domain: AI
+      version: 0.1.0
+      tier: optional
+      required: false
+      entry: /apps/ai?tab=forecast
+      service: fl-biz-ai:8099
+      contract: ai.yaml
+      permissions: [ai:forecast:read, ai:forecast:run, ai:risk:read, ai:audit:read, ai:audit:review, ai:assistant:ask]
+      capabilities:
+        - 销售与现金流预测（移动平均/指数平滑/线性回归）
+        - 客户流失与经营异常预警
+        - 报销/发票/合同智能审单建议与智能问答
+
+  optional_units:
+    - unit_id: fl-crm-account
+      reason: 有经销商/大客户直销时启用，用于客户 360 与商机管理
+    - unit_id: fl-crm-order
+      reason: 需要销售订单驱动生产（MTO）时启用，订单可回写工单来源
+    - unit_id: fl-pm-project
+      reason: 非标设备/工程项目型制造启用，按项目归集工时与成本
+    - unit_id: fl-fin-treasury
+      reason: 多工厂资金集中管理时启用，做资金计划与银企支付
+
+  dependencies:
+    platform_services:
+      - fl-gateway:8080
+      - fl-mid-iam:8081
+      - fl-mid-tenant:8082
+      - fl-mid-authz:8083
+      - fl-mid-audit:8084
+      - fl-biz-workbench:8086
+    middleware:
+      - PostgreSQL 16（生产；演示可用 H2）
+      - Kafka 或本地日志事件适配器（Outbox）
+    unit_edges:
+      - from: fl-crm-order
+        to: fl-mom-planning
+        type: event
+        event: fl.crm.order.confirmed.v1
+        purpose: 销售订单确认后进入 MPS 需求来源
+      - from: fl-mom-planning
+        to: fl-mom-execution
+        type: event
+        event: fl.mom.workorder.released.v1
+        purpose: 工单下达后可派工
+      - from: fl-mom-execution
+        to: fl-mom-quality
+        type: event
+        event: fl.mom.production.reported.v1
+        purpose: 报工不良触发检验/NCR 关联
+      - from: fl-mom-quality
+        to: fl-mom-execution
+        type: event
+        event: fl.mom.quality.ncr.v1
+        purpose: NCR 回写批次与工单
+      - from: fl-mom-equipment
+        to: fl-scm-inventory
+        type: sync_api
+        api: POST /api/mom/spare-parts/issues
+        purpose: 备件领用引用 SCM 物料与库存
+      - from: fl-scm-purchase
+        to: fl-fin-ap
+        type: event
+        event: fl.scm.goods.receipt.v1
+        purpose: 收货确认后形成应付发票登记依据
+      - from: fl-mom-equipment
+        to: fl-asset
+        type: data_ref
+        field: mom_equipment.eam_asset_id
+        purpose: 设备台账关联固定资产卡片
+      - from: fl-hcm-att
+        to: fl-pay
+        type: event
+        event: fl.hcm.attendance.monthly_closed.v1
+        purpose: 月度考勤汇总驱动算薪考勤扣减
+      - from: fl-pay
+        to: fl-fin
+        type: event
+        event: fl.pay.payroll.approved.v1
+        purpose: 算薪审批通过生成工资凭证
+
+  minimum_combo:
+    - code: demo
+      name: 最小可演示组合（12 单元）
+      units: [fl-mom-bom, fl-mom-planning, fl-mom-execution, fl-mom-quality, fl-scm-purchase, fl-scm-inventory, fl-fin, fl-fin-ap, fl-hcm, fl-hcm-att, fl-bi, fl-oa]
+      scenario: 演示「MPS→MRP→工单→派工→报工→不良→采购补料→应付」主链
+      note: 不含设备与 TPM、薪酬、预算、税务，适合首轮售前演示
+    - code: standard
+      name: 标准开通组合（18 单元）
+      units: [fl-mom-bom, fl-mom-planning, fl-mom-execution, fl-mom-quality, fl-mom-equipment, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-asset, fl-hcm, fl-hcm-att, fl-pay]
+      scenario: 覆盖生产、采购、库存、财务、资产、人事薪酬的完整日常运营
+      note: 建议作为制造业标准报价组合
+    - code: full
+      name: 全量组合（24 单元）
+      units: [fl-mom-bom, fl-mom-planning, fl-mom-execution, fl-mom-quality, fl-mom-equipment, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-scm-logistics, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-asset, fl-eam-facility, fl-hcm, fl-hcm-att, fl-pay, fl-hcm-training, fl-ctr, fl-grc-audit, fl-bi]
+      scenario: 多工厂 + 设备管理 + 质量体系 + 内控审计 + 培训
+      note: 可按工厂数量分批开通，MOM 五单元必须同批
+
+  selling:
+    edition: 行业套件（在平台标准版之上叠加）
+    packaging:
+      - 按业务单元订阅，MOM 五单元为不可拆分的最小制造包
+      - 菜单与角色模板随套件下发，客户可在租户内裁剪
+      - 主数据与演示流程作为实施资产交付
+    metering:
+      - 员工数（HCM/PAY 计费口径）
+      - 生产工单数或报工行数（MOM 计费口径，待商务确认）
+      - 仓库数/法人主体数（SCM/FIN 计费口径）
+      - 价格与折扣不在内容包内定义，由商务报价单出具
+    tenant_enablement:
+      mechanism: wb_app_subscription
+      note: 现有仓库仅实现应用级订阅开通；字段级/流程级开关需平台补能力（见 gaps.md G-08）
+      default_subscribed_apps:
+        - fl-mom-bom
+        - fl-mom-planning
+        - fl-mom-execution
+        - fl-mom-quality
+        - fl-mom-equipment
+        - fl-scm-supplier
+        - fl-scm-purchase
+        - fl-scm-inventory
+        - fl-scm-replenishment
+        - fl-fin
+        - fl-fin-ar
+        - fl-fin-ap
+        - fl-fin-budget
+        - fl-fin-tax
+        - fl-asset
+        - fl-hcm
+        - fl-hcm-att
+        - fl-pay
+        - fl-exp
+        - fl-ctr
+        - fl-oa
+        - fl-bi
+        - fl-bi-analysis
+        - fl-bi-metric
+    trial_scope:
+      - 演示租户可用 tnt_demo 全量数据
+      - 试用期仅开 demo 组合，转正后补 standard 组合

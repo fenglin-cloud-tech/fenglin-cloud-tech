@@ -1,0 +1,90 @@
+# 丰麟云枢 · 专业服务行业套件 角色与权限
+# 角色码与权限码全部复用平台既有定义，未新增权限码；权限清单逐条来自 IAM 迁移脚本。
+# 事实来源：platform/iam/src/main/resources/db/migration/V*__*_permissions.sql、V2__seed.sql、V103/V104
+suite: professional-services
+version: 1.0.0
+permission_source: platform/iam role_permission
+role_model:
+  tenant_bound: true
+  data_scope: 未实现行级数据范围（@DataScope 仍为平台缺口），角色仅控制功能权限
+  note: 行业职位名仅作展示映射；授权仍以 role_code 为准，新增角色须先在 IAM 落库
+roles:
+  - role_code: TENANT_ADMIN
+    industry_titles: [事务所系统管理员]
+    permission_count: 176
+    permissions: [ai:assistant:ask, ai:audit:read, ai:audit:review, ai:forecast:read, ai:forecast:run, ai:risk:read, att:clock, att:leave:approve, att:read, att:schedule:write, att:summary:close, audit.read, bi:asset:read, bi:dashboard:publish, bi:dashboard:read, bi:dashboard:write, bi:metric:read, bi:metric:write, bi:report:read, bi:report:write, crm:account:read, crm:account:write, crm:campaign:read, crm:campaign:write, crm:channel:read, crm:channel:settle, crm:channel:write, crm:contract:read, crm:contract:write, crm:lead:read, crm:lead:write, crm:member:read, crm:member:write, crm:opportunity:read, crm:opportunity:write, crm:order:confirm, crm:order:read, crm:order:ship, crm:order:write, crm:quote:approve, crm:quote:read, crm:quote:write, crm:service:dispatch, crm:service:read, crm:service:write, eam:asset:dispose, eam:asset:write, eam:depreciation:run, eam:facility:book, eam:facility:read, eam:facility:write, eam:inventory:write, eam:read, eam:visitor:read, eam:visitor:write, expense.report.read, expense.report.submit, fin:account:write, fin:ap:payment, fin:ap:read, fin:ap:register, fin:ap:write, fin:ar:issue, fin:ar:read, fin:ar:receipt, fin:ar:write, fin:budget:approve, fin:budget:read, fin:budget:write, fin:consolidation:read, fin:consolidation:run, fin:consolidation:write, fin:period:close, fin:read, fin:report:read, fin:tax:file, fin:tax:read, fin:tax:write, fin:travel:approve, fin:travel:read, fin:travel:write, fin:treasury:execute, fin:treasury:read, fin:treasury:write, fin:voucher:post, fin:voucher:review, fin:voucher:write, grc:audit:execute, grc:audit:read, grc:audit:write, grc:contract:approve, grc:contract:archive, grc:contract:sign, grc:contract:write, grc:legal:close, grc:legal:read, grc:legal:write, grc:read, hcm:employee:offboard, hcm:employee:write, hcm:org:write, hcm:perf:close, hcm:perf:read, hcm:perf:write, hcm:read, hcm:recruit:approve, hcm:recruit:read, hcm:recruit:write, hcm:training:publish, hcm:training:read, hcm:training:write, mom:bom:read, mom:bom:release, mom:bom:write, mom:equipment:maintain, mom:equipment:read, mom:equipment:write, mom:execution:read, mom:execution:report, mom:execution:write, mom:plan:read, mom:plan:run, mom:plan:write, mom:quality:inspect, mom:quality:read, mom:quality:write, oac:admin:approve, oac:admin:read, oac:admin:write, oac:announcement:write, oac:archive:borrow, oac:archive:read, oac:archive:write, oac:document:write, oac:knowledge:publish, oac:knowledge:read, oac:knowledge:write, oac:meeting:write, oac:read, oac:task:write, pay:payroll:approve, pay:payroll:run, pay:payslip:read, pay:read, pay:salary:write, pay:tax:read, pm:cost:write, pm:project:approve, pm:project:read, pm:project:write, pm:revenue:write, pm:task:write, pm:timesheet:approve, pm:timesheet:read, pm:timesheet:write, scm:inventory:adjust, scm:inventory:read, scm:inventory:write, scm:logistics:read, scm:logistics:settle, scm:logistics:write, scm:purchase:approve, scm:purchase:read, scm:purchase:write, scm:replenish:read, scm:replenish:run, scm:replenish:write, scm:supplier:approve, scm:supplier:read, scm:supplier:write, tenant.user.read, workbench.access, workbench:app:subscribe, workbench:message:write, workbench:read, workbench:todo:approve]
+  - role_code: PROJECT_MANAGER
+    industry_titles: [项目合伙人（代理）, 项目经理]
+    permission_count: 15
+    permissions: [ai:assistant:ask, ai:forecast:read, bi:asset:read, bi:dashboard:read, bi:metric:read, bi:report:read, pm:cost:write, pm:project:approve, pm:project:read, pm:project:write, pm:revenue:write, pm:task:write, pm:timesheet:approve, pm:timesheet:read, pm:timesheet:write]
+  - role_code: PROJECT_MEMBER
+    industry_titles: [顾问, 审计助理, 交付顾问]
+    permission_count: 4
+    permissions: [pm:project:read, pm:task:write, pm:timesheet:read, pm:timesheet:write]
+  - role_code: SALES_MANAGER
+    industry_titles: [业务合伙人, 客户总监]
+    permission_count: 33
+    permissions: [ai:assistant:ask, ai:forecast:read, ai:forecast:run, ai:risk:read, bi:asset:read, bi:dashboard:read, bi:metric:read, bi:report:read, crm:account:read, crm:account:write, crm:campaign:read, crm:campaign:write, crm:channel:read, crm:channel:settle, crm:channel:write, crm:contract:read, crm:contract:write, crm:lead:read, crm:lead:write, crm:member:read, crm:member:write, crm:opportunity:read, crm:opportunity:write, crm:order:confirm, crm:order:read, crm:order:ship, crm:order:write, crm:quote:approve, crm:quote:read, crm:quote:write, crm:service:dispatch, crm:service:read, crm:service:write]
+  - role_code: SALES_REP
+    industry_titles: [客户经理, 商务专员]
+    permission_count: 21
+    permissions: [crm:account:read, crm:account:write, crm:campaign:read, crm:campaign:write, crm:channel:read, crm:contract:read, crm:contract:write, crm:lead:read, crm:lead:write, crm:member:read, crm:member:write, crm:opportunity:read, crm:opportunity:write, crm:order:confirm, crm:order:read, crm:order:ship, crm:order:write, crm:quote:read, crm:quote:write, crm:service:read, crm:service:write]
+  - role_code: FINANCE_MANAGER
+    industry_titles: [财务经理]
+    permission_count: 55
+    permissions: [ai:assistant:ask, ai:audit:read, ai:audit:review, ai:forecast:read, ai:forecast:run, ai:risk:read, bi:asset:read, bi:dashboard:publish, bi:dashboard:read, bi:dashboard:write, bi:metric:read, bi:metric:write, bi:report:read, bi:report:write, eam:asset:dispose, eam:asset:write, eam:depreciation:run, eam:facility:read, eam:inventory:write, eam:read, fin:account:write, fin:ap:payment, fin:ap:read, fin:ap:register, fin:ap:write, fin:ar:issue, fin:ar:read, fin:ar:receipt, fin:ar:write, fin:budget:approve, fin:budget:read, fin:consolidation:read, fin:consolidation:run, fin:period:close, fin:read, fin:report:read, fin:tax:file, fin:tax:read, fin:travel:approve, fin:travel:read, fin:treasury:execute, fin:treasury:read, fin:voucher:post, fin:voucher:review, grc:audit:read, grc:contract:write, grc:legal:read, grc:read, pay:payroll:approve, pay:payslip:read, pay:read, pay:tax:read, workbench:app:subscribe, workbench:message:write, workbench:read]
+  - role_code: FINANCE_ACCOUNTANT
+    industry_titles: [项目会计, 应收会计]
+    permission_count: 43
+    permissions: [ai:assistant:ask, ai:audit:read, ai:audit:review, ai:forecast:read, ai:risk:read, bi:asset:read, bi:dashboard:read, bi:metric:read, bi:report:read, bi:report:write, eam:depreciation:run, eam:inventory:write, eam:read, fin:account:write, fin:ap:payment, fin:ap:read, fin:ap:register, fin:ap:write, fin:ar:issue, fin:ar:read, fin:ar:receipt, fin:ar:write, fin:budget:read, fin:budget:write, fin:consolidation:read, fin:consolidation:write, fin:read, fin:report:read, fin:tax:file, fin:tax:read, fin:tax:write, fin:travel:read, fin:travel:write, fin:treasury:read, fin:treasury:write, fin:voucher:write, grc:read, pay:payslip:read, pay:read, pay:tax:read, workbench:app:subscribe, workbench:message:write, workbench:read]
+  - role_code: FINANCE_VIEWER
+    industry_titles: [财务只读, 经营分析员]
+    permission_count: 15
+    permissions: [ai:assistant:ask, ai:audit:read, ai:forecast:read, ai:risk:read, bi:asset:read, bi:dashboard:read, bi:metric:read, bi:report:read, crm:account:read, crm:channel:read, crm:contract:read, crm:order:read, crm:quote:read, pm:project:read, pm:timesheet:read]
+  - role_code: HR_ADMIN
+    industry_titles: [人事专员]
+    permission_count: 43
+    permissions: [att:clock, att:leave:approve, att:read, att:schedule:write, att:summary:close, eam:facility:book, eam:facility:read, eam:read, eam:visitor:read, eam:visitor:write, grc:read, hcm:employee:offboard, hcm:employee:write, hcm:org:write, hcm:perf:close, hcm:perf:read, hcm:perf:write, hcm:read, hcm:recruit:approve, hcm:recruit:read, hcm:recruit:write, hcm:training:publish, hcm:training:read, hcm:training:write, oac:admin:read, oac:admin:write, oac:announcement:write, oac:archive:borrow, oac:archive:read, oac:knowledge:read, oac:knowledge:write, oac:meeting:write, oac:read, oac:task:write, pay:payroll:approve, pay:payroll:run, pay:payslip:read, pay:read, pay:salary:write, pay:tax:read, workbench:app:subscribe, workbench:message:write, workbench:read]
+  - role_code: HR_MANAGER
+    industry_titles: [人力资源经理]
+    permission_count: 30
+    permissions: [ai:assistant:ask, att:clock, att:leave:approve, att:read, bi:asset:read, bi:dashboard:read, bi:metric:read, bi:report:read, grc:legal:read, grc:read, hcm:employee:write, hcm:perf:read, hcm:perf:write, hcm:read, hcm:recruit:read, hcm:recruit:write, hcm:training:read, hcm:training:write, oac:archive:borrow, oac:archive:read, oac:knowledge:read, oac:knowledge:write, pay:payroll:run, pay:payslip:read, pay:read, pay:salary:write, pay:tax:read, workbench:app:subscribe, workbench:message:write, workbench:read]
+  - role_code: LEGAL_COUNSEL
+    industry_titles: [法务专员]
+    permission_count: 4
+    permissions: [grc:audit:read, grc:legal:close, grc:legal:read, grc:legal:write]
+  - role_code: OA_ADMIN
+    industry_titles: [行政专员]
+    permission_count: 19
+    permissions: [eam:facility:book, eam:facility:read, eam:facility:write, eam:visitor:read, eam:visitor:write, oac:admin:approve, oac:admin:read, oac:admin:write, oac:announcement:write, oac:archive:borrow, oac:archive:read, oac:archive:write, oac:document:write, oac:knowledge:publish, oac:knowledge:read, oac:knowledge:write, oac:meeting:write, oac:read, oac:task:write]
+  - role_code: AUDIT_MANAGER
+    industry_titles: [质控经理（代理）]
+    permission_count: 4
+    permissions: [grc:audit:execute, grc:audit:read, grc:audit:write, grc:legal:read]
+  - role_code: AUDITOR
+    industry_titles: [质控复核员]
+    permission_count: 4
+    permissions: [eam:facility:read, eam:visitor:read, grc:audit:execute, grc:audit:read]
+  - role_code: SECURITY_ADMIN
+    industry_titles: [安全管理员]
+    permission_count: 5
+    permissions: [admin.console.security, admin.kms.read, admin.kms.rotate, admin.policy.read, admin.policy.write]
+  - role_code: SECURITY_AUDITOR
+    industry_titles: [安全审计员]
+    permission_count: 6
+    permissions: [admin.audit.read, admin.console.audit, audit.anchor.read, audit.anchor.run, audit.export, audit.read]
+  - role_code: SYSTEM_ADMIN
+    industry_titles: [系统管理员]
+    permission_count: 4
+    permissions: [admin.console.users, admin.role.grant, admin.user.read, admin.user.write]
+  - role_code: EMPLOYEE
+    industry_titles: [员工自助]
+    permission_count: 26
+    permissions: [ai:assistant:ask, att:clock, att:read, bi:dashboard:read, eam:facility:book, eam:facility:read, eam:visitor:read, eam:visitor:write, expense.report.read, expense.report.submit, hcm:perf:read, hcm:perf:write, hcm:read, hcm:training:read, hcm:training:write, oac:admin:read, oac:archive:borrow, oac:archive:read, oac:knowledge:read, oac:knowledge:write, oac:read, pay:payslip:read, workbench.access, workbench:app:subscribe, workbench:message:write, workbench:read]
+uncovered_roles:
+  - industry_title: 合伙人
+    gap: 项目组合与利润分成视图未建模，暂由 SALES_MANAGER 代理
+  - industry_title: 资源调度
+    gap: 人员利用率与排班调度未建模
+  - industry_title: 质控复核员
+    gap: 现有 AUDITOR 为内审口径，质控底稿复核需领域扩展

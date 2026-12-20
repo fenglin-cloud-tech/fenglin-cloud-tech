@@ -1,0 +1,232 @@
+# 丰麟云枢 · 零售连锁行业套件 KPI 卡与指标口径
+# 状态说明：metric_catalog=指标目录已注册；page_metric=域内页面/接口实时计算；configurable=现有数据集可配置；
+# gap=现有单元无法计算，关联 gaps.md。
+
+suite: retail-chain
+version: 1.0.0
+updated_at: "2026-12-20"
+
+metric_sources:
+  metric_catalog:
+    - {code: metric_revenue, name: 营业收入, formula: "SUM(order_revenue.revenue_amount)", caliber: 按订单确认收入口径，含税金额，按自然月结算, unit: CNY, dimensions: [period, region, channel]}
+    - {code: metric_gross_margin, name: 毛利率, formula: "(SUM(revenue_amount) - SUM(cost_amount)) / SUM(revenue_amount)", caliber: 毛利额除以营业收入，收入为 0 时记 0, unit: "%", dimensions: [period, region]}
+    - {code: metric_inventory_value, name: 库存金额, formula: SUM(inventory_value), caliber: 按期末库存金额统计，不含在途库存, unit: CNY, dimensions: [period, warehouse]}
+    - {code: metric_headcount, name: 期末人数, formula: SUM(headcount), caliber: 按期末在册人数统计，含试用期员工, unit: 人, dimensions: [period, department]}
+  datasets:
+    - {code: ds_order_revenue, dimensions: [period, region, channel, product_category], measures: [order_count, revenue_amount, cost_amount, gross_profit_amount, customer_count]}
+    - {code: ds_inventory_cost, dimensions: [period, warehouse, product_category], measures: [inventory_qty, inventory_value, slow_moving_qty, cost_amount]}
+    - {code: ds_headcount_cost, dimensions: [period, department, region], measures: [headcount, new_hires, turnover_count, payroll_amount]}
+
+kpis:
+  - id: RTL-KPI-01
+    name: 会员总数与新增会员
+    domain: CRM
+    unit: 人
+    page: /apps/crm?tab=member
+    view_key: members
+    api: GET /api/crm/members
+    formula: 期末有效会员数 = status=ACTIVE 的会员数；新增 = join_date 落在统计期内
+    caliber: 以会员档案状态为准，停用会员不计入有效会员
+    dimensions: [等级, 入会渠道, 期间]
+    target: 按年度会员增长目标
+    status: page_metric
+    note: 会员列表支持等级与状态筛选，未提供汇总接口
+  - id: RTL-KPI-02
+    name: 积分发放与核销
+    domain: CRM
+    unit: 分
+    page: /apps/crm?tab=member
+    view_key: points
+    api: GET /api/crm/members/{memberId}/points/ledger
+    formula: 发放 = 正积分流水合计；核销 = 负积分流水合计
+    caliber: 按积分台账 change_type 汇总，余额以 member.points_balance 为准
+    dimensions: [会员, 变动类型, 期间]
+    target: 核销率 ≥ 60%
+    status: page_metric
+    note: 台账接口按会员查询，全量汇总需 BI 数据集（G-06）
+  - id: RTL-KPI-03
+    name: 优惠券核销率
+    domain: CRM
+    unit: "%"
+    page: /apps/crm?tab=member
+    view_key: coupons
+    api: GET /api/crm/coupons
+    formula: 已核销券数 / 已发放券数
+    caliber: 以 coupon.status 与 used_at 判定，过期未用不计核销
+    dimensions: [券类型, 活动, 期间]
+    target: ≥ 35%
+    status: page_metric
+  - id: RTL-KPI-04
+    name: 营销活动 ROI
+    domain: CRM
+    unit: 倍
+    page: /apps/crm?tab=member
+    view_key: campaigns
+    api: GET /api/crm/campaigns/{campaignId}/roi
+    formula: 活动收入 / 活动成本
+    caliber: 收入与成本取 crm_campaign_metric 按日累计；成本含投放与优惠成本
+    dimensions: [活动, 渠道, 期间]
+    target: ≥ 3.0
+    status: page_metric
+  - id: RTL-KPI-05
+    name: 客单价
+    domain: CRM
+    unit: CNY
+    page: /apps/bi?tab=analysis
+    view_key: query
+    api: "数据集 ds_order_revenue（收入 / 订单量）"
+    formula: SUM(revenue_amount) / SUM(order_count)
+    caliber: 含税收入除以订单数，按期间与区域统计
+    dimensions: [期间, 区域, 渠道]
+    target: 按业态设定
+    status: configurable
+    note: 需在指标目录新增派生指标，引用现有两个度量
+  - id: RTL-KPI-06
+    name: 需求预测准确率
+    domain: SCM
+    unit: "%"
+    page: /apps/scm?tab=replenishment
+    view_key: forecast
+    api: GET /api/scm/replenishment/forecasts
+    formula: max(0, 1 - |预测 - 实际| / 实际) × 100，逐物料平均
+    caliber: 以目标期实际需求回算，无实际需求不计入
+    dimensions: [物料, 门店仓, 期间, 方法]
+    target: ≥ 75%
+    status: page_metric
+  - id: RTL-KPI-07
+    name: 补货建议执行率
+    domain: SCM
+    unit: "%"
+    page: /apps/scm?tab=replenishment
+    view_key: suggestions
+    api: GET /api/scm/replenishment-suggestions
+    formula: 已执行或已接受建议数 / 建议总数
+    caliber: 以 suggestion.status 为准；被拒绝建议计入分母不计分子
+    dimensions: [门店仓, 策略类型, 期间]
+    target: ≥ 80%
+    status: gap
+    gap_ref: gaps.md#G-06
+  - id: RTL-KPI-08
+    name: 缺货率
+    domain: SCM
+    unit: "%"
+    page: /apps/scm?tab=replenishment
+    view_key: shortage
+    api: GET /api/scm/shortage-alerts
+    formula: 发生缺料的 SKU 数 / 在售 SKU 数
+    caliber: 缺料以 scm_shortage_alert 未关闭记录计；在售 SKU 需商品主数据支撑
+    dimensions: [门店仓, 品类, 期间]
+    target: ≤ 3%
+    status: gap
+    gap_ref: gaps.md#G-04
+  - id: RTL-KPI-09
+    name: 库存金额
+    domain: SCM
+    unit: CNY
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_inventory_value（指标目录）
+    formula: SUM(inventory_value)
+    caliber: 期末库存金额，不含在途
+    dimensions: [期间, 仓库]
+    target: 按周转天数控制
+    status: metric_catalog
+  - id: RTL-KPI-10
+    name: 库存周转天数
+    domain: SCM
+    unit: 天
+    page: /apps/bi?tab=analysis
+    view_key: query
+    api: "数据集 ds_inventory_cost + ds_order_revenue"
+    formula: 平均库存金额 / 日均销售成本 × 期间天数
+    caliber: 需按仓库与品类对齐库存与销售成本口径
+    dimensions: [仓库, 品类, 期间]
+    target: 按业态设定
+    status: gap
+    gap_ref: gaps.md#G-06
+  - id: RTL-KPI-11
+    name: 营业收入
+    domain: FIN
+    unit: CNY
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_revenue（指标目录）
+    formula: SUM(order_revenue.revenue_amount)
+    caliber: 按订单确认收入口径，含税金额，按自然月结算
+    dimensions: [期间, 区域, 渠道]
+    target: 按年度经营目标
+    status: metric_catalog
+  - id: RTL-KPI-12
+    name: 毛利率
+    domain: FIN
+    unit: "%"
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_gross_margin（指标目录）
+    formula: (SUM(revenue_amount) - SUM(cost_amount)) / SUM(revenue_amount)
+    caliber: 收入为 0 时记 0
+    dimensions: [期间, 区域]
+    target: 按品类设定
+    status: metric_catalog
+  - id: RTL-KPI-13
+    name: 应收账款账龄
+    domain: FIN
+    unit: 天
+    page: /apps/fin?tab=ar
+    view_key: aging
+    api: GET /api/fin/ar/aging
+    formula: 未核销应收按到期日分 30/60/90/90+ 天
+    caliber: 以发票日期与账期计算，含渠道经销商应收
+    dimensions: [客户, 账龄区间]
+    target: 90 天以上 ≤ 5%
+    status: page_metric
+  - id: RTL-KPI-14
+    name: 渠道返利结算金额
+    domain: CRM
+    unit: CNY
+    page: /apps/crm?tab=channel
+    view_key: rebates
+    api: GET /api/crm/channel/rebate-settlements
+    formula: 按返利规则计算的应结返利合计
+    caliber: 以订单金额 × 返利比例，按结算期间汇总；已结算与待结算分列
+    dimensions: [经销商, 等级, 期间]
+    target: 按渠道政策预算
+    status: page_metric
+  - id: RTL-KPI-15
+    name: 服务 SLA 达成率
+    domain: CRM
+    unit: "%"
+    page: /apps/crm?tab=service
+    view_key: requests
+    api: GET /api/crm/service-requests/{id}/sla
+    formula: 未超时工单数 / 工单总数
+    caliber: 响应超时以 response_breached、解决超时以 resolve_breached 判定
+    dimensions: [服务类型, 工程师, 期间]
+    target: ≥ 95%
+    status: page_metric
+  - id: RTL-KPI-16
+    name: 会员复购率
+    domain: CRM
+    unit: "%"
+    page: /apps/bi?tab=analysis
+    view_key: query
+    api: 无
+    formula: 期内下单≥2 次的会员数 / 期内下单会员数
+    caliber: 需订单与会员标识关联；现有 crm_sales_order 只关联客户账户
+    dimensions: [会员等级, 门店, 期间]
+    target: ≥ 40%
+    status: gap
+    gap_ref: gaps.md#G-05
+  - id: RTL-KPI-17
+    name: 门店坪效
+    domain: FIN
+    unit: CNY/㎡/月
+    page: /apps/bi?tab=analysis
+    view_key: query
+    api: 无
+    formula: 门店月销售额 / 门店营业面积
+    caliber: 需门店面积主数据与门店维度销售归集
+    dimensions: [门店, 期间]
+    target: 按商圈分级设定
+    status: gap
+    gap_ref: gaps.md#G-07

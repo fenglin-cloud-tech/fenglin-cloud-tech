@@ -35,6 +35,21 @@ fl:
       source: fl-mid-tenant
     kafka:
       bootstrap-servers: ${FL_KAFKA_BOOTSTRAP:localhost:9092}
+  # 行业套件引擎：启动时扫描 industry-suites/*/suite.yaml（内容包可整体替换，目录结构不变）。
+  suite:
+    catalog-dir: ${FL_SUITE_CATALOG_DIR:industry-suites}
+    platform-version: ${FL_PLATFORM_VERSION:5.0.0}
+    lock-ttl-seconds: ${FL_SUITE_LOCK_TTL_SECONDS:900}
+    install:
+      # ASYNC = 接口返回 202 后由有界线程池执行；SYNC 仅供测试/单机排障。
+      mode: ${FL_SUITE_INSTALL_MODE:ASYNC}
+      worker-core: ${FL_SUITE_WORKER_CORE:2}
+      worker-max: ${FL_SUITE_WORKER_MAX:4}
+      worker-queue: ${FL_SUITE_WORKER_QUEUE:100}
+    integration:
+      workbench-base-url: ${FL_WORKBENCH_URI:}
+      iam-base-url: ${FL_IAM_URI:}
+      timeout-ms: ${FL_SUITE_INTEGRATION_TIMEOUT_MS:3000}
 
 ---
 spring:
