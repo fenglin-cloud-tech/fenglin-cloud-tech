@@ -90,7 +90,8 @@ public class FinEventConsumer {
         } else if (FinTopics.GRC_CONTRACT_EFFECTIVE.equals(eventType)
                 || FinTopics.SCM_GOODS_RECEIPT.equals(eventType)
                 || FinTopics.CRM_ACCOUNT_CHANGED.equals(eventType)
-                || FinTopics.SCM_SUPPLIER_CHANGED.equals(eventType)) {
+                || FinTopics.SCM_SUPPLIER_CHANGED.equals(eventType)
+                || FinTopics.PM_SETTLEMENT_CONFIRMED.equals(eventType)) {
             handled = idempotentEventHandler.handle(CROSS_CONSUMER, envelope, Map.class,
                     payload -> applyCrossDomain(tenantId, eventType, envelope.eventId(), payload));
         } else {
@@ -246,6 +247,8 @@ public class FinEventConsumer {
             crossDomainService.syncCustomer(tenantId, payload);
         } else if (FinTopics.SCM_SUPPLIER_CHANGED.equals(eventType)) {
             crossDomainService.syncSupplier(tenantId, payload);
+        } else if (FinTopics.PM_SETTLEMENT_CONFIRMED.equals(eventType)) {
+            crossDomainService.applySubcontractSettlement(tenantId, eventId, payload);
         }
     }
 

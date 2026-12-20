@@ -6,30 +6,43 @@ info:
     项目域 P1 接口：立项与计划（项目立项与审批、项目章程、WBS/任务、里程碑与依赖、基线、
     资源计划、项目预算）、执行与工时（任务状态与进度、工时填报与审批、问题/风险、变更请求）、
     成本与收入（按工时费率归集人工成本、费用/采购成本录入、按里程碑或完工百分比确认收入、
-    开票计划、项目损益与毛利率）。
+    开票计划、项目损益与毛利率）、施工进度计量（工程量清单、WBS/形象进度、变更签证、
+    月度计量、产值确认、分包计量与结算）。
 
     统一约定：
     - 所有接口经用户端网关（`/api/pm/**` → 8096）访问，网关注入
       `X-FL-User` / `X-FL-Tenant` / `X-FL-Perms` 受信头；域内按 `@RequirePermission` 二次校验。
     - 响应体统一为 `{ code, message, requestId, data }`；成功时 `code=OK`，失败为 `FL1004xx`。
-    - 金额为 DECIMAL(20,2)，工时为 DECIMAL(10,2)，费率为 DECIMAL(12,2)；
-      比例（权重/完工百分比）为小数（0.20 = 20%），取值 0-1；日期 `yyyy-MM-dd`，时间 ISO-8601 UTC。
+    - 金额为 DECIMAL(20,2)，工程量为 DECIMAL(18,4)，工时为 DECIMAL(10,2)，费率为 DECIMAL(12,2)；
+      比例（权重/完工百分比/质保金比例）为小数（0.20 = 20%），取值 0-1；日期 `yyyy-MM-dd`，
+      时间 ISO-8601 UTC，计量期/结算期为 `yyyy-MM`。
     - 权限点：`pm:project:read/write/approve`、`pm:task:write`、
       `pm:timesheet:read/write/approve`、`pm:cost:write`、`pm:revenue:write`。
+      施工进度计量沿用既有权限点：填报 `pm:task:write`，清单/变更 `pm:project:write`，
+      计量与产值 `pm:revenue:write`，分包与结算 `pm:cost:write`，审批统一 `pm:project:approve`。
     - 状态机：
       项目 `DRAFT → PENDING → APPROVED`（`PENDING → REJECTED`，驳回后可修改回草稿）；
       任务 `TODO → IN_PROGRESS → DONE`，`IN_PROGRESS ↔ BLOCKED`，已完成不可回退；
       工时 `DRAFT → SUBMITTED → APPROVED`（`SUBMITTED → REJECTED`，驳回后可重新提交）；
       变更请求 `DRAFT → SUBMITTED → APPROVED/REJECTED`；
-      里程碑 `PLANNED → REACHED`，达成后不可重复达成。
+      里程碑 `PLANNED → REACHED`，达成后不可重复达成；
+      WBS 进度/月度计量/变更签证 `DRAFT → SUBMITTED → APPROVED/REJECTED`；
+      形象进度 `DRAFT → CONFIRMED`；分包计量/结算 `DRAFT → CONFIRMED`。
     - 成本与收入：工时审批通过按工时费率自动归集人工成本并回写任务实际工时；
       手工成本仅允许 EXPENSE/PURCHASE/OTHER；按里程碑确认收入要求里程碑已达成，
       同一里程碑只确认一次；按完工百分比确认的累计比例不得超过 100%，累计收入不得超过合同金额。
+    - 施工计量：同一项目同一计量期只允许一张计量单；清单累计计量不得超过合同工程量，
+      变更计量不得超过已批准签证工程量，累计计量产值不得超过合同金额 + 已批准变更金额；
+      分包累计计量/结算不得超过分包合同金额与已确认计量金额；审批时按行锁二次校验。
     - 事件（事务性 Outbox + 消费端 eventId 幂等）：`fl.pm.project.approved.v1`、
       `fl.pm.milestone.reached.v1`、`fl.pm.timesheet.approved.v1`、`fl.pm.cost.posted.v1`、
-      `fl.pm.revenue.recognized.v1`。
+      `fl.pm.revenue.recognized.v1`、`fl.pm.wbs_progress.approved.v1`、
+      `fl.pm.change_order.approved.v1`、`fl.pm.measurement.approved.v1`、
+      `fl.pm.output_value.recognized.v1`、`fl.pm.subcontract.measurement.confirmed.v1`、
+      `fl.pm.settlement.confirmed.v1`。
     - 项目损益口径：确认收入 − （人工成本 + 费用成本 + 采购成本 + 其他成本）；
       毛利率保留四位小数；预算偏差 = 项目预算 − 实际总成本。
+    - 产值口径：累计已批准计量产值 / 合同金额（四位小数）；已批准变更金额单独列示。
 servers:
   - url: http://localhost:8080
     description: 本地用户端网关
@@ -37,6 +50,7 @@ tags:
   - name: 立项与计划
   - name: 执行与工时
   - name: 成本与收入
+  - name: 施工进度计量
 
 paths:
   # ---------------------------------------------------------------- 立项与计划
@@ -1471,6 +1485,817 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  # ---------------------------------------------------------------- 施工进度计量
+  /api/pm/projects/{projectId}/boq-items:
+    get:
+      tags: [施工进度计量]
+      summary: 工程量清单
+      operationId: listBoqItems
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: 清单列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/BoqItem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [施工进度计量]
+      summary: 新增工程量清单
+      description: 清单累计金额不得超过项目合同金额；同一项目清单编码唯一。
+      operationId: createBoqItem
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BoqItemRequest' }
+      responses:
+        '200':
+          description: 清单项
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BoqItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/wbs-progress:
+    get:
+      tags: [施工进度计量]
+      summary: WBS 进度填报列表
+      operationId: listWbsProgress
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+        - { name: period, in: query, schema: { type: string, example: '2026-12' } }
+      responses:
+        '200':
+          description: 进度填报列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/WbsProgress' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [施工进度计量]
+      summary: 填报 WBS 进度
+      description: 同一 WBS + 计量期唯一；累计进度不得超过 100%。
+      operationId: createWbsProgress
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:task:write
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WbsProgressRequest' }
+      responses:
+        '200':
+          description: 进度填报
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WbsProgress' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/wbs-progress/{reportId}/submit:
+    post:
+      tags: [施工进度计量]
+      summary: 提交 WBS 进度填报
+      operationId: submitWbsProgress
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:task:write
+      parameters:
+        - { name: reportId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: 已提交
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WbsProgress' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/wbs-progress/{reportId}/approve:
+    post:
+      tags: [施工进度计量]
+      summary: 审批 WBS 进度填报
+      operationId: approveWbsProgress
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:approve
+      parameters:
+        - { name: reportId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionRequest' }
+      responses:
+        '200':
+          description: 已审批
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WbsProgress' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/wbs-progress/{reportId}/reject:
+    post:
+      tags: [施工进度计量]
+      summary: 驳回 WBS 进度填报
+      operationId: rejectWbsProgress
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:approve
+      parameters:
+        - { name: reportId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionRequest' }
+      responses:
+        '200':
+          description: 已驳回
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WbsProgress' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/visual-progress:
+    get:
+      tags: [施工进度计量]
+      summary: 形象进度列表
+      operationId: listVisualProgress
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+        - { name: period, in: query, schema: { type: string, example: '2026-12' } }
+      responses:
+        '200':
+          description: 形象进度列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/VisualProgress' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [施工进度计量]
+      summary: 登记形象进度节点
+      operationId: createVisualProgress
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:task:write
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VisualProgressRequest' }
+      responses:
+        '200':
+          description: 形象进度
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/VisualProgress' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/visual-progress/{progressId}/confirm:
+    post:
+      tags: [施工进度计量]
+      summary: 确认形象进度
+      operationId: confirmVisualProgress
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:task:write
+      parameters:
+        - { name: progressId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: 已确认
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/VisualProgress' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/change-orders:
+    get:
+      tags: [施工进度计量]
+      summary: 变更签证列表
+      operationId: listChangeOrders
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+        - { name: status, in: query, schema: { type: string, enum: [DRAFT, SUBMITTED, APPROVED, REJECTED] } }
+      responses:
+        '200':
+          description: 变更签证列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ChangeOrder' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [施工进度计量]
+      summary: 新建变更签证
+      operationId: createChangeOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeOrderRequest' }
+      responses:
+        '200':
+          description: 变更签证
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ChangeOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/pm/change-orders/{changeId}/submit:
+    post:
+      tags: [施工进度计量]
+      summary: 提交变更签证
+      operationId: submitChangeOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - { name: changeId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: 已提交
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ChangeOrder' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/change-orders/{changeId}/approve:
+    post:
+      tags: [施工进度计量]
+      summary: 审批变更签证
+      operationId: approveChangeOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:approve
+      parameters:
+        - { name: changeId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionRequest' }
+      responses:
+        '200':
+          description: 已批准
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ChangeOrder' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/change-orders/{changeId}/reject:
+    post:
+      tags: [施工进度计量]
+      summary: 驳回变更签证
+      operationId: rejectChangeOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:approve
+      parameters:
+        - { name: changeId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionRequest' }
+      responses:
+        '200':
+          description: 已驳回
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ChangeOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/measurement-sheets:
+    get:
+      tags: [施工进度计量]
+      summary: 月度计量单列表
+      operationId: listMeasurementSheets
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+        - { name: period, in: query, schema: { type: string, example: '2026-12' } }
+        - { name: status, in: query, schema: { type: string, enum: [DRAFT, SUBMITTED, APPROVED, REJECTED] } }
+      responses:
+        '200':
+          description: 计量单列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/MeasurementSheet' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/pm/measurement/sheets:
+    post:
+      tags: [施工进度计量]
+      summary: 新建月度计量单
+      description: 同一项目同一计量期只允许一张计量单；清单/变更工程量超批准量返回 409。
+      operationId: createMeasurementSheet
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:revenue:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MeasurementSheetRequest' }
+      responses:
+        '200':
+          description: 计量单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MeasurementSheet' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/measurement/sheets/{sheetId}:
+    get:
+      tags: [施工进度计量]
+      summary: 计量单详情
+      operationId: getMeasurementSheet
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - { name: sheetId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: 计量单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MeasurementSheet' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pm/measurement/sheets/{sheetId}/submit:
+    post:
+      tags: [施工进度计量]
+      summary: 提交计量单
+      operationId: submitMeasurementSheet
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:revenue:write
+      parameters:
+        - { name: sheetId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: 已提交
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MeasurementSheet' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/measurement/sheets/{sheetId}/approve:
+    post:
+      tags: [施工进度计量]
+      summary: 审批计量单并确认产值
+      description: 审批时按行锁复核累计量；通过后发布计量审批与产值确认事件。
+      operationId: approveMeasurementSheet
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:approve
+      parameters:
+        - { name: sheetId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionRequest' }
+      responses:
+        '200':
+          description: 已批准
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MeasurementSheet' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/measurement/sheets/{sheetId}/reject:
+    post:
+      tags: [施工进度计量]
+      summary: 驳回计量单
+      operationId: rejectMeasurementSheet
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:approve
+      parameters:
+        - { name: sheetId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionRequest' }
+      responses:
+        '200':
+          description: 已驳回
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MeasurementSheet' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/output-value:
+    get:
+      tags: [施工进度计量]
+      summary: 项目产值与进度汇总
+      description: 返回合同/预算、清单金额、累计计量产值、产值比例、WBS/形象进度与分包汇总。
+      operationId: projectOutputValue
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: 产值汇总
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/OutputValue' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/pm/projects/{projectId}/subcontracts:
+    get:
+      tags: [施工进度计量]
+      summary: 分包合同列表
+      operationId: listSubcontracts
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: 分包合同列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Subcontract' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [施工进度计量]
+      summary: 新建分包合同
+      description: 分包合同累计金额不得超过项目预算与主合同金额。
+      operationId: createSubcontract
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:cost:write
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubcontractRequest' }
+      responses:
+        '200':
+          description: 分包合同
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Subcontract' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/subcontracts/{subcontractId}/measurements:
+    get:
+      tags: [施工进度计量]
+      summary: 分包计量列表
+      operationId: listSubcontractMeasurements
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - { name: subcontractId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: 分包计量列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/SubcontractMeasurement' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [施工进度计量]
+      summary: 新建分包计量
+      description: 同一分包合同同一计量期唯一；累计计量不得超过分包合同金额。
+      operationId: createSubcontractMeasurement
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:cost:write
+      parameters:
+        - { name: subcontractId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubcontractMeasurementRequest' }
+      responses:
+        '200':
+          description: 分包计量
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SubcontractMeasurement' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/subcontract-measurements/{measurementId}/confirm:
+    post:
+      tags: [施工进度计量]
+      summary: 确认分包计量
+      operationId: confirmSubcontractMeasurement
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:cost:write
+      parameters:
+        - { name: measurementId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: 已确认
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SubcontractMeasurement' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/subcontracts/{subcontractId}/settlements:
+    get:
+      tags: [施工进度计量]
+      summary: 分包结算列表
+      operationId: listSubcontractSettlements
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - { name: subcontractId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: 分包结算列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/SubcontractSettlement' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [施工进度计量]
+      summary: 新建分包结算
+      description: 结算金额不得超过已确认计量金额与分包合同金额；同一分包合同同一结算期唯一。
+      operationId: createSubcontractSettlement
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:cost:write
+      parameters:
+        - { name: subcontractId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubcontractSettlementRequest' }
+      responses:
+        '200':
+          description: 分包结算
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SubcontractSettlement' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/settlements:
+    post:
+      tags: [施工进度计量]
+      summary: 新建分包结算（统一入口）
+      operationId: createSettlement
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:cost:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubcontractSettlementRequest' }
+      responses:
+        '200':
+          description: 分包结算
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SubcontractSettlement' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/settlements/{settlementId}/confirm:
+    post:
+      tags: [施工进度计量]
+      summary: 确认分包结算并生成应付请求
+      operationId: confirmSubcontractSettlement
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:approve
+      parameters:
+        - { name: settlementId, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: 已确认
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SubcontractSettlement' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -2151,3 +2976,326 @@ components:
         budgets:
           type: array
           items: { $ref: '#/components/schemas/Budget' }
+
+    # ---------------------------------------------------------------- 施工进度计量
+    BoqItemRequest:
+      type: object
+      required: [itemCode, name, unit, quantity, unitPrice]
+      properties:
+        wbsId: { type: string, maxLength: 40, nullable: true }
+        itemCode: { type: string, maxLength: 40 }
+        name: { type: string, maxLength: 160 }
+        unit: { type: string, maxLength: 16 }
+        quantity: { type: number, description: 合同工程量，必须大于 0，四位小数 }
+        unitPrice: { type: number, description: 综合单价，不得为负 }
+        remark: { type: string, maxLength: 500, nullable: true }
+
+    BoqItem:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        wbsId: { type: string, nullable: true }
+        itemCode: { type: string }
+        name: { type: string }
+        unit: { type: string }
+        contractQuantity: { type: number }
+        unitPrice: { type: number }
+        amount: { type: number }
+        changeQuantity: { type: number, description: 已批准签证工程量合计 }
+        measuredQuantity: { type: number, description: 已批准计量工程量 }
+        remainingQuantity: { type: number, description: 合同量 + 签证量 − 已计量 }
+        measuredPercent: { type: number, description: 已计量 / 可用量，四位小数 }
+        status: { type: string, enum: [ACTIVE, CLOSED] }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    WbsProgressRequest:
+      type: object
+      required: [wbsId, period, reportedPercent]
+      properties:
+        wbsId: { type: string, maxLength: 40 }
+        period: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
+        reportedPercent: { type: number, minimum: 0, maximum: 1, description: 小数口径 }
+        description: { type: string, maxLength: 500, nullable: true }
+
+    WbsProgress:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        wbsId: { type: string }
+        wbsCode: { type: string, nullable: true }
+        wbsName: { type: string, nullable: true }
+        period: { type: string }
+        reportedPercent: { type: number }
+        cumulativePercent: { type: number }
+        description: { type: string, nullable: true }
+        status: { type: string, enum: [DRAFT, SUBMITTED, APPROVED, REJECTED] }
+        statusLabel: { type: string }
+        reporterId: { type: string, nullable: true }
+        reporterName: { type: string, nullable: true }
+        approver: { type: string, nullable: true }
+        submittedAt: { type: string, format: date-time, nullable: true }
+        approvedAt: { type: string, format: date-time, nullable: true }
+        rejectReason: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    VisualProgressRequest:
+      type: object
+      required: [period, nodeName, plannedPercent, actualPercent]
+      properties:
+        period: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
+        milestoneId: { type: string, maxLength: 40, nullable: true }
+        nodeName: { type: string, maxLength: 160 }
+        plannedPercent: { type: number, minimum: 0, maximum: 1 }
+        actualPercent: { type: number, minimum: 0, maximum: 1 }
+        description: { type: string, maxLength: 500, nullable: true }
+
+    VisualProgress:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        period: { type: string }
+        milestoneId: { type: string, nullable: true }
+        nodeName: { type: string }
+        plannedPercent: { type: number }
+        actualPercent: { type: number }
+        description: { type: string, nullable: true }
+        status: { type: string, enum: [DRAFT, CONFIRMED] }
+        statusLabel: { type: string }
+        reporterName: { type: string, nullable: true }
+        confirmedBy: { type: string, nullable: true }
+        confirmedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ChangeOrderRequest:
+      type: object
+      required: [title]
+      properties:
+        changeType: { type: string, enum: [CHANGE, VISA], default: CHANGE }
+        title: { type: string, maxLength: 200 }
+        reason: { type: string, maxLength: 1000, nullable: true }
+        boqItemId: { type: string, maxLength: 40, nullable: true, description: 涉及工程量时必填 }
+        quantityDelta: { type: number, description: 签证工程量，不得为负 }
+        amount: { type: number, description: 签证金额；缺省按工程量 × 综合单价 }
+
+    ChangeOrder:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        changeNo: { type: string, example: CO-2026-0001 }
+        changeType: { type: string, enum: [CHANGE, VISA] }
+        changeTypeLabel: { type: string }
+        title: { type: string }
+        reason: { type: string, nullable: true }
+        boqItemId: { type: string, nullable: true }
+        boqItemName: { type: string, nullable: true }
+        quantityDelta: { type: number }
+        amount: { type: number }
+        measuredQuantity: { type: number }
+        status: { type: string, enum: [DRAFT, SUBMITTED, APPROVED, REJECTED] }
+        statusLabel: { type: string }
+        requesterId: { type: string, nullable: true }
+        requesterName: { type: string, nullable: true }
+        approver: { type: string, nullable: true }
+        decidedAt: { type: string, format: date-time, nullable: true }
+        decisionNote: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    MeasurementLineInput:
+      type: object
+      required: [boqItemId, currentQuantity]
+      properties:
+        boqItemId: { type: string, maxLength: 40 }
+        changeOrderId: { type: string, maxLength: 40, nullable: true, description: 变更签证计量时必填 }
+        currentQuantity: { type: number, description: 本期工程量，必须大于 0 }
+        remark: { type: string, maxLength: 500, nullable: true }
+
+    MeasurementLine:
+      type: object
+      properties:
+        id: { type: string }
+        boqItemId: { type: string }
+        boqItemCode: { type: string, nullable: true }
+        boqItemName: { type: string, nullable: true }
+        changeOrderId: { type: string, nullable: true }
+        sourceType: { type: string, enum: [BOQ, CHANGE] }
+        currentQuantity: { type: number }
+        cumulativeQuantity: { type: number }
+        unitPrice: { type: number }
+        amount: { type: number }
+        remark: { type: string, nullable: true }
+
+    MeasurementSheetRequest:
+      type: object
+      required: [projectId, period, lines]
+      properties:
+        projectId: { type: string, maxLength: 40 }
+        contractId: { type: string, maxLength: 40, nullable: true, description: 缺省取项目已同步合同 }
+        period: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
+        measurementDate: { type: string, format: date, nullable: true }
+        retentionRate: { type: number, minimum: 0, maximum: 0.2, default: 0.05 }
+        remark: { type: string, maxLength: 500, nullable: true }
+        lines:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/MeasurementLineInput' }
+
+    MeasurementSheet:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        projectNo: { type: string }
+        contractId: { type: string, nullable: true }
+        sheetNo: { type: string, example: MS-2026-0001 }
+        period: { type: string }
+        measurementDate: { type: string, format: date, nullable: true }
+        boqAmount: { type: number }
+        changeAmount: { type: number }
+        grossAmount: { type: number }
+        retentionRate: { type: number }
+        retentionAmount: { type: number }
+        payableAmount: { type: number }
+        status: { type: string, enum: [DRAFT, SUBMITTED, APPROVED, REJECTED] }
+        statusLabel: { type: string }
+        submittedBy: { type: string, nullable: true }
+        submittedAt: { type: string, format: date-time, nullable: true }
+        approvedBy: { type: string, nullable: true }
+        approvedAt: { type: string, format: date-time, nullable: true }
+        rejectReason: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/MeasurementLine' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    OutputValue:
+      type: object
+      properties:
+        projectId: { type: string }
+        projectNo: { type: string }
+        contractId: { type: string, nullable: true }
+        contractAmount: { type: number }
+        budgetAmount: { type: number }
+        approvedChangeAmount: { type: number }
+        boqAmount: { type: number }
+        measuredBoqAmount: { type: number }
+        measuredChangeAmount: { type: number }
+        cumulativeMeasuredAmount: { type: number }
+        retentionAmount: { type: number }
+        payableAmount: { type: number }
+        measuredPercent: { type: number, description: 累计产值 / 合同金额 }
+        wbsProgress: { type: number, description: 叶子节点权重加权的 WBS 进度 }
+        visualProgress: { type: number, description: 最新确认计量期形象进度均值 }
+        subcontractAmount: { type: number }
+        subcontractMeasuredAmount: { type: number }
+        subcontractSettledAmount: { type: number }
+        subcontractPayableAmount: { type: number }
+        boqItems:
+          type: array
+          items: { $ref: '#/components/schemas/BoqItem' }
+
+    SubcontractRequest:
+      type: object
+      required: [supplierName, name, contractAmount]
+      properties:
+        subcontractNo: { type: string, maxLength: 40, nullable: true, description: 缺省自动生成 }
+        contractId: { type: string, maxLength: 40, nullable: true }
+        supplierId: { type: string, maxLength: 40, nullable: true }
+        supplierName: { type: string, maxLength: 160 }
+        name: { type: string, maxLength: 160 }
+        contractAmount: { type: number, description: 必须大于 0 }
+        retentionRate: { type: number, minimum: 0, maximum: 0.2, default: 0.05 }
+        signedOn: { type: string, format: date, nullable: true }
+        remark: { type: string, maxLength: 500, nullable: true }
+
+    Subcontract:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        subcontractNo: { type: string, example: SUB-2026-0001 }
+        contractId: { type: string, nullable: true }
+        supplierId: { type: string, nullable: true }
+        supplierName: { type: string }
+        name: { type: string }
+        contractAmount: { type: number }
+        retentionRate: { type: number }
+        measuredAmount: { type: number }
+        settledAmount: { type: number }
+        remainingAmount: { type: number }
+        signedOn: { type: string, format: date, nullable: true }
+        status: { type: string, enum: [ACTIVE, CLOSED] }
+        statusLabel: { type: string }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    SubcontractMeasurementRequest:
+      type: object
+      required: [period, amount]
+      properties:
+        period: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
+        quantity: { type: number, description: 分包工程量，可空 }
+        amount: { type: number, description: 计量金额，必须大于 0 }
+        measuredOn: { type: string, format: date, nullable: true }
+        remark: { type: string, maxLength: 500, nullable: true }
+
+    SubcontractMeasurement:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        subcontractId: { type: string }
+        measureNo: { type: string, example: SM-2026-0001 }
+        period: { type: string }
+        quantity: { type: number }
+        amount: { type: number }
+        retentionAmount: { type: number }
+        payableAmount: { type: number }
+        status: { type: string, enum: [DRAFT, CONFIRMED] }
+        statusLabel: { type: string }
+        measuredOn: { type: string, format: date, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    SubcontractSettlementRequest:
+      type: object
+      required: [period]
+      properties:
+        subcontractId: { type: string, maxLength: 40, description: 统一入口 /api/pm/settlements 必填 }
+        period: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
+        amount: { type: number, description: 结算金额；缺省为已确认计量 − 已结算 }
+        deductionAmount: { type: number, description: 扣款金额，不得为负 }
+        retentionRate: { type: number, minimum: 0, maximum: 0.2, description: 缺省取分包合同质保金比例 }
+        remark: { type: string, maxLength: 500, nullable: true }
+
+    SubcontractSettlement:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        subcontractId: { type: string }
+        settlementNo: { type: string, example: ST-2026-0001 }
+        period: { type: string }
+        amount: { type: number }
+        deductionAmount: { type: number }
+        retentionAmount: { type: number }
+        payableAmount: { type: number }
+        status: { type: string, enum: [DRAFT, CONFIRMED] }
+        statusLabel: { type: string }
+        confirmedBy: { type: string, nullable: true }
+        confirmedAt: { type: string, format: date-time, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }

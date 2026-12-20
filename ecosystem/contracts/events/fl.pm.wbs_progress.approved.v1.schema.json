@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.pm.wbs_progress.approved.v1.schema.json",
+  "title": "fl.pm.wbs_progress.approved.v1",
+  "description": "WBS 进度填报审批通过事件（丰麟云项目·施工进度计量）。同一 WBS + 计量期只发布一次；累计进度不超过 100%。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["projectId", "tenantId", "wbsId", "period", "reportedPercent",
+    "cumulativePercent", "approvedAt"],
+  "properties": {
+    "projectId": { "type": "string", "maxLength": 40 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "wbsId": { "type": "string", "maxLength": 40 },
+    "wbsCode": { "type": ["string", "null"], "maxLength": 40 },
+    "period": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$" },
+    "reportedPercent": { "type": "number", "description": "本期完成比例，小数口径" },
+    "cumulativePercent": { "type": "number", "description": "累计完成比例，小数口径" },
+    "approvedBy": { "type": ["string", "null"], "maxLength": 64 },
+    "approvedAt": { "type": "string", "format": "date-time" }
+  }
+}

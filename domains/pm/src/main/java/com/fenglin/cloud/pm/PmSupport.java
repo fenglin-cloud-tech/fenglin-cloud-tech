@@ -9,6 +9,7 @@ import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.Set;
 import java.util.UUID;
@@ -138,6 +139,36 @@ final class PmSupport {
             throw ApiException.badRequest("任务进度取值范围为 0-100");
         }
         return resolved;
+    }
+
+    /** 工程量：四位小数，必须大于 0。 */
+    static BigDecimal quantity(BigDecimal value, String field) {
+        BigDecimal resolved = (value == null ? BigDecimal.ZERO : value)
+                .setScale(4, RoundingMode.HALF_UP);
+        if (resolved.signum() <= 0) {
+            throw ApiException.badRequest(field + "必须大于 0");
+        }
+        return resolved;
+    }
+
+    /** 工程量：四位小数，允许为 0（如变更签证未涉及工程量）。 */
+    static BigDecimal nonNegativeQuantity(BigDecimal value, String field) {
+        BigDecimal resolved = (value == null ? BigDecimal.ZERO : value)
+                .setScale(4, RoundingMode.HALF_UP);
+        if (resolved.signum() < 0) {
+            throw ApiException.badRequest(field + "不能为负数");
+        }
+        return resolved;
+    }
+
+    /** 计量期：yyyy-MM。 */
+    static String period(String value, String field) {
+        String trimmed = requireText(value, field);
+        try {
+            return YearMonth.parse(trimmed).toString();
+        } catch (DateTimeParseException ex) {
+            throw ApiException.badRequest(field + " 必须为 yyyy-MM 格式：" + value);
+        }
     }
 
     static String trimToNull(String value) {
@@ -355,6 +386,68 @@ final class PmSupport {
             case "PLANNED" -> "待开票";
             case "INVOICED" -> "已开票";
             case "CANCELLED" -> "已取消";
+            default -> status;
+        };
+    }
+
+    static String progressReportStatusLabel(String status) {
+        return switch (status == null ? "" : status) {
+            case "DRAFT" -> "草稿";
+            case "SUBMITTED" -> "待审批";
+            case "APPROVED" -> "已审批";
+            case "REJECTED" -> "已驳回";
+            default -> status;
+        };
+    }
+
+    static String visualProgressStatusLabel(String status) {
+        return switch (status == null ? "" : status) {
+            case "DRAFT" -> "草稿";
+            case "CONFIRMED" -> "已确认";
+            default -> status;
+        };
+    }
+
+    static String changeOrderTypeLabel(String type) {
+        return switch (type == null ? "" : type) {
+            case "CHANGE" -> "设计变更";
+            case "VISA" -> "现场签证";
+            default -> type;
+        };
+    }
+
+    static String changeOrderStatusLabel(String status) {
+        return switch (status == null ? "" : status) {
+            case "DRAFT" -> "草稿";
+            case "SUBMITTED" -> "待审批";
+            case "APPROVED" -> "已批准";
+            case "REJECTED" -> "已驳回";
+            default -> status;
+        };
+    }
+
+    static String measurementStatusLabel(String status) {
+        return switch (status == null ? "" : status) {
+            case "DRAFT" -> "草稿";
+            case "SUBMITTED" -> "待审批";
+            case "APPROVED" -> "已批准";
+            case "REJECTED" -> "已驳回";
+            default -> status;
+        };
+    }
+
+    static String subcontractStatusLabel(String status) {
+        return switch (status == null ? "" : status) {
+            case "ACTIVE" -> "履约中";
+            case "CLOSED" -> "已关闭";
+            default -> status;
+        };
+    }
+
+    static String confirmationStatusLabel(String status) {
+        return switch (status == null ? "" : status) {
+            case "DRAFT" -> "草稿";
+            case "CONFIRMED" -> "已确认";
             default -> status;
         };
     }

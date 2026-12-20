@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.pm.subcontract.measurement.confirmed.v1.schema.json",
+  "title": "fl.pm.subcontract.measurement.confirmed.v1",
+  "description": "分包计量确认事件（丰麟云项目·施工进度计量）。累计计量不得超过分包合同金额。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["projectId", "subcontractId", "subcontractNo", "measurementId", "measureNo",
+    "tenantId", "period", "amount", "retentionAmount", "payableAmount", "currency", "measuredOn"],
+  "properties": {
+    "projectId": { "type": "string", "maxLength": 40 },
+    "subcontractId": { "type": "string", "maxLength": 40 },
+    "subcontractNo": { "type": "string", "maxLength": 40 },
+    "measurementId": { "type": "string", "maxLength": 40 },
+    "measureNo": { "type": "string", "maxLength": 40, "example": "SM-2026-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "period": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$" },
+    "amount": { "type": "number" },
+    "retentionAmount": { "type": "number" },
+    "payableAmount": { "type": "number" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "measuredOn": { "type": "string", "format": "date" }
+  }
+}

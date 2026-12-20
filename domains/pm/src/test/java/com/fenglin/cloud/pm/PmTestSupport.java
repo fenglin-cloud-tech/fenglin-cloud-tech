@@ -109,6 +109,84 @@ final class PmTestSupport {
                 """.formatted(reason);
     }
 
+    // ---------------------------------------------------------------- 施工进度计量
+
+    static String boqBody(String code, String name, String unit, String quantity,
+                          String unitPrice) {
+        return """
+                {"itemCode":"%s","name":"%s","unit":"%s","quantity":%s,"unitPrice":%s,
+                 "remark":"测试工程量清单"}
+                """.formatted(code, name, unit, quantity, unitPrice);
+    }
+
+    static String wbsProgressBody(String wbsId, String period, String percent) {
+        return """
+                {"wbsId":"%s","period":"%s","reportedPercent":%s,"description":"测试进度填报"}
+                """.formatted(wbsId, period, percent);
+    }
+
+    static String visualProgressBody(String period, String nodeName, String planned,
+                                     String actual) {
+        return """
+                {"period":"%s","nodeName":"%s","plannedPercent":%s,"actualPercent":%s,
+                 "description":"测试形象进度"}
+                """.formatted(period, nodeName, planned, actual);
+    }
+
+    static String changeOrderBody(String changeType, String title, String boqItemId,
+                                  String quantityDelta, String amount) {
+        return """
+                {"changeType":"%s","title":"%s","reason":"现场签证测试","boqItemId":%s,
+                 "quantityDelta":%s,"amount":%s}
+                """.formatted(changeType, title, nullable(boqItemId), quantityDelta, amount);
+    }
+
+    static String boqLine(String boqItemId, String quantity) {
+        return """
+                {"boqItemId":"%s","currentQuantity":%s,"remark":"清单计量"}
+                """.formatted(boqItemId, quantity);
+    }
+
+    static String changeLine(String boqItemId, String changeOrderId, String quantity) {
+        return """
+                {"boqItemId":"%s","changeOrderId":"%s","currentQuantity":%s,
+                 "remark":"变更计量"}
+                """.formatted(boqItemId, changeOrderId, quantity);
+    }
+
+    static String measurementSheetBody(String projectId, String period, String retentionRate,
+                                       String linesJson) {
+        return """
+                {"projectId":"%s","period":"%s","measurementDate":"%s-28",
+                 "retentionRate":%s,"remark":"测试月度计量","lines":[%s]}
+                """.formatted(projectId, period, period, retentionRate, linesJson);
+    }
+
+    static String subcontractBody(String subcontractNo, String supplierName, String name,
+                                  String contractAmount, String retentionRate) {
+        return """
+                {"subcontractNo":%s,"supplierId":"sup_test_001","supplierName":"%s",
+                 "name":"%s","contractAmount":%s,"retentionRate":%s,
+                 "signedOn":"2026-12-01","remark":"测试分包合同"}
+                """.formatted(nullable(subcontractNo), supplierName, name, contractAmount,
+                retentionRate);
+    }
+
+    static String subcontractMeasureBody(String period, String amount) {
+        return """
+                {"period":"%s","quantity":100,"amount":%s,"measuredOn":"%s-28",
+                 "remark":"测试分包计量"}
+                """.formatted(period, amount, period);
+    }
+
+    static String settlementBody(String period, String amount, String deduction,
+                                 String retentionRate) {
+        return """
+                {"period":"%s","amount":%s,"deductionAmount":%s,"retentionRate":%s,
+                 "remark":"测试分包结算"}
+                """.formatted(period, amount, deduction, retentionRate);
+    }
+
     static String readId(MvcResult result) throws Exception {
         return new ObjectMapper().readTree(result.getResponse().getContentAsString())
                 .path("data").path("id").asText();
