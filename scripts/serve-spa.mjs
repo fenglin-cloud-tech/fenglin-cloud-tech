@@ -13,14 +13,16 @@ const port = Number(portArg)
 const target = apiTarget ? new URL(apiTarget) : null
 // 与交付镜像一致：/micro/<app>/<app>-app.js 从同级微应用 dist 目录读取。
 const microRoot = path.resolve(root, '../..')
-const MICRO_APPS = new Set(['expense', 'hcm', 'fin', 'eam', 'grc', 'pay', 'oac', 'scm', 'crm', 'pm', 'bi', 'mom', 'ai'])
+const MICRO_APPS = new Set(['expense', 'hcm', 'fin', 'eam', 'grc', 'pay', 'oac', 'scm', 'crm', 'pm', 'bi', 'mom', 'ai', 'cln', 'edu', 'tms', 'pos'])
 
 function resolveMicro(pathname) {
   const match = /^\/micro\/([a-z0-9-]+)\/([A-Za-z0-9._-]+)$/.exec(pathname)
   if (!match || !MICRO_APPS.has(match[1])) {
     return null
   }
-  return path.join(microRoot, `${match[1]}-app`, 'dist', match[2])
+  // 行业微应用目录为 web/cln、web/tms 等（不带 -app 后缀），与 deploy/Dockerfile.web 对齐
+  const dirName = fs.existsSync(path.join(microRoot, `${match[1]}-app`)) ? `${match[1]}-app` : match[1]
+  return path.join(microRoot, dirName, 'dist', match[2])
 }
 
 const MIME = {

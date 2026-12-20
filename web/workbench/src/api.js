@@ -50,6 +50,9 @@ async function request(path, { method = 'GET', body, token } = {}) {
 export const api = {
   login: (username, password, clientId = 'fl-work') =>
     request('/api/auth/login', { method: 'POST', body: { username, password, clientId } }),
+  // 租户管理员一次性激活：校验令牌并设置首登口令
+  activate: (activationToken, newPassword) =>
+    request('/api/auth/activate', { method: 'POST', body: { activationToken, newPassword } }),
   switchTenant: (tenantId, token) =>
     request('/api/auth/switch-tenant', { method: 'POST', body: { tenantId }, token }),
   me: token => request('/api/auth/me', { token }),

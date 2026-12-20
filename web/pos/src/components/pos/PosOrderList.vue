@@ -111,9 +111,15 @@ async function refreshDetail() {
   }
 }
 
-function openRefund(order) {
-  refund.order = order
+async function openRefund(order) {
   refund.error = ''
+  try {
+    // 列表接口不返回订单行明细，退货前必须先取订单详情，否则可退行与可退数量为空
+    refund.order = await props.client.order(order.id)
+  } catch (error) {
+    refund.error = error.message
+    refund.order = order
+  }
   refund.open = true
 }
 
