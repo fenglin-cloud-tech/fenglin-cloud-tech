@@ -1,0 +1,374 @@
+{
+  "generatedAt": "2026-12-20T16:40:39.646Z",
+  "baseCommit": "82a0603",
+  "total": 52,
+  "pass": 52,
+  "fail": 0,
+  "jsErrors": [],
+  "results": [
+    {
+      "id": "A01",
+      "title": "登录页渲染",
+      "status": "PASS",
+      "ms": 377,
+      "detail": ""
+    },
+    {
+      "id": "A02",
+      "title": "空账号空密码提交",
+      "status": "PASS",
+      "ms": 1398,
+      "detail": ""
+    },
+    {
+      "id": "A03",
+      "title": "错误口令提示",
+      "status": "PASS",
+      "ms": 1030,
+      "detail": ""
+    },
+    {
+      "id": "A04",
+      "title": "员工登录进入租户选择",
+      "status": "PASS",
+      "ms": 1332,
+      "detail": ""
+    },
+    {
+      "id": "A05",
+      "title": "租户卡片与角色标签",
+      "status": "PASS",
+      "ms": 31,
+      "detail": ""
+    },
+    {
+      "id": "A06",
+      "title": "选择租户进入工作台",
+      "status": "PASS",
+      "ms": 1363,
+      "detail": ""
+    },
+    {
+      "id": "A07",
+      "title": "未登录直访工作台重定向",
+      "status": "PASS",
+      "ms": 1720,
+      "detail": ""
+    },
+    {
+      "id": "A08",
+      "title": "工作台刷新数据一致性",
+      "status": "PASS",
+      "ms": 3749,
+      "detail": ""
+    },
+    {
+      "id": "A09",
+      "title": "应用中心装载四类运营入口",
+      "status": "PASS",
+      "ms": 2821,
+      "detail": ""
+    },
+    {
+      "id": "A10",
+      "title": "人力微应用深链装载",
+      "status": "PASS",
+      "ms": 6362,
+      "detail": ""
+    },
+    {
+      "id": "A11",
+      "title": "租户切换入口与重入（种子仅单租户，受限）",
+      "status": "PASS",
+      "ms": 3167,
+      "detail": ""
+    },
+    {
+      "id": "A12",
+      "title": "退出登录清理会话",
+      "status": "PASS",
+      "ms": 200,
+      "detail": ""
+    },
+    {
+      "id": "B01",
+      "title": "组织人事默认页",
+      "status": "PASS",
+      "ms": 6387,
+      "detail": ""
+    },
+    {
+      "id": "B02",
+      "title": "员工花名册列表与列头",
+      "status": "PASS",
+      "ms": 2576,
+      "detail": ""
+    },
+    {
+      "id": "B03",
+      "title": "花名册关键词搜索",
+      "status": "PASS",
+      "ms": 2328,
+      "detail": ""
+    },
+    {
+      "id": "B04",
+      "title": "花名册状态筛选",
+      "status": "PASS",
+      "ms": 3601,
+      "detail": ""
+    },
+    {
+      "id": "B05",
+      "title": "筛选重置恢复全量",
+      "status": "PASS",
+      "ms": 2153,
+      "detail": ""
+    },
+    {
+      "id": "B07",
+      "title": "入职办理必填校验",
+      "status": "PASS",
+      "ms": 3828,
+      "detail": ""
+    },
+    {
+      "id": "B08",
+      "title": "入职办理提交与列表一致性",
+      "status": "PASS",
+      "ms": 11951,
+      "detail": ""
+    },
+    {
+      "id": "B06",
+      "title": "花名册分页",
+      "status": "PASS",
+      "ms": 4348,
+      "detail": ""
+    },
+    {
+      "id": "B09",
+      "title": "通讯录搜索",
+      "status": "PASS",
+      "ms": 3702,
+      "detail": ""
+    },
+    {
+      "id": "B10",
+      "title": "员工自助视图权限收敛",
+      "status": "PASS",
+      "ms": 5921,
+      "detail": ""
+    },
+    {
+      "id": "B11",
+      "title": "HR 经理视图",
+      "status": "PASS",
+      "ms": 5914,
+      "detail": ""
+    },
+    {
+      "id": "B12",
+      "title": "员工考勤打卡",
+      "status": "PASS",
+      "ms": 9627,
+      "detail": ""
+    },
+    {
+      "id": "B13",
+      "title": "第二租户员工权限隔离",
+      "status": "PASS",
+      "ms": 5903,
+      "detail": ""
+    },
+    {
+      "id": "C01",
+      "title": "供应商管理默认页",
+      "status": "PASS",
+      "ms": 6438,
+      "detail": ""
+    },
+    {
+      "id": "C02",
+      "title": "供应商列表列头与数据",
+      "status": "PASS",
+      "ms": 128,
+      "detail": ""
+    },
+    {
+      "id": "C03",
+      "title": "供应商关键词搜索",
+      "status": "PASS",
+      "ms": 2384,
+      "detail": ""
+    },
+    {
+      "id": "C04",
+      "title": "供应商状态筛选",
+      "status": "PASS",
+      "ms": 3599,
+      "detail": ""
+    },
+    {
+      "id": "C05",
+      "title": "供应商详情抽屉",
+      "status": "PASS",
+      "ms": 5710,
+      "detail": ""
+    },
+    {
+      "id": "C06",
+      "title": "新建供应商必填校验",
+      "status": "PASS",
+      "ms": 8208,
+      "detail": ""
+    },
+    {
+      "id": "C07",
+      "title": "新建供应商提交与列表一致性",
+      "status": "PASS",
+      "ms": 14347,
+      "detail": ""
+    },
+    {
+      "id": "C08",
+      "title": "供应商准入审核",
+      "status": "PASS",
+      "ms": 10386,
+      "detail": ""
+    },
+    {
+      "id": "C09",
+      "title": "采购请购单列表与筛选",
+      "status": "PASS",
+      "ms": 6825,
+      "detail": ""
+    },
+    {
+      "id": "C10",
+      "title": "新建请购单校验与提交",
+      "status": "PASS",
+      "ms": 13215,
+      "detail": ""
+    },
+    {
+      "id": "C11",
+      "title": "采购订单列表与详情",
+      "status": "PASS",
+      "ms": 7301,
+      "detail": ""
+    },
+    {
+      "id": "C12",
+      "title": "库存物料档案搜索",
+      "status": "PASS",
+      "ms": 8987,
+      "detail": ""
+    },
+    {
+      "id": "C13",
+      "title": "物流与补货页签装载",
+      "status": "PASS",
+      "ms": 6648,
+      "detail": ""
+    },
+    {
+      "id": "C14",
+      "title": "无权限账号访问供应链",
+      "status": "PASS",
+      "ms": 5400,
+      "detail": ""
+    },
+    {
+      "id": "D01",
+      "title": "客户 360 客户列表",
+      "status": "PASS",
+      "ms": 6440,
+      "detail": ""
+    },
+    {
+      "id": "D02",
+      "title": "客户搜索刷新",
+      "status": "PASS",
+      "ms": 2368,
+      "detail": ""
+    },
+    {
+      "id": "D03",
+      "title": "客户 360 详情聚合",
+      "status": "PASS",
+      "ms": 3381,
+      "detail": ""
+    },
+    {
+      "id": "D04",
+      "title": "新建客户校验与提交",
+      "status": "PASS",
+      "ms": 12922,
+      "detail": ""
+    },
+    {
+      "id": "D05",
+      "title": "线索池与商机看板",
+      "status": "PASS",
+      "ms": 1661,
+      "detail": ""
+    },
+    {
+      "id": "D06",
+      "title": "报价单与销售合同列表",
+      "status": "PASS",
+      "ms": 5734,
+      "detail": ""
+    },
+    {
+      "id": "D07",
+      "title": "无权限账号访问客户域",
+      "status": "PASS",
+      "ms": 5363,
+      "detail": ""
+    },
+    {
+      "id": "E01",
+      "title": "项目台账默认页",
+      "status": "PASS",
+      "ms": 6428,
+      "detail": ""
+    },
+    {
+      "id": "E02",
+      "title": "项目搜索",
+      "status": "PASS",
+      "ms": 2377,
+      "detail": ""
+    },
+    {
+      "id": "E03",
+      "title": "新建项目校验与提交",
+      "status": "PASS",
+      "ms": 18205,
+      "detail": ""
+    },
+    {
+      "id": "E04",
+      "title": "立项审批通过",
+      "status": "PASS",
+      "ms": 9505,
+      "detail": ""
+    },
+    {
+      "id": "E05",
+      "title": "任务看板与工时页签",
+      "status": "PASS",
+      "ms": 3204,
+      "detail": ""
+    },
+    {
+      "id": "E06",
+      "title": "成本与收入页签",
+      "status": "PASS",
+      "ms": 5745,
+      "detail": ""
+    }
+  ]
+}
