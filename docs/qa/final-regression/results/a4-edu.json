@@ -11,14 +11,15 @@
         "提交建档"
       ],
       "expected": "建档成功，花名册出现该学生与学号",
-      "actual": "真实模式下学籍表单“校区/院系/专业/年级”下拉均为空（前端仅在 mock 分支加载 meta，无 /api/edu/meta/options 接口），提交被拦截“请填写 campusId, departmentId, majorCode”",
-      "result": "BLOCKED",
+      "actual": "学籍 回归学生823134 创建成功并出现在花名册",
+      "result": "PASS",
       "defects": [],
       "screenshots": [
-        "a4-A-17-meta-empty.png"
+        "a4-A-17-student-form.png",
+        "a4-A-17-edu-student.png"
       ],
       "errors": [],
-      "ms": 3509
+      "ms": 7027
     },
     {
       "id": "A-18",
@@ -30,12 +31,15 @@
         "创建班级"
       ],
       "expected": "班级创建成功并出现在班级列表",
-      "actual": "同 GAP-EDU-01：校区主数据为空，班级无法创建",
-      "result": "BLOCKED",
+      "actual": "班级 XZ-823134 创建成功",
+      "result": "PASS",
       "defects": [],
-      "screenshots": [],
+      "screenshots": [
+        "a4-A-18-class-form.png",
+        "a4-A-18-edu-class.png"
+      ],
       "errors": [],
-      "ms": 0
+      "ms": 6933
     },
     {
       "id": "A-19",
@@ -48,12 +52,15 @@
         "列表点击发布"
       ],
       "expected": "计划保存为草稿，发布后状态为已发布",
-      "actual": "同 GAP-EDU-01：校区/院系/专业主数据为空，招生计划无法创建",
-      "result": "BLOCKED",
+      "actual": "前置新建收费项目被接口拒绝：POST /api/fin/education/fee-items → 400 FL100400 “effectiveFrom不能为空”；因此招生计划“收费项目”下拉为空，保存停留在弹窗并提示“请填写：feeStandardId”，列表无草稿行（学籍、班级已通过）",
+      "result": "FAIL",
       "defects": [],
-      "screenshots": [],
+      "screenshots": [
+        "a4-A-19-plan-form.png",
+        "a4-A-19-edu-plan-row.png"
+      ],
       "errors": [],
-      "ms": 0
+      "ms": 19442
     }
   ]
 }

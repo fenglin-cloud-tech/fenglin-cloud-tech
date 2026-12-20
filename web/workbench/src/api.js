@@ -4,6 +4,17 @@ const BASE = import.meta.env.VITE_API_BASE || ''
 
 export const USING_MOCK = isMockEnabled()
 
+// 401/令牌版本失效统一出口：由路由层注册处理器，清理会话并回到登录页
+let authErrorHandler = null
+
+export function onAuthError(handler) {
+  authErrorHandler = handler
+}
+
+function isAuthFailure(status, code) {
+  return status === 401 || code === 'FL100401' || code === 'FL100403'
+}
+
 function withQuery(path, params = {}) {
   const search = new URLSearchParams()
   Object.entries(params).forEach(([key, value]) => {
@@ -39,6 +50,10 @@ async function request(path, { method = 'GET', body, token } = {}) {
     payload = null
   }
   if (!response.ok) {
+    if (isAuthFailure(response.status, payload?.code)) {
+      // 令牌过期或账号停用/改密/改角色导致版本失效：立即清理本地会话
+      authErrorHandler?.()
+    }
     const error = new Error(payload?.message || `请求失败（HTTP ${response.status}）`)
     error.code = payload?.code
     error.status = response.status

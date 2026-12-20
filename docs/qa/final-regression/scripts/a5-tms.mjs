@@ -55,6 +55,19 @@ await rec.run({
   steps: ['进入运输订单', '新建运输订单并填写收发地址/货物明细', '创建草稿订单', '提交', '选择承运商与线路确认订单并建运单'],
   expected: '订单草稿创建成功，提交并确认后生成运单号，状态为已确认/待调度'
 }, async ({ shot }) => {
+  // 前置：TMS 客户来自 CRM 客户档案，真实态先建一个客户
+  await page.goto(`${BASE}/apps/crm?tab=accounts&crmMock=0`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(2000)
+  const createCustomer = page.locator('button:has-text("新建客户")').first()
+  if (await createCustomer.count()) {
+    await createCustomer.click()
+    await page.waitForTimeout(800)
+    await page.fill('input[aria-label="客户名称"]', `回归客户${suffix}`)
+    const region = page.locator('input[aria-label="区域"]').first()
+    if (await region.count()) await region.fill('华东 · 上海')
+    await page.locator('button:has-text("创建客户")').first().click()
+    await page.waitForTimeout(2500)
+  }
   await page.goto(`${BASE}/apps/tms?tab=orders&tmsMock=0`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(1500)
   await page.click('button:has-text("新建运输订单")')
@@ -64,10 +77,14 @@ await rec.run({
   // 必选：接单网点与客户
   for (const label of ['接单网点', '客户']) {
     const select = scope.locator('.tms-field', { hasText: label }).locator('select').first()
-    if (await select.count()) {
-      const options = await select.locator('option').evaluateAll(ns => ns.map(n => n.value).filter(Boolean))
-      if (options.length) await select.selectOption(options[0])
+    if (!(await select.count())) continue
+    let options = []
+    for (let i = 0; i < 30; i++) {
+      options = await select.locator('option').evaluateAll(ns => ns.map(n => n.value).filter(Boolean))
+      if (options.length) break
+      await page.waitForTimeout(300)
     }
+    if (options.length) await select.selectOption(options[0])
   }
   const networkSelect = scope.locator('.tms-field', { hasText: '接单网点' }).locator('select').first()
   const netOpts = (await networkSelect.count()) ? await networkSelect.locator('option').evaluateAll(ns => ns.map(n => n.value).filter(Boolean)) : []

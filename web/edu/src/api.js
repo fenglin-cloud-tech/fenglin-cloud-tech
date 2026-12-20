@@ -207,8 +207,8 @@ export function createApi({ token = '', apiBase = BASE, tenantId = '', mock = fa
   const api = {
     mock: Boolean(mockLayer),
 
-    /** 演示数据层提供主数据字典；真实模式由工作台注入组织与学期 */
-    metaOptions: async () => (mockLayer ? toMeta(await request('/api/edu/meta/options')) : null),
+    /** 主数据字典：演示数据层与真实 /api/edu/meta/options 使用同一聚合结构 */
+    metaOptions: async () => toMeta(await request('/api/edu/meta/options')),
 
     /* ------------------------------ 招生录取 ------------------------------ */
     admissionPlans: async (params = {}) =>

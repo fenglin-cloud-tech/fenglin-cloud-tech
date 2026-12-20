@@ -11,14 +11,14 @@
         "保存建档"
       ],
       "expected": "建档成功提示，患者出现在主索引并生成患者号",
-      "actual": "建档成功，患者 回归患者621466（P20261221000010）",
+      "actual": "建档成功，患者 回归患者046126（P20261221000001）",
       "result": "PASS",
       "defects": [],
       "screenshots": [
         "a2-A-07-patient-created.png"
       ],
       "errors": [],
-      "ms": 4554
+      "ms": 4520
     },
     {
       "id": "A-08",
@@ -29,14 +29,14 @@
         "发布号源"
       ],
       "expected": "号源生成并发布，号源卡片显示已发布与余量（同医生同时段已存在时复用既有号源）",
-      "actual": "同医生同时段号源已存在，复用既有已发布号源（2026-12-21）",
+      "actual": "号源已生成并发布（2026-12-21）",
       "result": "PASS",
       "defects": [],
       "screenshots": [
         "a2-A-08-slot-published.png"
       ],
       "errors": [],
-      "ms": 5784
+      "ms": 6308
     },
     {
       "id": "A-09",
@@ -47,14 +47,14 @@
         "确认挂号"
       ],
       "expected": "挂号成功，生成挂号单号与收费单，收费状态未支付",
-      "actual": "挂号成功 REG20261221000005，收费单 chg_4f421e2f256c4ca4，状态未支付",
+      "actual": "挂号成功 REG20261221000001，收费单 chg_c819ba258ae94991，状态未支付",
       "result": "PASS",
       "defects": [],
       "screenshots": [
         "a2-A-09-registration-receipt.png"
       ],
       "errors": [],
-      "ms": 6464
+      "ms": 6509
     },
     {
       "id": "A-10",
@@ -72,7 +72,7 @@
         "a2-A-10-charge-paid.png"
       ],
       "errors": [],
-      "ms": 7218
+      "ms": 7200
     },
     {
       "id": "A-11",
@@ -83,14 +83,14 @@
         "点击签到"
       ],
       "expected": "签到成功，生成就诊号与排队号",
-      "actual": "签到成功，就诊号 VIS20261221000002，排队号 A006",
+      "actual": "签到成功，就诊号 VIS20261221000001，排队号 A001",
       "result": "PASS",
       "defects": [],
       "screenshots": [
         "a2-A-11-checked-in.png"
       ],
       "errors": [],
-      "ms": 9411
+      "ms": 9414
     },
     {
       "id": "A-12",
@@ -102,7 +102,7 @@
         "接诊"
       ],
       "expected": "叫号成功，接诊后生成就诊单",
-      "actual": "叫号与接诊成功（VIS20261221000002）",
+      "actual": "叫号与接诊成功（VIS20261221000001）",
       "result": "PASS",
       "defects": [],
       "screenshots": [
@@ -110,7 +110,7 @@
         "a2-A-12-visit-started.png"
       ],
       "errors": [],
-      "ms": 7883
+      "ms": 7913
     },
     {
       "id": "A-13",
@@ -131,7 +131,7 @@
         "a2-A-13-emr-signed.png"
       ],
       "errors": [],
-      "ms": 10449
+      "ms": 10446
     }
   ]
 }

@@ -86,12 +86,14 @@ export function mount(el, props) {
     form: { amount: '', category: 'TRAVEL' },
     loading: false,
     submitting: false,
+    authExpired: false,
     pager: { page: 1, size: 20, total: 0, pages: 1 },
     error: '',
     message: ''
   })
 
-  const canSubmit = computed(() => Boolean(state.employee && state.employee.canSubmit))
+  const canSubmit = computed(() =>
+    Boolean(state.employee && state.employee.canSubmit && !state.authExpired))
 
   async function request(path, options = {}) {
     const response = await fetch(`${props.apiBase}${path}`, {
@@ -104,6 +106,12 @@ export function mount(el, props) {
     })
     const payload = await response.json().catch(() => null)
     if (!response.ok) {
+      if (response.status === 401 || payload?.code === 'FL100401') {
+        // 令牌过期/版本失效：收起提交入口并通知壳层清理会话
+        state.authExpired = true
+        state.employee = null
+        props.onAuthError?.()
+      }
       throw new Error(payload?.message || `请求失败（HTTP ${response.status}）`)
     }
     return payload.data
@@ -219,6 +227,9 @@ export function mount(el, props) {
             <div class="fl-exp-org-item"><span>在职状态</span><b>{{ state.employee.status }}</b></div>
             <div class="fl-exp-org-item"><span>工号</span><b>{{ state.employee.employeeNo || '—' }}</b></div>
           </div>
+        </div>
+        <div class="fl-exp-blocked" v-if="state.authExpired">
+          登录态已失效（令牌过期或版本失效），本地会话已清理，报销提交入口已收起，请返回工作台重新登录。
         </div>
         <div class="fl-exp-blocked" v-if="state.employee && !state.employee.canSubmit">
           {{ state.employee.blockedReason || '当前账号无法提交报销' }}

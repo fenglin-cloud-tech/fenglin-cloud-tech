@@ -71,6 +71,9 @@ class ScmTmsMvpTest {
     @Autowired
     private ScmTmsDispatchService dispatchService;
 
+    @Autowired
+    private ScmTmsOrderService orderService;
+
     // ---------------------------------------------------------------- 主链路
 
     @Test
@@ -109,6 +112,29 @@ class ScmTmsMvpTest {
                 + " WHERE tenant_id = ? AND id = ?", String.class, TENANT, order.id()));
         assertEquals(1, count("SELECT COUNT(*) FROM scm_shipment WHERE tenant_id = ?"
                 + " AND plan_id = ?", TENANT, planId));
+    }
+
+    // ---------------------------------------------------------------- 统一搜索回填
+
+    @Test
+    void searchBackfillRepublishesExistingWaybills() throws Exception {
+        String suffix = nextSuffix();
+        String carrierId = createCarrier(suffix);
+        String laneId = createLane(carrierId, suffix);
+        OrderFixture order = createOrder(suffix + "s", false, 100);
+        submitAndConfirm(order, carrierId, laneId);
+
+        String topic = "fl.search.document.changed.v1";
+        Integer before = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM outbox_event WHERE topic = ? AND payload LIKE ?",
+                Integer.class, topic, "%" + order.id() + "%");
+        int republished = orderService.reindexAll();
+        Integer after = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM outbox_event WHERE topic = ? AND payload LIKE ?",
+                Integer.class, topic, "%" + order.id() + "%");
+        assertTrue(republished >= 1, "回填应至少重投一条运单索引");
+        assertTrue(after != null && before != null && after > before,
+                "回填后 fl.search.document.changed.v1 运单事件应增加：" + before + " -> " + after);
     }
 
     // ---------------------------------------------------------------- 重复派车 / 运力冲突

@@ -874,6 +874,33 @@ public class ScmTmsOrderService {
     }
 
     /**
+     * 启动回填/管理端重建：按租户重放全部运单索引投影，补齐历史上未投递到搜索中台的运单。
+     * 逐租户设置上下文后发布，事件仍走 Outbox → 搜索服务 /internal/events，索引侧按 docId+version 幂等。
+     */
+    public int reindexAll() {
+        List<String> tenants = jdbc.queryForList(
+                "SELECT DISTINCT tenant_id FROM scm_tms_order WHERE deleted_at IS NULL",
+                String.class);
+        int count = 0;
+        for (String tenant : tenants) {
+            com.fenglin.cloud.common.tenant.TenantContext.set("search-backfill", tenant,
+                    "search-backfill", "搜索索引回填", java.util.Set.of("PLATFORM_ADMIN"),
+                    java.util.Set.of(), "fl-biz-scm");
+            try {
+                for (ScmTmsRepository.TmsOrderRow row : jdbc.query(
+                        "SELECT * FROM scm_tms_order WHERE tenant_id = ? AND deleted_at IS NULL",
+                        ScmTmsRepository.ORDER_MAPPER, tenant)) {
+                    indexWaybill(row);
+                    count++;
+                }
+            } finally {
+                com.fenglin.cloud.common.tenant.TenantContext.clear();
+            }
+        }
+        return count;
+    }
+
+    /**
      * 统一搜索索引投影（scm 运单）：运单号/客户/起讫城市可检索，权限点 scm:tms:order:read，
      * 单元 SCM-TMS-01；金额仅投预估运费，用于价格区间过滤。
      */

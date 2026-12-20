@@ -18,7 +18,7 @@
         "a1-A-01-workbench.png"
       ],
       "errors": [],
-      "ms": 1938
+      "ms": 1929
     },
     {
       "id": "A-02",
@@ -35,7 +35,7 @@
         "a1-A-02-tenant-select.png"
       ],
       "errors": [],
-      "ms": 943
+      "ms": 950
     },
     {
       "id": "A-03",
@@ -53,7 +53,7 @@
         "a1-A-03-apps.png"
       ],
       "errors": [],
-      "ms": 2097
+      "ms": 2187
     },
     {
       "id": "A-04",
@@ -63,14 +63,14 @@
         "读取报销单列表类型列"
       ],
       "expected": "类型列显示 差旅/餐饮/设备/会议 等中文，不出现 TRAVEL/MEAL 等枚举值",
-      "actual": "类型列中文正常：餐饮/设备/差旅（共 4 行）",
+      "actual": "类型列中文正常：差旅/餐饮/设备（共 5 行）",
       "result": "PASS",
       "defects": [],
       "screenshots": [
         "a1-A-04-expense-list.png"
       ],
       "errors": [],
-      "ms": 2244
+      "ms": 2225
     },
     {
       "id": "A-05",
@@ -81,14 +81,14 @@
         "读取 KPI 数值"
       ],
       "expected": "首屏 KPI 在 1 秒内可见；应收余额/逾期/开票等 KPI 有数值且不为 0 或异常",
-      "actual": "KPI 首屏可见 179ms，页内含 107 个数值型 KPI",
+      "actual": "KPI 首屏可见 292ms，页内含 107 个数值型 KPI",
       "result": "PASS",
       "defects": [],
       "screenshots": [
         "a1-A-05-fin-ar.png"
       ],
       "errors": [],
-      "ms": 835
+      "ms": 939
     },
     {
       "id": "A-06",
@@ -105,7 +105,7 @@
         "a1-A-06-hcm-roster.png"
       ],
       "errors": [],
-      "ms": 2263
+      "ms": 2291
     },
     {
       "id": "A-S1",
@@ -120,7 +120,7 @@
       "defects": [],
       "screenshots": [],
       "errors": [],
-      "ms": 2339
+      "ms": 2346
     },
     {
       "id": "A-S2",
@@ -138,7 +138,7 @@
         "a1-A-S2-messages.png"
       ],
       "errors": [],
-      "ms": 3297
+      "ms": 3312
     },
     {
       "id": "A-S3",
@@ -154,7 +154,7 @@
         "a1-A-S3-notfound.png"
       ],
       "errors": [],
-      "ms": 1188
+      "ms": 1200
     },
     {
       "id": "A-S4",
@@ -170,7 +170,7 @@
         "a1-A-S4-billing-self.png"
       ],
       "errors": [],
-      "ms": 1897
+      "ms": 1931
     },
     {
       "id": "A-S5",
@@ -187,7 +187,7 @@
         "a1-A-S5-workbench-summary.png"
       ],
       "errors": [],
-      "ms": 2480
+      "ms": 2501
     }
   ]
 }

@@ -40,6 +40,21 @@ describe('主数据选项', () => {
     expect(meta.sources.campuses).toBe('props')
   })
 
+  it('工作台注入空数组时不遮蔽后端主数据字典', () => {
+    const meta = createMeta({ campuses: [], departments: [], majors: [], terms: [] }, {
+      campuses: [{ campusId: 'cmp_demo_001', name: '丰麟示范学院·浦东校区' }],
+      departments: [{ departmentId: 'dep_demo_info', name: '信息工程学院' }],
+      majors: [{ majorCode: '510201', name: '大数据技术' }],
+      terms: [{ term: '2026-2027-1', name: '2026-2027 学年第一学期' }],
+      currentTerm: '2026-2027-1'
+    })
+    expect(meta.campuses.map(item => item.label)).toEqual(['丰麟示范学院·浦东校区'])
+    expect(meta.departments.map(item => item.value)).toEqual(['dep_demo_info'])
+    expect(meta.majors[0].label).toBe('大数据技术')
+    expect(meta.terms.some(item => item.value === '2026-2027-1')).toBe(true)
+    expect(meta.sources.campuses).toBe('remote')
+  })
+
   it('从业务记录补齐校区与年级，不产生写死选项', () => {
     const meta = createMeta({ currentTerm: '2026-2027-1' })
     expect(meta.campuses).toEqual([])

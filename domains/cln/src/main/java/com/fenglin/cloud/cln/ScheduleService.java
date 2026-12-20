@@ -42,47 +42,52 @@ public class ScheduleService {
         }
         int currentPage = ClnSupport.page(page);
         int pageSize = ClnSupport.size(size);
-        StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
+        StringBuilder where = new StringBuilder(" WHERE s.tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (campusId != null && !campusId.isBlank()) {
-            where.append(" AND campus_id = ?");
+            where.append(" AND s.campus_id = ?");
             args.add(campusId.trim());
         } else if (!PatientService.TenantContextRoles.allCampus()) {
             var campuses = ClnSupport.allowedCampuses();
             if (campuses.isEmpty()) {
                 where.append(" AND 1 = 0");
             } else {
-                where.append(" AND campus_id IN (")
+                where.append(" AND s.campus_id IN (")
                         .append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")))
                         .append(")");
                 args.addAll(campuses);
             }
         }
         if (departmentId != null && !departmentId.isBlank()) {
-            where.append(" AND department_id = ?");
+            where.append(" AND s.department_id = ?");
             args.add(departmentId.trim());
         }
         if (doctorId != null && !doctorId.isBlank()) {
-            where.append(" AND doctor_id = ?");
+            where.append(" AND s.doctor_id = ?");
             args.add(doctorId.trim());
         }
         if (slotDate != null && !slotDate.isBlank()) {
-            where.append(" AND slot_date = ?");
+            where.append(" AND s.slot_date = ?");
             args.add(java.sql.Date.valueOf(ClnSupport.date(slotDate, "slotDate", null)));
         }
         if (status != null && !status.isBlank()) {
-            where.append(" AND status = ?");
+            where.append(" AND s.status = ?");
             args.add(status.trim().toUpperCase());
         }
-        Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM cln_schedule_slot" + where,
+        Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM cln_schedule_slot s" + where,
                 Integer.class, args.toArray());
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<SlotView> items = jdbc.query("SELECT * FROM cln_schedule_slot" + where
-                + " ORDER BY slot_date, start_time, doctor_id LIMIT ? OFFSET ?",
-                ClnRows::slot, pageArgs.toArray()).stream().map(this::toView).toList();
+        List<SlotView> items = jdbc.query("""
+                SELECT s.*, COALESCE(c.name, s.campus_id) AS campus_name,
+                       COALESCE(d.name, s.department_id) AS department_name
+                  FROM cln_schedule_slot s
+                  LEFT JOIN cln_campus c ON c.tenant_id = s.tenant_id AND c.id = s.campus_id
+                  LEFT JOIN cln_department d ON d.tenant_id = s.tenant_id AND d.id = s.department_id
+                """ + where + " ORDER BY s.slot_date, s.start_time, s.doctor_id LIMIT ? OFFSET ?",
+                this::toViewFromJoin, pageArgs.toArray());
         int totalValue = total == null ? 0 : total;
         return new SlotPage(items, totalValue, currentPage, pageSize,
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
@@ -141,7 +146,7 @@ public class ScheduleService {
             throw new com.fenglin.cloud.common.api.ApiException("FL210212",
                     "同一医生同时段号源已存在", org.springframework.http.HttpStatus.CONFLICT);
         }
-        return toView(require(tenantId, id));
+        return requireView(tenantId, id);
     }
 
     @Transactional
@@ -184,7 +189,7 @@ public class ScheduleService {
         SlotRow slot = require(tenantId, slotId);
         ClnSupport.assertCampus(slot.campusId(), "FL210411");
         if ("CLOSED".equals(slot.status())) {
-            return toView(slot);
+            return requireView(tenantId, slotId);
         }
         if (!"PUBLISHED".equals(slot.status()) && !"FULL".equals(slot.status())) {
             throw ClnErrors.slotNotOpen();
@@ -193,7 +198,19 @@ public class ScheduleService {
                 UPDATE cln_schedule_slot SET status = 'CLOSED', version = version + 1, updated_at = ?
                 WHERE tenant_id = ? AND id = ?
                 """, ClnSupport.now(), tenantId, slotId);
-        return toView(require(tenantId, slotId));
+        return requireView(tenantId, slotId);
+    }
+
+    SlotView requireView(String tenantId, String slotId) {
+        List<SlotView> rows = jdbc.query("""
+                SELECT s.*, COALESCE(c.name, s.campus_id) AS campus_name,
+                       COALESCE(d.name, s.department_id) AS department_name
+                  FROM cln_schedule_slot s
+                  LEFT JOIN cln_campus c ON c.tenant_id = s.tenant_id AND c.id = s.campus_id
+                  LEFT JOIN cln_department d ON d.tenant_id = s.tenant_id AND d.id = s.department_id
+                 WHERE s.tenant_id = ? AND s.id = ?
+                """, this::toViewFromJoin, tenantId, slotId);
+        return rows.isEmpty() ? toView(require(tenantId, slotId)) : rows.get(0);
     }
 
     SlotRow require(String tenantId, String slotId) {
@@ -203,9 +220,21 @@ public class ScheduleService {
     }
 
     SlotView toView(SlotRow row) {
+        return toView(row, null, null);
+    }
+
+    SlotView toView(SlotRow row, String campusName, String departmentName) {
         return new SlotView(row.id(), row.campusId(), row.departmentId(), row.doctorId(),
                 row.doctorName(), ClnSupport.isoDate(row.slotDate()), row.period(), row.startTime(),
                 row.endTime(), row.regType(), row.feeAmount(), row.capacity(), row.bookedCount(),
-                row.heldCount(), row.available(), row.status(), row.version());
+                row.heldCount(), row.available(), row.status(), row.version(),
+                campusName == null ? row.campusId() : campusName,
+                departmentName == null ? row.departmentId() : departmentName);
+    }
+
+    private SlotView toViewFromJoin(java.sql.ResultSet rs, int index)
+            throws java.sql.SQLException {
+        return toView(ClnRows.slot(rs, index), rs.getString("campus_name"),
+                rs.getString("department_name"));
     }
 }

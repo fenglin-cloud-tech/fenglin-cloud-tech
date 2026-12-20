@@ -4,6 +4,7 @@
 - 回归分支（本地）：`qa/final-regression-fixes`，修复提交 `ac5de03`
 - 执行方式：真实 Chrome（157.0.7151.55）+ Playwright 1.66，全部结论来自页面点击/页面内真实请求；未使用 curl 代替页面操作，未启用任何 mock（URL 统一带 `?<app>Mock=0`）
 - 执行时间：2026-12-21（Asia/Shanghai）
+- 第二轮 gap-close 补丁定向复测结果见 **第八节**（2026-12-21，补丁应用/前后对比/合入建议）。
 - 用例总数：52；**通过 44**，失败 2，阻塞 6
 
 ## 一、结论
@@ -311,3 +312,49 @@
 - [probe-edu.png](screenshots/probe-edu.png)
 - [probe-pos.png](screenshots/probe-pos.png)
 - [probe-tms.png](screenshots/probe-tms.png)
+
+---
+
+# 八、gap-close 补丁定向复测（第二轮，2026-12-21）
+
+## 8.1 补丁与环境
+
+- 补丁：`/trae/shared/agv2_b75d62c1b5191c9a4e72e25e46a7e5e46801141f/click-test/gap-close/patches/0001-fix-gap-close.patch`
+- 基线校验：在干净 worktree（`e67e72a`）执行 `git apply --check` **通过**；当前分支 `qa/final-regression-fixes` 应用时保留本分支已有的 `scripts/serve-spa.mjs`（含 `web/<app>/dist` 目录回退，补丁原 hunk 仍按 `<app>-app` 解析），其余文件全部按补丁应用。
+- 重建：后端 `mvn -o -B -DskipTests -T 1C package`（IAM/Search/CLN/EDU/SCM 及依赖），前端 `npm run build`（全量）。
+- 重启：全新启动完整栈（`scripts/start-local.sh --no-build --keep-alive`，setsid）；IAM 重启后重新安装 4 个行业套件并为 zhangsan 授予行业角色；`tnt_demo` 数据为干净库，复测数据均通过页面重新创建。
+- 工具：真实 Chrome 157 + Playwright，所有 URL 带 `?<app>Mock=0`，无 mock 结果计入。
+
+## 8.2 六项复测结论
+
+| # | 复测项 | 结果 | 实际证据（页面） | 截图 |
+| --- | --- | --- | --- | --- |
+| 1 | 教育：真实态新建学籍/班级/招生计划，下拉为中文校区/院系/专业/年级 | **部分通过** | 学籍、班级创建成功，下拉显示“丰麟示范学院·浦东校区 / 信息工程学院 / 大数据技术 / 2027-2028”等中文；招生计划因“收费项目”为空无法保存：新建收费项目接口返回 `400 FL100400 effectiveFrom不能为空`，计划弹窗提示“请填写：feeStandardId” | [学籍](./screenshots/a4-A-17-edu-student.png) [班级](./screenshots/a4-A-18-edu-class.png) [计划弹窗](./screenshots/a4-A-19-edu-plan-row.png) |
+| 2 | 物流：车辆建档与新建运单主数据有值；建单→确认→派车不再 403 | **部分通过** | 车辆建档成功；网点/承运商/线路/司机均有中文值，TMS 列表与主数据接口不再 403；但“客户”下拉为空（`/api/scm/tms/meta` 的 `customers=[]`，客户仅从历史运单反推），建单被拦截“请选择接单网点与客户”，运单无法创建，派车池无单可派 | [车辆](./screenshots/a5-A-20-tms-vehicle.png) [运单弹窗](./screenshots/a5-A-21-tms-order-created.png) |
+| 3 | 统一搜索：管理员命中患者与运单；员工按 ACL 命中运单 | **部分通过** | 管理员搜索“回归患者046126”命中 2 条并展示患者对象；员工搜索返回 200、无 403，且患者被 ACL 正确裁剪（0 条）；运单因上游无法建单，正向“员工命中运单”未能验证 | [管理员命中](./screenshots/g-G-02-search-patient-admin.png) [员工 ACL](./screenshots/g-G-03-search-employee.png) |
+| 4 | 挂号列表患者姓名、科室、医生为中文 | **部分通过** | 患者列已由 `pat_xxx` 变为“回归患者046126”，医生列“张明”；科室列仍为编码 `D001` | [挂号列表](./screenshots/g-G-01-records.png) |
+| 5 | 旧令牌失效后跳登录且无残留操作按钮 | **通过** | 收回角色后旧令牌接口 401，旧页面出现会话失效并跳转登录，页面不再保留“新建建档”等按钮 | [失效页面](./screenshots/c3-C-03-after-role-change.png) |
+| 6 | 抽查 5 条已通过用例无回归 | **通过** | 医疗全链路 7/7；POS 促销+组合支付+退货 3/3；财务应收 KPI（A-05）；报销提交→审批→回流（C-04）；租户开通→激活登录（C-01/C-02） | [医疗](./screenshots/a2-A-13-emr-signed.png) [POS 退货](./screenshots/a3-A-16-refund-done.png) [财务应收](./screenshots/a1-A-05-fin-ar.png) [报销](./screenshots/c3-C-04-approved.png) [开通](./screenshots/c1-C-01-result.png) |
+
+补充：搜索正向证据仅覆盖患者对象；`A-23/A-24` 的运单命中仍受建单阻断（见 D-11）。
+
+## 8.3 本轮新增/残留缺陷
+
+| 编号 | 缺陷与证据 | 分类 | 严重度 | 状态 |
+| --- | --- | --- | --- | --- |
+| D-10 | 教育收费项目新建缺少生效日期：`POST /api/fin/education/fee-items` 返回 `400 FL100400 effectiveFrom不能为空`，前端表单无该字段，导致收费项目无法创建→招生计划“收费项目”为空→计划保存提示 `请填写：feeStandardId` | 前后端契约（前端漏字段） | P1 | 遗留（阻断招生计划） |
+| D-11 | 物流建单“客户”下拉为空：`/api/scm/tms/meta` 的 `customers` 仅从 `scm_tms_order` 历史数据反推，首单无客户可选，形成鸡生蛋；建单被拦截“请选择接单网点与客户”，派车链路不可达 | 后端设计缺口 | P1 | 遗留（阻断建单/派车） |
+| D-12 | 挂号记录列表科室列仍显示编码 `D001`（患者姓名与医生已修复为中文） | 前后端字段映射 | P3 | 遗留 |
+| D-13 | 教育“校区”字典按院区数据范围裁剪，未分配院区的业务角色（如 zhangsan）下拉为空；复测改用具备全院区范围的平台管理员完成学籍/班级验证 | 权限/数据范围设计观察 | P3 | 记录 |
+
+## 8.4 合入建议
+
+- 补丁**不建议直接合入 main**：教育主数据/物流主数据/搜索索引/令牌失效四类修复本身有效且复测通过，但招生计划（D-10）与运单建单/派车（D-11）仍被阻断，挂号科室（D-12）仍有展示缺口；若合入，应至少同步修复 D-10、D-11，否则相关验收项仍无法闭环。
+- 可先行合入的部分：令牌失效跳转与按钮清理（第 5 项通过）、搜索服务与索引回填（管理员命中已验证）、教育/物流主数据接口与中文下拉（除收费项目/客户来源外）、挂号患者与医生姓名映射。
+- 建议补丁作者补充：收费项目表单 `effectiveFrom`（或后端默认生效日期）、TMS 客户来源改为 CRM 客户档案/允许首单手工录入客户、挂号列表科室名称联表。
+
+## 8.5 复测执行记录
+
+- 复测脚本：`scripts/a4-edu.mjs`、`scripts/a5-tms.mjs`、`scripts/gap-targeted.mjs`、`scripts/c3-role-expense.mjs`，抽查复用 `a2-medical.mjs`、`a3-pos.mjs`、`a1-user-core.mjs`、`c1-provision.mjs`。
+- 结果 JSON：`results/a4-edu.json`、`a5-tms.json`、`gap-targeted.json`、`c3-role-expense.json`、`a2-medical.json`、`a3-pos.json`、`a1-user-core.json`、`c1-provision.json`。
+- 本轮未改动任何业务代码，仅应用待验证补丁用于复测。

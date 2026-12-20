@@ -91,7 +91,7 @@ public final class ClnDtos {
                            String doctorName, String slotDate, String period, String startTime,
                            String endTime, String regType, BigDecimal feeAmount, int capacity,
                            int bookedCount, int heldCount, int available, String status,
-                           int version) {
+                           int version, String campusName, String departmentName) {
     }
 
     public record SlotPage(List<SlotView> items, int total, int page, int size, int pages) {
@@ -165,7 +165,8 @@ public final class ClnDtos {
                             String campusId, String departmentId, String doctorId, String visitType,
                             String triageLevel, String status, String startedAt, String finishedAt,
                             int orderCount, int version, TriageView latestTriage,
-                            QueueTicketView queueTicket) {
+                            QueueTicketView queueTicket, String patientName,
+                            String departmentName, String doctorName) {
     }
 
     public record VisitPage(List<VisitView> items, int total, int page, int size, int pages) {

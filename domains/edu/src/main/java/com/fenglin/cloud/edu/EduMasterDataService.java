@@ -4,6 +4,8 @@ import com.fenglin.cloud.edu.EduMasterDtos.Campus;
 import com.fenglin.cloud.edu.EduMasterDtos.ClassInfo;
 import com.fenglin.cloud.edu.EduMasterDtos.Course;
 import com.fenglin.cloud.edu.EduMasterDtos.Grade;
+import com.fenglin.cloud.edu.EduMasterDtos.MetaOption;
+import com.fenglin.cloud.edu.EduMasterDtos.MetaOptions;
 import com.fenglin.cloud.edu.EduMasterDtos.Page;
 import com.fenglin.cloud.edu.EduMasterDtos.Semester;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -248,6 +250,78 @@ public class EduMasterDataService {
         }
         EduSupport.assertCampus(EduRows.str(row, "campus_id"), "FL220421");
         return toClass(row);
+    }
+
+    // ---------------------------------------------------------------- 聚合字典
+
+    /**
+     * 前端主数据字典：一次返回校区、院系、专业、年级、学期，供学籍/班级/招生表单联动。
+     * 校区按数据范围裁剪；院系/专业/年级/学期按租户返回启用记录，空字典返回空列表而非 404。
+     */
+    public MetaOptions metaOptions() {
+        String tenantId = EduSupport.requireTenant();
+        StringBuilder campusWhere = new StringBuilder(
+                " WHERE tenant_id = ? AND status = 'ACTIVE'");
+        List<Object> campusArgs = new ArrayList<>();
+        campusArgs.add(tenantId);
+        appendCampusTableScope(campusWhere, campusArgs);
+        List<MetaOption> campuses = EduRows.query(jdbc,
+                        "SELECT id, campus_no, name FROM edu_campus" + campusWhere
+                                + " ORDER BY campus_no", campusArgs.toArray()).stream()
+                .map(row -> {
+                    String id = EduRows.str(row, "id");
+                    String code = EduRows.str(row, "campus_no");
+                    String name = EduRows.str(row, "name");
+                    return new MetaOption(id, code, name, name, id, null, null, null, null,
+                            false);
+                }).toList();
+        List<MetaOption> departments = EduRows.query(jdbc,
+                "SELECT id, department_no, name, campus_id FROM edu_department"
+                        + " WHERE tenant_id = ? AND status = 'ACTIVE' ORDER BY department_no",
+                tenantId).stream().map(row -> {
+                    String id = EduRows.str(row, "id");
+                    String name = EduRows.str(row, "name");
+                    return new MetaOption(id, EduRows.str(row, "department_no"), name, name, null,
+                            id, null, null, null, false);
+                }).toList();
+        List<MetaOption> majors = EduRows.query(jdbc,
+                "SELECT id, major_code, name, department_id FROM edu_major"
+                        + " WHERE tenant_id = ? AND status = 'ACTIVE' ORDER BY major_code",
+                tenantId).stream().map(row -> {
+                    String code = EduRows.str(row, "major_code");
+                    String name = EduRows.str(row, "name");
+                    return new MetaOption(EduRows.str(row, "id"), code, name, name, null,
+                            EduRows.str(row, "department_id"), code, null, null, false);
+                }).toList();
+        List<MetaOption> grades = EduRows.query(jdbc,
+                "SELECT id, grade_code, name FROM edu_grade"
+                        + " WHERE tenant_id = ? AND status = 'ACTIVE'"
+                        + " ORDER BY entry_year DESC, grade_code", tenantId).stream()
+                .map(row -> {
+                    String code = EduRows.str(row, "grade_code");
+                    String name = EduRows.str(row, "name");
+                    return new MetaOption(EduRows.str(row, "id"), code, name, name, null, null,
+                            null, code, null, false);
+                }).toList();
+        List<Map<String, Object>> semesterRows = EduRows.query(jdbc,
+                "SELECT id, term, name, school_year, is_current FROM edu_semester"
+                        + " WHERE tenant_id = ? AND (status IS NULL OR status <> 'CLOSED')"
+                        + " ORDER BY start_date DESC, term", tenantId);
+        List<MetaOption> terms = semesterRows.stream().map(row -> {
+            String term = EduRows.str(row, "term");
+            String name = EduRows.str(row, "name");
+            boolean current = EduRows.bool(row, "is_current");
+            return new MetaOption(EduRows.str(row, "id"), term, name,
+                    name == null || name.isBlank() ? term : name, null, null, null, null, term,
+                    current);
+        }).toList();
+        String currentTerm = terms.stream().filter(MetaOption::current).map(MetaOption::term)
+                .findFirst().orElse(terms.isEmpty() ? null : terms.get(0).term());
+        List<String> schoolYears = semesterRows.stream()
+                .map(row -> EduRows.str(row, "school_year"))
+                .filter(item -> item != null && !item.isBlank()).distinct().toList();
+        return new MetaOptions(campuses, departments, majors, grades, terms, List.of(),
+                List.of(), schoolYears, currentTerm);
     }
 
     // ---------------------------------------------------------------- 映射与范围

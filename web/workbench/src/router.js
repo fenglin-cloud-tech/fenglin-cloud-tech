@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { session, hasPermission } from './store'
+import { session, hasPermission, logout } from './store'
+import { onAuthError } from './api'
 import { workbench, refreshEntitlements } from './workbench-store'
 import { unitCodesForEntry, entitlementUnits } from './suite/derive'
 import LoginView from './views/LoginView.vue'
@@ -65,6 +66,19 @@ const routes = [
 export const router = createRouter({
   history: createWebHistory(),
   routes
+})
+
+// 401/令牌版本失效：清空本地会话（含权限与租户），页面立即收起操作入口并回到登录页
+onAuthError(() => {
+  const redirect = router.currentRoute.value?.fullPath
+  logout()
+  if (router.currentRoute.value?.name !== 'login') {
+    router.push({
+      name: 'login',
+      query: redirect && redirect !== '/login' && redirect !== '/workbench'
+        ? { redirect } : {}
+    })
+  }
 })
 
 router.beforeEach(async to => {

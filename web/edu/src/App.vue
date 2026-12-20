@@ -246,9 +246,6 @@ function changePersona(key) {
 }
 
 async function bootstrap() {
-  if (!mockEnabled.value) {
-    return
-  }
   try {
     const options = await client.value.metaOptions()
     if (options) {

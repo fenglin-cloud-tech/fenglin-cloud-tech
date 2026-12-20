@@ -173,7 +173,12 @@ export FL_SEARCH_URI="${FL_SEARCH_URI:-http://localhost:8102}"
 start_service fl-mid-search 8102 "$ROOT/platform/search/target/fl-mid-search-0.1.0-SNAPSHOT.jar"
 # 医疗 MVP：挂号/就诊/病历/收费与医保
 export FL_CLN_URI="${FL_CLN_URI:-http://localhost:8104}"
+# 事件投递必须先于服务启动注入，否则该服务按 logging 适配器运行、索引事件不会到搜索中台
+export FL_EVENTS_TRANSPORT="$EVENT_TRANSPORT"
+# 患者索引投影投递搜索中台（fl.search.document.changed.v1），统一搜索才能命中 cln.patient
+export FL_CLN_EVENT_SUBSCRIBERS="${FL_CLN_EVENT_SUBSCRIBERS:-http://localhost:8102/internal/events}"
 start_service fl-biz-cln 8104 "$ROOT/domains/cln/target/fl-biz-cln-0.1.0-SNAPSHOT.jar"
+unset FL_CLN_EVENT_SUBSCRIBERS
 start_service fl-mid-authz 8083 "$ROOT/platform/authz/target/fl-mid-authz-0.1.0-SNAPSHOT.jar"
 export FL_EVENTS_TRANSPORT="$EVENT_TRANSPORT"
 export FL_WORKBENCH_EVENT_SUBSCRIBERS="http://localhost:8085/internal/events"
@@ -210,8 +215,8 @@ export FL_OAC_URI="${FL_OAC_URI:-http://localhost:$OAC_PORT}"
 start_service fl-biz-oac "$OAC_PORT" "$ROOT/domains/oac/target/fl-biz-oac-0.1.0-SNAPSHOT.jar"
 SCM_PORT="${FL_SCM_PORT:-8094}"
 export FL_SCM_URI="${FL_SCM_URI:-http://localhost:$SCM_PORT}"
-# 供应链事件默认仅落库与日志；接入下游（如应付/工作台）时通过 FL_SCM_EVENT_SUBSCRIBERS 指定
-export FL_SCM_EVENT_SUBSCRIBERS="${FL_SCM_EVENT_SUBSCRIBERS:-}"
+# 供应链事件：运单索引投影投递搜索中台；接入应付/工作台时再追加订阅方
+export FL_SCM_EVENT_SUBSCRIBERS="${FL_SCM_EVENT_SUBSCRIBERS:-http://localhost:8102/internal/events}"
 start_service fl-biz-scm "$SCM_PORT" "$ROOT/domains/scm/target/fl-biz-scm-0.1.0-SNAPSHOT.jar"
 unset FL_SCM_EVENT_SUBSCRIBERS
 CRM_PORT="${FL_CRM_PORT:-8095}"
