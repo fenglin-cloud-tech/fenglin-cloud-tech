@@ -13,8 +13,9 @@
 
 | 维度 | 数量 | 说明 |
 | --- | --- | --- |
-| 默认开通单元 | 24 | MOM 5、SCM 4、FIN 5、EAM 1、HCM 2、PAY 1、EXP 1、GRC 1、OAC 1、BI 3 |
-| 可选单元 | 6 | 物流运输、设施与空间、法务、内控审计、销售订单、AI 预测 |
+| 默认开通单元（units 内 required: true） | 24 | MOM 5、SCM 4、FIN 5、EAM 1、HCM 2、PAY 1、EXP 1、GRC 1、OAC 1、BI 3 |
+| 可选单元（units 内 required: false） | 0 | 全部 24 单元均为必选 |
+| 附加可选单元（optional_units 清单） | 6 | 物流运输、设施与空间、法务、内控审计、销售订单、AI 预测 |
 | 未纳入单元 | 17 | 与流程制造日常运营弱相关，按需单独售卖 |
 | 新增缺口模块 | 13 | 见 gaps.md，其中 P0 4 项（制造成本、配方主数据、EBR、批次效期） |
 

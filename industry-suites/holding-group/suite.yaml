@@ -49,7 +49,9 @@ suite:
 
   coverage:
     covered_units: 23
-    optional_units: 6
+    optional_units: 0
+    optional_units_extra: 6
+    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元"
     domains: [FIN, GRC, HCM, PAY, EXP, OAC, EAM, PM, BI, AI]
     basis: 现有 47 单元真实能力；长投核算、多维合并、委派治理与共享服务缺口单列 gaps.md
 

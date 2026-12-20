@@ -37,17 +37,21 @@ industry-suites/
 
 ## 2. 首发 7 套件总览
 
-| 套件代码 | 套件名称 | 默认开通 | 可选单元 | 主业务域 | 主数据扩展 | KPI 卡 | 缺口项 |
+| 套件代码 | 套件名称 | 默认开通 | 可选（units/清单） | 主业务域 | 主数据扩展 | KPI 卡 | 缺口项 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `manufacturing` | 离散制造行业套件 | 24 | 10 | MOM、SCM、FIN、EAM、HCM、PAY、EXP、GRC、OAC、BI | 工作中心 | 14 | 10 |
-| `process-manufacturing` | 流程制造行业套件 | 24 | 6 | MOM、SCM、FIN、EAM、HCM、PAY、EXP、GRC、OAC、BI | 工作中心 + 工艺路线 + 工序 + 工艺参数 | 18 | 13 |
-| `distribution` | 商贸分销行业套件 | 25 | 7 | CRM、SCM、FIN、GRC、HCM、PAY、EXP、OAC、BI | 经销商 | 18 | 11 |
-| `retail-chain` | 连锁零售行业套件 | 24 | 6 | CRM、SCM、FIN、HCM、PAY、EXP、OAC、BI | 门店/加盟商 | 17 | 11 |
-| `construction` | 建筑工程行业套件 | 25 | 7 | PM、SCM、GRC、FIN、EAM、HCM、PAY、EXP、OAC、BI | 房间（设施） | 16 | 12 |
-| `professional-services` | 专业服务行业套件 | 25 | 5 | PM、CRM、GRC、FIN、EXP、HCM、PAY、OAC、BI | 无（复用通用 7 表） | 15 | 10 |
-| `holding-group` | 集团控股行业套件 | 23 | 6 | FIN、GRC、HCM、PAY、EXP、OAC、EAM、PM、BI | 法人主体 + 合并架构 | 19 | 9 |
+| `manufacturing` | 离散制造行业套件 | 24 | 6 / 4 | MOM、SCM、FIN、EAM、HCM、PAY、EXP、GRC、OAC、BI | 工作中心 | 14 | 10 |
+| `process-manufacturing` | 流程制造行业套件 | 24 | 0 / 6 | MOM、SCM、FIN、EAM、HCM、PAY、EXP、GRC、OAC、BI | 工作中心 + 工艺路线 + 工序 + 工艺参数 | 18 | 13 |
+| `distribution` | 商贸分销行业套件 | 25 | 1 / 6 | CRM、SCM、FIN、GRC、HCM、PAY、EXP、OAC、BI | 经销商 | 18 | 11 |
+| `retail-chain` | 连锁零售行业套件 | 24 | 1 / 5 | CRM、SCM、FIN、HCM、PAY、EXP、OAC、BI | 门店/加盟商 | 17 | 11 |
+| `construction` | 建筑工程行业套件 | 25 | 3 / 4 | PM、SCM、GRC、FIN、EAM、HCM、PAY、EXP、OAC、BI | 房间（设施） | 16 | 12 |
+| `professional-services` | 专业服务行业套件 | 25 | 1 / 4 | PM、CRM、GRC、FIN、EXP、HCM、PAY、OAC、BI | 无（复用通用 7 表） | 15 | 10 |
+| `holding-group` | 集团控股行业套件 | 23 | 0 / 6 | FIN、GRC、HCM、PAY、EXP、OAC、EAM、PM、BI | 法人主体 + 合并架构 | 19 | 9 |
 
-说明：`可选单元` 指 `suite.yaml` 中 `optional_units` 与 `required: false` 单元合计；`缺口项` 为对应 `gaps.md` 中的 G-xx 条数。
+说明：
+- `默认开通` = `suite.yaml` 的 `coverage.covered_units`，即 `units[]` 中 `required: true` 的数量。
+- `可选（units/清单）` = `coverage.optional_units` / `coverage.optional_units_extra`：前者是 `units[]` 中 `required: false` 的数量，后者是 `optional_units` 清单中未列入 `units[]` 的附加可选单元数，两者合计才是可售可选能力总数。
+- 未纳入单元数 = 47 − 默认开通 − 可选（units + 清单）。
+- `缺口项` 为对应 `gaps.md` 中的 G-xx 条数。
 
 ## 3. 47 个单元的覆盖统计
 

@@ -22,8 +22,9 @@
 
 | 维度 | 数量 | 说明 |
 | --- | --- | --- |
-| 默认开通单元 | 29 | HCM 5、PAY 1、EXP 1、FIN 6、EAM 2、SCM 4、GRC 3、OAC 4、BI 3 |
-| 可选单元 | 5 | 客户 360、服务工单、会员、AI、物流 |
+| 默认开通单元（units 内 required: true） | 29 | HCM 5、PAY 1、EXP 1、FIN 6、EAM 2、SCM 4、GRC 3、OAC 4、BI 3 |
+| 可选单元（units 内 required: false） | 2 | 客户 360、售后服务与工单 |
+| 附加可选单元（optional_units 清单） | 3 | 会员、物流、AI |
 | 未纳入 | 13 | 制造、零售、项目等与医疗运营弱相关 |
 | 缺口模块 | 12 | 其中 P0 3 项：HIS/EMR、LIS/PACS、收费医保 |
 

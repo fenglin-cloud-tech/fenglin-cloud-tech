@@ -49,7 +49,9 @@ suite:
 
   coverage:
     covered_units: 25
-    optional_units: 6
+    optional_units: 1
+    optional_units_extra: 6
+    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元"
     domains: [CRM, SCM, FIN, GRC, HCM, PAY, EXP, OAC, BI, AI]
     basis: 现有 47 单元真实能力；价格返利引擎、电商对接、渠道库存对账缺口单列 gaps.md
 

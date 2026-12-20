@@ -22,8 +22,9 @@
 
 | 维度 | 数量 | 说明 |
 | --- | --- | --- |
-| 默认开通单元 | 24 | SCM 5、CRM 3、FIN 6、EAM 1、HCM 2、PAY 1、EXP 1、GRC 1、OAC 1、BI 3 |
-| 可选单元 | 7 | 渠道、法务、项目、设施、合并、审计、AI |
+| 默认开通单元（units 内 required: true） | 24 | SCM 5、CRM 3、FIN 6、EAM 1、HCM 2、PAY 1、EXP 1、GRC 1、OAC 1、BI 3 |
+| 可选单元（units 内 required: false） | 2 | 渠道与经销、法务与诉讼 |
+| 附加可选单元（optional_units 清单） | 5 | 项目、设施、合并、审计、AI |
 | 缺口模块 | 10 | 其中 P0 2 项：TMS 调度、GPS/温控 |
 
 ## 2. 文件说明

@@ -47,7 +47,9 @@ suite:
 
   coverage:
     covered_units: 24
-    optional_units: 7
+    optional_units: 2
+    optional_units_extra: 5
+    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元"
     domains: [SCM, CRM, FIN, EAM, HCM, PAY, EXP, GRC, OAC, BI, AI]
     basis: 现有单元真实能力；TMS/WMS 深度能力缺口单列 gaps.md
 

@@ -46,7 +46,9 @@ suite:
 
   coverage:
     covered_units: 25
-    optional_units: 5
+    optional_units: 1
+    optional_units_extra: 4
+    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元"
     domains: [PM, CRM, GRC, FIN, EXP, HCM, PAY, OAC, BI, AI]
     basis: 现有单元真实能力；计费、资源调度、客户门户缺口单列
 

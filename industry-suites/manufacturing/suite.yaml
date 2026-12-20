@@ -52,7 +52,9 @@ suite:
 
   coverage:
     covered_units: 24
-    optional_units: 10
+    optional_units: 6
+    optional_units_extra: 4
+    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元"
     domains: [MOM, SCM, FIN, EAM, HCM, PAY, EXP, GRC, OAC, BI, AI]
     basis: 全部能力来自仓库已交付单元；未覆盖能力逐条写入 gaps.md
 

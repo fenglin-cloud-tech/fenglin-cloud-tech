@@ -22,8 +22,9 @@
 
 | 维度 | 数量 | 说明 |
 | --- | --- | --- |
-| 默认开通单元 | 29 | HCM 5、PAY 1、EXP 1、CRM 2、GRC 1、SCM 3、EAM 2、FIN 5、OAC 4、PM 2、BI 3 |
-| 可选单元 | 5 | 校友会员、报价、补货、AI、内控审计 |
+| 默认开通单元（units 内 required: true） | 29 | HCM 5、PAY 1、EXP 1、CRM 2、GRC 1、SCM 3、EAM 2、FIN 5、OAC 4、PM 2、BI 3 |
+| 可选单元（units 内 required: false） | 1 | 会员与营销 |
+| 附加可选单元（optional_units 清单） | 4 | 报价、补货、内控审计、AI |
 | 未纳入 | 13 | 制造、物流、渠道等与院校弱相关 |
 | 缺口模块 | 12 | 其中 P0 3 项：教务、学籍招生、收费退费 |
 
