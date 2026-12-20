@@ -675,6 +675,13 @@ onMounted(() => {
   if (activeTab.value === 'attendance') {
     loadAttendanceMeta()
   }
+  // 深链直接进入花名册 / 通讯录时，首次挂载即加载数据（否则列表恒为空态）
+  if (activeTab.value === 'roster') {
+    loadRoster(1)
+  }
+  if (activeTab.value === 'directory') {
+    loadDirectory()
+  }
 })
 
 onBeforeUnmount(() => {

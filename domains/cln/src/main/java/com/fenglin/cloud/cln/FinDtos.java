@@ -99,9 +99,13 @@ public final class FinDtos {
                                       String refundMethod) {
     }
 
-    public record RefundView(String refundId, String refundNo, String chargeId, BigDecimal amount,
-                             String reason, String status, String requestedBy, String approvedBy,
-                             String refundedAt) {
+    public record RefundView(String refundId, String refundNo, String chargeId, String visitId,
+                             String patientId, BigDecimal amount, String reason, String status,
+                             String requestedBy, String approvedBy, String refundedAt,
+                             String createdAt) {
+    }
+
+    public record RefundPage(List<RefundView> items, int total, int page, int size, int pages) {
     }
 
     public record RefundApproveRequest(Boolean approved, String comment) {
@@ -166,6 +170,27 @@ public final class FinDtos {
                                         BigDecimal selfPayAmount, BigDecimal selfFundAmount,
                                         BigDecimal deductibleAmount, BigDecimal reimburseRatio,
                                         String source, List<SettlementLineView> lines) {
+    }
+
+    public record SettlementEstimateRequest(String visitId, String chargeId, String regionCode,
+                                            String policyVersion) {
+    }
+
+    public record SettlementSegmentView(String grade, String label, int lineCount,
+                                        BigDecimal amount, BigDecimal policyAmount,
+                                        BigDecimal fundAmount, BigDecimal selfPayAmount,
+                                        BigDecimal selfFundAmount, BigDecimal reimburseRatio) {
+    }
+
+    public record SettlementEstimateView(boolean estimate, String chargeId, String visitId,
+                                         String regionCode, String policyVersion,
+                                         BigDecimal totalAmount, BigDecimal policyAmount,
+                                         BigDecimal nonPolicyAmount, BigDecimal deductibleAmount,
+                                         BigDecimal fundAmount, BigDecimal accountAmount,
+                                         BigDecimal selfPayAmount, BigDecimal selfFundAmount,
+                                         BigDecimal reimburseRatio, String source,
+                                         List<SettlementSegmentView> segments,
+                                         List<SettlementLineView> lines) {
     }
 
     public record SettlementCreateRequest(String chargeId, String visitId, String regionCode,

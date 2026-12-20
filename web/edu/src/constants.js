@@ -17,7 +17,9 @@ export const EDU_PERMISSIONS = {
   FIN_READ: 'fin:education:read',
   FIN_WRITE: 'fin:education:write',
   FIN_BILL: 'fin:education:bill',
-  FIN_REFUND: 'fin:education:refund'
+  FIN_REFUND: 'fin:education:refund',
+  // 退费审批独立权限点：与资金操作（确认退回/重试/红冲）分离，命名遵循 edu:*refund* 前缀
+  EDU_REFUND_APPROVE: 'edu:tuition:refund:approve'
 }
 
 const P = EDU_PERMISSIONS

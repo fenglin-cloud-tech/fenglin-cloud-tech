@@ -8,6 +8,7 @@ import com.fenglin.cloud.edu.StudentDtos.StudentUpdateRequest;
 import com.fenglin.cloud.edu.StudentDtos.TermRegisterBatchRequest;
 import com.fenglin.cloud.edu.StudentDtos.TermRegisterRequest;
 import com.fenglin.cloud.event.DomainEventPublisher;
+import com.fenglin.cloud.event.SearchIndexEvents;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -173,6 +174,7 @@ public class StudentService {
         upsertSnapshot(tenantId, studentId, firstTerm, "ENROLLED", "REGISTERED", "CLEAR",
                 "ADMISSION", now);
         Map<String, Object> row = requireStudent(tenantId, studentId);
+        indexStudent(row);
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("studentId", studentId);
         payload.put("studentNo", studentNo);
@@ -300,7 +302,9 @@ public class StudentService {
         } catch (DuplicateKeyException ex) {
             throw EduErrors.studentDuplicate("同证件同层次");
         }
-        return studentView(requireStudent(tenantId, studentId), true);
+        Map<String, Object> updatedRow = requireStudent(tenantId, studentId);
+        indexStudent(updatedRow);
+        return studentView(updatedRow, true);
     }
 
     // ---------------------------------------------------------------- 学期注册
@@ -1292,5 +1296,33 @@ public class StudentService {
                 .append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")))
                 .append(")");
         args.addAll(campuses);
+    }
+
+    /**
+     * 统一搜索索引投影：学生姓名/学号/专业可检索，权限点 edu:student:read，单元 EDU-STU。
+     * 证件号与手机号不进入索引，仅保留学号、专业与年级。
+     */
+    private void indexStudent(Map<String, Object> row) {
+        String studentId = EduRows.str(row, "id");
+        String studentNo = EduRows.str(row, "student_no");
+        String name = EduRows.str(row, "name");
+        String majorName = EduRows.str(row, "major_name");
+        String summary = studentNo + (majorName == null ? "" : " · " + majorName);
+        Map<String, Object> doc = SearchIndexEvents.document("edu.student", studentId, name,
+                summary, "EDU-STU", "edu:student:read");
+        SearchIndexEvents.with(doc, "body", "年级 " + EduRows.str(row, "grade")
+                + " 层次 " + EduRows.str(row, "level")
+                + " 院系 " + EduRows.str(row, "department_id"));
+        SearchIndexEvents.with(doc, "ownerId", EduSupport.operatorId());
+        SearchIndexEvents.with(doc, "orgId", EduRows.str(row, "campus_id"));
+        SearchIndexEvents.with(doc, "orgPath", EduRows.str(row, "campus_id") == null ? null
+                : "/" + EduRows.str(row, "campus_id"));
+        SearchIndexEvents.with(doc, "status", EduRows.str(row, "status"));
+        SearchIndexEvents.with(doc, "keywords",
+                SearchIndexEvents.keywords(studentNo, name, majorName));
+        SearchIndexEvents.with(doc, "url", "/apps/edu?tab=student-roster&id=" + studentId);
+        doc.put("version", EduRows.intOr(row, "version", 0) + 1);
+        doc.put("updatedAt", Instant.now().toString());
+        eventPublisher.publish(SearchIndexEvents.TOPIC, SearchIndexEvents.UPDATED, doc);
     }
 }

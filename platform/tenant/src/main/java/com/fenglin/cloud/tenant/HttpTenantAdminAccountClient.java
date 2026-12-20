@@ -36,10 +36,11 @@ public class HttpTenantAdminAccountClient implements TenantAdminAccountClient {
     }
 
     @Override
-    public Result ensureAdmin(String tenantId, String username, String displayName,
-                              String employeeId, String mobile, String email) {
+    public Result ensureAdmin(String tenantId, String tenantName, String username,
+                              String displayName, String employeeId, String mobile, String email) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("tenantId", tenantId);
+        body.put("tenantName", tenantName);
         body.put("username", username);
         body.put("displayName", displayName);
         body.put("employeeId", employeeId);

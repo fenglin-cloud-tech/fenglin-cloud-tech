@@ -4,6 +4,7 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.event.DomainEventPublisher;
+import com.fenglin.cloud.event.SearchIndexEvents;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsAddress;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsConfirmRequest;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsOrder;
@@ -319,6 +320,7 @@ public class ScmTmsOrderService {
         quoteSilently(tenantId, id, customerId, legalEntityId, freightMode, totalWeight,
                 totalVolume, tempControlled, siteId);
         audit(tenantId, "SCM_TMS_ORDER_CREATE", id, "新建运输订单 " + orderNo);
+        indexWaybill(requireOrder(tenantId, id));
         return detail(id);
     }
 
@@ -389,6 +391,7 @@ public class ScmTmsOrderService {
                 request.remark() == null ? order.remark() : ScmSupport.trimToNull(request.remark()),
                 now, ScmTmsSupport.operatorId(), tenantId, orderId, version);
         audit(tenantId, "SCM_TMS_ORDER_UPDATE", orderId, "更新运输订单 " + order.orderNo());
+        indexWaybill(requireOrder(tenantId, orderId));
         return detail(orderId);
     }
 
@@ -868,5 +871,32 @@ public class ScmTmsOrderService {
         auditClient.record(new AuditEvent(null, tenantId, ScmTmsSupport.operatorId(),
                 ScmTmsSupport.operatorName(), com.fenglin.cloud.common.tenant.TenantContext.clientId(),
                 action, "scm_tms", objectId, "SUCCESS", detail, null, null, Instant.now()));
+    }
+
+    /**
+     * 统一搜索索引投影（scm 运单）：运单号/客户/起讫城市可检索，权限点 scm:tms:order:read，
+     * 单元 SCM-TMS-01；金额仅投预估运费，用于价格区间过滤。
+     */
+    private void indexWaybill(TmsOrderRow order) {
+        String route = (order.originCity() == null ? "-" : order.originCity()) + "→"
+                + (order.destCity() == null ? "-" : order.destCity());
+        String summary = (order.customerName() == null ? order.customerId() : order.customerName())
+                + " · " + route;
+        Map<String, Object> doc = SearchIndexEvents.document("scm.waybill", order.id(),
+                order.orderNo(), summary, "SCM-TMS-01", "scm:tms:order:read");
+        SearchIndexEvents.with(doc, "body", "网点 " + order.siteId() + " 线路 " + route
+                + " 状态 " + order.status());
+        SearchIndexEvents.with(doc, "ownerId", order.createdBy());
+        SearchIndexEvents.with(doc, "orgId", order.siteId());
+        SearchIndexEvents.with(doc, "orgPath", order.siteId() == null ? null : "/" + order.siteId());
+        SearchIndexEvents.with(doc, "status", order.status());
+        SearchIndexEvents.with(doc, "amount", order.freightEstimateAmount());
+        SearchIndexEvents.with(doc, "currency", "CNY");
+        SearchIndexEvents.with(doc, "keywords", SearchIndexEvents.keywords(order.orderNo(),
+                order.customerName(), order.originCity(), order.destCity()));
+        SearchIndexEvents.with(doc, "url", "/apps/tms?tab=orders&id=" + order.id());
+        doc.put("version", order.version() + 1);
+        doc.put("updatedAt", Instant.now().toString());
+        eventPublisher.publish(SearchIndexEvents.TOPIC, SearchIndexEvents.UPDATED, doc);
     }
 }

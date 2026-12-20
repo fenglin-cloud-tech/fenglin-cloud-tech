@@ -10,7 +10,7 @@ public final class IamAccountDtos {
 
     public record ProvisionRequest(String tenantId, String username, String displayName,
                                    String employeeId, String departmentId, String positionId,
-                                   String roleCode) {
+                                   String roleCode, String tenantName) {
     }
 
     /**

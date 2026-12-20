@@ -290,18 +290,12 @@ async function loadCharges() {
   charges.error = ''
   charges.hint = ''
   try {
-    if (props.client.mock) {
-      const page = await props.client.supplement.listCharges({
-        status: charges.status === 'ALL' ? '' : charges.status,
-        keyword: charges.keyword,
-        size: 100
-      })
-      charges.items = page.items
-    } else {
-      charges.items = []
-      charges.hint =
-        '收费单列表不在 OpenAPI 契约内：真实模式请粘贴收费单标识查询，或从挂号/结束就诊返回的 chargeId 进入。'
-    }
+    const page = await props.client.supplement.listCharges({
+      status: charges.status === 'ALL' ? '' : charges.status,
+      keyword: charges.keyword,
+      size: 100
+    })
+    charges.items = page.items
   } catch (error) {
     charges.error = error.message || '收费单列表加载失败'
   } finally {

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { api } from '../api'
+import { api, setActiveTenant } from '../api'
 import { session } from '../store'
 import AdminShell from '../components/AdminShell.vue'
 import {
@@ -73,6 +73,30 @@ const testResult = ref(null)
 const rotateForm = reactive({ authType: 'NONE', credentialText: '{}', overlapMinutes: 10 })
 const rotateResult = ref(null)
 
+// 平台级控制台：实例/映射/同步/Webhook 均按租户隔离，需先选定租户并随请求传给网关。
+const tenants = ref([])
+const activeTenant = ref('')
+
+async function loadTenants() {
+  try {
+    tenants.value = await api.tenants(session.token)
+    if (!activeTenant.value) {
+      activeTenant.value = tenants.value[0]?.tenantId || ''
+    }
+    setActiveTenant(activeTenant.value)
+  } catch (e) {
+    globalError.value = e.message
+  }
+}
+
+function switchTenant() {
+  setActiveTenant(activeTenant.value)
+  selectedInstance.value = null
+  showCreate.value = false
+  instanceError.value = ''
+  loadInstances()
+}
+
 async function loadInstances() {
   try {
     const page = await api.connectorInstances(session.token, instanceFilters)
@@ -110,12 +134,39 @@ function openCreateForm() {
   instanceError.value = ''
 }
 
-function onConnectorPicked() {
+async function onConnectorPicked() {
   const connector = catalog.value.find(item => item.connectorCode === instanceForm.connectorCode)
   const authType = connector?.authTypes?.[0]
   if (authType) {
     instanceForm.authType = authType
   }
+  if (instanceForm.connectorCode) {
+    await openCatalog(instanceForm.connectorCode)
+  }
+}
+
+// 创建实例必须至少带 1 个对象的字段映射（契约 required: mappings）。
+// 控制台在新建时按目录对象声明生成“同名直连”的初始映射，创建后可在「字段映射」页签细化。
+function buildDefaultMappings() {
+  const object = catalogDetail.value?.objects?.[0]
+  if (!object) {
+    return []
+  }
+  const fields = (object.fields || []).filter(field => field.path && !field.pii).slice(0, 2)
+  const rules = fields.map(field => ({
+    source: field.path,
+    target: field.path,
+    transforms: [],
+    required: Boolean(field.required),
+    pii: Boolean(field.pii),
+    onError: 'FAIL'
+  }))
+  return [{
+    objectCode: object.objectCode,
+    direction: 'INBOUND',
+    mode: 'UPSERT',
+    rules
+  }]
 }
 
 async function createInstance() {
@@ -124,10 +175,17 @@ async function createInstance() {
     instanceError.value = errors.join('；')
     return
   }
+  const mappings = buildDefaultMappings()
+  if (!mappings.length) {
+    instanceError.value = '请选择连接器后再创建（缺少可映射的对象字段）'
+    return
+  }
   instanceBusy.value = true
   instanceError.value = ''
   try {
-    const created = await api.createConnectorInstance(session.token, buildInstancePayload(instanceForm))
+    const payload = buildInstancePayload(instanceForm)
+    payload.mappings = mappings
+    const created = await api.createConnectorInstance(session.token, payload)
     showCreate.value = false
     await loadInstances()
     await openInstance(created)
@@ -532,6 +590,7 @@ async function resolveConflict(item, resolution) {
 }
 
 onMounted(async () => {
+  await loadTenants()
   await Promise.all([loadCatalog(), loadInstances()])
   if (catalog.value[0]) {
     await openCatalog(catalog.value[0].connectorCode)
@@ -637,6 +696,11 @@ onMounted(async () => {
           <button class="btn primary" type="button" @click="openCreateForm">新建实例</button>
         </div>
         <div class="eco-filter-row">
+          <select v-model="activeTenant" aria-label="租户" @change="switchTenant">
+            <option v-for="tenant in tenants" :key="tenant.tenantId" :value="tenant.tenantId">
+              {{ tenant.tenantName }}（{{ tenant.tenantCode }}）
+            </option>
+          </select>
           <select v-model="instanceFilters.status" aria-label="实例状态" @change="loadInstances">
             <option value="">全部状态</option>
             <option v-for="(meta, key) in INSTANCE_STATUS_META" :key="key" :value="key">{{ key }} · {{ meta.label }}</option>

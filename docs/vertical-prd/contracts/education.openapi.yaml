@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 丰麟云枢 · 教育行业（EDU 教务域 + FIN 教育扩展）API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     教育 MVP 契约：招生与录取（EDU-V03）、学籍与异动（EDU-V02）、教务排课与考务（EDU-V01）、
     教育收费与退费（FIN-V02，FIN 扩展包）。
@@ -2144,6 +2144,255 @@ paths:
                       data: { $ref: '#/components/schemas/Payment' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  # ------------------------------------------------------------------ 教育主数据（P46 补齐）
+
+  /api/edu/master/campuses:
+    get:
+      tags: [教务与课程]
+      summary: 校区列表
+      description: 只读主数据。权限任一命中：edu:academic:read、edu:admission:read、edu:student:read。
+        非全校角色按 X-FL-Campus / X-FL-Campuses 下推，未声明校区返回空集。
+      operationId: listMasterCampuses
+      security: [{ bearerAuth: [] }]
+      x-permission: edu:academic:read
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, INACTIVE] } }
+        - { name: page, in: query, schema: { type: string, example: '1' } }
+        - { name: size, in: query, schema: { type: string, example: '20' } }
+      responses:
+        '200':
+          description: 校区分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EduCampusPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/edu/master/campuses/{campusId}:
+    get:
+      tags: [教务与课程]
+      summary: 校区详情
+      operationId: getMasterCampus
+      security: [{ bearerAuth: [] }]
+      x-permission: edu:academic:read
+      parameters:
+        - { name: campusId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 校区详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EduCampus' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/edu/master/semesters:
+    get:
+      tags: [教务与课程]
+      summary: 学期列表
+      operationId: listMasterSemesters
+      security: [{ bearerAuth: [] }]
+      x-permission: edu:academic:read
+      parameters:
+        - { name: schoolYear, in: query, schema: { type: string, example: '2026-2027' } }
+        - { name: status, in: query, schema: { type: string, enum: [PLANNED, ACTIVE, CLOSED] } }
+        - { name: page, in: query, schema: { type: string, example: '1' } }
+        - { name: size, in: query, schema: { type: string, example: '20' } }
+      responses:
+        '200':
+          description: 学期分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EduSemesterPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/edu/master/semesters/{semesterId}:
+    get:
+      tags: [教务与课程]
+      summary: 学期详情
+      operationId: getMasterSemester
+      security: [{ bearerAuth: [] }]
+      x-permission: edu:academic:read
+      parameters:
+        - { name: semesterId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 学期详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EduSemester' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/edu/master/grades:
+    get:
+      tags: [教务与课程]
+      summary: 年级列表
+      operationId: listMasterGrades
+      security: [{ bearerAuth: [] }]
+      x-permission: edu:academic:read
+      parameters:
+        - { name: level, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, INACTIVE] } }
+        - { name: page, in: query, schema: { type: string, example: '1' } }
+        - { name: size, in: query, schema: { type: string, example: '20' } }
+      responses:
+        '200':
+          description: 年级分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EduGradePage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/edu/master/grades/{gradeId}:
+    get:
+      tags: [教务与课程]
+      summary: 年级详情
+      operationId: getMasterGrade
+      security: [{ bearerAuth: [] }]
+      x-permission: edu:academic:read
+      parameters:
+        - { name: gradeId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 年级详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EduGrade' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/edu/master/courses:
+    get:
+      tags: [教务与课程]
+      summary: 课程主数据列表
+      operationId: listMasterCourses
+      security: [{ bearerAuth: [] }]
+      x-permission: edu:academic:read
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: courseType, in: query, schema: { type: string } }
+        - { name: departmentId, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: string, example: '1' } }
+        - { name: size, in: query, schema: { type: string, example: '20' } }
+      responses:
+        '200':
+          description: 课程分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EduMasterCoursePage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/edu/master/courses/{courseId}:
+    get:
+      tags: [教务与课程]
+      summary: 课程主数据详情
+      operationId: getMasterCourse
+      security: [{ bearerAuth: [] }]
+      x-permission: edu:academic:read
+      parameters:
+        - { name: courseId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 课程详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EduMasterCourse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/edu/master/classes:
+    get:
+      tags: [教务与课程]
+      summary: 班级主数据列表
+      description: 非全校角色按校区数据范围下推；支持按学期、类型、校区、状态过滤。
+      operationId: listMasterClasses
+      security: [{ bearerAuth: [] }]
+      x-permission: edu:academic:read
+      parameters:
+        - { name: term, in: query, schema: { type: string, example: '2026-2027-1' } }
+        - { name: classType, in: query, schema: { type: string } }
+        - { name: campusId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: string, example: '1' } }
+        - { name: size, in: query, schema: { type: string, example: '20' } }
+      responses:
+        '200':
+          description: 班级分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EduMasterClassPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/edu/master/classes/{classId}:
+    get:
+      tags: [教务与课程]
+      summary: 班级主数据详情
+      operationId: getMasterClass
+      security: [{ bearerAuth: [] }]
+      x-permission: edu:academic:read
+      parameters:
+        - { name: classId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 班级详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EduMasterClass' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /api/fin/education/refunds/quote:
     post:
       tags: [教育收费与退费]
@@ -2221,8 +2470,10 @@ paths:
     post:
       tags: [教育收费与退费]
       summary: 退费审批
+      description: 审批与资金操作分离。权限任一命中：edu:tuition:refund:approve（新）、
+        fin:education:refund（历史兼容）。
       operationId: approveRefund
-      x-permission: fin:education:refund
+      x-permission: edu:tuition:refund:approve|fin:education:refund
       parameters:
         - $ref: '#/components/parameters/RefundId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -2631,6 +2882,116 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    EduCampus:
+      type: object
+      properties:
+        id: { type: string }
+        campusNo: { type: string }
+        name: { type: string }
+        city: { type: string, nullable: true }
+        address: { type: string, nullable: true }
+        contactName: { type: string, nullable: true }
+        contactPhone: { type: string, nullable: true }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    EduCampusPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/EduCampus' } }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        pages: { type: integer }
+    EduSemester:
+      type: object
+      properties:
+        id: { type: string }
+        term: { type: string, example: 2026-2027-1 }
+        name: { type: string }
+        schoolYear: { type: string, example: 2026-2027 }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        status: { type: string, enum: [PLANNED, ACTIVE, CLOSED] }
+        current: { type: boolean }
+    EduSemesterPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/EduSemester' } }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        pages: { type: integer }
+    EduGrade:
+      type: object
+      properties:
+        id: { type: string }
+        gradeCode: { type: string, example: '2026' }
+        name: { type: string, example: 2026 级 }
+        level: { type: string }
+        entryYear: { type: integer }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+    EduGradePage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/EduGrade' } }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        pages: { type: integer }
+    EduMasterCourse:
+      type: object
+      properties:
+        id: { type: string }
+        courseCode: { type: string }
+        name: { type: string }
+        credits: { type: number }
+        totalHours: { type: integer }
+        theoryHours: { type: integer }
+        practiceHours: { type: integer }
+        courseType: { type: string }
+        assessmentType: { type: string }
+        departmentId: { type: string, nullable: true }
+        active: { type: boolean }
+        version: { type: integer }
+    EduMasterCoursePage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/EduMasterCourse' } }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        pages: { type: integer }
+    EduMasterClass:
+      type: object
+      properties:
+        id: { type: string }
+        classNo: { type: string }
+        className: { type: string }
+        classType: { type: string }
+        term: { type: string }
+        courseId: { type: string, nullable: true }
+        teachingPlanId: { type: string, nullable: true }
+        teacherId: { type: string, nullable: true }
+        teacherName: { type: string, nullable: true }
+        campusId: { type: string, nullable: true }
+        departmentId: { type: string, nullable: true }
+        majorCode: { type: string, nullable: true }
+        grade: { type: string, nullable: true }
+        capacity: { type: integer }
+        studentCount: { type: integer }
+        status: { type: string }
+        publishStatus: { type: string }
+        headTeacherId: { type: string, nullable: true }
+        version: { type: integer }
+    EduMasterClassPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/EduMasterClass' } }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        pages: { type: integer }
     Envelope:
       type: object
       required: [code, message, requestId]

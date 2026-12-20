@@ -184,6 +184,7 @@ public class PlatformAdminService {
         if (value.isEmpty() || value.length() > 256) {
             throw ApiException.badRequest("策略值不能为空且不得超过 256 字符");
         }
+        validatePolicyValue(request.key(), value);
         String previous = jdbc.query("SELECT policy_value FROM platform_security_policy"
                         + " WHERE policy_key = ?",
                 (rs, i) -> rs.getString("policy_value"), request.key()).stream()
@@ -202,8 +203,7 @@ public class PlatformAdminService {
                 .findFirst().orElseThrow();
     }
 
-    public List<PlatformConsoleDtos.KeyInfo> keys() {
-        requireRole(PlatformRoles.SECURITY_ADMIN);
+    public List<PlatformConsoleDtos.KeyInfo> keys() {        requireRole(PlatformRoles.SECURITY_ADMIN);
         KmsKeyRef active = kmsProvider.activeKey();
         return kmsProvider.keys().stream()
                 .map(ref -> new PlatformConsoleDtos.KeyInfo(ref.keyId(), ref.algorithm(),
@@ -220,6 +220,41 @@ public class PlatformAdminService {
                 "通过安全控制台轮换 KMS 密钥到 " + rotated.keyId());
         return new PlatformConsoleDtos.KeyInfo(rotated.keyId(), rotated.algorithm(),
                 rotated.status(), rotated.createdAt().toString(), true);
+    }
+
+    /**
+     * 策略值按 key 做类型与范围校验：布尔项只接受 true/false，
+     * 秒数/口令长度必须为整数且在安全区间内，避免把非法值写入策略表后影响登录链路。
+     */
+    private void validatePolicyValue(String key, String value) {
+        switch (key) {
+            case "mfa.required.for.platform.admins", "audit.anchor.required" -> {
+                if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
+                    throw ApiException.badRequest("策略 " + key + " 只能为 true 或 false");
+                }
+            }
+            case "session.ttl.seconds" -> {
+                int ttl = parsePolicyInt(key, value, "会话有效期");
+                if (ttl < 60 || ttl > 86400) {
+                    throw ApiException.badRequest("策略 " + key + " 需为 60-86400 的整数（秒）");
+                }
+            }
+            case "password.min.length" -> {
+                int min = parsePolicyInt(key, value, "口令最小长度");
+                if (min < 8 || min > 64) {
+                    throw ApiException.badRequest("策略 " + key + " 需为 8-64 的整数");
+                }
+            }
+            default -> throw ApiException.badRequest("不支持的安全策略项：" + key);
+        }
+    }
+
+    private int parsePolicyInt(String key, String value, String label) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException ex) {
+            throw ApiException.badRequest("策略 " + key + " 的" + label + "需为整数：" + value);
+        }
     }
 
     private void requireAdminClient() {

@@ -58,7 +58,7 @@ class TenantAdminAccountTest {
                 Map.of(), Map.of(), null, null, null);
         when(billingClient.createSubscription(any())).thenReturn(snapshot);
         when(billingClient.snapshot(anyString())).thenReturn(snapshot);
-        when(adminAccountClient.ensureAdmin(anyString(), anyString(), anyString(), anyString(),
+        when(adminAccountClient.ensureAdmin(anyString(), anyString(), anyString(), anyString(), anyString(),
                 any(), any())).thenReturn(new TenantAdminAccountClient.Result("usr_admin_1", "admin",
                 "tenant-admin", "PENDING", "activation-token-1", "2026-12-21T08:00:00Z",
                 "TENANT_ADMIN"));

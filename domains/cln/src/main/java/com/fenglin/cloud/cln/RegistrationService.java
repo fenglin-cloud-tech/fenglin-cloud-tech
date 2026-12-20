@@ -10,6 +10,7 @@ import com.fenglin.cloud.cln.ClnRows.PatientRow;
 import com.fenglin.cloud.cln.ClnRows.RegistrationRow;
 import com.fenglin.cloud.cln.ClnRows.SlotRow;
 import com.fenglin.cloud.event.DomainEventPublisher;
+import com.fenglin.cloud.event.SearchIndexEvents;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -141,7 +142,9 @@ public class RegistrationService {
             publishCreated(tenantId, registrationId, registrationNo, patient.id(), slot, queueNo,
                     paymentStatus, 0);
         }
-        return toView(require(tenantId, registrationId), patient.name());
+        RegistrationRow created = require(tenantId, registrationId);
+        indexRegistration(created, patient.name());
+        return toView(created, patient.name());
     }
 
     public RegistrationPage list(String patientId, String visitDate, String status, String channel,
@@ -243,6 +246,9 @@ public class RegistrationService {
                 Map.of("registrationId", registrationId, "patientId", row.patientId(),
                         "reason", reason, "refundAmount", refundAmount.toPlainString(),
                         "revision", row.version() + 1, "effectiveAt", Instant.now().toString()));
+        eventPublisher.publish(SearchIndexEvents.TOPIC, SearchIndexEvents.DELETED,
+                SearchIndexEvents.tombstone("cln.registration", registrationId,
+                        row.version() + 2L));
         return new RegistrationCancelResult(registrationId, "CANCELLED", paymentStatus,
                 refundAmount, Boolean.TRUE);
     }
@@ -449,6 +455,30 @@ public class RegistrationService {
         payload.put("effectiveAt", Instant.now().toString());
         eventPublisher.publish(ClnTopics.REGISTRATION_CREATED, ClnTopics.REGISTRATION_CREATED,
                 payload);
+    }
+
+    /**
+     * 统一搜索索引投影：挂号单号/患者姓名/科室可检索，权限点 cln:registration:read，
+     * 单元 CLN-V02a；摘要仅含就诊日期与科室，不落证件号。
+     */
+    private void indexRegistration(RegistrationRow row, String patientName) {
+        String summary = (patientName == null ? "" : patientName + " · ")
+                + row.visitDate() + " · " + row.departmentId();
+        Map<String, Object> doc = SearchIndexEvents.document("cln.registration", row.id(),
+                "挂号 " + row.registrationNo(), summary, "CLN-V02a", "cln:registration:read");
+        SearchIndexEvents.with(doc, "body", "科室 " + row.departmentId()
+                + " 医生 " + (row.doctorId() == null ? "-" : row.doctorId())
+                + " 排队号 " + (row.queueNo() == null ? "-" : row.queueNo()));
+        SearchIndexEvents.with(doc, "ownerId", ClnSupport.operatorId());
+        SearchIndexEvents.with(doc, "orgId", row.campusId());
+        SearchIndexEvents.with(doc, "orgPath", row.campusId() == null ? null : "/" + row.campusId());
+        SearchIndexEvents.with(doc, "status", row.status());
+        SearchIndexEvents.with(doc, "keywords",
+                SearchIndexEvents.keywords(row.registrationNo(), patientName, row.queueNo()));
+        SearchIndexEvents.with(doc, "url", "/apps/cln?tab=registration&id=" + row.id());
+        doc.put("version", row.version() + 1);
+        doc.put("updatedAt", Instant.now().toString());
+        eventPublisher.publish(SearchIndexEvents.TOPIC, SearchIndexEvents.UPDATED, doc);
     }
 
     private void appendCampusScope(StringBuilder where, List<Object> args) {

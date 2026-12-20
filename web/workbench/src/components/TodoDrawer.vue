@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { formatAmount, formatDateTime } from '../format'
+import { hasPermission } from '../store'
 import { TODO_PRIORITY_META, TODO_STATUS_META, todoTypeLabel } from '../constants'
 
 const props = defineProps({
@@ -20,6 +21,8 @@ const validation = ref('')
 const statusMeta = computed(() => TODO_STATUS_META[props.todo?.status] || TODO_STATUS_META.PENDING)
 const priorityMeta = computed(() => TODO_PRIORITY_META[props.todo?.priority] || TODO_PRIORITY_META.LOW)
 const actionable = computed(() => props.todo?.status === 'PENDING')
+// 审批动作按权限点渲染：无 workbench:todo:approve 的角色不展示通过/驳回，避免点了才 403
+const canApprove = computed(() => hasPermission('workbench:todo:approve'))
 
 watch(
   () => props.todo?.id,
@@ -139,7 +142,7 @@ function confirm() {
       </div>
 
       <footer class="drawer-foot">
-        <template v-if="actionable">
+        <template v-if="actionable && canApprove">
           <template v-if="!mode">
             <button class="btn" type="button" :disabled="busy" @click="start('REJECT')">驳回</button>
             <button class="btn primary" type="button" :disabled="busy" @click="start('APPROVE')">通过</button>
@@ -170,6 +173,9 @@ function confirm() {
             </div>
           </template>
         </template>
+        <p v-else-if="actionable" class="muted drawer-resolved" data-testid="no-approve-permission">
+          当前角色无审批权限（workbench:todo:approve），仅可查看待办详情。
+        </p>
         <p v-else class="muted drawer-resolved">该待办已处理，无需重复操作。</p>
       </footer>
     </aside>

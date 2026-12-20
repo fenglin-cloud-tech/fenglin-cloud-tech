@@ -157,7 +157,10 @@ start_service fl-mid-audit 8084 "$ROOT/platform/audit/target/fl-mid-audit-0.1.0-
 start_service fl-mid-iam 8081 "$ROOT/platform/iam/target/fl-mid-iam-0.1.0-SNAPSHOT.jar"
 start_service fl-mid-tenant 8082 "$ROOT/platform/tenant/target/fl-mid-tenant-0.1.0-SNAPSHOT.jar"
 export FL_BILLING_URI="${FL_BILLING_URI:-http://localhost:8100}"
+# 订阅/席位/套餐变更事件投递租户中台，触发租户状态与权益快照重算（跨端一致性）
+export FL_BILLING_EVENT_SUBSCRIBERS="${FL_BILLING_EVENT_SUBSCRIBERS:-http://localhost:8082/internal/events}"
 start_service fl-mid-billing 8100 "$ROOT/platform/billing/target/fl-mid-billing-0.1.0-SNAPSHOT.jar"
+unset FL_BILLING_EVENT_SUBSCRIBERS
 # 套件工厂：bundle 导入/导出与市场审核，租户侧投影经 FL_TENANT_URI 回写
 export FL_TENANT_URI="${FL_TENANT_URI:-http://localhost:8082}"
 export FL_SUITE_URI="${FL_SUITE_URI:-http://localhost:8103}"

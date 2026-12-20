@@ -1,11 +1,17 @@
 openapi: 3.1.0
 info:
   title: 丰麟云枢 · 统一搜索 API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     归属服务：`fl-mid-search`。索引与过滤模型见 `docs/design-any/03-统一搜索与待办消息.md`。
     硬约束：每次查询必须携带 `tenant_id` 与调用者数据范围（组织/角色/单元订阅），服务端强制过滤，客户端不可关闭。
     检索后端 OpenSearch 2.x，索引别名 `fl-search-{object}-v{n}`。
+    已注册垂直对象（P46 补齐，`search_index_def` 迁移 V4）：`cln.patient`（患者，CLN-V01）、
+    `cln.registration`（挂号，CLN-V02a）、`edu.student`（学生，EDU-STU）、`edu.class`（班级，EDU-ACA）、
+    `scm.waybill`（TMS 运单，SCM-TMS-01）、`crm.pos_order`（POS 订单，CRM-V01）。
+    写入路径：业务域在事实写入后发布 `fl.search.document.updated.v1` / `...deleted.v1` 索引投影事件
+    （payload 含 type/docId/version/permissionCode/unitCode），由 `/internal/events` 消费；
+    查询按四层 ACL（租户 → 单元 → 数据范围 ownerId/orgPath → 权限码）强制过滤。
 servers:
   - url: https://work.fenglincloud.com
     description: 用户端工作台

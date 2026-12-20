@@ -20,6 +20,7 @@ import com.fenglin.cloud.cln.ClnRows.PatientRow;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.event.DomainEventPublisher;
+import com.fenglin.cloud.event.SearchIndexEvents;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -150,12 +151,14 @@ public class PatientService {
         }
 
         PatientRow row = require(tenantId, patientId);
+        indexPatient(row);
+        String idNoMasked = ClnSupport.maskIdNo(idNo);
         publish(ClnTopics.PATIENT_CREATED, Map.of(
                 "patientId", patientId, "patientNo", patientNo, "name", name, "gender", gender,
                 "birthDate", birthDate.toString(), "insuranceType", insuranceType,
                 "campusId", campusId == null ? "" : campusId, "revision", 0,
                 "effectiveAt", Instant.now().toString(), "idNoMasked",
-                ClnSupport.maskIdNo(idNo)));
+                idNoMasked == null ? "" : idNoMasked));
         audit("cln.patient.create", "cln_patient", patientId, "SUCCESS", "建档：" + patientNo);
         return toView(row);
     }
@@ -337,6 +340,7 @@ public class PatientService {
             throw ClnErrors.patientVersionConflict();
         }
         PatientRow updatedRow = require(tenantId, patientId);
+        indexPatient(updatedRow);
         publish(ClnTopics.PATIENT_UPDATED, Map.of(
                 "patientId", patientId, "changedFields", List.of("BASIC_INFO"),
                 "revision", updatedRow.version(), "effectiveAt", Instant.now().toString()));
@@ -684,6 +688,25 @@ public class PatientService {
 
     private void publish(String topic, Map<String, Object> payload) {
         eventPublisher.publish(topic, topic, payload);
+    }
+
+    /**
+     * 统一搜索索引投影：患者姓名/病历号可检索，权限点 cln:patient:read，单元 CLN-V01。
+     * 不落身份证/手机号等敏感字段，摘要只用病历号与医保类型。
+     */
+    private void indexPatient(PatientRow row) {
+        Map<String, Object> doc = SearchIndexEvents.document("cln.patient", row.id(), row.name(),
+                row.patientNo(), "CLN-V01", "cln:patient:read");
+        SearchIndexEvents.with(doc, "body", row.insuranceType());
+        SearchIndexEvents.with(doc, "ownerId", ClnSupport.operatorId());
+        SearchIndexEvents.with(doc, "orgId", row.campusId());
+        SearchIndexEvents.with(doc, "orgPath", row.campusId() == null ? null : "/" + row.campusId());
+        SearchIndexEvents.with(doc, "status", row.status());
+        SearchIndexEvents.with(doc, "keywords", SearchIndexEvents.keywords(row.patientNo()));
+        SearchIndexEvents.with(doc, "url", "/apps/cln?tab=patient&id=" + row.id());
+        doc.put("version", row.version() + 1);
+        doc.put("updatedAt", Instant.now().toString());
+        eventPublisher.publish(SearchIndexEvents.TOPIC, SearchIndexEvents.UPDATED, doc);
     }
 
     private void audit(String action, String type, String id, String result, String detail) {

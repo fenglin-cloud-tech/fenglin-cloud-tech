@@ -79,7 +79,10 @@ public class IamAccountService {
         repository.insertUser(userId, username,
                 passwordEncoder.encode(UUID.randomUUID().toString()), clip(displayName, 64),
                 STATUS_PENDING);
-        repository.insertMembership(userId, tenantId, repository.tenantName(tenantId), roleCode);
+        // 开通时由租户中台传入租户名称（IAM 不持有租户主数据）；缺省回退到既有 membership 或 tenantId
+        String tenantName = trim(request.tenantName());
+        repository.insertMembership(userId, tenantId,
+                tenantName == null ? repository.tenantName(tenantId) : tenantName, roleCode);
         repository.insertBinding(userId, tenantId, employeeId, trim(request.departmentId()),
                 trim(request.positionId()), STATUS_ACTIVE);
         ActivationToken token = issueActivationToken(userId);

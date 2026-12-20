@@ -32,10 +32,11 @@ public class TenantAdminAccountService {
     }
 
     /** 开通步骤：建号并生成激活链接；IAM 已有同 employeeId 账号时补发令牌。 */
-    public TenantAdminAccountRepository.Row provision(String tenantId, String provisioningId,
+    public TenantAdminAccountRepository.Row provision(String tenantId, String tenantName,
+                                                      String provisioningId,
                                                       String username, String displayName,
                                                       String mobile, String email) {
-        TenantAdminAccountClient.Result result = client.ensureAdmin(tenantId, username,
+        TenantAdminAccountClient.Result result = client.ensureAdmin(tenantId, tenantName, username,
                 displayName, INITIAL_ADMIN_EMPLOYEE_ID, mobile, email);
         return persist(tenantId, provisioningId, result);
     }

@@ -43,6 +43,48 @@ class ClnOutpatientFlowTest {
     private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @Test
+    void appRegistrationCheckInAllowedAfterRegistrationFeePaid() throws Exception {
+        String patientId = ClnTestSupport.createPatient(mockMvc, "预约挂号患者",
+                "110105199202020020");
+        String slotId = ClnTestSupport.createSlot(mockMvc, LocalDate.now().toString(), "PM", 2,
+                "20");
+        MvcResult registration = postJson(mockMvc, "/api/cln/registrations",
+                json(Map.of("patientId", patientId, "slotId", slotId, "channel", "APP",
+                        "insuranceType", "URBAN_EMPLOYEE")));
+        String registrationId = ClnTestSupport.readField(registration, "registrationId");
+        String chargeId = ClnTestSupport.readField(registration, "chargeId");
+        org.junit.jupiter.api.Assertions.assertEquals("UNPAID",
+                readPath(registration, "paymentStatus"));
+
+        mockMvc.perform(asAll(post("/api/cln/registrations/" + registrationId + "/check-in")
+                                .header("Idempotency-Key", idem()),
+                        ClnTestSupport.DOCTOR, "CLN_NURSE"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(asAll(post("/api/fin/medical/charges/" + chargeId + "/pay")
+                                .contentType("application/json")
+                                .content(json(Map.of("payments", List.of(Map.of("method", "CASH",
+                                        "amount", new java.math.BigDecimal("20"),
+                                        "transactionNo", "TXN-" + chargeId)))))
+                                .header("Idempotency-Key", idem()),
+                        ClnTestSupport.CASHIER, "CLN_CASHIER"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("PAID"));
+
+        mockMvc.perform(asAll(get("/api/cln/registrations/" + registrationId),
+                        ClnTestSupport.CASHIER, "CLN_REGISTRATION"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.paymentStatus").value("PAID"))
+                .andExpect(jsonPath("$.data.status").value("REGISTERED"));
+
+        mockMvc.perform(asAll(post("/api/cln/registrations/" + registrationId + "/check-in")
+                                .header("Idempotency-Key", idem()),
+                        ClnTestSupport.DOCTOR, "CLN_NURSE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("WAITING"));
+    }
+
+    @Test
     void outpatientClosedLoopFromRegistrationToInsuranceReconciliation() throws Exception {
         String patientId = ClnTestSupport.createPatient(mockMvc, "闭环患者",
                 "110105199001010010");

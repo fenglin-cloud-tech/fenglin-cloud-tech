@@ -20,7 +20,10 @@ async function select(tenant) {
   try {
     const data = await api.switchTenant(tenant.tenantId, session.token)
     applyTenant(data)
-    router.push('/workbench')
+    // 深链回跳：登录前访问的目标页在选租户后继续
+    const redirect = sessionStorage.getItem('fl.redirect')
+    sessionStorage.removeItem('fl.redirect')
+    router.push(redirect && redirect.startsWith('/') ? redirect : '/workbench')
   } catch (e) {
     error.value = e.message
   } finally {

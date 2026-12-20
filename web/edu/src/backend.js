@@ -305,7 +305,8 @@ export function toFeeItem(item) {
   if (!item) {
     return null
   }
-  return { ...item, amount: num(item.amount) }
+  // 后端返回 feeItemId，页面统一按 itemId 使用
+  return { ...item, itemId: item.feeItemId || item.itemId || '', amount: num(item.amount) }
 }
 
 export function toFeeItemPage(payload) {

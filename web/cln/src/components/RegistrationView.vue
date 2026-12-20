@@ -42,6 +42,7 @@ const slotForm = reactive({
   campusId: '',
   departmentId: '',
   doctorId: '',
+  doctorName: '',
   slotDate: today(),
   period: 'AM',
   regType: 'NORMAL',
@@ -150,6 +151,7 @@ function openSlotForm() {
     props.org.departments[0]?.id ||
     ''
   slotForm.doctorId = props.org.doctors[0]?.id || ''
+  slotForm.doctorName = props.org.doctors[0]?.name || ''
   slotForm.slotDate = today()
   slotForm.period = 'AM'
   slotForm.regType = 'NORMAL'
@@ -163,11 +165,16 @@ async function submitSlot() {
     slotForm.error = '院区、科室与医生为必填项'
     return
   }
+  if (!slotForm.doctorName.trim()) {
+    slotForm.error = '医生姓名为必填项'
+    return
+  }
   slotForm.submitting = true
   slotForm.error = ''
   try {
     const result = await props.client.createSlots({ ...slotForm })
-    emit('notify', `号源已生成：新增 ${result.created} 个，跳过 ${result.skipped} 个`)
+    const name = result?.doctorName || slotForm.doctorName
+    emit('notify', `号源已生成：${name} ${result?.slotDate || slotForm.slotDate} ${result?.period || slotForm.period}`)
     slotForm.open = false
     slots.filters.slotDate = slotForm.slotDate
     await loadSlots()
@@ -378,18 +385,13 @@ async function loadRecords() {
   records.realModeHint = ''
   records.loading = true
   try {
-    if (props.client.mock) {
-      const page = await props.client.supplement.listRegistrations({
-        visitDate: records.visitDate,
-        status: records.status === 'ALL' ? '' : records.status,
-        size: 100
-      })
-      records.items = page.items
-    } else {
-      records.items = []
-      records.realModeHint =
-        '挂号记录列表不在 OpenAPI 契约内：真实模式请通过挂号单号精确查询，或从患者时间线进入。'
-    }
+    const page = await props.client.supplement.listRegistrations({
+      patientId: '',
+      visitDate: records.visitDate,
+      status: records.status === 'ALL' ? '' : records.status,
+      size: 100
+    })
+    records.items = page.items
   } catch (error) {
     records.error = error.message || '挂号记录加载失败'
   } finally {
@@ -755,7 +757,7 @@ onMounted(() => {
             <button class="cln-btn small" type="button" @click="lookupRegistration">按标识查询</button>
           </div>
         </header>
-        <form v-if="client.mock" class="cln-filter" @submit.prevent="loadRecords">
+        <form class="cln-filter" @submit.prevent="loadRecords">
           <label class="cln-field">
             <span>就诊日期</span>
             <input v-model="records.visitDate" type="date" @change="loadRecords" />
@@ -829,15 +831,17 @@ onMounted(() => {
         <div class="cln-modal-body cln-form grid-2">
           <label class="cln-field">
             <span>院区 *</span>
-            <select v-model="slotForm.campusId">
+            <input v-model="slotForm.campusId" list="cln-campus-options" placeholder="选择或输入院区标识（如 C001）" />
+            <datalist id="cln-campus-options">
               <option v-for="item in campusOptions" :key="item.id" :value="item.id">{{ item.name }}</option>
-            </select>
+            </datalist>
           </label>
           <label class="cln-field">
             <span>科室 *</span>
-            <select v-model="slotForm.departmentId">
+            <input v-model="slotForm.departmentId" list="cln-department-options" placeholder="选择或输入科室标识（如 D001）" />
+            <datalist id="cln-department-options">
               <option v-for="item in props.org.departments" :key="item.id" :value="item.id">{{ item.name }}</option>
-            </select>
+            </datalist>
           </label>
           <label class="cln-field">
             <span>医生 *</span>
@@ -845,6 +849,10 @@ onMounted(() => {
             <datalist id="cln-doctor-options">
               <option v-for="doctor in props.org.doctors" :key="doctor.id" :value="doctor.id">{{ doctor.name }}</option>
             </datalist>
+          </label>
+          <label class="cln-field">
+            <span>医生姓名 *</span>
+            <input v-model="slotForm.doctorName" placeholder="如 张明" />
           </label>
           <label class="cln-field">
             <span>日期 *</span>

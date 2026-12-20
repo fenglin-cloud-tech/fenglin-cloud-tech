@@ -32,6 +32,9 @@ fl:
     transport: ${FL_EVENTS_TRANSPORT:logging}
     relay:
       source: fl-mid-billing
+    http:
+      # 订阅/席位/套餐变更事件投递到租户中台，驱动租户状态与权益快照重算
+      subscribers: ${FL_BILLING_EVENT_SUBSCRIBERS:}
     kafka:
       bootstrap-servers: ${FL_KAFKA_BOOTSTRAP:localhost:9092}
   billing:

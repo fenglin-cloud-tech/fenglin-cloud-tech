@@ -50,7 +50,7 @@ class SearchApiTest {
     }
 
     @Test
-    void registryCoversThreeFamiliesAnd47Units() {
+    void registryCoversThreeFamiliesAndVerticalUnits() {
         Integer families = jdbc.queryForObject(
                 "SELECT COUNT(DISTINCT index_family) FROM search_index_def", Integer.class);
         Integer units = jdbc.queryForObject(
@@ -58,8 +58,10 @@ class SearchApiTest {
         Integer objects = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM search_index_def", Integer.class);
         org.junit.jupiter.api.Assertions.assertEquals(3, families);
-        org.junit.jupiter.api.Assertions.assertEquals(47, units);
-        org.junit.jupiter.api.Assertions.assertTrue(objects != null && objects >= 59);
+        // 47 个运营单元 + 6 个垂直单元（CLN-V01/CLN-V02a/EDU-STU/EDU-ACA/SCM-TMS-01/CRM-V01）
+        org.junit.jupiter.api.Assertions.assertEquals(53, units);
+        // 59 个运营对象 + 6 个垂直对象（患者/挂号/学生/班级/运单/POS 订单）
+        org.junit.jupiter.api.Assertions.assertTrue(objects != null && objects >= 65);
         System.out.println("search registry objects=" + objects + ", units=" + units);
     }
 

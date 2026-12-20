@@ -189,8 +189,8 @@ public class TenantProvisioningService {
                             CreateTenantRequest request = requestOf(provisioning);
                             CreateTenantRequest.Admin admin = request.admin();
                             var account = adminAccounts.provision(provisioning.tenantId(),
-                                    provisioningId, admin.username(), admin.displayName(),
-                                    admin.mobile(), admin.email());
+                                    request.tenantName(), provisioningId, admin.username(),
+                                    admin.displayName(), admin.mobile(), admin.email());
                             Map<String, Object> result = new LinkedHashMap<>();
                             result.put("userId", account.userId());
                             result.put("username", account.username());

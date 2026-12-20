@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
-import { session } from '../store'
+import { session, hasPermission } from '../store'
 import { workbench, refreshSummary, refreshEntitlements } from '../workbench-store'
 import AppShell from '../components/AppShell.vue'
 import StatusState from '../components/StatusState.vue'
@@ -42,13 +42,17 @@ const today = new Intl.DateTimeFormat('zh-CN', {
   weekday: 'long'
 }).format(new Date())
 
-const quickLinks = [
-  { label: '提交报销单', desc: '丰麟云财务·费用报销', to: '/apps/expense', tag: 'EXP' },
-  { label: '处理我的待办', desc: '审批、会签与系统任务', to: '/workbench/todos', tag: 'TODO' },
-  { label: '查看未读消息', desc: '审批提醒与平台公告', to: '/workbench/messages', tag: 'MSG' },
-  { label: '浏览应用中心', desc: '已订阅与可开通应用', to: '/workbench/apps', tag: 'APPS' },
-  { label: '订阅与用量', desc: '当前套餐、席位与发票', to: '/workbench/billing', tag: 'BILL' }
-]
+const quickLinks = computed(() => {
+  const links = [
+    { label: '提交报销单', desc: '丰麟云财务·费用报销', to: '/apps/expense', tag: 'EXP' },
+    { label: '处理我的待办', desc: '审批、会签与系统任务', to: '/workbench/todos', tag: 'TODO' },
+    { label: '查看未读消息', desc: '审批提醒与平台公告', to: '/workbench/messages', tag: 'MSG' },
+    { label: '浏览应用中心', desc: '已订阅与可开通应用', to: '/workbench/apps', tag: 'APPS' },
+    { label: '订阅与用量', desc: '当前套餐、席位与发票', to: '/workbench/billing', tag: 'BILL' }
+  ]
+  // 订阅与用量按计费读权限展示，员工不展示
+  return links.filter(link => link.tag !== 'BILL' || hasPermission('billing:read'))
+})
 
 async function load() {
   loading.value = true

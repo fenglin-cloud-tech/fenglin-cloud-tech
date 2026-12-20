@@ -295,11 +295,13 @@ export function billActionState(bill, can) {
 
 export function refundActionState(refund, can) {
   const hasRefund = can(EDU_PERMISSIONS.FIN_REFUND)
+  // 审批与资金操作分离：edu:tuition:refund:approve 或历史 fin:education:refund 任一可用
+  const canApprove = hasRefund || can(EDU_PERMISSIONS.EDU_REFUND_APPROVE)
   const status = refund?.status || 'PENDING_APPROVAL'
   return {
-    approve: hasRefund
+    approve: canApprove
       ? status === 'PENDING_APPROVAL' ? ALLOWED : blocked('仅待审批退费单可审批')
-      : hidden('缺少权限 fin:education:refund'),
+      : hidden('缺少权限 edu:tuition:refund:approve 或 fin:education:refund'),
     confirmPaid: hasRefund
       ? status === 'APPROVED' ? ALLOWED : blocked('仅已批准退费单可确认退回')
       : hidden('缺少权限 fin:education:refund'),

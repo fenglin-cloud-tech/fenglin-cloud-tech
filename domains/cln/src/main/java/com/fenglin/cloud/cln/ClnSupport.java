@@ -61,6 +61,7 @@ final class ClnSupport {
 
     static final Set<String> CHARGE_STATUSES = Set.of("DRAFT", "PENDING_PAYMENT", "PAYING", "PAID",
             "PARTIALLY_REFUNDED", "REFUNDED", "CANCELLED");
+    static final Set<String> REFUND_STATUSES = Set.of("PENDING_APPROVAL", "REFUNDED", "REJECTED");
     static final Set<String> PAYMENT_METHODS = Set.of("CASH", "WECHAT", "ALIPAY", "BANK_CARD",
             "INSURANCE_ACCOUNT");
     static final Set<String> ITEM_CATEGORIES = Set.of("REGISTRATION", "EXAM", "LAB", "TREATMENT",
@@ -291,6 +292,27 @@ final class ClnSupport {
             }
         }
         return campuses;
+    }
+
+    static boolean allCampus() {
+        return TenantContext.roles().stream().anyMatch(ALL_CAMPUS_ROLES::contains);
+    }
+
+    /**
+     * 查询用院区数据范围片段：返回空串表示全院区可见，否则追加 {@code AND column IN (?,?)} 并把
+     * 允许院区写入参数列表；受限角色未携带院区头一律 403（与写路径 assertCampus 口径一致）。
+     */
+    static String campusScope(String column, List<Object> args, String forbiddenCode) {
+        if (allCampus()) {
+            return "";
+        }
+        Set<String> campuses = allowedCampuses();
+        if (campuses.isEmpty()) {
+            throw new ApiException(forbiddenCode, "无权访问该院区数据", HttpStatus.FORBIDDEN);
+        }
+        args.addAll(campuses);
+        return " AND " + column + " IN ("
+                + String.join(",", java.util.Collections.nCopies(campuses.size(), "?")) + ")";
     }
 
     /** 当前登录人是否具备某权限（用于明文/导出等二次判断）。 */

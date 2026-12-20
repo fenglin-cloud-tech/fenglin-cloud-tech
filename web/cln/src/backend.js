@@ -93,12 +93,13 @@ export function toPatientPage(payload) {
 }
 
 export function toPatientCreateRequest(form = {}) {
+  const idNo = text(form.idNo).trim()
   return trimObject({
     name: text(form.name).trim(),
     gender: form.gender || 'UNKNOWN',
     birthDate: form.birthDate || '',
-    idType: form.idType || '',
-    idNo: text(form.idNo).trim(),
+    idType: idNo ? form.idType || '' : '',
+    idNo,
     phone: text(form.phone).trim(),
     insuranceType: form.insuranceType || 'SELF_PAY',
     insuranceNo: text(form.insuranceNo).trim(),
@@ -244,6 +245,7 @@ export function toSlotCreateRequest(form = {}) {
     campusId: form.campusId || '',
     departmentId: form.departmentId || '',
     doctorId: text(form.doctorId).trim(),
+    doctorName: text(form.doctorName).trim(),
     slotDate: form.slotDate || '',
     period: form.period || 'AM',
     regType: form.regType || 'NORMAL',
