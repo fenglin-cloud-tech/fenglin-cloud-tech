@@ -2,11 +2,15 @@ import { SUITES, UNIT_BY_APP_ID, UNIT_BY_CODE } from '../../../shared/suite-cata
 
 // 权益驱动的应用中心裁剪：GET /api/tenants/current/entitlements 返回的 units[]
 // 是已安装单元；未安装单元对应的应用入口一律不展示（设计文档 05 T5-5）。
-// units 缺失或为空时保持原清单，避免旧后端 / 未接权益时白屏。
+// units 为 null/undefined 表示权益快照不可用，保持原清单避免白屏；
+// units 为空数组表示租户当前没有任何已安装单元（如套件全部卸载），入口应全部隐藏。
 export function appsAllowedByUnits(apps = [], units = []) {
   const list = Array.isArray(apps) ? apps : []
-  if (!Array.isArray(units) || !units.length) {
+  if (!Array.isArray(units)) {
     return list
+  }
+  if (!units.length) {
+    return []
   }
   const installed = new Set(units)
   return list.filter(app => {
@@ -24,6 +28,27 @@ export function partitionAppsByUnits(apps = [], units = []) {
     visible,
     hidden: list.filter(app => !visibleIds.has(app.appId))
   }
+}
+
+// 深链守卫：把 /apps/xxx?tab=yyy 映射到单元编码集合。
+// 同一路径可能对应多个单元（如 /apps/hcm 对应组织人事，?tab=attendance 对应考勤），
+// 命中任一已安装单元即放行；目录中无匹配时返回空集合（不做拦截，避免误伤新应用）。
+export function unitCodesForEntry(path, tab) {
+  const target = String(path || '')
+  const targetTab = tab === undefined || tab === null ? '' : String(tab)
+  const result = new Set()
+  Object.values(UNIT_BY_CODE).forEach(unit => {
+    const raw = String(unit.entryPath || '').split('?')
+    if (raw[0] !== target) {
+      return
+    }
+    const unitTab = new URLSearchParams(raw[1] || '').get('tab') || ''
+    if (targetTab && unitTab !== targetTab) {
+      return
+    }
+    result.add(unit.unitCode)
+  })
+  return [...result]
 }
 
 // 单元集合反推行业套件：必选单元是安装的最小集合（required=true 不可被排除），

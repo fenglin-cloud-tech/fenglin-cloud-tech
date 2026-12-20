@@ -52,7 +52,8 @@ const versionForm = ref({
 })
 
 const sortedVersions = computed(() => {
-  const versions = detail.value?.versions || []
+  const versions = detail.value?.versions
+    || (detail.value?.version ? [detail.value.version] : [])
   return [...versions].sort((a, b) => b.version - a.version)
 })
 

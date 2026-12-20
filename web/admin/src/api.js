@@ -205,6 +205,8 @@ export const api = {
       { method: 'DELETE', token, idempotencyKey: createIdempotencyKey() }
     ),
   createTenant: (token, payload) => write('/api/admin/tenants', { token, body: payload }),
+  tenantAdminAccount: (token, tenantId) =>
+    request(`/api/admin/tenants/${encodeURIComponent(tenantId)}/admin-account`, { token }),
 
   // 开通编排读取（套件向导与计费开通页共用同一实例）
   provisioning: (token, tenantId) =>

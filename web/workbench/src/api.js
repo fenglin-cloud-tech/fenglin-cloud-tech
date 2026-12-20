@@ -52,6 +52,11 @@ export const api = {
     request('/api/auth/login', { method: 'POST', body: { username, password, clientId } }),
   switchTenant: (tenantId, token) =>
     request('/api/auth/switch-tenant', { method: 'POST', body: { tenantId }, token }),
+  activate: (activationToken, newPassword) =>
+    request('/api/auth/activate', {
+      method: 'POST',
+      body: { activationToken, newPassword }
+    }),
   me: token => request('/api/auth/me', { token }),
   currentTenant: token => request('/api/tenants/current', { token }),
   // 当前租户权益快照：units 驱动应用中心与行业首页 KPI（04 §2.1.4）

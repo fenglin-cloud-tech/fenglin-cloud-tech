@@ -173,6 +173,13 @@ function openUninstall(install) {
   dialog.acknowledged = false
 }
 
+function openReinstall(install) {
+  dialog.type = 'reinstall'
+  dialog.install = install
+  dialog.version = latestVersion(install.suiteCode) || install.suiteVersion
+  dialog.acknowledged = false
+}
+
 function closeDialog() {
   dialog.type = ''
   dialog.install = null
@@ -222,8 +229,32 @@ async function submitUninstall() {
   }
 }
 
-async function retry(install) {
-  busy.value = install.installId
+async function submitReinstall() {
+  if (!dialog.install || !dialog.version) {
+    return
+  }
+  busy.value = dialog.install.installId
+  error.value = ''
+  notice.value = ''
+  try {
+    await api.installSuite(session.token, tenantId.value, {
+      suiteCode: dialog.install.suiteCode,
+      version: dialog.version,
+      mode: 'PRODUCTION',
+      sampleData: false
+    })
+    notice.value = `已提交重新安装 v${dialog.version}，完成后该套件来源的应用入口与权益恢复`
+    closeDialog()
+    detailId.value = ''
+    await loadInstalls()
+  } catch (e) {
+    error.value = describeError(e)
+  } finally {
+    busy.value = ''
+  }
+}
+
+async function retry(install) {  busy.value = install.installId
   error.value = ''
   notice.value = ''
   try {
@@ -339,6 +370,15 @@ onBeforeUnmount(stopPolling)
                   >
                     卸载
                   </button>
+                  <button
+                    v-if="['UNINSTALLED', 'CANCELLED', 'FAILED'].includes(install.status)"
+                    class="btn small"
+                    type="button"
+                    :disabled="busy === install.installId"
+                    @click="openReinstall(install)"
+                  >
+                    重新安装
+                  </button>
                 </div>
               </td>
             </tr>
@@ -395,7 +435,7 @@ onBeforeUnmount(stopPolling)
     <div v-if="dialog.type" class="modal-mask" @click.self="closeDialog">
       <div class="modal-box">
         <h3 style="font-size: 16px; margin-bottom: 10px;">
-          {{ dialog.type === 'upgrade' ? '升级套件' : '卸载套件确认' }}
+          {{ dialog.type === 'upgrade' ? '升级套件' : dialog.type === 'reinstall' ? '重新安装套件' : '卸载套件确认' }}
         </h3>
         <p class="muted" style="font-size: 13px;">
           {{ suiteName(dialog.install?.suiteCode) }}（{{ dialog.install?.suiteCode }}）当前版本
@@ -410,6 +450,16 @@ onBeforeUnmount(stopPolling)
           <p class="muted hint">
             升级请求调用 POST .../suite-installations/{installId}/upgrade（需 Idempotency-Key）。
             新增单元若不在套餐内需走加购；租户手工覆盖的开关不会被升级覆盖。
+          </p>
+        </template>
+
+        <template v-else-if="dialog.type === 'reinstall'">
+          <div class="field">
+            <label>安装版本</label>
+            <input v-model="dialog.version" placeholder="1.0.0" />
+          </div>
+          <p class="muted hint">
+            重新安装调用 POST .../suite-installations，按套件定义重建单元、入口与角色，业务数据保留。
           </p>
         </template>
 
@@ -437,6 +487,15 @@ onBeforeUnmount(stopPolling)
             @click="submitUpgrade"
           >
             提交升级
+          </button>
+          <button
+            v-else-if="dialog.type === 'reinstall'"
+            class="btn primary"
+            type="button"
+            :disabled="!dialog.version || busy === dialog.install?.installId"
+            @click="submitReinstall"
+          >
+            提交安装
           </button>
           <button
             v-else

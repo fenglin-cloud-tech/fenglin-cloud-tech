@@ -54,7 +54,9 @@ const activeVersion = computed(() => {
   if (!planDetail.value || !subscription.value) {
     return null
   }
-  return planDetail.value.versions.find(version => version.version === subscription.value.planVersion) || null
+  const versions = planDetail.value.versions
+    || (planDetail.value.version ? [planDetail.value.version] : [])
+  return versions.find(version => version.version === subscription.value.planVersion) || null
 })
 const addonUnits = computed(() =>
   (activeVersion.value?.units || []).filter(unit => !unit.included && Number(unit.addonPrice) > 0)

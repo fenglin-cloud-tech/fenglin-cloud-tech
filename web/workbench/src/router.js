@@ -1,6 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { session } from './store'
+import { workbench, refreshEntitlements } from './workbench-store'
+import { unitCodesForEntry } from './suite/derive'
 import LoginView from './views/LoginView.vue'
+import ActivateView from './views/ActivateView.vue'
 import TenantSelectView from './views/TenantSelectView.vue'
 import WorkbenchView from './views/WorkbenchView.vue'
 import SearchView from './views/SearchView.vue'
@@ -29,6 +32,7 @@ import BillingSelfView from './views/BillingSelfView.vue'
 const routes = [
   { path: '/', redirect: '/workbench' },
   { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
+  { path: '/activate', name: 'activate', component: ActivateView, meta: { public: true } },
   { path: '/tenants', name: 'tenants', component: TenantSelectView },
   { path: '/workbench', name: 'workbench', component: WorkbenchView, meta: { requiresTenant: true } },
   { path: '/workbench/search', name: 'search', component: SearchView, meta: { requiresTenant: true } },
@@ -60,7 +64,7 @@ export const router = createRouter({
   routes
 })
 
-router.beforeEach(to => {
+router.beforeEach(async to => {
   if (to.meta.public) {
     return session.token && to.name === 'login' ? { name: 'workbench' } : true
   }
@@ -69,6 +73,19 @@ router.beforeEach(to => {
   }
   if (to.meta.requiresTenant && !session.tenantId) {
     return { name: 'tenants' }
+  }
+  // 深链/直达同样受权益约束：单元未安装时回到应用中心并给出提示，不装载可操作界面
+  if (to.path.startsWith('/apps/')) {
+    if (!workbench.entitlements) {
+      await refreshEntitlements()
+    }
+    const units = workbench.entitlements ? (workbench.entitlements.units || []) : null
+    if (Array.isArray(units)) {
+      const codes = unitCodesForEntry(to.path, to.query.tab)
+      if (codes.length && !codes.some(code => units.includes(code))) {
+        return { name: 'apps', query: { blocked: to.fullPath } }
+      }
+    }
   }
   return true
 })
