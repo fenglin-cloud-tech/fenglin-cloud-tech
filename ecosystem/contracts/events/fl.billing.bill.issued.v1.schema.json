@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.billing.bill.issued.v1.schema.json",
+  "title": "fl.billing.bill.issued.v1",
+  "description": "账单出具事件（billing 域）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "billId",
+    "billNo",
+    "subscriptionId",
+    "totalAmount",
+    "currency"
+  ],
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "billId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "billNo": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "subscriptionId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "totalAmount": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]{4}$"
+    },
+    "currency": {
+      "type": "string",
+      "maxLength": 8
+    },
+    "periodStart": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "periodEnd": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

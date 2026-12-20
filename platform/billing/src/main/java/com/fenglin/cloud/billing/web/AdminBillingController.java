@@ -1,0 +1,267 @@
+package com.fenglin.cloud.billing.web;
+
+import com.fenglin.cloud.billing.api.BillingDtos;
+import com.fenglin.cloud.billing.service.BillService;
+import com.fenglin.cloud.billing.service.IdempotencyService;
+import com.fenglin.cloud.billing.service.InvoiceService;
+import com.fenglin.cloud.billing.service.PaymentService;
+import com.fenglin.cloud.billing.service.PlanCatalogService;
+import com.fenglin.cloud.billing.service.SubscriptionService;
+import com.fenglin.cloud.billing.service.UsageService;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * 管理端计费接口（经 8090 管理网关）：套餐/订阅/账单/收款/发票/用量。
+ * 写接口支持 Idempotency-Key；订阅创建与收款强制幂等。
+ */
+@RestController
+@RequestMapping("/api/admin/billing")
+public class AdminBillingController {
+
+    private final PlanCatalogService plans;
+    private final SubscriptionService subscriptions;
+    private final BillService bills;
+    private final PaymentService payments;
+    private final InvoiceService invoices;
+    private final UsageService usage;
+    private final IdempotencyService idempotency;
+
+    public AdminBillingController(PlanCatalogService plans, SubscriptionService subscriptions,
+                                  BillService bills, PaymentService payments, InvoiceService invoices,
+                                  UsageService usage, IdempotencyService idempotency) {
+        this.plans = plans;
+        this.subscriptions = subscriptions;
+        this.bills = bills;
+        this.payments = payments;
+        this.invoices = invoices;
+        this.usage = usage;
+        this.idempotency = idempotency;
+    }
+
+    @GetMapping("/plans")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<List<BillingDtos.PlanSummary>> plans() {
+        return ApiResponse.ok(plans.list());
+    }
+
+    @GetMapping("/plans/{planCode}")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<BillingDtos.PlanDetail> plan(@PathVariable String planCode,
+                                                    @RequestParam(required = false) Integer version) {
+        return ApiResponse.ok(plans.detail(planCode, version));
+    }
+
+    @PostMapping("/plans")
+    @RequirePermission({"admin.billing.price"})
+    public ApiResponse<BillingDtos.PlanDetail> createPlan(
+            @RequestBody BillingDtos.CreatePlanRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        return ApiResponse.ok(idem("plan.create", key, request,
+                BillingDtos.PlanDetail.class, () -> plans.createPlan(request)));
+    }
+
+    @PostMapping("/plans/{planCode}/versions")
+    @RequirePermission({"admin.billing.price"})
+    public ApiResponse<BillingDtos.PlanDetail> createVersion(
+            @PathVariable String planCode, @RequestBody BillingDtos.VersionRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        return ApiResponse.ok(idem("plan.version:" + planCode, key, request,
+                BillingDtos.PlanDetail.class, () -> plans.createVersion(planCode, request)));
+    }
+
+    @PostMapping("/plans/{planCode}/versions/{version}/publish")
+    @RequirePermission({"admin.billing.price"})
+    public ApiResponse<BillingDtos.PlanDetail> publish(@PathVariable String planCode,
+                                                       @PathVariable int version) {
+        return ApiResponse.ok(plans.publish(planCode, version));
+    }
+
+    @GetMapping("/tenants/{tenantId}/subscription")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<BillingDtos.SubscriptionView> tenantSubscription(@PathVariable String tenantId) {
+        return ApiResponse.ok(subscriptions.current(tenantId));
+    }
+
+    @GetMapping("/subscriptions/{subscriptionId}")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<BillingDtos.SubscriptionView> subscription(@PathVariable String subscriptionId) {
+        return ApiResponse.ok(subscriptions.get(subscriptionId));
+    }
+
+    @PostMapping("/subscriptions")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.SubscriptionView> createSubscription(
+            @RequestBody BillingDtos.CreateSubscriptionRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        String idempotencyKey = resolveKey(key, request == null ? null : request.idempotencyKey());
+        if (idempotencyKey == null) {
+            throw com.fenglin.cloud.billing.service.BillingErrors.idempotency(
+                    "创建订阅必须提供 Idempotency-Key");
+        }
+        return ApiResponse.ok(idempotency.execute("subscription.create", idempotencyKey, request,
+                BillingDtos.SubscriptionView.class, () -> subscriptions.create(request)));
+    }
+
+    @PostMapping("/subscriptions/{subscriptionId}/activate")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.SubscriptionView> activate(
+            @PathVariable String subscriptionId,
+            @RequestBody(required = false) BillingDtos.ActivateRequest request) {
+        return ApiResponse.ok(subscriptions.activate(subscriptionId,
+                request == null ? null : request.reason()));
+    }
+
+    @PostMapping("/subscriptions/{subscriptionId}/change")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.SubscriptionView> changePlan(
+            @PathVariable String subscriptionId,
+            @RequestBody BillingDtos.ChangePlanRequest request) {
+        return ApiResponse.ok(subscriptions.changePlan(subscriptionId, request));
+    }
+
+    @PostMapping("/subscriptions/{subscriptionId}/seats")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.SubscriptionView> changeSeats(
+            @PathVariable String subscriptionId, @RequestBody BillingDtos.SeatsRequest request) {
+        return ApiResponse.ok(subscriptions.changeSeats(subscriptionId, request));
+    }
+
+    @PostMapping("/subscriptions/{subscriptionId}/items")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.SubscriptionView> changeItem(
+            @PathVariable String subscriptionId, @RequestBody BillingDtos.ItemRequest request) {
+        return ApiResponse.ok(subscriptions.changeItem(subscriptionId, request));
+    }
+
+    @PostMapping("/subscriptions/{subscriptionId}/renew")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.SubscriptionView> renew(@PathVariable String subscriptionId) {
+        return ApiResponse.ok(subscriptions.renew(subscriptionId));
+    }
+
+    @PostMapping("/subscriptions/{subscriptionId}/suspend")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.SubscriptionView> suspend(
+            @PathVariable String subscriptionId, @RequestBody BillingDtos.LifecycleRequest request) {
+        return ApiResponse.ok(subscriptions.suspend(subscriptionId,
+                request == null ? null : request.reason()));
+    }
+
+    @PostMapping("/subscriptions/{subscriptionId}/resume")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.SubscriptionView> resume(@PathVariable String subscriptionId) {
+        return ApiResponse.ok(subscriptions.resume(subscriptionId));
+    }
+
+    @PostMapping("/subscriptions/{subscriptionId}/cancel")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.SubscriptionView> cancel(
+            @PathVariable String subscriptionId, @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
+        return ApiResponse.ok(subscriptions.cancel(subscriptionId,
+                request == null ? null : request.reason()));
+    }
+
+    @GetMapping("/tenants/{tenantId}/bills")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<BillingDtos.PageResult<BillingDtos.BillView>> bills(
+            @PathVariable String tenantId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.ok(bills.list(tenantId, page, size));
+    }
+
+    @GetMapping("/bills/{billId}")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<BillingDtos.BillView> bill(@PathVariable String billId) {
+        return ApiResponse.ok(bills.get(billId));
+    }
+
+    @PostMapping("/bills/{billId}/issue")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.BillView> issueBill(@PathVariable String billId) {
+        return ApiResponse.ok(bills.issue(billId));
+    }
+
+    @PostMapping("/bills/{billId}/void")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.BillView> voidBill(@PathVariable String billId,
+                                                     @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
+        return ApiResponse.ok(bills.voidBill(billId, request == null ? null : request.reason()));
+    }
+
+    @PostMapping("/bills/{billId}/payments")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.PaymentView> registerPayment(
+            @PathVariable String billId, @RequestBody BillingDtos.PaymentRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        return ApiResponse.ok(idem("payment.register:" + billId, key, request,
+                BillingDtos.PaymentView.class,
+                () -> payments.register(billId, request, key)));
+    }
+
+    @GetMapping("/bills/{billId}/payments")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<List<BillingDtos.PaymentView>> payments(@PathVariable String billId) {
+        return ApiResponse.ok(payments.list(billId));
+    }
+
+    @PostMapping("/bills/{billId}/invoices")
+    @RequirePermission({"admin.billing.invoice"})
+    public ApiResponse<BillingDtos.InvoiceView> applyInvoice(
+            @PathVariable String billId, @RequestBody BillingDtos.InvoiceApplyRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        return ApiResponse.ok(idem("invoice.apply:" + billId, key, request,
+                BillingDtos.InvoiceView.class, () -> invoices.apply(billId, request)));
+    }
+
+    @GetMapping("/bills/{billId}/invoices")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<List<BillingDtos.InvoiceView>> billInvoices(@PathVariable String billId) {
+        return ApiResponse.ok(invoices.byBill(billId));
+    }
+
+    @PostMapping("/invoices/{invoiceId}/issue")
+    @RequirePermission({"admin.billing.invoice"})
+    public ApiResponse<BillingDtos.InvoiceView> issueInvoice(
+            @PathVariable String invoiceId, @RequestBody BillingDtos.InvoiceIssueRequest request) {
+        return ApiResponse.ok(invoices.issue(invoiceId, request));
+    }
+
+    @PostMapping("/invoices/{invoiceId}/void")
+    @RequirePermission({"admin.billing.invoice"})
+    public ApiResponse<BillingDtos.InvoiceView> voidInvoice(@PathVariable String invoiceId) {
+        return ApiResponse.ok(invoices.voidInvoice(invoiceId));
+    }
+
+    @GetMapping("/tenants/{tenantId}/usage")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<List<BillingDtos.UsageView>> usage(@PathVariable String tenantId) {
+        return ApiResponse.ok(usage.list(tenantId));
+    }
+
+    private <T> T idem(String scope, String key, Object request, Class<T> type, Supplier<T> action) {
+        if (key == null || key.isBlank()) {
+            return action.get();
+        }
+        return idempotency.execute(scope, key, request, type, action);
+    }
+
+    private static String resolveKey(String header, String body) {
+        if (header != null && !header.isBlank()) {
+            return header;
+        }
+        return body == null || body.isBlank() ? null : body;
+    }
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.billing.payment.received.v1.schema.json",
+  "title": "fl.billing.payment.received.v1",
+  "description": "收款登记事件（billing 域）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "paymentId",
+    "billId",
+    "amount",
+    "method"
+  ],
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "paymentId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "billId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "amount": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]{4}$"
+    },
+    "currency": {
+      "type": "string",
+      "maxLength": 8
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "BANK_TRANSFER",
+        "ALIPAY",
+        "WECHAT",
+        "OFFLINE",
+        "OTHER"
+      ]
+    },
+    "billStatus": {
+      "type": "string"
+    },
+    "paidAmount": {
+      "type": "string"
+    }
+  }
+}

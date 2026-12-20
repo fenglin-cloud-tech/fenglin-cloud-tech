@@ -18,7 +18,10 @@ export default defineConfig({
     sourcemap: false
   },
   test: {
-    environment: 'node',
+    // 计费视图使用 Vue 组件测试（@vue/test-utils + jsdom），套件测试为纯逻辑，二者共用该环境
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./vitest.setup.js'],
     include: ['src/**/*.spec.js']
   }
 })

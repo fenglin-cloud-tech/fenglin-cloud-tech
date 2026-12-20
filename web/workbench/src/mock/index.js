@@ -12,6 +12,7 @@ export function isMockEnabled() {
   try {
     const flag = new URLSearchParams(window.location.search).get(MOCK_QUERY_KEY)
     if (flag === '1' || flag === 'true') {
+      window.localStorage.setItem('fl.workbench.mock', '1')
       return true
     }
     return window.localStorage.getItem('fl.workbench.mock') === '1'
@@ -99,10 +100,25 @@ export function createMockTransport(seed = createSeed(), options = {}) {
   state.tenantId = ''
   state.tenantName = ''
 
-  async function handle(path, { method = 'GET', body } = {}) {
+  // 刷新页面后 mock 进程状态会重置，从持久化 token 还原当前租户，避免订阅/账单 404
+  function hydrateTenant(headers = {}) {
+    if (state.tenantId) {
+      return
+    }
+    const authorization = headers.Authorization || headers.authorization || ''
+    const tenant = state.tenants.find(item => authorization.endsWith(`-${item.tenantId}`))
+    if (tenant) {
+      state.tenantId = tenant.tenantId
+      state.tenantName = tenant.tenantName
+    }
+  }
+
+  async function handle(path, { method = 'GET', body, headers = {} } = {}) {
     const { pathname, query } = splitPath(path)
     const verb = method.toUpperCase()
     const payload = body || {}
+
+    hydrateTenant(headers)
 
     if (latency) {
       await delay(latency)
@@ -239,9 +255,19 @@ export function createMockTransport(seed = createSeed(), options = {}) {
       return { tenantId: state.tenantId, tenantName: state.tenantName }
     }
 
-    // 权益快照（04 §2.1.4）：units 驱动应用中心裁剪与行业首页 KPI
+    // 权益快照（04 §2.1.4）：units 驱动应用中心裁剪与行业首页 KPI。
+    // P6 合并：订阅态租户优先用计费快照（含席位/套餐），其余租户回退到套件单元演示数据。
     if (pathname === '/api/tenants/current/entitlements') {
       const tenant = state.tenants.find(item => item.tenantId === state.tenantId)
+      const snapshot = state.billing?.entitlements?.[state.tenantId]
+      if (snapshot) {
+        return {
+          ...snapshot,
+          units: snapshot.units?.length ? snapshot.units : tenant?.unitCodes || [],
+          features: snapshot.features || { 'mom.mrp.enabled': true },
+          routes: snapshot.routes || {}
+        }
+      }
       if (!tenant) {
         throw fail(404, 'FL110501', '租户不存在')
       }
@@ -258,6 +284,31 @@ export function createMockTransport(seed = createSeed(), options = {}) {
         routes: {},
         expireAt: '2027-12-19T16:00:00Z'
       }
+    }
+
+    // 自助账单：/api/billing/**（计费域用户端）
+    if (pathname === '/api/billing/subscription') {
+      const subscription = state.billing?.subscriptions?.[state.tenantId]
+      if (!subscription) {
+        throw fail(404, 'FL120501', '当前租户暂无有效订阅')
+      }
+      return subscription
+    }
+
+    if (pathname === '/api/billing/bills' && verb === 'GET') {
+      const tenantBills = state.billing?.bills?.[state.tenantId] || []
+      const items = query.status
+        ? tenantBills.filter(bill => bill.status === query.status)
+        : tenantBills
+      return paginate(items, query)
+    }
+
+    if (pathname === '/api/billing/invoices' && verb === 'GET') {
+      const tenantInvoices = state.billing?.invoices?.[state.tenantId] || []
+      const items = query.status
+        ? tenantInvoices.filter(invoice => invoice.status === query.status)
+        : tenantInvoices
+      return paginate(items, query)
     }
 
     if (pathname === '/api/workbench/summary') {

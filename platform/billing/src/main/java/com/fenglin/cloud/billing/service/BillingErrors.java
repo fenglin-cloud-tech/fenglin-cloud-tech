@@ -1,0 +1,57 @@
+package com.fenglin.cloud.billing.service;
+
+import com.fenglin.cloud.common.api.ApiException;
+import org.springframework.http.HttpStatus;
+
+/**
+ * 计费错误码（设计文档 04 §3.2）：只增不改。
+ */
+public final class BillingErrors {
+
+    private BillingErrors() {
+    }
+
+    public static ApiException invalid(String message) {
+        return new ApiException("FL120101", message, HttpStatus.BAD_REQUEST);
+    }
+
+    public static ApiException subscriptionState(String message) {
+        return new ApiException("FL120201", message, HttpStatus.CONFLICT);
+    }
+
+    public static ApiException billIssued(String message) {
+        return new ApiException("FL120202", message, HttpStatus.CONFLICT);
+    }
+
+    public static ApiException invoiceInvalid(String message) {
+        return new ApiException("FL120203", message, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+
+    public static ApiException forbidden(String message) {
+        return new ApiException("FL120301", message, HttpStatus.FORBIDDEN);
+    }
+
+    public static ApiException notFound(String message) {
+        return new ApiException("FL120501", message, HttpStatus.NOT_FOUND);
+    }
+
+    public static ApiException seatExceeded(String message) {
+        return new ApiException("FL120601", message, HttpStatus.CONFLICT);
+    }
+
+    public static ApiException unitNotAddon(String message) {
+        return new ApiException("FL120602", message, HttpStatus.CONFLICT);
+    }
+
+    public static ApiException unavailable(String message) {
+        return new ApiException("FL120701", message, HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    public static ApiException idempotency(String message) {
+        return new ApiException("FL120801", message, HttpStatus.CONFLICT);
+    }
+
+    public static ApiException suiteUnitMissing(String message) {
+        return new ApiException("FL110601", message, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+}

@@ -31,13 +31,16 @@ public class EntitlementController {
     private final SuiteInstallService installService;
     private final TenantStateRepository tenantState;
     private final AuditClient auditClient;
+    private final com.fenglin.cloud.tenant.IamSeatClient iamSeatClient;
 
     public EntitlementController(SuiteInstallService installService,
                                  TenantStateRepository tenantState,
-                                 AuditClient auditClient) {
+                                 AuditClient auditClient,
+                                 com.fenglin.cloud.tenant.IamSeatClient iamSeatClient) {
         this.installService = installService;
         this.tenantState = tenantState;
         this.auditClient = auditClient;
+        this.iamSeatClient = iamSeatClient;
     }
 
     @GetMapping("/api/tenants/current/entitlements")
@@ -47,13 +50,24 @@ public class EntitlementController {
         if (tenantId == null || tenantId.isBlank()) {
             throw ApiException.unauthorized("尚未选择租户，请先完成租户选择");
         }
-        return ApiResponse.ok(installService.entitlementView(tenantId));
+        return ApiResponse.ok(withSeatUsage(installService.entitlementView(tenantId)));
     }
 
     @GetMapping("/api/admin/tenants/{tenantId}/entitlements")
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<EntitlementView> adminView(@PathVariable String tenantId) {
-        return ApiResponse.ok(installService.entitlementView(tenantId));
+        return ApiResponse.ok(withSeatUsage(installService.entitlementView(tenantId)));
+    }
+
+    /**
+     * 展示侧补齐 {@code seatUsed}（IAM 席位用量）。内部快照接口不调用 IAM，
+     * 避免网关热路径上多一次远程调用。
+     */
+    private EntitlementView withSeatUsage(EntitlementView view) {
+        int used = iamSeatClient.activeSeats(view.tenantId()).orElse(view.seatUsed());
+        return new EntitlementView(view.tenantId(), view.version(), view.tenantStatus(),
+                view.planCode(), view.subscriptionStatus(), view.seatQuota(), used, view.units(),
+                view.features(), view.routes(), view.expireAt(), view.dataMode());
     }
 
     @GetMapping("/api/internal/tenant/entitlements")

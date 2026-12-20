@@ -47,6 +47,18 @@ public class IamAccountRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 租户占席数：ACTIVE + PENDING 都占用席位（PENDING 待激活也需预留，避免并发超卖）。
+     */
+    public int countSeats(String tenantId) {
+        Integer count = jdbc.queryForObject("""
+                SELECT COUNT(DISTINCT u.id) FROM app_user u
+                JOIN tenant_membership m ON m.user_id = u.id
+                WHERE m.tenant_id = ? AND u.status IN ('ACTIVE','PENDING')
+                """, Integer.class, tenantId);
+        return count == null ? 0 : count;
+    }
+
     public String tenantName(String tenantId) {
         return jdbc.query("SELECT tenant_name FROM tenant_membership WHERE tenant_id = ?",
                 (rs, i) -> rs.getString("tenant_name"), tenantId).stream().findFirst()

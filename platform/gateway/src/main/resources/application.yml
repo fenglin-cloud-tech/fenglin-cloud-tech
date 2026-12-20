@@ -55,6 +55,10 @@ spring:
               - "X-FL-Request-Id"
             allowCredentials: true
       routes:
+        - id: deny-internal
+          uri: ${FL_DENY_URI:http://127.0.0.1:1}
+          predicates:
+            - Path=/api/internal/**
         - id: iam
           uri: ${FL_IAM_URI:http://localhost:8081}
           predicates:
@@ -63,6 +67,10 @@ spring:
           uri: ${FL_TENANT_URI:http://localhost:8082}
           predicates:
             - Path=/api/tenants/**
+        - id: billing
+          uri: ${FL_BILLING_URI:http://localhost:8100}
+          predicates:
+            - Path=/api/billing/**
         - id: authz
           uri: ${FL_AUTHZ_URI:http://localhost:8083}
           predicates:
@@ -178,6 +186,31 @@ fl:
       # 纪元轮询周期：IAM 任何账号版本变化都会让纪元单调增大，网关据此主动清空缓存
       epoch-poll-ms: ${FL_TOKEN_STATUS_EPOCH_POLL_MS:500}
       timeout-ms: ${FL_TOKEN_STATUS_TIMEOUT_MS:800}
+    # 权益校验（拦截点 3）：路径前缀 → 必需单元；未覆盖 403 FL110602，控制面不可用 503 FL120701
+    entitlement:
+      enabled: ${FL_ENTITLEMENT_ENABLED:true}
+      tenant-uri: ${FL_TENANT_URI:http://localhost:8082}
+      cache-ttl-ms: ${FL_ENTITLEMENT_CACHE_MS:60000}
+      max-stale-ms: ${FL_ENTITLEMENT_MAX_STALE_MS:300000}
+      timeout-ms: ${FL_ENTITLEMENT_TIMEOUT_MS:800}
+      # 路由前缀 → 允许访问该前缀的单元（任一命中即放行，细粒度由域内 @RequireUnit 校验）。
+      # P6：以 P5 路径映射为准（最长前缀匹配，/api/mom 不会误命中 /api/momx）；
+      # 键含「/」必须用 [] 包裹，否则 Spring Boot 无法把 YAML 映射绑定到
+      # Map<String,List<String>>，权益裁剪会静默失效。
+      routes:
+        "[/api/expense]": [P0-1]
+        "[/api/hcm]": [P0-2, P0-3, P1-1, P1-2, P2-15]
+        "[/api/pay]": [P0-7]
+        "[/api/fin]": [P0-4, P1-3, P1-4, P1-5, P1-6, P2-06, P2-07, P2-08]
+        "[/api/eam]": [P0-5, P2-16]
+        "[/api/grc]": [P0-6, P2-09, P2-10]
+        "[/api/oac]": [P0-8, P1-21, P2-17]
+        "[/api/scm]": [P1-7, P1-8, P1-9, P2-11, P2-12]
+        "[/api/crm]": [P1-10, P1-11, P1-12, P1-13, P1-14, P2-13, P2-14]
+        "[/api/pm]": [P1-15, P1-16, P1-17]
+        "[/api/bi]": [P1-18, P1-19, P1-20]
+        "[/api/mom]": [P2-01, P2-02, P2-03, P2-04, P2-05]
+        "[/api/ai]": [P2-18]
   service-auth:
     enabled: ${FL_SERVICE_AUTH_ENABLED:false}
     secret: ${FL_SERVICE_AUTH_SECRET:}
@@ -197,6 +230,10 @@ spring:
   cloud:
     gateway:
       routes:
+        - id: deny-internal
+          uri: ${FL_DENY_URI:http://127.0.0.1:1}
+          predicates:
+            - Path=/api/internal/**
         - id: iam
           uri: ${FL_IAM_URI:http://localhost:8081}
           predicates:
@@ -211,6 +248,10 @@ spring:
           uri: ${FL_IAM_URI:http://localhost:8081}
           predicates:
             - Path=/api/admin/console/**
+        - id: admin-billing
+          uri: ${FL_BILLING_URI:http://localhost:8100}
+          predicates:
+            - Path=/api/admin/billing/**
         - id: admin-tenant
           uri: ${FL_TENANT_URI:http://localhost:8082}
           predicates:

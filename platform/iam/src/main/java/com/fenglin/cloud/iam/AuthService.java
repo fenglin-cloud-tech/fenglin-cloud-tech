@@ -32,11 +32,13 @@ public class AuthService {
     private final MfaService mfaService;
     private final MfaProperties mfaProperties;
     private final IdentityProperties identityProperties;
+    private final TenantSubscriptionGuard subscriptionGuard;
 
     public AuthService(IamRepository repository, JwtService jwtService,
                        PasswordEncoder passwordEncoder, AuditClient auditClient,
                        MfaService mfaService, MfaProperties mfaProperties,
-                       IdentityProperties identityProperties) {
+                       IdentityProperties identityProperties,
+                       TenantSubscriptionGuard subscriptionGuard) {
         this.repository = repository;
         this.jwtService = jwtService;
         this.passwordEncoder = passwordEncoder;
@@ -44,6 +46,7 @@ public class AuthService {
         this.mfaService = mfaService;
         this.mfaProperties = mfaProperties;
         this.identityProperties = identityProperties;
+        this.subscriptionGuard = subscriptionGuard;
     }
 
     public IamDtos.LoginResponse login(IamDtos.LoginRequest request, String ip) {
@@ -248,7 +251,14 @@ public class AuthService {
                 .orElseThrow(() -> ApiException.unauthorized("账号不可用"));
         IamRepository.Membership membership = repository.membership(userId, tenantId)
                 .orElseThrow(() -> ApiException.forbidden("不属于该租户，禁止切换"));
-        Set<String> permissions = repository.permissions(tenantId, membership.roles());
+        // 订阅状态拦截（拦截点 1）：停用租户仅管理员可进，冻结/过期租户拒绝进入
+        boolean readOnly = subscriptionGuard.checkEntry(tenantId,
+                new LinkedHashSet<>(membership.roles()));
+        Set<String> permissions = new LinkedHashSet<>(repository.permissions(tenantId,
+                membership.roles()));
+        if (readOnly) {
+            permissions.removeIf(permission -> !TenantSubscriptionGuard.isReadPermission(permission));
+        }
         String token = jwtService.issue(new JwtClaims(userId, TenantContext.userName(), tenantId,
                 TenantContext.clientId(), membership.roles(), List.copyOf(permissions),
                 user.tokenVersion()));
@@ -378,6 +388,17 @@ public class AuthService {
         List<IamRepository.Membership> memberships = repository.memberships(user.id());
         Set<String> allRoles = new LinkedHashSet<>();
         memberships.forEach(m -> allRoles.addAll(m.roles()));
+        // 登录拦截点：仅单一业务租户的账号在登录时校验订阅状态；多租户在切租户时校验。
+        // 平台管理员（fl-admin）不受业务租户订阅状态影响。
+        if (!"fl-admin".equals(clientId)) {
+            List<IamRepository.Membership> businessMemberships = memberships.stream()
+                    .filter(m -> !"tnt_platform".equals(m.tenantId()))
+                    .toList();
+            if (businessMemberships.size() == 1) {
+                subscriptionGuard.checkEntry(businessMemberships.get(0).tenantId(),
+                        new LinkedHashSet<>(businessMemberships.get(0).roles()));
+            }
+        }
         Set<String> adminRoles = new LinkedHashSet<>(PlatformRoles.platformRoles(allRoles));
         if (allRoles.contains(PlatformRoles.PLATFORM_ADMIN)) {
             adminRoles.add(PlatformRoles.PLATFORM_ADMIN);

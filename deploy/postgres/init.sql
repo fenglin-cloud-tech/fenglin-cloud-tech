@@ -5,6 +5,7 @@
 
 CREATE DATABASE fl_iam;
 CREATE DATABASE fl_tenant;
+CREATE DATABASE fl_billing;
 CREATE DATABASE fl_audit;
 CREATE DATABASE fl_expense;
 CREATE DATABASE fl_workbench;

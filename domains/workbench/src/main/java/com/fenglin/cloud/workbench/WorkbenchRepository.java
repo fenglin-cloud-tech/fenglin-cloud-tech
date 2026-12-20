@@ -395,7 +395,8 @@ public class WorkbenchRepository {
         List<Object> params = new ArrayList<>();
         StringBuilder sql = new StringBuilder("""
                 SELECT a.app_id, a.name, a.brand, a.domain, a.description, a.availability,
-                       a.entry_path, a.sort_order, s.status AS sub_status, s.last_used_at, s.mock_flag
+                       a.entry_path, a.sort_order, a.unit_code, s.status AS sub_status,
+                       s.last_used_at, s.mock_flag
                 FROM wb_app a
                 LEFT JOIN wb_app_subscription s
                        ON s.tenant_id = a.tenant_id AND s.app_id = a.app_id
@@ -418,8 +419,8 @@ public class WorkbenchRepository {
     public Optional<AppRow> findApp(String tenantId, String appId) {
         return jdbc.query("""
                         SELECT a.app_id, a.name, a.brand, a.domain, a.description, a.availability,
-                               a.entry_path, a.sort_order, s.status AS sub_status, s.last_used_at,
-                               s.mock_flag
+                               a.entry_path, a.sort_order, a.unit_code, s.status AS sub_status,
+                               s.last_used_at, s.mock_flag
                         FROM wb_app a
                         LEFT JOIN wb_app_subscription s
                                ON s.tenant_id = a.tenant_id AND s.app_id = a.app_id
@@ -510,7 +511,8 @@ public class WorkbenchRepository {
         return new AppRow(rs.getString("app_id"), rs.getString("name"), rs.getString("brand"),
                 rs.getString("domain"), rs.getString("description"), rs.getString("availability"),
                 rs.getString("entry_path"), rs.getInt("sort_order"), rs.getString("sub_status"),
-                instant(rs.getTimestamp("last_used_at")), rs.getBoolean("mock_flag"));
+                rs.getString("unit_code"), instant(rs.getTimestamp("last_used_at")),
+                rs.getBoolean("mock_flag"));
     }
 
     private ActivityRow mapActivity(ResultSet rs) throws SQLException {
@@ -553,7 +555,7 @@ public class WorkbenchRepository {
 
     public record AppRow(String appId, String name, String brand, String domain, String description,
                          String availability, String entryPath, int sortOrder, String subscription,
-                         Instant lastUsedAt, boolean mockFlag) {
+                         String unitCode, Instant lastUsedAt, boolean mockFlag) {
         public boolean subscribed() {
             return "SUBSCRIBED".equals(subscription);
         }

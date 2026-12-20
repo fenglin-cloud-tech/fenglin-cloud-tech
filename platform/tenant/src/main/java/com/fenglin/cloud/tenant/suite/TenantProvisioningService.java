@@ -48,6 +48,7 @@ public class TenantProvisioningService {
     private final TenantOperationLockRepository lockRepository;
     private final DomainEventPublisher eventPublisher;
     private final AuditClient auditClient;
+    private final com.fenglin.cloud.tenant.billing.TenantBillingService billingService;
     private final TransactionTemplate transactions;
     private final Duration lockTtl;
 
@@ -58,6 +59,7 @@ public class TenantProvisioningService {
                                      TenantOperationLockRepository lockRepository,
                                      DomainEventPublisher eventPublisher,
                                      AuditClient auditClient,
+                                     com.fenglin.cloud.tenant.billing.TenantBillingService billingService,
                                      TransactionTemplate transactions,
                                      @Value("${fl.suite.lock-ttl-seconds:900}") long lockTtlSeconds) {
         this.catalog = catalog;
@@ -67,6 +69,7 @@ public class TenantProvisioningService {
         this.lockRepository = lockRepository;
         this.eventPublisher = eventPublisher;
         this.auditClient = auditClient;
+        this.billingService = billingService;
         this.transactions = transactions;
         this.lockTtl = Duration.ofSeconds(Math.max(60, lockTtlSeconds));
     }
@@ -156,20 +159,32 @@ public class TenantProvisioningService {
                                 step, "DONE", SuiteJson.canonical(Map.of(
                                         "tenantId", provisioning.tenantId(),
                                         "status", TenantProvisioningRepository.PROVISIONING)), null);
+                        case "BILLING_SUBSCRIBE" -> {
+                            var snapshot = billingService.ensureSubscription(provisioning.tenantId(),
+                                    requestOf(provisioning));
+                            billingService.applySnapshot(provisioning.tenantId(), snapshot);
+                            provisioningRepository.finishStep(provisioningId, step, "DONE",
+                                    SuiteJson.canonical(Map.of(
+                                            "subscriptionId", snapshot.subscriptionId(),
+                                            "status", snapshot.status(),
+                                            "planCode", snapshot.planCode(),
+                                            "seats", snapshot.seats())), null);
+                        }
+                        case "ENTITLEMENT_SNAPSHOT" -> {
+                            int version = billingService.recompute(provisioning.tenantId());
+                            provisioningRepository.finishStep(provisioningId, step, "DONE",
+                                    SuiteJson.canonical(Map.of("entitlementVersion", version)),
+                                    null);
+                        }
                         case "SUITE_INSTALL" -> {
                             List<String> ids = installSuites(provisioning, suiteCodes);
                             installIds.addAll(ids);
                             provisioningRepository.finishStep(provisioningId, step, "DONE",
                                     SuiteJson.canonical(Map.of("installIds", ids)), null);
                         }
-                        case "ENTITLEMENT" -> {
-                            int version = installService.recomputeEntitlements(
-                                    provisioning.tenantId());
-                            provisioningRepository.finishStep(provisioningId, step, "DONE",
-                                    SuiteJson.canonical(Map.of("entitlementVersion", version)),
-                                    null);
-                        }
                         case "ACTIVATE" -> {
+                            // 套件安装后单元订阅已变化，激活前再落一次权益快照，保证网关拿到最终版本
+                            int version = billingService.recompute(provisioning.tenantId());
                             tenantState.updateTenantStatus(provisioning.tenantId(), "ACTIVE");
                             String eventId = eventPublisher.publish("fl.tenant.provisioned.v1",
                                     "fl.tenant.provisioned.v1", Map.of(
@@ -177,7 +192,8 @@ public class TenantProvisioningService {
                                             "tenantCode", provisioning.tenantCode(),
                                             "suiteCodes", suiteCodes));
                             provisioningRepository.finishStep(provisioningId, step, "DONE",
-                                    SuiteJson.canonical(Map.of("eventId", eventId)), null);
+                                    SuiteJson.canonical(Map.of("eventId", eventId,
+                                            "entitlementVersion", version)), null);
                         }
                         default -> provisioningRepository.finishStep(provisioningId, step,
                                 "SKIPPED", null, null);
@@ -273,6 +289,7 @@ public class TenantProvisioningService {
     private void fail(TenantProvisioningRepository.ProvisioningRow provisioning, String step,
                       String message, List<String> installIds) {
         String compensation = compensate(provisioning.tenantId(), installIds);
+        // 计费订阅不随失败回滚：重试时按 tenant.subscription_id 回读同一订阅，避免重复计费
         String lastError = "开通失败于步骤 " + step + "：" + message + compensation;
         provisioningRepository.update(provisioning.provisioningId(),
                 TenantProvisioningRepository.FAILED, step, lastError, Instant.now());
@@ -306,8 +323,16 @@ public class TenantProvisioningService {
         return note.toString();
     }
 
-    private List<String> installIdsFrom(TenantProvisioningRepository.StepRow stepRow) {
-        if (stepRow == null) {
+    /** 开通请求快照反序列化：计费订阅步骤需要套餐/席位/试用等原始参数。 */
+    private CreateTenantRequest requestOf(TenantProvisioningRepository.ProvisioningRow provisioning) {
+        try {
+            return SuiteJson.MAPPER.readValue(provisioning.requestJson(), CreateTenantRequest.class);
+        } catch (Exception ex) {
+            throw SuiteErrors.stepFailed("开通请求快照损坏，需人工介入：" + provisioning.tenantId());
+        }
+    }
+
+    private List<String> installIdsFrom(TenantProvisioningRepository.StepRow stepRow) {        if (stepRow == null) {
             return List.of();
         }
         Map<String, Object> payload = SuiteInstallRepository.readMap(stepRow.payloadJson());

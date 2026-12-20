@@ -7,7 +7,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 网关权益过滤配置（设计 04 §2.3.3）。
+ * 网关权益校验配置（设计 04 §2.3.3）。
+ *
+ * <p>P5 的路径映射修复（最长前缀匹配、键含「/」用 [] 转义）与计费的
+ * 缓存/陈旧窗口（cache-ttl-ms、max-stale-ms）在此合并。</p>
  */
 @ConfigurationProperties(prefix = "fl.gateway.entitlement")
 public class EntitlementProperties {
@@ -15,9 +18,49 @@ public class EntitlementProperties {
     private boolean enabled = true;
     private String tenantUri = "http://localhost:8082";
     private long cacheTtlMs = 60_000;
+    /** 刷新失败时旧快照的最长可用时间，超过即 fail-closed。 */
+    private long maxStaleMs = 300_000;
     private long timeoutMs = 800;
     /** 路由前缀 → 允许访问该前缀的单元（任一命中即放行，细粒度由域内 @RequireUnit 校验）。 */
     private Map<String, List<String>> routes = new LinkedHashMap<>();
+
+    /**
+     * 最长前缀匹配：{@code /api/mom} 同时覆盖 {@code /api/mom} 与 {@code /api/mom/orders}，
+     * 但不会误命中 {@code /api/momx}；配置键末尾的「/」按无「/」处理。
+     */
+    public List<String> requiredUnits(String path) {
+        String matched = null;
+        for (String key : routes.keySet()) {
+            String prefix = normalizePrefix(key);
+            if (prefix.isEmpty()) {
+                continue;
+            }
+            boolean hit = path.equals(prefix) || path.startsWith(prefix + "/");
+            if (hit && (matched == null || prefix.length() > matched.length())) {
+                matched = prefix;
+            }
+        }
+        if (matched == null) {
+            return List.of();
+        }
+        for (Map.Entry<String, List<String>> entry : routes.entrySet()) {
+            if (normalizePrefix(entry.getKey()).equals(matched)) {
+                return entry.getValue() == null ? List.of() : entry.getValue();
+            }
+        }
+        return List.of();
+    }
+
+    private static String normalizePrefix(String key) {
+        if (key == null) {
+            return "";
+        }
+        String value = key.trim();
+        while (value.endsWith("/") && value.length() > 1) {
+            value = value.substring(0, value.length() - 1);
+        }
+        return value;
+    }
 
     public boolean isEnabled() {
         return enabled;
@@ -41,6 +84,14 @@ public class EntitlementProperties {
 
     public void setCacheTtlMs(long cacheTtlMs) {
         this.cacheTtlMs = cacheTtlMs;
+    }
+
+    public long getMaxStaleMs() {
+        return maxStaleMs;
+    }
+
+    public void setMaxStaleMs(long maxStaleMs) {
+        this.maxStaleMs = maxStaleMs;
     }
 
     public long getTimeoutMs() {

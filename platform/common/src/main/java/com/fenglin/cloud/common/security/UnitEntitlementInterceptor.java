@@ -37,9 +37,15 @@ public class UnitEntitlementInterceptor implements HandlerInterceptor {
             return true;
         }
         String header = request.getHeader(UNITS_HEADER);
-        if (header == null) {
-            // 网关未注入（本地直连或尚未升级网关）时不做单元拦截，避免破坏既有调用。
-            return true;
+        if (header == null || header.isBlank()) {
+            // 经网关（存在 X-FL-Client）却无单元头：fail-closed，避免绕过网关直连业务域；
+            // 无客户端头（本地直连/未升级网关）时不做单元拦截，保持既有调用兼容。
+            if (request.getHeader("X-FL-Client") == null) {
+                return true;
+            }
+            writeForbidden(response, List.of(required.value()), List.of(),
+                    "缺少单元权益上下文，请通过网关访问");
+            return false;
         }
         Set<String> entitled = new LinkedHashSet<>();
         Arrays.stream(header.split(",")).map(String::trim)
@@ -51,14 +57,21 @@ public class UnitEntitlementInterceptor implements HandlerInterceptor {
         if (allowed) {
             return true;
         }
+        writeForbidden(response, requiredUnits, List.copyOf(entitled),
+                "单元或功能未订阅：" + String.join(",", requiredUnits));
+        return false;
+    }
+
+    private static void writeForbidden(HttpServletResponse response, List<String> requiredUnits,
+                                       List<String> entitledUnits, String message)
+            throws java.io.IOException {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setContentType("application/json;charset=UTF-8");
         MAPPER.writeValue(response.getWriter(), Map.of(
                 "code", "FL110602",
-                "message", "单元或功能未订阅：" + String.join(",", requiredUnits),
-                "requestId", TenantContext.requestId(),
+                "message", message,
+                "requestId", TenantContext.requestId() == null ? "" : TenantContext.requestId(),
                 "data", Map.of("requiredUnits", requiredUnits,
-                        "entitledUnits", List.copyOf(entitled))));
-        return false;
+                        "entitledUnits", entitledUnits)));
     }
 }

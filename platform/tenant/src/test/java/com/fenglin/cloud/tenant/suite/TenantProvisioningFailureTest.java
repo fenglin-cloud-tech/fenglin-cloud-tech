@@ -44,6 +44,22 @@ class TenantProvisioningFailureTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    /** 订阅步骤成功、套件安装失败的组合：用于验证补偿回滚。 */
+    @org.springframework.boot.test.mock.mockito.MockBean
+    private com.fenglin.cloud.tenant.billing.BillingClient billingClient;
+
+    @org.junit.jupiter.api.BeforeEach
+    void stubBilling() {
+        com.fenglin.cloud.tenant.billing.BillingClient.SubscriptionSnapshot snapshot =
+                new com.fenglin.cloud.tenant.billing.BillingClient.SubscriptionSnapshot(TENANT,
+                        "sub_suitefail_1", "PRO", 1, "ACTIVE", 50, "0.00", java.util.List.of(),
+                        java.util.Map.of(), java.util.Map.of(), null, null, null);
+        org.mockito.Mockito.when(billingClient.createSubscription(
+                org.mockito.ArgumentMatchers.any())).thenReturn(snapshot);
+        org.mockito.Mockito.when(billingClient.snapshot(
+                org.mockito.ArgumentMatchers.anyString())).thenReturn(snapshot);
+    }
+
     @Test
     @Order(1)
     void downstreamFailureRollsBackWithoutHalfInstall() throws Exception {

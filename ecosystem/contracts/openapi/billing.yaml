@@ -1,0 +1,751 @@
+openapi: 3.1.0
+info:
+  title: 丰麟云枢 · 订阅计费（Billing Core）
+  version: 1.0.0
+  description: |
+    套餐目录、订阅状态机、计量、账单、收款、发票与权益快照。
+    金额/数量均为字符串（DECIMAL 禁止 JSON number）；时间为 ISO-8601 UTC。
+    用户端网关 http://localhost:8080；管理端网关 http://localhost:8090；服务内部 http://localhost:8100。
+servers:
+  - url: http://localhost:8090
+    description: 管理端网关
+  - url: http://localhost:8080
+    description: 用户端网关
+tags:
+  - name: plan
+  - name: subscription
+  - name: bill
+  - name: payment
+  - name: invoice
+  - name: usage
+  - name: internal
+security:
+  - bearerAuth: []
+paths:
+  /api/admin/billing/plans:
+    get:
+      tags: [plan]
+      operationId: listPlans
+      summary: 套餐目录
+      x-permission: admin.billing.read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Plan' }
+    post:
+      tags: [plan]
+      operationId: createPlan
+      summary: 创建套餐（编码不可变）
+      x-permission: admin.billing.price
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [planCode, edition]
+              properties:
+                planCode: { type: string, pattern: '^[A-Z][A-Z0-9_]{2,31}$' }
+                planName: { type: string }
+                edition: { type: string, enum: [BASIC, PRO, ULTIMATE, INTERNAL] }
+                description: { type: string }
+                productCode: { type: string, default: FL-HUB }
+      responses:
+        '200': { description: 创建成功 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/admin/billing/plans/{planCode}/versions:
+    post:
+      tags: [plan]
+      operationId: createPlanVersion
+      summary: 新增套餐版本（改价必须发新版本）
+      x-permission: admin.billing.price
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - name: planCode
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlanVersionRequest' }
+      responses:
+        '200': { description: 草稿版本创建成功 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/admin/billing/plans/{planCode}/versions/{version}/publish:
+    post:
+      tags: [plan]
+      operationId: publishPlanVersion
+      summary: 发布套餐版本（发布后不可变）
+      x-permission: admin.billing.price
+      parameters:
+        - name: planCode
+          in: path
+          required: true
+          schema: { type: string }
+        - name: version
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: 已发布 }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/billing/subscriptions:
+    post:
+      tags: [subscription]
+      operationId: createSubscription
+      summary: 创建订阅（试用/正式）
+      x-permission: admin.billing.write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSubscriptionRequest' }
+      responses:
+        '200':
+          description: 订阅创建成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Subscription' }
+        '409':
+          description: 已有有效订阅 / 幂等键冲突（FL120201/FL120801）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: 套件必选单元未覆盖（FL110601）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/admin/billing/subscriptions/{subscriptionId}/activate:
+    post:
+      tags: [subscription]
+      operationId: activateSubscription
+      summary: 试用转正
+      x-permission: admin.billing.write
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionId'
+      responses:
+        '200': { description: 已转正 }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/billing/subscriptions/{subscriptionId}/change:
+    post:
+      tags: [subscription]
+      operationId: changePlan
+      summary: 套餐变更（升级即时，降级下期）
+      x-permission: admin.billing.write
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetPlanCode]
+              properties:
+                targetPlanCode: { type: string }
+                targetPlanVersion: { type: integer }
+                effectiveMode: { type: string, enum: [IMMEDIATE, NEXT_PERIOD] }
+                seats: { type: integer, minimum: 1 }
+                reason: { type: string }
+      responses:
+        '200': { description: 已变更或已排期 }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/billing/subscriptions/{subscriptionId}/seats:
+    post:
+      tags: [subscription]
+      operationId: changeSeats
+      summary: 席位变更（减席下期，且不得低于活跃席位）
+      x-permission: admin.billing.write
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [seats]
+              properties:
+                seats: { type: integer, minimum: 1 }
+                effectiveMode: { type: string, enum: [IMMEDIATE, NEXT_PERIOD] }
+                reason: { type: string }
+      responses:
+        '200': { description: 已变更 }
+        '409':
+          description: 超过套餐上限或低于活跃席位（FL120601）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/admin/billing/subscriptions/{subscriptionId}/items:
+    post:
+      tags: [subscription]
+      operationId: changeSubscriptionItem
+      summary: 单元加购/移除
+      x-permission: admin.billing.write
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [itemType, itemCode, action]
+              properties:
+                itemType: { type: string, enum: [UNIT] }
+                itemCode: { type: string, example: P2-01 }
+                quantity: { type: integer, minimum: 1 }
+                action: { type: string, enum: [ADD, REMOVE] }
+                effectiveMode: { type: string, enum: [IMMEDIATE, NEXT_PERIOD] }
+                reason: { type: string }
+      responses:
+        '200': { description: 已变更或已排期 }
+        '409':
+          description: 单元不可加购/已包含（FL120602）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/admin/billing/subscriptions/{subscriptionId}/renew:
+    post:
+      tags: [subscription]
+      operationId: renewSubscription
+      summary: 手动续费
+      x-permission: admin.billing.write
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionId'
+      responses:
+        '200': { description: 已续费 }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/billing/subscriptions/{subscriptionId}/suspend:
+    post:
+      tags: [subscription]
+      operationId: suspendSubscription
+      summary: 停用订阅
+      x-permission: admin.billing.write
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        '200': { description: 已停用 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/admin/billing/subscriptions/{subscriptionId}/resume:
+    post:
+      tags: [subscription]
+      operationId: resumeSubscription
+      summary: 恢复订阅（需结清欠费）
+      x-permission: admin.billing.write
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionId'
+      responses:
+        '200': { description: 已恢复 }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/billing/subscriptions/{subscriptionId}/cancel:
+    post:
+      tags: [subscription]
+      operationId: cancelSubscription
+      summary: 取消续费（到期转 EXPIRED）
+      x-permission: admin.billing.write
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionId'
+      responses:
+        '200': { description: 已取消续费 }
+  /api/admin/billing/tenants/{tenantId}/bills:
+    get:
+      tags: [bill]
+      operationId: listBills
+      summary: 租户账单列表
+      x-permission: admin.billing.read
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Bill' }
+                      total: { type: integer }
+  /api/admin/billing/bills/{billId}:
+    get:
+      tags: [bill]
+      operationId: getBill
+      summary: 账单详情（含行项目）
+      x-permission: admin.billing.read
+      parameters:
+        - $ref: '#/components/parameters/BillId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Bill' }
+  /api/admin/billing/bills/{billId}/issue:
+    post:
+      tags: [bill]
+      operationId: issueBill
+      summary: 出具账单（DRAFT → ISSUED）
+      x-permission: admin.billing.write
+      parameters:
+        - $ref: '#/components/parameters/BillId'
+      responses:
+        '200': { description: 已出具 }
+        '409':
+          description: 已出账不可改（FL120202）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/admin/billing/bills/{billId}/payments:
+    post:
+      tags: [payment]
+      operationId: registerPayment
+      summary: 登记收款（线下/渠道回调）
+      x-permission: admin.billing.write
+      parameters:
+        - $ref: '#/components/parameters/BillId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, method, referenceNo]
+              properties:
+                amount: { type: string, example: '10494.0000' }
+                currency: { type: string, default: CNY }
+                method: { type: string, enum: [BANK_TRANSFER, ALIPAY, WECHAT, OFFLINE, OTHER] }
+                referenceNo: { type: string }
+                paidAt: { type: string, format: date-time }
+                remark: { type: string }
+                attachmentRef: { type: string }
+      responses:
+        '200': { description: 收款已登记 }
+        '409':
+          description: 流水号重复/账单状态不允许（FL120801）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/admin/billing/bills/{billId}/invoices:
+    post:
+      tags: [invoice]
+      operationId: applyInvoice
+      summary: 申请订阅发票
+      x-permission: admin.billing.invoice
+      parameters:
+        - $ref: '#/components/parameters/BillId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [invoiceType, title, amount]
+              properties:
+                invoiceType: { type: string, enum: [VAT_SPECIAL, VAT_NORMAL, ELECTRONIC] }
+                title: { type: string }
+                taxNo: { type: string }
+                amount: { type: string }
+                taxAmount: { type: string }
+                remark: { type: string }
+      responses:
+        '200': { description: 已申请 }
+        '422':
+          description: 开票金额超限/票号重复（FL120203）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/admin/billing/invoices/{invoiceId}/issue:
+    post:
+      tags: [invoice]
+      operationId: issueInvoice
+      summary: 录入票号并开具
+      x-permission: admin.billing.invoice
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [invoiceNo]
+              properties:
+                invoiceNo: { type: string }
+                issuedAt: { type: string, format: date-time }
+                fileRef: { type: string }
+      responses:
+        '200': { description: 已开具 }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/billing/subscription:
+    get:
+      tags: [subscription]
+      operationId: currentSubscription
+      summary: 当前租户订阅摘要
+      x-permission: billing:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Subscription' }
+  /api/internal/billing/tenants/{tenantId}/subscription:
+    get:
+      tags: [internal]
+      operationId: subscriptionSnapshot
+      summary: 权益快照（tenant/IAM/网关内部调用）
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/PlanSnapshot' }
+        '404':
+          description: 无有效订阅（FL120501）
+  /api/internal/billing/tenants/{tenantId}/seat-quota:
+    get:
+      tags: [internal]
+      operationId: seatQuota
+      summary: 席位配额
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '200': { description: OK }
+  /api/internal/billing/entitlement-check:
+    post:
+      tags: [internal]
+      operationId: entitlementCheck
+      summary: 套件必选单元覆盖校验
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tenantId, requiredUnits]
+              properties:
+                tenantId: { type: string }
+                requiredUnits:
+                  type: array
+                  items: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      covered: { type: boolean }
+                      missingUnits:
+                        type: array
+                        items: { type: string }
+  /api/internal/billing/usage:
+    post:
+      tags: [usage]
+      operationId: reportUsage
+      summary: 批量上报用量（dedup_key 幂等）
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tenantId, meterCode, records]
+              properties:
+                tenantId: { type: string }
+                meterCode:
+                  type: string
+                  enum: [seat_active, unit_subscribed, api_calls, storage_gb, event_pushes, workflow_instances]
+                windowStart: { type: string, format: date-time }
+                records:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [dedupKey, quantity]
+                    properties:
+                      dedupKey: { type: string, maxLength: 128 }
+                      quantity: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      accepted: { type: integer }
+                      duplicated: { type: integer }
+                      rejected: { type: integer }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string, maxLength: 64 }
+    IdempotencyKeyRequired:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, maxLength: 64 }
+    TenantId:
+      name: tenantId
+      in: path
+      required: true
+      schema: { type: string }
+    SubscriptionId:
+      name: subscriptionId
+      in: path
+      required: true
+      schema: { type: string }
+    BillId:
+      name: billId
+      in: path
+      required: true
+      schema: { type: string }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, default: 1, minimum: 1 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, default: 20, maximum: 100 }
+  responses:
+    BadRequest:
+      description: 参数非法（FL120101）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 状态冲突（FL120201/FL120601/FL120602/FL120801）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unprocessable:
+      description: 发票金额非法（FL120203）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      properties:
+        code: { type: string, example: FL120601 }
+        message: { type: string }
+        requestId: { type: string }
+        data: { type: object, nullable: true }
+    Plan:
+      type: object
+      properties:
+        planCode: { type: string }
+        productCode: { type: string }
+        planName: { type: string }
+        edition: { type: string }
+        status: { type: string }
+        latestVersion: { type: integer }
+    PlanVersionRequest:
+      type: object
+      required: [billingCycle, basePrice, minSeats, maxSeats, units]
+      properties:
+        billingCycle: { type: string, enum: [MONTH, YEAR] }
+        currency: { type: string, default: CNY }
+        basePrice: { type: string }
+        minSeats: { type: integer }
+        maxSeats: { type: integer }
+        quota:
+          type: object
+          additionalProperties: true
+        entitlement:
+          type: object
+          additionalProperties: true
+        meters:
+          type: array
+          items:
+            type: object
+            properties:
+              meterCode: { type: string }
+              includedQty: { type: string }
+              overagePrice: { type: string }
+              aggregation: { type: string, enum: [SUM, MAX] }
+              resetPeriod: { type: string, enum: [MONTH, PERIOD] }
+              enforcement: { type: string, enum: [HARD, SOFT, NONE] }
+        units:
+          type: array
+          items:
+            type: object
+            properties:
+              unitCode: { type: string }
+              included: { type: boolean }
+              addonPrice: { type: string }
+              defaultSeats: { type: integer }
+    CreateSubscriptionRequest:
+      type: object
+      required: [tenantId, planCode]
+      properties:
+        tenantId: { type: string }
+        planCode: { type: string }
+        planVersion: { type: integer }
+        trialDays: { type: integer, minimum: 0, maximum: 30 }
+        seats: { type: integer, minimum: 1 }
+        billingCycle: { type: string, enum: [MONTH, YEAR] }
+        suites:
+          type: array
+          items: { type: string }
+        requiredUnits:
+          type: array
+          items: { type: string }
+        autoRenew: { type: boolean, default: true }
+        source: { type: string, enum: [ADMIN, SALES, SELF_SERVICE] }
+        idempotencyKey: { type: string }
+    Subscription:
+      type: object
+      properties:
+        subscriptionId: { type: string }
+        tenantId: { type: string }
+        planCode: { type: string }
+        planVersion: { type: integer }
+        status:
+          type: string
+          enum: [TRIAL, ACTIVE, PAST_DUE, SUSPENDED, CANCELLED, EXPIRED]
+        billingCycle: { type: string }
+        seats: { type: integer }
+        autoRenew: { type: boolean }
+        startAt: { type: string, format: date-time }
+        currentPeriodStart: { type: string, format: date-time }
+        currentPeriodEnd: { type: string, format: date-time }
+        trialEndAt: { type: string, format: date-time, nullable: true }
+        cancelAtPeriodEnd: { type: boolean }
+        revision: { type: integer }
+        units:
+          type: array
+          items: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              itemType: { type: string }
+              itemCode: { type: string }
+              quantity: { type: string }
+              unitPrice: { type: string }
+              status: { type: string }
+    PlanSnapshot:
+      type: object
+      properties:
+        tenantId: { type: string }
+        subscriptionId: { type: string }
+        planCode: { type: string }
+        planVersion: { type: integer }
+        subscriptionStatus: { type: string }
+        seats: { type: integer }
+        seatPrice: { type: string }
+        units:
+          type: array
+          items: { type: string }
+        features:
+          type: object
+          additionalProperties: { type: string }
+        quotas:
+          type: object
+          additionalProperties: { type: string }
+        currentPeriodStart: { type: string, format: date-time }
+        currentPeriodEnd: { type: string, format: date-time }
+        trialEndAt: { type: string, format: date-time, nullable: true }
+    Bill:
+      type: object
+      properties:
+        billId: { type: string }
+        billNo: { type: string }
+        tenantId: { type: string }
+        subscriptionId: { type: string }
+        periodStart: { type: string, format: date-time }
+        periodEnd: { type: string, format: date-time }
+        currency: { type: string }
+        subtotal: { type: string }
+        discount: { type: string }
+        taxRate: { type: string }
+        taxAmount: { type: string }
+        totalAmount: { type: string }
+        paidAmount: { type: string }
+        status:
+          type: string
+          enum: [DRAFT, ISSUED, PARTIALLY_PAID, PAID, OVERDUE, VOID]
+        dueDate: { type: string, format: date-time, nullable: true }
+        usageIncomplete: { type: boolean }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              lineType: { type: string, enum: [PLAN, SEAT, UNIT, USAGE] }
+              itemCode: { type: string }
+              description: { type: string }
+              quantity: { type: string }
+              unitPrice: { type: string }
+              amount: { type: string }
