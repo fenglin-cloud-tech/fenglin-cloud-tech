@@ -97,6 +97,6 @@ describe('行业套件识别与 KPI', () => {
     expect(coverage.suites).toEqual([])
 
     const all = UNITS.map(unit => unit.unitCode)
-    expect(unitCoverageOf(all).unitCount).toBe(47)
+    expect(unitCoverageOf(all).unitCount).toBe(61)
   })
 })

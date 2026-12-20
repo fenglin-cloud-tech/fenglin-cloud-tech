@@ -250,7 +250,7 @@ public class SuiteCatalogLoader {
                 continue;
             }
             if (!SuiteUnits.contains(unitCode)) {
-                log.warn("套件 {} 引用了 47 单元目录之外的单元 {}（appId={}）",
+                log.warn("套件 {} 引用了平台单元目录之外的单元 {}（appId={}）",
                         suite.get("code"), unitCode, appId);
             }
             SuiteUnits.Unit known = SuiteUnits.find(unitCode).orElse(null);

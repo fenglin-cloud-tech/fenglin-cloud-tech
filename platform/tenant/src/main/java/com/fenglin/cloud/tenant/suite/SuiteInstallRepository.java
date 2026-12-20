@@ -204,15 +204,17 @@ public class SuiteInstallRepository {
                         WHERE install_id = ?
                         ORDER BY CASE step_code
                             WHEN 'VALIDATE' THEN 1 WHEN 'CREATE_INSTALL' THEN 2
-                            WHEN 'SNAPSHOT_CONFIG' THEN 3 WHEN 'MATERIALIZE_APPS' THEN 4
+                            WHEN 'RESOLVE_EXTENSIONS' THEN 3 WHEN 'MATERIALIZE_APPS' THEN 4
                             WHEN 'APPLY_ROLES' THEN 5 WHEN 'APPLY_ENTITLEMENTS' THEN 6
-                            WHEN 'BOOTSTRAP_MASTER_DATA' THEN 7 WHEN 'BOOTSTRAP_KPI' THEN 8
-                            WHEN 'SAMPLE_DOCS' THEN 9 WHEN 'PUBLISH_EVENT' THEN 10
-                            WHEN 'ACTIVATE' THEN 11 WHEN 'APPLY_UNIT_ADD' THEN 12
-                            WHEN 'APPLY_UNIT_DEPRECATE' THEN 13 WHEN 'APPLY_CONFIG' THEN 14
-                            WHEN 'APPLY_KPI' THEN 15 WHEN 'DISABLE_APPS' THEN 16
-                            WHEN 'REVOKE_ENTITLEMENTS' THEN 17 WHEN 'DISABLE_ROLES' THEN 18
-                            WHEN 'MARK_DISABLED' THEN 19 WHEN 'FINALIZE' THEN 20
+                            WHEN 'PROVISION_EXTENSION_SCHEMA' THEN 7 WHEN 'BIND_CONNECTORS' THEN 8
+                            WHEN 'BOOTSTRAP_MASTER_DATA' THEN 9 WHEN 'BOOTSTRAP_KPI' THEN 10
+                            WHEN 'SAMPLE_DOCS' THEN 11 WHEN 'APPLY_DATA_SCOPE' THEN 12
+                            WHEN 'PUBLISH_EVENT' THEN 13 WHEN 'ACTIVATE' THEN 14
+                            WHEN 'SNAPSHOT_CONFIG' THEN 15 WHEN 'APPLY_UNIT_ADD' THEN 16
+                            WHEN 'APPLY_UNIT_DEPRECATE' THEN 17 WHEN 'APPLY_CONFIG' THEN 18
+                            WHEN 'APPLY_KPI' THEN 19 WHEN 'DISABLE_APPS' THEN 20
+                            WHEN 'REVOKE_ENTITLEMENTS' THEN 21 WHEN 'DISABLE_ROLES' THEN 22
+                            WHEN 'MARK_DISABLED' THEN 23 WHEN 'FINALIZE' THEN 24
                             ELSE 99 END
                         """,
                 stepMapper(), installId);

@@ -3,7 +3,7 @@ import { PLATFORM_UNIT_TOTAL, SUITES } from '../../../../shared/suite-catalog'
 import { buildSuiteDetail } from '../../mock/fixtures'
 import { coverageOfSuite, resourceSummaryOfSuite, unitRowsWithConfig } from '../coverage'
 
-// 行业内容包 v2 的首发 7 套（suite.yaml suite.code）
+// 行业内容包 v2 的 10 套（7 个首发 + 医疗/教育/物流 MVP 已交付，suite.yaml suite.code）
 const EXPECTED_CODES = [
   'manufacturing',
   'process-manufacturing',
@@ -11,11 +11,14 @@ const EXPECTED_CODES = [
   'retail-chain',
   'construction',
   'professional-services',
-  'holding-group'
+  'holding-group',
+  'healthcare',
+  'education',
+  'logistics'
 ]
 
 describe('套件目录覆盖度', () => {
-  it('首发 7 套与内容包 suite.code 完全一致', () => {
+  it('首发 7 套 + 3 个行业 MVP 与内容包 suite.code 完全一致', () => {
     expect(SUITES.map(suite => suite.suiteCode)).toEqual(EXPECTED_CODES)
     SUITES.forEach(suite => {
       expect(suite.suiteName).toContain('行业套件')
@@ -23,7 +26,7 @@ describe('套件目录覆盖度', () => {
     })
   })
 
-  it('覆盖度按 47 个平台单元计算', () => {
+  it('覆盖度按 61 个平台单元计算', () => {
     SUITES.forEach(suite => {
       const coverage = coverageOfSuite(buildSuiteDetail(suite))
       expect(coverage.unitCount).toBeGreaterThan(20)

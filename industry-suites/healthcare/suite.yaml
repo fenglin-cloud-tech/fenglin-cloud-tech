@@ -1,0 +1,175 @@
+# 丰麟云枢 · 医疗健康行业套件（healthcare）
+# 内容资产：运营后台（47 单元组合）+ 门诊闭环垂直单元（CLN-V01/V02a/V02b/V03、FIN-V01a/V01b）。
+# 后端已交付：fl-biz-cln（8104，含 /api/fin/medical 医疗财务扩展）；前端：web/cln。
+
+suite:
+  code: healthcare
+  name: 医疗健康行业套件
+  name_en: Healthcare Suite
+  version: 1.0.0
+  industry_code: HEALTHCARE
+  content_type: 行业内容包
+  release_status: MVP 已交付
+  delivery_status: MVP 已交付
+  updated_at: "2026-12-20"
+  owner: 业务域产品组
+  brand: 丰麟云枢
+
+  mvp:
+    scope: 门诊闭环（建档 → 挂号 → 就诊 → 医嘱/病历 → 收费 → 医保结算）
+    backend:
+      - fl-biz-cln:8104（/api/cln 临床域 + /api/fin/medical 医疗财务扩展）
+    frontend:
+      - web/cln（微应用 fl-cln-web，挂载 /apps/cln，页签 patient/registration/visit/emr/charge/insurance）
+    vertical_units: [CLN-V01, CLN-V02a, CLN-V02b, CLN-V03, FIN-V01a, FIN-V01b]
+    boundary: 只交付门诊核心闭环与门诊病历；住院、手术、护理、病案、院感、体检、SPD、全量 LIS/PACS 仍为缺口（gaps.md）
+
+  positioning:
+    one_liner: 面向医院、连锁门诊与医疗集团的门诊闭环 + 运营后台一体化套件：建档挂号、就诊病历、收费医保，叠加人事、财务、药耗、资产与合规。
+    value:
+      - 患者主索引、号源挂号、签到分诊、接诊、医嘱处方、门诊病历与收费医保在同一工作入口完成，门诊主链不跨系统。
+      - 药品与耗材从供应商准入、采购、入库、科室领用到库存预警全链路可追溯。
+      - 医疗设备与后勤资产台账、维修保养、折旧与盘点统一。
+      - 预算、费用、应付、资金与合同合规形成医院运营管控闭环。
+      - 人力招聘、执业资格、排班、培训与薪酬一体化。
+    non_goals:
+      - 不提供住院、手术麻醉、护理记录、病案首页与 ICD 质控、院感监测（见 gaps.md G-01/G-05/G-06）。
+      - 不提供全量 LIS/PACS：只做检查检验申请与结果索引，处理由连接器对接第三方（见 G-02）。
+      - 不提供 DRG/DIP 全量结算与医保政策全覆盖：MVP 为普通门诊 + 本地医保目录 + 结算清单 + 申报回款对账（见 G-03）。
+      - 不提供药事审方、SPD 与高值耗材 UDI 逐件追溯（见 G-04/G-09）。
+    assumptions:
+      - 首发口径按《01-行业套件设计》§3.3 扩展，本套件为 MVP 已交付行业套件，可独立安装。
+      - 临床域以独立域服务交付，医疗财务以 FIN 扩展包交付，二者均需随套件登记权益。
+      - 「患者」不是 CRM 客户；CRM 仅用于企业体检、保险机构与团体客户。
+
+  target:
+    industries: [综合医院, 专科医院, 康复医院, 连锁门诊, 医疗集团]
+    customer_size:
+      beds: 100 - 3000 张
+      outpatient_daily: 100 - 3000 人次
+      employees: 300 - 8000 人
+      revenue: 1 亿元以上
+    org_profile:
+      - 集团/院区 + 临床科室 + 医技科室 + 职能科室
+      - 药品、耗材、设备三类物资
+      - 医保与自费并行
+    key_scenarios:
+      - 患者建档、号源与挂号、签到分诊、叫号与接诊
+      - 医嘱处方、门诊病历签名、检查检验申请与结果回写
+      - 自费/医保混合收费、退费审批、医保结算清单、申报与回款对账
+      - 药品耗材采购、入库、科室领用与库存预警
+      - 医疗设备资产台账、维修保养与折旧
+      - 预算编制、费用报销、应付与资金计划
+      - 供应商资质、合同与合规审计
+      - 招聘、执业资格、排班、培训与薪酬
+
+  coverage:
+    covered_units: 34
+    optional_units: 2
+    optional_units_extra: 3
+    vertical_units: 6
+    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元；vertical_units=CLN/FIN 垂直单元数量"
+    domains: [CLN, HCM, PAY, EXP, FIN, EAM, SCM, GRC, OAC, CRM, BI, AI]
+    basis: 门诊闭环 6 个垂直单元已交付；住院/手术/病案/院感/SPD 等缺口单列 gaps.md
+
+  units:
+    # ---------------------------------------------------------------- 门诊闭环（垂直单元，MVP 已交付）
+    - {unit_id: fl-cln-patient, delivery_id: CLN-V01, unit_code: CLN-V01, name: 患者主索引（EMPI）, domain: CLN, version: 1.0.0, tier: core, required: true, entry: "/apps/cln?tab=patient", service: "fl-biz-cln:8104", contract: healthcare.openapi.yaml, permissions: [cln:patient:read, cln:patient:write, cln:patient:merge, cln:patient:split, cln:patient:export], capabilities: [患者建档与身份匹配, 重复患者合并/拆分, 患者主索引与就诊历史]}
+    - {unit_id: fl-cln-registration, delivery_id: CLN-V02a, unit_code: CLN-V02a, name: 号源与挂号, domain: CLN, version: 1.0.0, tier: core, required: true, entry: "/apps/cln?tab=registration", service: "fl-biz-cln:8104", contract: healthcare.openapi.yaml, permissions: [cln:schedule:read, cln:schedule:write, cln:registration:read, cln:registration:write, cln:registration:cancel], capabilities: [科室/医生排班与号源发布, 窗口与自助挂号, 挂号取消与退号, 排队号生成]}
+    - {unit_id: fl-cln-visit, delivery_id: CLN-V02b, unit_code: CLN-V02b, name: 签到分诊与接诊, domain: CLN, version: 1.0.0, tier: core, required: true, entry: "/apps/cln?tab=visit", service: "fl-biz-cln:8104", contract: healthcare.openapi.yaml, permissions: [cln:visit:read, cln:visit:start, cln:visit:finish, cln:visit:triage, cln:visit:transfer, cln:queue:read, cln:queue:call], capabilities: [签到与队列, 叫号与分诊, 接诊与结束就诊, 转诊]}
+    - {unit_id: fl-cln-emr, delivery_id: CLN-V03, unit_code: CLN-V03, name: 医嘱与门诊病历, domain: CLN, version: 1.0.0, tier: core, required: true, entry: "/apps/cln?tab=emr", service: "fl-biz-cln:8104", contract: healthcare.openapi.yaml, permissions: [cln:order:read, cln:order:write, cln:order:cancel, cln:order:execute, cln:prescription:issue, cln:prescription:dispense, cln:emr:read, cln:emr:write, cln:emr:sign, cln:lis:read, cln:lis:write, cln:pacs:read, cln:pacs:write], capabilities: [医嘱与处方, 检查检验申请与结果索引, 门诊病历书写与签名, 发药状态回写]}
+    - {unit_id: fl-fin-medical, delivery_id: FIN-V01a, unit_code: FIN-V01a, name: 医疗收费, domain: FIN, version: 1.0.0, tier: core, required: true, entry: "/apps/cln?tab=charge", service: "fl-biz-cln:8104", contract: healthcare.openapi.yaml, permissions: [fin:medical:read, fin:medical:write, fin:medical:charge, fin:medical:catalog:write, fin:medical:refund:approve, fin:medical:audit], capabilities: [收费项目与价表, 待收费明细与试算, 自费/医保混合收费, 退费审批, 日结]}
+    - {unit_id: fl-fin-insurance, delivery_id: FIN-V01b, unit_code: FIN-V01b, name: 医保结算, domain: FIN, version: 1.0.0, tier: core, required: true, entry: "/apps/cln?tab=insurance", service: "fl-biz-cln:8104", contract: healthcare.openapi.yaml, permissions: [fin:medical:read, fin:medical:settle, fin:medical:claim, fin:medical:reconcile], capabilities: [医保目录映射, 结算清单与基金/个人分段, 申报批次, 回款对账与差异登记]}
+
+    # ---------------------------------------------------------------- 运营后台（47 单元组合）
+    - {unit_id: fl-hcm, delivery_id: P0-2, unit_code: FL-HCM-01, name: 组织人事, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [hcm:read, hcm:org:write, hcm:employee:write, hcm:employee:offboard], capabilities: [院区/科室/岗位与编制, 员工花名册与执业资格附件元数据]}
+    - {unit_id: fl-hcm-att, delivery_id: P0-3, unit_code: FL-HCM-02, name: 考勤与排班, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm?tab=attendance", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [att:read, att:clock, att:leave:approve, att:schedule:write, att:summary:close], capabilities: [三班倒与科室排班, 打卡请假, 月度汇总]}
+    - {unit_id: fl-hcm-recruit, delivery_id: P1-1, unit_code: FL-HCM-03, name: 招聘与人才, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm?tab=recruit", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [hcm:recruit:read, hcm:recruit:write, hcm:recruit:approve], capabilities: [医师/护理招聘需求, 候选人管道, 面试与 Offer]}
+    - {unit_id: fl-hcm-perf, delivery_id: P1-2, unit_code: FL-HCM-04, name: 绩效与目标, domain: HCM, version: 0.1.0, tier: standard, required: true, entry: "/apps/hcm?tab=performance", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [hcm:perf:read, hcm:perf:write, hcm:perf:close], capabilities: [科室与个人绩效, 目标与评价, 校准]}
+    - {unit_id: fl-hcm-training, delivery_id: P2-15, unit_code: HCM-06, name: 培训与学习, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm?tab=training", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [hcm:training:read, hcm:training:write, hcm:training:publish], capabilities: [继续教育课程, 学分学时, 证书到期, 合规完成率]}
+    - {unit_id: fl-pay, delivery_id: P0-7, unit_code: FL-PAY-01, name: 薪酬与个税, domain: PAY, version: 0.1.0, tier: core, required: true, entry: "/apps/pay", service: "fl-biz-pay:8092", contract: pay.yaml, permissions: [pay:read, pay:salary:write, pay:payroll:run, pay:payroll:approve, pay:payslip:read, pay:tax:read], capabilities: [薪资档案, 夜班与绩效奖金项目, 算薪与个税]}
+    - {unit_id: fl-exp, delivery_id: P0-1, unit_code: FL-EXP-01, name: 费用报销, domain: EXP, version: 0.1.0, tier: core, required: true, entry: "/apps/expense", service: "fl-biz-expense:8085", contract: expense.yaml, permissions: [expense.report.read, expense.report.submit], capabilities: [差旅与科室费用报销, 预算占用]}
+    - {unit_id: fl-fin, delivery_id: P0-4, unit_code: FL-FIN-01, name: 财务会计（总账）, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:read, fin:account:write, fin:voucher:write, fin:voucher:review, fin:voucher:post, fin:period:close, fin:report:read], capabilities: [医疗收入与成本科目, 凭证与期间, 三大报表]}
+    - {unit_id: fl-fin-ar, delivery_id: P1-3, unit_code: FL-FIN-02, name: 应收与收入, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=ar", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:ar:read, fin:ar:write, fin:ar:issue, fin:ar:receipt], capabilities: [团体客户与保险机构应收, 开票与核销, 账龄]}
+    - {unit_id: fl-fin-ap, delivery_id: P1-4, unit_code: FL-FIN-03, name: 应付与结算, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=ap", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:ap:read, fin:ap:write, fin:ap:register, fin:ap:payment], capabilities: [药品耗材与设备应付, 付款核销, 账龄]}
+    - {unit_id: fl-fin-budget, delivery_id: P1-5, unit_code: FL-FIN-04, name: 全面预算, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=budget", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:budget:read, fin:budget:write, fin:budget:approve], capabilities: [科室与项目预算, 执行占用与差异预警]}
+    - {unit_id: fl-fin-tax, delivery_id: P1-6, unit_code: FL-FIN-05, name: 税务与发票, domain: FIN, version: 0.1.0, tier: standard, required: true, entry: "/apps/fin?tab=tax", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:tax:read, fin:tax:write, fin:tax:file], capabilities: [医疗免税与应税项目, 发票池, 纳税申报]}
+    - {unit_id: fl-fin-treasury, delivery_id: P2-07, unit_code: FIN-06, name: 资金与银企, domain: FIN, version: 0.1.0, tier: standard, required: true, entry: "/apps/fin?tab=treasury", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:treasury:read, fin:treasury:write, fin:treasury:execute], capabilities: [资金计划, 收付款指令, 头寸]}
+    - {unit_id: fl-asset, delivery_id: P0-5, unit_code: FL-EAM-01, name: 固定资产, domain: EAM, version: 0.1.0, tier: core, required: true, entry: "/apps/eam", service: "fl-biz-eam:8089", contract: eam.yaml, permissions: [eam:read, eam:asset:write, eam:asset:dispose, eam:inventory:write, eam:depreciation:run], capabilities: [医疗设备与后勤资产台账, 领用调拨维修报废, 折旧与盘点]}
+    - {unit_id: fl-eam-facility, delivery_id: P2-16, unit_code: EAM-02, name: 设施与空间, domain: EAM, version: 0.1.0, tier: standard, required: true, entry: "/apps/eam?tab=facility", service: "fl-biz-eam:8089", contract: eam.yaml, permissions: [eam:facility:read, eam:facility:write, eam:facility:book, eam:visitor:read, eam:visitor:write], capabilities: [诊室/病区房间, 会议室预约, 门禁访客, 能耗分摊, 物业工单]}
+    - {unit_id: fl-scm-supplier, delivery_id: P1-7, unit_code: FL-SCM-01, name: 供应商管理, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=supplier", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:supplier:read, scm:supplier:write, scm:supplier:approve], capabilities: [药品/耗材/设备供应商准入, 资质附件元数据, 冻结与绩效]}
+    - {unit_id: fl-scm-purchase, delivery_id: P1-8, unit_code: FL-SCM-02, name: 采购管理, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=purchase", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:purchase:read, scm:purchase:write, scm:purchase:approve], capabilities: [药品耗材请购、比价、订单、收货退货, 价格库]}
+    - {unit_id: fl-scm-inventory, delivery_id: P1-9, unit_code: FL-SCM-03, name: 库存与仓储, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=inventory", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:inventory:read, scm:inventory:write, scm:inventory:adjust], capabilities: [药库/耗材库/科室二级库, 批次出入库, 盘点, 安全库存]}
+    - {unit_id: fl-scm-replenishment, delivery_id: P2-12, unit_code: SCM-05, name: 需求计划与补货, domain: SCM, version: 0.1.0, tier: standard, required: true, entry: "/apps/scm?tab=replenishment", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:replenish:read, scm:replenish:write, scm:replenish:run], capabilities: [耗材需求预测, 安全库存, 补货建议, 缺料预警]}
+    - {unit_id: fl-ctr, delivery_id: P0-6, unit_code: FL-GRC-01, name: 合同全生命周期, domain: GRC, version: 0.1.0, tier: core, required: true, entry: "/apps/grc", service: "fl-biz-grc:8091", contract: grc.yaml, permissions: [grc:read, grc:contract:write, grc:contract:approve, grc:contract:sign, grc:contract:archive], capabilities: [药品耗材采购合同、设备维保合同、合作协议, 审批签署归档与到期提醒]}
+    - {unit_id: fl-grc-legal, delivery_id: P2-09, unit_code: GRC-02, name: 法务与诉讼, domain: GRC, version: 0.1.0, tier: standard, required: true, entry: "/apps/grc?tab=legal", service: "fl-biz-grc:8091", contract: grc.yaml, permissions: [grc:legal:read, grc:legal:write, grc:legal:close], capabilities: [医疗纠纷案件, 外聘律师, 法律风险与费用]}
+    - {unit_id: fl-grc-audit, delivery_id: P2-10, unit_code: GRC-03, name: 内控与审计, domain: GRC, version: 0.1.0, tier: standard, required: true, entry: "/apps/grc?tab=audit", service: "fl-biz-grc:8091", contract: grc.yaml, permissions: [grc:audit:read, grc:audit:write, grc:audit:execute], capabilities: [风险矩阵, 内控控制点, 审计计划底稿, 整改跟踪, 举报调查]}
+    - {unit_id: fl-oa, delivery_id: P0-8, unit_code: FL-OAC-01, name: 协同办公, domain: OAC, version: 0.1.0, tier: standard, required: true, entry: "/apps/oac", service: "fl-biz-oac:8093", contract: oac.yaml, permissions: [oac:read, oac:announcement:write, oac:document:write, oac:meeting:write, oac:task:write], capabilities: [公告、文档、会议、任务]}
+    # P1-21 在平台目录中是「档案与知识」一个单元，对应档案、知识库两个应用入口，这里按一个单元登记。
+    - {delivery_id: P1-21, unit_code: FL-OAC-02, name: 档案与知识, domain: OAC, version: 0.1.0, tier: core, required: true, entry: "/apps/oac?tab=archive", service: "fl-biz-oac:8093", contract: oac.yaml, permissions: [oac:archive:read, oac:archive:write, oac:archive:borrow, oac:knowledge:read, oac:knowledge:write, oac:knowledge:publish], capabilities: [文书与合同档案, 保管期限, 借阅审批, 制度与操作规程, 知识分类与发布]}
+    - {unit_id: fl-oac-admin, delivery_id: P2-17, unit_code: OAC-03, name: 行政服务, domain: OAC, version: 0.1.0, tier: standard, required: true, entry: "/apps/oac?tab=admin", service: "fl-biz-oac:8093", contract: oac.yaml, permissions: [oac:admin:read, oac:admin:write, oac:admin:approve], capabilities: [用车、办公用品、行政服务台派单]}
+    - {unit_id: fl-crm-account, delivery_id: P1-10, unit_code: FL-CRM-01, name: 客户 360, domain: CRM, version: 0.1.0, tier: optional, required: false, entry: "/apps/crm?tab=account", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:account:read, crm:account:write], capabilities: [企业体检与保险机构客户, 合作历史]}
+    - {unit_id: fl-crm-service, delivery_id: P2-13, unit_code: CRM-05, name: 售后服务与工单, domain: CRM, version: 0.1.0, tier: optional, required: false, entry: "/apps/crm?tab=service", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:service:read, crm:service:write, crm:service:dispatch], capabilities: [团体体检服务工单, 派单与 SLA, 回访]}
+    - {unit_id: fl-bi, delivery_id: P1-18, unit_code: FL-BI-01, name: 经营分析驾驶舱, domain: BI, version: 0.1.0, tier: core, required: true, entry: "/apps/bi?tab=dashboard", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:dashboard:read, bi:dashboard:write, bi:dashboard:publish], capabilities: [KPI 卡片与图表]}
+    - {unit_id: fl-bi-analysis, delivery_id: P1-19, unit_code: FL-BI-02, name: 自助分析与报表, domain: BI, version: 0.1.0, tier: standard, required: true, entry: "/apps/bi?tab=analysis", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:report:read, bi:report:write], capabilities: [语义层查询, 报表导出与订阅]}
+    - {unit_id: fl-bi-metric, delivery_id: P1-20, unit_code: FL-BI-03, name: 指标与数据资产, domain: BI, version: 0.1.0, tier: standard, required: true, entry: "/apps/bi?tab=metric", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:metric:read, bi:metric:write, bi:asset:read], capabilities: [指标目录与口径, 数据资产]}
+
+  optional_units:
+    - {unit_id: fl-crm-member, reason: 会员制健康管理与企业员工福利}
+    - {unit_id: fl-ai, reason: 药品耗材用量预测与供应商风险预警}
+    - {unit_id: fl-scm-logistics, reason: 药品冷链配送与院外物流}
+
+  dependencies:
+    platform_services: [fl-gateway:8080, fl-mid-iam:8081, fl-mid-tenant:8082, fl-mid-authz:8083, fl-mid-audit:8084, fl-biz-workbench:8086]
+    domain_services: [fl-biz-cln:8104]
+    middleware: [PostgreSQL 16 或 H2 演示, Outbox 事件中继]
+    connectors:
+      - {code: lis-generic, capability: lab.result, required: false, fallback: manual_entry}
+      - {code: pacs-dicom, capability: imaging.report, required: false, fallback: manual_entry}
+      - {code: insurance-platform, capability: medical.insurance.claim, required: false, fallback: offline_batch}
+    unit_edges:
+      - {from: CLN-V01, to: CLN-V02a, type: sync_api, api: "GET /api/cln/patients", purpose: 挂号前患者主索引匹配与建档}
+      - {from: CLN-V02a, to: CLN-V02b, type: event, event: fl.cln.registration.created.v1, purpose: 挂号后进入签到与候诊队列}
+      - {from: CLN-V02b, to: CLN-V03, type: event, event: fl.cln.visit.started.v1, purpose: 接诊后可开医嘱与写病历}
+      - {from: CLN-V03, to: FIN-V01a, type: event, event: fl.cln.visit.finished.v1, purpose: 就诊结束汇总待收费明细}
+      - {from: FIN-V01a, to: FIN-V01b, type: event, event: fl.fin.medical.charge.paid.v1, purpose: 收费完成生成医保结算清单}
+      - {from: FIN-V01b, to: fl-fin-ar, type: event, event: fl.fin.medical.claim.reconciled.v1, purpose: 医保回款对账进入应收核销}
+      - {from: CLN-V03, to: fl-scm-inventory, type: sync_api, api: "POST /api/scm/stock/issue", purpose: 处方发药扣减药房库存}
+      - {from: fl-scm-purchase, to: fl-scm-inventory, type: event, event: fl.scm.goods.receipt.v1, purpose: 药品耗材收货入库}
+      - {from: fl-scm-purchase, to: fl-fin-ap, type: event, event: fl.scm.goods.receipt.v1, purpose: 收货形成应付}
+      - {from: fl-asset, to: fl-fin, type: event, event: fl.eam.depreciation.run.v1, purpose: 设备折旧入账}
+      - {from: fl-hcm-att, to: fl-pay, type: event, event: fl.hcm.attendance.monthly_closed.v1, purpose: 考勤汇总驱动算薪}
+      - {from: fl-ctr, to: fl-fin-ap, type: event, event: fl.grc.contract.signed.v1, purpose: 采购/维保合同签署后进入付款}
+
+  minimum_combo:
+    - code: demo
+      name: 最小可演示组合（12 单元）
+      units: [CLN-V01, CLN-V02a, CLN-V02b, CLN-V03, FIN-V01a, FIN-V01b, fl-hcm, fl-hcm-att, fl-fin, fl-scm-inventory, fl-oa, fl-bi]
+      scenario: 建档→挂号→签到叫号→接诊→医嘱病历签名→收费→医保结算；药房库存扣减
+    - code: standard
+      name: 标准开通组合（31 单元）
+      units: [CLN-V01, CLN-V02a, CLN-V02b, CLN-V03, FIN-V01a, FIN-V01b, fl-hcm, fl-hcm-att, fl-hcm-recruit, fl-hcm-perf, fl-hcm-training, fl-pay, fl-exp, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-asset, fl-eam-facility, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-ctr, fl-grc-legal, fl-grc-audit, fl-oa, fl-oac-archive, fl-bi]
+      scenario: 门诊闭环 + 运营后台完整覆盖
+    - code: full
+      name: 全量组合（35 单元）
+      units: [CLN-V01, CLN-V02a, CLN-V02b, CLN-V03, FIN-V01a, FIN-V01b, fl-hcm, fl-hcm-att, fl-hcm-recruit, fl-hcm-perf, fl-hcm-training, fl-pay, fl-exp, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-asset, fl-eam-facility, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-ctr, fl-grc-legal, fl-grc-audit, fl-oa, fl-oac-archive, fl-oac-knowledge, fl-oac-admin, fl-crm-account, fl-crm-service, fl-bi]
+      scenario: 集团多院区 + 门诊闭环 + 团体客户 + 行政服务
+
+  selling:
+    edition: 行业套件（在平台标准版之上叠加）
+    packaging:
+      - 门诊闭环 6 单元（CLN×4 + FIN-V01a/V01b）为最小可售组合
+      - 运营后台单元按需叠加，住院与病案不承诺
+      - 床位数为商务量纲之一
+    metering:
+      - 员工数（HCM/PAY 口径）
+      - 院区数 / 科室数
+      - 月门诊量（CLN 计费口径）
+      - 价格不在内容包内定义
+    tenant_enablement:
+      mechanism: wb_app_subscription
+      note: 应用级订阅 + 单元权益；院区/科室数据范围未实现（gaps.md G-12）
+      default_subscribed_apps: [fl-cln-patient, fl-cln-registration, fl-cln-visit, fl-cln-emr, fl-fin-medical, fl-fin-insurance, fl-cln-web, fl-hcm, fl-hcm-att, fl-hcm-recruit, fl-hcm-perf, fl-hcm-training, fl-pay, fl-exp, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-asset, fl-eam-facility, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-ctr, fl-grc-legal, fl-grc-audit, fl-oa, fl-oac-archive, fl-oac-knowledge, fl-oac-admin, fl-bi, fl-bi-analysis, fl-bi-metric]
+    trial_scope:
+      - 演示租户可复用药品耗材、设备与患者种子数据
+      - 试用开 demo 组合
