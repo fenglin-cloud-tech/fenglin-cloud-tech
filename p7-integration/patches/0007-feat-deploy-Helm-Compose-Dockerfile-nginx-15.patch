@@ -1,0 +1,3119 @@
+From 6390f1d2b3fe51e1d018200c105d929720bb04a1 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E4=B8=B0=E9=BA=9F=E4=BA=91=E5=88=9B=20=E5=90=8E=E7=AB=AF?=
+ <backend@fenglin-cloud.tech>
+Date: Sun, 20 Dec 2026 17:08:28 +0800
+Subject: [PATCH 7/9] =?UTF-8?q?feat(deploy):=20=E7=A7=81=E6=9C=89=E5=8C=96?=
+ =?UTF-8?q?=E9=83=A8=E7=BD=B2=EF=BC=88Helm/Compose/Dockerfile/nginx=20+=20?=
+ =?UTF-8?q?15=20=E9=A1=B9=E9=83=A8=E7=BD=B2=E8=B5=84=E4=BA=A7=EF=BC=89?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .env.example                                  |  14 ++
+ deploy/Dockerfile.web                         |  18 +-
+ deploy/docker-compose.yml                     |  77 +++++-
+ deploy/helm/fenglin-cloud-hub/Chart.yaml      |  14 ++
+ .../fenglin-cloud-hub/templates/NOTES.txt     |  27 ++
+ .../fenglin-cloud-hub/templates/_helpers.tpl  |  51 ++++
+ .../templates/configmap-common.yaml           |  51 ++++
+ .../fenglin-cloud-hub/templates/gateway.yaml  | 198 +++++++++++++++
+ .../templates/infra-kafka.yaml                | 108 ++++++++
+ .../templates/infra-minio.yaml                | 102 ++++++++
+ .../templates/infra-postgres.yaml             | 109 ++++++++
+ .../templates/infra-redis.yaml                |  93 +++++++
+ .../fenglin-cloud-hub/templates/ingress.yaml  |  39 +++
+ .../templates/license-configmap.yaml          |  23 ++
+ .../templates/namespace.yaml                  |   9 +
+ .../templates/networkpolicy.yaml              |  65 +++++
+ .../templates/postgres-initdb-configmap.yaml  |  13 +
+ .../fenglin-cloud-hub/templates/secret.yaml   |  26 ++
+ .../fenglin-cloud-hub/templates/services.yaml | 119 +++++++++
+ .../helm/fenglin-cloud-hub/templates/web.yaml | 108 ++++++++
+ deploy/helm/fenglin-cloud-hub/values.yaml     | 237 ++++++++++++++++++
+ deploy/k8s/README.md                          |   3 +
+ deploy/nginx.conf                             |  45 ++--
+ deploy/private/README.md                      | 131 ++++++++++
+ deploy/private/VERIFICATION.md                | 104 ++++++++
+ deploy/private/build-offline-bundle.sh        | 114 +++++++++
+ deploy/private/gen-values.sh                  |  63 +++++
+ deploy/private/healthcheck.sh                 |  96 +++++++
+ deploy/private/install.sh                     | 100 ++++++++
+ deploy/private/license.sh                     |  73 ++++++
+ deploy/private/rollback.sh                    |  38 +++
+ deploy/private/upgrade.sh                     |  49 ++++
+ deploy/private/verify.sh                      | 167 ++++++++++++
+ .../src/main/resources/application.yml        |  22 --
+ scripts/serve-spa.mjs                         |  26 ++
+ web/workbench/src/views/AiAppView.vue         |   2 +-
+ web/workbench/src/views/BiAppView.vue         |   2 +-
+ web/workbench/src/views/CrmAppView.vue        |   2 +-
+ web/workbench/src/views/EamAppView.vue        |   2 +-
+ web/workbench/src/views/ExpenseAppView.vue    |   7 +-
+ web/workbench/src/views/FinAppView.vue        |   2 +-
+ web/workbench/src/views/GrcAppView.vue        |   2 +-
+ web/workbench/src/views/HcmAppView.vue        |   2 +-
+ web/workbench/src/views/LoginView.vue         |   2 +-
+ web/workbench/src/views/MomAppView.vue        |   2 +-
+ web/workbench/src/views/OacAppView.vue        |   2 +-
+ web/workbench/src/views/PayAppView.vue        |   2 +-
+ web/workbench/src/views/PmAppView.vue         |   2 +-
+ web/workbench/src/views/ScmAppView.vue        |   2 +-
+ 49 files changed, 2504 insertions(+), 61 deletions(-)
+ create mode 100644 deploy/helm/fenglin-cloud-hub/Chart.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/NOTES.txt
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/_helpers.tpl
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/configmap-common.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/gateway.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/infra-kafka.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/infra-minio.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/infra-postgres.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/infra-redis.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/ingress.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/license-configmap.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/namespace.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/networkpolicy.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/postgres-initdb-configmap.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/secret.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/services.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/templates/web.yaml
+ create mode 100644 deploy/helm/fenglin-cloud-hub/values.yaml
+ create mode 100644 deploy/private/README.md
+ create mode 100644 deploy/private/VERIFICATION.md
+ create mode 100755 deploy/private/build-offline-bundle.sh
+ create mode 100755 deploy/private/gen-values.sh
+ create mode 100755 deploy/private/healthcheck.sh
+ create mode 100755 deploy/private/install.sh
+ create mode 100755 deploy/private/license.sh
+ create mode 100755 deploy/private/rollback.sh
+ create mode 100755 deploy/private/upgrade.sh
+ create mode 100755 deploy/private/verify.sh
+
+diff --git a/.env.example b/.env.example
+index 8ce63bd..c6974a7 100644
+--- a/.env.example
++++ b/.env.example
+@@ -117,3 +117,17 @@ VITE_PM_MOCK=1
+ FL_DB_HOST=postgres
+ FL_DB_USER=fenglin
+ FL_DB_PASSWORD=
++
++# 私有化基础设施：Redis（会话/限流缓存）与 MinIO（审计归档/附件对象存储）
++FL_REDIS_PASSWORD=
++FL_MINIO_ROOT_USER=fl-minio-admin
++FL_MINIO_ROOT_PASSWORD=
++# 服务接入（可选）：redis://:<password>@redis:6379/0 与 http://minio:9000
++FL_REDIS_URI=
++FL_MINIO_ENDPOINT=
++FL_MINIO_ACCESS_KEY=
++FL_MINIO_SECRET_KEY=
++
++# 许可文件（Helm 挂载到 /etc/fl/license/license.json；由 deploy/private/license.sh 生成）
++FL_LICENSE_FILE=
++
+diff --git a/deploy/Dockerfile.web b/deploy/Dockerfile.web
+index a38a24e..d26c410 100644
+--- a/deploy/Dockerfile.web
++++ b/deploy/Dockerfile.web
+@@ -5,8 +5,22 @@ COPY web ./web
+ RUN npm ci --no-audit --no-fund && npm run build
+ 
+ FROM nginx:1.27-alpine
++# 15 个前端产物：工作台 + 管理端 + 13 个业务微应用。
+ COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+ COPY --from=build /src/web/workbench/dist /usr/share/nginx/html/workbench
+ COPY --from=build /src/web/admin/dist /usr/share/nginx/html/admin
+-COPY --from=build /src/web/expense-app/dist /usr/share/nginx/html/expense-app
+-EXPOSE 5173 5174 5175
++COPY --from=build /src/web/expense-app/dist /usr/share/nginx/html/micro/expense
++COPY --from=build /src/web/hcm-app/dist /usr/share/nginx/html/micro/hcm
++COPY --from=build /src/web/fin-app/dist /usr/share/nginx/html/micro/fin
++COPY --from=build /src/web/eam-app/dist /usr/share/nginx/html/micro/eam
++COPY --from=build /src/web/grc-app/dist /usr/share/nginx/html/micro/grc
++COPY --from=build /src/web/pay-app/dist /usr/share/nginx/html/micro/pay
++COPY --from=build /src/web/oac-app/dist /usr/share/nginx/html/micro/oac
++COPY --from=build /src/web/scm-app/dist /usr/share/nginx/html/micro/scm
++COPY --from=build /src/web/crm-app/dist /usr/share/nginx/html/micro/crm
++COPY --from=build /src/web/pm-app/dist /usr/share/nginx/html/micro/pm
++COPY --from=build /src/web/bi-app/dist /usr/share/nginx/html/micro/bi
++COPY --from=build /src/web/mom-app/dist /usr/share/nginx/html/micro/mom
++COPY --from=build /src/web/ai-app/dist /usr/share/nginx/html/micro/ai
++EXPOSE 5173 5174
++HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1:5173/healthz || exit 1
+diff --git a/deploy/docker-compose.yml b/deploy/docker-compose.yml
+index 5a82945..ba7caff 100644
+--- a/deploy/docker-compose.yml
++++ b/deploy/docker-compose.yml
+@@ -19,10 +19,9 @@ services:
+     ports:
+       - "127.0.0.1:5432:5432"
+ 
+-  # 可选：docker compose --profile kafka up 时启用，配合 FL_EVENTS_TRANSPORT=kafka
++  # 事件总线：默认随栈启动（FL_EVENTS_TRANSPORT=logging 时不投递）；切 kafka 时直接复用。
+   kafka:
+     image: apache/kafka:3.7.0
+-    profiles: ["kafka"]
+     environment:
+       KAFKA_NODE_ID: 1
+       KAFKA_PROCESS_ROLES: broker,controller
+@@ -34,8 +33,49 @@ services:
+       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
++    healthcheck:
++      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
++      interval: 10s
++      timeout: 5s
++      retries: 12
++    ports:
++      - "127.0.0.1:9092:9092"
++
++  # 会话/令牌状态缓存与分布式限流（可选依赖，服务通过 FL_REDIS_URI 接入）
++  redis:
++    image: redis:7-alpine
++    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${FL_REDIS_PASSWORD:?FL_REDIS_PASSWORD 必须由环境变量或密钥文件注入}"]
++    environment:
++      TZ: Asia/Shanghai
++      FL_REDIS_PASSWORD: ${FL_REDIS_PASSWORD:?FL_REDIS_PASSWORD 必须由环境变量或密钥文件注入}
++    volumes:
++      - redisdata:/data
++    healthcheck:
++      test: ["CMD-SHELL", "redis-cli -a \"$$FL_REDIS_PASSWORD\" ping | grep -q PONG"]
++      interval: 5s
++      timeout: 3s
++      retries: 20
+     ports:
+-      - "9092:9092"
++      - "127.0.0.1:6379:6379"
++
++  # 对象存储：审计归档 WORM、发票/附件、离线上传包（服务通过 FL_MINIO_* 接入）
++  minio:
++    image: minio/minio:RELEASE.2024-10-13T13-34-11Z
++    command: ["server", "/data", "--console-address", ":9001"]
++    environment:
++      MINIO_ROOT_USER: ${FL_MINIO_ROOT_USER:?FL_MINIO_ROOT_USER 必须由环境变量或密钥文件注入}
++      MINIO_ROOT_PASSWORD: ${FL_MINIO_ROOT_PASSWORD:?FL_MINIO_ROOT_PASSWORD 必须由环境变量或密钥文件注入（≥8 字符）}
++      TZ: Asia/Shanghai
++    volumes:
++      - miniodata:/data
++    healthcheck:
++      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
++      interval: 10s
++      timeout: 5s
++      retries: 12
++    ports:
++      - "127.0.0.1:9000:9000"
++      - "127.0.0.1:9001:9001"
+ 
+   fl-mid-audit:
+     build:
+@@ -182,6 +222,27 @@ services:
+       postgres:
+         condition: service_healthy
+ 
++  fl-biz-eam:
++    build:
++      context: ..
++      dockerfile: deploy/Dockerfile.service
++      args:
++        MODULE: domains/eam
++    environment:
++      SPRING_PROFILES_ACTIVE: postgres
++      FL_DB_HOST: postgres
++      FL_DB_USER: fenglin
++      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
++      FL_SERVICE_AUTH_ENABLED: "true"
++      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
++      FL_AUDIT_URI: http://fl-mid-audit:8084
++      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
++      FL_EAM_EVENT_SUBSCRIBERS: http://fl-biz-fin:8088/internal/events
++      FL_KAFKA_BOOTSTRAP: kafka:9092
++    depends_on:
++      postgres:
++        condition: service_healthy
++
+   fl-biz-fin:
+     build:
+       context: ..
+@@ -447,6 +508,7 @@ services:
+       FL_WORKBENCH_URI: http://fl-biz-workbench:8086
+       FL_HCM_URI: http://fl-biz-hcm:8087
+       FL_FIN_URI: http://fl-biz-fin:8088
++      FL_EAM_URI: http://fl-biz-eam:8089
+       FL_GRC_URI: http://fl-biz-grc:8091
+       FL_PAY_URI: http://fl-biz-pay:8092
+       FL_OAC_URI: http://fl-biz-oac:8093
+@@ -466,6 +528,7 @@ services:
+       - fl-biz-workbench
+       - fl-biz-hcm
+       - fl-biz-fin
++      - fl-biz-eam
+       - fl-biz-grc
+       - fl-biz-pay
+       - fl-biz-oac
+@@ -513,7 +576,11 @@ services:
+     ports:
+       - "127.0.0.1:5173:5173"
+       - "127.0.0.1:5174:5174"
+-      - "127.0.0.1:5175:5175"
++    healthcheck:
++      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5173/healthz >/dev/null 2>&1 || exit 1"]
++      interval: 10s
++      timeout: 3s
++      retries: 12
+     depends_on:
+       - fl-gateway
+       - fl-gateway-admin
+@@ -548,3 +615,5 @@ services:
+ 
+ volumes:
+   pgdata:
++  redisdata:
++  miniodata:
+diff --git a/deploy/helm/fenglin-cloud-hub/Chart.yaml b/deploy/helm/fenglin-cloud-hub/Chart.yaml
+new file mode 100644
+index 0000000..49ebc03
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/Chart.yaml
+@@ -0,0 +1,14 @@
++apiVersion: v2
++name: fenglin-cloud-hub
++description: 丰麟云枢（Fenglin Cloud Hub）私有化一体化交付 Chart：网关、平台中台、业务域、计费、基础设施与 Web 入口
++type: application
++version: 0.1.0
++appVersion: "0.1.0"
++kubeVersion: ">=1.25.0-0"
++keywords:
++  - fenglin
++  - cloud-hub
++  - saas
++  - private-deployment
++maintainers:
++  - name: Fenglin Cloud Platform Team
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/NOTES.txt b/deploy/helm/fenglin-cloud-hub/templates/NOTES.txt
+new file mode 100644
+index 0000000..0849f25
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/NOTES.txt
+@@ -0,0 +1,27 @@
++丰麟云枢私有化部署完成。
++
++用户端：
++  {{- if .Values.ingress.enabled }}
++  https://{{ .Values.ingress.publicHost }}/
++  {{- else }}
++  kubectl -n {{ include "fl.namespace" . }} port-forward svc/fl-web 5173:5173
++  http://localhost:5173/
++  {{- end }}
++
++管理端：
++  {{- if .Values.ingress.enabled }}
++  https://{{ .Values.ingress.adminHost }}/
++  {{- else }}
++  kubectl -n {{ include "fl.namespace" . }} port-forward svc/fl-web 5174:5174
++  http://localhost:5174/
++  {{- end }}
++
++微应用同源入口：/micro/<expense|hcm|fin|eam|grc|pay|oac|scm|crm|pm|bi|mom|ai>/<app>-app.js
++健康检查：bash deploy/private/healthcheck.sh --namespace {{ include "fl.namespace" . }}
++
++组件：
++  - 网关：fl-gateway:8080 / fl-gateway-admin:8090
++  - 中台：fl-mid-audit/iam/tenant/billing/authz
++  - 业务域：{{ len .Values.domainServices }} 个（含工作台）
++  - 基础设施：postgres / redis / kafka / minio
++  - Web：fl-web:5173（用户端）/ 5174（管理端），内置 15 个前端
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/_helpers.tpl b/deploy/helm/fenglin-cloud-hub/templates/_helpers.tpl
+new file mode 100644
+index 0000000..c2490ee
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/_helpers.tpl
+@@ -0,0 +1,51 @@
++{{/*
++基础命名与标签。
++*/}}
++{{- define "fl.name" -}}
++{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" -}}
++{{- end -}}
++
++{{- define "fl.fullname" -}}
++{{- if .Values.fullnameOverride -}}
++{{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" -}}
++{{- else -}}
++{{- printf "%s" (include "fl.name" .) | trunc 63 | trimSuffix "-" -}}
++{{- end -}}
++{{- end -}}
++
++{{- define "fl.namespace" -}}
++{{- default .Release.Namespace .Values.namespace -}}
++{{- end -}}
++
++{{- define "fl.labels" -}}
++app.kubernetes.io/name: {{ include "fl.name" . }}
++app.kubernetes.io/instance: {{ .Release.Name }}
++app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
++app.kubernetes.io/managed-by: {{ .Release.Service }}
++app.kubernetes.io/part-of: fenglin-cloud-hub
++{{- end -}}
++
++{{- define "fl.selectorLabels" -}}
++app.kubernetes.io/name: {{ include "fl.name" . }}
++app.kubernetes.io/instance: {{ .Release.Name }}
++{{- end -}}
++
++{{/* 镜像地址：允许私有仓库前缀覆盖 */}}
++{{- define "fl.image" -}}
++{{- $root := index . 0 -}}
++{{- $name := index . 1 -}}
++{{- $tag := index . 2 -}}
++{{- printf "%s%s:%s" ($root.Values.global.imageRegistry | default "") $name ($tag | default $root.Values.global.imageTag) -}}
++{{- end -}}
++
++{{/* 通用环境变量（从 ConfigMap/Secret 注入），Deployment 统一 envFrom */}}
++{{- define "fl.secretName" -}}
++{{- .Values.security.existingSecret | default (printf "%s-security" (include "fl.fullname" .)) -}}
++{{- end -}}
++
++{{- define "fl.commonEnvFrom" -}}
++- configMapRef:
++    name: {{ include "fl.fullname" . }}-common
++- secretRef:
++    name: {{ include "fl.secretName" . }}
++{{- end -}}
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/configmap-common.yaml b/deploy/helm/fenglin-cloud-hub/templates/configmap-common.yaml
+new file mode 100644
+index 0000000..23cf3dd
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/configmap-common.yaml
+@@ -0,0 +1,51 @@
++apiVersion: v1
++kind: ConfigMap
++metadata:
++  name: {{ include "fl.fullname" . }}-common
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++data:
++  SPRING_PROFILES_ACTIVE: postgres
++  FL_DB_HOST: postgres
++  FL_DB_PORT: "5432"
++  FL_DB_USER: {{ .Values.security.dbUser | quote }}
++  FL_SERVICE_AUTH_ENABLED: {{ .Values.security.serviceAuthEnabled | quote }}
++  FL_JWT_TTL_SECONDS: {{ .Values.security.jwtTtlSeconds | quote }}
++  FL_TOKEN_STATUS_ENABLED: "true"
++  FL_SEAT_ENFORCEMENT: "true"
++  FL_ENTITLEMENT_ENABLED: "true"
++  FL_MFA_ENABLED: "true"
++  FL_EVENTS_TRANSPORT: "logging"
++  FL_KAFKA_BOOTSTRAP: kafka:9092
++  FL_REDIS_HOST: redis
++  FL_REDIS_PORT: "6379"
++  FL_MINIO_ENDPOINT: http://minio:9000
++  FL_LICENSE_FILE: /etc/fl/license/license.json
++  MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
++  FL_AUDIT_URI: http://fl-mid-audit:8084
++  FL_IAM_URI: http://fl-mid-iam:8081
++  FL_TENANT_URI: http://fl-mid-tenant:8082
++  FL_BILLING_URI: http://fl-mid-billing:8100
++  FL_AUTHZ_URI: http://fl-mid-authz:8083
++  FL_WORKBENCH_URI: http://fl-biz-workbench:8086
++  FL_EXPENSE_URI: http://fl-biz-expense:8085
++  FL_HCM_URI: http://fl-biz-hcm:8087
++  FL_FIN_URI: http://fl-biz-fin:8088
++  FL_EAM_URI: http://fl-biz-eam:8089
++  FL_GRC_URI: http://fl-biz-grc:8091
++  FL_PAY_URI: http://fl-biz-pay:8092
++  FL_OAC_URI: http://fl-biz-oac:8093
++  FL_SCM_URI: http://fl-biz-scm:8094
++  FL_CRM_URI: http://fl-biz-crm:8095
++  FL_PM_URI: http://fl-biz-pm:8096
++  FL_BI_URI: http://fl-biz-bi:8097
++  FL_MOM_URI: http://fl-biz-mom:8098
++  FL_AI_URI: http://fl-biz-ai:8099
++  FL_SCM_INTERNAL_URI: http://fl-biz-scm:8094
++  FL_PAY_HCM_URI: http://fl-biz-hcm:8087
++  FL_WORKBENCH_EVENT_SUBSCRIBERS: http://fl-biz-expense:8085/internal/events
++  FL_HCM_EVENT_SUBSCRIBERS: http://fl-biz-expense:8085/internal/events,http://fl-biz-workbench:8086/internal/events
++  FL_EXPENSE_EVENT_SUBSCRIBERS: http://fl-biz-workbench:8086/internal/events,http://fl-biz-fin:8088/internal/events
++  FL_EAM_EVENT_SUBSCRIBERS: http://fl-biz-fin:8088/internal/events
++  FL_PAY_EVENT_SUBSCRIBERS: http://fl-biz-fin:8088/internal/events
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/gateway.yaml b/deploy/helm/fenglin-cloud-hub/templates/gateway.yaml
+new file mode 100644
+index 0000000..7f85a72
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/gateway.yaml
+@@ -0,0 +1,198 @@
++apiVersion: v1
++kind: Service
++metadata:
++  name: fl-gateway
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    app.kubernetes.io/component: gateway
++spec:
++  type: ClusterIP
++  selector:
++    app: fl-gateway
++  ports:
++    - name: http
++      port: 8080
++      targetPort: http
++---
++apiVersion: apps/v1
++kind: Deployment
++metadata:
++  name: fl-gateway
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    app.kubernetes.io/component: gateway
++spec:
++  replicas: {{ .Values.gateway.replicas }}
++  selector:
++    matchLabels:
++      app: fl-gateway
++  template:
++    metadata:
++      labels:
++        app: fl-gateway
++        app.kubernetes.io/component: gateway
++    spec:
++      {{- with .Values.global.imagePullSecrets }}
++      imagePullSecrets:
++        {{- toYaml . | nindent 8 }}
++      {{- end }}
++      securityContext:
++        {{- toYaml .Values.podSecurityContext | nindent 8 }}
++      containers:
++        - name: gateway
++          image: {{ include "fl.image" (list . .Values.gateway.image "") }}
++          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
++          ports:
++            - name: http
++              containerPort: 8080
++          envFrom:
++            {{- include "fl.commonEnvFrom" . | nindent 12 }}
++          env:
++            - name: FL_REDIS_URI
++              value: "redis://:$(FL_REDIS_PASSWORD)@redis:6379/0"
++          startupProbe:
++            httpGet:
++              path: /actuator/health
++              port: http
++            failureThreshold: 60
++            periodSeconds: 5
++          livenessProbe:
++            httpGet:
++              path: /actuator/health/liveness
++              port: http
++            initialDelaySeconds: 60
++            periodSeconds: 20
++          readinessProbe:
++            httpGet:
++              path: /actuator/health/readiness
++              port: http
++            initialDelaySeconds: 30
++            periodSeconds: 10
++          resources:
++            {{- toYaml .Values.gateway.resources | nindent 12 }}
++          securityContext:
++            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
++          volumeMounts:
++            - name: tmp
++              mountPath: /tmp
++            {{- if .Values.license.enabled }}
++            - name: license
++              mountPath: /etc/fl/license
++              readOnly: true
++            {{- end }}
++      volumes:
++        - name: tmp
++          emptyDir: {}
++        {{- if .Values.license.enabled }}
++        - name: license
++          configMap:
++            name: {{ include "fl.fullname" . }}-license
++        {{- end }}
++---
++apiVersion: v1
++kind: Service
++metadata:
++  name: fl-gateway-admin
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    app.kubernetes.io/component: gateway-admin
++spec:
++  type: ClusterIP
++  selector:
++    app: fl-gateway-admin
++  ports:
++    - name: http
++      port: 8090
++      targetPort: http
++---
++apiVersion: apps/v1
++kind: Deployment
++metadata:
++  name: fl-gateway-admin
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    app.kubernetes.io/component: gateway-admin
++spec:
++  replicas: {{ .Values.gateway.replicas }}
++  selector:
++    matchLabels:
++      app: fl-gateway-admin
++  template:
++    metadata:
++      labels:
++        app: fl-gateway-admin
++        app.kubernetes.io/component: gateway-admin
++    spec:
++      {{- with .Values.global.imagePullSecrets }}
++      imagePullSecrets:
++        {{- toYaml . | nindent 8 }}
++      {{- end }}
++      securityContext:
++        {{- toYaml .Values.podSecurityContext | nindent 8 }}
++      containers:
++        - name: gateway-admin
++          image: {{ include "fl.image" (list . .Values.gateway.image "") }}
++          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
++          args: ["--spring.profiles.active=admin"]
++          ports:
++            - name: http
++              containerPort: 8090
++          envFrom:
++            {{- include "fl.commonEnvFrom" . | nindent 12 }}
++          startupProbe:
++            httpGet:
++              path: /actuator/health
++              port: http
++            failureThreshold: 60
++            periodSeconds: 5
++          livenessProbe:
++            httpGet:
++              path: /actuator/health/liveness
++              port: http
++            initialDelaySeconds: 60
++            periodSeconds: 20
++          readinessProbe:
++            httpGet:
++              path: /actuator/health/readiness
++              port: http
++            initialDelaySeconds: 30
++            periodSeconds: 10
++          resources:
++            {{- toYaml .Values.gateway.resources | nindent 12 }}
++          securityContext:
++            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
++          volumeMounts:
++            - name: tmp
++              mountPath: /tmp
++            {{- if .Values.license.enabled }}
++            - name: license
++              mountPath: /etc/fl/license
++              readOnly: true
++            {{- end }}
++      volumes:
++        - name: tmp
++          emptyDir: {}
++        {{- if .Values.license.enabled }}
++        - name: license
++          configMap:
++            name: {{ include "fl.fullname" . }}-license
++        {{- end }}
++{{- if .Values.gateway.podDisruptionBudget.enabled }}
++---
++apiVersion: policy/v1
++kind: PodDisruptionBudget
++metadata:
++  name: fl-gateway
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++spec:
++  minAvailable: {{ .Values.gateway.podDisruptionBudget.minAvailable }}
++  selector:
++    matchLabels:
++      app: fl-gateway
++{{- end }}
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/infra-kafka.yaml b/deploy/helm/fenglin-cloud-hub/templates/infra-kafka.yaml
+new file mode 100644
+index 0000000..28c4894
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/infra-kafka.yaml
+@@ -0,0 +1,108 @@
++{{- if .Values.kafka.enabled }}
++apiVersion: v1
++kind: Service
++metadata:
++  name: kafka
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    app.kubernetes.io/component: kafka
++spec:
++  type: ClusterIP
++  selector:
++    app: kafka
++  ports:
++    - name: kafka
++      port: 9092
++      targetPort: kafka
++---
++apiVersion: apps/v1
++kind: StatefulSet
++metadata:
++  name: kafka
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    app.kubernetes.io/component: kafka
++spec:
++  serviceName: kafka
++  replicas: 1
++  selector:
++    matchLabels:
++      app: kafka
++  template:
++    metadata:
++      labels:
++        app: kafka
++        app.kubernetes.io/component: kafka
++    spec:
++      securityContext:
++        runAsNonRoot: true
++        runAsUser: 1000
++        runAsGroup: 1000
++        fsGroup: 1000
++        seccompProfile:
++          type: RuntimeDefault
++      containers:
++        - name: kafka
++          image: {{ .Values.kafka.image | quote }}
++          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
++          ports:
++            - name: kafka
++              containerPort: 9092
++            - name: controller
++              containerPort: 9093
++          env:
++            - name: KAFKA_NODE_ID
++              value: "1"
++            - name: KAFKA_PROCESS_ROLES
++              value: broker,controller
++            - name: KAFKA_LISTENERS
++              value: PLAINTEXT://:9092,CONTROLLER://:9093
++            - name: KAFKA_ADVERTISED_LISTENERS
++              value: PLAINTEXT://kafka:9092
++            - name: KAFKA_CONTROLLER_LISTENER_NAMES
++              value: CONTROLLER
++            - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
++              value: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
++            - name: KAFKA_CONTROLLER_QUORUM_VOTERS
++              value: 1@kafka:9093
++            - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
++              value: "1"
++            - name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR
++              value: "1"
++            - name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR
++              value: "1"
++            - name: KAFKA_LOG_DIRS
++              value: /var/lib/kafka/data
++          readinessProbe:
++            tcpSocket:
++              port: kafka
++            initialDelaySeconds: 20
++            periodSeconds: 10
++          livenessProbe:
++            tcpSocket:
++              port: kafka
++            initialDelaySeconds: 60
++            periodSeconds: 20
++          resources:
++            {{- toYaml .Values.kafka.resources | nindent 12 }}
++          securityContext:
++            allowPrivilegeEscalation: false
++            capabilities:
++              drop: ["ALL"]
++          volumeMounts:
++            - name: data
++              mountPath: /var/lib/kafka/data
++  volumeClaimTemplates:
++    - metadata:
++        name: data
++      spec:
++        accessModes: ["ReadWriteOnce"]
++        {{- if .Values.kafka.storageClass }}
++        storageClassName: {{ .Values.kafka.storageClass | quote }}
++        {{- end }}
++        resources:
++          requests:
++            storage: {{ .Values.kafka.storage }}
++{{- end }}
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/infra-minio.yaml b/deploy/helm/fenglin-cloud-hub/templates/infra-minio.yaml
+new file mode 100644
+index 0000000..3762744
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/infra-minio.yaml
+@@ -0,0 +1,102 @@
++{{- if .Values.minio.enabled }}
++apiVersion: v1
++kind: Service
++metadata:
++  name: minio
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    app.kubernetes.io/component: minio
++spec:
++  type: ClusterIP
++  selector:
++    app: minio
++  ports:
++    - name: api
++      port: 9000
++      targetPort: api
++    - name: console
++      port: 9001
++      targetPort: console
++---
++apiVersion: apps/v1
++kind: StatefulSet
++metadata:
++  name: minio
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    app.kubernetes.io/component: minio
++spec:
++  serviceName: minio
++  replicas: 1
++  selector:
++    matchLabels:
++      app: minio
++  template:
++    metadata:
++      labels:
++        app: minio
++        app.kubernetes.io/component: minio
++    spec:
++      securityContext:
++        runAsNonRoot: true
++        runAsUser: 1000
++        runAsGroup: 1000
++        fsGroup: 1000
++        seccompProfile:
++          type: RuntimeDefault
++      containers:
++        - name: minio
++          image: {{ .Values.minio.image | quote }}
++          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
++          args: ["server", "/data", "--console-address", ":9001"]
++          ports:
++            - name: api
++              containerPort: 9000
++            - name: console
++              containerPort: 9001
++          env:
++            - name: MINIO_ROOT_USER
++              valueFrom:
++                secretKeyRef:
++                  name: {{ include "fl.secretName" . }}
++                  key: MINIO_ROOT_USER
++            - name: MINIO_ROOT_PASSWORD
++              valueFrom:
++                secretKeyRef:
++                  name: {{ include "fl.secretName" . }}
++                  key: MINIO_ROOT_PASSWORD
++          readinessProbe:
++            httpGet:
++              path: /minio/health/ready
++              port: api
++            initialDelaySeconds: 10
++            periodSeconds: 10
++          livenessProbe:
++            httpGet:
++              path: /minio/health/live
++              port: api
++            initialDelaySeconds: 30
++            periodSeconds: 20
++          resources:
++            {{- toYaml .Values.minio.resources | nindent 12 }}
++          securityContext:
++            allowPrivilegeEscalation: false
++            capabilities:
++              drop: ["ALL"]
++          volumeMounts:
++            - name: data
++              mountPath: /data
++  volumeClaimTemplates:
++    - metadata:
++        name: data
++      spec:
++        accessModes: ["ReadWriteOnce"]
++        {{- if .Values.minio.storageClass }}
++        storageClassName: {{ .Values.minio.storageClass | quote }}
++        {{- end }}
++        resources:
++          requests:
++            storage: {{ .Values.minio.storage }}
++{{- end }}
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/infra-postgres.yaml b/deploy/helm/fenglin-cloud-hub/templates/infra-postgres.yaml
+new file mode 100644
+index 0000000..c2c12c9
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/infra-postgres.yaml
+@@ -0,0 +1,109 @@
++{{- if .Values.postgresql.enabled }}
++apiVersion: v1
++kind: Service
++metadata:
++  name: postgres
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    app.kubernetes.io/component: postgresql
++spec:
++  type: ClusterIP
++  selector:
++    app: postgres
++  ports:
++    - name: tcp-postgresql
++      port: 5432
++      targetPort: postgresql
++---
++apiVersion: apps/v1
++kind: StatefulSet
++metadata:
++  name: postgres
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    app.kubernetes.io/component: postgresql
++spec:
++  serviceName: postgres
++  replicas: 1
++  selector:
++    matchLabels:
++      app: postgres
++  template:
++    metadata:
++      labels:
++        app: postgres
++        app.kubernetes.io/component: postgresql
++    spec:
++      securityContext:
++        runAsNonRoot: true
++        runAsUser: 70
++        runAsGroup: 70
++        fsGroup: 70
++        seccompProfile:
++          type: RuntimeDefault
++      containers:
++        - name: postgres
++          image: {{ .Values.postgresql.image | quote }}
++          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
++          args: ["-c", "log_statement=mod", "-c", "log_connections=on"]
++          ports:
++            - name: postgresql
++              containerPort: 5432
++          env:
++            - name: POSTGRES_USER
++              value: {{ .Values.security.dbUser | quote }}
++            - name: POSTGRES_DB
++              value: postgres
++            - name: POSTGRES_PASSWORD
++              valueFrom:
++                secretKeyRef:
++                  name: {{ include "fl.secretName" . }}
++                  key: POSTGRES_PASSWORD
++            - name: PGDATA
++              value: /var/lib/postgresql/data/pgdata
++            - name: TZ
++              value: Asia/Shanghai
++          readinessProbe:
++            exec:
++              command: ["pg_isready", "-U", {{ .Values.security.dbUser | quote }}, "-d", "postgres"]
++            initialDelaySeconds: 10
++            periodSeconds: 10
++            timeoutSeconds: 5
++            failureThreshold: 6
++          livenessProbe:
++            exec:
++              command: ["pg_isready", "-U", {{ .Values.security.dbUser | quote }}, "-d", "postgres"]
++            initialDelaySeconds: 30
++            periodSeconds: 20
++            timeoutSeconds: 5
++            failureThreshold: 3
++          resources:
++            {{- toYaml .Values.postgresql.resources | nindent 12 }}
++          securityContext:
++            allowPrivilegeEscalation: false
++            capabilities:
++              drop: ["ALL"]
++          volumeMounts:
++            - name: data
++              mountPath: /var/lib/postgresql/data
++            - name: initdb
++              mountPath: /docker-entrypoint-initdb.d
++              readOnly: true
++      volumes:
++        - name: initdb
++          configMap:
++            name: {{ include "fl.fullname" . }}-postgres-initdb
++  volumeClaimTemplates:
++    - metadata:
++        name: data
++      spec:
++        accessModes: ["ReadWriteOnce"]
++        {{- if .Values.postgresql.storageClass }}
++        storageClassName: {{ .Values.postgresql.storageClass | quote }}
++        {{- end }}
++        resources:
++          requests:
++            storage: {{ .Values.postgresql.storage }}
++{{- end }}
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/infra-redis.yaml b/deploy/helm/fenglin-cloud-hub/templates/infra-redis.yaml
+new file mode 100644
+index 0000000..502804b
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/infra-redis.yaml
+@@ -0,0 +1,93 @@
++{{- if .Values.redis.enabled }}
++apiVersion: v1
++kind: Service
++metadata:
++  name: redis
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    app.kubernetes.io/component: redis
++spec:
++  type: ClusterIP
++  selector:
++    app: redis
++  ports:
++    - name: redis
++      port: 6379
++      targetPort: redis
++---
++apiVersion: apps/v1
++kind: StatefulSet
++metadata:
++  name: redis
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    app.kubernetes.io/component: redis
++spec:
++  serviceName: redis
++  replicas: 1
++  selector:
++    matchLabels:
++      app: redis
++  template:
++    metadata:
++      labels:
++        app: redis
++        app.kubernetes.io/component: redis
++    spec:
++      securityContext:
++        runAsNonRoot: true
++        runAsUser: 999
++        runAsGroup: 999
++        fsGroup: 999
++        seccompProfile:
++          type: RuntimeDefault
++      containers:
++        - name: redis
++          image: {{ .Values.redis.image | quote }}
++          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
++          command:
++            - sh
++            - -c
++            - exec redis-server --appendonly yes --requirepass "$FL_REDIS_PASSWORD"
++          ports:
++            - name: redis
++              containerPort: 6379
++          env:
++            - name: FL_REDIS_PASSWORD
++              valueFrom:
++                secretKeyRef:
++                  name: {{ include "fl.secretName" . }}
++                  key: FL_REDIS_PASSWORD
++          readinessProbe:
++            exec:
++              command: ["sh", "-c", "redis-cli -a \"$FL_REDIS_PASSWORD\" ping | grep -q PONG"]
++            initialDelaySeconds: 5
++            periodSeconds: 10
++          livenessProbe:
++            exec:
++              command: ["sh", "-c", "redis-cli -a \"$FL_REDIS_PASSWORD\" ping | grep -q PONG"]
++            initialDelaySeconds: 20
++            periodSeconds: 20
++          resources:
++            {{- toYaml .Values.redis.resources | nindent 12 }}
++          securityContext:
++            allowPrivilegeEscalation: false
++            capabilities:
++              drop: ["ALL"]
++          volumeMounts:
++            - name: data
++              mountPath: /data
++  volumeClaimTemplates:
++    - metadata:
++        name: data
++      spec:
++        accessModes: ["ReadWriteOnce"]
++        {{- if .Values.redis.storageClass }}
++        storageClassName: {{ .Values.redis.storageClass | quote }}
++        {{- end }}
++        resources:
++          requests:
++            storage: {{ .Values.redis.storage }}
++{{- end }}
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/ingress.yaml b/deploy/helm/fenglin-cloud-hub/templates/ingress.yaml
+new file mode 100644
+index 0000000..0516dc7
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/ingress.yaml
+@@ -0,0 +1,39 @@
++{{- if .Values.ingress.enabled }}
++apiVersion: networking.k8s.io/v1
++kind: Ingress
++metadata:
++  name: {{ include "fl.fullname" . }}
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++  annotations:
++    {{- toYaml .Values.ingress.annotations | nindent 4 }}
++spec:
++  ingressClassName: {{ .Values.ingress.className }}
++  tls:
++    - hosts:
++        - {{ .Values.ingress.publicHost | quote }}
++        - {{ .Values.ingress.adminHost | quote }}
++      secretName: {{ .Values.ingress.tlsSecret | quote }}
++  rules:
++    - host: {{ .Values.ingress.publicHost | quote }}
++      http:
++        paths:
++          - path: /
++            pathType: Prefix
++            backend:
++              service:
++                name: fl-web
++                port:
++                  number: 5173
++    - host: {{ .Values.ingress.adminHost | quote }}
++      http:
++        paths:
++          - path: /
++            pathType: Prefix
++            backend:
++              service:
++                name: fl-web
++                port:
++                  number: 5174
++{{- end }}
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/license-configmap.yaml b/deploy/helm/fenglin-cloud-hub/templates/license-configmap.yaml
+new file mode 100644
+index 0000000..2143a53
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/license-configmap.yaml
+@@ -0,0 +1,23 @@
++{{- if .Values.license.enabled }}
++apiVersion: v1
++kind: ConfigMap
++metadata:
++  name: {{ include "fl.fullname" . }}-license
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++data:
++  license.json: |
++    {{- if .Values.license.content }}
++    {{- .Values.license.content | nindent 4 }}
++    {{- else }}
++    {
++      "product": "Fenglin Cloud Hub",
++      "edition": "private",
++      "customer": {{ .Values.license.customer | quote }},
++      "expiresAt": {{ .Values.license.expiresAt | quote }},
++      "tenantLimit": {{ .Values.license.tenantLimit }},
++      "seatLimit": {{ .Values.license.seatLimit }}
++    }
++    {{- end }}
++{{- end }}
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/namespace.yaml b/deploy/helm/fenglin-cloud-hub/templates/namespace.yaml
+new file mode 100644
+index 0000000..a5a84d7
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/namespace.yaml
+@@ -0,0 +1,9 @@
++{{- if .Values.createNamespace }}
++apiVersion: v1
++kind: Namespace
++metadata:
++  name: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    pod-security.kubernetes.io/enforce: restricted
++{{- end }}
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/networkpolicy.yaml b/deploy/helm/fenglin-cloud-hub/templates/networkpolicy.yaml
+new file mode 100644
+index 0000000..6deb76b
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/networkpolicy.yaml
+@@ -0,0 +1,65 @@
++{{- if .Values.networkPolicy.enabled }}
++apiVersion: networking.k8s.io/v1
++kind: NetworkPolicy
++metadata:
++  name: {{ include "fl.fullname" . }}-default-deny
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++spec:
++  podSelector: {}
++  policyTypes: ["Ingress", "Egress"]
++---
++apiVersion: networking.k8s.io/v1
++kind: NetworkPolicy
++metadata:
++  name: {{ include "fl.fullname" . }}-dns
++  namespace: {{ include "fl.namespace" . }}
++spec:
++  podSelector: {}
++  policyTypes: ["Egress"]
++  egress:
++    - to:
++        - namespaceSelector:
++            matchLabels:
++              kubernetes.io/metadata.name: kube-system
++      ports:
++        - protocol: UDP
++          port: 53
++        - protocol: TCP
++          port: 53
++---
++apiVersion: networking.k8s.io/v1
++kind: NetworkPolicy
++metadata:
++  name: {{ include "fl.fullname" . }}-web-ingress
++  namespace: {{ include "fl.namespace" . }}
++spec:
++  podSelector:
++    matchLabels:
++      app: fl-web
++  policyTypes: ["Ingress"]
++  ingress:
++    - from:
++        - namespaceSelector: {}
++      ports:
++        - protocol: TCP
++          port: 5173
++        - protocol: TCP
++          port: 5174
++---
++apiVersion: networking.k8s.io/v1
++kind: NetworkPolicy
++metadata:
++  name: {{ include "fl.fullname" . }}-intra-namespace
++  namespace: {{ include "fl.namespace" . }}
++spec:
++  podSelector: {}
++  policyTypes: ["Ingress", "Egress"]
++  ingress:
++    - from:
++        - podSelector: {}
++  egress:
++    - to:
++        - podSelector: {}
++{{- end }}
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/postgres-initdb-configmap.yaml b/deploy/helm/fenglin-cloud-hub/templates/postgres-initdb-configmap.yaml
+new file mode 100644
+index 0000000..cabb7f7
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/postgres-initdb-configmap.yaml
+@@ -0,0 +1,13 @@
++# 首次启动由 postgres 官方入口脚本执行；仅在数据目录为空时生效。
++apiVersion: v1
++kind: ConfigMap
++metadata:
++  name: {{ include "fl.fullname" . }}-postgres-initdb
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++data:
++  10-init.sql: |
++    {{- range .Values.postgresql.databases }}
++    CREATE DATABASE {{ . }};
++    {{- end }}
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/secret.yaml b/deploy/helm/fenglin-cloud-hub/templates/secret.yaml
+new file mode 100644
+index 0000000..002c1d4
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/secret.yaml
+@@ -0,0 +1,26 @@
++{{- if not .Values.security.existingSecret }}
++apiVersion: v1
++kind: Secret
++metadata:
++  name: {{ include "fl.secretName" . }}
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++type: Opaque
++stringData:
++  FL_JWT_SECRET: {{ required "security.jwtSecret 必须注入（≥32 字符）" .Values.security.jwtSecret | quote }}
++  FL_JWT_PREVIOUS_SECRETS: {{ .Values.security.jwtPreviousSecrets | quote }}
++  FL_CRYPTO_SALT: {{ required "security.cryptoSalt 必须注入（≥16 字符）" .Values.security.cryptoSalt | quote }}
++  FL_SERVICE_AUTH_SECRET: {{ required "security.serviceAuthSecret 必须注入（≥32 字符）" .Values.security.serviceAuthSecret | quote }}
++  FL_DB_PASSWORD: {{ required "security.dbPassword 必须注入" .Values.security.dbPassword | quote }}
++  POSTGRES_PASSWORD: {{ required "security.dbPassword 必须注入" .Values.security.dbPassword | quote }}
++  {{- if .Values.redis.enabled }}
++  FL_REDIS_PASSWORD: {{ required "redis.password 必须注入" .Values.redis.password | quote }}
++  {{- end }}
++  {{- if .Values.minio.enabled }}
++  MINIO_ROOT_USER: {{ required "minio.rootUser 必须注入" .Values.minio.rootUser | quote }}
++  MINIO_ROOT_PASSWORD: {{ required "minio.rootPassword 必须注入（≥8 字符）" .Values.minio.rootPassword | quote }}
++  FL_MINIO_ROOT_USER: {{ .Values.minio.rootUser | quote }}
++  FL_MINIO_ROOT_PASSWORD: {{ .Values.minio.rootPassword | quote }}
++  {{- end }}
++{{- end }}
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/services.yaml b/deploy/helm/fenglin-cloud-hub/templates/services.yaml
+new file mode 100644
+index 0000000..a94cea7
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/services.yaml
+@@ -0,0 +1,119 @@
++{{- $root := . }}
++{{- $services := concat .Values.platformServices .Values.domainServices }}
++{{- range $services }}
++---
++apiVersion: v1
++kind: Service
++metadata:
++  name: {{ .name }}
++  namespace: {{ include "fl.namespace" $root }}
++  labels:
++    {{- include "fl.labels" $root | nindent 4 }}
++    app.kubernetes.io/component: {{ .name }}
++spec:
++  type: ClusterIP
++  selector:
++    app: {{ .name }}
++  ports:
++    - name: http
++      port: {{ .port }}
++      targetPort: http
++---
++apiVersion: apps/v1
++kind: Deployment
++metadata:
++  name: {{ .name }}
++  namespace: {{ include "fl.namespace" $root }}
++  labels:
++    {{- include "fl.labels" $root | nindent 4 }}
++    app.kubernetes.io/component: {{ .name }}
++spec:
++  replicas: {{ $root.Values.serviceDefaults.replicas | default 2 }}
++  selector:
++    matchLabels:
++      app: {{ .name }}
++  template:
++    metadata:
++      labels:
++        app: {{ .name }}
++        app.kubernetes.io/component: {{ .name }}
++      annotations:
++        checksum/config: {{ include (print $root.Template.BasePath "/configmap-common.yaml") $root | sha256sum }}
++    spec:
++      {{- with $root.Values.global.imagePullSecrets }}
++      imagePullSecrets:
++        {{- toYaml . | nindent 8 }}
++      {{- end }}
++      securityContext:
++        {{- toYaml $root.Values.podSecurityContext | nindent 8 }}
++      containers:
++        - name: {{ .name }}
++          image: {{ include "fl.image" (list $root .name "") }}
++          imagePullPolicy: {{ $root.Values.global.imagePullPolicy }}
++          ports:
++            - name: http
++              containerPort: {{ .port }}
++          envFrom:
++            {{- include "fl.commonEnvFrom" $root | nindent 12 }}
++          env:
++            - name: FL_REDIS_URI
++              value: "redis://:$(FL_REDIS_PASSWORD)@redis:6379/0"
++            - name: FL_MINIO_ACCESS_KEY
++              value: "$(FL_MINIO_ROOT_USER)"
++            - name: FL_MINIO_SECRET_KEY
++              value: "$(FL_MINIO_ROOT_PASSWORD)"
++          startupProbe:
++            httpGet:
++              path: /actuator/health
++              port: http
++            failureThreshold: {{ $root.Values.serviceDefaults.startupProbe.failureThreshold }}
++            periodSeconds: {{ $root.Values.serviceDefaults.startupProbe.periodSeconds }}
++          livenessProbe:
++            httpGet:
++              path: /actuator/health/liveness
++              port: http
++            initialDelaySeconds: {{ $root.Values.serviceDefaults.livenessProbe.initialDelaySeconds }}
++            periodSeconds: {{ $root.Values.serviceDefaults.livenessProbe.periodSeconds }}
++            timeoutSeconds: {{ $root.Values.serviceDefaults.livenessProbe.timeoutSeconds }}
++            failureThreshold: {{ $root.Values.serviceDefaults.livenessProbe.failureThreshold }}
++          readinessProbe:
++            httpGet:
++              path: /actuator/health/readiness
++              port: http
++            initialDelaySeconds: {{ $root.Values.serviceDefaults.readinessProbe.initialDelaySeconds }}
++            periodSeconds: {{ $root.Values.serviceDefaults.readinessProbe.periodSeconds }}
++            timeoutSeconds: {{ $root.Values.serviceDefaults.readinessProbe.timeoutSeconds }}
++            failureThreshold: {{ $root.Values.serviceDefaults.readinessProbe.failureThreshold }}
++          resources:
++            {{- toYaml $root.Values.serviceDefaults.resources | nindent 12 }}
++          securityContext:
++            {{- toYaml $root.Values.containerSecurityContext | nindent 12 }}
++          volumeMounts:
++            - name: tmp
++              mountPath: /tmp
++            {{- if $root.Values.license.enabled }}
++            - name: license
++              mountPath: /etc/fl/license
++              readOnly: true
++            {{- end }}
++      volumes:
++        - name: tmp
++          emptyDir: {}
++        {{- if $root.Values.license.enabled }}
++        - name: license
++          configMap:
++            name: {{ include "fl.fullname" $root }}-license
++        {{- end }}
++      {{- with $root.Values.nodeSelector }}
++      nodeSelector:
++        {{- toYaml . | nindent 8 }}
++      {{- end }}
++      {{- with $root.Values.tolerations }}
++      tolerations:
++        {{- toYaml . | nindent 8 }}
++      {{- end }}
++      {{- with $root.Values.affinity }}
++      affinity:
++        {{- toYaml . | nindent 8 }}
++      {{- end }}
++{{- end }}
+diff --git a/deploy/helm/fenglin-cloud-hub/templates/web.yaml b/deploy/helm/fenglin-cloud-hub/templates/web.yaml
+new file mode 100644
+index 0000000..48e1f7a
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/templates/web.yaml
+@@ -0,0 +1,108 @@
++apiVersion: v1
++kind: Service
++metadata:
++  name: fl-web
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    app.kubernetes.io/component: web
++spec:
++  type: ClusterIP
++  selector:
++    app: fl-web
++  ports:
++    - name: http
++      port: 5173
++      targetPort: http
++    - name: admin
++      port: 5174
++      targetPort: admin
++---
++apiVersion: apps/v1
++kind: Deployment
++metadata:
++  name: fl-web
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++    app.kubernetes.io/component: web
++spec:
++  replicas: {{ .Values.web.replicas }}
++  selector:
++    matchLabels:
++      app: fl-web
++  template:
++    metadata:
++      labels:
++        app: fl-web
++        app.kubernetes.io/component: web
++    spec:
++      {{- with .Values.global.imagePullSecrets }}
++      imagePullSecrets:
++        {{- toYaml . | nindent 8 }}
++      {{- end }}
++      securityContext:
++        runAsNonRoot: true
++        runAsUser: 101
++        runAsGroup: 101
++        fsGroup: 101
++        seccompProfile:
++          type: RuntimeDefault
++      containers:
++        - name: web
++          image: {{ include "fl.image" (list . .Values.web.image "") }}
++          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
++          ports:
++            - name: http
++              containerPort: 5173
++            - name: admin
++              containerPort: 5174
++          startupProbe:
++            httpGet:
++              path: /healthz
++              port: http
++            failureThreshold: 30
++            periodSeconds: 5
++          livenessProbe:
++            httpGet:
++              path: /healthz
++              port: http
++            initialDelaySeconds: 15
++            periodSeconds: 20
++          readinessProbe:
++            httpGet:
++              path: /healthz
++              port: http
++            initialDelaySeconds: 5
++            periodSeconds: 10
++          resources:
++            {{- toYaml .Values.web.resources | nindent 12 }}
++          securityContext:
++            allowPrivilegeEscalation: false
++            capabilities:
++              drop: ["ALL"]
++          volumeMounts:
++            - name: nginx-cache
++              mountPath: /var/cache/nginx
++            - name: nginx-run
++              mountPath: /var/run
++      volumes:
++        - name: nginx-cache
++          emptyDir: {}
++        - name: nginx-run
++          emptyDir: {}
++{{- if .Values.web.podDisruptionBudget.enabled }}
++---
++apiVersion: policy/v1
++kind: PodDisruptionBudget
++metadata:
++  name: fl-web
++  namespace: {{ include "fl.namespace" . }}
++  labels:
++    {{- include "fl.labels" . | nindent 4 }}
++spec:
++  minAvailable: {{ .Values.web.podDisruptionBudget.minAvailable }}
++  selector:
++    matchLabels:
++      app: fl-web
++{{- end }}
+diff --git a/deploy/helm/fenglin-cloud-hub/values.yaml b/deploy/helm/fenglin-cloud-hub/values.yaml
+new file mode 100644
+index 0000000..6052d49
+--- /dev/null
++++ b/deploy/helm/fenglin-cloud-hub/values.yaml
+@@ -0,0 +1,237 @@
++# 丰麟云枢私有化交付默认值。
++# 密钥不得使用仓库默认值：security.* 必须通过 --set / values-secret.yaml / existingSecret 注入。
++nameOverride: ""
++fullnameOverride: ""
++namespace: fenglin
++createNamespace: true
++
++global:
++  imageRegistry: ""
++  imageTag: "0.1.0"
++  imagePullSecrets: []
++  imagePullPolicy: IfNotPresent
++
++security:
++  # 已有 Secret 时不再渲染 Secret（推荐由 Vault/ESO 注入）；为空则使用 <fullname>-security
++  existingSecret: ""
++  jwtSecret: ""
++  jwtPreviousSecrets: ""
++  jwtTtlSeconds: 1800
++  cryptoSalt: ""
++  serviceAuthEnabled: true
++  serviceAuthSecret: ""
++  dbUser: fenglin
++  dbPassword: ""
++
++license:
++  enabled: true
++  # 许可到期日（ISO-8601），仅用于交付校验与展示；离线包安装脚本会校验
++  expiresAt: ""
++  customer: ""
++  tenantLimit: 0
++  seatLimit: 0
++  # 许可文件内容（JSON 字符串）；为空时由模板按上述字段生成
++  content: ""
++
++postgresql:
++  enabled: true
++  image: postgres:16-alpine
++  storage: 20Gi
++  storageClass: ""
++  resources:
++    requests:
++      cpu: 250m
++      memory: 512Mi
++    limits:
++      cpu: "2"
++      memory: 2Gi
++  databases:
++    - fl_iam
++    - fl_tenant
++    - fl_billing
++    - fl_audit
++    - fl_expense
++    - fl_workbench
++    - fl_hcm
++    - fl_fin
++    - fl_eam
++    - fl_grc
++    - fl_pay
++    - fl_oac
++    - fl_scm
++    - fl_crm
++    - fl_pm
++    - fl_bi
++    - fl_mom
++    - fl_ai
++
++redis:
++  enabled: true
++  image: redis:7-alpine
++  password: ""
++  storage: 8Gi
++  storageClass: ""
++  resources:
++    requests:
++      cpu: 100m
++      memory: 128Mi
++    limits:
++      cpu: "1"
++      memory: 512Mi
++
++kafka:
++  enabled: true
++  image: apache/kafka:3.7.0
++  storage: 20Gi
++  storageClass: ""
++  resources:
++    requests:
++      cpu: 250m
++      memory: 512Mi
++    limits:
++      cpu: "2"
++      memory: 2Gi
++
++minio:
++  enabled: true
++  image: minio/minio:RELEASE.2024-10-13T13-34-11Z
++  rootUser: ""
++  rootPassword: ""
++  storage: 50Gi
++  storageClass: ""
++  resources:
++    requests:
++      cpu: 100m
++      memory: 256Mi
++    limits:
++      cpu: "1"
++      memory: 1Gi
++
++gateway:
++  image: fl-gateway
++  replicas: 2
++  resources:
++    requests:
++      cpu: 250m
++      memory: 512Mi
++    limits:
++      cpu: "2"
++      memory: 1Gi
++  podDisruptionBudget:
++    enabled: true
++    minAvailable: 1
++
++web:
++  image: fl-web
++  replicas: 2
++  service:
++    port: 5173
++    adminPort: 5174
++  resources:
++    requests:
++      cpu: 100m
++      memory: 128Mi
++    limits:
++      cpu: "1"
++      memory: 512Mi
++  podDisruptionBudget:
++    enabled: true
++    minAvailable: 1
++
++# 平台中台服务（audit/iam/tenant/billing/authz）
++platformServices:
++  - name: fl-mid-audit
++    port: 8084
++  - name: fl-mid-iam
++    port: 8081
++  - name: fl-mid-tenant
++    port: 8082
++  - name: fl-mid-billing
++    port: 8100
++  - name: fl-mid-authz
++    port: 8083
++
++# 业务域服务（工作台 + 13 个业务域）
++domainServices:
++  - name: fl-biz-workbench
++    port: 8086
++  - name: fl-biz-expense
++    port: 8085
++  - name: fl-biz-hcm
++    port: 8087
++  - name: fl-biz-fin
++    port: 8088
++  - name: fl-biz-eam
++    port: 8089
++  - name: fl-biz-grc
++    port: 8091
++  - name: fl-biz-pay
++    port: 8092
++  - name: fl-biz-oac
++    port: 8093
++  - name: fl-biz-scm
++    port: 8094
++  - name: fl-biz-crm
++    port: 8095
++  - name: fl-biz-pm
++    port: 8096
++  - name: fl-biz-bi
++    port: 8097
++  - name: fl-biz-mom
++    port: 8098
++  - name: fl-biz-ai
++    port: 8099
++
++serviceDefaults:
++  resources:
++    requests:
++      cpu: 200m
++      memory: 512Mi
++    limits:
++      cpu: "2"
++      memory: 1Gi
++  startupProbe:
++    failureThreshold: 60
++    periodSeconds: 5
++  livenessProbe:
++    initialDelaySeconds: 60
++    periodSeconds: 20
++    timeoutSeconds: 5
++    failureThreshold: 3
++  readinessProbe:
++    initialDelaySeconds: 30
++    periodSeconds: 10
++    timeoutSeconds: 3
++    failureThreshold: 3
++
++ingress:
++  enabled: true
++  className: nginx
++  publicHost: hub.example.com
++  adminHost: admin.example.com
++  tlsSecret: fl-tls
++  annotations:
++    nginx.ingress.kubernetes.io/ssl-redirect: "true"
++    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
++    nginx.ingress.kubernetes.io/proxy-body-size: 20m
++
++networkPolicy:
++  enabled: true
++
++podSecurityContext:
++  runAsNonRoot: true
++  runAsUser: 10001
++  runAsGroup: 10001
++  fsGroup: 10001
++  seccompProfile:
++    type: RuntimeDefault
++
++containerSecurityContext:
++  allowPrivilegeEscalation: false
++  readOnlyRootFilesystem: true
++  capabilities:
++    drop: ["ALL"]
++
++nodeSelector: {}
++tolerations: []
++affinity: {}
+diff --git a/deploy/k8s/README.md b/deploy/k8s/README.md
+index e59d753..7221479 100644
+--- a/deploy/k8s/README.md
++++ b/deploy/k8s/README.md
+@@ -1,5 +1,8 @@
+ # 私有化 Kubernetes 清单（安全底座部分）
+ 
++> 完整私有化部署（网关、中台、业务域、计费、PostgreSQL/Redis/Kafka/MinIO、15 个前端）请使用
++> `deploy/helm/fenglin-cloud-hub` 与 `deploy/private/` 离线安装脚本。本目录保留为安全底座参考清单。
++
+ 本目录只覆盖**传输加密、密钥注入、入口收敛**相关对象，业务服务的 Deployment 复用同一环境变量契约
+ （`FL_DB_*`、`FL_JWT_*`、`FL_AUDIT_URI` 等），不在此重复维护 23 份清单。
+ 
+diff --git a/deploy/nginx.conf b/deploy/nginx.conf
+index 32e5ad3..c3f7bb8 100644
+--- a/deploy/nginx.conf
++++ b/deploy/nginx.conf
+@@ -1,7 +1,10 @@
+-# 本地开发静态站点（HTTP，仅限本机/内网联调）
++# 私有化交付态静态站点（HTTP，内网/本机；公网入口请使用 deploy/nginx/fenglin-tls.conf.template）
+ #
+-# 生产/私有化请使用 deploy/nginx/fenglin-tls.conf.template（TLS 1.2+、HSTS、CSP、80→443）。
+-# 本文件对应的 compose 端口只绑定 127.0.0.1，默认不对外暴露明文入口。
++# 与工作台基座保持一致：
++#   - 工作台（5173）从同源 /micro/<app>/<app>-app.js 装载 13 个微应用；
++#   - 管理端（5174）独立部署，/api 走管理网关；
++#   - 用户端 /api 走用户网关。
++# 15 个前端产物全部由本镜像提供：workbench、admin 与 13 个微应用。
+ 
+ server_tokens off;
+ 
+@@ -16,6 +19,20 @@ server {
+     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+     add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ws: http://localhost:*;" always;
+ 
++    location = /healthz {
++        access_log off;
++        default_type text/plain;
++        return 200 "ok\n";
++    }
++
++    # 13 个微应用（ESM）与工作台同源装载，命中真实文件，禁止回退到 index.html
++    location /micro/ {
++        root /usr/share/nginx/html;
++        add_header Cache-Control "no-cache" always;
++        add_header X-Content-Type-Options "nosniff" always;
++        try_files $uri =404;
++    }
++
+     location / {
+         try_files $uri $uri/ /index.html;
+     }
+@@ -40,6 +57,12 @@ server {
+     add_header Referrer-Policy "no-referrer" always;
+     add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ws: http://localhost:*;" always;
+ 
++    location = /healthz {
++        access_log off;
++        default_type text/plain;
++        return 200 "ok\n";
++    }
++
+     location / {
+         try_files $uri $uri/ /index.html;
+     }
+@@ -52,19 +75,3 @@ server {
+         proxy_set_header X-Forwarded-Proto $scheme;
+     }
+ }
+-
+-server {
+-    listen 5175;
+-    server_name _;
+-    root /usr/share/nginx/html/expense-app;
+-
+-    # 仅本地联调允许通配；生产模板按工作台域名白名单回显
+-    add_header Access-Control-Allow-Origin "*" always;
+-    add_header Access-Control-Allow-Methods "GET,OPTIONS" always;
+-    add_header Access-Control-Allow-Headers "Content-Type,Authorization" always;
+-    add_header X-Content-Type-Options "nosniff" always;
+-
+-    location / {
+-        try_files $uri =404;
+-    }
+-}
+diff --git a/deploy/private/README.md b/deploy/private/README.md
+new file mode 100644
+index 0000000..148f760
+--- /dev/null
++++ b/deploy/private/README.md
+@@ -0,0 +1,131 @@
++# 丰麟云枢私有化交付与运维手册
++
++本目录提供公有云 SaaS 之外的**私有化 / 混合部署**交付物：离线安装包、Helm Chart、Compose 编排、初始化、升级回滚、健康检查、许可配置与部署态验收。
++
++## 1. 交付内容
++
++| 交付物 | 路径 | 说明 |
++| --- | --- | --- |
++| Web 镜像 | `deploy/Dockerfile.web` + `deploy/nginx.conf` | 内置 15 个前端：工作台、管理端、13 个微应用 |
++| 服务镜像 | `deploy/Dockerfile.service` | 19 个后端服务（5 中台 + 14 业务域含工作台）+ 2 个网关入口 |
++| Helm Chart | `deploy/helm/fenglin-cloud-hub` | 网关、中台、业务域、计费、PostgreSQL、Redis、Kafka、MinIO、Web、Ingress、NetworkPolicy |
++| Compose | `deploy/docker-compose.yml` | 同口径单机编排（含 Redis / MinIO / Kafka） |
++| 离线包构建 | `deploy/private/build-offline-bundle.sh` | 构建/导出镜像、Chart、脚本、校验和 |
++| 安装 | `deploy/private/install.sh` | 导入镜像、生成/校验 Secret、helm upgrade --install、健康检查 |
++| 升级/回滚 | `upgrade.sh` / `rollback.sh` | `helm upgrade --atomic` / `helm rollback` |
++| 健康检查 | `healthcheck.sh` | 工作负载、基础设施、入口、15 个前端 |
++| 部署验收 | `verify.sh` | 前端入口、核心 API、套件安装、计费链路 |
++| 许可 | `license.sh` | 生成/校验 `license.json`，由 Chart 挂载到 `/etc/fl/license/license.json` |
++
++## 2. 前端路由约定
++
++- 用户端：`/`（工作台，容器 5173）
++- 管理端：`/`（独立端口 5174 / 独立域名，生产用 8443 或独立 Ingress Host）
++- 微应用：`/micro/<app>/<app>-app.js`（同源 ESM，13 个）
++  - expense、hcm、fin、eam、grc、pay、oac、scm、crm、pm、bi、mom、ai
++- `/api/` 由 Web 容器反代到用户网关 `fl-gateway:8080`；管理端反代到 `fl-gateway-admin:8090`。
++- 工作台通过 `VITE_*_APP_URL` 可覆盖单应用地址；默认同源 `/micro/`，与 nginx/Ingress 路由一致。
++
++## 3. 前置条件
++
++- Kubernetes ≥ 1.25（Helm ≥ 3.12），或 Docker Compose v2
++- 默认 StorageClass（或通过 `postgresql.storageClass` 等指定）
++- Ingress Controller（`ingress.className=nginx`）与 TLS 证书 Secret
++- 至少 8C / 16G 可用；生产按租户规模扩容
++- 节点可拉取私有镜像仓库，或使用离线 `images.tar`
++
++## 4. 离线安装
++
++在联网构建机：
++
++```bash
++deploy/private/build-offline-bundle.sh --tag 0.1.0 --registry registry.example.com/fenglin
++# 产物：dist/offline/fenglin-cloud-hub-offline-0.1.0.tar.gz + .sha256
++```
++
++在客户环境：
++
++```bash
++tar xzf fenglin-cloud-hub-offline-0.1.0.tar.gz
++cd fenglin-cloud-hub-offline-0.1.0
++
++# 1) 生成 values（随机密钥，权限 600）
++scripts/gen-values.sh --output values-offline.yaml \
++  --public-host hub.customer.com --admin-host admin.customer.com --tag 0.1.0
++
++# 2) 生成并校验许可
++scripts/license.sh generate --customer "客户名称" --expires-at 2027-12-31 \
++  --tenant-limit 50 --seat-limit 5000 --output license.json
++scripts/license.sh validate license.json
++
++# 3) 安装
++sudo scripts/install.sh --bundle "$PWD" --namespace fenglin --release fenglin \
++  --values values-offline.yaml --license license.json
++```
++
++安装完成后：
++
++```bash
++kubectl -n fenglin port-forward svc/fl-web 5173:5173
++# 浏览器打开 http://127.0.0.1:5173/
++```
++
++## 5. 升级与回滚
++
++```bash
++# 升级（--atomic 失败自动回滚）
++deploy/private/upgrade.sh --namespace fenglin --release fenglin \
++  --chart /opt/fenglin-cloud-hub-offline-0.2.0/chart/fenglin-cloud-hub \
++  --values values-offline.yaml
++
++# 回滚到上一版本
++deploy/private/rollback.sh --namespace fenglin --release fenglin
++
++# 回滚到指定 revision
++deploy/private/rollback.sh --namespace fenglin --release fenglin --revision 3
++```
++
++升级前建议备份 PostgreSQL：
++
++```bash
++kubectl -n fenglin exec statefulset/postgres -- \
++  pg_dumpall -U fenglin | gzip > backup-$(date +%F).sql.gz
++```
++
++## 6. 健康检查与验收
++
++```bash
++deploy/private/healthcheck.sh --namespace fenglin
++deploy/private/verify.sh --namespace fenglin \
++  --user zhangsan --password '<口令>' \
++  --admin-user tenantadmin --admin-password '<口令>' \
++  --suite-code construction --with-write
++```
++
++`verify.sh` 覆盖：
++
++1. 15 个前端入口（工作台、管理端、13 个微应用）；
++2. 核心 API：登录、租户、权益、工作台、应用清单、计费订阅只读；
++3. 管理端套件目录、计费套餐；
++4. 可选 `--with-write`：套件安装受理与状态轮询。
++
++## 7. 许可配置
++
++- `license.sh generate` 生成 JSON，`install.sh --license` 通过 `--set-file license.content` 注入。
++- Chart 渲染为 ConfigMap `<release>-license`，挂载到全部服务的 `/etc/fl/license/license.json`，并设置 `FL_LICENSE_FILE`。
++- 当前后端尚未内置许可强校验；该配置为交付口径与后续接入点，校验由安装脚本与运维流程保证。
++  到期前请更换许可并执行 `upgrade.sh`。
++
++## 8. 安全基线
++
++- 密钥不落仓库：`security.*` 为必填，缺失时 Helm 渲染失败。
++- Pod 默认 `runAsNonRoot`、`readOnlyRootFilesystem`、`drop ALL`；PostgreSQL/Redis/Kafka/MinIO 使用各自运行用户。
++- 默认 NetworkPolicy：拒绝全部，仅放行命名空间内互访与 DNS；入口仅暴露 `fl-web`。
++- 基础设施仅 ClusterIP，不提供 NodePort；生产建议替换为云托管 PostgreSQL/Redis/Kafka/对象存储。
++- 生产入口使用 `deploy/nginx/fenglin-tls.conf.template`（TLS 1.2+、HSTS、CSP、限速、80→443）。
++
++## 9. 已知边界
++
++- Chart/Compose 已声明 Redis 与 MinIO，但当前 Java 服务默认未强依赖它们（通过 `FL_REDIS_URI`、`FL_MINIO_*` 预留接入）。
++- Kafka 默认 `FL_EVENTS_TRANSPORT=logging`；切换事件总线时改为 `kafka` 并配置 SASL_SSL。
++- 单机 Compose 为交付/联调形态；生产高可用请使用 Helm + 托管中间件。
+diff --git a/deploy/private/VERIFICATION.md b/deploy/private/VERIFICATION.md
+new file mode 100644
+index 0000000..73aa52f
+--- /dev/null
++++ b/deploy/private/VERIFICATION.md
+@@ -0,0 +1,104 @@
++# 私有化交付验证报告（feat/private-deploy）
++
++- 基线：`main` @ `6f1b4b37`
++- 验证时间：2026-12-20
++- 验证环境：Linux / Node 22 / Temurin JDK 21 / Maven 3.9.9；本地 H2 联调栈（无 Docker/K8s 守护进程）
++- 结论：交付物已补齐；前端 15 个入口、核心 API、套件安装、计费订阅→账单链路验证通过。
++  真实镜像构建与 Kubernetes 安装因运行环境无 Docker/K8s 未执行，改用 Helm lint/template + kubeconform 校验。
++
++## 1. 交付改动
++
++| 区域 | 改动 |
++| --- | --- |
++| Web 镜像 | `deploy/Dockerfile.web` 打包 15 个前端：workbench、admin、13 个微应用 |
++| Nginx | `deploy/nginx.conf` 新增 `/micro/<app>/<app>-app.js` 同源路由、`/healthz`、用户/管理双入口 |
++| 工作台基座 | 13 个 `*AppView.vue` 生产态统一从 `location.origin/micro/...` 装载；`VITE_*_APP_URL` 仍可覆盖 |
++| Compose | 补 `fl-biz-eam`、Redis、MinIO；Kafka 默认随栈启动；新增健康检查；`fl-web` 收敛为 5173/5174 |
++| Helm | 新增 `deploy/helm/fenglin-cloud-hub`：22 Deployment、4 StatefulSet、26 Service、Ingress、PDB、NetworkPolicy、Secret/ConfigMap、许可挂载 |
++| 离线交付 | 新增 `deploy/private/`：离线包构建、安装、升级、回滚、健康检查、验收、许可、values 生成脚本与手册 |
++| 网关修复 | 删除 `platform/gateway/.../application.yml` 重复的 `fl.gateway.entitlement` 键（原文件导致网关启动失败） |
++
++## 2. 部署验证结果
++
++### 2.1 前端（15/15）
++
++`npm run build` 产出 15 个 dist；部署态逐一访问：
++
++| 入口 | 结果 |
++| --- | --- |
++| workbench `/` | 200 |
++| admin `/` | 200 |
++| `/micro/expense/expense-app.js` | 200（322 KB） |
++| `/micro/hcm/hcm-app.js` | 200（1.03 MB） |
++| `/micro/fin/fin-app.js` | 200（1.31 MB） |
++| `/micro/eam/eam-app.js` | 200（591 KB） |
++| `/micro/grc/grc-app.js` | 200（621 KB） |
++| `/micro/pay/pay-app.js` | 200（369 KB） |
++| `/micro/oac/oac-app.js` | 200（762 KB） |
++| `/micro/scm/scm-app.js` | 200（996 KB） |
++| `/micro/crm/crm-app.js` | 200（1.13 MB） |
++| `/micro/pm/pm-app.js` | 200（483 KB） |
++| `/micro/bi/bi-app.js` | 200（378 KB） |
++| `/micro/mom/mom-app.js` | 200（788 KB） |
++| `/micro/ai/ai-app.js` | 200（381 KB） |
++
++### 2.2 后端与核心 API
++
++本地 H2 栈启动 19 个服务 + 2 个网关，`/actuator/health` 全部 200（HCM/FIN 因沙箱 8087/8088 被占用改用 18087/18088）。
++
++| 检查 | 结果 |
++| --- | --- |
++| 未认证 `/api/auth/me` | 401（符合预期） |
++| 登录 + 切换租户 | 200 |
++| `/api/auth/me`、`/api/tenants/current`、`/api/tenants/current/entitlements` | 200 |
++| `/api/workbench/summary`、`/api/workbench/apps` | 200 |
++| `/api/billing/subscription`（tenantadmin） | 200，订阅 `sub_demo_pro` ACTIVE |
++| 管理端 `/api/admin/suites`、`/api/admin/billing/plans` | 200 |
++
++### 2.3 套件安装与计费链路
++
++| 检查 | 结果 |
++| --- | --- |
++| 安装 `construction` | 202 受理 → `INSTALLED` |
++| 安装 `professional-services` | 202 受理 → `INSTALLED` |
++| 计费续订 `POST /api/admin/billing/subscriptions/sub_demo_pro/renew` | ACTIVE，周期推进至 2028-11-30 |
++| 续订生成账单 | `BILL-202612-DEMO-0001`，DRAFT，342380.0000 CNY |
++
++### 2.4 清单校验
++
++- `helm lint`：0 failed
++- `helm template`：64 个资源
++- `kubeconform -strict`：64 Valid / 0 Invalid
++- `docker compose config`：通过（27 个 service）
++- 离线包 `--dry-run`：生成 Chart+脚本+镜像清单（25 个镜像：21 个应用 + 4 个基础设施）
++
++## 3. 镜像与 Chart 清单
++
++### 3.1 镜像（21 个应用镜像 + 4 个基础设施镜像）
++
++应用镜像：
++
++- 网关：`fl-gateway`
++- 中台：`fl-mid-audit`、`fl-mid-iam`、`fl-mid-tenant`、`fl-mid-billing`、`fl-mid-authz`
++- 业务域：`fl-biz-workbench`、`fl-biz-expense`、`fl-biz-hcm`、`fl-biz-fin`、`fl-biz-eam`、`fl-biz-grc`、`fl-biz-pay`、`fl-biz-oac`、`fl-biz-scm`、`fl-biz-crm`、`fl-biz-pm`、`fl-biz-bi`、`fl-biz-mom`、`fl-biz-ai`
++- Web：`fl-web`（内含 15 个前端）
++
++基础设施镜像：`postgres:16-alpine`、`redis:7-alpine`、`apache/kafka:3.7.0`、`minio/minio:RELEASE.2024-10-13T13-34-11Z`
++
++### 3.2 Chart 资源
++
++- Deployment 22：2 网关 + 19 服务 + fl-web
++- StatefulSet 4：postgres、redis、kafka、minio
++- Service 26、Ingress 1、PodDisruptionBudget 2、NetworkPolicy 4
++- Secret 1、ConfigMap 3（公共配置、许可、PostgreSQL 初始化）
++- 全部服务统一 `/actuator/health` 启动/存活/就绪探针；非 root、只读根文件系统、drop ALL
++
++## 4. 未完成项与限制
++
++1. **真实镜像构建未执行**：沙箱无 Docker 守护进程，`Dockerfile.web` / `Dockerfile.service` 以构建脚本和产物布局校验代替；需在联网构建机执行 `build-offline-bundle.sh`。
++2. **真实 K8s 安装未执行**：沙箱无 kubectl/集群，Helm 以 lint/template + kubeconform 校验；需在目标集群执行 `install.sh`。
++3. **许可强校验未实现**：Chart 与脚本已提供 `license.json` 注入、到期校验与挂载点，后端尚未读取并阻断；为后续接入点。
++4. **Redis / MinIO 为预置依赖**：Compose/Chart 已部署并注入 `FL_REDIS_URI`、`FL_MINIO_*`，但当前 Java 服务未强依赖；需业务侧接入。
++5. **Kafka 默认 `logging`**：需显式切换 `FL_EVENTS_TRANSPORT=kafka`，生产需配置 SASL_SSL。
++6. **本地冒烟基线差异**：H2 初始演示租户未预置权益单元，`scripts/smoke-test.py` 在套件安装前会因 `P0-*` 未订阅返回 403，且期望 54 个应用与当前种子不一致；套件安装与计费链路已单独验证通过。
++7. **网关重复键修复**：原 `application.yml` 的重复 `entitlement` 键会使 Spring Boot 3.3 启动失败，已删除较早的重复段。
+diff --git a/deploy/private/build-offline-bundle.sh b/deploy/private/build-offline-bundle.sh
+new file mode 100755
+index 0000000..e733f69
+--- /dev/null
++++ b/deploy/private/build-offline-bundle.sh
+@@ -0,0 +1,114 @@
++#!/usr/bin/env bash
++# 构建丰麟云枢私有化离线安装包：21 个业务镜像 + 4 个基础设施镜像 + Helm Chart + 安装脚本。
++#
++# 用法：
++#   deploy/private/build-offline-bundle.sh --tag 0.1.0 [--registry fenglin] [--output dist/offline]
++#   deploy/private/build-offline-bundle.sh --dry-run          # 仅校验并生成清单，不构建镜像
++#
++# 产物：<output>/fenglin-cloud-hub-offline-<tag>.tar.gz
++set -euo pipefail
++
++ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
++TAG="0.1.0"
++REGISTRY="fenglin"
++OUTPUT="$ROOT/dist/offline"
++DRY_RUN=0
++
++while [ $# -gt 0 ]; do
++  case "$1" in
++    --tag) TAG="$2"; shift 2 ;;
++    --registry) REGISTRY="$2"; shift 2 ;;
++    --output) OUTPUT="$2"; shift 2 ;;
++    --dry-run) DRY_RUN=1; shift ;;
++    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
++    *) echo "未知参数：$1" >&2; exit 1 ;;
++  esac
++done
++
++PLATFORM_MODULES=(platform/audit platform/iam platform/tenant platform/billing platform/authz platform/gateway)
++DOMAIN_MODULES=(domains/workbench domains/expense domains/hcm domains/fin domains/eam domains/grc domains/pay domains/oac domains/scm domains/crm domains/pm domains/bi domains/mom domains/ai)
++INFRA_IMAGES=(postgres:16-alpine redis:7-alpine apache/kafka:3.7.0 minio/minio:RELEASE.2024-10-13T13-34-11Z)
++
++app_image() {
++  local module="$1" name
++  name="$(basename "$module")"
++  case "$module" in
++    platform/audit) echo "fl-mid-audit" ;;
++    platform/iam) echo "fl-mid-iam" ;;
++    platform/tenant) echo "fl-mid-tenant" ;;
++    platform/billing) echo "fl-mid-billing" ;;
++    platform/authz) echo "fl-mid-authz" ;;
++    platform/gateway) echo "fl-gateway" ;;
++    domains/*) echo "fl-biz-$name" ;;
++    *) echo "fl-$name" ;;
++  esac
++}
++
++WORK="$(mktemp -d)"
++trap 'rm -rf "$WORK"' EXIT
++BUNDLE="$WORK/fenglin-cloud-hub-offline-$TAG"
++mkdir -p "$BUNDLE/scripts" "$BUNDLE/chart" "$OUTPUT"
++
++echo "==> 生成镜像清单"
++: > "$BUNDLE/images.txt"
++for module in "${PLATFORM_MODULES[@]}" "${DOMAIN_MODULES[@]}"; do
++  echo "$REGISTRY/$(app_image "$module"):$TAG" >> "$BUNDLE/images.txt"
++done
++echo "$REGISTRY/fl-web:$TAG" >> "$BUNDLE/images.txt"
++printf '%s\n' "${INFRA_IMAGES[@]}" >> "$BUNDLE/images.txt"
++
++if [ "$DRY_RUN" -eq 1 ]; then
++  echo "==> dry-run：跳过镜像构建"
++else
++  command -v docker >/dev/null 2>&1 || { echo "未找到 docker，离线包构建需在联网构建机执行" >&2; exit 1; }
++  echo "==> 构建后端服务镜像（19 个）"
++  for module in "${PLATFORM_MODULES[@]}" "${DOMAIN_MODULES[@]}"; do
++    image="$REGISTRY/$(app_image "$module"):$TAG"
++    echo "  - $image"
++    docker build -f "$ROOT/deploy/Dockerfile.service" --build-arg "MODULE=$module" -t "$image" "$ROOT"
++  done
++  echo "==> 构建 Web 镜像（15 个前端）"
++  docker build -f "$ROOT/deploy/Dockerfile.web" -t "$REGISTRY/fl-web:$TAG" "$ROOT"
++  echo "==> 拉取基础设施镜像"
++  for image in "${INFRA_IMAGES[@]}"; do
++    docker pull "$image"
++  done
++fi
++
++echo "==> 打包 Chart"
++cp -R "$ROOT/deploy/helm/fenglin-cloud-hub" "$BUNDLE/chart/"
++cp -R "$ROOT/deploy/private/." "$BUNDLE/scripts/"
++cp "$ROOT/deploy/docker-compose.yml" "$BUNDLE/docker-compose.yml"
++cp "$ROOT/deploy/postgres/init.sql" "$BUNDLE/init.sql"
++
++cat > "$BUNDLE/manifest.json" <<EOF
++{
++  "product": "Fenglin Cloud Hub",
++  "edition": "private",
++  "version": "$TAG",
++  "createdAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
++  "frontends": 15,
++  "microApps": 13,
++  "backendServices": 19,
++  "gateways": 2,
++  "infrastructure": ["postgresql", "redis", "kafka", "minio"],
++  "helmChart": "chart/fenglin-cloud-hub"
++}
++EOF
++
++if [ "$DRY_RUN" -eq 0 ]; then
++  echo "==> 保存镜像归档 images.tar（体积较大）"
++  docker save -o "$BUNDLE/images.tar" $(cat "$BUNDLE/images.txt")
++fi
++
++echo "==> 生成校验和"
++(cd "$BUNDLE" && sha256sum images.txt manifest.json chart/fenglin-cloud-hub/Chart.yaml > SHA256SUMS)
++if [ -f "$BUNDLE/images.tar" ]; then
++  (cd "$BUNDLE" && sha256sum images.tar >> SHA256SUMS)
++fi
++
++echo "==> 生成交付包"
++tar -C "$WORK" -czf "$OUTPUT/fenglin-cloud-hub-offline-$TAG.tar.gz" "fenglin-cloud-hub-offline-$TAG"
++sha256sum "$OUTPUT/fenglin-cloud-hub-offline-$TAG.tar.gz" | tee "$OUTPUT/fenglin-cloud-hub-offline-$TAG.tar.gz.sha256"
++
++echo "完成：$OUTPUT/fenglin-cloud-hub-offline-$TAG.tar.gz"
+diff --git a/deploy/private/gen-values.sh b/deploy/private/gen-values.sh
+new file mode 100755
+index 0000000..0954962
+--- /dev/null
++++ b/deploy/private/gen-values.sh
+@@ -0,0 +1,63 @@
++#!/usr/bin/env bash
++# 生成私有化 values-offline.yaml（含一次性随机密钥，权限 600）。
++#
++# 用法：
++#   deploy/private/gen-values.sh --output values-offline.yaml \
++#        --public-host hub.example.com --admin-host admin.example.com [--tag 0.1.0]
++set -euo pipefail
++
++OUTPUT="./values-offline.yaml"
++PUBLIC_HOST="hub.example.com"
++ADMIN_HOST="admin.example.com"
++TAG="0.1.0"
++REGISTRY=""
++CUSTOMER=""
++EXPIRES_AT=""
++
++while [ $# -gt 0 ]; do
++  case "$1" in
++    --output) OUTPUT="$2"; shift 2 ;;
++    --public-host) PUBLIC_HOST="$2"; shift 2 ;;
++    --admin-host) ADMIN_HOST="$2"; shift 2 ;;
++    --tag) TAG="$2"; shift 2 ;;
++    --registry) REGISTRY="$2"; shift 2 ;;
++    --customer) CUSTOMER="$2"; shift 2 ;;
++    --expires-at) EXPIRES_AT="$2"; shift 2 ;;
++    -h|--help) sed -n '2,7p' "$0"; exit 0 ;;
++    *) echo "未知参数：$1" >&2; exit 1 ;;
++  esac
++done
++
++gen() { python3 -c 'import secrets;print(secrets.token_hex(int(__import__("sys").argv[1])))' "$1"; }
++
++umask 077
++cat > "$OUTPUT" <<EOF
++# 由 deploy/private/gen-values.sh 生成；含明文密钥，禁止提交仓库或外发。
++global:
++  imageTag: "$TAG"
++  imageRegistry: "$REGISTRY"
++security:
++  jwtSecret: "$(gen 32)"
++  jwtPreviousSecrets: ""
++  cryptoSalt: "$(gen 16)"
++  serviceAuthSecret: "$(gen 32)"
++  dbPassword: "$(gen 24)"
++redis:
++  password: "$(gen 24)"
++minio:
++  rootUser: "fl-minio-admin"
++  rootPassword: "$(gen 24)"
++license:
++  enabled: true
++  customer: "$CUSTOMER"
++  expiresAt: "$EXPIRES_AT"
++  tenantLimit: 0
++  seatLimit: 0
++ingress:
++  enabled: true
++  publicHost: "$PUBLIC_HOST"
++  adminHost: "$ADMIN_HOST"
++EOF
++chmod 600 "$OUTPUT"
++echo "已生成：$OUTPUT"
++echo "下一步：deploy/private/install.sh --bundle <离线包> --values $OUTPUT --license license.json"
+diff --git a/deploy/private/healthcheck.sh b/deploy/private/healthcheck.sh
+new file mode 100755
+index 0000000..88448e1
+--- /dev/null
++++ b/deploy/private/healthcheck.sh
+@@ -0,0 +1,96 @@
++#!/usr/bin/env bash
++# 私有化部署健康检查：工作负载、基础设施、入口与 15 个前端产物。
++#
++# 用法：
++#   deploy/private/healthcheck.sh --namespace fenglin --release fenglin
++#   deploy/private/healthcheck.sh --base-url https://hub.example.com --admin-url https://admin.example.com
++set -uo pipefail
++
++NAMESPACE="fenglin"
++RELEASE="fenglin"
++BASE=""
++ADMIN=""
++FAIL=0
++PF_PIDS=()
++
++cleanup() {
++  for pid in "${PF_PIDS[@]:-}"; do
++    kill "$pid" >/dev/null 2>&1 || true
++  done
++}
++trap cleanup EXIT
++
++while [ $# -gt 0 ]; do
++  case "$1" in
++    --namespace) NAMESPACE="$2"; shift 2 ;;
++    --release) RELEASE="$2"; shift 2 ;;
++    --base-url) BASE="$2"; shift 2 ;;
++    --admin-url) ADMIN="$2"; shift 2 ;;
++    -h|--help) sed -n '2,7p' "$0"; exit 0 ;;
++    *) echo "未知参数：$1" >&2; exit 1 ;;
++  esac
++done
++
++ok() { echo "  [OK]   $1"; }
++bad() { echo "  [FAIL] $1"; FAIL=1; }
++
++if [ -z "$BASE" ]; then
++  command -v kubectl >/dev/null 2>&1 || { echo "未找到 kubectl；可改用 --base-url" >&2; exit 2; }
++  echo "==> 工作负载"
++  not_ready="$(kubectl -n "$NAMESPACE" get deploy -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.readyReplicas}{" "}{.spec.replicas}{"\n"}{end}' 2>/dev/null | awk 'NF==3 && ($2=="" || $2!=$3){print $1" "$2"/"$3}')"
++  if [ -z "$not_ready" ]; then ok "全部 Deployment 就绪"; else bad "未就绪 Deployment：$not_ready"; fi
++
++  echo "==> 基础设施"
++  for sts in postgres redis kafka minio; do
++    ready="$(kubectl -n "$NAMESPACE" get statefulset "$sts" -o jsonpath='{.status.readyReplicas}' 2>/dev/null || true)"
++    if [ "${ready:-0}" -ge 1 ]; then ok "$sts ready"; else bad "$sts 未就绪"; fi
++  done
++
++  echo "==> 建立临时端口转发"
++  kubectl -n "$NAMESPACE" port-forward svc/fl-web 18080:5173 >/tmp/fl-hc-web.log 2>&1 &
++  PF_PIDS+=($!)
++  kubectl -n "$NAMESPACE" port-forward svc/fl-web 18081:5174 >/tmp/fl-hc-admin.log 2>&1 &
++  PF_PIDS+=($!)
++  for _ in $(seq 1 20); do
++    curl -fsS http://127.0.0.1:18080/healthz >/dev/null 2>&1 && break
++    sleep 1
++  done
++  BASE="http://127.0.0.1:18080"
++  ADMIN="http://127.0.0.1:18081"
++fi
++
++[ -n "$ADMIN" ] || ADMIN="${BASE%:5173}:5174"
++
++echo "==> 入口健康"
++code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/healthz" || true)"
++[ "$code" = "200" ] && ok "用户端 /healthz" || bad "用户端 /healthz HTTP $code"
++code="$(curl -s -o /dev/null -w '%{http_code}' "$ADMIN/healthz" || true)"
++[ "$code" = "200" ] && ok "管理端 /healthz" || bad "管理端 /healthz HTTP $code"
++
++echo "==> 15 个前端产物"
++code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/")"
++[ "$code" = "200" ] && ok "workbench /" || bad "workbench / HTTP $code"
++code="$(curl -s -o /dev/null -w '%{http_code}' "$ADMIN/")"
++[ "$code" = "200" ] && ok "admin /" || bad "admin / HTTP $code"
++for app in expense hcm fin eam grc pay oac scm crm pm bi mom ai; do
++  url="$BASE/micro/$app/$app-app.js"
++  code="$(curl -s -o /tmp/fl-micro.js -w '%{http_code}' "$url")"
++  if [ "$code" = "200" ] && grep -q "mount" /tmp/fl-micro.js; then
++    ok "micro/$app"
++  else
++    bad "micro/$app HTTP $code"
++  fi
++done
++
++echo "==> 网关"
++code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/auth/me")"
++if [ "$code" -ge 200 ] && [ "$code" -lt 500 ]; then ok "用户端 /api 可达（HTTP $code）"; else bad "用户端 /api HTTP $code"; fi
++code="$(curl -s -o /dev/null -w '%{http_code}' "$ADMIN/api/auth/me")"
++if [ "$code" -ge 200 ] && [ "$code" -lt 500 ]; then ok "管理端 /api 可达（HTTP $code）"; else bad "管理端 /api HTTP $code"; fi
++
++if [ "$FAIL" -eq 0 ]; then
++  echo "健康检查通过"
++else
++  echo "健康检查存在失败项" >&2
++fi
++exit "$FAIL"
+diff --git a/deploy/private/install.sh b/deploy/private/install.sh
+new file mode 100755
+index 0000000..ef7f3b5
+--- /dev/null
++++ b/deploy/private/install.sh
+@@ -0,0 +1,100 @@
++#!/usr/bin/env bash
++# 丰麟云枢私有化安装（离线可用，幂等：重复执行等价于 helm upgrade --install）。
++#
++# 用法：
++#   sudo deploy/private/install.sh --bundle /opt/fenglin-cloud-hub-offline-0.1.0 \
++#        --namespace fenglin --release fenglin [--values values-offline.yaml] [--license license.json]
++set -euo pipefail
++
++ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
++BUNDLE=""
++NAMESPACE="fenglin"
++RELEASE="fenglin"
++VALUES=""
++LICENSE=""
++TIMEOUT="10m"
++
++while [ $# -gt 0 ]; do
++  case "$1" in
++    --bundle) BUNDLE="$2"; shift 2 ;;
++    --namespace) NAMESPACE="$2"; shift 2 ;;
++    --release) RELEASE="$2"; shift 2 ;;
++    --values) VALUES="$2"; shift 2 ;;
++    --license) LICENSE="$2"; shift 2 ;;
++    --timeout) TIMEOUT="$2"; shift 2 ;;
++    -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
++    *) echo "未知参数：$1" >&2; exit 1 ;;
++  esac
++done
++
++command -v kubectl >/dev/null 2>&1 || { echo "未找到 kubectl" >&2; exit 1; }
++command -v helm >/dev/null 2>&1 || { echo "未找到 helm" >&2; exit 1; }
++
++SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
++if [ -z "$BUNDLE" ]; then
++  if [ -d "$SCRIPTS_DIR/../chart/fenglin-cloud-hub" ]; then
++    BUNDLE="$(cd "$SCRIPTS_DIR/.." && pwd)"
++  else
++    BUNDLE="$ROOT"
++  fi
++fi
++
++if [ -d "$BUNDLE/chart/fenglin-cloud-hub" ]; then
++  CHART="$BUNDLE/chart/fenglin-cloud-hub"
++elif [ -d "$ROOT/deploy/helm/fenglin-cloud-hub" ]; then
++  CHART="$ROOT/deploy/helm/fenglin-cloud-hub"
++else
++  echo "未找到 Chart：$BUNDLE/chart/fenglin-cloud-hub" >&2
++  exit 1
++fi
++
++echo "==> 校验离线包"
++if [ -f "$BUNDLE/SHA256SUMS" ]; then
++  (cd "$BUNDLE" && sha256sum -c SHA256SUMS --ignore-missing)
++fi
++
++echo "==> 导入镜像"
++if [ -f "$BUNDLE/images.tar" ]; then
++  if command -v nerdctl >/dev/null 2>&1; then
++    nerdctl -n k8s.io load -i "$BUNDLE/images.tar"
++  elif command -v ctr >/dev/null 2>&1; then
++    ctr -n k8s.io images import "$BUNDLE/images.tar"
++  elif command -v docker >/dev/null 2>&1; then
++    docker load -i "$BUNDLE/images.tar"
++  else
++    echo "未找到 nerdctl/ctr/docker，无法导入镜像" >&2
++    exit 1
++  fi
++else
++  echo "  未发现 images.tar（dry-run 包），跳过镜像导入"
++fi
++
++if [ -z "$VALUES" ]; then
++  VALUES="$BUNDLE/values-offline.yaml"
++fi
++if [ ! -f "$VALUES" ]; then
++  echo "未找到 values 文件：$VALUES（可执行 $SCRIPTS_DIR/gen-values.sh 生成）" >&2
++  exit 1
++fi
++
++HELM_ARGS=(-f "$VALUES" --timeout "$TIMEOUT" --wait --atomic)
++if [ -n "$LICENSE" ]; then
++  [ -f "$LICENSE" ] || { echo "许可文件不存在：$LICENSE" >&2; exit 1; }
++  HELM_ARGS+=(--set license.enabled=true --set-file license.content="$LICENSE")
++fi
++
++echo "==> helm upgrade --install"
++helm upgrade --install "$RELEASE" "$CHART" \
++  --namespace "$NAMESPACE" --create-namespace \
++  "${HELM_ARGS[@]}"
++
++echo "==> 等待基础组件"
++kubectl -n "$NAMESPACE" rollout status statefulset/postgres --timeout="$TIMEOUT" || true
++kubectl -n "$NAMESPACE" rollout status deployment/fl-gateway --timeout="$TIMEOUT"
++kubectl -n "$NAMESPACE" rollout status deployment/fl-gateway-admin --timeout="$TIMEOUT"
++kubectl -n "$NAMESPACE" rollout status deployment/fl-web --timeout="$TIMEOUT"
++
++echo "==> 健康检查"
++"$SCRIPTS_DIR/healthcheck.sh" --namespace "$NAMESPACE" --release "$RELEASE" || true
++
++echo "安装完成。用户端：kubectl -n $NAMESPACE port-forward svc/fl-web 5173:5173"
+diff --git a/deploy/private/license.sh b/deploy/private/license.sh
+new file mode 100755
+index 0000000..ae75efa
+--- /dev/null
++++ b/deploy/private/license.sh
+@@ -0,0 +1,73 @@
++#!/usr/bin/env bash
++# 私有化许可配置：生成与校验 license.json（随 Helm 注入到 /etc/fl/license/license.json）。
++#
++# 用法：
++#   deploy/private/license.sh generate --customer "某某集团" --expires-at 2027-12-31 \
++#        --tenant-limit 50 --seat-limit 5000 --output license.json
++#   deploy/private/license.sh validate license.json
++set -euo pipefail
++
++CMD="${1:-}"
++shift || true
++OUTPUT="license.json"
++CUSTOMER=""
++EXPIRES_AT=""
++TENANT_LIMIT=0
++SEAT_LIMIT=0
++INPUT=""
++
++case "$CMD" in
++  generate)
++    while [ $# -gt 0 ]; do
++      case "$1" in
++        --customer) CUSTOMER="$2"; shift 2 ;;
++        --expires-at) EXPIRES_AT="$2"; shift 2 ;;
++        --tenant-limit) TENANT_LIMIT="$2"; shift 2 ;;
++        --seat-limit) SEAT_LIMIT="$2"; shift 2 ;;
++        --output) OUTPUT="$2"; shift 2 ;;
++        *) echo "未知参数：$1" >&2; exit 1 ;;
++      esac
++    done
++    [ -n "$CUSTOMER" ] || { echo "--customer 必填" >&2; exit 1; }
++    [ -n "$EXPIRES_AT" ] || { echo "--expires-at 必填（YYYY-MM-DD）" >&2; exit 1; }
++    python3 - "$OUTPUT" "$CUSTOMER" "$EXPIRES_AT" "$TENANT_LIMIT" "$SEAT_LIMIT" <<'PY'
++import json, sys, datetime
++out, customer, expires, tenants, seats = sys.argv[1:6]
++data = {
++    "product": "Fenglin Cloud Hub",
++    "edition": "private",
++    "customer": customer,
++    "issuedAt": datetime.date.today().isoformat(),
++    "expiresAt": expires,
++    "tenantLimit": int(tenants),
++    "seatLimit": int(seats),
++}
++with open(out, "w", encoding="utf-8") as fh:
++    json.dump(data, fh, ensure_ascii=False, indent=2)
++    fh.write("\n")
++print(f"已生成 {out}")
++PY
++    ;;
++  validate)
++    INPUT="${1:-}"
++    [ -n "$INPUT" ] || { echo "用法：license.sh validate license.json" >&2; exit 1; }
++    python3 - "$INPUT" <<'PY'
++import json, sys, datetime
++path = sys.argv[1]
++with open(path, encoding="utf-8") as fh:
++    data = json.load(fh)
++missing = [k for k in ("product", "customer", "expiresAt") if not data.get(k)]
++if missing:
++    raise SystemExit(f"许可缺少字段：{', '.join(missing)}")
++expires = datetime.date.fromisoformat(data["expiresAt"])
++today = datetime.date.today()
++if expires < today:
++    raise SystemExit(f"许可已过期：{expires}")
++print(f"许可有效：{data['customer']}，到期 {expires}（剩余 {(expires - today).days} 天）")
++PY
++    ;;
++  *)
++    sed -n '2,9p' "$0"
++    exit 1
++    ;;
++esac
+diff --git a/deploy/private/rollback.sh b/deploy/private/rollback.sh
+new file mode 100755
+index 0000000..124e9f4
+--- /dev/null
++++ b/deploy/private/rollback.sh
+@@ -0,0 +1,38 @@
++#!/usr/bin/env bash
++# 私有化回滚：默认回滚到上一个 revision，也可指定 --revision。
++#
++# 用法：
++#   deploy/private/rollback.sh --namespace fenglin --release fenglin [--revision 3] [--timeout 10m]
++set -euo pipefail
++
++RELEASE="fenglin"
++NAMESPACE="fenglin"
++REVISION=""
++TIMEOUT="10m"
++
++while [ $# -gt 0 ]; do
++  case "$1" in
++    --release) RELEASE="$2"; shift 2 ;;
++    --namespace) NAMESPACE="$2"; shift 2 ;;
++    --revision) REVISION="$2"; shift 2 ;;
++    --timeout) TIMEOUT="$2"; shift 2 ;;
++    -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
++    *) echo "未知参数：$1" >&2; exit 1 ;;
++  esac
++done
++
++echo "==> 当前发布历史"
++helm -n "$NAMESPACE" history "$RELEASE"
++
++if [ -n "$REVISION" ]; then
++  echo "==> 回滚到 revision $REVISION"
++  helm -n "$NAMESPACE" rollback "$RELEASE" "$REVISION" --wait --timeout "$TIMEOUT"
++else
++  echo "==> 回滚到上一个 revision"
++  helm -n "$NAMESPACE" rollback "$RELEASE" --wait --timeout "$TIMEOUT"
++fi
++
++kubectl -n "$NAMESPACE" rollout status deployment/fl-gateway --timeout="$TIMEOUT"
++kubectl -n "$NAMESPACE" rollout status deployment/fl-gateway-admin --timeout="$TIMEOUT"
++kubectl -n "$NAMESPACE" rollout status deployment/fl-web --timeout="$TIMEOUT"
++echo "回滚完成"
+diff --git a/deploy/private/upgrade.sh b/deploy/private/upgrade.sh
+new file mode 100755
+index 0000000..35ce936
+--- /dev/null
++++ b/deploy/private/upgrade.sh
+@@ -0,0 +1,49 @@
++#!/usr/bin/env bash
++# 私有化升级：滚动更新并保留上一版本用于回滚。
++#
++# 用法：
++#   deploy/private/upgrade.sh --release fenglin --namespace fenglin \
++#        --chart /opt/fenglin-cloud-hub-offline-0.2.0/chart/fenglin-cloud-hub \
++#        --values values-offline.yaml [--license license.json] [--timeout 15m]
++set -euo pipefail
++
++RELEASE="fenglin"
++NAMESPACE="fenglin"
++CHART=""
++VALUES=""
++LICENSE=""
++TIMEOUT="15m"
++
++while [ $# -gt 0 ]; do
++  case "$1" in
++    --release) RELEASE="$2"; shift 2 ;;
++    --namespace) NAMESPACE="$2"; shift 2 ;;
++    --chart) CHART="$2"; shift 2 ;;
++    --values) VALUES="$2"; shift 2 ;;
++    --license) LICENSE="$2"; shift 2 ;;
++    --timeout) TIMEOUT="$2"; shift 2 ;;
++    -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
++    *) echo "未知参数：$1" >&2; exit 1 ;;
++  esac
++done
++
++[ -n "$CHART" ] || { echo "--chart 必填" >&2; exit 1; }
++[ -f "$VALUES" ] || { echo "values 不存在：$VALUES" >&2; exit 1; }
++
++echo "==> 升级前记录当前 revision"
++helm -n "$NAMESPACE" history "$RELEASE" | tail -5
++
++ARGS=(-f "$VALUES" --timeout "$TIMEOUT" --wait --atomic)
++if [ -n "$LICENSE" ]; then
++  ARGS+=(--set license.enabled=true --set-file license.content="$LICENSE")
++fi
++
++echo "==> helm upgrade"
++helm -n "$NAMESPACE" upgrade "$RELEASE" "$CHART" "${ARGS[@]}"
++
++echo "==> 滚动状态"
++kubectl -n "$NAMESPACE" rollout status deployment/fl-gateway --timeout="$TIMEOUT"
++kubectl -n "$NAMESPACE" rollout status deployment/fl-gateway-admin --timeout="$TIMEOUT"
++kubectl -n "$NAMESPACE" rollout status deployment/fl-web --timeout="$TIMEOUT"
++
++echo "升级完成；如需回滚：deploy/private/rollback.sh --namespace $NAMESPACE --release $RELEASE"
+diff --git a/deploy/private/verify.sh b/deploy/private/verify.sh
+new file mode 100755
+index 0000000..3841384
+--- /dev/null
++++ b/deploy/private/verify.sh
+@@ -0,0 +1,167 @@
++#!/usr/bin/env bash
++# 部署态验收：15 个前端入口、核心 API、套件安装与计费链路。
++#
++# 用法（默认在集群内 port-forward fl-web）：
++#   deploy/private/verify.sh --namespace fenglin \
++#        --user zhangsan --password '***' \
++#        --admin-user tenantadmin --admin-password '***' [--suite-code construction] [--with-write]
++#
++# 也可直连已发布域名：
++#   deploy/private/verify.sh --base-url https://hub.example.com --admin-url https://admin.example.com ...
++set -uo pipefail
++
++NAMESPACE="fenglin"
++BASE=""
++ADMIN=""
++USER_NAME="${FL_VERIFY_USER:-}"
++USER_PASS="${FL_VERIFY_PASSWORD:-}"
++ADMIN_USER="${FL_VERIFY_ADMIN_USER:-}"
++ADMIN_PASS="${FL_VERIFY_ADMIN_PASSWORD:-}"
++SUITE_CODE=""
++WITH_WRITE=0
++FAIL=0
++PF_PIDS=()
++
++cleanup() { for pid in "${PF_PIDS[@]:-}"; do kill "$pid" >/dev/null 2>&1 || true; done; }
++trap cleanup EXIT
++
++while [ $# -gt 0 ]; do
++  case "$1" in
++    --namespace) NAMESPACE="$2"; shift 2 ;;
++    --base-url) BASE="$2"; shift 2 ;;
++    --admin-url) ADMIN="$2"; shift 2 ;;
++    --user) USER_NAME="$2"; shift 2 ;;
++    --password) USER_PASS="$2"; shift 2 ;;
++    --admin-user) ADMIN_USER="$2"; shift 2 ;;
++    --admin-password) ADMIN_PASS="$2"; shift 2 ;;
++    --suite-code) SUITE_CODE="$2"; shift 2 ;;
++    --with-write) WITH_WRITE=1; shift ;;
++    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
++    *) echo "未知参数：$1" >&2; exit 1 ;;
++  esac
++done
++
++ok() { echo "  [PASS] $1"; }
++bad() { echo "  [FAIL] $1"; FAIL=1; }
++
++json_get() { python3 -c 'import json,sys;d=json.load(sys.stdin);
++for k in sys.argv[1].split("."):
++    d = d.get(k) if isinstance(d, dict) else None
++    if d is None: break
++print("" if d is None else d)' "$1"; }
++
++if [ -z "$BASE" ]; then
++  command -v kubectl >/dev/null 2>&1 || { echo "未找到 kubectl；请使用 --base-url" >&2; exit 2; }
++  kubectl -n "$NAMESPACE" port-forward svc/fl-web 18080:5173 >/tmp/fl-verify-web.log 2>&1 &
++  PF_PIDS+=($!)
++  kubectl -n "$NAMESPACE" port-forward svc/fl-web 18081:5174 >/tmp/fl-verify-admin.log 2>&1 &
++  PF_PIDS+=($!)
++  for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:18080/healthz >/dev/null 2>&1 && break; sleep 1; done
++  BASE="http://127.0.0.1:18080"
++  ADMIN="http://127.0.0.1:18081"
++fi
++[ -n "$ADMIN" ] || ADMIN="${BASE%:5173}:5174"
++
++echo "== 1. 前端入口（15 个）"
++for path in "/" "/micro/expense/expense-app.js" "/micro/hcm/hcm-app.js" "/micro/fin/fin-app.js" \
++            "/micro/eam/eam-app.js" "/micro/grc/grc-app.js" "/micro/pay/pay-app.js" \
++            "/micro/oac/oac-app.js" "/micro/scm/scm-app.js" "/micro/crm/crm-app.js" \
++            "/micro/pm/pm-app.js" "/micro/bi/bi-app.js" "/micro/mom/mom-app.js" "/micro/ai/ai-app.js"; do
++  code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE$path")"
++  [ "$code" = "200" ] && ok "user$path" || bad "user$path HTTP $code"
++done
++code="$(curl -s -o /dev/null -w '%{http_code}' "$ADMIN/")"
++[ "$code" = "200" ] && ok "admin /" || bad "admin / HTTP $code"
++
++echo "== 2. 核心 API"
++code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/auth/me")"
++[ "$code" = "401" ] && ok "未认证访问被拒绝（401）" || bad "未认证 /api/auth/me 期望 401，实际 $code"
++
++TOKEN=""; TENANT_ID=""
++if [ -n "$USER_NAME" ] && [ -n "$USER_PASS" ]; then
++  login="$(curl -s -X POST "$BASE/api/auth/login" -H 'Content-Type: application/json' \
++      -d "{\"username\":\"$USER_NAME\",\"password\":\"$USER_PASS\",\"clientId\":\"fl-work\"}")"
++  TOKEN="$(printf '%s' "$login" | json_get data.token)"
++  if [ -n "$TOKEN" ]; then
++    ok "登录 /api/auth/login"
++    FIRST_TENANT="$(printf '%s' "$login" | python3 -c 'import json,sys;d=json.load(sys.stdin).get("data") or {};ts=d.get("tenants") or [];print(ts[0].get("tenantId","") if ts else "")')"
++    if [ -n "$FIRST_TENANT" ]; then
++      switched="$(curl -s -X POST "$BASE/api/auth/switch-tenant" -H 'Content-Type: application/json' \
++          -H "Authorization: Bearer $TOKEN" -d "{\"tenantId\":\"$FIRST_TENANT\"}")"
++      TENANT_TOKEN="$(printf '%s' "$switched" | json_get data.token)"
++      if [ -n "$TENANT_TOKEN" ]; then
++        TOKEN="$TENANT_TOKEN"
++        ok "选择租户 $FIRST_TENANT"
++      else
++        bad "选择租户失败：$switched"
++      fi
++    fi
++  else
++    bad "登录失败：$login"
++  fi
++else
++  echo "  [SKIP] 未提供 --user/--password，跳过需认证的 API"
++fi
++
++request() {
++  local method="$1" url="$2" token="${3:-}" body="${4:-}"
++  local args=(-s -o /tmp/fl-verify-body -w '%{http_code}' -X "$method" "$url")
++  [ -n "$token" ] && args+=(-H "Authorization: Bearer $token")
++  [ -n "$body" ] && args+=(-H 'Content-Type: application/json' -d "$body")
++  curl "${args[@]}"
++}
++
++if [ -n "$TOKEN" ]; then
++  for path in "/api/auth/me" "/api/tenants/current" "/api/tenants/current/entitlements" \
++              "/api/workbench/summary" "/api/workbench/apps" "/api/billing/subscription"; do
++    code="$(request GET "$BASE$path" "$TOKEN")"
++    if [ "$code" = "200" ]; then ok "GET $path"; else bad "GET $path HTTP $code $(head -c 200 /tmp/fl-verify-body)"; fi
++  done
++  TENANT_ID="$(curl -s "$BASE/api/tenants/current" -H "Authorization: Bearer $TOKEN" | json_get data.tenantId)"
++  [ -n "$TENANT_ID" ] && ok "当前租户 $TENANT_ID" || bad "无法解析当前租户"
++fi
++
++echo "== 3. 管理端：套件与计费"
++ADMIN_TOKEN=""
++if [ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASS" ]; then
++  login="$(curl -s -X POST "$ADMIN/api/auth/login" -H 'Content-Type: application/json' \
++      -d "{\"username\":\"$ADMIN_USER\",\"password\":\"$ADMIN_PASS\",\"clientId\":\"fl-admin\"}")"
++  ADMIN_TOKEN="$(printf '%s' "$login" | json_get data.token)"
++  [ -n "$ADMIN_TOKEN" ] && ok "管理端登录" || bad "管理端登录失败：$login"
++else
++  echo "  [SKIP] 未提供 --admin-user/--admin-password，跳过管理端写链路"
++fi
++
++if [ -n "$ADMIN_TOKEN" ]; then
++  hdr=(-H "Authorization: Bearer $ADMIN_TOKEN")
++  [ -n "$TENANT_ID" ] && hdr+=(-H "X-FL-Tenant: $TENANT_ID")
++  for path in "/api/admin/suites" "/api/admin/billing/plans"; do
++    code="$(curl -s -o /tmp/fl-verify-body -w '%{http_code}' "${hdr[@]}" "$ADMIN$path")"
++    if [ "$code" = "200" ]; then ok "GET $path"; else bad "GET $path HTTP $code $(head -c 200 /tmp/fl-verify-body)"; fi
++  done
++
++  if [ -n "$TENANT_ID" ] && [ -n "$SUITE_CODE" ] && [ "$WITH_WRITE" -eq 1 ]; then
++    key="verify-$(date +%s)"
++    code="$(curl -s -o /tmp/fl-verify-body -w '%{http_code}' -X POST \
++      "$ADMIN/api/admin/tenants/$TENANT_ID/suite-installations" "${hdr[@]}" \
++      -H "Idempotency-Key: $key" -H 'Content-Type: application/json' \
++      -d "{\"suiteCode\":\"$SUITE_CODE\",\"mode\":\"PRODUCTION\"}")"
++    install_id="$(cat /tmp/fl-verify-body | json_get data.installId)"
++    if [ "$code" = "202" ] && [ -n "$install_id" ]; then
++      ok "套件安装已受理 $SUITE_CODE ($install_id)"
++      status=""
++      for _ in $(seq 1 20); do
++        status="$(curl -s "${hdr[@]}" "$ADMIN/api/admin/tenants/$TENANT_ID/suite-installations/$install_id" | json_get data.status)"
++        case "$status" in INSTALLED|FAILED) break ;; esac
++        sleep 3
++      done
++      [ "$status" = "INSTALLED" ] && ok "套件安装完成（$status）" || bad "套件安装未成功（$status）"
++    else
++      bad "套件安装受理失败 HTTP $code $(head -c 200 /tmp/fl-verify-body)"
++    fi
++  fi
++fi
++
++echo
++if [ "$FAIL" -eq 0 ]; then echo "验收通过"; else echo "验收存在失败项" >&2; fi
++exit "$FAIL"
+diff --git a/platform/gateway/src/main/resources/application.yml b/platform/gateway/src/main/resources/application.yml
+index 8d3abfe..bd57f5f 100644
+--- a/platform/gateway/src/main/resources/application.yml
++++ b/platform/gateway/src/main/resources/application.yml
+@@ -150,28 +150,6 @@ management:
+ fl:
+   gateway:
+     mode: user
+-    # 权益过滤：认证后读取租户快照，注入 X-FL-Units 并按路由单元组拦截（FL110602）。
+-    entitlement:
+-      enabled: ${FL_ENTITLEMENT_ENABLED:true}
+-      tenant-uri: ${FL_TENANT_URI:http://localhost:8082}
+-      cache-ttl-ms: ${FL_ENTITLEMENT_CACHE_MS:60000}
+-      timeout-ms: ${FL_ENTITLEMENT_TIMEOUT_MS:800}
+-      # 路由前缀 → 允许访问该前缀的单元。键含「/」必须用 [] 包裹，否则 Spring Boot
+-      # 无法把 YAML 映射绑定到 Map<String,List<String>>，权益裁剪会静默失效。
+-      routes:
+-        "[/api/expense]": [P0-1]
+-        "[/api/hcm]": [P0-2, P0-3, P1-1, P1-2, P2-15]
+-        "[/api/pay]": [P0-7]
+-        "[/api/fin]": [P0-4, P1-3, P1-4, P1-5, P1-6, P2-06, P2-07, P2-08]
+-        "[/api/eam]": [P0-5, P2-16]
+-        "[/api/grc]": [P0-6, P2-09, P2-10]
+-        "[/api/oac]": [P0-8, P1-21, P2-17]
+-        "[/api/scm]": [P1-7, P1-8, P1-9, P2-11, P2-12]
+-        "[/api/crm]": [P1-10, P1-11, P1-12, P1-13, P1-14, P2-13, P2-14]
+-        "[/api/pm]": [P1-15, P1-16, P1-17]
+-        "[/api/bi]": [P1-18, P1-19, P1-20]
+-        "[/api/mom]": [P2-01, P2-02, P2-03, P2-04, P2-05]
+-        "[/api/ai]": [P2-18]
+     rate-limit:
+       enabled: ${FL_RATE_LIMIT_ENABLED:false}
+       capacity: ${FL_RATE_LIMIT_CAPACITY:120}
+diff --git a/scripts/serve-spa.mjs b/scripts/serve-spa.mjs
+index 806d0ca..9b57c59 100644
+--- a/scripts/serve-spa.mjs
++++ b/scripts/serve-spa.mjs
+@@ -11,6 +11,17 @@ if (!dirArg || !portArg) {
+ const root = path.resolve(dirArg)
+ const port = Number(portArg)
+ const target = apiTarget ? new URL(apiTarget) : null
++// 与交付镜像一致：/micro/<app>/<app>-app.js 从同级微应用 dist 目录读取。
++const microRoot = path.resolve(root, '../..')
++const MICRO_APPS = new Set(['expense', 'hcm', 'fin', 'eam', 'grc', 'pay', 'oac', 'scm', 'crm', 'pm', 'bi', 'mom', 'ai'])
++
++function resolveMicro(pathname) {
++  const match = /^\/micro\/([a-z0-9-]+)\/([A-Za-z0-9._-]+)$/.exec(pathname)
++  if (!match || !MICRO_APPS.has(match[1])) {
++    return null
++  }
++  return path.join(microRoot, `${match[1]}-app`, 'dist', match[2])
++}
+ 
+ const MIME = {
+   '.html': 'text/html; charset=utf-8',
+@@ -73,6 +84,21 @@ const server = http.createServer(async (req, res) => {
+     proxy(req, res, url)
+     return
+   }
++  if (url.pathname === '/healthz') {
++    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' })
++    res.end('ok\n')
++    return
++  }
++  const microFile = resolveMicro(url.pathname)
++  if (microFile) {
++    try {
++      await sendFile(res, microFile)
++    } catch {
++      res.writeHead(404)
++      res.end('not found')
++    }
++    return
++  }
+ 
+   const requested = path.join(root, decodeURIComponent(url.pathname))
+   if (!requested.startsWith(root)) {
+diff --git a/web/workbench/src/views/AiAppView.vue b/web/workbench/src/views/AiAppView.vue
+index 8067cb9..213adfb 100644
+--- a/web/workbench/src/views/AiAppView.vue
++++ b/web/workbench/src/views/AiAppView.vue
+@@ -16,7 +16,7 @@ const moduleUrl =
+   import.meta.env.VITE_AI_APP_URL ||
+   (import.meta.env.DEV
+     ? devModuleUrl
+-    : `${location.protocol}//${location.hostname}:5187/ai-app.js`)
++    : `${location.origin}/micro/ai/ai-app.js`)
+ const apiBase = import.meta.env.VITE_API_BASE || location.origin
+ 
+ function mountApp() {
+diff --git a/web/workbench/src/views/BiAppView.vue b/web/workbench/src/views/BiAppView.vue
+index a24c8c0..2711371 100644
+--- a/web/workbench/src/views/BiAppView.vue
++++ b/web/workbench/src/views/BiAppView.vue
+@@ -16,7 +16,7 @@ const moduleUrl =
+   import.meta.env.VITE_BI_APP_URL ||
+   (import.meta.env.DEV
+     ? devModuleUrl
+-    : `${location.protocol}//${location.hostname}:5185/bi-app.js`)
++    : `${location.origin}/micro/bi/bi-app.js`)
+ const apiBase = import.meta.env.VITE_API_BASE || location.origin
+ 
+ function mountApp() {
+diff --git a/web/workbench/src/views/CrmAppView.vue b/web/workbench/src/views/CrmAppView.vue
+index bd33b99..e9677af 100644
+--- a/web/workbench/src/views/CrmAppView.vue
++++ b/web/workbench/src/views/CrmAppView.vue
+@@ -16,7 +16,7 @@ const moduleUrl =
+   import.meta.env.VITE_CRM_APP_URL ||
+   (import.meta.env.DEV
+     ? devModuleUrl
+-    : `${location.protocol}//${location.hostname}:5183/crm-app.js`)
++    : `${location.origin}/micro/crm/crm-app.js`)
+ const apiBase = import.meta.env.VITE_API_BASE || location.origin
+ 
+ function mountApp() {
+diff --git a/web/workbench/src/views/EamAppView.vue b/web/workbench/src/views/EamAppView.vue
+index ce304f5..f98235a 100644
+--- a/web/workbench/src/views/EamAppView.vue
++++ b/web/workbench/src/views/EamAppView.vue
+@@ -15,7 +15,7 @@ const moduleUrl =
+   import.meta.env.VITE_EAM_APP_URL ||
+   (import.meta.env.DEV
+     ? devModuleUrl
+-    : `${location.protocol}//${location.hostname}:5178/eam-app.js`)
++    : `${location.origin}/micro/eam/eam-app.js`)
+ const apiBase = import.meta.env.VITE_API_BASE || location.origin
+ 
+ onMounted(async () => {
+diff --git a/web/workbench/src/views/ExpenseAppView.vue b/web/workbench/src/views/ExpenseAppView.vue
+index ed3f7a0..c63e9c9 100644
+--- a/web/workbench/src/views/ExpenseAppView.vue
++++ b/web/workbench/src/views/ExpenseAppView.vue
+@@ -9,7 +9,12 @@ const error = ref('')
+ const loading = ref(true)
+ let moduleRef = null
+ 
+-const moduleUrl = import.meta.env.VITE_EXPENSE_APP_URL || `${location.protocol}//${location.hostname}:5175/expense-app.js`
++const devModuleUrl = 'http://localhost:5175/src/main.js'
++const moduleUrl =
++  import.meta.env.VITE_EXPENSE_APP_URL ||
++  (import.meta.env.DEV
++    ? devModuleUrl
++    : `${location.origin}/micro/expense/expense-app.js`)
+ const apiBase = import.meta.env.VITE_API_BASE || location.origin
+ 
+ onMounted(async () => {
+diff --git a/web/workbench/src/views/FinAppView.vue b/web/workbench/src/views/FinAppView.vue
+index bdc5e60..b169be5 100644
+--- a/web/workbench/src/views/FinAppView.vue
++++ b/web/workbench/src/views/FinAppView.vue
+@@ -53,7 +53,7 @@ const moduleUrl =
+   import.meta.env.VITE_FIN_APP_URL ||
+   (import.meta.env.DEV
+     ? devModuleUrl
+-    : `${location.protocol}//${location.hostname}:5177/fin-app.js`)
++    : `${location.origin}/micro/fin/fin-app.js`)
+ const apiBase = import.meta.env.VITE_API_BASE || location.origin
+ 
+ onMounted(async () => {
+diff --git a/web/workbench/src/views/GrcAppView.vue b/web/workbench/src/views/GrcAppView.vue
+index 9d383d4..b05253b 100644
+--- a/web/workbench/src/views/GrcAppView.vue
++++ b/web/workbench/src/views/GrcAppView.vue
+@@ -15,7 +15,7 @@ const moduleUrl =
+   import.meta.env.VITE_GRC_APP_URL ||
+   (import.meta.env.DEV
+     ? devModuleUrl
+-    : `${location.protocol}//${location.hostname}:5179/grc-app.js`)
++    : `${location.origin}/micro/grc/grc-app.js`)
+ const apiBase = import.meta.env.VITE_API_BASE || location.origin
+ 
+ onMounted(async () => {
+diff --git a/web/workbench/src/views/HcmAppView.vue b/web/workbench/src/views/HcmAppView.vue
+index 1b6b098..56613e7 100644
+--- a/web/workbench/src/views/HcmAppView.vue
++++ b/web/workbench/src/views/HcmAppView.vue
+@@ -38,7 +38,7 @@ const moduleUrl =
+   import.meta.env.VITE_HCM_APP_URL ||
+   (import.meta.env.DEV
+     ? devModuleUrl
+-    : `${location.protocol}//${location.hostname}:5176/hcm-app.js`)
++    : `${location.origin}/micro/hcm/hcm-app.js`)
+ const apiBase = import.meta.env.VITE_API_BASE || location.origin
+ 
+ async function boot() {
+diff --git a/web/workbench/src/views/LoginView.vue b/web/workbench/src/views/LoginView.vue
+index 4168511..24c39bb 100644
+--- a/web/workbench/src/views/LoginView.vue
++++ b/web/workbench/src/views/LoginView.vue
+@@ -9,7 +9,7 @@ const username = ref('')
+ const password = ref('')
+ const loading = ref(false)
+ const error = ref('')
+-const adminUrl = `${location.protocol}//${location.hostname}:5174`
++const adminUrl = import.meta.env.VITE_ADMIN_URL || `${location.protocol}//${location.hostname}:5174`
+ 
+ async function submit() {
+   error.value = ''
+diff --git a/web/workbench/src/views/MomAppView.vue b/web/workbench/src/views/MomAppView.vue
+index 7b0351e..b939f12 100644
+--- a/web/workbench/src/views/MomAppView.vue
++++ b/web/workbench/src/views/MomAppView.vue
+@@ -16,7 +16,7 @@ const moduleUrl =
+   import.meta.env.VITE_MOM_APP_URL ||
+   (import.meta.env.DEV
+     ? devModuleUrl
+-    : `${location.protocol}//${location.hostname}:5186/mom-app.js`)
++    : `${location.origin}/micro/mom/mom-app.js`)
+ const apiBase = import.meta.env.VITE_API_BASE || location.origin
+ 
+ function mountApp() {
+diff --git a/web/workbench/src/views/OacAppView.vue b/web/workbench/src/views/OacAppView.vue
+index bd66f91..3caac23 100644
+--- a/web/workbench/src/views/OacAppView.vue
++++ b/web/workbench/src/views/OacAppView.vue
+@@ -15,7 +15,7 @@ const moduleUrl =
+   import.meta.env.VITE_OAC_APP_URL ||
+   (import.meta.env.DEV
+     ? devModuleUrl
+-    : `${location.protocol}//${location.hostname}:5181/oac-app.js`)
++    : `${location.origin}/micro/oac/oac-app.js`)
+ const apiBase = import.meta.env.VITE_API_BASE || location.origin
+ // 工作台演示账号的 mock 令牌以 mock-token- 开头；深链进入 /apps/oac 时仍按演示数据装载
+ const mockMode = USING_MOCK || String(session.token || '').startsWith('mock-token-')
+diff --git a/web/workbench/src/views/PayAppView.vue b/web/workbench/src/views/PayAppView.vue
+index 1f5095f..a259571 100644
+--- a/web/workbench/src/views/PayAppView.vue
++++ b/web/workbench/src/views/PayAppView.vue
+@@ -15,7 +15,7 @@ const moduleUrl =
+   import.meta.env.VITE_PAY_APP_URL ||
+   (import.meta.env.DEV
+     ? devModuleUrl
+-    : `${location.protocol}//${location.hostname}:5180/pay-app.js`)
++    : `${location.origin}/micro/pay/pay-app.js`)
+ const apiBase = import.meta.env.VITE_API_BASE || location.origin
+ // 工作台演示账号的 mock 令牌以 mock-token- 开头；深链进入 /apps/pay 时仍按演示数据装载
+ const mockMode = USING_MOCK || String(session.token || '').startsWith('mock-token-')
+diff --git a/web/workbench/src/views/PmAppView.vue b/web/workbench/src/views/PmAppView.vue
+index f629f19..a20b779 100644
+--- a/web/workbench/src/views/PmAppView.vue
++++ b/web/workbench/src/views/PmAppView.vue
+@@ -16,7 +16,7 @@ const moduleUrl =
+   import.meta.env.VITE_PM_APP_URL ||
+   (import.meta.env.DEV
+     ? devModuleUrl
+-    : `${location.protocol}//${location.hostname}:5184/pm-app.js`)
++    : `${location.origin}/micro/pm/pm-app.js`)
+ const apiBase = import.meta.env.VITE_API_BASE || location.origin
+ 
+ function mountApp() {
+diff --git a/web/workbench/src/views/ScmAppView.vue b/web/workbench/src/views/ScmAppView.vue
+index fe24a08..86531d6 100644
+--- a/web/workbench/src/views/ScmAppView.vue
++++ b/web/workbench/src/views/ScmAppView.vue
+@@ -16,7 +16,7 @@ const moduleUrl =
+   import.meta.env.VITE_SCM_APP_URL ||
+   (import.meta.env.DEV
+     ? devModuleUrl
+-    : `${location.protocol}//${location.hostname}:5182/scm-app.js`)
++    : `${location.origin}/micro/scm/scm-app.js`)
+ const apiBase = import.meta.env.VITE_API_BASE || location.origin
+ 
+ function mountApp() {
+-- 
+2.47.3
+
