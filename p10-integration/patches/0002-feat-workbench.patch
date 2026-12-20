@@ -1,0 +1,444 @@
+From b11376e066ee8ab9f03054cb8062e9bd589e49f8 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E4=B8=B0=E9=BA=9F=E4=BA=91=E5=88=9B=20=E5=90=8E=E7=AB=AF?=
+ <backend@fenglin-cloud.tech>
+Date: Sun, 20 Dec 2026 20:03:33 +0800
+Subject: [PATCH 2/4] =?UTF-8?q?feat(workbench):=20=E5=B7=A5=E4=BD=9C?=
+ =?UTF-8?q?=E5=8F=B0=E5=BA=94=E7=94=A8=E6=B8=85=E5=8D=95=E4=B8=8E=E8=B7=AF?=
+ =?UTF-8?q?=E7=94=B1=E6=8E=A5=E5=85=A5=E6=95=99=E8=82=B2=E3=80=81=E7=89=A9?=
+ =?UTF-8?q?=E6=B5=81=E5=BE=AE=E5=BA=94=E7=94=A8?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- 新增 /apps/edu、/apps/tms 路由与 EduAppView/TmsAppView，按同源 ESM 装载 micro/edu/edu-app.js、micro/tms/tms-app.js
+- 应用清单接管 fl-edu / fl-tms 及套件物化的单元级入口（fl-edu-*、fl-scm-tms-*、fl-scm-freight）到两个微应用页签
+- 新增 wb_app 种子迁移 V31：tnt_demo/tnt_second 写入 fl-edu、fl-tms 并置为已订阅
+- 同步工作台应用清单用例与工作台应用/租户隔离计数断言（54/56 -> 56/58）
+- 管理端套件 mock 用例总数随新增 education/logistics/healthcare 套件由 7 调整为 10
+---
+ .../db/migration/V31__edu_tms_apps.sql        | 32 ++++++++
+ .../cloud/workbench/WorkbenchAppTest.java     |  6 +-
+ .../WorkbenchTenantIsolationTest.java         |  6 +-
+ .../src/__tests__/app-manifest.spec.js        | 62 +++++++++++++++
+ web/workbench/src/constants.js                | 49 +++++++++++-
+ web/workbench/src/router.js                   |  6 +-
+ web/workbench/src/views/EduAppView.vue        | 76 +++++++++++++++++++
+ web/workbench/src/views/TmsAppView.vue        | 76 +++++++++++++++++++
+ 8 files changed, 305 insertions(+), 8 deletions(-)
+ create mode 100644 domains/workbench/src/main/resources/db/migration/V31__edu_tms_apps.sql
+ create mode 100644 web/workbench/src/views/EduAppView.vue
+ create mode 100644 web/workbench/src/views/TmsAppView.vue
+
+diff --git a/domains/workbench/src/main/resources/db/migration/V31__edu_tms_apps.sql b/domains/workbench/src/main/resources/db/migration/V31__edu_tms_apps.sql
+new file mode 100644
+index 0000000..a93c775
+--- /dev/null
++++ b/domains/workbench/src/main/resources/db/migration/V31__edu_tms_apps.sql
+@@ -0,0 +1,32 @@
++-- P10 集成：教育（web/edu + fl-biz-edu:8105）与物流运输（web/tms + fl-biz-scm:8094）进入应用中心。
++-- 教育入口 /apps/edu?tab=admission|student|academic；物流入口 /apps/tms?tab=order|dispatch|tracking|freight。
++-- 套件安装后由 SuiteUnits 物化的单元级应用（fl-edu-* / fl-scm-tms-* / fl-scm-freight）由工作台清单接管到同一微应用路由。
++
++INSERT INTO wb_app (tenant_id, app_id, name, brand, domain, description, availability,
++                    entry_path, sort_order, created_at)
++SELECT t.tenant_id, a.app_id, a.name, a.brand, a.domain, a.description, 'READY',
++       a.entry_path, a.sort_order, TIMESTAMP '2026-12-20 00:00:00'
++FROM (SELECT 'tnt_demo' AS tenant_id UNION ALL SELECT 'tnt_second') t
++CROSS JOIN (
++    SELECT 'fl-edu' AS app_id, '丰麟云教育·招生学籍教务收费' AS name, '丰麟云教育' AS brand,
++           'EDU' AS domain,
++           '招生计划与报名审核、录取缴费与报到注册、学籍花名册与异动、课程与排课考务、账单出账与退费' AS description,
++           '/apps/edu?tab=admission' AS entry_path, 120 AS sort_order
++    UNION ALL
++    SELECT 'fl-tms', '丰麟云物流·运输控制塔', '丰麟云物流', 'TMS',
++           '运输订单、调度派车与出车、GPS 轨迹与温控、运费计费与对账',
++           '/apps/tms?tab=order', 121
++) a
++WHERE NOT EXISTS (SELECT 1 FROM wb_app x WHERE x.tenant_id = t.tenant_id AND x.app_id = a.app_id);
++
++INSERT INTO wb_app_subscription (tenant_id, app_id, status, mock_flag, subscribed_at,
++                                 last_used_at)
++SELECT t.tenant_id, a.app_id, 'SUBSCRIBED', FALSE, TIMESTAMP '2026-12-20 00:00:00', NULL
++FROM (SELECT 'tnt_demo' AS tenant_id UNION ALL SELECT 'tnt_second') t
++CROSS JOIN (
++    SELECT 'fl-edu' AS app_id
++    UNION ALL
++    SELECT 'fl-tms'
++) a
++WHERE NOT EXISTS (SELECT 1 FROM wb_app_subscription s
++                  WHERE s.tenant_id = t.tenant_id AND s.app_id = a.app_id);
+diff --git a/domains/workbench/src/test/java/com/fenglin/cloud/workbench/WorkbenchAppTest.java b/domains/workbench/src/test/java/com/fenglin/cloud/workbench/WorkbenchAppTest.java
+index 4d82613..ec6062b 100644
+--- a/domains/workbench/src/test/java/com/fenglin/cloud/workbench/WorkbenchAppTest.java
++++ b/domains/workbench/src/test/java/com/fenglin/cloud/workbench/WorkbenchAppTest.java
+@@ -35,9 +35,9 @@ class WorkbenchAppTest {
+     void catalogReturnsSubscribedAndAvailableApps() throws Exception {
+         mockMvc.perform(as(get("/api/workbench/apps"), "tnt_demo", "workbench:read"))
+                 .andExpect(status().isOk())
+-                .andExpect(jsonPath("$.data.subscribedCount").value(54))
++                .andExpect(jsonPath("$.data.subscribedCount").value(56))
+                 .andExpect(jsonPath("$.data.availableCount").value(2))
+-                .andExpect(jsonPath("$.data.items.length()").value(56))
++                .andExpect(jsonPath("$.data.items.length()").value(58))
+                 .andExpect(jsonPath("$.data.subscribed[0].appId").value("fl-exp"))
+                 .andExpect(jsonPath("$.data.subscribed[0].availability").value("READY"))
+                 .andExpect(jsonPath("$.data.subscribed[0].entryPath").value("/apps/expense"))
+@@ -115,7 +115,7 @@ class WorkbenchAppTest {
+ 
+         mockMvc.perform(as(get("/api/workbench/apps"), "tnt_demo", "workbench:read"))
+                 .andExpect(status().isOk())
+-                .andExpect(jsonPath("$.data.subscribedCount").value(55))
++                .andExpect(jsonPath("$.data.subscribedCount").value(57))
+                 .andExpect(jsonPath("$.data.availableCount").value(1));
+     }
+ 
+diff --git a/domains/workbench/src/test/java/com/fenglin/cloud/workbench/WorkbenchTenantIsolationTest.java b/domains/workbench/src/test/java/com/fenglin/cloud/workbench/WorkbenchTenantIsolationTest.java
+index ee7f6f9..c9984a0 100644
+--- a/domains/workbench/src/test/java/com/fenglin/cloud/workbench/WorkbenchTenantIsolationTest.java
++++ b/domains/workbench/src/test/java/com/fenglin/cloud/workbench/WorkbenchTenantIsolationTest.java
+@@ -78,16 +78,16 @@ class WorkbenchTenantIsolationTest {
+     void appsAndSummaryAreTenantScoped() throws Exception {
+         mockMvc.perform(as(get("/api/workbench/apps"), "tnt_demo", "workbench:read"))
+                 .andExpect(status().isOk())
+-                .andExpect(jsonPath("$.data.subscribedCount").value(54))
++                .andExpect(jsonPath("$.data.subscribedCount").value(56))
+                 .andExpect(jsonPath("$.data.availableCount").value(2))
+-                .andExpect(jsonPath("$.data.items.length()").value(56));
++                .andExpect(jsonPath("$.data.items.length()").value(58));
+ 
+         mockMvc.perform(as(get("/api/workbench/summary"), "tnt_demo", "workbench:read"))
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath("$.data.tenantId").value("tnt_demo"))
+                 .andExpect(jsonPath("$.data.pendingTodoCount").value(2))
+                 .andExpect(jsonPath("$.data.unreadMessageCount").value(3))
+-                .andExpect(jsonPath("$.data.subscribedAppCount").value(54))
++                .andExpect(jsonPath("$.data.subscribedAppCount").value(56))
+                 .andExpect(jsonPath("$.data.availableAppCount").value(2));
+     }
+ 
+diff --git a/web/workbench/src/__tests__/app-manifest.spec.js b/web/workbench/src/__tests__/app-manifest.spec.js
+index cfacce2..09db2fd 100644
+--- a/web/workbench/src/__tests__/app-manifest.spec.js
++++ b/web/workbench/src/__tests__/app-manifest.spec.js
+@@ -670,4 +670,66 @@ describe('工作台应用清单接管', () => {
+     expect(existing.filter(item => item.appId === 'fl-ai-risk')).toHaveLength(1)
+     expect(existing.filter(item => item.appId === 'fl-ai-assistant')).toHaveLength(1)
+   })
++
++  it('教育套件入口接管为可启动的教育微应用并按招生/学籍/教务页签深链', () => {
++    const app = normalizeAppManifest({
++      appId: 'fl-edu',
++      name: '丰麟云教育',
++      brand: '丰麟云教育',
++      domain: 'EDU',
++      description: '招生、学籍、教务与收费',
++      subscription: 'NOT_SUBSCRIBED',
++      availability: 'PLANNED',
++      entryPath: null
++    })
++    expect(app.name).toBe('丰麟云教育·招生学籍教务收费')
++    expect(app.entryPath).toBe('/apps/edu?tab=admission')
++    expect(app.subscription).toBe('SUBSCRIBED')
++    expect(app.availability).toBe('READY')
++
++    const admission = normalizeAppManifest({
++      appId: 'fl-edu-admission', name: '招生与录取', availability: 'PLANNED', entryPath: null
++    })
++    const student = normalizeAppManifest({
++      appId: 'fl-edu-student', name: '学籍与异动', availability: 'PLANNED', entryPath: null
++    })
++    const academic = normalizeAppManifest({
++      appId: 'fl-edu-academic', name: '教务排课与考务', availability: 'PLANNED', entryPath: null
++    })
++    expect(admission.entryPath).toBe('/apps/edu?tab=admission')
++    expect(student.entryPath).toBe('/apps/edu?tab=student')
++    expect(academic.entryPath).toBe('/apps/edu?tab=academic')
++    expect([admission, student, academic].every(item => item.availability === 'READY')).toBe(true)
++  })
++
++  it('物流运输套件入口接管为可启动的 TMS 微应用并按订单/调度/轨迹/计费页签深链', () => {
++    const app = normalizeAppManifest({
++      appId: 'fl-tms',
++      name: '丰麟云物流',
++      brand: '丰麟云物流',
++      domain: 'TMS',
++      description: '运输订单、调度派车、轨迹与运费',
++      subscription: 'NOT_SUBSCRIBED',
++      availability: 'PLANNED',
++      entryPath: null
++    })
++    expect(app.name).toBe('丰麟云物流·运输控制塔')
++    expect(app.entryPath).toBe('/apps/tms?tab=order')
++    expect(app.subscription).toBe('SUBSCRIBED')
++    expect(app.availability).toBe('READY')
++
++    const dispatch = normalizeAppManifest({
++      appId: 'fl-scm-tms-dispatch', name: '调度与派车', availability: 'PLANNED', entryPath: null
++    })
++    const tracking = normalizeAppManifest({
++      appId: 'fl-scm-tms-tracking', name: 'GPS 轨迹与温控', availability: 'PLANNED', entryPath: null
++    })
++    const freight = normalizeAppManifest({
++      appId: 'fl-scm-freight', name: '运费计费与对账', availability: 'PLANNED', entryPath: null
++    })
++    expect(dispatch.entryPath).toBe('/apps/tms?tab=dispatch')
++    expect(tracking.entryPath).toBe('/apps/tms?tab=tracking')
++    expect(freight.entryPath).toBe('/apps/tms?tab=freight')
++    expect([dispatch, tracking, freight].every(item => item.availability === 'READY')).toBe(true)
++  })
+ })
+diff --git a/web/workbench/src/constants.js b/web/workbench/src/constants.js
+index 6cf3b54..e4989a1 100644
+--- a/web/workbench/src/constants.js
++++ b/web/workbench/src/constants.js
+@@ -273,6 +273,53 @@ const APP_MANIFEST_OVERRIDES = {
+     entryPath: '/apps/mom?tab=bom',
+     subscription: 'SUBSCRIBED',
+     availability: 'READY'
++  },
++  // 教育行业套件（EDU-ADM/STU/ACA/FEE）由独立微应用 web/edu 承载：招生、学籍、教务按页签深链
++  'fl-edu': {
++    name: '丰麟云教育·招生学籍教务收费',
++    description: '招生计划与报名审核、录取缴费与报到注册、学籍异动、课程与排课考务、账单与退费',
++    entryPath: '/apps/edu?tab=admission'
++  },
++  'fl-edu-admission': {
++    name: '丰麟云教育·招生与录取',
++    description: '招生计划、报名与审核、考试与面试、录取与确认、报到注册',
++    entryPath: '/apps/edu?tab=admission'
++  },
++  'fl-edu-student': {
++    name: '丰麟云教育·学籍与异动',
++    description: '学籍花名册、异动办理、学期注册与学籍统计',
++    entryPath: '/apps/edu?tab=student'
++  },
++  'fl-edu-academic': {
++    name: '丰麟云教育·教务排课与考务',
++    description: '课程库、教学计划、班级与名单、排课与课表、考试安排',
++    entryPath: '/apps/edu?tab=academic'
++  },
++  // 物流运输套件（SCM-TMS-01~04）由独立微应用 web/tms 承载：订单、调度、轨迹、计费按页签深链
++  'fl-tms': {
++    name: '丰麟云物流·运输控制塔',
++    description: '运输订单、调度派车与出车、GPS 轨迹与温控、运费计费与对账',
++    entryPath: '/apps/tms?tab=order'
++  },
++  'fl-scm-tms-order': {
++    name: '丰麟云物流·TMS 运输订单',
++    description: '运输订单受理、确认与取消、运单生成、货物与温控要求',
++    entryPath: '/apps/tms?tab=order'
++  },
++  'fl-scm-tms-dispatch': {
++    name: '丰麟云物流·调度与派车',
++    description: '调度池、派车单、车辆与司机班次、指派与改派、发车与回单',
++    entryPath: '/apps/tms?tab=dispatch'
++  },
++  'fl-scm-tms-tracking': {
++    name: '丰麟云物流·GPS 轨迹与温控',
++    description: '运单轨迹监控、地理围栏与告警、冷链温控曲线',
++    entryPath: '/apps/tms?tab=tracking'
++  },
++  'fl-scm-freight': {
++    name: '丰麟云物流·运费计费与对账',
++    description: '计费单、运价规则、对账单与差异处理',
++    entryPath: '/apps/tms?tab=freight'
+   }
+ }
+ 
+@@ -751,7 +798,7 @@ export function normalizeAppManifest(app) {
+     return app
+   }
+   // 固定资产、合同全生命周期、法务与诉讼、内控与审计、薪酬与个税、协同办公、应收应付、全面预算、税务与发票、供应链、客户域为前端接管的可启动入口，不受后端 PLANNED / 未订阅占位限制
+-  if (['fl-asset', 'fl-asset-facility', 'fl-eam-facility', 'fl-ctr', 'fl-grc-legal', 'fl-grc-audit', 'fl-pay', 'fl-oa', 'fl-fin-ar', 'fl-fin-ap', 'fl-fin-budget', 'fl-fin-tax', 'fl-fin-travel', 'fl-fin-treasury', 'fl-fin-consolidation', 'fl-scm', 'fl-scm-purchase', 'fl-scm-inventory', 'fl-scm-logistics', 'fl-scm-replenishment', 'fl-crm', 'fl-prj', 'fl-bi', 'fl-ai', 'fl-mom'].includes(app.appId)) {
++  if (['fl-asset', 'fl-asset-facility', 'fl-eam-facility', 'fl-ctr', 'fl-grc-legal', 'fl-grc-audit', 'fl-pay', 'fl-oa', 'fl-fin-ar', 'fl-fin-ap', 'fl-fin-budget', 'fl-fin-tax', 'fl-fin-travel', 'fl-fin-treasury', 'fl-fin-consolidation', 'fl-scm', 'fl-scm-purchase', 'fl-scm-inventory', 'fl-scm-logistics', 'fl-scm-replenishment', 'fl-crm', 'fl-prj', 'fl-bi', 'fl-ai', 'fl-mom', 'fl-edu', 'fl-edu-admission', 'fl-edu-student', 'fl-edu-academic', 'fl-tms', 'fl-scm-tms-order', 'fl-scm-tms-dispatch', 'fl-scm-tms-tracking', 'fl-scm-freight'].includes(app.appId)) {
+     return { ...app, ...override, subscription: 'SUBSCRIBED', availability: 'READY' }
+   }
+   if (app.subscription !== 'SUBSCRIBED') {
+diff --git a/web/workbench/src/router.js b/web/workbench/src/router.js
+index 8128ac1..98498e0 100644
+--- a/web/workbench/src/router.js
++++ b/web/workbench/src/router.js
+@@ -20,6 +20,8 @@ import PmAppView from './views/PmAppView.vue'
+ import BiAppView from './views/BiAppView.vue'
+ import AiAppView from './views/AiAppView.vue'
+ import MomAppView from './views/MomAppView.vue'
++import EduAppView from './views/EduAppView.vue'
++import TmsAppView from './views/TmsAppView.vue'
+ import BillingSelfView from './views/BillingSelfView.vue'
+ 
+ const routes = [
+@@ -44,7 +46,9 @@ const routes = [
+   { path: '/apps/pm', name: 'pm', component: PmAppView, meta: { requiresTenant: true } },
+   { path: '/apps/bi', name: 'bi', component: BiAppView, meta: { requiresTenant: true } },
+   { path: '/apps/ai', name: 'ai', component: AiAppView, meta: { requiresTenant: true } },
+-  { path: '/apps/mom', name: 'mom', component: MomAppView, meta: { requiresTenant: true } }
++  { path: '/apps/mom', name: 'mom', component: MomAppView, meta: { requiresTenant: true } },
++  { path: '/apps/edu', name: 'edu', component: EduAppView, meta: { requiresTenant: true } },
++  { path: '/apps/tms', name: 'tms', component: TmsAppView, meta: { requiresTenant: true } }
+ ]
+ 
+ export const router = createRouter({
+diff --git a/web/workbench/src/views/EduAppView.vue b/web/workbench/src/views/EduAppView.vue
+new file mode 100644
+index 0000000..144d4ad
+--- /dev/null
++++ b/web/workbench/src/views/EduAppView.vue
+@@ -0,0 +1,76 @@
++<script setup>
++import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
++import { useRouter } from 'vue-router'
++import { session } from '../store'
++
++const router = useRouter()
++const container = ref(null)
++const error = ref('')
++const loading = ref(true)
++let moduleRef = null
++
++const devModuleUrl = 'http://localhost:5189/src/micro.js'
++const moduleUrl =
++  import.meta.env.VITE_EDU_APP_URL ||
++  (import.meta.env.DEV
++    ? devModuleUrl
++    : `${location.origin}/micro/edu/edu-app.js`)
++const apiBase = import.meta.env.VITE_API_BASE || location.origin
++
++onMounted(async () => {
++  try {
++    moduleRef = await import(/* @vite-ignore */ moduleUrl)
++    loading.value = false
++    await nextTick()
++    moduleRef.mount(container.value, {
++      token: session.token,
++      apiBase,
++      tenantId: session.tenantId,
++      tenantName: session.tenantName,
++      userName: session.user?.displayName || '',
++      permissions: session.permissions,
++      roles: session.roles
++    })
++  } catch (e) {
++    error.value = `教育应用加载失败：${e.message}。请确认教育应用已在 5189 端口启动。`
++    loading.value = false
++  }
++})
++
++onBeforeUnmount(() => {
++  try {
++    moduleRef?.unmount(container.value)
++  } catch {
++    // 忽略卸载异常
++  }
++})
++</script>
++
++<template>
++  <div>
++    <header class="topbar">
++      <div class="brand">丰麟云枢 · 教育</div>
++      <div class="who">
++        <span>{{ session.tenantName }}</span>
++        <button class="btn ghost" @click="router.push('/workbench')">返回工作台</button>
++      </div>
++    </header>
++
++    <div class="page">
++      <div class="page-head">
++        <div>
++          <h1>丰麟云教育·招生学籍教务收费</h1>
++          <p class="muted" style="margin-top: 8px;">
++            招生、学籍、教务与教育收费四段闭环，由工作台按应用清单装载；全程复用同一登录态，无二次登录。
++          </p>
++        </div>
++        <span class="pill">微前端 · ESM 装载</span>
++      </div>
++
++      <div ref="container" class="micro-shell">
++        <div v-if="loading" class="loading">正在装载业务应用…</div>
++      </div>
++      <p v-if="error" class="error" style="margin-top: 14px;">{{ error }}</p>
++    </div>
++  </div>
++</template>
+diff --git a/web/workbench/src/views/TmsAppView.vue b/web/workbench/src/views/TmsAppView.vue
+new file mode 100644
+index 0000000..bfbffae
+--- /dev/null
++++ b/web/workbench/src/views/TmsAppView.vue
+@@ -0,0 +1,76 @@
++<script setup>
++import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
++import { useRouter } from 'vue-router'
++import { session } from '../store'
++
++const router = useRouter()
++const container = ref(null)
++const error = ref('')
++const loading = ref(true)
++let moduleRef = null
++
++const devModuleUrl = 'http://localhost:5188/src/micro.js'
++const moduleUrl =
++  import.meta.env.VITE_TMS_APP_URL ||
++  (import.meta.env.DEV
++    ? devModuleUrl
++    : `${location.origin}/micro/tms/tms-app.js`)
++const apiBase = import.meta.env.VITE_API_BASE || location.origin
++
++onMounted(async () => {
++  try {
++    moduleRef = await import(/* @vite-ignore */ moduleUrl)
++    loading.value = false
++    await nextTick()
++    moduleRef.mount(container.value, {
++      token: session.token,
++      apiBase,
++      tenantId: session.tenantId,
++      tenantName: session.tenantName,
++      userName: session.user?.displayName || '',
++      permissions: session.permissions,
++      roles: session.roles
++    })
++  } catch (e) {
++    error.value = `物流运输应用加载失败：${e.message}。请确认物流运输应用已在 5188 端口启动。`
++    loading.value = false
++  }
++})
++
++onBeforeUnmount(() => {
++  try {
++    moduleRef?.unmount(container.value)
++  } catch {
++    // 忽略卸载异常
++  }
++})
++</script>
++
++<template>
++  <div>
++    <header class="topbar">
++      <div class="brand">丰麟云枢 · 物流运输</div>
++      <div class="who">
++        <span>{{ session.tenantName }}</span>
++        <button class="btn ghost" @click="router.push('/workbench')">返回工作台</button>
++      </div>
++    </header>
++
++    <div class="page">
++      <div class="page-head">
++        <div>
++          <h1>丰麟云物流·运输控制塔</h1>
++          <p class="muted" style="margin-top: 8px;">
++            运输订单、调度派车、GPS 轨迹与温控、运费计费对账同一链路，由工作台按应用清单装载。
++          </p>
++        </div>
++        <span class="pill">微前端 · ESM 装载</span>
++      </div>
++
++      <div ref="container" class="micro-shell">
++        <div v-if="loading" class="loading">正在装载业务应用…</div>
++      </div>
++      <p v-if="error" class="error" style="margin-top: 14px;">{{ error }}</p>
++    </div>
++  </div>
++</template>
