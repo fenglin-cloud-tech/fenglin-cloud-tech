@@ -1,0 +1,5 @@
+sku,name,spec,unit,category,batch_managed,safety_stock,status
+SKU-PS-0001,年度审计服务,按项目,项,鉴证服务,FALSE,0,ACTIVE
+SKU-PS-0002,管理咨询人天,按人天,人天,咨询服务,FALSE,0,ACTIVE
+SKU-PS-0003,税务筹划方案,按项目,项,税务服务,FALSE,0,ACTIVE
+SKU-PS-0004,内控体系搭建,按项目,项,咨询服务,FALSE,0,ACTIVE

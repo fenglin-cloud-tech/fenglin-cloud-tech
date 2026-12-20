@@ -1,0 +1,5 @@
+code,name,address,manager,status
+WH-RTL-DC-SH,上海区域仓,上海市青浦区物流大道 88 号,钱仓,ACTIVE
+WH-RTL-ST-SH01,南京东路店仓,上海市黄浦区南京东路 300 号,周店,ACTIVE
+WH-RTL-ST-HZ01,湖滨店仓,杭州市上城区湖滨路 18 号,吴店,ACTIVE
+WH-RTL-ST-SZ01,观前店仓,苏州市姑苏区观前街 66 号,郑店,ACTIVE

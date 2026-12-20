@@ -1,0 +1,12 @@
+legal_entity_name,code,name,parent_code,level_no,status,sort_order
+丰麟智造科技有限公司,HQ,集团总部,,1,ACTIVE,10
+丰麟智造科技有限公司,PLANT-SH,上海制造基地,HQ,2,ACTIVE,20
+丰麟智造科技有限公司,FIN,财务部,HQ,2,ACTIVE,30
+丰麟智造科技有限公司,HR,人力资源部,HQ,2,ACTIVE,40
+丰麟智造科技有限公司,SCM,供应链中心,HQ,2,ACTIVE,50
+丰麟智造科技有限公司,PROD,生产制造部,PLANT-SH,3,ACTIVE,60
+丰麟智造科技有限公司,MACH,机加车间,PROD,4,ACTIVE,70
+丰麟智造科技有限公司,ASSY,装配车间,PROD,4,ACTIVE,80
+丰麟智造科技有限公司,QC,质量部,PLANT-SH,3,ACTIVE,90
+丰麟智造科技有限公司,ENG,工艺工程部,PLANT-SH,3,ACTIVE,100
+丰麟智造科技有限公司,SALES,销售中心,HQ,2,ACTIVE,110

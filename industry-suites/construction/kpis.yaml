@@ -1,0 +1,215 @@
+# 丰麟云枢 · 建筑施工行业套件 KPI 卡与指标口径
+# 状态：metric_catalog / page_metric / configurable / gap（关联 gaps.md）
+
+suite: construction
+version: 1.0.0
+updated_at: "2026-12-20"
+
+metric_sources:
+  metric_catalog:
+    - {code: metric_revenue, name: 营业收入, formula: "SUM(order_revenue.revenue_amount)", caliber: 按订单确认收入口径，含税金额，按自然月结算, unit: CNY, dimensions: [period, region, channel]}
+    - {code: metric_gross_margin, name: 毛利率, formula: "(SUM(revenue_amount) - SUM(cost_amount)) / SUM(revenue_amount)", caliber: 毛利额除以营业收入，收入为 0 时记 0, unit: "%", dimensions: [period, region]}
+    - {code: metric_headcount, name: 期末人数, formula: SUM(headcount), caliber: 按期末在册人数统计，含试用期员工, unit: 人, dimensions: [period, department]}
+    - {code: metric_inventory_value, name: 库存金额, formula: SUM(inventory_value), caliber: 按期末库存金额统计，不含在途库存, unit: CNY, dimensions: [period, warehouse]}
+  project_profit_loss_fields:
+    api: GET /api/pm/projects/{projectId}/profit-loss
+    fields: [contractAmount, budgetAmount, revenue, laborCost, expenseCost, purchaseCost, otherCost, totalCost, grossProfit, margin, invoiced, budgetRemaining, budgets]
+
+kpis:
+  - id: CST-KPI-01
+    name: 项目毛利率
+    domain: PM
+    unit: "%"
+    page: /apps/pm?tab=finance
+    view_key: profit
+    api: GET /api/pm/projects/{projectId}/profit-loss
+    formula: (已确认收入 - 项目总成本) / 已确认收入
+    caliber: 项目总成本 = 人工 + 费用 + 采购 + 其他；收入按里程碑或完工百分比确认；收入为 0 时毛利率记 0
+    dimensions: [项目, 期间]
+    target: 房建 ≥ 8%，机电安装 ≥ 12%（实施建议）
+    status: page_metric
+  - id: CST-KPI-02
+    name: 项目预算结余率
+    domain: PM
+    unit: "%"
+    page: /apps/pm?tab=finance
+    view_key: profit
+    api: GET /api/pm/projects/{projectId}/profit-loss
+    formula: (预算金额 - 项目总成本) / 预算金额
+    caliber: 使用项目预算总额与已归集成本，负数表示超支
+    dimensions: [项目, 成本类型]
+    target: ≥ 0
+    status: page_metric
+  - id: CST-KPI-03
+    name: 收入确认与开票差额
+    domain: PM
+    unit: CNY
+    page: /apps/pm?tab=finance
+    view_key: billing
+    api: GET /api/pm/projects/{projectId}/profit-loss
+    formula: 已确认收入 - 已开票金额
+    caliber: 已开票取开票计划状态 INVOICED 的合计；差额为正表示已确认未开票
+    dimensions: [项目, 期间]
+    target: 差额占收入 ≤ 10%
+    status: page_metric
+  - id: CST-KPI-04
+    name: 材料成本占比
+    domain: PM
+    unit: "%"
+    page: /apps/pm?tab=finance
+    view_key: cost
+    api: GET /api/pm/projects/{projectId}/profit-loss
+    formula: 采购类成本 / 项目总成本
+    caliber: 采购类成本取 pm_cost_entry.cost_type=PURCHASE；不含甲供材
+    dimensions: [项目, 成本类型, 期间]
+    target: 房建 45%-60%
+    status: page_metric
+  - id: CST-KPI-05
+    name: 人工成本占比
+    domain: PM
+    unit: "%"
+    page: /apps/pm?tab=finance
+    view_key: cost
+    api: GET /api/pm/projects/{projectId}/profit-loss
+    formula: 人工类成本 / 项目总成本
+    caliber: 人工类成本取 LABOR，来源为已审批工时 × 费率
+    dimensions: [项目, 期间]
+    target: 房建 15%-25%
+    status: page_metric
+  - id: CST-KPI-06
+    name: 工时投入
+    domain: PM
+    unit: 小时
+    page: /apps/pm?tab=execution
+    view_key: timesheet
+    api: GET /api/pm/timesheets
+    formula: 审批通过工时合计
+    caliber: 以 pm_timesheet_entry.hours 汇总，按项目与周统计
+    dimensions: [项目, 人员, 周]
+    target: 按资源计划
+    status: gap
+    gap_ref: gaps.md#G-06
+  - id: CST-KPI-07
+    name: 里程碑按期达成率
+    domain: PM
+    unit: "%"
+    page: /apps/pm?tab=project
+    view_key: schedule
+    api: GET /api/pm/projects/{projectId}/milestones
+    formula: 实际达成日 ≤ 计划日的里程碑数 / 已达成里程碑数
+    caliber: 以 milestone.actual_date 与 planned_date 比较
+    dimensions: [项目, 期间]
+    target: ≥ 85%
+    status: gap
+    gap_ref: gaps.md#G-06
+  - id: CST-KPI-08
+    name: 应收账款账龄
+    domain: FIN
+    unit: 天
+    page: /apps/fin?tab=ar
+    view_key: aging
+    api: GET /api/fin/ar/aging
+    formula: 未核销应收按 30/60/90/90+ 天分区间
+    caliber: 按业主与项目归集，含质保金（需在合同条款中标注，当前无独立质保金字段）
+    dimensions: [业主, 项目, 账龄区间]
+    target: 90 天以上 ≤ 15%（工程行业）
+    status: page_metric
+  - id: CST-KPI-09
+    name: 应付账款账龄
+    domain: FIN
+    unit: 天
+    page: /apps/fin?tab=ap
+    view_key: aging
+    api: GET /api/fin/ap/aging
+    formula: 未付应付按 30/60/90/90+ 天分区间
+    caliber: 按供应商/分包商归集
+    dimensions: [供应商, 项目, 账龄区间]
+    target: 90 天以上 ≤ 20%
+    status: page_metric
+  - id: CST-KPI-10
+    name: 合同到期提醒数
+    domain: GRC
+    unit: 份
+    page: /apps/grc
+    view_key: reminders
+    api: GET /api/grc/reminders
+    formula: 距到期日 ≤ 提醒阈值的履约中合同数
+    caliber: 仅统计 SIGNED/PERFORMING 状态合同；阈值取合同提醒配置
+    dimensions: [合同类型, 相对方, 到期区间]
+    target: 到期前 30 天全部预警
+    status: page_metric
+  - id: CST-KPI-11
+    name: 诉讼案件数与标的额
+    domain: GRC
+    unit: 件 / CNY
+    page: /apps/grc?tab=legal
+    view_key: cases
+    api: GET /api/grc/legal/cases
+    formula: 在办案件数；标的额 = 案件争议金额合计
+    caliber: 按案件阶段统计，已结案单列
+    dimensions: [案件类型, 阶段, 承办律师]
+    target: 年度下降
+    status: page_metric
+  - id: CST-KPI-12
+    name: 审计问题整改率
+    domain: GRC
+    unit: "%"
+    page: /apps/grc?tab=audit
+    view_key: issues
+    api: GET /api/grc/audit/issues
+    formula: 已验证关闭问题数 / 问题总数
+    caliber: 以整改验证结论为准，逾期未整改单列
+    dimensions: [审计项目, 责任部门, 期间]
+    target: ≥ 90%
+    status: gap
+    gap_ref: gaps.md#G-06
+  - id: CST-KPI-13
+    name: 资金计划执行率
+    domain: FIN
+    unit: "%"
+    page: /apps/fin?tab=treasury
+    view_key: plans
+    api: GET /api/fin/treasury/plans
+    formula: 实际收付款金额 / 资金计划金额
+    caliber: 按周/月计划与实际指令执行金额比较
+    dimensions: [法人主体, 期间, 收付方向]
+    target: 85%-110%
+    status: gap
+    gap_ref: gaps.md#G-06
+  - id: CST-KPI-14
+    name: 产值完成率
+    domain: PM
+    unit: "%"
+    page: /apps/pm?tab=finance
+    view_key: revenue
+    api: 无
+    formula: 已确认产值 / 计划产值
+    caliber: 需业主计量与产值确认单，现有单元无进度计量
+    dimensions: [项目, 期间]
+    target: ≥ 95%
+    status: gap
+    gap_ref: gaps.md#G-01
+  - id: CST-KPI-15
+    name: 营业收入
+    domain: FIN
+    unit: CNY
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_revenue（指标目录）
+    formula: SUM(order_revenue.revenue_amount)
+    caliber: 按订单确认收入口径，含税金额
+    dimensions: [期间, 区域, 渠道]
+    target: 按年度目标
+    status: metric_catalog
+  - id: CST-KPI-16
+    name: 库存金额
+    domain: SCM
+    unit: CNY
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_inventory_value（指标目录）
+    formula: SUM(inventory_value)
+    caliber: 期末库存金额，不含在途
+    dimensions: [期间, 仓库]
+    target: 按周转控制
+    status: metric_catalog

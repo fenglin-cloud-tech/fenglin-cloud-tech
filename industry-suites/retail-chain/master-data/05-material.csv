@@ -1,0 +1,7 @@
+sku,name,spec,unit,category,batch_managed,safety_stock,status
+SKU-RTL-0001,家庭装洗衣液,3kg,瓶,日化,TRUE,300,ACTIVE
+SKU-RTL-0002,抽取式面巾纸,3 层 120 抽,提,日用百货,TRUE,500,ACTIVE
+SKU-RTL-0003,常温酸奶礼盒,12 盒装,箱,食品,TRUE,80,ACTIVE
+SKU-RTL-0004,基础款圆领 T 恤,男女同款,件,服饰,TRUE,200,ACTIVE
+SKU-RTL-0005,节庆礼盒包装,通用,个,包装,FALSE,1000,ACTIVE
+SKU-RTL-0006,厨房清洁湿巾,80 抽,包,日化,TRUE,400,ACTIVE
