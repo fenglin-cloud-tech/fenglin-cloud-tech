@@ -1,7 +1,21 @@
+import { isMockEnabled, mockTransport } from './mock'
+
 const BASE = import.meta.env.VITE_API_BASE || ''
 
-async function request(path, { method = 'GET', body, token } = {}) {
-  const headers = { 'Content-Type': 'application/json' }
+export const USING_MOCK = isMockEnabled()
+
+function newIdempotencyKey() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `idem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+async function request(path, { method = 'GET', body, token, headers: extraHeaders, mockHeaders = {} } = {}) {
+  if (USING_MOCK) {
+    return mockTransport.handle(path, { method, body, headers: mockHeaders })
+  }
+  const headers = { 'Content-Type': 'application/json', ...extraHeaders }
   if (token) {
     headers.Authorization = `Bearer ${token}`
   }
@@ -14,6 +28,8 @@ async function request(path, { method = 'GET', body, token } = {}) {
   if (!response.ok) {
     const error = new Error(payload?.message || `请求失败（HTTP ${response.status}）`)
     error.code = payload?.code
+    error.status = response.status
+    error.details = payload?.data
     throw error
   }
   return payload?.data
@@ -27,6 +43,13 @@ function queryString(params = {}) {
     }
   })
   return query.toString()
+}
+
+// 管理端写操作统一带 Idempotency-Key（04 §1「所有管理端写操作要求 Idempotency-Key 头」）。
+// mock 模式下请求头同时透传给本地传输层，便于演示同键重复请求返回同一实例。
+function withIdempotency(call) {
+  const key = newIdempotencyKey()
+  return call(key, { 'Idempotency-Key': key })
 }
 
 export const api = {
@@ -86,5 +109,63 @@ export const api = {
       throw new Error(`导出失败（HTTP ${response.status}）`)
     }
     return response.blob()
-  }
+  },
+
+  // ---- 行业套件（04 §2.1.2 / §2.1.3 / §2.1.1）----
+  suites: (token, params = {}) => request(`/api/admin/suites?${queryString(params)}`, { token }),
+  suiteDetail: (token, suiteCode, version) =>
+    request(`/api/admin/suites/${encodeURIComponent(suiteCode)}?${queryString({ version })}`, { token }),
+  suiteInstallations: (token, tenantId) =>
+    request(`/api/admin/tenants/${encodeURIComponent(tenantId)}/suite-installations`, { token }),
+  suiteInstallation: (token, tenantId, installId) =>
+    request(
+      `/api/admin/tenants/${encodeURIComponent(tenantId)}/suite-installations/${encodeURIComponent(installId)}`,
+      { token }
+    ),
+  installSuite: (token, tenantId, payload) =>
+    withIdempotency((key, headers) =>
+      request(`/api/admin/tenants/${encodeURIComponent(tenantId)}/suite-installations`, {
+        method: 'POST',
+        token,
+        body: payload,
+        headers,
+        mockHeaders: headers
+      })
+    ),
+  retryInstallation: (token, tenantId, installId) =>
+    request(
+      `/api/admin/tenants/${encodeURIComponent(tenantId)}/suite-installations/${encodeURIComponent(installId)}/retry`,
+      { method: 'POST', token }
+    ),
+  upgradeSuite: (token, tenantId, installId, payload) =>
+    withIdempotency((key, headers) =>
+      request(
+        `/api/admin/tenants/${encodeURIComponent(tenantId)}/suite-installations/${encodeURIComponent(installId)}/upgrade`,
+        { method: 'POST', token, body: payload, headers, mockHeaders: headers }
+      )
+    ),
+  uninstallSuite: (token, tenantId, installId) =>
+    withIdempotency((key, headers) =>
+      request(
+        `/api/admin/tenants/${encodeURIComponent(tenantId)}/suite-installations/${encodeURIComponent(installId)}`,
+        { method: 'DELETE', token, headers, mockHeaders: headers }
+      )
+    ),
+  provisioning: (token, tenantId) =>
+    request(`/api/admin/tenants/${encodeURIComponent(tenantId)}/provisioning`, { token }),
+  retryProvisioning: (token, tenantId) =>
+    request(`/api/admin/tenants/${encodeURIComponent(tenantId)}/provisioning/retry`, {
+      method: 'POST',
+      token
+    }),
+  createTenant: (token, payload) =>
+    withIdempotency((key, headers) =>
+      request('/api/admin/tenants', {
+        method: 'POST',
+        token,
+        body: payload,
+        headers,
+        mockHeaders: headers
+      })
+    )
 }
