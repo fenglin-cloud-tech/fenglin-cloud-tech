@@ -205,6 +205,14 @@ export const api = {
       { method: 'DELETE', token, idempotencyKey: createIdempotencyKey() }
     ),
   createTenant: (token, payload) => write('/api/admin/tenants', { token, body: payload }),
+  // 租户成员与角色授权（管理端 → IAM /api/admin/console/tenants/{tenantId}/members）
+  tenantMembers: (token, tenantId) =>
+    request(`/api/admin/console/tenants/${encodeURIComponent(tenantId)}/members`, { token }),
+  assignTenantRoles: (token, tenantId, userId, roles) =>
+    request(
+      `/api/admin/console/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(userId)}/roles`,
+      { method: 'POST', token, body: { roles } }
+    ),
   tenantAdminAccount: (token, tenantId) =>
     request(`/api/admin/tenants/${encodeURIComponent(tenantId)}/admin-account`, { token }),
 

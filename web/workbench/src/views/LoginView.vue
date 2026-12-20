@@ -1,10 +1,11 @@
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { applyLogin } from '../store'
 
 const router = useRouter()
+const route = useRoute()
 const username = ref('')
 const password = ref('')
 const loading = ref(false)
@@ -17,6 +18,11 @@ async function submit() {
   try {
     const data = await api.login(username.value, password.value, 'fl-work')
     applyLogin(data)
+    // 未登录深链：登录后回到原目标页（选租户后继续跳转）
+    const redirect = String(route.query.redirect || '')
+    if (redirect && redirect.startsWith('/')) {
+      sessionStorage.setItem('fl.redirect', redirect)
+    }
     router.push('/tenants')
   } catch (e) {
     error.value = e.message

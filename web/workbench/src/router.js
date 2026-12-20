@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { session } from './store'
+import { session, hasPermission } from './store'
 import { workbench, refreshEntitlements } from './workbench-store'
 import { unitCodesForEntry, entitlementUnits } from './suite/derive'
 import LoginView from './views/LoginView.vue'
@@ -28,6 +28,7 @@ import TmsAppView from './views/TmsAppView.vue'
 import ClnAppView from './views/ClnAppView.vue'
 import PosAppView from './views/PosAppView.vue'
 import BillingSelfView from './views/BillingSelfView.vue'
+import NotFoundView from './views/NotFoundView.vue'
 
 const routes = [
   { path: '/', redirect: '/workbench' },
@@ -56,7 +57,9 @@ const routes = [
   { path: '/apps/edu', name: 'edu', component: EduAppView, meta: { requiresTenant: true } },
   { path: '/apps/tms', name: 'tms', component: TmsAppView, meta: { requiresTenant: true } },
   { path: '/apps/cln', name: 'cln', component: ClnAppView, meta: { requiresTenant: true } },
-  { path: '/apps/pos', name: 'pos', component: PosAppView, meta: { requiresTenant: true } }
+  { path: '/apps/pos', name: 'pos', component: PosAppView, meta: { requiresTenant: true } },
+  // 死链兜底：未匹配路径展示 404 与返回入口，避免空白页
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView }
 ]
 
 export const router = createRouter({
@@ -69,10 +72,20 @@ router.beforeEach(async to => {
     return session.token && to.name === 'login' ? { name: 'workbench' } : true
   }
   if (!session.token) {
-    return { name: 'login' }
+    // 未登录深链：携带原目标，登录并选租户后回跳
+    const redirect = to.name === 'not-found' || to.fullPath === '/workbench' ? '' : to.fullPath
+    return { name: 'login', query: redirect ? { redirect } : {} }
   }
   if (to.meta.requiresTenant && !session.tenantId) {
+    // 已登录但未选租户：记住目标页，选租户后继续跳转（G2 无租户深链）
+    if (to.fullPath !== '/workbench') {
+      sessionStorage.setItem('fl.redirect', to.fullPath)
+    }
     return { name: 'tenants' }
+  }
+  // 页面级权限：无计费读权限的角色不展示订阅与用量页
+  if (to.name === 'billing' && !hasPermission('billing:read')) {
+    return { name: 'workbench' }
   }
   // 深链/直达同样受权益约束：单元未安装时回到应用中心并给出提示，不装载可操作界面
   if (to.path.startsWith('/apps/')) {

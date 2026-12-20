@@ -68,7 +68,7 @@ class P6ProvisioningSmokeTest {
                 "2026-12-01T00:00:00Z", "2027-01-01T00:00:00Z", null);
         when(billingClient.createSubscription(any())).thenReturn(snapshot);
         when(billingClient.snapshot(anyString())).thenReturn(snapshot);
-        when(adminAccountClient.ensureAdmin(anyString(), anyString(), anyString(), anyString(),
+        when(adminAccountClient.ensureAdmin(anyString(), anyString(), anyString(), anyString(), anyString(),
                 any(), any())).thenReturn(new com.fenglin.cloud.tenant.TenantAdminAccountClient.Result(
                 "usr_p6_admin", "admin", "tenant-admin", "PENDING", "activation-token",
                 "2027-01-01T00:00:00Z", "TENANT_ADMIN"));

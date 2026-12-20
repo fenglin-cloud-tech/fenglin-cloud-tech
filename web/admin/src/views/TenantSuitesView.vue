@@ -26,6 +26,7 @@ const dialog = reactive({
   type: '',
   install: null,
   version: '',
+  suiteCode: '',
   acknowledged: false
 })
 
@@ -180,11 +181,52 @@ function openReinstall(install) {
   dialog.acknowledged = false
 }
 
+// 已有租户安装新套件：套件目录来自 /api/admin/suites，版本取目录最新版本
+function openInstall() {
+  dialog.type = 'install'
+  dialog.install = null
+  dialog.suiteCode = Object.keys(catalog.value)[0] || ''
+  dialog.version = latestVersion(dialog.suiteCode)
+  dialog.acknowledged = false
+}
+
+function selectSuite(suiteCode) {
+  dialog.suiteCode = suiteCode
+  dialog.version = latestVersion(suiteCode)
+}
+
 function closeDialog() {
   dialog.type = ''
   dialog.install = null
   dialog.version = ''
+  dialog.suiteCode = ''
   dialog.acknowledged = false
+}
+
+async function submitInstall() {
+  if (!dialog.suiteCode || !dialog.version || !tenantId.value) {
+    return
+  }
+  busy.value = 'install'
+  error.value = ''
+  notice.value = ''
+  try {
+    await api.installSuite(session.token, tenantId.value, {
+      suiteCode: dialog.suiteCode,
+      version: dialog.version,
+      mode: 'PRODUCTION',
+      sampleData: false
+    })
+    notice.value = `已提交安装 ${suiteName(dialog.suiteCode)} v${dialog.version}，`
+      + '完成后该套件来源的单元、应用入口与角色在用户端生效'
+    closeDialog()
+    detailId.value = ''
+    await loadInstalls()
+  } catch (e) {
+    error.value = describeError(e)
+  } finally {
+    busy.value = ''
+  }
 }
 
 async function submitUpgrade() {
@@ -281,6 +323,7 @@ onBeforeUnmount(stopPolling)
     subtitle="已安装套件、升级与卸载：卸载只停用入口与权益，不删除业务数据；基础套件（含 P0-2/P0-4/P0-8）不可卸载"
   >
     <template #actions>
+      <button class="btn primary" type="button" :disabled="!tenantId" @click="openInstall">安装套件</button>
       <button class="btn" type="button" @click="loadInstalls()">刷新</button>
     </template>
 
@@ -317,7 +360,7 @@ onBeforeUnmount(stopPolling)
       <div v-else-if="!installs.length" class="muted">
         该租户尚未安装行业套件；可在
         <router-link :to="{ name: 'suite-provisioning' }" style="color: var(--teal);">租户开通向导</router-link>
-        或套件目录发起安装。
+        新建租户，或点击右上角「安装套件」直接为本租户安装行业套件。
       </div>
 
       <table v-else>
@@ -435,14 +478,28 @@ onBeforeUnmount(stopPolling)
     <div v-if="dialog.type" class="modal-mask" @click.self="closeDialog">
       <div class="modal-box">
         <h3 style="font-size: 16px; margin-bottom: 10px;">
-          {{ dialog.type === 'upgrade' ? '升级套件' : dialog.type === 'reinstall' ? '重新安装套件' : '卸载套件确认' }}
+          {{ dialog.type === 'install' ? '安装行业套件' : dialog.type === 'upgrade' ? '升级套件' : dialog.type === 'reinstall' ? '重新安装套件' : '卸载套件确认' }}
         </h3>
-        <p class="muted" style="font-size: 13px;">
+        <p v-if="dialog.type !== 'install'" class="muted" style="font-size: 13px;">
           {{ suiteName(dialog.install?.suiteCode) }}（{{ dialog.install?.suiteCode }}）当前版本
           v{{ dialog.install?.suiteVersion }}
         </p>
 
-        <template v-if="dialog.type === 'upgrade'">
+        <template v-if="dialog.type === 'install'">
+          <div class="field">
+            <label>目标套件</label>
+            <select v-model="dialog.suiteCode" data-testid="install-suite" @change="selectSuite(dialog.suiteCode)">
+              <option v-for="(item, code) in catalog" :key="code" :value="code">
+                {{ item.suiteName }}（{{ code }} · v{{ item.latestVersion }}）
+              </option>
+            </select>
+          </div>
+          <p class="muted hint">
+            为当前租户 {{ selectedTenant?.tenantName }} 安装 {{ suiteName(dialog.suiteCode) }} v{{ dialog.version }}；
+            调用 POST /api/admin/tenants/{tenantId}/suite-installations，按套件必选单元写入权益快照并在用户端生成入口。
+          </p>
+        </template>
+        <template v-else-if="dialog.type === 'upgrade'">
           <div class="field">
             <label>目标版本（SemVer，需高于当前版本）</label>
             <input v-model="dialog.version" placeholder="1.1.0" />
@@ -463,7 +520,7 @@ onBeforeUnmount(stopPolling)
           </p>
         </template>
 
-        <template v-else>
+        <template v-else-if="dialog.type === 'uninstall'">
           <ul class="consequence-list">
             <li>应用入口停用：工作台不再展示该套件来源的应用（wb_app_subscription 置 DISABLED）。</li>
             <li>权益撤销：该套件来源的 tenant_entitlement 与功能开关失效，套餐来源不受影响。</li>
@@ -480,7 +537,17 @@ onBeforeUnmount(stopPolling)
         <div class="wizard-actions" style="margin-top: 16px;">
           <button class="btn" type="button" @click="closeDialog">取消</button>
           <button
-            v-if="dialog.type === 'upgrade'"
+            v-if="dialog.type === 'install'"
+            class="btn primary"
+            type="button"
+            :disabled="!dialog.suiteCode || !dialog.version || busy === 'install'"
+            data-testid="submit-install"
+            @click="submitInstall"
+          >
+            {{ busy === 'install' ? '提交中…' : '提交安装' }}
+          </button>
+          <button
+            v-else-if="dialog.type === 'upgrade'"
             class="btn primary"
             type="button"
             :disabled="!dialog.version || busy === dialog.install?.installId"

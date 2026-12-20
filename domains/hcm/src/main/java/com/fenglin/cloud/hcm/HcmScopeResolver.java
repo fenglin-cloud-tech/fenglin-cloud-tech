@@ -32,7 +32,7 @@ public class HcmScopeResolver {
         HcmRepository.EmployeeRow self = repository
                 .findEmployeeByIamUser(tenantId, TenantContext.userId()).orElse(null);
         if (self == null) {
-            return HcmScope.self(null, TenantContext.userId(), paths);
+            return HcmScope.self(null, TenantContext.userId(), null, paths);
         }
         if (roles.contains("HR_MANAGER") && self.departmentId() != null) {
             String path = paths.get(self.departmentId());
@@ -40,7 +40,8 @@ public class HcmScopeResolver {
                 return HcmScope.subtree(path, self.id(), self.iamUserId(), paths);
             }
         }
-        return HcmScope.self(self.id(), self.iamUserId(), paths);
+        return HcmScope.self(self.id(), self.iamUserId(),
+                self.departmentId() == null ? null : paths.get(self.departmentId()), paths);
     }
 
     public Map<String, String> departmentPaths(String tenantId) {

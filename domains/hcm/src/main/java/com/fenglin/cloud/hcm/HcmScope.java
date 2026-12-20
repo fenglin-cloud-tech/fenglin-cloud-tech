@@ -27,9 +27,14 @@ public record HcmScope(Level level, String departmentPath, String selfEmployeeId
                 departmentPaths);
     }
 
-    public static HcmScope self(String selfEmployeeId, String iamUserId,
+    /**
+     * 员工自助范围：只能看自己的员工档案，但组织树需要展示本人所在部门的祖先链
+     * （集团总部 → 研发中心 → 本人部门），否则员工端组织架构为空白。
+     */
+    public static HcmScope self(String selfEmployeeId, String iamUserId, String departmentPath,
                                 Map<String, String> departmentPaths) {
-        return new HcmScope(Level.SELF, null, selfEmployeeId, iamUserId, departmentPaths);
+        return new HcmScope(Level.SELF, departmentPath, selfEmployeeId, iamUserId,
+                departmentPaths);
     }
 
     public boolean isAll() {
@@ -43,7 +48,8 @@ public record HcmScope(Level level, String departmentPath, String selfEmployeeId
         if (level == Level.SUBTREE) {
             return path != null && departmentPath != null && path.startsWith(departmentPath);
         }
-        return false;
+        // SELF：仅放行本人部门的祖先链（含本人部门），不展开兄弟部门
+        return path != null && departmentPath != null && departmentPath.startsWith(path);
     }
 
     public boolean canView(HcmRepository.EmployeeRow row) {
