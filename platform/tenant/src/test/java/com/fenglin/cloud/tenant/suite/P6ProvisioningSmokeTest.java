@@ -57,6 +57,9 @@ class P6ProvisioningSmokeTest {
     @MockBean
     private BillingClient billingClient;
 
+    @MockBean
+    private com.fenglin.cloud.tenant.TenantAdminAccountClient adminAccountClient;
+
     @BeforeEach
     void stubBilling() {
         BillingClient.SubscriptionSnapshot snapshot = new BillingClient.SubscriptionSnapshot(
@@ -65,6 +68,10 @@ class P6ProvisioningSmokeTest {
                 "2026-12-01T00:00:00Z", "2027-01-01T00:00:00Z", null);
         when(billingClient.createSubscription(any())).thenReturn(snapshot);
         when(billingClient.snapshot(anyString())).thenReturn(snapshot);
+        when(adminAccountClient.ensureAdmin(anyString(), anyString(), anyString(), anyString(),
+                any(), any())).thenReturn(new com.fenglin.cloud.tenant.TenantAdminAccountClient.Result(
+                "usr_p6_admin", "admin", "tenant-admin", "PENDING", "activation-token",
+                "2027-01-01T00:00:00Z", "TENANT_ADMIN"));
     }
 
     @Test
@@ -74,7 +81,7 @@ class P6ProvisioningSmokeTest {
                         .contentType(MediaType.APPLICATION_JSON).content(requestBody()))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.data.tenantId").value(TENANT))
-                .andExpect(jsonPath("$.data.estimatedSteps").value(5))
+                .andExpect(jsonPath("$.data.estimatedSteps").value(6))
                 .andReturn();
         String provisioningId = MAPPER.readTree(created.getResponse().getContentAsString())
                 .path("data").path("provisioningId").asText();
@@ -85,7 +92,7 @@ class P6ProvisioningSmokeTest {
                 .andExpect(jsonPath("$.data.status").value("SUCCEEDED"))
                 .andExpect(jsonPath("$.data.steps[*].stepCode").value(org.hamcrest.Matchers.contains(
                         "TENANT_RECORD", "BILLING_SUBSCRIBE", "ENTITLEMENT_SNAPSHOT", "SUITE_INSTALL",
-                        "ACTIVATE")))
+                        "ADMIN_ACCOUNT", "ACTIVATE")))
                 .andExpect(jsonPath("$.data.steps[*].status").value(org.hamcrest.Matchers.everyItem(
                         org.hamcrest.Matchers.is("DONE"))));
 

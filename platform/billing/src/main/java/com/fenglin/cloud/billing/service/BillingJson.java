@@ -42,6 +42,20 @@ public class BillingJson {
         return result;
     }
 
+    public java.util.List<Map<String, Object>> readList(String json) {
+        if (json == null || json.isBlank()) {
+            return java.util.List.of();
+        }
+        try {
+            java.util.List<Map<String, Object>> result = objectMapper.readValue(json,
+                    new TypeReference<java.util.List<Map<String, Object>>>() {
+                    });
+            return result;
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("计费 JSON 解析失败", ex);
+        }
+    }
+
     public String write(Object value) {
         try {
             return objectMapper.writeValueAsString(value);

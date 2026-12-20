@@ -42,6 +42,32 @@ class TenantRateLimitFilterTest {
     }
 
     @Test
+    void planQpsFromEntitlementOverridesDefaultCapacity() {
+        // 默认容量 100，但套餐 apiQps=2 → 按套餐限流
+        TenantRateLimiter limiter = new TenantRateLimiter(100, 100);
+        TenantRateLimitFilter filter = new TenantRateLimitFilter(limiter,
+                tenantId -> Mono.just("tnt_demo".equals(tenantId) ? 2 : 0));
+        AtomicInteger passed = new AtomicInteger();
+
+        for (int i = 0; i < 2; i++) {
+            MockServerWebExchange exchange = exchange("tnt_demo");
+            filter.filter(exchange, chain(passed)).block();
+            assertTrue(exchange.getResponse().getStatusCode() == null
+                    || exchange.getResponse().getStatusCode().value() < 400);
+        }
+        MockServerWebExchange third = exchange("tnt_demo");
+        filter.filter(third, chain(passed)).block();
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, third.getResponse().getStatusCode());
+        assertEquals(2, passed.get());
+
+        // 未返回套餐 QPS 的租户仍用默认容量
+        MockServerWebExchange fallback = exchange("tnt_other");
+        filter.filter(fallback, chain(passed)).block();
+        assertTrue(fallback.getResponse().getStatusCode() == null
+                || fallback.getResponse().getStatusCode().value() < 400);
+    }
+
+    @Test
     void refillsOverTime() throws InterruptedException {
         TenantRateLimiter limiter = new TenantRateLimiter(1, 100);
         assertTrue(limiter.tryAcquire("tenant:tnt_demo").allowed());

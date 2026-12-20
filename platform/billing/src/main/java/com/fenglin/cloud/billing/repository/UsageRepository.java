@@ -78,6 +78,61 @@ public class UsageRepository {
                 """, (rs, i) -> map(rs), tenantId);
     }
 
+    /** 账期内的聚合行：按天/按期计量可能产生多行，由调用方按 aggregation 合并。 */
+    public List<RollupRow> rollupsBetween(String tenantId, String meterCode, Instant from,
+                                          Instant to) {
+        return jdbc.query("""
+                SELECT * FROM usage_rollup
+                WHERE tenant_id = ? AND meter_code = ? AND period_start >= ? AND period_start < ?
+                ORDER BY period_start
+                """, (rs, i) -> map(rs), tenantId, meterCode, Timestamp.from(from),
+                Timestamp.from(to));
+    }
+
+    public boolean hasAnyRollup(String tenantId, String meterCode, Instant from, Instant to) {
+        Integer count = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM usage_rollup
+                WHERE tenant_id = ? AND meter_code = ? AND period_start >= ? AND period_start < ?
+                """, Integer.class, tenantId, meterCode, Timestamp.from(from), Timestamp.from(to));
+        return count != null && count > 0;
+    }
+
+    /**
+     * 配额类用量累加（存储/导出/事件推送）：只累计数量，包含量由套餐配额表解释。
+     */
+    public void addQuantity(String tenantId, String meterCode, Instant periodStart, BigDecimal quantity,
+                            Instant now) {
+        int updated = jdbc.update("""
+                UPDATE usage_rollup SET quantity = quantity + ?, updated_at = ?
+                WHERE tenant_id = ? AND meter_code = ? AND period_start = ?
+                """, quantity, Timestamp.from(now), tenantId, meterCode, Timestamp.from(periodStart));
+        if (updated == 0) {
+            try {
+                jdbc.update("""
+                        INSERT INTO usage_rollup (tenant_id, meter_code, period_start, quantity,
+                            included_qty, overage_qty, status, closed_at, updated_at)
+                        VALUES (?, ?, ?, ?, 0, 0, 'OPEN', NULL, ?)
+                        """, tenantId, meterCode, Timestamp.from(periodStart), quantity,
+                        Timestamp.from(now));
+            } catch (DuplicateKeyException ex) {
+                jdbc.update("""
+                        UPDATE usage_rollup SET quantity = quantity + ?, updated_at = ?
+                        WHERE tenant_id = ? AND meter_code = ? AND period_start = ?
+                        """, quantity, Timestamp.from(now), tenantId, meterCode,
+                        Timestamp.from(periodStart));
+            }
+        }
+    }
+
+    /** 账单出具后关闭账期聚合，避免后续采集改动已计费数据。 */
+    public void close(String tenantId, String meterCode, Instant periodStart, Instant now) {
+        jdbc.update("""
+                UPDATE usage_rollup SET status = 'CLOSED', closed_at = ?, updated_at = ?
+                WHERE tenant_id = ? AND meter_code = ? AND period_start = ? AND status = 'OPEN'
+                """, Timestamp.from(now), Timestamp.from(now), tenantId, meterCode,
+                Timestamp.from(periodStart));
+    }
+
     public BigDecimal latestQuantity(String tenantId, String meterCode) {
         List<BigDecimal> values = jdbc.query("""
                         SELECT quantity FROM usage_rollup

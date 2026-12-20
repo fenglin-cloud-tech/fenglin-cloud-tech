@@ -37,10 +37,16 @@ public class AdminBillingController {
     private final InvoiceService invoices;
     private final UsageService usage;
     private final IdempotencyService idempotency;
+    private final com.fenglin.cloud.billing.service.ProrationService prorations;
+    private final com.fenglin.cloud.billing.service.RefundService refunds;
+    private final com.fenglin.cloud.billing.service.payment.PaymentGatewayService paymentGateway;
 
     public AdminBillingController(PlanCatalogService plans, SubscriptionService subscriptions,
                                   BillService bills, PaymentService payments, InvoiceService invoices,
-                                  UsageService usage, IdempotencyService idempotency) {
+                                  UsageService usage, IdempotencyService idempotency,
+                                  com.fenglin.cloud.billing.service.ProrationService prorations,
+                                  com.fenglin.cloud.billing.service.RefundService refunds,
+                                  com.fenglin.cloud.billing.service.payment.PaymentGatewayService paymentGateway) {
         this.plans = plans;
         this.subscriptions = subscriptions;
         this.bills = bills;
@@ -48,6 +54,9 @@ public class AdminBillingController {
         this.invoices = invoices;
         this.usage = usage;
         this.idempotency = idempotency;
+        this.prorations = prorations;
+        this.refunds = refunds;
+        this.paymentGateway = paymentGateway;
     }
 
     @GetMapping("/plans")
@@ -217,6 +226,58 @@ public class AdminBillingController {
         return ApiResponse.ok(payments.list(billId));
     }
 
+    // ---------------------------------------------------------------- 在线支付 / 对账
+
+    @PostMapping("/bills/{billId}/payment-orders")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.PaymentOrderView> createPaymentOrder(
+            @PathVariable String billId, @RequestBody BillingDtos.PaymentOrderRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        String idempotencyKey = resolveKey(key, request == null ? null : request.idempotencyKey());
+        return ApiResponse.ok(paymentGateway.createOrder(billId, request, idempotencyKey));
+    }
+
+    @GetMapping("/payment-orders/{orderId}")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<BillingDtos.PaymentOrderView> paymentOrder(@PathVariable String orderId) {
+        return ApiResponse.ok(paymentGateway.get(orderId));
+    }
+
+    @GetMapping("/tenants/{tenantId}/payment-orders")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<List<BillingDtos.PaymentOrderView>> paymentOrders(
+            @PathVariable String tenantId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.ok(paymentGateway.list(tenantId, page, size));
+    }
+
+    @PostMapping("/payment-orders/{orderId}/sandbox-pay")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.PaymentCallbackResult> sandboxPay(@PathVariable String orderId) {
+        return ApiResponse.ok(paymentGateway.sandboxPay(orderId));
+    }
+
+    @PostMapping("/payments/reconcile")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.ReconciliationView> reconcile(
+            @RequestParam String channel,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
+                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+            java.time.LocalDate date) {
+        return ApiResponse.ok(paymentGateway.reconcile(channel, date));
+    }
+
+    @GetMapping("/payments/reconciliations")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<BillingDtos.ReconciliationView> reconciliation(
+            @RequestParam String channel,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
+                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+            java.time.LocalDate date) {
+        return ApiResponse.ok(paymentGateway.reconciliation(channel, date));
+    }
+
     @PostMapping("/bills/{billId}/invoices")
     @RequirePermission({"admin.billing.invoice"})
     public ApiResponse<BillingDtos.InvoiceView> applyInvoice(
@@ -243,6 +304,156 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.invoice"})
     public ApiResponse<BillingDtos.InvoiceView> voidInvoice(@PathVariable String invoiceId) {
         return ApiResponse.ok(invoices.voidInvoice(invoiceId));
+    }
+
+    @PostMapping("/invoices/{invoiceId}/submit")
+    @RequirePermission({"admin.billing.invoice"})
+    public ApiResponse<BillingDtos.InvoiceView> submitInvoice(
+            @PathVariable String invoiceId,
+            @RequestBody(required = false) BillingDtos.InvoiceSubmitRequest request) {
+        return ApiResponse.ok(invoices.submit(invoiceId, request));
+    }
+
+    @PostMapping("/invoices/{invoiceId}/red-flush")
+    @RequirePermission({"admin.billing.invoice"})
+    public ApiResponse<BillingDtos.InvoiceView> redFlush(
+            @PathVariable String invoiceId,
+            @RequestBody(required = false) BillingDtos.RedFlushRequest request) {
+        return ApiResponse.ok(invoices.redFlush(invoiceId, request));
+    }
+
+    // ---------------------------------------------------------------- 比例折算 / 退款
+
+    @PostMapping("/subscriptions/{subscriptionId}/proration-preview")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<BillingDtos.ProrationPreview> prorationPreview(
+            @PathVariable String subscriptionId,
+            @RequestBody BillingDtos.AdjustmentRequest request) {
+        return ApiResponse.ok(prorations.preview(subscriptionId, request));
+    }
+
+    @PostMapping("/subscriptions/{subscriptionId}/adjustments")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.AdjustmentView> createAdjustment(
+            @PathVariable String subscriptionId,
+            @RequestBody BillingDtos.AdjustmentRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        String idempotencyKey = resolveKey(key,
+                request == null ? null : request.idempotencyKey());
+        if (idempotencyKey == null) {
+            throw com.fenglin.cloud.billing.service.BillingErrors.idempotency(
+                    "创建调整单必须提供 Idempotency-Key");
+        }
+        return ApiResponse.ok(idempotency.execute("adjustment.create:" + subscriptionId,
+                idempotencyKey, request, BillingDtos.AdjustmentView.class,
+                () -> prorations.create(subscriptionId, request, idempotencyKey)));
+    }
+
+    @GetMapping("/adjustments/{adjustmentId}")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<BillingDtos.AdjustmentView> adjustment(@PathVariable String adjustmentId) {
+        return ApiResponse.ok(prorations.get(adjustmentId));
+    }
+
+    @GetMapping("/tenants/{tenantId}/adjustments")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<BillingDtos.PageResult<BillingDtos.AdjustmentView>> adjustments(
+            @PathVariable String tenantId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.ok(prorations.list(tenantId, page, size));
+    }
+
+    @PostMapping("/adjustments/{adjustmentId}/issue")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.AdjustmentView> issueAdjustment(
+            @PathVariable String adjustmentId) {
+        return ApiResponse.ok(prorations.issue(adjustmentId));
+    }
+
+    @PostMapping("/adjustments/{adjustmentId}/settle")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.AdjustmentView> settleAdjustment(
+            @PathVariable String adjustmentId) {
+        return ApiResponse.ok(prorations.settle(adjustmentId));
+    }
+
+    @PostMapping("/adjustments/{adjustmentId}/void")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.AdjustmentView> voidAdjustment(
+            @PathVariable String adjustmentId,
+            @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
+        return ApiResponse.ok(prorations.voidAdjustment(adjustmentId,
+                request == null ? null : request.reason()));
+    }
+
+    @PostMapping("/refunds")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.RefundView> requestRefund(
+            @RequestParam String subscriptionId,
+            @RequestParam(required = false) String billId,
+            @RequestBody BillingDtos.RefundRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        String idempotencyKey = resolveKey(key,
+                request == null ? null : request.idempotencyKey());
+        if (idempotencyKey == null) {
+            throw com.fenglin.cloud.billing.service.BillingErrors.idempotency(
+                    "发起退款必须提供 Idempotency-Key");
+        }
+        String resolved = idempotencyKey;
+        return ApiResponse.ok(idempotency.execute("refund.request:" + subscriptionId, resolved,
+                request, BillingDtos.RefundView.class,
+                () -> refunds.request(subscriptionId, billId, new BillingDtos.RefundRequest(
+                        request.amount(), request.channel(), request.reason(),
+                        request.referenceNo(), resolved))));
+    }
+
+    @GetMapping("/refunds/{refundId}")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<BillingDtos.RefundView> refund(@PathVariable String refundId) {
+        return ApiResponse.ok(refunds.get(refundId));
+    }
+
+    @GetMapping("/tenants/{tenantId}/refunds")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<BillingDtos.PageResult<BillingDtos.RefundView>> refunds(
+            @PathVariable String tenantId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.ok(refunds.list(tenantId, page, size));
+    }
+
+    @GetMapping("/bills/{billId}/refunds")
+    @RequirePermission({"admin.billing.read"})
+    public ApiResponse<List<BillingDtos.RefundView>> billRefunds(@PathVariable String billId) {
+        return ApiResponse.ok(refunds.byBill(billId));
+    }
+
+    @PostMapping("/refunds/{refundId}/approve")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.RefundView> approveRefund(@PathVariable String refundId) {
+        return ApiResponse.ok(refunds.approve(refundId));
+    }
+
+    @PostMapping("/refunds/{refundId}/reject")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.RefundView> rejectRefund(
+            @PathVariable String refundId,
+            @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
+        return ApiResponse.ok(refunds.reject(refundId, request == null ? null : request.reason()));
+    }
+
+    @PostMapping("/refunds/{refundId}/pay")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.RefundView> payRefund(
+            @PathVariable String refundId, @RequestBody BillingDtos.RefundSettleRequest request) {
+        return ApiResponse.ok(refunds.pay(refundId, request));
+    }
+
+    @PostMapping("/refunds/{refundId}/cancel")
+    @RequirePermission({"admin.billing.write"})
+    public ApiResponse<BillingDtos.RefundView> cancelRefund(@PathVariable String refundId) {
+        return ApiResponse.ok(refunds.cancel(refundId));
     }
 
     @GetMapping("/tenants/{tenantId}/usage")

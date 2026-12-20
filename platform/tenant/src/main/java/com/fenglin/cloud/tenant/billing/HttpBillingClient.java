@@ -54,6 +54,17 @@ public class HttpBillingClient implements BillingClient {
     }
 
     @Override
+    public Map<String, String> quotas(String tenantId) {
+        Map<String, Object> data = data(get("/api/internal/billing/tenants/" + tenantId + "/quotas"));
+        Map<String, String> quotas = new LinkedHashMap<>();
+        Object raw = data.get("quotas");
+        if (raw instanceof Map<?, ?> map) {
+            map.forEach((key, value) -> quotas.put(String.valueOf(key), String.valueOf(value)));
+        }
+        return quotas;
+    }
+
+    @Override
     public List<String> missingUnits(String tenantId, List<String> requiredUnits) {
         Map<String, Object> body = Map.of("tenantId", tenantId,
                 "requiredUnits", requiredUnits == null ? List.of() : requiredUnits);

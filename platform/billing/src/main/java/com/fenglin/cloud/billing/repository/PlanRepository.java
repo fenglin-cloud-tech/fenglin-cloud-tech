@@ -35,7 +35,8 @@ public class PlanRepository {
     }
 
     public record MeterRow(String meterCode, BigDecimal includedQty, BigDecimal overagePrice,
-                           String aggregation, String resetPeriod, String enforcement) {
+                           String aggregation, String resetPeriod, String enforcement,
+                           String tiersJson) {
     }
 
     public record UnitRow(String unitCode, boolean included, BigDecimal addonPrice, Integer defaultSeats) {
@@ -77,12 +78,13 @@ public class PlanRepository {
 
     public List<MeterRow> meters(String planCode, int version) {
         return jdbc.query("""
-                SELECT meter_code, included_qty, overage_price, aggregation, reset_period, enforcement
+                SELECT meter_code, included_qty, overage_price, aggregation, reset_period, enforcement,
+                       tiers_json
                 FROM plan_meter WHERE plan_code = ? AND version = ? ORDER BY meter_code
                 """, (rs, i) -> new MeterRow(rs.getString("meter_code"),
                 rs.getBigDecimal("included_qty"), rs.getBigDecimal("overage_price"),
                 rs.getString("aggregation"), rs.getString("reset_period"),
-                rs.getString("enforcement")), planCode, version);
+                rs.getString("enforcement"), rs.getString("tiers_json")), planCode, version);
     }
 
     public List<UnitRow> units(String planCode, int version) {
@@ -118,6 +120,26 @@ public class PlanRepository {
                         rs.getString("value_json")}, planCode, version);
     }
 
+    /** 套餐配额：apiQps / storageGb / exportRows / eventPushes，单位见 quota_unit。 */
+    public java.util.Map<String, Long> quotas(String planCode, int version) {
+        java.util.Map<String, Long> result = new java.util.LinkedHashMap<>();
+        jdbc.query("""
+                        SELECT quota_key, quota_value FROM plan_quota
+                        WHERE plan_code = ? AND version = ? ORDER BY quota_key
+                        """, (rs, i) -> new String[]{rs.getString("quota_key"),
+                        String.valueOf(rs.getLong("quota_value"))}, planCode, version)
+                .forEach(row -> result.put(row[0], Long.parseLong(row[1])));
+        return result;
+    }
+
+    public void insertQuota(String planCode, int version, String quotaKey, long value,
+                            String unit) {
+        jdbc.update("""
+                INSERT INTO plan_quota (plan_code, version, quota_key, quota_value, quota_unit)
+                VALUES (?, ?, ?, ?, ?)
+                """, planCode, version, quotaKey, value, unit);
+    }
+
     public void insertPlan(PlanRow row, Instant now) {
         jdbc.update("""
                 INSERT INTO plan (plan_code, product_code, plan_name, edition, status,
@@ -151,10 +173,11 @@ public class PlanRepository {
         for (MeterRow meter : meters) {
             jdbc.update("""
                     INSERT INTO plan_meter (plan_code, version, meter_code, included_qty,
-                        overage_price, aggregation, reset_period, enforcement)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        overage_price, aggregation, reset_period, enforcement, tiers_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, row.planCode(), row.version(), meter.meterCode(), meter.includedQty(),
-                    meter.overagePrice(), meter.aggregation(), meter.resetPeriod(), meter.enforcement());
+                    meter.overagePrice(), meter.aggregation(), meter.resetPeriod(), meter.enforcement(),
+                    meter.tiersJson());
         }
         for (UnitRow unit : units) {
             jdbc.update("""

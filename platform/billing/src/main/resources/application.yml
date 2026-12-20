@@ -51,6 +51,42 @@ fl:
     usage-snapshot-cron: ${FL_BILLING_USAGE_SNAPSHOT_CRON:0 30 2 * * ?}
     scheduler-enabled: ${FL_BILLING_SCHEDULER_ENABLED:true}
     iam-uri: ${FL_IAM_URI:http://localhost:8081}
+    proration-enabled: ${FL_BILLING_PRORATION_ENABLED:true}
+    quota-enforcement: ${FL_BILLING_QUOTA_ENFORCEMENT:true}
+    payment:
+      # 沙箱：HMAC 验签 + 本地支付单对账；生产需配置各渠道证书并接入官方下单/对账接口
+      sandbox: ${FL_PAY_SANDBOX:true}
+      callback-window-seconds: ${FL_PAY_CALLBACK_WINDOW:300}
+      offline-instruction: ${FL_PAY_OFFLINE_INSTRUCTION:支付渠道未配置，请线下转账后由财务登记收款}
+      channels:
+        alipay:
+          enabled: ${FL_PAY_ALIPAY_ENABLED:false}
+          app-id: ${FL_PAY_ALIPAY_APP_ID:}
+          sign-key: ${FL_PAY_ALIPAY_SANDBOX_KEY:}
+          public-key: ${FL_PAY_ALIPAY_PUBLIC_KEY:}
+          gateway-url: ${FL_PAY_ALIPAY_GATEWAY:https://openapi.alipay.com/gateway.do}
+          notify-url: ${FL_PAY_ALIPAY_NOTIFY:}
+        wechat:
+          enabled: ${FL_PAY_WECHAT_ENABLED:false}
+          app-id: ${FL_PAY_WECHAT_APP_ID:}
+          merchant-id: ${FL_PAY_WECHAT_MCH_ID:}
+          sign-key: ${FL_PAY_WECHAT_SANDBOX_KEY:}
+          public-key: ${FL_PAY_WECHAT_PUBLIC_KEY:}
+          gateway-url: ${FL_PAY_WECHAT_GATEWAY:https://api.mch.weixin.qq.com}
+          notify-url: ${FL_PAY_WECHAT_NOTIFY:}
+        unionpay:
+          enabled: ${FL_PAY_UNIONPAY_ENABLED:false}
+          merchant-id: ${FL_PAY_UNIONPAY_MCH_ID:}
+          sign-key: ${FL_PAY_UNIONPAY_SANDBOX_KEY:}
+          public-key: ${FL_PAY_UNIONPAY_PUBLIC_KEY:}
+          gateway-url: ${FL_PAY_UNIONPAY_GATEWAY:https://gateway.95516.com}
+          notify-url: ${FL_PAY_UNIONPAY_NOTIFY:}
+    tax:
+      provider: ${FL_TAX_PROVIDER:SANDBOX}
+      base-url: ${FL_TAX_BASE_URL:}
+      app-id: ${FL_TAX_APP_ID:}
+      secret: ${FL_TAX_SECRET:}
+      seller-tax-no: ${FL_TAX_SELLER_NO:}
 
 ---
 spring:

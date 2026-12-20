@@ -135,6 +135,7 @@ class EntitlementFilterTest {
 
     private static EntitlementCache.CacheEntry entry(List<String> units, int version,
                                                      boolean stale) {
-        return new EntitlementCache.CacheEntry(units, version, Instant.now(), stale);
+        return new EntitlementCache.CacheEntry(units, version, Instant.now(), stale,
+                java.util.Map.of());
     }
 }

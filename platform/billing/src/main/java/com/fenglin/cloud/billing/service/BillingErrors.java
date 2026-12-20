@@ -54,4 +54,14 @@ public final class BillingErrors {
     public static ApiException suiteUnitMissing(String message) {
         return new ApiException("FL110601", message, HttpStatus.UNPROCESSABLE_ENTITY);
     }
+
+    /** 外部渠道（支付/税控）未配置或调用失败；调用方可降级到线下/人工流程。 */
+    public static ApiException gatewayUnavailable(String message) {
+        return new ApiException("FL120702", message, HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    /** 渠道未开通：业务需改用线下登记，而不是报系统故障。 */
+    public static ApiException channelNotConfigured(String message) {
+        return new ApiException("FL120703", message, HttpStatus.CONFLICT);
+    }
 }

@@ -31,6 +31,8 @@ public class IamAccountService {
     static final String STATUS_ACTIVE = "ACTIVE";
     static final String STATUS_DISABLED = "DISABLED";
     static final Duration ACTIVATION_TTL = Duration.ofHours(24);
+    /** 内部契约允许开通的角色：员工账号与租户管理员（租户开通自动建号）。 */
+    static final java.util.Set<String> PROVISION_ROLES = java.util.Set.of("EMPLOYEE", "TENANT_ADMIN");
 
     private final IamAccountRepository repository;
     private final IamRepository userRepository;
@@ -63,6 +65,11 @@ public class IamAccountService {
         seatQuotaService.enforce(tenantId);
         String employeeId = requireText(request.employeeId(), "employeeId");
         String displayName = requireText(request.displayName(), "displayName");
+        String roleCode = request.roleCode() == null || request.roleCode().isBlank()
+                ? "EMPLOYEE" : request.roleCode().trim().toUpperCase();
+        if (!PROVISION_ROLES.contains(roleCode)) {
+            throw ApiException.badRequest("roleCode 仅允许 " + PROVISION_ROLES);
+        }
         if (repository.findBinding(tenantId, employeeId).isPresent()) {
             throw new ApiException("FL100409", "该员工已绑定 IAM 账号", HttpStatus.CONFLICT);
         }
@@ -72,14 +79,32 @@ public class IamAccountService {
         repository.insertUser(userId, username,
                 passwordEncoder.encode(UUID.randomUUID().toString()), clip(displayName, 64),
                 STATUS_PENDING);
-        repository.insertMembership(userId, tenantId, repository.tenantName(tenantId), "EMPLOYEE");
+        repository.insertMembership(userId, tenantId, repository.tenantName(tenantId), roleCode);
         repository.insertBinding(userId, tenantId, employeeId, trim(request.departmentId()),
                 trim(request.positionId()), STATUS_ACTIVE);
         ActivationToken token = issueActivationToken(userId);
         audit(tenantId, "IAM_ACCOUNT_PROVISION", userId,
-                "为员工 " + employeeId + " 开通账号 " + username + "（待激活，激活令牌有效期 24 小时）");
+                "为员工 " + employeeId + " 开通账号 " + username + "（角色 " + roleCode
+                        + "，待激活，激活令牌有效期 24 小时）");
         return new IamAccountDtos.AccountResponse(userId, username, STATUS_PENDING, employeeId,
-                token.rawToken(), token.expiresAt().toString());
+                token.rawToken(), token.expiresAt().toString(), roleCode);
+    }
+
+    /**
+     * 按 employee_id 重新签发激活令牌：租户开通 Saga 重试时账号已存在，
+     * 通过该入口补发激活链接，避免重复建号。
+     */
+    @Transactional
+    public IamAccountDtos.ActivationTokenResponse reissueActivationByEmployee(String employeeId) {
+        String tenantId = requireTenant();
+        IamAccountRepository.Binding binding = repository
+                .findBinding(tenantId, requireText(employeeId, "employeeId"))
+                .orElseThrow(() -> ApiException.notFound("员工账号绑定不存在：" + employeeId));
+        ActivationToken token = issueActivationToken(binding.userId());
+        audit(tenantId, "IAM_ACCOUNT_ACTIVATION_REISSUE", binding.userId(),
+                "按 employeeId=" + employeeId + " 重新签发激活令牌，有效期至 " + token.expiresAt());
+        return new IamAccountDtos.ActivationTokenResponse(binding.userId(), token.rawToken(),
+                token.expiresAt().toString());
     }
 
     /**
@@ -143,7 +168,7 @@ public class IamAccountService {
                 "停用员工账号，令牌版本已自增（在线令牌即时失效），原因="
                         + (reason == null || reason.isBlank() ? "未填写" : reason.trim()));
         return new IamAccountDtos.AccountResponse(userId, null, STATUS_DISABLED,
-                binding.employeeId(), null, null);
+                binding.employeeId(), null, null, null);
     }
 
     @Transactional
@@ -157,7 +182,7 @@ public class IamAccountService {
         audit(tenantId, "IAM_ACCOUNT_ORG_UPDATE", userId,
                 "同步员工账号组织归属，部门=" + departmentId + "，岗位=" + positionId);
         return new IamAccountDtos.AccountResponse(userId, null, binding.status(),
-                binding.employeeId(), null, null);
+                binding.employeeId(), null, null, null);
     }
 
     private ActivationToken issueActivationToken(String userId) {

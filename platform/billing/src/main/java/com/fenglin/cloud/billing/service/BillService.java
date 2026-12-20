@@ -33,6 +33,9 @@ public class BillService {
 
     private static final DateTimeFormatter BILL_MONTH = DateTimeFormatter.ofPattern("yyyyMM")
             .withZone(ZoneOffset.UTC);
+    /** 账期内按量计价的计量项（席位/单元已由订阅项计价，不重复计费）。 */
+    private static final List<String> USAGE_METERS = List.of("api_calls", "storage_gb",
+            "event_pushes", "workflow_instances", "export_rows");
 
     private final BillingDocumentRepository documents;
     private final SubscriptionRepository subscriptions;
@@ -68,7 +71,7 @@ public class BillService {
         if (existing != null && !"DRAFT".equals(existing.status())) {
             throw BillingErrors.billIssued("账单已出具，金额不可修改：" + existing.billNo());
         }
-        Calculation calc = calculate(subscription);
+        Calculation calc = calculate(subscription, periodStart, periodEnd);
         Instant now = Instant.now(clock);
         if (existing == null) {
             String billId = "bill_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
@@ -100,6 +103,33 @@ public class BillService {
                 .orElseThrow(() -> BillingErrors.subscriptionState("内部/私有化订阅不生成对外账单"));
     }
 
+    /**
+     * 由调整单生成调整账单（正数净额才生成）：沿用账单号段、收款与开票能力，
+     * 账期取变更生效时刻至当期结束，避免与整期账单冲突。
+     */
+    @Transactional
+    public BillingDtos.BillView createAdjustmentBill(
+            SubscriptionRepository.SubscriptionRow subscription, String adjustmentNo,
+            Instant periodStart, Instant periodEnd, List<LineRow> lines, BigDecimal subtotal,
+            BigDecimal taxAmount, BigDecimal totalAmount, String remark, String operatorId) {
+        if (documents.findBillByPeriod(subscription.tenantId(), subscription.subscriptionId(),
+                periodStart, periodEnd).isPresent()) {
+            throw BillingErrors.billIssued("调整时段已存在账单，请核对后重试：" + adjustmentNo);
+        }
+        Instant now = Instant.now(clock);
+        String billId = "bill_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+        long seq = documents.nextSequence("bill_no");
+        String billNo = "ADJ-" + BILL_MONTH.format(now) + "-" + tenantCode(subscription.tenantId())
+                + "-" + String.format("%04d", seq % 10000);
+        BillRow row = new BillRow(billId, subscription.tenantId(), subscription.subscriptionId(),
+                billNo, periodStart, periodEnd, properties.getCurrency(), subtotal, BigDecimal.ZERO,
+                properties.getTaxRate(), taxAmount, totalAmount, BigDecimal.ZERO, "DRAFT", null,
+                null, null, false, remark == null ? ("调整账单 " + adjustmentNo) : remark, operatorId);
+        documents.insertBill(row);
+        insertLines(billId, lines);
+        return view(row);
+    }
+
     @Transactional
     public BillingDtos.BillView issue(String billId) {
         BillRow bill = documents.findBill(billId)
@@ -114,6 +144,7 @@ public class BillService {
         Instant now = Instant.now(clock);
         Instant dueDate = now.plusSeconds(30 * 86400L);
         documents.updateBillStatus(billId, "ISSUED", dueDate, now, null, bill.paidAmount(), now);
+        closeUsage(bill, now);
         BillRow updated = documents.findBill(billId).orElseThrow();
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("billId", updated.billId());
@@ -173,7 +204,8 @@ public class BillService {
         }
     }
 
-    private Calculation calculate(SubscriptionRepository.SubscriptionRow subscription) {
+    private Calculation calculate(SubscriptionRepository.SubscriptionRow subscription,
+                                  Instant periodStart, Instant periodEnd) {
         PlanRepository.VersionRow version = plans.requirePublishedVersion(subscription.planCode(),
                 subscription.planVersion());
         int includedSeats = plans.includedSeats(version);
@@ -212,10 +244,51 @@ public class BillService {
             order += 10;
         }
 
-        boolean usageIncomplete = true;
+        boolean usageIncomplete;
         if (!properties.isUsageEnforcement()) {
             lines.add(line("USAGE", "USAGE", "用量计费本期未启用（按 0 计价）",
                     BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, taxRate, order));
+            usageIncomplete = true;
+        } else {
+            usageIncomplete = false;
+            // 月度计量聚合从账期所在月开始（账期中途开通也要计入当月采集）
+            Instant usageFrom = monthFloor(periodStart);
+            long months = Math.max(1, Math.round(
+                    java.time.Duration.between(usageFrom, periodEnd).toSeconds() / 2_592_000.0));
+            for (PlanRepository.MeterRow meter : plans.meters(subscription.planCode(),
+                    subscription.planVersion())) {
+                if (!USAGE_METERS.contains(meter.meterCode())) {
+                    continue;
+                }
+                List<UsageRepository.RollupRow> rows = usage.rollupsBetween(subscription.tenantId(),
+                        meter.meterCode(), usageFrom, periodEnd);
+                if (rows.isEmpty()) {
+                    if (!"NONE".equalsIgnoreCase(meter.enforcement())) {
+                        usageIncomplete = true;
+                    }
+                    continue;
+                }
+                BigDecimal quantity = aggregate(rows, meter.aggregation());
+                BigDecimal included = meter.includedQty() == null ? BigDecimal.ZERO
+                        : "MONTH".equalsIgnoreCase(meter.resetPeriod())
+                        ? meter.includedQty().multiply(BigDecimal.valueOf(months))
+                        : meter.includedQty();
+                UsagePricing.Result priced = UsagePricing.price(quantity, included,
+                        meter.overagePrice(), plans.usageTiers(meter));
+                if (priced.amount().signum() <= 0) {
+                    continue;
+                }
+                BigDecimal effectivePrice = priced.overageQty().signum() == 0 ? BigDecimal.ZERO
+                        : priced.amount().divide(priced.overageQty(), 4, RoundingMode.HALF_UP);
+                lines.add(line("USAGE", meter.meterCode(),
+                        "按量计费 " + meter.meterCode() + " 超额 "
+                                + BillingDtos.qty(priced.overageQty())
+                                + (plans.usageTiers(meter).isEmpty() ? "（单价 "
+                                + BillingDtos.money(meter.overagePrice()) + "）" : "（阶梯价）"),
+                        priced.overageQty(), effectivePrice, priced.amount(), taxRate, order));
+                subtotal = subtotal.add(priced.amount());
+                order += 10;
+            }
         }
         BigDecimal discount = BigDecimal.ZERO;
         BigDecimal taxable = subtotal.subtract(discount);
@@ -226,10 +299,40 @@ public class BillService {
                 usageIncomplete, remark, lines);
     }
 
+    private static BigDecimal aggregate(List<UsageRepository.RollupRow> rows, String aggregation) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (UsageRepository.RollupRow row : rows) {
+            BigDecimal value = row.quantity() == null ? BigDecimal.ZERO : row.quantity();
+            total = "MAX".equalsIgnoreCase(aggregation) ? total.max(value) : total.add(value);
+        }
+        return total;
+    }
+
+    /** 账单出具后关闭账期内用量聚合，后续采集不再影响已计费金额。 */
+    private void closeUsage(BillRow bill, Instant now) {
+        subscriptions.findById(bill.subscriptionId()).ifPresent(subscription -> {
+            Instant usageFrom = monthFloor(bill.periodStart());
+            for (PlanRepository.MeterRow meter : plans.meters(subscription.planCode(),
+                    subscription.planVersion())) {
+                if (!USAGE_METERS.contains(meter.meterCode())) {
+                    continue;
+                }
+                usage.rollupsBetween(bill.tenantId(), meter.meterCode(), usageFrom,
+                                bill.periodEnd())
+                        .forEach(row -> usage.close(bill.tenantId(), meter.meterCode(),
+                                row.periodStart(), now));
+            }
+        });
+    }
+
+    private static Instant monthFloor(Instant instant) {
+        return instant.atZone(ZoneOffset.UTC).withDayOfMonth(1).truncatedTo(
+                java.time.temporal.ChronoUnit.DAYS).toInstant();
+    }
+
     private static LineRow line(String type, String code, String description, BigDecimal quantity,
                                 BigDecimal unitPrice, BigDecimal amount, BigDecimal taxRate,
-                                int order) {
-        BigDecimal tax = amount.multiply(taxRate).setScale(4, RoundingMode.HALF_UP);
+                                int order) {        BigDecimal tax = amount.multiply(taxRate).setScale(4, RoundingMode.HALF_UP);
         return new LineRow("bl_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20),
                 type, code, description, quantity, unitPrice, amount, taxRate, tax, order);
     }

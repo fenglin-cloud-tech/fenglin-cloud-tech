@@ -5,7 +5,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 租户级令牌桶限流（单实例内存实现，P1 先解决单租户打爆网关的问题）。
- * 多实例部署时每个实例独立计数，后续接 Redis 令牌桶做全局限流（见 README 待办）。
+ *
+ * <p>按套餐 QPS 动态设置桶容量与每秒补充量：套餐变更后下一次请求即生效；
+ * 多实例部署时每个实例独立计数，后续接 Redis 令牌桶做全局限流。</p>
  */
 public class TenantRateLimiter {
 
@@ -19,19 +21,33 @@ public class TenantRateLimiter {
     }
 
     public Decision tryAcquire(String key) {
-        Bucket bucket = buckets.computeIfAbsent(key.trim().isEmpty() ? "anonymous" : key,
-                ignored -> new Bucket(capacity, System.nanoTime()));
+        return tryAcquire(key, capacity);
+    }
+
+    /**
+     * @param limit 该租户的套餐 QPS；≤0 时回退默认容量。桶容量=QPS，补充速率=QPS/秒。
+     */
+    public Decision tryAcquire(String key, int limit) {
+        int effective = Math.max(1, limit);
+        double refill = effective == capacity ? refillPerSecond : effective;
+        String bucketKey = key == null || key.trim().isEmpty() ? "anonymous" : key;
+        Bucket bucket = buckets.compute(bucketKey, (ignored, existing) -> {
+            if (existing == null || existing.limit != effective) {
+                return new Bucket(effective, System.nanoTime(), refill);
+            }
+            return existing;
+        });
         synchronized (bucket) {
             long now = System.nanoTime();
             double elapsedSeconds = (now - bucket.lastRefillNanos) / 1_000_000_000.0;
-            bucket.tokens = Math.min(capacity, bucket.tokens + elapsedSeconds * refillPerSecond);
+            bucket.tokens = Math.min(bucket.limit, bucket.tokens + elapsedSeconds * bucket.refill);
             bucket.lastRefillNanos = now;
             if (bucket.tokens >= 1.0) {
                 bucket.tokens -= 1.0;
                 return new Decision(true, 0);
             }
             double missing = 1.0 - bucket.tokens;
-            long retryAfter = Math.max(1, (long) Math.ceil(missing / refillPerSecond));
+            long retryAfter = Math.max(1, (long) Math.ceil(missing / bucket.refill));
             return new Decision(false, retryAfter);
         }
     }
@@ -45,11 +61,15 @@ public class TenantRateLimiter {
     }
 
     private static final class Bucket {
+        private final int limit;
+        private final double refill;
         private double tokens;
         private long lastRefillNanos;
 
-        private Bucket(double tokens, long lastRefillNanos) {
-            this.tokens = tokens;
+        private Bucket(int limit, long lastRefillNanos, double refill) {
+            this.limit = limit;
+            this.refill = refill;
+            this.tokens = limit;
             this.lastRefillNanos = lastRefillNanos;
         }
     }
