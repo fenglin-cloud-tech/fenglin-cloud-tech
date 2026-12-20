@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 私有化部署健康检查：工作负载、基础设施、入口与 15 个前端产物。
+# 私有化部署健康检查：工作负载、基础设施、入口与 18 个前端产物。
 #
 # 用法：
 #   deploy/private/healthcheck.sh --namespace fenglin --release fenglin
@@ -67,12 +67,12 @@ code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/healthz" || true)"
 code="$(curl -s -o /dev/null -w '%{http_code}' "$ADMIN/healthz" || true)"
 [ "$code" = "200" ] && ok "管理端 /healthz" || bad "管理端 /healthz HTTP $code"
 
-echo "==> 15 个前端产物"
+echo "==> 18 个前端产物"
 code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/")"
 [ "$code" = "200" ] && ok "workbench /" || bad "workbench / HTTP $code"
 code="$(curl -s -o /dev/null -w '%{http_code}' "$ADMIN/")"
 [ "$code" = "200" ] && ok "admin /" || bad "admin / HTTP $code"
-for app in expense hcm fin eam grc pay oac scm crm pm bi mom ai; do
+for app in expense hcm fin eam grc pay oac scm crm pm bi mom ai cln edu tms; do
   url="$BASE/micro/$app/$app-app.js"
   code="$(curl -s -o /tmp/fl-micro.js -w '%{http_code}' "$url")"
   if [ "$code" = "200" ] && grep -q "mount" /tmp/fl-micro.js; then

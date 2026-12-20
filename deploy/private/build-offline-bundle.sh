@@ -67,7 +67,7 @@ else
     echo "  - $image"
     docker build -f "$ROOT/deploy/Dockerfile.service" --build-arg "MODULE=$module" -t "$image" "$ROOT"
   done
-  echo "==> 构建 Web 镜像（15 个前端）"
+  echo "==> 构建 Web 镜像（18 个前端）"
   docker build -f "$ROOT/deploy/Dockerfile.web" -t "$REGISTRY/fl-web:$TAG" "$ROOT"
   echo "==> 拉取基础设施镜像"
   for image in "${INFRA_IMAGES[@]}"; do

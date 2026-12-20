@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 部署态验收：15 个前端入口、核心 API、套件安装与计费链路。
+# 部署态验收：18 个前端入口、核心 API、套件安装与计费链路。
 #
 # 用法（默认在集群内 port-forward fl-web）：
 #   deploy/private/verify.sh --namespace fenglin \
@@ -62,11 +62,12 @@ if [ -z "$BASE" ]; then
 fi
 [ -n "$ADMIN" ] || ADMIN="${BASE%:5173}:5174"
 
-echo "== 1. 前端入口（15 个）"
+echo "== 1. 前端入口（18 个）"
 for path in "/" "/micro/expense/expense-app.js" "/micro/hcm/hcm-app.js" "/micro/fin/fin-app.js" \
             "/micro/eam/eam-app.js" "/micro/grc/grc-app.js" "/micro/pay/pay-app.js" \
             "/micro/oac/oac-app.js" "/micro/scm/scm-app.js" "/micro/crm/crm-app.js" \
-            "/micro/pm/pm-app.js" "/micro/bi/bi-app.js" "/micro/mom/mom-app.js" "/micro/ai/ai-app.js"; do
+            "/micro/pm/pm-app.js" "/micro/bi/bi-app.js" "/micro/mom/mom-app.js" "/micro/ai/ai-app.js" \
+            "/micro/cln/cln-app.js" "/micro/edu/edu-app.js" "/micro/tms/tms-app.js"; do
   code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE$path")"
   [ "$code" = "200" ] && ok "user$path" || bad "user$path HTTP $code"
 done

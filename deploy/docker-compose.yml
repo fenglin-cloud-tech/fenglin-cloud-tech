@@ -693,6 +693,8 @@ services:
       - fl-mid-suite
       - fl-mid-integration
 
+  # 单 Web 镜像托管 18 个前端：工作台、管理端与 16 个微应用（含 cln / edu / tms），
+  # 产物由 deploy/Dockerfile.web 统一构建，用户端 5173、管理端 5174。
   fl-web:
     build:
       context: ..

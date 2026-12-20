@@ -24,4 +24,4 @@
   - 中台：fl-mid-audit/iam/tenant/billing/authz
   - 业务域：{{ len .Values.domainServices }} 个（含工作台）
   - 基础设施：postgres / redis / kafka / minio
-  - Web：fl-web:5173（用户端）/ 5174（管理端），内置 15 个前端
+  - Web：fl-web:5173（用户端）/ 5174（管理端），内置 18 个前端

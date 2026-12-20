@@ -5,7 +5,7 @@ COPY web ./web
 RUN npm ci --no-audit --no-fund && npm run build
 
 FROM nginx:1.27-alpine
-# 15 个前端产物：工作台 + 管理端 + 13 个业务微应用。
+# 18 个前端产物：工作台 + 管理端 + 16 个业务微应用。
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/web/workbench/dist /usr/share/nginx/html/workbench
 COPY --from=build /src/web/admin/dist /usr/share/nginx/html/admin
@@ -22,5 +22,8 @@ COPY --from=build /src/web/pm-app/dist /usr/share/nginx/html/micro/pm
 COPY --from=build /src/web/bi-app/dist /usr/share/nginx/html/micro/bi
 COPY --from=build /src/web/mom-app/dist /usr/share/nginx/html/micro/mom
 COPY --from=build /src/web/ai-app/dist /usr/share/nginx/html/micro/ai
+COPY --from=build /src/web/cln/dist /usr/share/nginx/html/micro/cln
+COPY --from=build /src/web/tms/dist /usr/share/nginx/html/micro/tms
+COPY --from=build /src/web/edu/dist /usr/share/nginx/html/micro/edu
 EXPOSE 5173 5174
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1:5173/healthz || exit 1
