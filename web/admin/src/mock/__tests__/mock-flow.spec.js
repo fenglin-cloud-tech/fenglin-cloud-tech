@@ -11,7 +11,7 @@ const baseTenant = {
   tenantName: 'ACME 精密制造有限公司',
   industryCode: 'MANUFACTURING_DISCRETE',
   planCode: 'ULTIMATE',
-  suiteCodes: ['MFG_DISCRETE'],
+  suiteCodes: ['manufacturing'],
   admin: { username: 'acme_admin', displayName: 'ACME 管理员' },
   sampleData: true,
   confirmSampleData: true
@@ -30,8 +30,8 @@ describe('管理端套件 mock 契约', () => {
     expect(list.items[0]).toHaveProperty('latestVersion')
     expect(list.items[0]).toHaveProperty('industryCode')
 
-    const detail = await mock.handle('/api/admin/suites/TRADE_DISTRIBUTION')
-    expect(detail.suiteCode).toBe('TRADE_DISTRIBUTION')
+    const detail = await mock.handle('/api/admin/suites/distribution')
+    expect(detail.suiteCode).toBe('distribution')
     expect(detail.version.checksum).toHaveLength(64)
     expect(detail.units.length).toBeGreaterThan(20)
     expect(detail.kpis).toHaveLength(5)
@@ -78,7 +78,7 @@ describe('管理端套件 mock 契约', () => {
 
     const installs = await mock.handle(`/api/admin/tenants/${created.tenantId}/suite-installations`)
     expect(installs).toHaveLength(1)
-    expect(installs[0]).toMatchObject({ suiteCode: 'MFG_DISCRETE', status: 'INSTALLED' })
+    expect(installs[0]).toMatchObject({ suiteCode: 'manufacturing', status: 'INSTALLED' })
   })
 
   it('升级目标版本需高于当前版本，完成后版本号更新', async () => {
