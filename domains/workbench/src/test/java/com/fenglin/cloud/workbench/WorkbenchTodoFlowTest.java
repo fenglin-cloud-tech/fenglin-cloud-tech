@@ -60,7 +60,7 @@ class WorkbenchTodoFlowTest {
         mockMvc.perform(as(get("/api/workbench/todos?page=2&size=2"), "tnt_demo",
                         "workbench:read"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.page").value(2))
+                .andExpect(jsonPath("$.data.page.page").value(2))
                 .andExpect(jsonPath("$.data.size").value(2))
                 .andExpect(jsonPath("$.data.items.length()").value(1));
 

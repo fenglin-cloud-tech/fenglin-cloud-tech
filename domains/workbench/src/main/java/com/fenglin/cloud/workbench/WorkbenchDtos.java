@@ -44,25 +44,30 @@ public final class WorkbenchDtos {
                        boolean unread, SourceApp sourceApp, String applicant, String department,
                        BigDecimal amount, String currency, String submittedAt, String dueAt,
                        String summary, String resolvedAt, TodoDetail detail, Resolution resolution,
-                       Approver approver) {
+                       Approver approver, String todoId, String sourceAppId, String sourceAppName,
+                       List<String> actions, Integer version, String link) {
     }
 
     public record TodoCounts(int total, int pending, int unread, int approved, int rejected,
                              Map<String, Integer> byType) {
     }
 
-    public record TodoPage(List<Todo> items, int total, int page, int size, TodoCounts counts) {
+    public record PageInfo(int page, int size, int total) {
+    }
+
+    public record TodoPage(List<Todo> items, int total, PageInfo page, int size, TodoCounts counts) {
     }
 
     public record Message(String id, String category, String title, String body, String level,
-                          boolean read, String createdAt, String link) {
+                          boolean read, String createdAt, String link, String messageId,
+                          String readAt, Boolean archived) {
     }
 
     public record MessageCounts(int total, int unread, Map<String, Integer> byCategory) {
     }
 
-    public record MessagePage(List<Message> items, int total, int page, int size,
-                              MessageCounts counts) {
+    public record MessagePage(List<Message> items, int total, PageInfo page, int size,
+                              MessageCounts counts, int unreadCount) {
     }
 
     public record App(String appId, String name, String brand, String domain, String description,
@@ -83,7 +88,8 @@ public final class WorkbenchDtos {
     public record TodoReadResult(String id, boolean unread, int unreadCount) {
     }
 
-    public record MessageReadResult(String id, boolean read, int unreadCount) {
+    public record MessageReadResult(String id, String messageId, boolean read, String readAt,
+                                    int unreadCount) {
     }
 
     public record ReadAllResult(int unreadCount) {

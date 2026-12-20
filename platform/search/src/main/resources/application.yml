@@ -1,0 +1,69 @@
+server:
+  port: 8101
+  max-http-request-header-size: 32KB
+  shutdown: graceful
+
+spring:
+  application:
+    name: fl-mid-search
+  datasource:
+    url: jdbc:h2:mem:search;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+    hikari:
+      maximum-pool-size: ${FL_DB_POOL_MAX:20}
+      minimum-idle: ${FL_DB_POOL_MIN:4}
+      pool-name: fl-search
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  sql:
+    init:
+      mode: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+fl:
+  audit:
+    base-url: ${FL_AUDIT_URI:http://localhost:8084}
+  events:
+    transport: ${FL_EVENTS_TRANSPORT:logging}
+    relay:
+      source: fl-mid-search
+    http:
+      subscribers: ${FL_SEARCH_EVENT_SUBSCRIBERS:}
+    kafka:
+      bootstrap-servers: ${FL_KAFKA_BOOTSTRAP:localhost:9092}
+  search:
+    # postgres=内置 PostgreSQL 全文检索（默认，零外部依赖）；opensearch=保留的适配器实现
+    backend: ${FL_SEARCH_BACKEND:postgres}
+    opensearch-url: ${FL_OPENSEARCH_URL:}
+    max-page-depth: 1000
+    default-timeout-ms: 800
+    # 测试开关：模拟检索超时，验证 partial=true 降级路径；生产必须为 false
+    test:
+      forced-degradation: ${FL_SEARCH_FORCED_DEGRADATION:false}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${FL_DB_HOST:localhost}:${FL_DB_PORT:5432}/fl_mid_search
+    driver-class-name: org.postgresql.Driver
+    username: ${FL_DB_USER:fenglin}
+    password: ${FL_DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration,classpath:db/postgresql
+
+fl:
+  tenancy:
+    rls:
+      enabled: ${FL_RLS_ENABLED:true}
