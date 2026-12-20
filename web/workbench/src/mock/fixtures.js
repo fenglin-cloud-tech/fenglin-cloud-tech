@@ -2,6 +2,7 @@
 // 仅在 mock 模式（VITE_USE_MOCK=1 或 ?mock=1）下装载，真实环境仍走网关接口
 
 import { SUITES, UNITS } from '../../../shared/suite-catalog'
+import { createBillingSeed } from './billing-fixtures'
 
 const manufacturing = SUITES.find(suite => suite.suiteCode === 'manufacturing')
 
@@ -559,6 +560,8 @@ export function createSeed() {
       { id: 'er_001', reportNo: 'EXP202612010001', applicant: '李思', amount: 4860.5, currency: 'CNY', category: 'TRAVEL', status: 'PENDING', submittedAt: '2026-12-17T01:20:00Z' },
       { id: 'er_002', reportNo: 'EXP202612010002', applicant: '王敏', amount: 1280, currency: 'CNY', category: 'MEAL', status: 'PENDING', submittedAt: '2026-12-16T09:40:00Z' },
       { id: 'er_003', reportNo: 'EXP202612010004', applicant: '刘洋', amount: 960, currency: 'CNY', category: 'TRAVEL', status: 'APPROVED', submittedAt: '2026-12-14T02:26:00Z' }
-    ]
+    ],
+    // 订阅/账单/发票演示数据（P6 计费自助）：按 tenantId 索引
+    billing: createBillingSeed()
   }
 }

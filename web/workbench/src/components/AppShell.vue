@@ -17,7 +17,8 @@ const navItems = computed(() => [
   { key: 'home', label: '工作台', to: '/workbench', badge: 0 },
   { key: 'todos', label: '待办中心', to: '/workbench/todos', badge: workbench.summary?.unreadTodoCount || 0 },
   { key: 'messages', label: '消息中心', to: '/workbench/messages', badge: workbench.summary?.unreadMessageCount || 0 },
-  { key: 'apps', label: '应用中心', to: '/workbench/apps', badge: 0 }
+  { key: 'apps', label: '应用中心', to: '/workbench/apps', badge: 0 },
+  { key: 'billing', label: '订阅与用量', to: '/workbench/billing', badge: 0 }
 ])
 
 onMounted(() => {

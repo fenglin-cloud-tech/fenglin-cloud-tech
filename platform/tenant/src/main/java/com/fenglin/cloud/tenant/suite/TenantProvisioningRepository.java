@@ -22,8 +22,13 @@ public class TenantProvisioningRepository {
     public static final String SUCCEEDED = "SUCCEEDED";
     public static final String FAILED = "FAILED";
 
+    /**
+     * P6 统一开通 Saga 步骤（顺序即执行顺序）：
+     * 创建租户 → 计费订阅 → 权益快照 → 套件安装 → 激活。
+     */
     public static final List<String> STEPS = List.of(
-            "TENANT_RECORD", "SUITE_INSTALL", "ENTITLEMENT", "ACTIVATE");
+            "TENANT_RECORD", "BILLING_SUBSCRIBE", "ENTITLEMENT_SNAPSHOT", "SUITE_INSTALL",
+            "ACTIVATE");
 
     private final JdbcTemplate jdbc;
 
@@ -101,8 +106,10 @@ public class TenantProvisioningRepository {
                                started_at, finished_at
                           FROM tenant_provisioning_step WHERE provisioning_id = ?
                         ORDER BY CASE step_code WHEN 'TENANT_RECORD' THEN 1
-                            WHEN 'SUITE_INSTALL' THEN 2 WHEN 'ENTITLEMENT' THEN 3
-                            WHEN 'ACTIVATE' THEN 4 ELSE 9 END
+                            WHEN 'BILLING_SUBSCRIBE' THEN 2
+                            WHEN 'ENTITLEMENT_SNAPSHOT' THEN 3
+                            WHEN 'SUITE_INSTALL' THEN 4
+                            WHEN 'ACTIVATE' THEN 5 ELSE 9 END
                         """,
                 (rs, i) -> new StepRow(rs.getString("provisioning_id"),
                         rs.getString("step_code"), rs.getString("status"),

@@ -8,6 +8,12 @@ import AuditConsoleView from './views/AuditConsoleView.vue'
 import SuiteCatalogView from './views/SuiteCatalogView.vue'
 import SuiteProvisioningView from './views/SuiteProvisioningView.vue'
 import TenantSuitesView from './views/TenantSuitesView.vue'
+import BillingPlansView from './views/BillingPlansView.vue'
+import BillingSubscriptionsView from './views/BillingSubscriptionsView.vue'
+import BillingUsageView from './views/BillingUsageView.vue'
+import BillingBillsView from './views/BillingBillsView.vue'
+import BillingInvoicesView from './views/BillingInvoicesView.vue'
+import BillingProvisioningView from './views/BillingProvisioningView.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -22,7 +28,15 @@ export const router = createRouter({
     // 行业套件：目录、租户开通向导、租户套件管理（服务端按 admin.suite.* 权限点校验）
     { path: '/suites', name: 'suite-catalog', component: SuiteCatalogView },
     { path: '/tenants/provision', name: 'suite-provisioning', component: SuiteProvisioningView },
-    { path: '/tenant-suites', name: 'tenant-suites', component: TenantSuitesView }
+    { path: '/tenant-suites', name: 'tenant-suites', component: TenantSuitesView },
+    // 订阅计费控制台：管理端独立部署，接口经 8090 网关 /api/admin/billing/**
+    { path: '/billing', redirect: '/billing/plans' },
+    { path: '/billing/plans', name: 'billing-plans', component: BillingPlansView },
+    { path: '/billing/subscriptions', name: 'billing-subscriptions', component: BillingSubscriptionsView },
+    { path: '/billing/usage', name: 'billing-usage', component: BillingUsageView },
+    { path: '/billing/bills', name: 'billing-bills', component: BillingBillsView },
+    { path: '/billing/invoices', name: 'billing-invoices', component: BillingInvoicesView },
+    { path: '/billing/provisioning', name: 'billing-provisioning', component: BillingProvisioningView }
   ]
 })
 

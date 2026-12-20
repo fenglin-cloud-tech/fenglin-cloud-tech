@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.tenant.suite.install.changed.v1.schema.json",
+  "title": "fl.tenant.suite.install.changed.v1",
+  "description": "租户套件安装/升级/卸载事件（tenant 域）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "installId",
+    "suiteCode",
+    "suiteVersion",
+    "status"
+  ],
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "installId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "suiteCode": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "suiteVersion": {
+      "type": "string",
+      "maxLength": 16
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "INSTALLING",
+        "INSTALLED",
+        "UPGRADING",
+        "UNINSTALLING",
+        "UNINSTALLED",
+        "FAILED"
+      ]
+    }
+  }
+}

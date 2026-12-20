@@ -8,9 +8,9 @@ import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,66 +18,123 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * 网关单元权益：注入 X-FL-Units；路由所需单元全部未订阅时返回 403 + FL110602。
+ * 网关单元权益（P6 合并）：注入单元与权益版本头；未覆盖 403 FL110602；
+ * 无快照 fail-closed 503 FL120701；旧快照标记 stale；管理端/计费/内部路径豁免；
+ * 路径映射按最长前缀匹配。
  */
 class EntitlementFilterTest {
 
-    private final EntitlementClient client = mock(EntitlementClient.class);
+    private final EntitlementCache cache = mock(EntitlementCache.class);
     private final EntitlementProperties properties = new EntitlementProperties();
+    private final AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
+
+    private final GatewayFilterChain chain = exchange -> {
+        forwarded.set(exchange);
+        return Mono.empty();
+    };
 
     EntitlementFilterTest() {
         properties.setEnabled(true);
-        properties.setRoutes(Map.of("/api/mom", List.of("P2-01", "P2-02")));
+        properties.setRoutes(Map.of(
+                "/api/mom", List.of("P2-01", "P2-02"),
+                "/api/expense/", List.of("P0-1")));
     }
 
     @Test
-    void injectsEntitledUnitsHeader() {
-        when(client.snapshot("tnt_demo")).thenReturn(Mono.just(
-                new EntitlementClient.Snapshot(3, Set.of("P2-01", "P1-3"))));
-        AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
-        GatewayFilterChain chain = exchange -> {
-            forwarded.set(exchange);
-            return Mono.empty();
-        };
-        MockServerWebExchange exchange = MockServerWebExchange.from(
-                MockServerHttpRequest.get("/api/mom/orders")
-                        .header("X-FL-Tenant", "tnt_demo").build());
-        new EntitlementFilter(client, properties, "user").filter(exchange, chain).block();
+    void injectsUnitsAndEntitlementVersion() {
+        when(cache.load("tnt_demo")).thenReturn(Mono.just(entry(List.of("P2-01", "P1-3"), 3, false)));
+        MockServerWebExchange exchange = exchange("/api/mom/orders");
+        filter("user").filter(exchange, chain).block();
+
         assertThat(forwarded.get()).isNotNull();
         assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Units")
                 .split(",")).containsExactlyInAnyOrder("P2-01", "P1-3");
+        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Entitlement-Version"))
+                .isEqualTo("3");
+        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Entitlement-Stale"))
+                .isNull();
     }
 
     @Test
     void rejectsWhenNoRequiredUnitSubscribed() {
-        when(client.snapshot("tnt_demo")).thenReturn(Mono.just(
-                new EntitlementClient.Snapshot(1, Set.of("P1-3"))));
-        MockServerWebExchange exchange = MockServerWebExchange.from(
-                MockServerHttpRequest.get("/api/mom/orders")
-                        .header("X-FL-Tenant", "tnt_demo").build());
-        new EntitlementFilter(client, properties, "user")
-                .filter(exchange, e -> Mono.empty()).block();
+        when(cache.load("tnt_demo")).thenReturn(Mono.just(entry(List.of("P1-3"), 1, false)));
+        MockServerWebExchange exchange = exchange("/api/mom/orders");
+        filter("user").filter(exchange, chain).block();
+
+        assertThat(forwarded.get()).isNull();
         assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(exchange.getResponse().getBodyAsString().block()).contains("FL110602");
+        assertThat(exchange.getResponse().getBodyAsString().block())
+                .contains("FL110602").contains("requiredUnits");
     }
 
     @Test
-    void passesUnscopedRoutesAndAdminMode() {
-        AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
-        GatewayFilterChain chain = exchange -> {
-            forwarded.set(exchange);
-            return Mono.empty();
-        };
-        MockServerWebExchange noTenant = MockServerWebExchange.from(
-                MockServerHttpRequest.get("/api/mom/orders").build());
-        new EntitlementFilter(client, properties, "user").filter(noTenant, chain).block();
+    void entitlementUnavailableFailsClosed() {
+        when(cache.load("tnt_demo")).thenReturn(Mono.empty());
+        MockServerWebExchange exchange = exchange("/api/mom/orders");
+        filter("user").filter(exchange, chain).block();
+
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(exchange.getResponse().getBodyAsString().block()).contains("FL120701");
+    }
+
+    @Test
+    void staleSnapshotIsMarked() {
+        when(cache.load("tnt_demo")).thenReturn(Mono.just(entry(List.of("P2-01", "P2-02"), 9, true)));
+        MockServerWebExchange exchange = exchange("/api/mom/bom");
+        filter("user").filter(exchange, chain).block();
+
+        assertThat(forwarded.get()).isNotNull();
+        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Entitlement-Stale"))
+                .isEqualTo("true");
+    }
+
+    @Test
+    void exemptPathsAndAdminModePassThrough() {
+        filter("user").filter(exchange("/api/billing/subscription"), chain).block();
         assertThat(forwarded.get()).isNotNull();
 
         forwarded.set(null);
-        MockServerWebExchange admin = MockServerWebExchange.from(
-                MockServerHttpRequest.get("/api/mom/orders")
-                        .header("X-FL-Tenant", "tnt_demo").build());
-        new EntitlementFilter(client, properties, "admin").filter(admin, chain).block();
+        filter("user").filter(exchange("/api/admin/tenants"), chain).block();
         assertThat(forwarded.get()).isNotNull();
+
+        forwarded.set(null);
+        filter("admin").filter(exchange("/api/mom/orders"), chain).block();
+        assertThat(forwarded.get()).isNotNull();
+    }
+
+    @Test
+    void missingTenantPassesWithoutInjection() {
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/mom/orders").build());
+        filter("user").filter(exchange, chain).block();
+
+        assertThat(forwarded.get()).isNotNull();
+        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Units")).isNull();
+    }
+
+    @Test
+    void routeMappingUsesLongestPrefixAndDoesNotMatchSiblingPath() {
+        assertThat(properties.requiredUnits("/api/mom/orders")).containsExactly("P2-01", "P2-02");
+        // 末尾「/」写法与无「/」等价
+        assertThat(properties.requiredUnits("/api/expense/reports")).containsExactly("P0-1");
+        // 前缀相似但不同路径不得误命中（P5 路径映射修复）
+        assertThat(properties.requiredUnits("/api/momx")).isEmpty();
+        assertThat(properties.requiredUnits("/api/mom")).containsExactly("P2-01", "P2-02");
+    }
+
+    private EntitlementFilter filter(String mode) {
+        return new EntitlementFilter(cache, properties, mode);
+    }
+
+    private static MockServerWebExchange exchange(String path) {
+        return MockServerWebExchange.from(MockServerHttpRequest.get(path)
+                .header("X-FL-Tenant", "tnt_demo")
+                .header("X-FL-Client", "fl-work")
+                .build());
+    }
+
+    private static EntitlementCache.CacheEntry entry(List<String> units, int version,
+                                                     boolean stale) {
+        return new EntitlementCache.CacheEntry(units, version, Instant.now(), stale);
     }
 }

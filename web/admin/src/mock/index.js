@@ -1,4 +1,5 @@
 import { createSeed, PLAN_COVERAGE, PROVISION_STEPS, INSTALL_STEPS, UNINSTALL_STEPS, UPGRADE_STEPS } from './fixtures'
+import { billingTransport } from './billing-transport'
 import { UNIT_BY_CODE, unitCodesOfSuite, SUITE_BY_CODE } from '../../../shared/suite-catalog'
 
 const MOCK_QUERY_KEY = 'mock'
@@ -265,6 +266,11 @@ export function createMockTransport(seed = createSeed(), options = {}) {
     const verb = method.toUpperCase()
     const payload = body || {}
     const idempotencyKey = headers['Idempotency-Key'] || headers['idempotency-key'] || payload.idempotencyKey
+
+    // 计费控制台接口由计费 mock 模块承载（P6 合并：套件 mock + 计费 mock 各管一域）
+    if (pathname.startsWith('/api/admin/billing')) {
+      return billingTransport.handle(path, { method, body, headers })
+    }
 
     if (latency) {
       await delay(latency)

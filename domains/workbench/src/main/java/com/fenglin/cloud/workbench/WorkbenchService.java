@@ -78,6 +78,7 @@ public class WorkbenchService {
 
     private final WorkbenchRepository repository;
     private final TenantDirectoryClient tenantDirectoryClient;
+    private final WorkbenchEntitlementClient entitlementClient;
     private final AuditClient auditClient;
     private final DomainEventPublisher eventPublisher;
     /**
@@ -101,19 +102,22 @@ public class WorkbenchService {
     private final Map<String, Object> readLocks = new java.util.concurrent.ConcurrentHashMap<>();
 
     public WorkbenchService(WorkbenchRepository repository, TenantDirectoryClient tenantDirectoryClient,
-                            AuditClient auditClient, DomainEventPublisher eventPublisher) {
-        this(repository, tenantDirectoryClient, auditClient, eventPublisher, 10_000);
+                            WorkbenchEntitlementClient entitlementClient, AuditClient auditClient,
+                            DomainEventPublisher eventPublisher) {
+        this(repository, tenantDirectoryClient, entitlementClient, auditClient, eventPublisher, 10_000);
     }
 
     @org.springframework.beans.factory.annotation.Autowired
     public WorkbenchService(WorkbenchRepository repository,
                             TenantDirectoryClient tenantDirectoryClient,
+                            WorkbenchEntitlementClient entitlementClient,
                             AuditClient auditClient, DomainEventPublisher eventPublisher,
                             @org.springframework.beans.factory.annotation.Value(
                                     "${fl.workbench.read-cache-ttl-ms:10000}")
                             long readCacheTtlMillis) {
         this.repository = repository;
         this.tenantDirectoryClient = tenantDirectoryClient;
+        this.entitlementClient = entitlementClient;
         this.auditClient = auditClient;
         this.eventPublisher = eventPublisher;
         this.readCacheTtlMillis = Math.max(0, readCacheTtlMillis);
@@ -349,7 +353,10 @@ public class WorkbenchService {
 
     public AppCatalog apps(String keyword) {
         String tenantId = requireTenant();
+        java.util.Optional<List<String>> units = entitlementClient.units(tenantId);
         List<App> items = repository.findApps(tenantId, keyword).stream()
+                .filter(row -> units.isEmpty() || row.unitCode() == null
+                        || units.get().contains(row.unitCode()))
                 .map(this::toApp)
                 .toList();
         List<App> subscribed = items.stream()
@@ -370,6 +377,12 @@ public class WorkbenchService {
     public App subscribe(String appId) {
         String tenantId = requireTenant();
         AppRow app = requireApp(tenantId, appId);
+        entitlementClient.units(tenantId).ifPresent(units -> {
+            if (app.unitCode() != null && !units.contains(app.unitCode())) {
+                throw new ApiException("FL110602", "订阅未包含应用所需单元：" + app.unitCode(),
+                        HttpStatus.FORBIDDEN);
+            }
+        });
         if (app.subscribed()) {
             throw conflict("该应用已订阅");
         }
@@ -388,6 +401,12 @@ public class WorkbenchService {
     public LaunchResult launch(String appId) {
         String tenantId = requireTenant();
         AppRow app = requireApp(tenantId, appId);
+        entitlementClient.units(tenantId).ifPresent(units -> {
+            if (app.unitCode() != null && !units.contains(app.unitCode())) {
+                throw new ApiException("FL110602", "订阅未包含应用所需单元：" + app.unitCode(),
+                        HttpStatus.FORBIDDEN);
+            }
+        });
         if (!app.subscribed()) {
             throw ApiException.forbidden("应用尚未订阅，请先订阅");
         }

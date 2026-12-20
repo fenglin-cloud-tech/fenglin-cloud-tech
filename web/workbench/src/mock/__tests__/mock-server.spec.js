@@ -131,4 +131,48 @@ describe('工作台 mock 接口', () => {
     const launched = await transport.handle('/api/workbench/apps/fl-exp/launch', { method: 'POST' })
     expect(launched.entryPath).toBe('/apps/expense')
   })
+
+  it('租户侧订阅、账单、发票与权益快照按当前租户返回', async () => {
+    const subscription = await transport.handle('/api/billing/subscription')
+    expect(subscription).toMatchObject({
+      tenantId: 'tnt_demo',
+      planCode: 'PRO',
+      status: 'ACTIVE',
+      seats: 800
+    })
+    expect(subscription.units.length).toBeGreaterThan(0)
+
+    const entitlements = await transport.handle('/api/tenants/current/entitlements')
+    expect(entitlements).toMatchObject({
+      tenantId: 'tnt_demo',
+      planCode: 'PRO',
+      subscriptionStatus: 'ACTIVE',
+      seatQuota: 500,
+      seatUsed: 137
+    })
+
+    const bills = await transport.handle('/api/billing/bills')
+    expect(bills.total).toBe(3)
+    expect(bills.items.map(bill => bill.status)).toEqual(['PARTIALLY_PAID', 'PAID', 'OVERDUE'])
+
+    const invoices = await transport.handle('/api/billing/invoices')
+    expect(invoices.total).toBe(2)
+    expect(invoices.items[0]).toMatchObject({
+      invoiceNo: 'INV-202612-0001',
+      invoiceType: 'VAT_SPECIAL',
+      status: 'ISSUED'
+    })
+    expect(invoices.items[0].fileRef).toContain('mock://invoice/')
+
+    await transport.handle('/api/auth/switch-tenant', {
+      method: 'POST',
+      body: { tenantId: 'tnt_second' }
+    })
+    const trial = await transport.handle('/api/billing/subscription')
+    expect(trial.status).toBe('TRIAL')
+    const trialBills = await transport.handle('/api/billing/bills')
+    expect(trialBills.total).toBe(0)
+    const trialEntitlements = await transport.handle('/api/tenants/current/entitlements')
+    expect(trialEntitlements.seatUsed).toBe(42)
+  })
 })

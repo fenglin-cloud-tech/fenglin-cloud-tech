@@ -49,9 +49,15 @@ fl:
     login:
       max-failures: ${FL_LOGIN_MAX_FAILURES:5}
       lock-minutes: ${FL_LOGIN_LOCK_MINUTES:15}
+    # 席位硬校验：创建/激活账号前读取租户权益快照 seatQuota
+    seat-enforcement: ${FL_SEAT_ENFORCEMENT:true}
+    seat-quota-fallback: ${FL_SEAT_QUOTA_FALLBACK:50}
     password:
       history-size: ${FL_PASSWORD_HISTORY:5}
       max-age-days: ${FL_PASSWORD_MAX_AGE_DAYS:90}
+  # 租户中台（权益快照）：席位/订阅状态读取来源
+  tenant:
+    base-url: ${FL_TENANT_URI:http://localhost:8082}
   audit:
     base-url: ${FL_AUDIT_URI:http://localhost:8084}
   mfa:

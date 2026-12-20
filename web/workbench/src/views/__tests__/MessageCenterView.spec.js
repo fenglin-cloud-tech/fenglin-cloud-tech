@@ -51,6 +51,7 @@ function buildRouter() {
       { path: '/workbench/todos', component: stub },
       { path: '/workbench/messages', component: stub },
       { path: '/workbench/apps', component: stub },
+      { path: '/workbench/billing', component: stub },
       { path: '/apps/expense', component: stub },
       { path: '/tenants', component: stub }
     ]

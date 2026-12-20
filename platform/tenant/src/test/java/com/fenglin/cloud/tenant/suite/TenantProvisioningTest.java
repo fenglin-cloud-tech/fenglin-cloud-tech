@@ -42,6 +42,22 @@ class TenantProvisioningTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    /** 统一 Saga 的「计费订阅」步骤：计费服务在单测里以契约桩替代。 */
+    @org.springframework.boot.test.mock.mockito.MockBean
+    private com.fenglin.cloud.tenant.billing.BillingClient billingClient;
+
+    @org.junit.jupiter.api.BeforeEach
+    void stubBilling() {
+        com.fenglin.cloud.tenant.billing.BillingClient.SubscriptionSnapshot snapshot =
+                new com.fenglin.cloud.tenant.billing.BillingClient.SubscriptionSnapshot(TENANT,
+                        "sub_suiteco_1", "PRO", 1, "ACTIVE", 100, "0.00", java.util.List.of(),
+                        java.util.Map.of(), java.util.Map.of(), null, null, null);
+        org.mockito.Mockito.when(billingClient.createSubscription(
+                org.mockito.ArgumentMatchers.any())).thenReturn(snapshot);
+        org.mockito.Mockito.when(billingClient.snapshot(
+                org.mockito.ArgumentMatchers.anyString())).thenReturn(snapshot);
+    }
+
     @Test
     @Order(1)
     void createTenantWithSuiteCompletesProvisioning() throws Exception {

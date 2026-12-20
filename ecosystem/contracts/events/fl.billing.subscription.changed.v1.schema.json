@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.billing.subscription.changed.v1.schema.json",
+  "title": "fl.billing.subscription.changed.v1",
+  "description": "订阅状态/套餐/席位变更事件（billing 域）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "subscriptionId",
+    "planCode",
+    "status",
+    "changeType",
+    "occurredAt"
+  ],
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "subscriptionId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "planCode": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "planVersion": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "TRIAL",
+        "ACTIVE",
+        "PAST_DUE",
+        "SUSPENDED",
+        "CANCELLED",
+        "EXPIRED"
+      ]
+    },
+    "seats": {
+      "type": "integer"
+    },
+    "changeType": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "revision": {
+      "type": "integer"
+    },
+    "currentPeriodStart": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "currentPeriodEnd": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

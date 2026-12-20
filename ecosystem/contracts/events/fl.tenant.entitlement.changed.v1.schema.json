@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.tenant.entitlement.changed.v1.schema.json",
+  "title": "fl.tenant.entitlement.changed.v1",
+  "description": "租户权益版本变更事件（tenant 域）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "version",
+    "units"
+  ],
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "planCode": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "subscriptionStatus": {
+      "type": "string",
+      "maxLength": 16
+    },
+    "seatQuota": {
+      "type": "integer"
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

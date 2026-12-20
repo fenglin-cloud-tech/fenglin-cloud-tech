@@ -31,14 +31,15 @@ public class TenantStateRepository {
     public record TenantRow(String tenantId, String tenantCode, String tenantName,
                             String industryCode, int isolationLevel, String planCode,
                             String status, int seatQuota, int entitlementVersion,
-                            Instant trialExpireAt, Instant serviceExpireAt, Instant createdAt) {
+                            Instant trialExpireAt, Instant serviceExpireAt, Instant createdAt,
+                            String subscriptionId) {
     }
 
     public Optional<TenantRow> findTenant(String tenantId) {
         return jdbc.query("""
                         SELECT tenant_id, tenant_code, tenant_name, industry_code, isolation_level,
                                plan_code, status, seat_quota, entitlement_version, trial_expire_at,
-                               service_expire_at, created_at
+                               service_expire_at, created_at, subscription_id
                           FROM tenant WHERE tenant_id = ?
                         """,
                 this::mapTenant, tenantId).stream().findFirst();
@@ -48,7 +49,7 @@ public class TenantStateRepository {
         return jdbc.query("""
                         SELECT tenant_id, tenant_code, tenant_name, industry_code, isolation_level,
                                plan_code, status, seat_quota, entitlement_version, trial_expire_at,
-                               service_expire_at, created_at
+                               service_expire_at, created_at, subscription_id
                           FROM tenant WHERE tenant_code = ?
                         """,
                 this::mapTenant, tenantCode).stream().findFirst();
@@ -73,6 +74,32 @@ public class TenantStateRepository {
     public void updateTenantStatus(String tenantId, String status) {
         jdbc.update("UPDATE tenant SET status = ?, updated_at = ? WHERE tenant_id = ?",
                 status, Timestamp.from(Instant.now()), tenantId);
+    }
+
+    /**
+     * 计费订阅回写：订阅号、套餐、席位数与周期到期时间（P6 合并：计费为订阅事实源）。
+     */
+    public void updateTenantSubscription(String tenantId, String subscriptionId, String planCode,
+                                         int seatQuota, Instant trialExpireAt,
+                                         Instant serviceExpireAt) {
+        jdbc.update("""
+                        UPDATE tenant SET subscription_id = ?, plan_code = ?, seat_quota = ?,
+                               trial_expire_at = ?, service_expire_at = ?, updated_at = ?
+                         WHERE tenant_id = ?
+                        """,
+                subscriptionId, planCode, seatQuota,
+                trialExpireAt == null ? null : Timestamp.from(trialExpireAt),
+                serviceExpireAt == null ? null : Timestamp.from(serviceExpireAt),
+                Timestamp.from(Instant.now()), tenantId);
+    }
+
+    /** 权益对账扫描：已进入服务期的租户（含停用/冻结，便于恢复后纠偏）。 */
+    public List<String> billingLinkedTenantIds() {
+        return jdbc.queryForList("""
+                SELECT tenant_id FROM tenant
+                 WHERE subscription_id IS NOT NULL AND status <> 'PROVISIONING'
+                 ORDER BY tenant_id
+                """, String.class);
     }
 
     public int bumpEntitlementVersion(String tenantId) {
@@ -199,7 +226,7 @@ public class TenantStateRepository {
                 rs.getInt("isolation_level"), rs.getString("plan_code"), rs.getString("status"),
                 rs.getInt("seat_quota"), rs.getInt("entitlement_version"),
                 instant(rs, "trial_expire_at"), instant(rs, "service_expire_at"),
-                instant(rs, "created_at"));
+                instant(rs, "created_at"), rs.getString("subscription_id"));
     }
 
     private static Instant instant(ResultSet rs, String column) throws SQLException {

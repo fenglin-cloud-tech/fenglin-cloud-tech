@@ -17,7 +17,11 @@ function withQuery(path, params = {}) {
 
 async function request(path, { method = 'GET', body, token } = {}) {
   if (USING_MOCK) {
-    return mockTransport.handle(path, { method, body })
+    return mockTransport.handle(path, {
+      method,
+      body,
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
   }
   const headers = { 'Content-Type': 'application/json' }
   if (token) {
@@ -52,6 +56,12 @@ export const api = {
   currentTenant: token => request('/api/tenants/current', { token }),
   // 当前租户权益快照：units 驱动应用中心与行业首页 KPI（04 §2.1.4）
   entitlements: token => request('/api/tenants/current/entitlements', { token }),
+  // 计费自助（04 §2.2）：订阅、账单、发票只读视图
+  billingSubscription: token => request('/api/billing/subscription', { token }),
+  billingBills: (token, params = {}) =>
+    request(withQuery('/api/billing/bills', params), { token }),
+  billingInvoices: (token, params = {}) =>
+    request(withQuery('/api/billing/invoices', params), { token }),
   expenseMeta: token => request('/api/expense/meta', { token }),
   expenseReports: token => request('/api/expense/reports', { token }),
   expenseSummary: token => request('/api/expense/summary', { token }),
