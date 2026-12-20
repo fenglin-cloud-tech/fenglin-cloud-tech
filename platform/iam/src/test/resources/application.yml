@@ -1,5 +1,13 @@
 fl:
+  # 测试作用域的 application.yml 会覆盖 src/main/resources 同名文件，需显式转发测试 JVM
+  # 注入的密钥类系统属性（maven-surefire 的 FL_JWT_SECRET / FL_CRYPTO_SALT），
+  # 否则 {FL_JWT_SECRET:} 占位符无法解析，JwtService 启动即失败。
+  jwt:
+    secret: ${FL_JWT_SECRET:}
+    previous-secrets: ${FL_JWT_PREVIOUS_SECRETS:}
+    ttl-seconds: 1800
   security:
+    crypto-salt: ${FL_CRYPTO_SALT:}
     # 测试专用固定口令：只用于 H2 内存库中的种子账号，不可用于任何部署环境。
     # 生产/私有化不存在默认口令（种子账号默认不可登录，需部署侧注入或激活令牌）。
     seed-credentials: >-

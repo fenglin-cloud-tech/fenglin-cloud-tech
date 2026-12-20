@@ -1,5 +1,6 @@
 package com.fenglin.cloud.crm;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -49,17 +50,35 @@ public class CrmContractService {
     private final CrmQuoteService quoteService;
     private final DomainEventPublisher eventPublisher;
     private final AuditClient auditClient;
+    private final CrmIntegrationClient integration;
+    private final boolean grcMode;
+    private final boolean budgetCheckEnabled;
+    private final String budgetAccountCode;
+    private final String grcTypeCode;
 
     public CrmContractService(JdbcTemplate jdbc, CrmAccountService accountService,
                               CrmOpportunityService opportunityService,
                               CrmQuoteService quoteService, DomainEventPublisher eventPublisher,
-                              AuditClient auditClient) {
+                              AuditClient auditClient, CrmIntegrationClient integration,
+                              @org.springframework.beans.factory.annotation.Value(
+                                      "${fl.crm.contract-mode:LOCAL}") String contractMode,
+                              @org.springframework.beans.factory.annotation.Value(
+                                      "${fl.crm.budget-check-enabled:false}") boolean budgetCheckEnabled,
+                              @org.springframework.beans.factory.annotation.Value(
+                                      "${fl.crm.budget-account-code:6001}") String budgetAccountCode,
+                              @org.springframework.beans.factory.annotation.Value(
+                                      "${fl.crm.grc-type-code:SALES}") String grcTypeCode) {
         this.jdbc = jdbc;
         this.accountService = accountService;
         this.opportunityService = opportunityService;
         this.quoteService = quoteService;
         this.eventPublisher = eventPublisher;
         this.auditClient = auditClient;
+        this.integration = integration;
+        this.grcMode = contractMode != null && "GRC".equalsIgnoreCase(contractMode.trim());
+        this.budgetCheckEnabled = budgetCheckEnabled;
+        this.budgetAccountCode = budgetAccountCode;
+        this.grcTypeCode = grcTypeCode;
     }
 
     // ---------------------------------------------------------------- 查询
@@ -163,6 +182,11 @@ public class CrmContractService {
         String id = CrmSupport.id("ctr");
         String contractNo = nextContractNo(tenantId);
         Timestamp now = Timestamp.from(Instant.now());
+        String grcContractId = CrmSupport.trimToNull(request.grcContractId());
+        if (grcMode) {
+            grcContractId = createGrcContract(tenantId, id, contractNo, name, account, amount,
+                    request);
+        }
         try {
             jdbc.update("""
                     INSERT INTO crm_sales_contract (id, tenant_id, contract_no, name, account_id,
@@ -173,7 +197,7 @@ public class CrmContractService {
                         NULL, ?, ?, ?, ?)
                     """, id, tenantId, contractNo, name, account.id(), account.name(), opportunityId,
                     quote == null ? CrmSupport.trimToNull(request.quoteId()) : quote.id(),
-                    CrmSupport.trimToNull(request.grcContractId()), amount,
+                    grcContractId, amount,
                     request.currency() == null || request.currency().isBlank()
                             ? CrmSupport.CURRENCY : request.currency().trim().toUpperCase(),
                     defaultIfBlank(request.ownerId(), CrmSupport.operatorId()),
@@ -280,6 +304,9 @@ public class CrmContractService {
 
     @Transactional
     public Contract submit(String contractId) {
+        String tenantId = CrmSupport.requireTenant();
+        ContractRow row = requireContract(tenantId, contractId);
+        commitBudget(tenantId, row);
         return transit(contractId, "DRAFT", "PENDING", "提交签署", "CRM_CONTRACT_SUBMIT");
     }
 
@@ -294,13 +321,21 @@ public class CrmContractService {
             throw CrmSupport.conflict("只有待签署合同可以签署，当前状态："
                     + CrmSupport.contractStatusLabel(row.status()));
         }
+        if (grcMode) {
+            if (row.grcContractId() == null) {
+                throw CrmSupport.conflict("GRC 模式下合同必须关联 GRC 合同（grcContractId 为空）");
+            }
+            integration.grcSubmitContract(tenantId, row.grcContractId());
+            integration.grcSignContract(tenantId, row.grcContractId());
+        }
         Timestamp now = Timestamp.from(Instant.now());
         LocalDate signDate = row.signDate() == null ? LocalDate.now() : row.signDate();
         int updated = jdbc.update("""
                 UPDATE crm_sales_contract SET status = 'SIGNED', sign_date = ?, signed_by = ?,
-                    signed_at = ?, updated_at = ?
+                    signed_at = ?, grc_sync_status = ?, updated_at = ?
                 WHERE tenant_id = ? AND id = ? AND status = 'PENDING'
-                """, signDate, CrmSupport.operatorId(), now, now, tenantId, contractId);
+                """, signDate, CrmSupport.operatorId(), now, grcMode ? "SIGNED" : null, now,
+                tenantId, contractId);
         if (updated == 0) {
             throw CrmSupport.conflict("合同状态已变化，请刷新后重试");
         }
@@ -352,10 +387,66 @@ public class CrmContractService {
         if (updated == 0) {
             throw CrmSupport.conflict("合同状态已变化，请刷新后重试");
         }
+        if (budgetCheckEnabled) {
+            integration.releaseBudget(tenantId, Map.of("businessType", "CRM_CONTRACT",
+                    "businessId", contractId, "reason", "合同终止释放预算"));
+        }
+        if (grcMode && row.grcContractId() != null) {
+            integration.grcTerminateContract(tenantId, row.grcContractId(), reason);
+        }
         audit(tenantId, "CRM_CONTRACT_TERMINATE", contractId,
                 "终止销售合同 " + row.contractNo() + "，原因：" + reason);
         return toContract(requireContract(tenantId, contractId), terms(tenantId, contractId),
                 installments(tenantId, contractId));
+    }
+
+    private String createGrcContract(String tenantId, String crmContractId, String contractNo,
+                                      String name, AccountRow account, BigDecimal amount,
+                                      ContractRequest request) {
+        if (!integration.grcConfigured()) {
+            throw ApiException.serviceUnavailable("GRC 合同模式已启用但未配置 GRC 地址");
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("crmContractId", crmContractId);
+        body.put("contractNo", contractNo);
+        body.put("name", name);
+        body.put("typeCode", grcTypeCode);
+        body.put("counterpartyName", account.name());
+        body.put("amount", amount);
+        body.put("currency", request.currency() == null || request.currency().isBlank()
+                ? CrmSupport.CURRENCY : request.currency().trim().toUpperCase());
+        body.put("startDate", CrmSupport.dateText(
+                CrmSupport.date(request.startDate(), "生效日期", LocalDate.now())));
+        body.put("endDate", CrmSupport.dateText(CrmSupport.date(request.endDate(), "到期日期",
+                LocalDate.now().plusYears(1))));
+        body.put("ownerName", defaultIfBlank(request.ownerName(), CrmSupport.operatorName()));
+        body.put("remark", CrmSupport.trimToNull(request.remark()));
+        JsonNode data = integration.grcCreateContract(tenantId, body);
+        String grcContractId = data.path("id").asText(null);
+        if (grcContractId == null) {
+            throw CrmSupport.conflict("GRC 合同创建失败：未返回合同 ID");
+        }
+        BigDecimal grcAmount = data.path("amount").isNumber()
+                ? data.path("amount").decimalValue() : amount;
+        if (CrmSupport.amount(grcAmount).compareTo(CrmSupport.amount(amount)) != 0) {
+            throw CrmSupport.conflict("CRM 合同金额与 GRC 合同金额不一致（FL110605）");
+        }
+        return grcContractId;
+    }
+
+    private void commitBudget(String tenantId, ContractRow row) {
+        if (!budgetCheckEnabled) {
+            return;
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("businessType", "CRM_CONTRACT");
+        body.put("businessId", row.id());
+        body.put("businessNo", row.contractNo());
+        body.put("accountCode", budgetAccountCode);
+        body.put("periodNo", java.time.YearMonth.now().toString());
+        body.put("amount", CrmSupport.amount(row.amount()));
+        body.put("description", "销售合同提交占用预算 " + row.contractNo());
+        integration.commitBudget(tenantId, body);
     }
 
     private Contract transit(String contractId, String fromStatus, String toStatus, String action,

@@ -15,6 +15,15 @@ final class EamTopics {
     /** 访客登记放行（EAM-02 设施与空间），供门禁与安全审计消费。 */
     static final String VISITOR_CHECKED_IN = "fl.eam.visitor.checked_in.v1";
 
+    /** OAC 报修转 EAM 工单创建完成。 */
+    static final String WORK_ORDER_CREATED = "fl.eam.workorder.created.v1";
+
+    /** EAM 工单关闭，OAC 据此回写报修单状态。 */
+    static final String WORK_ORDER_CLOSED = "fl.eam.workorder.closed.v1";
+
+    /** 资产领用完成（OAC 发起）。 */
+    static final String ASSET_ISSUED = "fl.eam.asset.issued.v1";
+
     private EamTopics() {
     }
 }

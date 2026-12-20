@@ -1,0 +1,3 @@
+routing_no,material_code,material_name,version,status,plant_code,effective_from,effective_to,description
+RT-PMF-0001,SKU-PMF-0001,水性丙烯酸乳液,1,RELEASED,PLANT-SH,2026-01-01,2027-12-31,乳液两段聚合 + 调配 + 过滤灌装
+RT-PMF-0002,SKU-PMF-0002,水性色浆,1,RELEASED,PLANT-SH,2026-01-01,2027-12-31,色浆分散研磨 + 检验 + 灌装

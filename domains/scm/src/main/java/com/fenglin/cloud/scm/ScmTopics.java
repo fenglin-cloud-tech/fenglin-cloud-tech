@@ -24,6 +24,24 @@ final class ScmTopics {
     /** 补货建议生成（SCM-05 需求计划与补货，同一账期同一物料同一仓库只投递一次）。 */
     static final String REPLENISHMENT_SUGGESTED = "fl.scm.replenishment.suggested.v1";
 
+    /** 库存预留成功（C3 销售订单分配）。 */
+    static final String STOCK_RESERVED = "fl.scm.stock.reserved.v1";
+
+    /** 按预留出库完成（C3 销售发货）。 */
+    static final String STOCK_ISSUED = "fl.scm.stock.issued.v1";
+
+    /** 预留释放（订单取消/超时）。 */
+    static final String STOCK_RELEASED = "fl.scm.stock.released.v1";
+
+    /** 销售退货入库完成。 */
+    static final String STOCK_RETURNED = "fl.scm.stock.returned.v1";
+
+    /** 物料主数据变更（供下游按 SKU 对齐）。 */
+    static final String MATERIAL_CHANGED = "fl.scm.material.changed.v1";
+
+    /** 供应商主数据变更（供 FIN 客商对齐）。 */
+    static final String SUPPLIER_CHANGED = "fl.scm.supplier.changed.v1";
+
     private ScmTopics() {
     }
 }

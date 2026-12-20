@@ -144,6 +144,7 @@ public class CrmAccountService {
         payload.put("createdBy", CrmSupport.operatorId());
         payload.put("createdAt", CrmSupport.iso(now));
         eventPublisher.publish(CrmTopics.ACCOUNT_CREATED, CrmTopics.ACCOUNT_CREATED, payload);
+        publishChanged(tenantId, requireAccount(tenantId, id));
         return toAccount(requireAccount(tenantId, id));
     }
 
@@ -206,7 +207,9 @@ public class CrmAccountService {
                 request.remark() == null ? row.remark() : CrmSupport.trimToNull(request.remark()),
                 Timestamp.from(Instant.now()), tenantId, accountId);
         audit(tenantId, "CRM_ACCOUNT_UPDATE", accountId, "修改客户 " + row.code());
-        return toAccount(requireAccount(tenantId, accountId));
+        AccountRow updated = requireAccount(tenantId, accountId);
+        publishChanged(tenantId, updated);
+        return toAccount(updated);
     }
 
     public Account detail(String accountId) {
@@ -350,6 +353,22 @@ public class CrmAccountService {
     }
 
     // ---------------------------------------------------------------- 内部方法
+
+    /** 客户主数据变更事件：FIN/SCM 按 code + external_ref 对齐，不做名称匹配。 */
+    private void publishChanged(String tenantId, AccountRow row) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("accountId", row.id());
+        payload.put("accountCode", row.code());
+        payload.put("accountName", row.name());
+        payload.put("tenantId", tenantId);
+        payload.put("level", row.level());
+        payload.put("status", row.status());
+        payload.put("taxNo", row.taxNo());
+        payload.put("ownerId", row.ownerId());
+        payload.put("ownerName", row.ownerName());
+        payload.put("changedAt", CrmSupport.iso(Instant.now()));
+        eventPublisher.publish(CrmTopics.ACCOUNT_CHANGED, CrmTopics.ACCOUNT_CHANGED, payload);
+    }
 
     AccountRow requireAccount(String tenantId, String accountId) {
         return jdbc.query("SELECT * FROM crm_account WHERE tenant_id = ? AND id = ?",

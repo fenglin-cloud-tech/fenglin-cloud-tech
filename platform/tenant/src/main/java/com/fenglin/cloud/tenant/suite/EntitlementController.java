@@ -1,0 +1,93 @@
+package com.fenglin.cloud.tenant.suite;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.EntitlementView;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.FeatureFlagUpdate;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.FeatureFlagUpdateResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.Instant;
+import java.util.Map;
+
+/**
+ * 权益快照与功能开关（设计 04 §2.1.4）。
+ *
+ * <p>{@code /api/internal/tenant/**} 供网关/IAM/工作台读取快照，服务令牌保护；
+ * 用户端只读接口返回当前租户的 unit/features/routes。</p>
+ */
+@RestController
+public class EntitlementController {
+
+    private final SuiteInstallService installService;
+    private final TenantStateRepository tenantState;
+    private final AuditClient auditClient;
+
+    public EntitlementController(SuiteInstallService installService,
+                                 TenantStateRepository tenantState,
+                                 AuditClient auditClient) {
+        this.installService = installService;
+        this.tenantState = tenantState;
+        this.auditClient = auditClient;
+    }
+
+    @GetMapping("/api/tenants/current/entitlements")
+    @RequirePermission({"workbench:read"})
+    public ApiResponse<EntitlementView> current() {
+        String tenantId = TenantContext.tenantId();
+        if (tenantId == null || tenantId.isBlank()) {
+            throw ApiException.unauthorized("尚未选择租户，请先完成租户选择");
+        }
+        return ApiResponse.ok(installService.entitlementView(tenantId));
+    }
+
+    @GetMapping("/api/admin/tenants/{tenantId}/entitlements")
+    @RequirePermission({"admin.tenant.read"})
+    public ApiResponse<EntitlementView> adminView(@PathVariable String tenantId) {
+        return ApiResponse.ok(installService.entitlementView(tenantId));
+    }
+
+    @GetMapping("/api/internal/tenant/entitlements")
+    public ApiResponse<EntitlementView> internal(@RequestParam String tenantId) {
+        return ApiResponse.ok(installService.entitlementView(tenantId));
+    }
+
+    @GetMapping("/api/internal/tenant/entitlement-version")
+    public ApiResponse<Map<String, Object>> internalVersion(@RequestParam String tenantId) {
+        var tenant = tenantState.findTenant(tenantId)
+                .orElseThrow(() -> SuiteErrors.notFound("租户不存在：" + tenantId));
+        return ApiResponse.ok(Map.of("tenantId", tenantId, "version",
+                tenant.entitlementVersion(), "status", tenant.status()));
+    }
+
+    @PutMapping("/api/admin/tenants/{tenantId}/feature-flags/{flagKey}")
+    @RequirePermission({"admin.tenant.write"})
+    public ApiResponse<FeatureFlagUpdateResult> updateFlag(
+            @PathVariable String tenantId,
+            @PathVariable String flagKey,
+            @RequestBody FeatureFlagUpdate request) {
+        if (request == null) {
+            throw ApiException.badRequest("请求体不能为空");
+        }
+        tenantState.putFeatureFlag(tenantId, flagKey, request.enabled(), "MANUAL", null,
+                TenantContext.userId());
+        int version = installService.recomputeEntitlements(tenantId);
+        auditClient.record(new AuditEvent(null, tenantId, TenantContext.userId(),
+                TenantContext.userName(), TenantContext.clientId(), "TENANT_FEATURE_FLAG_UPDATE",
+                "tenant_feature_flag", flagKey, "SUCCESS",
+                "手工覆盖功能开关 " + flagKey + "=" + request.enabled()
+                        + (request.reason() == null ? "" : "，原因：" + request.reason()),
+                null, null, Instant.now()));
+        return ApiResponse.ok(new FeatureFlagUpdateResult(tenantId, flagKey, request.enabled(),
+                version));
+    }
+}

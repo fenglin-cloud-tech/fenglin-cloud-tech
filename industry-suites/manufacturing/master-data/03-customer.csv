@@ -1,0 +1,6 @@
+code,name,short_name,industry,company_scale,region,level,status,owner_name,province,city,address,source
+ACC-MFG-0001,华东智造集团有限公司,华东智造,装备制造,LARGE,华东,KA,ACTIVE,张销售,上海市,上海市,上海市浦东新区临港新片区智造大道 100 号,REFERRAL
+ACC-MFG-0002,苏州精工部件有限公司,苏州精工,汽车零部件,MEDIUM,华东,A,ACTIVE,张销售,江苏省,苏州市,苏州市相城区精工路 8 号,WEBSITE
+ACC-MFG-0003,宁波海创电气股份有限公司,海创电气,电子制造,MEDIUM,华东,A,ACTIVE,李销售,浙江省,宁波市,宁波市北仑区港城路 18 号,EXHIBITION
+ACC-MFG-0004,广州重工机械有限公司,广州重工,通用机械,LARGE,华南,B,ACTIVE,李销售,广东省,广州市,广州市黄埔区开发大道 66 号,PHONE
+ACC-MFG-0005,天津北方装备制造有限公司,北方装备,装备制造,MEDIUM,华北,B,POTENTIAL,张销售,天津市,天津市,天津市滨海新区装备园 9 号,WEBSITE

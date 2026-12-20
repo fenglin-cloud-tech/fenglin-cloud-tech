@@ -1,0 +1,203 @@
+# 丰麟云枢 · 专业服务行业套件 KPI 卡与指标口径
+# 状态：metric_catalog / page_metric / configurable / gap
+
+suite: professional-services
+version: 1.0.0
+updated_at: "2026-12-20"
+
+metric_sources:
+  metric_catalog:
+    - {code: metric_revenue, name: 营业收入, formula: "SUM(order_revenue.revenue_amount)", caliber: 按订单确认收入口径，含税金额，按自然月结算, unit: CNY, dimensions: [period, region, channel]}
+    - {code: metric_gross_margin, name: 毛利率, formula: "(SUM(revenue_amount) - SUM(cost_amount)) / SUM(revenue_amount)", caliber: 毛利额除以营业收入，收入为 0 时记 0, unit: "%", dimensions: [period, region]}
+    - {code: metric_headcount, name: 期末人数, formula: SUM(headcount), caliber: 按期末在册人数统计，含试用期员工, unit: 人, dimensions: [period, department]}
+  project_fields:
+    api: GET /api/pm/projects/{projectId}/profit-loss
+    fields: [contractAmount, budgetAmount, revenue, laborCost, expenseCost, purchaseCost, otherCost, totalCost, grossProfit, margin, invoiced, budgetRemaining, budgets]
+
+kpis:
+  - id: PS-KPI-01
+    name: 项目毛利率
+    domain: PM
+    unit: "%"
+    page: /apps/pm?tab=finance
+    view_key: profit
+    api: GET /api/pm/projects/{projectId}/profit-loss
+    formula: (已确认收入 - 项目总成本) / 已确认收入
+    caliber: 项目总成本含人工、费用、采购、其他；收入为 0 时记 0
+    dimensions: [项目, 业务线, 期间]
+    target: 咨询 ≥ 35%，审计 ≥ 25%
+    status: page_metric
+  - id: PS-KPI-02
+    name: 项目预算结余率
+    domain: PM
+    unit: "%"
+    page: /apps/pm?tab=finance
+    view_key: profit
+    api: GET /api/pm/projects/{projectId}/profit-loss
+    formula: (预算金额 - 项目总成本) / 预算金额
+    caliber: 负数表示超支；预算取项目预算总额
+    dimensions: [项目, 成本类型]
+    target: ≥ 0
+    status: page_metric
+  - id: PS-KPI-03
+    name: 收入确认与开票差额
+    domain: PM
+    unit: CNY
+    page: /apps/pm?tab=finance
+    view_key: billing
+    api: GET /api/pm/projects/{projectId}/profit-loss
+    formula: 已确认收入 - 已开票金额
+    caliber: 已开票取 pm_invoice_plan 状态 INVOICED
+    dimensions: [项目, 客户, 期间]
+    target: 差额占收入 ≤ 15%
+    status: page_metric
+  - id: PS-KPI-04
+    name: 人均产值
+    domain: FIN
+    unit: CNY/人
+    page: /apps/bi?tab=analysis
+    view_key: query
+    api: "数据集 ds_order_revenue + ds_headcount_cost"
+    formula: 期间营业收入 / 期末人数
+    caliber: 收入按确认口径，人数按期末在册
+    dimensions: [期间, 业务线]
+    target: 按业务线设定
+    status: configurable
+    note: 需在指标目录新增派生指标
+  - id: PS-KPI-05
+    name: 人工成本占收入比
+    domain: PM
+    unit: "%"
+    page: /apps/bi?tab=analysis
+    view_key: query
+    api: "数据集 ds_headcount_cost + pm 成本"
+    formula: 人工成本合计 / 营业收入
+    caliber: 人工成本含工资、社保与奖金；需与 PM 人工成本口径对齐
+    dimensions: [期间, 业务线]
+    target: ≤ 55%
+    status: gap
+    gap_ref: gaps.md#G-06
+  - id: PS-KPI-06
+    name: 顾问利用率
+    domain: PM
+    unit: "%"
+    page: /apps/pm?tab=execution
+    view_key: timesheet
+    api: GET /api/pm/timesheets
+    formula: 可计费工时 / 可用工时
+    caliber: 可用工时 = 工作日 × 标准工时；可计费取 timesheet 的 billable 标记
+    dimensions: [顾问, 业务线, 期间]
+    target: 65%-75%
+    status: gap
+    gap_ref: gaps.md#G-02
+  - id: PS-KPI-07
+    name: 项目工时投入
+    domain: PM
+    unit: 小时
+    page: /apps/pm?tab=execution
+    view_key: timesheet
+    api: GET /api/pm/timesheets
+    formula: 审批通过工时合计
+    caliber: 按项目、人员、周汇总
+    dimensions: [项目, 人员, 周]
+    target: 按项目预算工时
+    status: gap
+    gap_ref: gaps.md#G-06
+  - id: PS-KPI-08
+    name: 应收账款账龄
+    domain: FIN
+    unit: 天
+    page: /apps/fin?tab=ar
+    view_key: aging
+    api: GET /api/fin/ar/aging
+    formula: 未核销应收按 30/60/90/90+ 天分区间
+    caliber: 按客户归集
+    dimensions: [客户, 项目, 账龄区间]
+    target: 90 天以上 ≤ 10%
+    status: page_metric
+  - id: PS-KPI-09
+    name: 培训完成率
+    domain: HCM
+    unit: "%"
+    page: /apps/hcm?tab=training
+    view_key: compliance
+    api: GET /api/hcm/training/compliance
+    formula: 完成必修学时人数 / 应完成人数
+    caliber: 以培训档案学时与必修要求比对
+    dimensions: [课程, 部门, 期间]
+    target: ≥ 95%
+    status: page_metric
+  - id: PS-KPI-10
+    name: 绩效流程完成率
+    domain: HCM
+    unit: "%"
+    page: /apps/hcm?tab=performance
+    view_key: calibration
+    api: GET /api/hcm/performance/cycles/{id}
+    formula: 已完成评价人数 / 应评价人数
+    caliber: 以绩效周期内评价表单状态为准
+    dimensions: [周期, 部门]
+    target: 100%
+    status: page_metric
+  - id: PS-KPI-11
+    name: 平均招聘周期
+    domain: HCM
+    unit: 天
+    page: /apps/hcm?tab=recruit
+    view_key: pipeline
+    api: GET /api/hcm/recruitment/requisitions
+    formula: Offer 接受日期 - 需求发布日期，按岗位平均
+    caliber: 仅统计已关闭需求
+    dimensions: [岗位, 部门, 期间]
+    target: ≤ 45 天
+    status: gap
+    gap_ref: gaps.md#G-06
+  - id: PS-KPI-12
+    name: 营业收入
+    domain: FIN
+    unit: CNY
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_revenue（指标目录）
+    formula: SUM(order_revenue.revenue_amount)
+    caliber: 按订单确认收入口径
+    dimensions: [期间, 区域, 渠道]
+    target: 按年度目标
+    status: metric_catalog
+  - id: PS-KPI-13
+    name: 毛利率
+    domain: FIN
+    unit: "%"
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_gross_margin（指标目录）
+    formula: (SUM(revenue_amount) - SUM(cost_amount)) / SUM(revenue_amount)
+    caliber: 收入为 0 时记 0
+    dimensions: [期间, 区域]
+    target: 按业务线设定
+    status: metric_catalog
+  - id: PS-KPI-14
+    name: 期末人数
+    domain: HCM
+    unit: 人
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_headcount（指标目录）
+    formula: SUM(headcount)
+    caliber: 期末在册，含试用期
+    dimensions: [期间, 部门]
+    target: 按编制
+    status: metric_catalog
+  - id: PS-KPI-15
+    name: 知识文档复用率
+    domain: OAC
+    unit: "%"
+    page: /apps/oac?tab=knowledge
+    view_key: knowledge
+    api: GET /api/oac/knowledge/documents
+    formula: 被引用或下载的文档数 / 文档总数
+    caliber: 需文档浏览与引用埋点，现无统计字段
+    dimensions: [分类, 部门, 期间]
+    target: ≥ 40%
+    status: gap
+    gap_ref: gaps.md#G-07

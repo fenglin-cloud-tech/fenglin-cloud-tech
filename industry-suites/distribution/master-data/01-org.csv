@@ -1,0 +1,12 @@
+legal_entity_name,code,name,parent_code,level_no,status,sort_order
+丰麟商贸分销有限公司,HQ,集团总部,,1,ACTIVE,10
+丰麟商贸分销有限公司,SALES,营销中心,HQ,2,ACTIVE,20
+丰麟商贸分销有限公司,REG-EAST,华东大区,SALES,3,ACTIVE,30
+丰麟商贸分销有限公司,REG-SOUTH,华南大区,SALES,3,ACTIVE,40
+丰麟商贸分销有限公司,CHN-EAST-SH,上海城市公司,REG-EAST,4,ACTIVE,50
+丰麟商贸分销有限公司,CHN-EAST-HZ,杭州城市公司,REG-EAST,4,ACTIVE,60
+丰麟商贸分销有限公司,CHN-SOUTH-GZ,广州城市公司,REG-SOUTH,4,ACTIVE,70
+丰麟商贸分销有限公司,SCM,供应链中心,HQ,2,ACTIVE,80
+丰麟商贸分销有限公司,FIN,财务部,HQ,2,ACTIVE,90
+丰麟商贸分销有限公司,HR,人力资源部,HQ,2,ACTIVE,100
+丰麟商贸分销有限公司,GRC,法务与风控部,HQ,2,ACTIVE,110

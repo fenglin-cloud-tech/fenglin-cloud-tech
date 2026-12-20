@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.fin.ar.invoice.voided.v1.schema.json",
+  "title": "fl.fin.ar.invoice.voided.v1",
+  "description": "应收发票作废（C1）：CRM 客户 360 将发票快照置为 VOID。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "invoiceId",
+    "invoiceNo",
+    "tenantId",
+    "voidedAt"
+  ],
+  "properties": {
+    "invoiceId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "invoiceNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "customerId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "customerCode": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 32
+    },
+    "totalAmount": {
+      "type": "number"
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "voidedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

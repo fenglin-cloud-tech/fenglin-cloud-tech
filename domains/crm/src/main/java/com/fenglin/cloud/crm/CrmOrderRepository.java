@@ -24,8 +24,8 @@ final class CrmOrderRepository {
                     java.sql.Timestamp confirmedAt, String confirmedBy,
                     java.sql.Timestamp allocatedAt, java.sql.Timestamp shippedAt,
                     java.sql.Timestamp receivedAt, java.sql.Timestamp closedAt, String cancelReason,
-                    String ownerId, String ownerName, String remark, String createdBy,
-                    java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                    String ownerId, String ownerName, String remark, int allocateRevision,
+                    String createdBy, java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
     }
 
     record OrderLineRow(String id, String orderId, int lineNo, String productCode,
@@ -63,7 +63,7 @@ final class CrmOrderRepository {
 
     record InvoiceRow(String id, String invoiceNo, LocalDate invoiceDate, BigDecimal amount,
                       String status, String sourceSystem, String remark,
-                      java.sql.Timestamp createdAt) {
+                      java.sql.Timestamp createdAt, String finInvoiceId) {
     }
 
     static final RowMapper<OrderRow> ORDER_MAPPER = (rs, i) -> new OrderRow(
@@ -78,7 +78,8 @@ final class CrmOrderRepository {
             rs.getString("confirmed_by"), rs.getTimestamp("allocated_at"),
             rs.getTimestamp("shipped_at"), rs.getTimestamp("received_at"),
             rs.getTimestamp("closed_at"), rs.getString("cancel_reason"), rs.getString("owner_id"),
-            rs.getString("owner_name"), rs.getString("remark"), rs.getString("created_by"),
+            rs.getString("owner_name"), rs.getString("remark"),
+            rs.getInt("allocate_revision"), rs.getString("created_by"),
             rs.getTimestamp("created_at"), rs.getTimestamp("updated_at"));
 
     static final RowMapper<OrderLineRow> ORDER_LINE_MAPPER = (rs, i) -> new OrderLineRow(
@@ -121,7 +122,7 @@ final class CrmOrderRepository {
     static final RowMapper<InvoiceRow> INVOICE_MAPPER = (rs, i) -> new InvoiceRow(
             rs.getString("id"), rs.getString("invoice_no"), localDate(rs, "invoice_date"),
             rs.getBigDecimal("amount"), rs.getString("status"), rs.getString("source_system"),
-            rs.getString("remark"), rs.getTimestamp("created_at"));
+            rs.getString("remark"), rs.getTimestamp("created_at"), rs.getString("fin_invoice_id"));
 
     private static LocalDate localDate(ResultSet rs, String column) throws SQLException {
         Date date = rs.getDate(column);

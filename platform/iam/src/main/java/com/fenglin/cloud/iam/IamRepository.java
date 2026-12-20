@@ -74,6 +74,28 @@ public class IamRepository {
         return result;
     }
 
+    /**
+     * 租户上下文权限：全局角色权限 + 该租户角色权限（设计 01 §2.2）。
+     * 租户角色为 ORPHANED/DISABLED 时不参与合并。
+     */
+    public Set<String> permissions(String tenantId, List<String> roles) {
+        Set<String> result = permissions(roles);
+        if (tenantId == null || tenantId.isBlank() || roles == null || roles.isEmpty()) {
+            return result;
+        }
+        for (String role : roles) {
+            jdbc.query("""
+                            SELECT p.permission FROM iam_tenant_role_permission p
+                              JOIN iam_tenant_role r ON r.tenant_id = p.tenant_id
+                               AND r.role_code = p.role_code
+                             WHERE p.tenant_id = ? AND p.role_code = ? AND r.status = 'ACTIVE'
+                            """,
+                    (org.springframework.jdbc.core.RowCallbackHandler)
+                            rs -> result.add(rs.getString("permission")), tenantId, role);
+        }
+        return result;
+    }
+
     public List<UserRow> usersOfTenant(String tenantId) {
         return jdbc.query("""
                         SELECT u.id, u.username, u.password_hash, u.display_name, u.status,

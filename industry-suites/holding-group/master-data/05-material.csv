@@ -1,0 +1,7 @@
+sku,name,spec,unit,category,batch_managed,safety_stock,status
+SKU-HLD-0001,办公笔记本电脑,14 寸 i5/16G,台,IT 设备,FALSE,10,ACTIVE
+SKU-HLD-0002,台式工作站,i7/32G,台,IT 设备,FALSE,5,ACTIVE
+SKU-HLD-0003,打印纸,A4 70g 5 包装,箱,办公耗材,FALSE,50,ACTIVE
+SKU-HLD-0004,劳保工装,春秋款,套,劳保用品,FALSE,200,ACTIVE
+SKU-HLD-0005,安全帽,ABS 标准型,顶,劳保用品,FALSE,300,ACTIVE
+SKU-HLD-0006,办公家具,标准工位,套,办公家具,FALSE,20,ACTIVE

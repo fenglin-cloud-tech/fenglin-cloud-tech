@@ -1,0 +1,137 @@
+# 丰麟云枢 · 建筑工程行业套件（construction）
+# 内容资产：只描述现有 47 个业务单元在建筑工程场景下的开通组合，不含业务代码。
+
+suite:
+  code: construction
+  name: 建筑工程行业套件
+  name_en: Engineering Construction Suite
+  version: 1.0.0
+  content_type: 行业内容包
+  release_status: 待评审
+  updated_at: "2026-12-20"
+  owner: 业务域产品组
+  brand: 丰麟云枢
+
+  positioning:
+    one_liner: 以「项目立项到结项 + 合同到收款 + 采购到付款」为主轴，覆盖施工企业总部与项目部的开通包。
+    value:
+      - 项目立项、章程、WBS、里程碑、基线、预算与工时成本在同一条链路上，项目损益可核算。
+      - 合同起草到归档与法务诉讼、内控审计打通，合同风险与案件可追溯。
+      - 材料采购、现场库存、供应商准入与资金计划联动，项目资金可编排。
+    non_goals:
+      - 不提供进度计量、产值确认与业主结算（见 gaps.md G-01）。
+      - 不提供劳务实名制、闸机考勤、安全教育与现场隐患整改（见 G-02）。
+      - 不提供 BIM 模型、图纸会审与竣工资料归档（见 G-03）。
+    assumptions:
+      - 首发口径按《01-行业套件设计》§3.3 的 7 个首发套件定义确定：本套件对应「建筑工程」，面向房建、市政、机电安装与工程总承包企业。
+      - 本组合按现有单元真实能力收敛，未新增单元。
+      - 「项目」使用 PM 域原生项目实体；「工地」不是独立实体，用项目 + 设施 + 合同描述，缺口见 G-02。
+
+  target:
+    industries: [房建施工, 市政工程, 机电安装, 装饰装修, 工程总承包]
+    customer_size:
+      revenue: 2 亿元以上
+      projects: 5 - 300 个在建项目
+      employees: 300 - 10000 人（含劳务人员由分包管理）
+      it_profile: 已有或计划上线财务与合同系统，现场管理以分包和项目部为主
+    org_profile:
+      - 集团/公司 + 项目部两级管理
+      - 直营项目与分包并存
+      - 项目周期 6-36 个月，跨期核算
+    key_scenarios:
+      - 项目立项审批、章程、WBS 与基线
+      - 项目预算、工时、成本归集与项目损益
+      - 材料采购、入库、领用与盘点
+      - 合同起草、审批、签署、履约与到期提醒
+      - 法务案件、内控审计与整改
+      - 资金计划、收付款指令与银企支付
+
+  coverage:
+    covered_units: 25
+    optional_units: 3
+    optional_units_extra: 4
+    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元"
+    domains: [PM, SCM, GRC, FIN, EAM, HCM, PAY, EXP, OAC, BI, AI]
+    basis: 现有 47 单元真实能力；进度计量、工地与 BIM 缺口单列 gaps.md
+
+  units:
+    - {unit_id: fl-pm-project, delivery_id: P1-15, unit_code: FL-PM-01, name: 立项与计划, domain: PM, version: 0.1.0, tier: core, required: true, entry: "/apps/pm?tab=project", service: "fl-biz-pm:8096", contract: pm.yaml, permissions: [pm:project:read, pm:project:write, pm:project:approve, pm:task:write], capabilities: [立项审批与项目章程, WBS/任务树, 里程碑与依赖, 基线与资源预算]}
+    - {unit_id: fl-pm-execution, delivery_id: P1-16, unit_code: FL-PM-02, name: 执行与工时, domain: PM, version: 0.1.0, tier: core, required: true, entry: "/apps/pm?tab=execution", service: "fl-biz-pm:8096", contract: pm.yaml, permissions: [pm:timesheet:read, pm:timesheet:write, pm:timesheet:approve, pm:task:write], capabilities: [任务看板与进度, 工时填报与审批, 问题与风险, 变更请求]}
+    - {unit_id: fl-pm-finance, delivery_id: P1-17, unit_code: FL-PM-03, name: 成本与收入, domain: PM, version: 0.1.0, tier: core, required: true, entry: "/apps/pm?tab=finance", service: "fl-biz-pm:8096", contract: pm.yaml, permissions: [pm:cost:write, pm:revenue:write, pm:project:read], capabilities: [人工/费用/采购成本归集, 里程碑与完工百分比收入, 开票计划, 项目损益与毛利率]}
+    - {unit_id: fl-scm-supplier, delivery_id: P1-7, unit_code: FL-SCM-01, name: 供应商管理, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=supplier", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:supplier:read, scm:supplier:write, scm:supplier:approve], capabilities: [材料/分包/设备供应商准入, 冻结与黑名单, 绩效评估]}
+    - {unit_id: fl-scm-purchase, delivery_id: P1-8, unit_code: FL-SCM-02, name: 采购管理, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=purchase", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:purchase:read, scm:purchase:write, scm:purchase:approve], capabilities: [项目请购, 询价比价, 采购订单, 收货退货, 价格库]}
+    - {unit_id: fl-scm-inventory, delivery_id: P1-9, unit_code: FL-SCM-03, name: 库存与仓储, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=inventory", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:inventory:read, scm:inventory:write, scm:inventory:adjust], capabilities: [项目现场库与中心仓, 出入库调拨, 盘点与差异, 安全库存与移动加权成本]}
+    - {unit_id: fl-scm-logistics, delivery_id: P2-11, unit_code: SCM-04, name: 物流与运输, domain: SCM, version: 0.1.0, tier: optional, required: false, entry: "/apps/scm?tab=logistics", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:logistics:read, scm:logistics:write, scm:logistics:settle], capabilities: [承运商与线路, 运输计划配载, 运单轨迹, 运费结算]}
+    - {unit_id: fl-ctr, delivery_id: P0-6, unit_code: FL-GRC-01, name: 合同全生命周期, domain: GRC, version: 0.1.0, tier: core, required: true, entry: "/apps/grc", service: "fl-biz-grc:8091", contract: grc.yaml, permissions: [grc:read, grc:contract:write, grc:contract:approve, grc:contract:sign, grc:contract:archive], capabilities: [合同起草/审批/签署/履约/变更/续签/归档, 模板条款与相对方, 到期提醒]}
+    - {unit_id: fl-grc-legal, delivery_id: P2-09, unit_code: GRC-02, name: 法务与诉讼, domain: GRC, version: 0.1.0, tier: core, required: true, entry: "/apps/grc?tab=legal", service: "fl-biz-grc:8091", contract: grc.yaml, permissions: [grc:legal:read, grc:legal:write, grc:legal:close], capabilities: [诉讼与仲裁案件, 外聘律所, 法律咨询工单, 知识产权, 法律风险与费用]}
+    - {unit_id: fl-grc-audit, delivery_id: P2-10, unit_code: GRC-03, name: 内控与审计, domain: GRC, version: 0.1.0, tier: standard, required: true, entry: "/apps/grc?tab=audit", service: "fl-biz-grc:8091", contract: grc.yaml, permissions: [grc:audit:read, grc:audit:write, grc:audit:execute], capabilities: [风险矩阵, 内控关键控制点, 审计计划与底稿, 问题整改, 举报调查]}
+    - {unit_id: fl-fin, delivery_id: P0-4, unit_code: FL-FIN-01, name: 财务会计（总账）, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:read, fin:account:write, fin:voucher:write, fin:voucher:review, fin:voucher:post, fin:period:close, fin:report:read], capabilities: [科目表与凭证, 期间管理, 三大报表]}
+    - {unit_id: fl-fin-ar, delivery_id: P1-3, unit_code: FL-FIN-02, name: 应收与收入, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=ar", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:ar:read, fin:ar:write, fin:ar:issue, fin:ar:receipt], capabilities: [业主开票与收入确认, 收款核销, 账龄与催收]}
+    - {unit_id: fl-fin-ap, delivery_id: P1-4, unit_code: FL-FIN-03, name: 应付与结算, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=ap", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:ap:read, fin:ap:write, fin:ap:register, fin:ap:payment], capabilities: [材料/分包发票登记, 付款核销, 账龄与预付]}
+    - {unit_id: fl-fin-budget, delivery_id: P1-5, unit_code: FL-FIN-04, name: 全面预算, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=budget", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:budget:read, fin:budget:write, fin:budget:approve], capabilities: [年度与项目预算, 版本审批, 执行占用与差异]}
+    - {unit_id: fl-fin-tax, delivery_id: P1-6, unit_code: FL-FIN-05, name: 税务与发票, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=tax", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:tax:read, fin:tax:write, fin:tax:file], capabilities: [进项/销项发票池, 增值税汇总, 税款缴纳与台账]}
+    - {unit_id: fl-fin-treasury, delivery_id: P2-07, unit_code: FIN-06, name: 资金与银企, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=treasury", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:treasury:read, fin:treasury:write, fin:treasury:execute], capabilities: [银行账户, 周/月资金计划, 收付款指令与银企直联, 头寸与票据]}
+    - {unit_id: fl-fin-consolidation, delivery_id: P2-08, unit_code: FIN-09, name: 集团合并, domain: FIN, version: 0.1.0, tier: optional, required: false, entry: "/apps/fin?tab=consolidation", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:consolidation:read, fin:consolidation:write, fin:consolidation:run], capabilities: [合并架构与持股, 内部交易对账, 抵消分录与合并三表]}
+    - {unit_id: fl-asset, delivery_id: P0-5, unit_code: FL-EAM-01, name: 固定资产, domain: EAM, version: 0.1.0, tier: core, required: true, entry: "/apps/eam", service: "fl-biz-eam:8089", contract: eam.yaml, permissions: [eam:read, eam:asset:write, eam:asset:dispose, eam:inventory:write, eam:depreciation:run], capabilities: [施工机械与办公资产台账, 领用调拨维修报废, 折旧与盘点]}
+    - {unit_id: fl-eam-facility, delivery_id: P2-16, unit_code: EAM-02, name: 设施与空间, domain: EAM, version: 0.1.0, tier: optional, required: false, entry: "/apps/eam?tab=facility", service: "fl-biz-eam:8089", contract: eam.yaml, permissions: [eam:facility:read, eam:facility:write, eam:facility:book, eam:visitor:read, eam:visitor:write], capabilities: [办公楼与项目部房间, 会议室预约, 门禁与访客, 能耗分摊, 物业工单]}
+    - {unit_id: fl-hcm, delivery_id: P0-2, unit_code: FL-HCM-01, name: 组织人事, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [hcm:read, hcm:org:write, hcm:employee:write, hcm:employee:offboard], capabilities: [集团与项目部组织, 员工花名册与入转调离]}
+    - {unit_id: fl-hcm-att, delivery_id: P0-3, unit_code: FL-HCM-02, name: 考勤与排班, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm?tab=attendance", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [att:read, att:clock, att:leave:approve, att:schedule:write, att:summary:close], capabilities: [项目部排班与打卡, 请假加班, 月度汇总]}
+    - {unit_id: fl-pay, delivery_id: P0-7, unit_code: FL-PAY-01, name: 薪酬与个税, domain: PAY, version: 0.1.0, tier: core, required: true, entry: "/apps/pay", service: "fl-biz-pay:8092", contract: pay.yaml, permissions: [pay:read, pay:salary:write, pay:payroll:run, pay:payroll:approve, pay:payslip:read, pay:tax:read], capabilities: [薪资档案, 月度算薪, 个税与工资条]}
+    - {unit_id: fl-exp, delivery_id: P0-1, unit_code: FL-EXP-01, name: 费用报销, domain: EXP, version: 0.1.0, tier: core, required: true, entry: "/apps/expense", service: "fl-biz-expense:8085", contract: expense.yaml, permissions: [expense.report.read, expense.report.submit], capabilities: [项目差旅与现场费用报销, 类别汇总与预算联动]}
+    - {unit_id: fl-oa, delivery_id: P0-8, unit_code: FL-OAC-01, name: 协同办公, domain: OAC, version: 0.1.0, tier: standard, required: true, entry: "/apps/oac", service: "fl-biz-oac:8093", contract: oac.yaml, permissions: [oac:read, oac:announcement:write, oac:document:write, oac:meeting:write, oac:task:write], capabilities: [公告、文档、会议、日程与任务]}
+    - {unit_id: fl-oac-archive, delivery_id: P1-21, unit_code: FL-OAC-02, name: 档案管理, domain: OAC, version: 0.1.0, tier: core, required: true, entry: "/apps/oac?tab=archive", service: "fl-biz-oac:8093", contract: oac.yaml, permissions: [oac:archive:read, oac:archive:write, oac:archive:borrow], capabilities: [工程档案分类与案卷, 保管期限, 借阅审批]}
+    - {unit_id: fl-bi, delivery_id: P1-18, unit_code: FL-BI-01, name: 经营分析驾驶舱, domain: BI, version: 0.1.0, tier: core, required: true, entry: "/apps/bi?tab=dashboard", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:dashboard:read, bi:dashboard:write, bi:dashboard:publish], capabilities: [KPI 卡片与图表, 筛选与发布]}
+    - {unit_id: fl-bi-analysis, delivery_id: P1-19, unit_code: FL-BI-02, name: 自助分析与报表, domain: BI, version: 0.1.0, tier: standard, required: true, entry: "/apps/bi?tab=analysis", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:report:read, bi:report:write], capabilities: [语义层查询, 报表与 CSV 导出, 订阅]}
+    - {unit_id: fl-bi-metric, delivery_id: P1-20, unit_code: FL-BI-03, name: 指标与数据资产, domain: BI, version: 0.1.0, tier: standard, required: true, entry: "/apps/bi?tab=metric", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:metric:read, bi:metric:write, bi:asset:read], capabilities: [指标目录与口径, 数据资产与质量规则]}
+
+  optional_units:
+    - {unit_id: fl-crm-account, reason: 业主与分包单位关系维护、业主 360}
+    - {unit_id: fl-hcm-recruit, reason: 项目部人员批量招聘}
+    - {unit_id: fl-ai, reason: 项目成本预测与回款风险预警}
+    - {unit_id: fl-scm-replenishment, reason: 周转材料与大宗材料按安全库存补货}
+
+  dependencies:
+    platform_services: [fl-gateway:8080, fl-mid-iam:8081, fl-mid-tenant:8082, fl-mid-authz:8083, fl-mid-audit:8084, fl-biz-workbench:8086]
+    middleware: [PostgreSQL 16 或 H2 演示, Outbox 事件中继]
+    unit_edges:
+      - {from: fl-pm-project, to: fl-pm-finance, type: event, event: fl.pm.project.approved.v1, purpose: 立项通过后可归集成本与收入}
+      - {from: fl-pm-execution, to: fl-pm-finance, type: event, event: fl.pm.timesheet.approved.v1, purpose: 工时审批后归集人工成本}
+      - {from: fl-pm-finance, to: fl-fin-ar, type: event, event: fl.pm.revenue.recognized.v1, purpose: 收入确认驱动开票}
+      - {from: fl-scm-purchase, to: fl-pm-finance, type: event, event: fl.scm.goods.receipt.v1, purpose: 材料收货形成项目采购成本}
+      - {from: fl-ctr, to: fl-fin-ar, type: event, event: fl.grc.contract.signed.v1, purpose: 合同签署后进入收款与履约}
+      - {from: fl-pm-finance, to: fl-fin-treasury, type: sync_api, api: "POST /api/fin/treasury/instructions", purpose: 项目付款进入资金计划与支付}
+
+  minimum_combo:
+    - code: demo
+      name: 最小可演示组合（9 单元）
+      units: [fl-pm-project, fl-pm-execution, fl-pm-finance, fl-ctr, fl-scm-purchase, fl-scm-inventory, fl-fin, fl-fin-ar, fl-bi]
+      scenario: 立项→WBS→工时→成本→合同→采购→收入确认→项目损益
+      note: 适合项目型售前演示
+    - code: standard
+      name: 标准开通组合（22 单元）
+      units: [fl-pm-project, fl-pm-execution, fl-pm-finance, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-ctr, fl-grc-legal, fl-grc-audit, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-asset, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oac-archive, fl-bi]
+      scenario: 施工企业总部+项目部的完整业务与风控
+      note: 建议作为标准报价组合
+    - code: full
+      name: 全量组合（26 单元）
+      units: [fl-pm-project, fl-pm-execution, fl-pm-finance, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-logistics, fl-ctr, fl-grc-legal, fl-grc-audit, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-fin-consolidation, fl-asset, fl-eam-facility, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-oac-archive, fl-bi]
+      scenario: 集团多法人、项目现场、资产设施与合并报表
+
+  selling:
+    edition: 行业套件（在平台标准版之上叠加）
+    packaging:
+      - 项目域三单元与合同单元为最小可售组合
+      - 项目部数量、在建项目数为商务量纲
+      - 主数据与演示脚本作为实施资产
+    metering:
+      - 在建项目数（PM 计费口径）
+      - 员工数（HCM/PAY 口径）
+      - 合同份数（GRC 口径，待商务确认）
+      - 价格不在内容包内定义
+    tenant_enablement:
+      mechanism: wb_app_subscription
+      note: 仅应用级订阅；项目维度数据隔离需平台补数据范围能力（gaps.md G-11）
+      default_subscribed_apps: [fl-pm-project, fl-pm-execution, fl-pm-finance, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-ctr, fl-grc-legal, fl-grc-audit, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-fin-treasury, fl-asset, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-oac-archive, fl-bi, fl-bi-analysis, fl-bi-metric]
+    trial_scope:
+      - 演示租户 tnt_demo 可复用项目与合同种子数据
+      - 试用开 demo 组合

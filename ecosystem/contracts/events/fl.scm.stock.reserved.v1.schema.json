@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.scm.stock.reserved.v1.schema.json",
+  "title": "fl.scm.stock.reserved.v1",
+  "description": "库存预留成功（C3）：CRM 订单分配持有 SCM 预留引用。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reservationId",
+    "tenantId",
+    "materialCode",
+    "warehouseId",
+    "quantity",
+    "status",
+    "sourceRef"
+  ],
+  "properties": {
+    "reservationId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "materialId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "materialCode": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "warehouseId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "quantity": {
+      "type": "number"
+    },
+    "consumedQuantity": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string"
+    },
+    "sourceType": {
+      "type": "string"
+    },
+    "sourceRef": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "reservedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

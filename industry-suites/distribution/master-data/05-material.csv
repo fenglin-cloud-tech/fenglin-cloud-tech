@@ -1,0 +1,8 @@
+sku,name,spec,unit,category,batch_managed,safety_stock,status
+SKU-DST-0001,洗衣液,2kg×6 装,箱,家清,TRUE,500,ACTIVE
+SKU-DST-0002,洗洁精,1.5kg×8 装,箱,家清,TRUE,400,ACTIVE
+SKU-DST-0003,纸手帕,10 包×30 抽,箱,纸品,TRUE,300,ACTIVE
+SKU-DST-0004,湿巾,80 抽×24 包,箱,纸品,TRUE,200,ACTIVE
+SKU-DST-0005,洗手液,500ml×12 瓶,箱,个护,TRUE,250,ACTIVE
+SKU-DST-0006,垃圾袋,45×50cm×20 卷,箱,家居,TRUE,300,ACTIVE
+SKU-DST-0007,促销物料,端架陈列套装,套,市场物料,FALSE,50,ACTIVE

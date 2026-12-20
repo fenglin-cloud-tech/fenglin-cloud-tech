@@ -4,6 +4,7 @@ WORKDIR /src
 COPY pom.xml ./
 COPY platform ./platform
 COPY domains ./domains
+COPY industry-suites ./industry-suites
 ARG MODULE
 RUN mvn -B -q -pl "${MODULE}" -am -DskipTests package
 
@@ -11,5 +12,7 @@ FROM eclipse-temurin:21-jre
 WORKDIR /app
 ARG MODULE
 COPY --from=build /src/${MODULE}/target/*.jar /app/app.jar
+# 行业套件内容包：启动时由套件引擎扫描 industry-suites/*/suite.yaml（可整体替换为 v2）。
+COPY --from=build /src/industry-suites /app/industry-suites
 EXPOSE 8080
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

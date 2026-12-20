@@ -53,6 +53,58 @@ public class OacEamFacilityClient {
         return verify(tenantId, "/api/eam/facility/access-passes/", eamAccessId, "门禁授权");
     }
 
+    // ---------------------------------------------------------------- 报修 / 资产领用联动
+
+    public boolean configured() {
+        return restClient != null;
+    }
+
+    public com.fasterxml.jackson.databind.JsonNode createWorkOrder(String tenantId,
+                                                                  java.util.Map<String, Object>
+                                                                          body) {
+        return post(tenantId, "/api/internal/eam/work-orders", body, "EAM 工单创建");
+    }
+
+    public com.fasterxml.jackson.databind.JsonNode closeWorkOrder(String tenantId,
+                                                                 String workOrderId) {
+        return post(tenantId, "/api/internal/eam/work-orders/" + workOrderId + "/close",
+                java.util.Map.of(), "EAM 工单关闭");
+    }
+
+    public com.fasterxml.jackson.databind.JsonNode issueAsset(String tenantId, String assetId,
+                                                             java.util.Map<String, Object> body) {
+        return post(tenantId, "/api/internal/eam/assets/" + assetId + "/issue", body,
+                "EAM 资产领用");
+    }
+
+    private com.fasterxml.jackson.databind.JsonNode post(String tenantId, String path,
+                                                        java.util.Map<String, Object> body,
+                                                        String label) {
+        if (restClient == null) {
+            throw OacSupport.conflict(label + "失败：未配置 EAM 地址");
+        }
+        com.fasterxml.jackson.databind.JsonNode response;
+        try {
+            response = restClient.post()
+                    .uri(path)
+                    .header("X-FL-User", "fl-biz-oac")
+                    .header("X-FL-User-Name", "fl-biz-oac")
+                    .header("X-FL-Client", "fl-biz-oac")
+                    .header("X-FL-Tenant", tenantId)
+                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(com.fasterxml.jackson.databind.JsonNode.class);
+        } catch (Exception ex) {
+            throw OacSupport.conflict(label + "调用失败：" + ex.getMessage());
+        }
+        if (response == null || !"OK".equals(response.path("code").asText(""))) {
+            throw OacSupport.conflict(label + "失败："
+                    + (response == null ? "无响应" : response.path("message").asText("")));
+        }
+        return response.path("data");
+    }
+
     private String verify(String tenantId, String path, String referenceId, String label) {
         String id = OacSupport.trimToNull(referenceId);
         if (id == null) {

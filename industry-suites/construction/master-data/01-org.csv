@@ -1,0 +1,11 @@
+legal_entity_name,code,name,parent_code,level_no,status,sort_order
+丰麟建设集团有限公司,HQ,集团总部,,1,ACTIVE,10
+丰麟建设集团有限公司,BIZ,经营部,HQ,2,ACTIVE,20
+丰麟建设集团有限公司,ENG,工程管理部,HQ,2,ACTIVE,30
+丰麟建设集团有限公司,SAFE,安全监督部,HQ,2,ACTIVE,40
+丰麟建设集团有限公司,PUR,物资设备部,HQ,2,ACTIVE,50
+丰麟建设集团有限公司,FIN,财务资金部,HQ,2,ACTIVE,60
+丰麟建设集团有限公司,HR,人力资源部,HQ,2,ACTIVE,70
+丰麟建设集团有限公司,PRJ-SH01,临港科创中心项目部,ENG,3,ACTIVE,80
+丰麟建设集团有限公司,PRJ-SZ01,苏州生物医药厂房项目部,ENG,3,ACTIVE,90
+丰麟建设集团有限公司,PRJ-HZ01,杭州人才公寓项目部,ENG,3,ACTIVE,100

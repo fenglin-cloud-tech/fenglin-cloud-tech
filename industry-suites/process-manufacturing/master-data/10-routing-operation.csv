@@ -1,0 +1,10 @@
+routing_no,seq_no,operation_code,name,work_center_code,setup_minutes,run_minutes_per_unit,queue_minutes,description
+RT-PMF-0001,10,OP-PREP,投料与预乳化,WC-REACT-A,30,0.08,15,单体、水、乳化剂按配方投料
+RT-PMF-0001,20,OP-POLY,聚合反应,WC-REACT-A,20,0.35,10,控温滴加，温度与滴加时长见参数
+RT-PMF-0001,30,OP-BLEND,调配,WC-REACT-B,15,0.10,10,加消泡剂、防腐剂并调 pH
+RT-PMF-0001,40,OP-FILTER,过滤与半成品检验,WC-LAB-QC,10,0.05,30,过滤后取样检验固含与黏度
+RT-PMF-0001,50,OP-FILL,灌装与包装,WC-FILL-1,20,0.06,5,25L 桶 / 吨桶灌装贴标
+RT-PMF-0002,10,OP-DISP,分散,WC-REACT-B,20,0.12,10,颜料与助剂分散
+RT-PMF-0002,20,OP-MILL,研磨,WC-REACT-B,30,0.20,15,研磨至细度合格
+RT-PMF-0002,30,OP-QC,成品检验,WC-LAB-QC,10,0.05,30,细度、着色力与黏度检验
+RT-PMF-0002,40,OP-FILL2,灌装与包装,WC-PKG-1,15,0.05,5,5L / 25L 灌装

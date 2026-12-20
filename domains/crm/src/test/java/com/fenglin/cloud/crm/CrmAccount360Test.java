@@ -64,8 +64,8 @@ class CrmAccount360Test {
                 .andExpect(jsonPath("$.data.stats.signedContractAmount").value(0.0))
                 .andExpect(jsonPath("$.data.invoices.length()").value(2))
                 .andExpect(jsonPath("$.data.invoices[0].sourceSystem").value("FIN"))
-                .andExpect(jsonPath("$.data.orders.length()").value(2))
-                .andExpect(jsonPath("$.data.orders[0].sourceSystem").value("SCM"));
+                .andExpect(jsonPath("$.data.orders.length()").value(3))
+                .andExpect(jsonPath("$.data.orders[0].sourceSystem").value("CRM"));
     }
 
     @Test

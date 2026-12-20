@@ -1,0 +1,89 @@
+import { SUITES, UNIT_BY_APP_ID, UNIT_BY_CODE } from '../../../shared/suite-catalog'
+
+// 权益驱动的应用中心裁剪：GET /api/tenants/current/entitlements 返回的 units[]
+// 是已安装单元；未安装单元对应的应用入口一律不展示（设计文档 05 T5-5）。
+// units 缺失或为空时保持原清单，避免旧后端 / 未接权益时白屏。
+export function appsAllowedByUnits(apps = [], units = []) {
+  const list = Array.isArray(apps) ? apps : []
+  if (!Array.isArray(units) || !units.length) {
+    return list
+  }
+  const installed = new Set(units)
+  return list.filter(app => {
+    const unitCode = UNIT_BY_APP_ID[app?.appId]
+    // 目录之外的应用（新单元未登记）不做裁剪，避免误伤
+    return !unitCode || installed.has(unitCode)
+  })
+}
+
+export function partitionAppsByUnits(apps = [], units = []) {
+  const list = Array.isArray(apps) ? apps : []
+  const visible = appsAllowedByUnits(list, units)
+  const visibleIds = new Set(visible.map(app => app.appId))
+  return {
+    visible,
+    hidden: list.filter(app => !visibleIds.has(app.appId))
+  }
+}
+
+// 单元集合反推行业套件：必选单元是安装的最小集合（required=true 不可被排除），
+// 覆盖率 ≥90% 才视为该套件的安装单元集；多套件共装时返回全部达标项，
+// 首页按覆盖率最高的主套件出 KPI，套装名称则全部展示。
+export function rankSuitesByUnits(units = []) {
+  if (!Array.isArray(units) || !units.length) {
+    return []
+  }
+  const installed = new Set(units)
+  return SUITES.map(suite => {
+    const requiredCovered = suite.requiredUnits.filter(code => installed.has(code)).length
+    const optionalCovered = suite.optionalUnits.filter(code => installed.has(code)).length
+    const total = suite.requiredUnits.length + suite.optionalUnits.length
+    return {
+      suite,
+      requiredCovered,
+      requiredTotal: suite.requiredUnits.length,
+      covered: requiredCovered + optionalCovered,
+      total,
+      requiredRatio: suite.requiredUnits.length ? requiredCovered / suite.requiredUnits.length : 0,
+      ratio: total ? (requiredCovered + optionalCovered) / total : 0
+    }
+  }).sort((left, right) => right.requiredRatio - left.requiredRatio || right.ratio - left.ratio)
+}
+
+export function resolveInstalledSuites(units = []) {
+  return rankSuitesByUnits(units)
+    .filter(item => item.requiredCovered > 0 && item.requiredRatio >= 0.9)
+    .map(item => item.suite)
+}
+
+// 行业首页 KPI：取主套件（必选单元覆盖率最高）的 KPI 模板。
+// 没有匹配套件时返回空数组，页面降级为通用工作台，不硬编码任何行业指标。
+export function primarySuiteOf(units = []) {
+  return resolveInstalledSuites(units)[0] || null
+}
+
+export function kpisForUnits(units = [], limit = 6) {
+  const primary = primarySuiteOf(units)
+  if (!primary) {
+    return []
+  }
+  return primary.kpis.slice(0, limit).map(kpi => ({
+    ...kpi,
+    suiteCode: primary.suiteCode,
+    suiteName: primary.suiteName
+  }))
+}
+
+export function unitCoverageOf(units = []) {
+  const installed = (Array.isArray(units) ? units : []).filter(code => UNIT_BY_CODE[code])
+  const appIds = new Set(installed.flatMap(code => UNIT_BY_CODE[code].appIds))
+  return {
+    unitCount: installed.length,
+    appCount: appIds.size,
+    suites: resolveInstalledSuites(units).map(suite => ({
+      suiteCode: suite.suiteCode,
+      suiteName: suite.suiteName,
+      industryCode: suite.industryCode
+    }))
+  }
+}

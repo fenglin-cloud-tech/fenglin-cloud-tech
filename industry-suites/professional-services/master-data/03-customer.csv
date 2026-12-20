@@ -1,0 +1,5 @@
+code,name,short_name,industry,company_scale,region,level,status,owner_name,province,city,address,source
+ACC-PS-0001,华东智造集团有限公司,华东智造,装备制造,LARGE,华东,KA,ACTIVE,张客户,上海市,上海市,上海市浦东新区临港新片区智造大道 100 号,REFERRAL
+ACC-PS-0002,苏州生物医药产业园有限公司,生物医药园,产业地产,MEDIUM,华东,A,ACTIVE,李客户,江苏省,苏州市,苏州市工业园区星湖街 218 号,WEBSITE
+ACC-PS-0003,杭州城投人才公寓有限公司,杭州城投,政府平台,LARGE,华东,A,ACTIVE,王客户,浙江省,杭州市,杭州市上城区解放东路 18 号,EXHIBITION
+ACC-PS-0004,宁波海创电气股份有限公司,海创电气,电子制造,MEDIUM,华东,B,POTENTIAL,吴客户,浙江省,宁波市,宁波市北仑区港城路 18 号,PHONE

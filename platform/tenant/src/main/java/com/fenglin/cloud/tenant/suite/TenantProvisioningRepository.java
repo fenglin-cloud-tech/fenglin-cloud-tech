@@ -1,0 +1,169 @@
+package com.fenglin.cloud.tenant.suite;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * 租户开通实例与步骤。
+ */
+@Repository
+public class TenantProvisioningRepository {
+
+    public static final String PROVISIONING = "PROVISIONING";
+    public static final String SUCCEEDED = "SUCCEEDED";
+    public static final String FAILED = "FAILED";
+
+    public static final List<String> STEPS = List.of(
+            "TENANT_RECORD", "SUITE_INSTALL", "ENTITLEMENT", "ACTIVATE");
+
+    private final JdbcTemplate jdbc;
+
+    public TenantProvisioningRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    private static final String COLUMNS = """
+            provisioning_id, tenant_id, tenant_code, status, current_step, idempotency_key,
+            request_hash, request_json, suite_codes, revision, last_error, started_at, finished_at,
+            created_by
+            """;
+
+    public record ProvisioningRow(String provisioningId, String tenantId, String tenantCode,
+                                  String status, String currentStep, String idempotencyKey,
+                                  String requestHash, String requestJson, String suiteCodes,
+                                  int revision, String lastError, Instant startedAt,
+                                  Instant finishedAt, String createdBy) {
+    }
+
+    public record StepRow(String provisioningId, String stepCode, String status, int attempts,
+                          String payloadJson, String error, Instant startedAt,
+                          Instant finishedAt) {
+    }
+
+    public ProvisioningRow insert(String tenantId, String tenantCode, String idempotencyKey,
+                                  String requestHash, String requestJson, String suiteCodes,
+                                  String actor) {
+        Instant now = Instant.now();
+        ProvisioningRow row = new ProvisioningRow("prv_" + SuiteInstallRepository.token(),
+                tenantId, tenantCode, PROVISIONING, "TENANT_RECORD", idempotencyKey, requestHash,
+                requestJson, suiteCodes, 0, null, now, null, actor);
+        jdbc.update("""
+                        INSERT INTO tenant_provisioning (provisioning_id, tenant_id, tenant_code,
+                            status, current_step, idempotency_key, request_hash, request_json,
+                            suite_codes, revision, started_at, created_by)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                row.provisioningId(), tenantId, tenantCode, row.status(), row.currentStep(),
+                idempotencyKey, requestHash, requestJson, suiteCodes, 0, Timestamp.from(now),
+                actor);
+        for (String step : STEPS) {
+            jdbc.update("""
+                            INSERT INTO tenant_provisioning_step
+                                (provisioning_id, step_code, status, attempts)
+                            VALUES (?, ?, 'PENDING', 0)
+                            """, row.provisioningId(), step);
+        }
+        return row;
+    }
+
+    public Optional<ProvisioningRow> find(String provisioningId) {
+        return jdbc.query("SELECT " + COLUMNS
+                        + " FROM tenant_provisioning WHERE provisioning_id = ?",
+                mapper(), provisioningId).stream().findFirst();
+    }
+
+    public Optional<ProvisioningRow> findByIdempotency(String tenantId, String key) {
+        return jdbc.query("SELECT " + COLUMNS + """
+                         FROM tenant_provisioning
+                        WHERE tenant_id = ? AND idempotency_key = ?
+                        """, mapper(), tenantId, key).stream().findFirst();
+    }
+
+    public Optional<ProvisioningRow> findLatest(String tenantId) {
+        return jdbc.query("SELECT " + COLUMNS + """
+                         FROM tenant_provisioning WHERE tenant_id = ?
+                        ORDER BY started_at DESC
+                        """, mapper(), tenantId).stream().findFirst();
+    }
+
+    public List<StepRow> steps(String provisioningId) {
+        return jdbc.query("""
+                        SELECT provisioning_id, step_code, status, attempts, payload_json, error,
+                               started_at, finished_at
+                          FROM tenant_provisioning_step WHERE provisioning_id = ?
+                        ORDER BY CASE step_code WHEN 'TENANT_RECORD' THEN 1
+                            WHEN 'SUITE_INSTALL' THEN 2 WHEN 'ENTITLEMENT' THEN 3
+                            WHEN 'ACTIVATE' THEN 4 ELSE 9 END
+                        """,
+                (rs, i) -> new StepRow(rs.getString("provisioning_id"),
+                        rs.getString("step_code"), rs.getString("status"),
+                        rs.getInt("attempts"), rs.getString("payload_json"),
+                        rs.getString("error"), instant(rs, "started_at"),
+                        instant(rs, "finished_at")), provisioningId);
+    }
+
+    public boolean claimStep(String provisioningId, String stepCode) {
+        return jdbc.update("""
+                        UPDATE tenant_provisioning_step
+                           SET status = 'RUNNING', attempts = attempts + 1, started_at = ?, error = NULL
+                         WHERE provisioning_id = ? AND step_code = ?
+                           AND status IN ('PENDING', 'FAILED')
+                        """,
+                Timestamp.from(Instant.now()), provisioningId, stepCode) > 0;
+    }
+
+    public void finishStep(String provisioningId, String stepCode, String status,
+                           String payloadJson, String error) {
+        jdbc.update("""
+                        UPDATE tenant_provisioning_step
+                           SET status = ?, payload_json = ?, error = ?, finished_at = ?
+                         WHERE provisioning_id = ? AND step_code = ?
+                        """,
+                status, SuiteInstallRepository.truncate(payloadJson, 4000),
+                SuiteInstallRepository.truncate(error, 1000), Timestamp.from(Instant.now()),
+                provisioningId, stepCode);
+    }
+
+    public void resetFailedSteps(String provisioningId) {
+        jdbc.update("""
+                        UPDATE tenant_provisioning_step SET status = 'PENDING', error = NULL
+                         WHERE provisioning_id = ? AND status IN ('FAILED', 'RUNNING')
+                        """, provisioningId);
+    }
+
+    public void update(String provisioningId, String status, String currentStep, String lastError,
+                       Instant finishedAt) {
+        jdbc.update("""
+                        UPDATE tenant_provisioning
+                           SET status = ?, current_step = ?, last_error = ?, finished_at = ?,
+                               revision = revision + 1
+                         WHERE provisioning_id = ?
+                        """,
+                status, currentStep, SuiteInstallRepository.truncate(lastError, 1000),
+                finishedAt == null ? null : Timestamp.from(finishedAt), provisioningId);
+    }
+
+    private RowMapper<ProvisioningRow> mapper() {
+        return (rs, i) -> new ProvisioningRow(rs.getString("provisioning_id"),
+                rs.getString("tenant_id"), rs.getString("tenant_code"), rs.getString("status"),
+                rs.getString("current_step"), rs.getString("idempotency_key"),
+                rs.getString("request_hash"), rs.getString("request_json"),
+                rs.getString("suite_codes"), rs.getInt("revision"), rs.getString("last_error"),
+                instant(rs, "started_at"), instant(rs, "finished_at"),
+                rs.getString("created_by"));
+    }
+
+    private static Instant instant(ResultSet rs, String column) throws SQLException {
+        Timestamp value = rs.getTimestamp(column);
+        return value == null ? null : value.toInstant();
+    }
+}

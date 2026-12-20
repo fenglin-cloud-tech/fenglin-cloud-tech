@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.eam.workorder.created.v1.schema.json",
+  "title": "fl.eam.workorder.created.v1",
+  "description": "OAC 报修转 EAM 工单创建完成。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "workOrderId",
+    "workOrderNo",
+    "status",
+    "sourceType",
+    "sourceRef"
+  ],
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "workOrderId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "workOrderNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "status": {
+      "type": "string"
+    },
+    "sourceType": {
+      "type": "string"
+    },
+    "sourceRef": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -248,7 +248,7 @@ public class AuthService {
                 .orElseThrow(() -> ApiException.unauthorized("账号不可用"));
         IamRepository.Membership membership = repository.membership(userId, tenantId)
                 .orElseThrow(() -> ApiException.forbidden("不属于该租户，禁止切换"));
-        Set<String> permissions = repository.permissions(membership.roles());
+        Set<String> permissions = repository.permissions(tenantId, membership.roles());
         String token = jwtService.issue(new JwtClaims(userId, TenantContext.userName(), tenantId,
                 TenantContext.clientId(), membership.roles(), List.copyOf(permissions),
                 user.tokenVersion()));

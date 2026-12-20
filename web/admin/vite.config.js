@@ -16,5 +16,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false
+  },
+  test: {
+    environment: 'node',
+    include: ['src/**/*.spec.js']
   }
 })

@@ -1,0 +1,7 @@
+files:
+  01-account.csv:
+    target_table: fin_account
+    owner_domain: FIN
+  02-org.csv:
+    target_table: hcm_org
+    owner_domain: HCM

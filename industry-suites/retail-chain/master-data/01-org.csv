@@ -1,0 +1,11 @@
+legal_entity_name,code,name,parent_code,level_no,status,sort_order
+丰麟零售连锁有限公司,HQ,总部,,1,ACTIVE,10
+丰麟零售连锁有限公司,OPS,运营中心,HQ,2,ACTIVE,20
+丰麟零售连锁有限公司,MERCH,商品中心,HQ,2,ACTIVE,30
+丰麟零售连锁有限公司,ECOM,电商与会员部,HQ,2,ACTIVE,40
+丰麟零售连锁有限公司,FIN,财务部,HQ,2,ACTIVE,50
+丰麟零售连锁有限公司,HR,人力资源部,HQ,2,ACTIVE,60
+丰麟零售连锁有限公司,STORE-SH-01,上海南京东路店,OPS,3,ACTIVE,70
+丰麟零售连锁有限公司,STORE-HZ-01,杭州湖滨店,OPS,3,ACTIVE,80
+丰麟零售连锁有限公司,STORE-SZ-01,苏州观前店,OPS,3,ACTIVE,90
+丰麟零售连锁有限公司,DC-SH,上海区域仓,MERCH,3,ACTIVE,100
