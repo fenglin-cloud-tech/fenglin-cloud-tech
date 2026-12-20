@@ -16,7 +16,7 @@ const moduleUrl =
   import.meta.env.VITE_SCM_APP_URL ||
   (import.meta.env.DEV
     ? devModuleUrl
-    : `${location.protocol}//${location.hostname}:5182/scm-app.js`)
+    : `${location.origin}/micro/scm/scm-app.js`)
 const apiBase = import.meta.env.VITE_API_BASE || location.origin
 
 function mountApp() {

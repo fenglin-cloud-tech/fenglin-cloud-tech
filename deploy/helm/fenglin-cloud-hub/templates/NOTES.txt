@@ -1,0 +1,27 @@
+丰麟云枢私有化部署完成。
+
+用户端：
+  {{- if .Values.ingress.enabled }}
+  https://{{ .Values.ingress.publicHost }}/
+  {{- else }}
+  kubectl -n {{ include "fl.namespace" . }} port-forward svc/fl-web 5173:5173
+  http://localhost:5173/
+  {{- end }}
+
+管理端：
+  {{- if .Values.ingress.enabled }}
+  https://{{ .Values.ingress.adminHost }}/
+  {{- else }}
+  kubectl -n {{ include "fl.namespace" . }} port-forward svc/fl-web 5174:5174
+  http://localhost:5174/
+  {{- end }}
+
+微应用同源入口：/micro/<expense|hcm|fin|eam|grc|pay|oac|scm|crm|pm|bi|mom|ai>/<app>-app.js
+健康检查：bash deploy/private/healthcheck.sh --namespace {{ include "fl.namespace" . }}
+
+组件：
+  - 网关：fl-gateway:8080 / fl-gateway-admin:8090
+  - 中台：fl-mid-audit/iam/tenant/billing/authz
+  - 业务域：{{ len .Values.domainServices }} 个（含工作台）
+  - 基础设施：postgres / redis / kafka / minio
+  - Web：fl-web:5173（用户端）/ 5174（管理端），内置 15 个前端

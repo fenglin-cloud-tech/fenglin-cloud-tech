@@ -15,7 +15,7 @@ const moduleUrl =
   import.meta.env.VITE_OAC_APP_URL ||
   (import.meta.env.DEV
     ? devModuleUrl
-    : `${location.protocol}//${location.hostname}:5181/oac-app.js`)
+    : `${location.origin}/micro/oac/oac-app.js`)
 const apiBase = import.meta.env.VITE_API_BASE || location.origin
 // 工作台演示账号的 mock 令牌以 mock-token- 开头；深链进入 /apps/oac 时仍按演示数据装载
 const mockMode = USING_MOCK || String(session.token || '').startsWith('mock-token-')

@@ -1,0 +1,237 @@
+# 丰麟云枢私有化交付默认值。
+# 密钥不得使用仓库默认值：security.* 必须通过 --set / values-secret.yaml / existingSecret 注入。
+nameOverride: ""
+fullnameOverride: ""
+namespace: fenglin
+createNamespace: true
+
+global:
+  imageRegistry: ""
+  imageTag: "0.1.0"
+  imagePullSecrets: []
+  imagePullPolicy: IfNotPresent
+
+security:
+  # 已有 Secret 时不再渲染 Secret（推荐由 Vault/ESO 注入）；为空则使用 <fullname>-security
+  existingSecret: ""
+  jwtSecret: ""
+  jwtPreviousSecrets: ""
+  jwtTtlSeconds: 1800
+  cryptoSalt: ""
+  serviceAuthEnabled: true
+  serviceAuthSecret: ""
+  dbUser: fenglin
+  dbPassword: ""
+
+license:
+  enabled: true
+  # 许可到期日（ISO-8601），仅用于交付校验与展示；离线包安装脚本会校验
+  expiresAt: ""
+  customer: ""
+  tenantLimit: 0
+  seatLimit: 0
+  # 许可文件内容（JSON 字符串）；为空时由模板按上述字段生成
+  content: ""
+
+postgresql:
+  enabled: true
+  image: postgres:16-alpine
+  storage: 20Gi
+  storageClass: ""
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  databases:
+    - fl_iam
+    - fl_tenant
+    - fl_billing
+    - fl_audit
+    - fl_expense
+    - fl_workbench
+    - fl_hcm
+    - fl_fin
+    - fl_eam
+    - fl_grc
+    - fl_pay
+    - fl_oac
+    - fl_scm
+    - fl_crm
+    - fl_pm
+    - fl_bi
+    - fl_mom
+    - fl_ai
+
+redis:
+  enabled: true
+  image: redis:7-alpine
+  password: ""
+  storage: 8Gi
+  storageClass: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+kafka:
+  enabled: true
+  image: apache/kafka:3.7.0
+  storage: 20Gi
+  storageClass: ""
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+
+minio:
+  enabled: true
+  image: minio/minio:RELEASE.2024-10-13T13-34-11Z
+  rootUser: ""
+  rootPassword: ""
+  storage: 50Gi
+  storageClass: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+gateway:
+  image: fl-gateway
+  replicas: 2
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 1Gi
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+
+web:
+  image: fl-web
+  replicas: 2
+  service:
+    port: 5173
+    adminPort: 5174
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+
+# 平台中台服务（audit/iam/tenant/billing/authz）
+platformServices:
+  - name: fl-mid-audit
+    port: 8084
+  - name: fl-mid-iam
+    port: 8081
+  - name: fl-mid-tenant
+    port: 8082
+  - name: fl-mid-billing
+    port: 8100
+  - name: fl-mid-authz
+    port: 8083
+
+# 业务域服务（工作台 + 13 个业务域）
+domainServices:
+  - name: fl-biz-workbench
+    port: 8086
+  - name: fl-biz-expense
+    port: 8085
+  - name: fl-biz-hcm
+    port: 8087
+  - name: fl-biz-fin
+    port: 8088
+  - name: fl-biz-eam
+    port: 8089
+  - name: fl-biz-grc
+    port: 8091
+  - name: fl-biz-pay
+    port: 8092
+  - name: fl-biz-oac
+    port: 8093
+  - name: fl-biz-scm
+    port: 8094
+  - name: fl-biz-crm
+    port: 8095
+  - name: fl-biz-pm
+    port: 8096
+  - name: fl-biz-bi
+    port: 8097
+  - name: fl-biz-mom
+    port: 8098
+  - name: fl-biz-ai
+    port: 8099
+
+serviceDefaults:
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 1Gi
+  startupProbe:
+    failureThreshold: 60
+    periodSeconds: 5
+  livenessProbe:
+    initialDelaySeconds: 60
+    periodSeconds: 20
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readinessProbe:
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+ingress:
+  enabled: true
+  className: nginx
+  publicHost: hub.example.com
+  adminHost: admin.example.com
+  tlsSecret: fl-tls
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: 20m
+
+networkPolicy:
+  enabled: true
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

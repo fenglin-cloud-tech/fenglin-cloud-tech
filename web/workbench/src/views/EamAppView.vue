@@ -15,7 +15,7 @@ const moduleUrl =
   import.meta.env.VITE_EAM_APP_URL ||
   (import.meta.env.DEV
     ? devModuleUrl
-    : `${location.protocol}//${location.hostname}:5178/eam-app.js`)
+    : `${location.origin}/micro/eam/eam-app.js`)
 const apiBase = import.meta.env.VITE_API_BASE || location.origin
 
 onMounted(async () => {

@@ -15,7 +15,7 @@ const moduleUrl =
   import.meta.env.VITE_GRC_APP_URL ||
   (import.meta.env.DEV
     ? devModuleUrl
-    : `${location.protocol}//${location.hostname}:5179/grc-app.js`)
+    : `${location.origin}/micro/grc/grc-app.js`)
 const apiBase = import.meta.env.VITE_API_BASE || location.origin
 
 onMounted(async () => {

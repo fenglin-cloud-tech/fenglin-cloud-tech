@@ -150,28 +150,6 @@ management:
 fl:
   gateway:
     mode: user
-    # 权益过滤：认证后读取租户快照，注入 X-FL-Units 并按路由单元组拦截（FL110602）。
-    entitlement:
-      enabled: ${FL_ENTITLEMENT_ENABLED:true}
-      tenant-uri: ${FL_TENANT_URI:http://localhost:8082}
-      cache-ttl-ms: ${FL_ENTITLEMENT_CACHE_MS:60000}
-      timeout-ms: ${FL_ENTITLEMENT_TIMEOUT_MS:800}
-      # 路由前缀 → 允许访问该前缀的单元。键含「/」必须用 [] 包裹，否则 Spring Boot
-      # 无法把 YAML 映射绑定到 Map<String,List<String>>，权益裁剪会静默失效。
-      routes:
-        "[/api/expense]": [P0-1]
-        "[/api/hcm]": [P0-2, P0-3, P1-1, P1-2, P2-15]
-        "[/api/pay]": [P0-7]
-        "[/api/fin]": [P0-4, P1-3, P1-4, P1-5, P1-6, P2-06, P2-07, P2-08]
-        "[/api/eam]": [P0-5, P2-16]
-        "[/api/grc]": [P0-6, P2-09, P2-10]
-        "[/api/oac]": [P0-8, P1-21, P2-17]
-        "[/api/scm]": [P1-7, P1-8, P1-9, P2-11, P2-12]
-        "[/api/crm]": [P1-10, P1-11, P1-12, P1-13, P1-14, P2-13, P2-14]
-        "[/api/pm]": [P1-15, P1-16, P1-17]
-        "[/api/bi]": [P1-18, P1-19, P1-20]
-        "[/api/mom]": [P2-01, P2-02, P2-03, P2-04, P2-05]
-        "[/api/ai]": [P2-18]
     rate-limit:
       enabled: ${FL_RATE_LIMIT_ENABLED:false}
       capacity: ${FL_RATE_LIMIT_CAPACITY:120}

@@ -15,7 +15,7 @@ const moduleUrl =
   import.meta.env.VITE_PAY_APP_URL ||
   (import.meta.env.DEV
     ? devModuleUrl
-    : `${location.protocol}//${location.hostname}:5180/pay-app.js`)
+    : `${location.origin}/micro/pay/pay-app.js`)
 const apiBase = import.meta.env.VITE_API_BASE || location.origin
 // 工作台演示账号的 mock 令牌以 mock-token- 开头；深链进入 /apps/pay 时仍按演示数据装载
 const mockMode = USING_MOCK || String(session.token || '').startsWith('mock-token-')
