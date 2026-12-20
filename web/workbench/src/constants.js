@@ -273,6 +273,53 @@ const APP_MANIFEST_OVERRIDES = {
     entryPath: '/apps/mom?tab=bom',
     subscription: 'SUBSCRIBED',
     availability: 'READY'
+  },
+  // 教育行业套件（EDU-ADM/STU/ACA/FEE）由独立微应用 web/edu 承载：招生、学籍、教务按页签深链
+  'fl-edu': {
+    name: '丰麟云教育·招生学籍教务收费',
+    description: '招生计划与报名审核、录取缴费与报到注册、学籍异动、课程与排课考务、账单与退费',
+    entryPath: '/apps/edu?tab=admission'
+  },
+  'fl-edu-admission': {
+    name: '丰麟云教育·招生与录取',
+    description: '招生计划、报名与审核、考试与面试、录取与确认、报到注册',
+    entryPath: '/apps/edu?tab=admission'
+  },
+  'fl-edu-student': {
+    name: '丰麟云教育·学籍与异动',
+    description: '学籍花名册、异动办理、学期注册与学籍统计',
+    entryPath: '/apps/edu?tab=student'
+  },
+  'fl-edu-academic': {
+    name: '丰麟云教育·教务排课与考务',
+    description: '课程库、教学计划、班级与名单、排课与课表、考试安排',
+    entryPath: '/apps/edu?tab=academic'
+  },
+  // 物流运输套件（SCM-TMS-01~04）由独立微应用 web/tms 承载：订单、调度、轨迹、计费按页签深链
+  'fl-tms': {
+    name: '丰麟云物流·运输控制塔',
+    description: '运输订单、调度派车与出车、GPS 轨迹与温控、运费计费与对账',
+    entryPath: '/apps/tms?tab=order'
+  },
+  'fl-scm-tms-order': {
+    name: '丰麟云物流·TMS 运输订单',
+    description: '运输订单受理、确认与取消、运单生成、货物与温控要求',
+    entryPath: '/apps/tms?tab=order'
+  },
+  'fl-scm-tms-dispatch': {
+    name: '丰麟云物流·调度与派车',
+    description: '调度池、派车单、车辆与司机班次、指派与改派、发车与回单',
+    entryPath: '/apps/tms?tab=dispatch'
+  },
+  'fl-scm-tms-tracking': {
+    name: '丰麟云物流·GPS 轨迹与温控',
+    description: '运单轨迹监控、地理围栏与告警、冷链温控曲线',
+    entryPath: '/apps/tms?tab=tracking'
+  },
+  'fl-scm-freight': {
+    name: '丰麟云物流·运费计费与对账',
+    description: '计费单、运价规则、对账单与差异处理',
+    entryPath: '/apps/tms?tab=freight'
   }
 }
 
@@ -751,7 +798,7 @@ export function normalizeAppManifest(app) {
     return app
   }
   // 固定资产、合同全生命周期、法务与诉讼、内控与审计、薪酬与个税、协同办公、应收应付、全面预算、税务与发票、供应链、客户域为前端接管的可启动入口，不受后端 PLANNED / 未订阅占位限制
-  if (['fl-asset', 'fl-asset-facility', 'fl-eam-facility', 'fl-ctr', 'fl-grc-legal', 'fl-grc-audit', 'fl-pay', 'fl-oa', 'fl-fin-ar', 'fl-fin-ap', 'fl-fin-budget', 'fl-fin-tax', 'fl-fin-travel', 'fl-fin-treasury', 'fl-fin-consolidation', 'fl-scm', 'fl-scm-purchase', 'fl-scm-inventory', 'fl-scm-logistics', 'fl-scm-replenishment', 'fl-crm', 'fl-prj', 'fl-bi', 'fl-ai', 'fl-mom'].includes(app.appId)) {
+  if (['fl-asset', 'fl-asset-facility', 'fl-eam-facility', 'fl-ctr', 'fl-grc-legal', 'fl-grc-audit', 'fl-pay', 'fl-oa', 'fl-fin-ar', 'fl-fin-ap', 'fl-fin-budget', 'fl-fin-tax', 'fl-fin-travel', 'fl-fin-treasury', 'fl-fin-consolidation', 'fl-scm', 'fl-scm-purchase', 'fl-scm-inventory', 'fl-scm-logistics', 'fl-scm-replenishment', 'fl-crm', 'fl-prj', 'fl-bi', 'fl-ai', 'fl-mom', 'fl-edu', 'fl-edu-admission', 'fl-edu-student', 'fl-edu-academic', 'fl-tms', 'fl-scm-tms-order', 'fl-scm-tms-dispatch', 'fl-scm-tms-tracking', 'fl-scm-freight'].includes(app.appId)) {
     return { ...app, ...override, subscription: 'SUBSCRIBED', availability: 'READY' }
   }
   if (app.subscription !== 'SUBSCRIBED') {

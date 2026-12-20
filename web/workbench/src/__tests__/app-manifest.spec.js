@@ -670,4 +670,66 @@ describe('工作台应用清单接管', () => {
     expect(existing.filter(item => item.appId === 'fl-ai-risk')).toHaveLength(1)
     expect(existing.filter(item => item.appId === 'fl-ai-assistant')).toHaveLength(1)
   })
+
+  it('教育套件入口接管为可启动的教育微应用并按招生/学籍/教务页签深链', () => {
+    const app = normalizeAppManifest({
+      appId: 'fl-edu',
+      name: '丰麟云教育',
+      brand: '丰麟云教育',
+      domain: 'EDU',
+      description: '招生、学籍、教务与收费',
+      subscription: 'NOT_SUBSCRIBED',
+      availability: 'PLANNED',
+      entryPath: null
+    })
+    expect(app.name).toBe('丰麟云教育·招生学籍教务收费')
+    expect(app.entryPath).toBe('/apps/edu?tab=admission')
+    expect(app.subscription).toBe('SUBSCRIBED')
+    expect(app.availability).toBe('READY')
+
+    const admission = normalizeAppManifest({
+      appId: 'fl-edu-admission', name: '招生与录取', availability: 'PLANNED', entryPath: null
+    })
+    const student = normalizeAppManifest({
+      appId: 'fl-edu-student', name: '学籍与异动', availability: 'PLANNED', entryPath: null
+    })
+    const academic = normalizeAppManifest({
+      appId: 'fl-edu-academic', name: '教务排课与考务', availability: 'PLANNED', entryPath: null
+    })
+    expect(admission.entryPath).toBe('/apps/edu?tab=admission')
+    expect(student.entryPath).toBe('/apps/edu?tab=student')
+    expect(academic.entryPath).toBe('/apps/edu?tab=academic')
+    expect([admission, student, academic].every(item => item.availability === 'READY')).toBe(true)
+  })
+
+  it('物流运输套件入口接管为可启动的 TMS 微应用并按订单/调度/轨迹/计费页签深链', () => {
+    const app = normalizeAppManifest({
+      appId: 'fl-tms',
+      name: '丰麟云物流',
+      brand: '丰麟云物流',
+      domain: 'TMS',
+      description: '运输订单、调度派车、轨迹与运费',
+      subscription: 'NOT_SUBSCRIBED',
+      availability: 'PLANNED',
+      entryPath: null
+    })
+    expect(app.name).toBe('丰麟云物流·运输控制塔')
+    expect(app.entryPath).toBe('/apps/tms?tab=order')
+    expect(app.subscription).toBe('SUBSCRIBED')
+    expect(app.availability).toBe('READY')
+
+    const dispatch = normalizeAppManifest({
+      appId: 'fl-scm-tms-dispatch', name: '调度与派车', availability: 'PLANNED', entryPath: null
+    })
+    const tracking = normalizeAppManifest({
+      appId: 'fl-scm-tms-tracking', name: 'GPS 轨迹与温控', availability: 'PLANNED', entryPath: null
+    })
+    const freight = normalizeAppManifest({
+      appId: 'fl-scm-freight', name: '运费计费与对账', availability: 'PLANNED', entryPath: null
+    })
+    expect(dispatch.entryPath).toBe('/apps/tms?tab=dispatch')
+    expect(tracking.entryPath).toBe('/apps/tms?tab=tracking')
+    expect(freight.entryPath).toBe('/apps/tms?tab=freight')
+    expect([dispatch, tracking, freight].every(item => item.availability === 'READY')).toBe(true)
+  })
 })

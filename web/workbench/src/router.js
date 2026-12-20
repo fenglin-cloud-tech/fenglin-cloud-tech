@@ -20,6 +20,8 @@ import PmAppView from './views/PmAppView.vue'
 import BiAppView from './views/BiAppView.vue'
 import AiAppView from './views/AiAppView.vue'
 import MomAppView from './views/MomAppView.vue'
+import EduAppView from './views/EduAppView.vue'
+import TmsAppView from './views/TmsAppView.vue'
 import BillingSelfView from './views/BillingSelfView.vue'
 
 const routes = [
@@ -44,7 +46,9 @@ const routes = [
   { path: '/apps/pm', name: 'pm', component: PmAppView, meta: { requiresTenant: true } },
   { path: '/apps/bi', name: 'bi', component: BiAppView, meta: { requiresTenant: true } },
   { path: '/apps/ai', name: 'ai', component: AiAppView, meta: { requiresTenant: true } },
-  { path: '/apps/mom', name: 'mom', component: MomAppView, meta: { requiresTenant: true } }
+  { path: '/apps/mom', name: 'mom', component: MomAppView, meta: { requiresTenant: true } },
+  { path: '/apps/edu', name: 'edu', component: EduAppView, meta: { requiresTenant: true } },
+  { path: '/apps/tms', name: 'tms', component: TmsAppView, meta: { requiresTenant: true } }
 ]
 
 export const router = createRouter({
