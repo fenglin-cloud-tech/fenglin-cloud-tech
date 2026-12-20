@@ -13,14 +13,33 @@ const port = Number(portArg)
 const target = apiTarget ? new URL(apiTarget) : null
 // 与交付镜像一致：/micro/<app>/<app>-app.js 从同级微应用 dist 目录读取。
 const microRoot = path.resolve(root, '../..')
-const MICRO_APPS = new Set(['expense', 'hcm', 'fin', 'eam', 'grc', 'pay', 'oac', 'scm', 'crm', 'pm', 'bi', 'mom', 'ai'])
+// 微应用目录名与路由名不一定相同（edu/tms/cln/pos 直接使用自身目录），显式映射避免 404。
+const MICRO_DIRS = {
+  expense: 'expense-app',
+  hcm: 'hcm-app',
+  fin: 'fin-app',
+  eam: 'eam-app',
+  grc: 'grc-app',
+  pay: 'pay-app',
+  oac: 'oac-app',
+  scm: 'scm-app',
+  crm: 'crm-app',
+  pm: 'pm-app',
+  bi: 'bi-app',
+  mom: 'mom-app',
+  ai: 'ai-app',
+  edu: 'edu',
+  tms: 'tms',
+  cln: 'cln',
+  pos: 'pos'
+}
 
 function resolveMicro(pathname) {
   const match = /^\/micro\/([a-z0-9-]+)\/([A-Za-z0-9._-]+)$/.exec(pathname)
-  if (!match || !MICRO_APPS.has(match[1])) {
+  if (!match || !MICRO_DIRS[match[1]]) {
     return null
   }
-  return path.join(microRoot, `${match[1]}-app`, 'dist', match[2])
+  return path.join(microRoot, MICRO_DIRS[match[1]], 'dist', match[2])
 }
 
 const MIME = {
