@@ -1,0 +1,79 @@
+package com.fenglin.cloud.edu;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+/**
+ * 教育收费与退费（FIN-V02）请求体。
+ */
+final class TuitionDtos {
+
+    private TuitionDtos() {
+    }
+
+    record FeeItemRequest(String itemCode, String name, String feeType, String schoolYear,
+                          String term, String level, String majorCode, BigDecimal amount,
+                          String currency, String taxCode, String invoiceType,
+                          Boolean reductionAllowed, String refundRuleCode, String effectiveFrom,
+                          String effectiveTo, String status, Integer version) {
+    }
+
+    record BillLineRequest(String feeItemId, BigDecimal quantity, BigDecimal unitPrice,
+                           BigDecimal amount, String remark) {
+    }
+
+    record BillRequest(String studentId, String applicantRef, String term, String billType,
+                       String sourceType, String sourceId, String dueDate,
+                       List<BillLineRequest> items) {
+    }
+
+    record BillBatchRequest(String batchNo, String term, List<String> campusIds,
+                            List<String> grades, List<String> majorCodes, List<String> classIds,
+                            List<String> studentIds, List<String> feeItemIds, String dueDate,
+                            List<String> includeStatuses) {
+    }
+
+    record PaymentRequest(String billId, BigDecimal amount, String channel, String channelTradeNo,
+                          String paidAt, String operatorId, String remark) {
+    }
+
+    record PaymentNotifyRequest(String channel, String channelTradeNo, BigDecimal amount,
+                                String paidAt, String result, String failCode, String failReason) {
+    }
+
+    record ReceiptRequest(String receiptNo, String receiptType, String remark) {
+    }
+
+    record BatchDeductRequest(String batchNo, String term, List<String> billIds,
+                              List<String> campusIds, List<String> grades, String deductDate,
+                              String remark) {
+    }
+
+    record RefundQuoteRequest(String billId, String refundType, String calcMode,
+                              String effectiveDate, BigDecimal consumedHours, BigDecimal totalHours,
+                              BigDecimal customAmount, String termStartDate) {
+    }
+
+    record RefundRequest(String billId, String refundType, String calcMode, String effectiveDate,
+                         BigDecimal consumedHours, BigDecimal totalHours, BigDecimal customAmount,
+                         String originalPaymentId, String payeeChannel, String payeeAccount,
+                         String invoiceAction, List<AdmissionDtos.Attachment> attachments,
+                         String reason) {
+    }
+
+    record RefundApproveRequest(String decision, String comment) {
+    }
+
+    record RefundPaidRequest(String voucherNo, String paidAt, String invoiceAction,
+                             String remark) {
+    }
+
+    record ReductionRequest(String studentId, String billId, String feeItemId, String term,
+                            String reductionType, BigDecimal amount, BigDecimal ratio,
+                            String deferToDate, String reason,
+                            List<AdmissionDtos.Attachment> evidence) {
+    }
+
+    record InvoiceRequest(String paymentId, String invoiceType, String title, String taxNo) {
+    }
+}

@@ -1,0 +1,86 @@
+server:
+  port: ${FL_EDU_PORT:8105}
+  max-http-request-header-size: 32KB
+  shutdown: graceful
+
+spring:
+  application:
+    name: fl-biz-edu
+  datasource:
+    url: jdbc:h2:mem:edu;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  sql:
+    init:
+      mode: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+fl:
+  audit:
+    base-url: ${FL_AUDIT_URI:http://localhost:8084}
+  events:
+    transport: ${FL_EVENTS_TRANSPORT:logging}
+    relay:
+      source: fl-biz-edu
+    http:
+      subscribers: ${FL_EDU_EVENT_SUBSCRIBERS:}
+    kafka:
+      bootstrap-servers: ${FL_KAFKA_BOOTSTRAP:localhost:9092}
+  edu:
+    # 证件号/手机号盲索引（HMAC）与字段加密密钥材料；生产由 KMS 注入。
+    crypto:
+      salt: ${FL_CRYPTO_SALT:}
+    admission:
+      # 录取通知默认确认时限（小时），仅在未显式传 acceptDeadline 时使用
+      offer-expire-hours: 24
+      # 单批次发录取上限
+      offer-batch-max: 500
+      # 报名附件限制
+      attachment-max-count: 10
+      attachment-max-bytes: 20971520
+    student:
+      # 单批注册/导入上限
+      import-max-rows: 5000
+      # 注册欠费门禁：NONE / ARREARS_OVER_30_DAYS
+      register-fee-gate: ARREARS_OVER_30_DAYS
+    academic:
+      max-daily-periods: 6
+      max-weeks: 25
+      batch-schedule-max: 5000
+      exam-block-on-class-conflict: true
+    fin:
+      bill-batch-max: 5000
+      allow-partial-payment: true
+      allow-overpay-to-prepay: false
+      # 退费审批金额分级（元）：低于第一档一级，高于第二档三级
+      refund-approval-thresholds: 5000,50000
+    scheduler:
+      enabled: ${FL_EDU_SCHEDULER_ENABLED:true}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${FL_DB_HOST:localhost}:${FL_DB_PORT:5432}/fl_edu
+    driver-class-name: org.postgresql.Driver
+    username: ${FL_DB_USER:fenglin}
+    password: ${FL_DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration,classpath:db/postgresql
+
+fl:
+  tenancy:
+    rls:
+      enabled: ${FL_RLS_ENABLED:true}

@@ -1,0 +1,56 @@
+package com.fenglin.cloud.edu;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 学籍与异动（EDU-V02）请求体。
+ */
+final class StudentDtos {
+
+    private StudentDtos() {
+    }
+
+    record StudentRequest(String applicationId, String offerId, String enrollmentId, String name,
+                          String gender, String birthDate, String idCard, String phone,
+                          String guardianName, String guardianPhone, String campusId,
+                          String departmentId, String majorCode, String majorName, String classId,
+                          String grade, String level, String studyForm, String enrollmentDate,
+                          String expectedGraduationDate, String sourceType, String remark) {
+    }
+
+    record StudentUpdateRequest(String name, String idCard, String phone, String classId,
+                                String majorCode, String expectedGraduationDate, String remark,
+                                Integer version) {
+    }
+
+    record TermRegisterRequest(String term, String remark) {
+    }
+
+    record TermRegisterBatchRequest(String term, List<String> campusIds, List<String> grades,
+                                    List<String> majorCodes, List<String> classIds,
+                                    List<String> studentIds, Boolean ignoreFeeGate, String remark) {
+    }
+
+    record StatusChangeRequest(String changeType, String effectiveDate, String term, String toStatus,
+                               String toMajor, String toDepartmentId, String toClassId,
+                               String suspendReason, String expectedResumeDate, String withdrawReason,
+                               String extendToTerm, String reason,
+                               List<AdmissionDtos.Attachment> attachments) {
+    }
+
+    record GraduationRequest(String term, String graduationType, Boolean creditsOk,
+                             Boolean manualMaterialsOk, String remark) {
+    }
+
+    record ApprovalRequest(String decision, String comment, Integer version) {
+    }
+
+    /**
+     * 批量导入：PRD 为 Excel 模板（fileId）；MVP 未接对象存储，追加可选 {@code rows}
+     * 以 JSON 行承载同一批字段，便于联调与自动化测试。
+     */
+    record StudentImportRequest(String fileId, String term, String sourceType, Boolean dryRun,
+                                List<Map<String, Object>> rows) {
+    }
+}

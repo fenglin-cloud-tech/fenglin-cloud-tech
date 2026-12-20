@@ -1,0 +1,279 @@
+package com.fenglin.cloud.edu;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.edu.AcademicDtos.ApproveRequest;
+import com.fenglin.cloud.edu.AcademicDtos.ClassMemberRequest;
+import com.fenglin.cloud.edu.AcademicDtos.ClassRequest;
+import com.fenglin.cloud.edu.AcademicDtos.ClassUpdateRequest;
+import com.fenglin.cloud.edu.AcademicDtos.ConflictCheckRequest;
+import com.fenglin.cloud.edu.AcademicDtos.CourseRequest;
+import com.fenglin.cloud.edu.AcademicDtos.ExamRequest;
+import com.fenglin.cloud.edu.AcademicDtos.ScheduleAdjustRequest;
+import com.fenglin.cloud.edu.AcademicDtos.ScheduleBatchRequest;
+import com.fenglin.cloud.edu.AcademicDtos.SchedulePublishRequest;
+import com.fenglin.cloud.edu.AcademicDtos.ScheduleRequest;
+import com.fenglin.cloud.edu.AcademicDtos.ScheduleSubstituteRequest;
+import com.fenglin.cloud.edu.AcademicDtos.TeachingPlanRequest;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
+
+/**
+ * 教务排课与考务接口（EDU-V01）：/api/edu/academic/**。
+ * 冲突时返回 409 + FL220221，冲突明细放在 data.conflicts（契约要求）。
+ */
+@RestController
+@RequestMapping("/api/edu/academic")
+public class AcademicController {
+
+    private final AcademicService academicService;
+
+    AcademicController(AcademicService academicService) {
+        this.academicService = academicService;
+    }
+
+    // ---------------------------------------------------------------- 课程库
+
+    @PostMapping("/courses")
+    @RequirePermission("edu:academic:write")
+    public ApiResponse<Object> createCourse(@RequestBody CourseRequest request) {
+        return ApiResponse.ok(academicService.createCourse(request));
+    }
+
+    @GetMapping("/courses")
+    @RequirePermission("edu:academic:read")
+    public ApiResponse<Object> courses(@RequestParam(required = false) String keyword,
+                                       @RequestParam(required = false) String courseType,
+                                       @RequestParam(required = false) String departmentId,
+                                       @RequestParam(required = false) String page,
+                                       @RequestParam(required = false) String size) {
+        return ApiResponse.ok(academicService.listCourses(keyword, courseType, departmentId, page,
+                size));
+    }
+
+    @PatchMapping("/courses/{courseId}")
+    @RequirePermission("edu:academic:write")
+    public ApiResponse<Object> updateCourse(
+            @RequestHeader(value = "If-Match", required = false) String ifMatch,
+            @PathVariable String courseId, @RequestBody CourseRequest request) {
+        return ApiResponse.ok(academicService.updateCourse(courseId, request,
+                parseVersion(ifMatch)));
+    }
+
+    // ---------------------------------------------------------------- 教学计划
+
+    @PostMapping("/teaching-plans")
+    @RequirePermission("edu:academic:write")
+    public ApiResponse<Object> createTeachingPlan(@RequestBody TeachingPlanRequest request) {
+        return ApiResponse.ok(academicService.createTeachingPlan(request));
+    }
+
+    @GetMapping("/teaching-plans")
+    @RequirePermission("edu:academic:read")
+    public ApiResponse<Object> teachingPlans(@RequestParam(required = false) String term,
+                                             @RequestParam(required = false) String majorCode,
+                                             @RequestParam(required = false) String grade,
+                                             @RequestParam(required = false) String status,
+                                             @RequestParam(required = false) String page,
+                                             @RequestParam(required = false) String size) {
+        return ApiResponse.ok(academicService.listTeachingPlans(term, majorCode, grade, status, page,
+                size));
+    }
+
+    @PostMapping("/teaching-plans/{planId}/approve")
+    @RequirePermission("edu:academic:write")
+    public ApiResponse<Object> approveTeachingPlan(@PathVariable String planId,
+                                                   @RequestBody(required = false) ApproveRequest
+                                                           request) {
+        return ApiResponse.ok(academicService.approveTeachingPlan(planId, request));
+    }
+
+    // ---------------------------------------------------------------- 班级
+
+    @PostMapping("/classes")
+    @RequirePermission("edu:academic:write")
+    public ApiResponse<Object> createClass(@RequestBody ClassRequest request) {
+        return ApiResponse.ok(academicService.createClass(request));
+    }
+
+    @GetMapping("/classes")
+    @RequirePermission("edu:academic:read")
+    public ApiResponse<Object> classes(@RequestParam(required = false) String term,
+                                       @RequestParam(required = false) String classType,
+                                       @RequestParam(required = false) String campusId,
+                                       @RequestParam(required = false) String departmentId,
+                                       @RequestParam(required = false) String teacherId,
+                                       @RequestParam(required = false) String status,
+                                       @RequestParam(required = false) String page,
+                                       @RequestParam(required = false) String size) {
+        return ApiResponse.ok(academicService.listClasses(term, classType, campusId, departmentId,
+                teacherId, status, page, size));
+    }
+
+    @PatchMapping("/classes/{classId}")
+    @RequirePermission("edu:academic:write")
+    public ApiResponse<Object> updateClass(
+            @RequestHeader(value = "If-Match", required = false) String ifMatch,
+            @PathVariable String classId, @RequestBody ClassUpdateRequest request) {
+        return ApiResponse.ok(academicService.updateClass(classId, request, parseVersion(ifMatch)));
+    }
+
+    @PostMapping("/classes/{classId}/students")
+    @RequirePermission("edu:academic:write")
+    public ApiResponse<Object> classMembers(@PathVariable String classId,
+                                            @RequestBody ClassMemberRequest request) {
+        return ApiResponse.ok(academicService.changeClassMembers(classId, request));
+    }
+
+    // ---------------------------------------------------------------- 排课
+
+    @PostMapping("/schedules")
+    @RequirePermission("edu:academic:schedule")
+    public ResponseEntity<ApiResponse<Object>> createSchedule(@RequestBody ScheduleRequest request) {
+        return respond(academicService.createSchedule(request));
+    }
+
+    @PostMapping("/schedules/batch")
+    @RequirePermission("edu:academic:schedule")
+    public ResponseEntity<ApiResponse<Object>> batchSchedule(@RequestBody ScheduleBatchRequest request) {
+        return respond(academicService.batchSchedule(request));
+    }
+
+    @PostMapping("/schedules/conflicts/check")
+    @RequirePermission("edu:academic:read")
+    public ApiResponse<Object> checkConflicts(@RequestBody ConflictCheckRequest request) {
+        return ApiResponse.ok(academicService.checkConflicts(request));
+    }
+
+    @PostMapping("/schedules/{scheduleId}/adjust")
+    @RequirePermission("edu:academic:schedule")
+    public ResponseEntity<ApiResponse<Object>> adjustSchedule(
+            @PathVariable String scheduleId, @RequestBody ScheduleAdjustRequest request) {
+        return respond(academicService.adjustSchedule(scheduleId, request));
+    }
+
+    @PostMapping("/schedules/{scheduleId}/substitute")
+    @RequirePermission("edu:academic:schedule")
+    public ResponseEntity<ApiResponse<Object>> substitute(
+            @PathVariable String scheduleId, @RequestBody ScheduleSubstituteRequest request) {
+        return respond(academicService.substituteTeacher(scheduleId, request));
+    }
+
+    @PostMapping("/schedules/{scheduleId}/cancel")
+    @RequirePermission("edu:academic:schedule")
+    public ApiResponse<Object> cancelSchedule(
+            @PathVariable String scheduleId,
+            @RequestBody(required = false) AcademicDtos.CancelRequest request) {
+        return ApiResponse.ok(academicService.cancelSchedule(scheduleId,
+                request == null ? null : request.reason()));
+    }
+
+    @PostMapping("/schedules/publish")
+    @RequirePermission("edu:academic:schedule")
+    public ResponseEntity<ApiResponse<Object>> publishSchedules(
+            @RequestBody SchedulePublishRequest request) {
+        return respond(academicService.publishSchedules(request));
+    }
+
+    @PostMapping("/schedules/unpublish")
+    @RequirePermission("edu:academic:schedule")
+    public ApiResponse<Object> unpublishSchedules(@RequestBody SchedulePublishRequest request) {
+        return ApiResponse.ok(academicService.unpublishSchedules(request));
+    }
+
+    @GetMapping("/schedules")
+    @RequirePermission("edu:academic:read")
+    public ApiResponse<Object> schedules(@RequestParam(required = false) String term,
+                                         @RequestParam(required = false) String classId,
+                                         @RequestParam(required = false) String teacherId,
+                                         @RequestParam(required = false) String status,
+                                         @RequestParam(required = false) String page,
+                                         @RequestParam(required = false) String size) {
+        return ApiResponse.ok(academicService.listSchedules(term, classId, teacherId, status, page,
+                size));
+    }
+
+    /**
+     * 课表查询：学生端仅返回 PUBLISHED 课表（班主任/教务可见草稿用于调整）。
+     */
+    @GetMapping("/timetables")
+    @RequirePermission("edu:academic:read")
+    public ApiResponse<Object> timetables(@RequestParam String term,
+                                          @RequestParam(required = false) String classId,
+                                          @RequestParam(required = false) String teacherId,
+                                          @RequestParam(required = false) String studentId,
+                                          @RequestParam(required = false) Integer week) {
+        return ApiResponse.ok(academicService.timetable(term, classId, teacherId, studentId, week));
+    }
+
+    // ---------------------------------------------------------------- 考务
+
+    @PostMapping("/exams")
+    @RequirePermission("edu:academic:exam")
+    public ApiResponse<Object> createExam(@RequestBody ExamRequest request) {
+        return ApiResponse.ok(academicService.createExam(request));
+    }
+
+    @GetMapping("/exams")
+    @RequirePermission("edu:academic:read")
+    public ApiResponse<Object> exams(@RequestParam(required = false) String term,
+                                     @RequestParam(required = false) String classId,
+                                     @RequestParam(required = false) String dateFrom,
+                                     @RequestParam(required = false) String dateTo,
+                                     @RequestParam(required = false) String page,
+                                     @RequestParam(required = false) String size) {
+        return ApiResponse.ok(academicService.listExams(term, classId, dateFrom, dateTo, page, size));
+    }
+
+    @PostMapping("/exams/{examId}/publish")
+    @RequirePermission("edu:academic:exam")
+    public ApiResponse<Object> publishExam(@PathVariable String examId) {
+        return ApiResponse.ok(academicService.publishExam(examId));
+    }
+
+    @PostMapping("/exams/{examId}/cancel")
+    @RequirePermission("edu:academic:exam")
+    public ApiResponse<Object> cancelExam(@PathVariable String examId,
+                                          @RequestBody(required = false) AcademicDtos.CancelRequest
+                                                  request) {
+        return ApiResponse.ok(academicService.cancelExam(examId,
+                request == null ? null : request.reason()));
+    }
+
+    @PostMapping("/exams/{examId}/finish")
+    @RequirePermission("edu:academic:exam")
+    public ApiResponse<Object> finishExam(@PathVariable String examId) {
+        return ApiResponse.ok(academicService.finishExam(examId));
+    }
+
+    private ResponseEntity<ApiResponse<Object>> respond(AcademicService.Outcome outcome) {
+        if (outcome.hasConflicts()) {
+            return ResponseEntity.status(409).body(new ApiResponse<>("FL220221",
+                    "排课冲突，已拒绝写入（明细见 data.conflicts）", TenantContext.requestId(),
+                    Map.of("conflicts", outcome.conflicts())));
+        }
+        return ResponseEntity.ok(ApiResponse.ok(outcome.data()));
+    }
+
+    private static Integer parseVersion(String ifMatch) {
+        if (ifMatch == null || ifMatch.isBlank()) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(ifMatch.trim().replace("\"", "").replace("W/", ""));
+        } catch (NumberFormatException ex) {
+            throw EduErrors.academicParam("If-Match 必须为版本号");
+        }
+    }
+}
