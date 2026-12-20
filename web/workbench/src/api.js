@@ -17,7 +17,11 @@ function withQuery(path, params = {}) {
 
 async function request(path, { method = 'GET', body, token } = {}) {
   if (USING_MOCK) {
-    return mockTransport.handle(path, { method, body })
+    return mockTransport.handle(path, {
+      method,
+      body,
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
   }
   const headers = { 'Content-Type': 'application/json' }
   if (token) {
@@ -50,6 +54,12 @@ export const api = {
     request('/api/auth/switch-tenant', { method: 'POST', body: { tenantId }, token }),
   me: token => request('/api/auth/me', { token }),
   currentTenant: token => request('/api/tenants/current', { token }),
+  entitlements: token => request('/api/tenants/current/entitlements', { token }),
+  billingSubscription: token => request('/api/billing/subscription', { token }),
+  billingBills: (token, params = {}) =>
+    request(withQuery('/api/billing/bills', params), { token }),
+  billingInvoices: (token, params = {}) =>
+    request(withQuery('/api/billing/invoices', params), { token }),
   expenseMeta: token => request('/api/expense/meta', { token }),
   expenseReports: token => request('/api/expense/reports', { token }),
   expenseSummary: token => request('/api/expense/summary', { token }),

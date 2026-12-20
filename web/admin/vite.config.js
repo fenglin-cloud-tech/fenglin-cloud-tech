@@ -16,5 +16,11 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false
+  },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./vitest.setup.js'],
+    include: ['src/**/*.spec.js']
   }
 })

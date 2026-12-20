@@ -19,6 +19,7 @@ import PmAppView from './views/PmAppView.vue'
 import BiAppView from './views/BiAppView.vue'
 import AiAppView from './views/AiAppView.vue'
 import MomAppView from './views/MomAppView.vue'
+import BillingSelfView from './views/BillingSelfView.vue'
 
 const routes = [
   { path: '/', redirect: '/workbench' },
@@ -28,6 +29,7 @@ const routes = [
   { path: '/workbench/todos', name: 'todos', component: TodoCenterView, meta: { requiresTenant: true } },
   { path: '/workbench/messages', name: 'messages', component: MessageCenterView, meta: { requiresTenant: true } },
   { path: '/workbench/apps', name: 'apps', component: AppCenterView, meta: { requiresTenant: true } },
+  { path: '/workbench/billing', name: 'billing', component: BillingSelfView, meta: { requiresTenant: true } },
   { path: '/apps/expense', name: 'expense', component: ExpenseAppView, meta: { requiresTenant: true } },
   { path: '/apps/hcm', name: 'hcm', component: HcmAppView, meta: { requiresTenant: true } },
   { path: '/apps/fin', name: 'fin', component: FinAppView, meta: { requiresTenant: true } },

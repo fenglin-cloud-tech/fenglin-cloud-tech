@@ -134,6 +134,25 @@ onMounted(load)
       </div>
 
       <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <h2 style="font-size: 16px;">订阅计费控制台</h2>
+          <span class="pill">fl-mid-billing · 8100</span>
+        </div>
+        <p class="muted" style="font-size: 12px; margin-bottom: 12px;">
+          套餐版本、订阅生命周期、用量配额、账单收款、订阅发票与开通编排统一入口；
+          后台未就绪时可通过 <code>?mock=1</code> 使用本地演示数据。
+        </p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <router-link to="/billing/plans" class="btn" style="text-decoration: none;">套餐与版本</router-link>
+          <router-link to="/billing/subscriptions" class="btn" style="text-decoration: none;">订阅管理</router-link>
+          <router-link to="/billing/usage" class="btn" style="text-decoration: none;">用量与配额</router-link>
+          <router-link to="/billing/bills" class="btn" style="text-decoration: none;">账单与收款</router-link>
+          <router-link to="/billing/invoices" class="btn" style="text-decoration: none;">发票</router-link>
+          <router-link to="/billing/provisioning" class="btn" style="text-decoration: none;">开通审批队列</router-link>
+        </div>
+      </div>
+
+      <div class="card">
         <h2 style="font-size: 16px; margin-bottom: 14px;">租户清单</h2>
         <table>
           <thead>

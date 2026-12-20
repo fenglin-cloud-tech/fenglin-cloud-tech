@@ -1,23 +1,8 @@
+import { isMockEnabled, mockTransport } from './mock'
+
 const BASE = import.meta.env.VITE_API_BASE || ''
 
-async function request(path, { method = 'GET', body, token } = {}) {
-  const headers = { 'Content-Type': 'application/json' }
-  if (token) {
-    headers.Authorization = `Bearer ${token}`
-  }
-  const response = await fetch(`${BASE}${path}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body)
-  })
-  const payload = await response.json().catch(() => null)
-  if (!response.ok) {
-    const error = new Error(payload?.message || `请求失败（HTTP ${response.status}）`)
-    error.code = payload?.code
-    throw error
-  }
-  return payload?.data
-}
+export const USING_MOCK = isMockEnabled()
 
 function queryString(params = {}) {
   const query = new URLSearchParams()
@@ -27,6 +12,46 @@ function queryString(params = {}) {
     }
   })
   return query.toString()
+}
+
+export function createIdempotencyKey() {
+  if (globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID()
+  }
+  return `idem-${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
+async function request(path, { method = 'GET', body, token, headers = {}, idempotencyKey } = {}) {
+  const finalHeaders = { 'Content-Type': 'application/json', ...headers }
+  if (token) {
+    finalHeaders.Authorization = `Bearer ${token}`
+  }
+  if (idempotencyKey) {
+    finalHeaders['Idempotency-Key'] = idempotencyKey
+  }
+
+  if (USING_MOCK) {
+    return mockTransport.handle(path, { method, body, headers: finalHeaders })
+  }
+
+  const response = await fetch(`${BASE}${path}`, {
+    method,
+    headers: finalHeaders,
+    body: body === undefined ? undefined : JSON.stringify(body)
+  })
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) {
+    const error = new Error(payload?.message || `请求失败（HTTP ${response.status}）`)
+    error.code = payload?.code
+    error.status = response.status
+    error.details = payload?.data ?? null
+    throw error
+  }
+  return payload?.data
+}
+
+function write(path, { token, body = {}, idempotencyKey = createIdempotencyKey() } = {}) {
+  return request(path, { method: 'POST', token, body, idempotencyKey })
 }
 
 export const api = {
@@ -86,5 +111,84 @@ export const api = {
       throw new Error(`导出失败（HTTP ${response.status}）`)
     }
     return response.blob()
-  }
+  },
+
+  // 套餐与版本目录：设计文档 04 §2.2.1
+  billingPlans: (token, params = {}) =>
+    request(`/api/admin/billing/plans?${queryString(params)}`, { token }),
+  billingPlan: (token, planCode) =>
+    request(`/api/admin/billing/plans/${encodeURIComponent(planCode)}`, { token }),
+  createBillingPlan: (token, body) => write('/api/admin/billing/plans', { token, body }),
+  createBillingPlanVersion: (token, planCode, body) =>
+    write(`/api/admin/billing/plans/${encodeURIComponent(planCode)}/versions`, { token, body }),
+  publishBillingPlanVersion: (token, planCode, version) =>
+    write(
+      `/api/admin/billing/plans/${encodeURIComponent(planCode)}/versions/${version}/publish`,
+      { token }
+    ),
+
+  // 订阅生命周期：设计文档 04 §2.2.2
+  billingSubscription: (token, tenantId) =>
+    request(`/api/admin/billing/tenants/${encodeURIComponent(tenantId)}/subscription`, { token }),
+  createBillingSubscription: (token, body) =>
+    write('/api/admin/billing/subscriptions', { token, body }),
+  activateBillingSubscription: (token, subscriptionId) =>
+    write(`/api/admin/billing/subscriptions/${subscriptionId}/activate`, { token }),
+  changeBillingSubscription: (token, subscriptionId, body) =>
+    write(`/api/admin/billing/subscriptions/${subscriptionId}/change`, { token, body }),
+  changeBillingSubscriptionSeats: (token, subscriptionId, body) =>
+    write(`/api/admin/billing/subscriptions/${subscriptionId}/seats`, { token, body }),
+  changeBillingSubscriptionItems: (token, subscriptionId, body) =>
+    write(`/api/admin/billing/subscriptions/${subscriptionId}/items`, { token, body }),
+  renewBillingSubscription: (token, subscriptionId) =>
+    write(`/api/admin/billing/subscriptions/${subscriptionId}/renew`, { token }),
+  suspendBillingSubscription: (token, subscriptionId, reason) =>
+    write(`/api/admin/billing/subscriptions/${subscriptionId}/suspend`, {
+      token,
+      body: { reason }
+    }),
+  resumeBillingSubscription: (token, subscriptionId) =>
+    write(`/api/admin/billing/subscriptions/${subscriptionId}/resume`, { token }),
+  cancelBillingSubscription: (token, subscriptionId) =>
+    write(`/api/admin/billing/subscriptions/${subscriptionId}/cancel`, { token }),
+
+  // 用量与配额：设计文档 04 §2.2.4
+  billingUsage: (token, tenantId, params = {}) =>
+    request(
+      `/api/admin/billing/tenants/${encodeURIComponent(tenantId)}/usage?${queryString(params)}`,
+      { token }
+    ),
+
+  // 账单、收款与发票：设计文档 04 §2.2.3
+  billingBills: (token, tenantId, params = {}) =>
+    request(
+      `/api/admin/billing/tenants/${encodeURIComponent(tenantId)}/bills?${queryString(params)}`,
+      { token }
+    ),
+  billingBill: (token, billId) =>
+    request(`/api/admin/billing/bills/${encodeURIComponent(billId)}`, { token }),
+  issueBillingBill: (token, billId) =>
+    write(`/api/admin/billing/bills/${encodeURIComponent(billId)}/issue`, { token }),
+  voidBillingBill: (token, billId, reason = '') =>
+    write(`/api/admin/billing/bills/${encodeURIComponent(billId)}/void`, {
+      token,
+      body: reason ? { reason } : {}
+    }),
+  registerBillingPayment: (token, billId, body) =>
+    write(`/api/admin/billing/bills/${encodeURIComponent(billId)}/payments`, { token, body }),
+  applyBillingInvoice: (token, billId, body) =>
+    write(`/api/admin/billing/bills/${encodeURIComponent(billId)}/invoices`, { token, body }),
+  issueBillingInvoice: (token, invoiceId, body) =>
+    write(`/api/admin/billing/invoices/${encodeURIComponent(invoiceId)}/issue`, { token, body }),
+  voidBillingInvoice: (token, invoiceId, reason = '') =>
+    write(`/api/admin/billing/invoices/${encodeURIComponent(invoiceId)}/void`, {
+      token,
+      body: reason ? { reason } : {}
+    }),
+
+  // 开通编排：设计文档 04 §2.1.1
+  tenantProvisioning: (token, tenantId) =>
+    request(`/api/admin/tenants/${encodeURIComponent(tenantId)}/provisioning`, { token }),
+  retryTenantProvisioning: (token, tenantId) =>
+    write(`/api/admin/tenants/${encodeURIComponent(tenantId)}/provisioning/retry`, { token })
 }

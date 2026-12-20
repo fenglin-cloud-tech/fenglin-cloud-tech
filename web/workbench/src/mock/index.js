@@ -12,6 +12,7 @@ export function isMockEnabled() {
   try {
     const flag = new URLSearchParams(window.location.search).get(MOCK_QUERY_KEY)
     if (flag === '1' || flag === 'true') {
+      window.localStorage.setItem('fl.workbench.mock', '1')
       return true
     }
     return window.localStorage.getItem('fl.workbench.mock') === '1'
@@ -99,10 +100,25 @@ export function createMockTransport(seed = createSeed(), options = {}) {
   state.tenantId = ''
   state.tenantName = ''
 
-  async function handle(path, { method = 'GET', body } = {}) {
+  // 刷新页面后 mock 进程状态会重置，从持久化 token 还原当前租户，避免订阅/账单 404
+  function hydrateTenant(headers = {}) {
+    if (state.tenantId) {
+      return
+    }
+    const authorization = headers.Authorization || headers.authorization || ''
+    const tenant = state.tenants.find(item => authorization.endsWith(`-${item.tenantId}`))
+    if (tenant) {
+      state.tenantId = tenant.tenantId
+      state.tenantName = tenant.tenantName
+    }
+  }
+
+  async function handle(path, { method = 'GET', body, headers = {} } = {}) {
     const { pathname, query } = splitPath(path)
     const verb = method.toUpperCase()
     const payload = body || {}
+
+    hydrateTenant(headers)
 
     if (latency) {
       await delay(latency)
@@ -237,6 +253,40 @@ export function createMockTransport(seed = createSeed(), options = {}) {
 
     if (pathname === '/api/tenants/current') {
       return { tenantId: state.tenantId, tenantName: state.tenantName }
+    }
+
+    if (pathname === '/api/tenants/current/entitlements') {
+      const snapshot = state.billing?.entitlements?.[state.tenantId]
+      if (!snapshot) {
+        throw fail(404, 'FL120501', '当前租户暂无权益快照')
+      }
+      return snapshot
+    }
+
+    if (pathname === '/api/billing/subscription') {
+      const subscription = state.billing?.subscriptions?.[state.tenantId]
+      if (!subscription) {
+        throw fail(404, 'FL120501', '当前租户暂无有效订阅')
+      }
+      return subscription
+    }
+
+    if (pathname === '/api/billing/bills' && verb === 'GET') {
+      const tenantBills = state.billing?.bills?.[state.tenantId] || []
+      const { status } = query
+      const items = status
+        ? tenantBills.filter(bill => bill.status === status)
+        : tenantBills
+      return paginate(items, query)
+    }
+
+    if (pathname === '/api/billing/invoices' && verb === 'GET') {
+      const tenantInvoices = state.billing?.invoices?.[state.tenantId] || []
+      const { status } = query
+      const items = status
+        ? tenantInvoices.filter(invoice => invoice.status === status)
+        : tenantInvoices
+      return paginate(items, query)
     }
 
     if (pathname === '/api/workbench/summary') {

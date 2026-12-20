@@ -1,12 +1,12 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { api } from '../api'
+import { api, USING_MOCK } from '../api'
 import { applyLogin } from '../store'
 
 const router = useRouter()
-const username = ref('')
-const password = ref('')
+const username = ref(USING_MOCK ? 'platformadmin' : '')
+const password = ref(USING_MOCK ? 'demo1234' : '')
 const code = ref('')
 const newPassword = ref('')
 const loading = ref(false)
@@ -85,6 +85,9 @@ async function loginWithPassword() {
       <h1 style="font-size: 22px;">丰麟云枢 运营管理端</h1>
       <p class="muted" style="font-size: 13px; margin: 8px 0 22px;">
         平台三员（系统 / 安全 / 审计管理员）强制动态口令；三类控制台入口相互独立。
+      </p>
+      <p v-if="USING_MOCK" class="mock-login-hint">
+        演示模式：本地 mock 已启用，任意账号密码可直接进入，计费数据为设计文档对应字段的演示数据。
       </p>
       <form @submit.prevent="submit">
         <template v-if="stage === 'credentials'">
