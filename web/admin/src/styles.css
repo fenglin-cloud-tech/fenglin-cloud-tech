@@ -471,4 +471,3 @@ th { background: #f8fafc; color: var(--muted); font-weight: 500; }
   .two-col, .form-grid { grid-template-columns: 1fr; }
   .suite-filters { grid-template-columns: 1fr; }
 }
-
