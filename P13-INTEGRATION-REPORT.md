@@ -3,8 +3,9 @@
 - 基线：`7d8c0cc`（main）
 - 集成分支：`feat/p13-integration`（仅本地提交，未 push）
 - 集成提交：`bd61e26 feat(p13): 集成零售 POS 前端、成本与施工前端、P0 套件登记并接入工作台与交付链路`
-- 导出补丁：`p13-integration/patches/0001-feat-p13-integration.patch`（148 个文件，已在干净 `7d8c0cc` 上 `git apply --check` 通过）
-- 结论：三条线全部合入，**补丁间无文本冲突（0 处）**；`web/pos` 已注册进工作台应用中心（`PosAppView`、`/apps/pos`、`fl-pos` 清单、`wb_app` `V33` 种子）；交付链路（Dockerfile.web / nginx / compose / Helm / 私有化校验与离线包脚本）前端由 18 增至 19（微应用 17）；全仓 `mvn test` 964 项 0 失败（1 项因缺 PostgreSQL 连接串跳过）；`npm run build` 19 个前端产物全部成功；18 个前端工作区 196 个测试文件全部通过；H2 冒烟 15 项全部通过，另校验平台单元目录恰为 66 个。
+- 深链修复提交：`3c04830 fix(p13): CRM-V01/V02/V03 深链统一到 /apps/pos?tab=pos|omni|promo`
+- 导出补丁：`p13-integration/patches/0001-feat-p13-integration.patch`（148 个文件）、`0002-fix-pos-deep-links.patch`（11 个文件），均已在干净 `7d8c0cc` 上按序 `git apply --check` 通过
+- 结论：三条线全部合入，**补丁间无文本冲突（0 处）**；`web/pos` 已注册进工作台应用中心（`PosAppView`、`/apps/pos`、`fl-pos` 清单、`wb_app` `V33` 种子）；交付链路（Dockerfile.web / nginx / compose / Helm / 私有化校验与离线包脚本）前端由 18 增至 19（微应用 17）；全仓 `mvn test` 964 项 0 失败（1 项因缺 PostgreSQL 连接串跳过）；`npm run build` 19 个前端产物全部成功；18 个前端工作区 196 个测试文件全部通过；H2 冒烟 15 项全部通过，另校验平台单元目录恰为 66 个；CRM-V01/V02/V03 套件深链已统一为 `/apps/pos?tab=pos|omni|promo`。
 
 ## 1. 补丁应用与冲突处理
 
@@ -37,9 +38,10 @@
 | --- | --- | --- |
 | 微应用装载视图 | `web/workbench/src/views/PosAppView.vue`（新增） | 复用工作台登录态、租户上下文与权限/角色，透传 `mock`、`tab`、`sub`；生产态从 `/micro/pos/pos-app.js` 装载，开发态 `http://localhost:5190/src/micro.js`，可用 `VITE_POS_APP_URL` 覆盖；页签切换时重挂载 |
 | 路由 | `web/workbench/src/router.js` | 新增 `/apps/pos`（`requiresTenant`） |
-| 应用清单 | `web/workbench/src/constants.js` | 新增 `fl-pos` 覆盖（名称「丰麟云零售·门店收银」、入口 `/apps/pos?tab=cashier`），并入前端接管名单，后端 `PLANNED` / 未订阅时也接管为 `READY`；`web/workbench/src/__tests__/app-manifest.spec.js` 增加对应用例 |
+| 应用清单 | `web/workbench/src/constants.js` | 新增 `fl-pos` 覆盖（名称「丰麟云零售·门店收银」、入口 `/apps/pos?tab=pos`）及 `fl-crm-pos/fl-crm-omni/fl-crm-promo` 单元覆盖（分别 `?tab=pos|omni|promo`），并入前端接管名单，后端 `PLANNED` / 未订阅时也接管为 `READY`；`web/workbench/src/__tests__/app-manifest.spec.js` 增加对应用例 |
 | 种子迁移 | `domains/workbench/src/main/resources/db/migration/V33__pos_app.sql`（新增） | 为 `tnt_demo`、`tnt_second` 预置 `wb_app` 与 `wb_app_subscription`（`SUBSCRIBED`、`READY`、`sort_order=123`），开箱可见零售入口 |
 | 计数用例 | `WorkbenchAppTest`、`WorkbenchTenantIsolationTest` | 订阅数 / 清单数随种子同步（57/59 → 58/60；订阅动作后 58 → 59） |
+| 套件深链 | `SuiteUnits.java`、`web/shared/suite-catalog.js`、`industry-suites/retail-chain/{suite,menus}.yaml` | CRM-V01/V02/V03 入口统一为 `/apps/pos?tab=pos|omni|promo`（POS 微应用内 `tab=pos` 归一化为 `cashier`）；行业菜单子项同步映射到 POS 有效页签（workstation/stores/orders/channels/promotions/pricing） |
 
 ## 4. 交付链路接入（前端 18 → 19，微应用 16 → 17）
 
@@ -99,7 +101,19 @@ npm run build   # 19 个前端产物全部 ✓ built
 | fin-app | 27 | workbench | 9 |
 | grc-app | 12 | hcm-app | 22 |
 
-`pos` 70 项（含支付弹窗与演示数据烟囱）、`workbench` 78 项（含新增 `fl-pos` 清单接管用例）全部通过。`expense-app` 无 `test` 脚本（基线既有）。
+`pos` 71 项（含支付弹窗、演示数据烟囱与 `tab=pos` 别名用例）、`workbench` 78 项（含 `fl-pos` 与 POS 单元清单接管用例）、`admin` 52 项全部通过。`expense-app` 无 `test` 脚本（基线既有）。
+
+### 5.5 深链修复后回归
+
+```
+npm run test -w @fl/pos-app     # 6 文件 71 项通过（新增 tab=pos 别名用例）
+npm run test -w @fl/workbench   # 9 文件 78 项通过
+npm run test -w @fl/admin       # 9 文件 52 项通过
+npm run build                   # 19 个前端产物全部成功
+mvn -B -pl platform/tenant,platform/billing \
+  -Dtest='SuiteCatalogLoaderTest,SuiteInstallLifecycleTest,TenantProvisioningTest,P6ProvisioningSmokeTest,VerticalSuitePlanTest' test   # 16 项通过
+mvn -B -pl domains/workbench test   # 60 项通过（1 项 PostgreSQL 用例跳过）
+```
 
 ## 6. H2 冒烟
 
@@ -122,21 +136,23 @@ mvn -B -pl domains/crm,domains/mom,domains/fin,domains/pm,platform/tenant \
 
 ## 7. 未完成项与风险
 
-1. **套件单元深链仍指向 crm 微应用（建议上线前对齐）**：`platform/tenant/.../SuiteUnits.java`、`web/shared/suite-catalog.js`、`industry-suites/retail-chain/menus.yaml` 中 CRM-V01/V02/V03 的入口仍是 `/apps/crm?tab=pos|omni|promo`，而本次实际交付的 POS 微应用入口为 `/apps/pos?tab=cashier|omni|promo`。套件安装物化出的 `fl-crm-pos/fl-crm-omni/fl-crm-promo` 入口会落到 crm 微应用的不存在页签。该改动涉及套件目录与行业菜单数据标准，按职责需与平台架构师、前端开发工程师对齐后单独提交；本轮未改，`fl-pos` 主入口已可用。
-2. **部署链路仅做文件级接入**：沙箱无 Docker / Kubernetes 守护进程，未真实构建 `fl-web` 镜像，也未在 K8s 执行 `verify.sh` / `healthcheck.sh`；仅完成构建脚本、nginx、compose、Helm NOTES 与校验入口的一致性修改与静态核对。上线前需在交付环境跑一次 19 入口验收。
-3. **PostgreSQL RLS 未做真实库回归**：与 P12 一致，H2 不执行 PG 方言 RLS；`WorkbenchIdempotencyPostgresTest` 因缺 `-Dfl.it.pg.url` 跳过。
-4. **POS 视图无独立单测**：`PosAppView.vue` 与其他 `*AppView.vue` 一致，由工作台清单用例与构建覆盖，未单独编写组件测试。
-5. **未 push、未开 PR**：按要求仅本地提交。
+1. **部署链路仅做文件级接入**：沙箱无 Docker / Kubernetes 守护进程，未真实构建 `fl-web` 镜像，也未在 K8s 执行 `verify.sh` / `healthcheck.sh`；仅完成构建脚本、nginx、compose、Helm NOTES 与校验入口的一致性修改与静态核对。上线前需在交付环境跑一次 19 入口验收。
+2. **PostgreSQL RLS 未做真实库回归**：与 P12 一致，H2 不执行 PG 方言 RLS；`WorkbenchIdempotencyPostgresTest` 因缺 `-Dfl.it.pg.url` 跳过。
+3. **POS 视图无独立单测**：`PosAppView.vue` 与其他 `*AppView.vue` 一致，由工作台清单用例与构建覆盖，未单独编写组件测试。
+4. **未开 PR**：按任务要求直接快进 `main`，未开 PR。
 
 ## 8. 提交与复现
 
 - 分支：`feat/p13-integration`（基于 `7d8c0cc`）
 - 集成提交：`bd61e26`
+- 深链修复提交：`3c04830`
 - 报告与补丁导出提交：本分支 HEAD
-- 补丁导出（已验证在干净 `7d8c0cc` 上 `git apply --check` 通过）：
+- 补丁导出（已在干净 `7d8c0cc` 上按序 `git apply --check` 通过）：
   - `p13-integration/patches/0001-feat-p13-integration.patch`（148 个文件）
+  - `p13-integration/patches/0002-fix-pos-deep-links.patch`（11 个文件）
 
 ```bash
 git checkout -b feat/p13-integration 7d8c0cc
 git am p13-integration/patches/0001-feat-p13-integration.patch
+git am p13-integration/patches/0002-fix-pos-deep-links.patch
 ```

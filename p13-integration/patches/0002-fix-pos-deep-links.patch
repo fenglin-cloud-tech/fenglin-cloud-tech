@@ -1,0 +1,327 @@
+From 3c04830edabc509c28d40d40e78846ad75abf418 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E4=B8=B0=E9=BA=9F=E4=BA=91=E5=88=9B=20=E5=90=8E=E7=AB=AF?=
+ <backend@fenglin-cloud.tech>
+Date: Sun, 20 Dec 2026 22:25:47 +0800
+Subject: [PATCH] =?UTF-8?q?fix(p13):=20CRM-V01/V02/V03=20=E6=B7=B1?=
+ =?UTF-8?q?=E9=93=BE=E7=BB=9F=E4=B8=80=E5=88=B0=20/apps/pos=3Ftab=3Dpos|om?=
+ =?UTF-8?q?ni|promo?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- SuiteUnits / suite-catalog / retail-chain suite.yaml 与 menus.yaml 入口统一到 /apps/pos
+- 零售 POS 微应用新增 tab=pos → cashier 别名，兼容套件历史深链
+- 工作台 fl-pos 与 fl-crm-pos/fl-crm-omni/fl-crm-promo 清单接管统一路由与页签
+- V33 种子入口与文档说明同步；补充 POS 别名与工作台清单用例
+---
+ .../resources/db/migration/V33__pos_app.sql   |  4 +--
+ industry-suites/retail-chain/menus.yaml       | 32 +++++++++----------
+ industry-suites/retail-chain/suite.yaml       |  8 ++---
+ .../cloud/tenant/suite/SuiteUnits.java        |  9 +++---
+ web/pos/src/App.smoke.spec.js                 | 15 +++++++++
+ web/pos/src/App.vue                           |  4 +--
+ web/pos/src/constants.js                      |  8 +++++
+ web/shared/suite-catalog.js                   |  6 ++--
+ .../src/__tests__/app-manifest.spec.js        | 16 +++++++++-
+ web/workbench/src/constants.js                | 21 ++++++++++--
+ web/workbench/src/views/PosAppView.vue        |  2 +-
+ 11 files changed, 89 insertions(+), 36 deletions(-)
+
+diff --git a/domains/workbench/src/main/resources/db/migration/V33__pos_app.sql b/domains/workbench/src/main/resources/db/migration/V33__pos_app.sql
+index 4f612ad..fa836ef 100644
+--- a/domains/workbench/src/main/resources/db/migration/V33__pos_app.sql
++++ b/domains/workbench/src/main/resources/db/migration/V33__pos_app.sql
+@@ -1,5 +1,5 @@
+ -- P13 集成：零售 POS 套件进入应用中心，补一个与 web/pos 微应用同名的清单入口。
+--- 入口 /apps/pos?tab=cashier|promo|omni|stock（收银台 / 促销与分摊 / 全渠道履约 / 门店库存）。
++-- 入口 /apps/pos?tab=pos|promo|omni|stock（收银台 / 促销与分摊 / 全渠道履约 / 门店库存，pos 为收银台别名）。
+ -- 套件安装后由 SuiteUnits 物化的单元级应用（fl-crm-pos / fl-crm-omni / fl-crm-promo）
+ -- 由工作台清单接管到同一微应用路由；本迁移只保证默认租户开箱可见零售收银入口。
+ 
+@@ -12,7 +12,7 @@ CROSS JOIN (
+     SELECT 'fl-pos' AS app_id, '丰麟云零售·门店收银' AS name, '丰麟云零售' AS brand,
+            'CRM' AS domain,
+            '门店与收银台开班交班、扫码开单与聚合支付、退货冲正与日结、促销叠加与分摊、全渠道订单接入与门店库存对账' AS description,
+-           '/apps/pos?tab=cashier' AS entry_path, 123 AS sort_order
++           '/apps/pos?tab=pos' AS entry_path, 123 AS sort_order
+ ) a
+ WHERE NOT EXISTS (SELECT 1 FROM wb_app x WHERE x.tenant_id = t.tenant_id AND x.app_id = a.app_id);
+ 
+diff --git a/industry-suites/retail-chain/menus.yaml b/industry-suites/retail-chain/menus.yaml
+index 8b0561d..b8f62da 100644
+--- a/industry-suites/retail-chain/menus.yaml
++++ b/industry-suites/retail-chain/menus.yaml
+@@ -16,41 +16,41 @@ menu:
+     route: /workbench
+     permission: workbench:read
+     children:
+-      # 零售前台（CRM-V01/V02/V03）：后端与契约已交付，crm 微应用页签随后端契约补齐后即为可用入口
++      # 零售前台（CRM-V01/V02/V03）：由独立微应用 web/pos（fl-pos）承载，按 /apps/pos 页签深链
+       - id: grp00
+         title: 零售前台
+         type: group
+-        source_dir: web/crm-app
+-        app_note: 单元应用编码 fl-crm-pos/fl-crm-omni/fl-crm-promo 由套件安装后物化，统一由 crm 微应用（wb_app：fl-crm）按 tab 承载，路由 /apps/crm。
++        source_dir: web/pos
++        app_note: 单元应用编码 fl-crm-pos/fl-crm-omni/fl-crm-promo 由套件安装后物化，统一由零售 POS 微应用（wb_app：fl-pos）按 tab 承载，路由 /apps/pos。
+         children:
+           - id: crm.pos
+             title: POS 收银与日结
+             app_id: fl-crm-pos
+-            route: "/apps/crm?tab=pos"
++            route: "/apps/pos?tab=pos"
+             permission: crm:pos:read
+             children:
+-              - {id: crm.pos.stores, title: 门店与收银台, route: "/apps/crm?tab=pos&sub=stores", view_key: stores, permission: crm:retail:read}
+-              - {id: crm.pos.checkout, title: 收银台开单, route: "/apps/crm?tab=pos&sub=checkout", view_key: checkout, permission: crm:pos:read}
+-              - {id: crm.pos.shifts, title: 班次与交班, route: "/apps/crm?tab=pos&sub=shifts", view_key: shifts, permission: crm:pos:shift}
+-              - {id: crm.pos.dayclose, title: 门店日结, route: "/apps/crm?tab=pos&sub=dayclose", view_key: dayclose, permission: crm:pos:dayclose}
++              - {id: crm.pos.stores, title: 门店与收银台, route: "/apps/pos?tab=pos&sub=stores", view_key: stores, permission: crm:retail:read}
++              - {id: crm.pos.checkout, title: 收银台开单, route: "/apps/pos?tab=pos&sub=workstation", view_key: checkout, permission: crm:pos:read}
++              - {id: crm.pos.shifts, title: 班次与交班, route: "/apps/pos?tab=pos&sub=stores", view_key: shifts, permission: crm:pos:shift}
++              - {id: crm.pos.dayclose, title: 门店日结, route: "/apps/pos?tab=pos&sub=orders", view_key: dayclose, permission: crm:pos:dayclose}
+           - id: crm.omni
+             title: 全渠道订单
+             app_id: fl-crm-omni
+-            route: "/apps/crm?tab=omni"
++            route: "/apps/pos?tab=omni"
+             permission: crm:omni:read
+             children:
+-              - {id: crm.omni.channels, title: 渠道接入, route: "/apps/crm?tab=omni&sub=channels", view_key: channels, permission: crm:omni:read}
+-              - {id: crm.omni.orders, title: 订单路由, route: "/apps/crm?tab=omni&sub=orders", view_key: orders, permission: crm:omni:read}
+-              - {id: crm.omni.fulfillments, title: 拆单与履约, route: "/apps/crm?tab=omni&sub=fulfillments", view_key: fulfillments, permission: crm:omni:fulfill}
+-              - {id: crm.omni.pickup, title: 自提核销, route: "/apps/crm?tab=omni&sub=pickup", view_key: pickup, permission: crm:omni:fulfill}
++              - {id: crm.omni.channels, title: 渠道接入, route: "/apps/pos?tab=omni&sub=channels", view_key: channels, permission: crm:omni:read}
++              - {id: crm.omni.orders, title: 订单路由, route: "/apps/pos?tab=omni&sub=orders", view_key: orders, permission: crm:omni:read}
++              - {id: crm.omni.fulfillments, title: 拆单与履约, route: "/apps/pos?tab=omni&sub=orders", view_key: fulfillments, permission: crm:omni:fulfill}
++              - {id: crm.omni.pickup, title: 自提核销, route: "/apps/pos?tab=omni&sub=orders", view_key: pickup, permission: crm:omni:fulfill}
+           - id: crm.promo
+             title: 促销与价格
+             app_id: fl-crm-promo
+-            route: "/apps/crm?tab=promo"
++            route: "/apps/pos?tab=promo"
+             permission: crm:promo:read
+             children:
+-              - {id: crm.promo.campaigns, title: 促销活动, route: "/apps/crm?tab=promo&sub=campaigns", view_key: campaigns, permission: crm:promo:read}
+-              - {id: crm.promo.pricing, title: 价格试算, route: "/apps/crm?tab=promo&sub=pricing", view_key: pricing, permission: crm:promo:read}
++              - {id: crm.promo.campaigns, title: 促销活动, route: "/apps/pos?tab=promo&sub=promotions", view_key: campaigns, permission: crm:promo:read}
++              - {id: crm.promo.pricing, title: 价格试算, route: "/apps/pos?tab=promo&sub=pricing", view_key: pricing, permission: crm:promo:read}
+       - id: grp01
+         title: 门店与会员
+         type: group
+diff --git a/industry-suites/retail-chain/suite.yaml b/industry-suites/retail-chain/suite.yaml
+index 28d7927..d77e1ae 100644
+--- a/industry-suites/retail-chain/suite.yaml
++++ b/industry-suites/retail-chain/suite.yaml
+@@ -39,7 +39,7 @@ suite:
+     assumptions:
+       - 首发口径按《01-行业套件设计》§3.3 的 7 个首发套件定义确定：本套件对应「连锁零售」，面向多门店、直营与加盟并存的零售连锁企业。
+       - 本组合按现有单元真实能力收敛，未新增通用单元；零售前台能力由 CRM-V01/V02/V03 三个垂直单元补充。
+-      - POS/全渠道/促销三单元共用 crm 微应用入口（fl-crm），按 tab=pos/omni/promo 区分页签。
++      - POS/全渠道/促销三单元共用零售 POS 微应用入口（fl-pos，/apps/pos），按 tab=pos/omni/promo 区分页签。
+       - 「门店」在现有模型中用 `crm_retail_store`（零售门店）+ `scm_warehouse`（门店仓）组合表达，门店维度行级数据范围仍为平台缺口（G-07 同源）。
+ 
+   target:
+@@ -73,9 +73,9 @@ suite:
+     basis: 现有通用单元真实能力 + 零售前台 3 个垂直单元；商品中心、RFM、门店坪效等缺口单列 gaps.md
+ 
+   units:
+-    - {unit_id: fl-crm-pos, delivery_id: CRM-V01, unit_code: CRM-V01, name: POS 收银与门店日结, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/crm?tab=pos", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:retail:read, crm:retail:write, crm:pos:read, crm:pos:write, crm:pos:checkout, crm:pos:refund, crm:pos:shift, crm:pos:dayclose], capabilities: [门店与收银台主数据, 班次开交班与现金盘点, POS 开单/挂单/扫码与会员价, 聚合支付与退款, 门店日结, 门店可售库存扣减与渠道库存对账]}
+-    - {unit_id: fl-crm-omni, delivery_id: CRM-V02, unit_code: CRM-V02, name: 全渠道订单中心, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/crm?tab=omni", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:omni:read, crm:omni:write, crm:omni:split, crm:omni:fulfill], capabilities: [线上/门店/自提多渠道订单接入与幂等, 渠道来源路由与门店履约分配, 拆单合单与多仓履约, 自提码核销与逆向退货]}
+-    - {unit_id: fl-crm-promo, delivery_id: CRM-V03, unit_code: CRM-V03, name: 促销与价格引擎, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/crm?tab=promo", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:promo:read, crm:promo:write], capabilities: [组合促销与阶梯折扣, 会员价与限时特价, 满减满赠与优惠分摊, 价格优先级与冲突校验, 促销 ROI 回溯]}
++    - {unit_id: fl-crm-pos, delivery_id: CRM-V01, unit_code: CRM-V01, name: POS 收银与门店日结, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/pos?tab=pos", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:retail:read, crm:retail:write, crm:pos:read, crm:pos:write, crm:pos:checkout, crm:pos:refund, crm:pos:shift, crm:pos:dayclose], capabilities: [门店与收银台主数据, 班次开交班与现金盘点, POS 开单/挂单/扫码与会员价, 聚合支付与退款, 门店日结, 门店可售库存扣减与渠道库存对账]}
++    - {unit_id: fl-crm-omni, delivery_id: CRM-V02, unit_code: CRM-V02, name: 全渠道订单中心, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/pos?tab=omni", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:omni:read, crm:omni:write, crm:omni:split, crm:omni:fulfill], capabilities: [线上/门店/自提多渠道订单接入与幂等, 渠道来源路由与门店履约分配, 拆单合单与多仓履约, 自提码核销与逆向退货]}
++    - {unit_id: fl-crm-promo, delivery_id: CRM-V03, unit_code: CRM-V03, name: 促销与价格引擎, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/pos?tab=promo", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:promo:read, crm:promo:write], capabilities: [组合促销与阶梯折扣, 会员价与限时特价, 满减满赠与优惠分摊, 价格优先级与冲突校验, 促销 ROI 回溯]}
+     - {unit_id: fl-crm-account, delivery_id: P1-10, unit_code: FL-CRM-01, name: 客户 360, domain: CRM, version: 0.1.0, tier: core, required: true, entry: "/apps/crm?tab=account", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:account:read, crm:account:write], capabilities: [企业客户/团购客户主数据与联系人, 活动时间线与商机报价订单发票聚合快照]}
+     - {unit_id: fl-crm-member, delivery_id: P1-14, unit_code: FL-CRM-05, name: 会员与营销, domain: CRM, version: 0.1.0, tier: core, required: true, entry: "/apps/crm?tab=member", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:member:read, crm:member:write, crm:campaign:read, crm:campaign:write], capabilities: [会员档案与等级, 积分台账, 优惠券, 客群分群, 营销活动与 ROI 指标]}
+     - {unit_id: fl-crm-service, delivery_id: P2-13, unit_code: CRM-05, name: 售后服务与工单, domain: CRM, version: 0.1.0, tier: standard, required: true, entry: "/apps/crm?tab=service", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:service:read, crm:service:write, crm:service:dispatch], capabilities: [服务请求受理与派单, SLA 计时与超时升级, 备件领用与回访满意度]}
+diff --git a/platform/tenant/src/main/java/com/fenglin/cloud/tenant/suite/SuiteUnits.java b/platform/tenant/src/main/java/com/fenglin/cloud/tenant/suite/SuiteUnits.java
+index 08af3db..644a998 100644
+--- a/platform/tenant/src/main/java/com/fenglin/cloud/tenant/suite/SuiteUnits.java
++++ b/platform/tenant/src/main/java/com/fenglin/cloud/tenant/suite/SuiteUnits.java
+@@ -107,10 +107,11 @@ public final class SuiteUnits {
+                 "fl-scm-freight");
+ 
+         // 零售前台扩展：后端 fl-biz-crm:8095（/api/crm/retail、/api/crm/pos、
+-        // /api/crm/promotions、/api/crm/omni），入口由 crm 微应用 tab=pos/omni/promo 承载
+-        add("CRM-V01", "POS 收银与门店日结", "CRM", "/apps/crm?tab=pos", "fl-crm-pos");
+-        add("CRM-V02", "全渠道订单中心", "CRM", "/apps/crm?tab=omni", "fl-crm-omni");
+-        add("CRM-V03", "促销与价格引擎", "CRM", "/apps/crm?tab=promo", "fl-crm-promo");
++        // /api/crm/promotions、/api/crm/omni），入口由零售 POS 微应用
++        // web/pos（wb_app：fl-pos）按 tab=pos/omni/promo 承载
++        add("CRM-V01", "POS 收银与门店日结", "CRM", "/apps/pos?tab=pos", "fl-crm-pos");
++        add("CRM-V02", "全渠道订单中心", "CRM", "/apps/pos?tab=omni", "fl-crm-omni");
++        add("CRM-V03", "促销与价格引擎", "CRM", "/apps/pos?tab=promo", "fl-crm-promo");
+ 
+         // 制造成本核算：后端 fl-biz-mom:8098（/api/mom/cost/**），入口由 mom 微应用 tab=cost 承载
+         add("MOM-V01", "制造成本核算", "MOM", "/apps/mom?tab=cost", "fl-mom-cost");
+diff --git a/web/pos/src/App.smoke.spec.js b/web/pos/src/App.smoke.spec.js
+index be4726b..a0b4868 100644
+--- a/web/pos/src/App.smoke.spec.js
++++ b/web/pos/src/App.smoke.spec.js
+@@ -71,6 +71,21 @@ describe('App · 演示数据烟囱', () => {
+     expect(wrapper.text()).toContain('待确认')
+   })
+ 
++  it('套件深链 tab=pos 归一化为收银台模块', async () => {
++    wrapper = mount(App, {
++      props: {
++        permissions: Object.values(POS_PERMISSIONS),
++        mock: true,
++        initialTab: 'pos'
++      },
++      attachTo: document.body
++    })
++    await tick(400)
++    const cashier = navModule(wrapper, '收银台')
++    expect(cashier.classes()).toContain('active')
++    expect(wrapper.text()).toContain('扫码开单')
++  })
++
+   it('只读视角隐藏开班并禁用收款', async () => {
+     wrapper = mount(App, {
+       props: {
+diff --git a/web/pos/src/App.vue b/web/pos/src/App.vue
+index e3752be..470b8af 100644
+--- a/web/pos/src/App.vue
++++ b/web/pos/src/App.vue
+@@ -6,7 +6,7 @@ import PromoModule from './components/promo/PromoModule.vue'
+ import OmniModule from './components/omni/OmniModule.vue'
+ import StockModule from './components/stock/StockModule.vue'
+ import { createApi, isMockEnabled, persistMockEnabled } from './api'
+-import { MODULES, MODULE_MAP, PERSONAS } from './constants'
++import { MODULES, MODULE_MAP, PERSONAS, normalizeTabKey } from './constants'
+ import { createPermissionSet, findPersona, personaByPermissions, resolveViewMode } from './permissions'
+ import { today } from './format'
+ 
+@@ -90,7 +90,7 @@ const navGroups = computed(() => MODULES.map(module => ({
+ 
+ const allowedModules = computed(() => navGroups.value.map(module => module.key))
+ 
+-const initialTabKey = (props.initialTab || readParam('tab') || '').trim()
++const initialTabKey = normalizeTabKey(props.initialTab || readParam('tab') || '')
+ const activeModule = ref(
+   allowedModules.value.includes(initialTabKey) ? initialTabKey : (allowedModules.value[0] || 'cashier'))
+ 
+diff --git a/web/pos/src/constants.js b/web/pos/src/constants.js
+index a4660cb..d9aee9d 100644
+--- a/web/pos/src/constants.js
++++ b/web/pos/src/constants.js
+@@ -99,6 +99,14 @@ export const MODULE_MAP = MODULES.reduce((result, item) => {
+   return result
+ }, {})
+ 
++// 套件单元（CRM-V01）深链统一使用 tab=pos 指向收银台，映射到模块键 cashier
++export const TAB_ALIASES = { pos: 'cashier' }
++
++export function normalizeTabKey(key = '') {
++  const value = String(key || '').trim()
++  return TAB_ALIASES[value] || value
++}
++
+ export const STORE_STATUSES = [
+   { value: 'ACTIVE', label: '营业中', tone: 'ok' },
+   { value: 'INACTIVE', label: '已停业', tone: 'gray' }
+diff --git a/web/shared/suite-catalog.js b/web/shared/suite-catalog.js
+index 1b59d9e..58f5f1a 100644
+--- a/web/shared/suite-catalog.js
++++ b/web/shared/suite-catalog.js
+@@ -87,9 +87,9 @@ export const UNITS = [
+   { unitCode: 'SCM-TMS-04', name: '运费计费与对账', domain: 'TMS', appIds: ['fl-scm-freight'], entryPath: '/apps/scm?tab=freight' },
+ 
+   // ---------------------------------------------------------------- 行业 P0 垂直扩展单元（MVP 已交付）
+-  { unitCode: 'CRM-V01', name: 'POS 收银与门店日结', domain: 'CRM', appIds: ['fl-crm-pos'], entryPath: '/apps/crm?tab=pos' },
+-  { unitCode: 'CRM-V02', name: '全渠道订单中心', domain: 'CRM', appIds: ['fl-crm-omni'], entryPath: '/apps/crm?tab=omni' },
+-  { unitCode: 'CRM-V03', name: '促销与价格引擎', domain: 'CRM', appIds: ['fl-crm-promo'], entryPath: '/apps/crm?tab=promo' },
++  { unitCode: 'CRM-V01', name: 'POS 收银与门店日结', domain: 'CRM', appIds: ['fl-crm-pos'], entryPath: '/apps/pos?tab=pos' },
++  { unitCode: 'CRM-V02', name: '全渠道订单中心', domain: 'CRM', appIds: ['fl-crm-omni'], entryPath: '/apps/pos?tab=omni' },
++  { unitCode: 'CRM-V03', name: '促销与价格引擎', domain: 'CRM', appIds: ['fl-crm-promo'], entryPath: '/apps/pos?tab=promo' },
+   { unitCode: 'MOM-V01', name: '制造成本核算', domain: 'MOM', appIds: ['fl-mom-cost'], entryPath: '/apps/mom?tab=cost' },
+   { unitCode: 'PM-V01', name: '工程进度计量与产值结算', domain: 'PM', appIds: ['fl-pm-measurement'], entryPath: '/apps/pm?tab=measurement' }
+ ]
+diff --git a/web/workbench/src/__tests__/app-manifest.spec.js b/web/workbench/src/__tests__/app-manifest.spec.js
+index 323e81b..7ef494d 100644
+--- a/web/workbench/src/__tests__/app-manifest.spec.js
++++ b/web/workbench/src/__tests__/app-manifest.spec.js
+@@ -785,8 +785,22 @@ describe('工作台应用清单接管', () => {
+       entryPath: null
+     })
+     expect(app.name).toBe('丰麟云零售·门店收银')
+-    expect(app.entryPath).toBe('/apps/pos?tab=cashier')
++    expect(app.entryPath).toBe('/apps/pos?tab=pos')
+     expect(app.subscription).toBe('SUBSCRIBED')
+     expect(app.availability).toBe('READY')
++
++    const posUnit = normalizeAppManifest({
++      appId: 'fl-crm-pos', name: 'POS 收银与门店日结', availability: 'PLANNED', entryPath: null
++    })
++    const omniUnit = normalizeAppManifest({
++      appId: 'fl-crm-omni', name: '全渠道订单中心', availability: 'PLANNED', entryPath: null
++    })
++    const promoUnit = normalizeAppManifest({
++      appId: 'fl-crm-promo', name: '促销与价格引擎', availability: 'PLANNED', entryPath: null
++    })
++    expect(posUnit.entryPath).toBe('/apps/pos?tab=pos')
++    expect(omniUnit.entryPath).toBe('/apps/pos?tab=omni')
++    expect(promoUnit.entryPath).toBe('/apps/pos?tab=promo')
++    expect([posUnit, omniUnit, promoUnit].every(item => item.availability === 'READY')).toBe(true)
+   })
+ })
+diff --git a/web/workbench/src/constants.js b/web/workbench/src/constants.js
+index e58fd59..972922a 100644
+--- a/web/workbench/src/constants.js
++++ b/web/workbench/src/constants.js
+@@ -364,11 +364,26 @@ const APP_MANIFEST_OVERRIDES = {
+     entryPath: '/apps/cln?tab=insurance'
+   },
+   // 零售 POS 套件（CRM-V01/V02/V03）由独立微应用 web/pos 承载：收银台、促销分摊、
+-  // 全渠道履约与门店库存按页签深链，入口统一 /apps/pos
++  // 全渠道履约与门店库存按页签深链，入口统一 /apps/pos，收银台页签为 tab=pos
+   'fl-pos': {
+     name: '丰麟云零售·门店收银',
+     description: '门店与收银台开班交班、扫码开单与聚合支付、退货冲正与日结、促销叠加与分摊、全渠道订单接入与门店库存对账',
+-    entryPath: '/apps/pos?tab=cashier'
++    entryPath: '/apps/pos?tab=pos'
++  },
++  'fl-crm-pos': {
++    name: '丰麟云零售·POS 收银与门店日结',
++    description: '门店与收银台开班交班、扫码开单、促销试算、聚合支付、退货冲正与日结',
++    entryPath: '/apps/pos?tab=pos'
++  },
++  'fl-crm-omni': {
++    name: '丰麟云零售·全渠道订单中心',
++    description: '第三方渠道订单接入、门店路由锁库、多门店拆单、发货与自提备货核销',
++    entryPath: '/apps/pos?tab=omni'
++  },
++  'fl-crm-promo': {
++    name: '丰麟云零售·促销与价格引擎',
++    description: '满减折扣与门槛促销、优惠分摊与价格试算、促销优先级与叠加控制',
++    entryPath: '/apps/pos?tab=promo'
+   }
+ }
+ 
+@@ -847,7 +862,7 @@ export function normalizeAppManifest(app) {
+     return app
+   }
+   // 固定资产、合同全生命周期、法务与诉讼、内控与审计、薪酬与个税、协同办公、应收应付、全面预算、税务与发票、供应链、客户域为前端接管的可启动入口，不受后端 PLANNED / 未订阅占位限制
+-  if (['fl-asset', 'fl-asset-facility', 'fl-eam-facility', 'fl-ctr', 'fl-grc-legal', 'fl-grc-audit', 'fl-pay', 'fl-oa', 'fl-fin-ar', 'fl-fin-ap', 'fl-fin-budget', 'fl-fin-tax', 'fl-fin-travel', 'fl-fin-treasury', 'fl-fin-consolidation', 'fl-scm', 'fl-scm-purchase', 'fl-scm-inventory', 'fl-scm-logistics', 'fl-scm-replenishment', 'fl-crm', 'fl-prj', 'fl-bi', 'fl-ai', 'fl-mom', 'fl-edu', 'fl-edu-admission', 'fl-edu-student', 'fl-edu-academic', 'fl-tms', 'fl-scm-tms-order', 'fl-scm-tms-dispatch', 'fl-scm-tms-tracking', 'fl-scm-freight', 'fl-cln', 'fl-cln-web', 'fl-cln-patient', 'fl-cln-registration', 'fl-cln-visit', 'fl-cln-emr', 'fl-fin-medical', 'fl-fin-insurance', 'fl-pos'].includes(app.appId)) {
++  if (['fl-asset', 'fl-asset-facility', 'fl-eam-facility', 'fl-ctr', 'fl-grc-legal', 'fl-grc-audit', 'fl-pay', 'fl-oa', 'fl-fin-ar', 'fl-fin-ap', 'fl-fin-budget', 'fl-fin-tax', 'fl-fin-travel', 'fl-fin-treasury', 'fl-fin-consolidation', 'fl-scm', 'fl-scm-purchase', 'fl-scm-inventory', 'fl-scm-logistics', 'fl-scm-replenishment', 'fl-crm', 'fl-prj', 'fl-bi', 'fl-ai', 'fl-mom', 'fl-edu', 'fl-edu-admission', 'fl-edu-student', 'fl-edu-academic', 'fl-tms', 'fl-scm-tms-order', 'fl-scm-tms-dispatch', 'fl-scm-tms-tracking', 'fl-scm-freight', 'fl-cln', 'fl-cln-web', 'fl-cln-patient', 'fl-cln-registration', 'fl-cln-visit', 'fl-cln-emr', 'fl-fin-medical', 'fl-fin-insurance', 'fl-pos', 'fl-crm-pos', 'fl-crm-omni', 'fl-crm-promo'].includes(app.appId)) {
+     return { ...app, ...override, subscription: 'SUBSCRIBED', availability: 'READY' }
+   }
+   if (app.subscription !== 'SUBSCRIBED') {
+diff --git a/web/workbench/src/views/PosAppView.vue b/web/workbench/src/views/PosAppView.vue
+index 8356d82..073a5f9 100644
+--- a/web/workbench/src/views/PosAppView.vue
++++ b/web/workbench/src/views/PosAppView.vue
+@@ -89,7 +89,7 @@ onBeforeUnmount(() => {
+           <h1>丰麟云零售 · 门店收银与全渠道履约</h1>
+           <p class="muted" style="margin-top: 8px;">
+             收银台、促销与分摊、全渠道履约、门店库存共用同一登录态、租户上下文与 crm:* 权限点，
+-            由工作台按应用清单装载；入口页签通过 ?tab=cashier|promo|omni|stock 直达。
++            由工作台按应用清单装载；入口页签通过 ?tab=pos|promo|omni|stock 直达（pos 为收银台别名）。
+           </p>
+         </div>
+         <span class="pill">微前端 · ESM 装载</span>
+-- 
+2.47.3
+
