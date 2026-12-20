@@ -1,0 +1,37 @@
+[
+  {
+    "id": "WB-21",
+    "title": "待办类型筛选",
+    "role": "tenantadmin",
+    "status": "PASS",
+    "note": "列表 3 → 1 行"
+  },
+  {
+    "id": "FIN-07",
+    "title": "应收应付看板",
+    "role": "finance",
+    "status": "FAIL",
+    "note": "异常：locator.innerText: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('body')\n"
+  },
+  {
+    "id": "PAY-01",
+    "title": "薪酬看板渲染",
+    "role": "finance",
+    "status": "FAIL",
+    "note": "异常：page.waitForTimeout: Target page, context or browser has been closed"
+  },
+  {
+    "id": "PAY-02",
+    "title": "工资表页签",
+    "role": "finance",
+    "status": "FAIL",
+    "note": "异常：browser.newContext: Target page, context or browser has been closed"
+  },
+  {
+    "id": "PAY-03",
+    "title": "算薪向导步骤",
+    "role": "finance",
+    "status": "FAIL",
+    "note": "异常：browser.newContext: Target page, context or browser has been closed"
+  }
+]

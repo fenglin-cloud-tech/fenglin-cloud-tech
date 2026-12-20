@@ -1,0 +1,116 @@
+[
+  {
+    "id": "FIN-07a",
+    "title": "应收与收入页签加载",
+    "status": "FAIL",
+    "note": "ok 页面文本不可读；错误 "
+  },
+  {
+    "id": "FIN-07b",
+    "title": "应付与结算页签加载",
+    "status": "PASS",
+    "note": "文本 1261 字，关键词命中"
+  },
+  {
+    "id": "PAY-01",
+    "title": "薪酬看板渲染",
+    "status": "PASS",
+    "note": "看板 KPI 渲染"
+  },
+  {
+    "id": "PAY-02",
+    "title": "工资表页签",
+    "status": "PASS",
+    "note": "含 工资表 内容"
+  },
+  {
+    "id": "PAY-03",
+    "title": "算薪向导页签",
+    "status": "FAIL",
+    "note": "页签不可点击"
+  },
+  {
+    "id": "PAY-04",
+    "title": "个税明细页签",
+    "status": "PASS",
+    "note": "含 个税明细 内容"
+  },
+  {
+    "id": "PAY-05",
+    "title": "银行代发页签",
+    "status": "PASS",
+    "note": "含 银行代发 内容"
+  },
+  {
+    "id": "GRC-01",
+    "title": "合同看板",
+    "status": "PASS",
+    "note": "看板渲染，合同总数与接口一致"
+  },
+  {
+    "id": "GRC-02",
+    "title": "合同列表与筛选",
+    "status": "PASS",
+    "note": "列表数据渲染"
+  },
+  {
+    "id": "GRC-05",
+    "title": "到期提醒",
+    "status": "PASS",
+    "note": "30/60/90 天窗口渲染"
+  },
+  {
+    "id": "GRC-06",
+    "title": "合同详情与操作",
+    "status": "PASS",
+    "note": "详情字段完整"
+  },
+  {
+    "id": "GRC-04",
+    "title": "新建合同成功",
+    "status": "FAIL",
+    "note": "接口 400，合同总数 10 → 10 {\"code\":\"FL100400\",\"message\":\"合同开始日期不能为空\",\"requestId\":\"7893a0b9-7ea7-49a6-a0b0-2b92dde315e6\",\"data\":null}"
+  },
+  {
+    "id": "GRC-03",
+    "title": "新建合同必填校验",
+    "status": "PASS",
+    "note": "空表单提交返回 400 FL100400 合同类型不能为空"
+  },
+  {
+    "id": "OAC-01",
+    "title": "协同首页",
+    "status": "PASS",
+    "note": "公告/会议/任务区块渲染"
+  },
+  {
+    "id": "OAC-02",
+    "title": "公告列表",
+    "status": "PASS",
+    "note": "公告「丰麟云枢协同办公正式上线」渲染"
+  },
+  {
+    "id": "OAC-03",
+    "title": "文档库",
+    "status": "PASS",
+    "note": "文档库渲染"
+  },
+  {
+    "id": "OAC-04",
+    "title": "任务看板",
+    "status": "PASS",
+    "note": "任务「评审协同办公接口契约」渲染"
+  },
+  {
+    "id": "OAC-05",
+    "title": "会议室预约",
+    "status": "PASS",
+    "note": "会议室页渲染"
+  },
+  {
+    "id": "OAC-06",
+    "title": "档案管理",
+    "status": "PASS",
+    "note": "档案页渲染"
+  }
+]

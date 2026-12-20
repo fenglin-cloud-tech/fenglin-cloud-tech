@@ -57,6 +57,14 @@ const statusText = {
   REJECTED: '已驳回'
 }
 
+// 费用类型枚举 → 中文标签，与提交表单下拉保持一致，避免列表出现 MEAL/TRAVEL 等原始码值
+const categoryText = {
+  TRAVEL: '差旅',
+  MEAL: '餐饮',
+  EQUIPMENT: '设备',
+  MEETING: '会议'
+}
+
 const approverSourceText = {
   MANAGER: '直属上级',
   TENANT_ADMIN: '租户管理员（回退）',
@@ -182,7 +190,7 @@ export function mount(el, props) {
   const App = {
     setup() {
       onMounted(load)
-      return { state, submit, gotoPage, money, statusText, approverSourceText, canSubmit, props }
+      return { state, submit, gotoPage, money, statusText, categoryText, approverSourceText, canSubmit, props }
     },
     template: `
       <div class="fl-exp">
@@ -246,7 +254,7 @@ export function mount(el, props) {
               <tr v-for="r in state.reports" :key="r.id">
                 <td>{{ r.reportNo }}</td>
                 <td>{{ r.applicant }}</td>
-                <td>{{ r.category }}</td>
+                <td>{{ categoryText[r.category] || r.category }}</td>
                 <td>{{ money(r.amount) }} {{ r.currency }}</td>
                 <td><span class="status" :class="r.status">{{ statusText[r.status] || r.status }}</span></td>
               </tr>
