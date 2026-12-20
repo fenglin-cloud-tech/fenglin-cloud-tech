@@ -101,5 +101,38 @@
 ## 6. 范围声明与后续
 
 - 本片只覆盖运营类四个微应用与工作台登录/租户/入口，未跑全量 25 服务与费用、财务等其它域。
-- 未提交、未 push；改动文件：`web/hcm-app/src/App.vue`、`platform/common/.../GlobalExceptionHandler.java`、新增 `V125__crm_app_unit_fix.sql`、新增 `GlobalExceptionHandlerTest.java`、新增本报告目录 `docs/qa/ops-slice/`。
+- 3 个修复已提交到本地分支 `qa/ops-slice-fixes`（基于 main `82a0603`），未 push；报告目录 `docs/qa/ops-slice/` 仅作为测试证据留档，不包含在修复 patch 中。
 - 建议下一片：补齐 GAP-01/02 后进行跨租户数据隔离与三类业务角色的正向用例；补齐 GAP-03/04 后复测应用中心入口矩阵。
+
+## 7. 收尾提交与 patch
+
+| 项 | 值 |
+|---|---|
+| 本地分支 | `qa/ops-slice-fixes`（基线 main `82a0603`） |
+| 修复 commit | `9b36c58a6118376a8cd71eec3742c1bb130c494c` |
+| commit 标题 | `fix(ops-slice): 修复 HCM 深链空列表、客户域入口映射与未知接口 404` |
+| 文件数 | 4（2 修改 + 2 新增），+47 行 / -0 行 |
+| patch 文件 | `/trae/shared/agv2_b75d62c1b5191c9a4e72e25e46a7e5e46801141f/click-test/ops/patches/0001-ops-slice-three-fixes.patch` |
+| patch 大小 | 5937 bytes |
+| patch SHA-256 | `849e10e7325619805fbdf28befd5b449348abdcec3784041bba84aa31aef3b34` |
+
+commit 包含文件：
+
+| 文件 | 变更 | 对应缺陷 |
+|---|---|---|
+| `web/hcm-app/src/App.vue` | +7 | QA-OPS-FE-01 |
+| `domains/workbench/src/main/resources/db/migration/V125__crm_app_unit_fix.sql` | +6（新增） | QA-OPS-BE-01 |
+| `platform/common/src/main/java/com/fenglin/cloud/common/api/GlobalExceptionHandler.java` | +8 | QA-OPS-BE-02 |
+| `platform/common/src/test/java/com/fenglin/cloud/common/api/GlobalExceptionHandlerTest.java` | +26（新增） | QA-OPS-BE-02 |
+
+patch 校验结果：
+
+| 校验项 | 结果 |
+|---|---|
+| `git apply --check`（main `82a0603` 干净工作区） | 通过 |
+| 实际应用 `git apply` 到 main 工作区 | 成功，改动 4 文件 |
+| `git apply --check --reverse`（已修复工作区） | 通过 |
+| `git patch-id` 比对（commit vs patch 文件） | 一致：`014673095355d10287371cee892ee567ad208663` |
+| patch 文件清单（`git apply --numstat`） | 4 个文件，与 commit 一致，无测试报告/截图混入 |
+
+未 push；main 分支保持 `82a0603` 未被改写。
