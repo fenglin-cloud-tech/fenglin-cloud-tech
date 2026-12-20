@@ -3,6 +3,7 @@ import { session } from './store'
 import LoginView from './views/LoginView.vue'
 import TenantSelectView from './views/TenantSelectView.vue'
 import WorkbenchView from './views/WorkbenchView.vue'
+import SearchView from './views/SearchView.vue'
 import TodoCenterView from './views/TodoCenterView.vue'
 import MessageCenterView from './views/MessageCenterView.vue'
 import AppCenterView from './views/AppCenterView.vue'
@@ -26,6 +27,7 @@ const routes = [
   { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
   { path: '/tenants', name: 'tenants', component: TenantSelectView },
   { path: '/workbench', name: 'workbench', component: WorkbenchView, meta: { requiresTenant: true } },
+  { path: '/workbench/search', name: 'search', component: SearchView, meta: { requiresTenant: true } },
   { path: '/workbench/todos', name: 'todos', component: TodoCenterView, meta: { requiresTenant: true } },
   { path: '/workbench/messages', name: 'messages', component: MessageCenterView, meta: { requiresTenant: true } },
   { path: '/workbench/apps', name: 'apps', component: AppCenterView, meta: { requiresTenant: true } },

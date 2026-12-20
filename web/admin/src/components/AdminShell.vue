@@ -20,6 +20,9 @@ const links = [
   { name: 'suite-catalog', label: '行业套件目录', to: '/suites' },
   { name: 'suite-provisioning', label: '租户开通向导', to: '/tenants/provision' },
   { name: 'tenant-suites', label: '租户套件管理', to: '/tenant-suites' },
+  // 生态控制台（P7）
+  { name: 'suite-factory', label: '套件工厂', to: '/ecosystem/suite-factory' },
+  { name: 'connector-console', label: '连接器控制台', to: '/ecosystem/connectors' },
   // 订阅计费（计费域）
   { name: 'billing-plans', label: '套餐与版本', to: '/billing/plans', key: 'plans' },
   { name: 'billing-subscriptions', label: '订阅管理', to: '/billing/subscriptions', key: 'subscriptions' },

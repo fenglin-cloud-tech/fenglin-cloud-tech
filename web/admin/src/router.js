@@ -8,6 +8,8 @@ import AuditConsoleView from './views/AuditConsoleView.vue'
 import SuiteCatalogView from './views/SuiteCatalogView.vue'
 import SuiteProvisioningView from './views/SuiteProvisioningView.vue'
 import TenantSuitesView from './views/TenantSuitesView.vue'
+import SuiteFactoryView from './views/SuiteFactoryView.vue'
+import ConnectorConsoleView from './views/ConnectorConsoleView.vue'
 import BillingPlansView from './views/BillingPlansView.vue'
 import BillingSubscriptionsView from './views/BillingSubscriptionsView.vue'
 import BillingUsageView from './views/BillingUsageView.vue'
@@ -29,6 +31,9 @@ export const router = createRouter({
     { path: '/suites', name: 'suite-catalog', component: SuiteCatalogView },
     { path: '/tenants/provision', name: 'suite-provisioning', component: SuiteProvisioningView },
     { path: '/tenant-suites', name: 'tenant-suites', component: TenantSuitesView },
+    // 生态控制台：套件工厂（制品/评审/市场）与连接器控制台（P7 后端）
+    { path: '/ecosystem/suite-factory', name: 'suite-factory', component: SuiteFactoryView },
+    { path: '/ecosystem/connectors', name: 'connector-console', component: ConnectorConsoleView },
     // 订阅计费控制台：管理端独立部署，接口经 8090 网关 /api/admin/billing/**
     { path: '/billing', redirect: '/billing/plans' },
     { path: '/billing/plans', name: 'billing-plans', component: BillingPlansView },

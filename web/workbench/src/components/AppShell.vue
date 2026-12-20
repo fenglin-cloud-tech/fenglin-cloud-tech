@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { session, logout } from '../store'
 import { workbench, refreshSummary, resetWorkbench } from '../workbench-store'
 import { USING_MOCK } from '../api'
+import GlobalSearch from './GlobalSearch.vue'
 
 defineProps({
   title: { type: String, required: true },
@@ -15,6 +16,7 @@ const router = useRouter()
 
 const navItems = computed(() => [
   { key: 'home', label: '工作台', to: '/workbench', badge: 0 },
+  { key: 'search', label: '全局搜索', to: '/workbench/search', badge: 0 },
   { key: 'todos', label: '待办中心', to: '/workbench/todos', badge: workbench.summary?.unreadTodoCount || 0 },
   { key: 'messages', label: '消息中心', to: '/workbench/messages', badge: workbench.summary?.unreadMessageCount || 0 },
   { key: 'apps', label: '应用中心', to: '/workbench/apps', badge: 0 },
@@ -39,6 +41,7 @@ function signOut() {
         <div class="brand">丰麟云枢</div>
         <span class="brand-sub">统一工作台</span>
       </div>
+      <GlobalSearch />
       <div class="who">
         <span v-if="USING_MOCK" class="mock-tag">演示数据</span>
         <span class="tenant">{{ session.tenantName || '未选择租户' }}</span>
