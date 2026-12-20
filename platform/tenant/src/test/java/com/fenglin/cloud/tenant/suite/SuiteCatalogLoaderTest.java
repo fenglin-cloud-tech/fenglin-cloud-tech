@@ -33,8 +33,8 @@ class SuiteCatalogLoaderTest {
         assertThat(manufacturing.version()).isEqualTo("1.0.0");
         // 内容包未声明 industry_code，加载器按设计 01 §3.3 映射为行业编码
         assertThat(manufacturing.industryCode()).isEqualTo("MANUFACTURING_DISCRETE");
-        assertThat(manufacturing.units()).hasSize(34);
-        assertThat(manufacturing.requiredUnitCodes()).hasSize(24);
+        assertThat(manufacturing.units()).hasSize(35);
+        assertThat(manufacturing.requiredUnitCodes()).hasSize(25);
         assertThat(manufacturing.checksum()).hasSize(64);
         assertThat(manufacturing.menus()).isNotEmpty();
         assertThat(manufacturing.roles()).isNotEmpty();

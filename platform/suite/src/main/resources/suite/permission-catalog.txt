@@ -316,3 +316,24 @@ scm:tms:telemetry:write
 scm:tms:track:read
 scm:tms:vehicle:read
 scm:tms:vehicle:write
+# 零售前台扩展（CRM-V01 POS / CRM-V02 全渠道 / CRM-V03 促销，来源 domains/crm 四个零售控制器）
+crm:inventory:read
+crm:inventory:reconcile
+crm:inventory:write
+crm:omni:fulfill
+crm:omni:read
+crm:omni:split
+crm:omni:write
+crm:pos:checkout
+crm:pos:dayclose
+crm:pos:read
+crm:pos:refund
+crm:pos:shift
+crm:pos:write
+crm:promo:read
+crm:promo:write
+crm:retail:read
+crm:retail:write
+# 制造成本核算（MOM-V01，来源 domains/mom MomController /api/mom/cost/**）
+mom:cost:read
+mom:cost:run

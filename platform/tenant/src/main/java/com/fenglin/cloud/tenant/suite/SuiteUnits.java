@@ -6,10 +6,11 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * 平台业务单元目录（61 个原子单元 = 47 个通用单元 + 14 个行业垂直单元）。
+ * 平台业务单元目录（66 个原子单元 = 47 个通用单元 + 19 个行业垂直单元）。
  *
  * <p>通用单元编码沿用交付批次编号（P0/P1/P2），与设计文档 01 §3.1 一致；
- * 垂直单元编码沿用行业矩阵口径（CLN-Vxx / FIN-Vxx / EDU-xxx / SCM-TMS-xx），
+ * 垂直单元编码沿用行业矩阵口径（CLN-Vxx / FIN-Vxx / EDU-xxx / SCM-TMS-xx /
+ * CRM-Vxx / MOM-Vxx / PM-Vxx），
  * 与 docs/vertical-prd 的模块编号一致。套件的 {@code unitCode} 统一归一化为这里的编码，
  * 行业内容里的 {@code delivery_id} 即该编码，{@code unit_code}（如 FL-MOM-01）作为
  * 官方编码放入单元配置。</p>
@@ -104,6 +105,20 @@ public final class SuiteUnits {
                 "fl-scm-tms-tracking");
         add("SCM-TMS-04", "运费计费与对账", "TMS", "/apps/scm?tab=freight",
                 "fl-scm-freight");
+
+        // 零售前台扩展：后端 fl-biz-crm:8095（/api/crm/retail、/api/crm/pos、
+        // /api/crm/promotions、/api/crm/omni），入口由 crm 微应用 tab=pos/omni/promo 承载
+        add("CRM-V01", "POS 收银与门店日结", "CRM", "/apps/crm?tab=pos", "fl-crm-pos");
+        add("CRM-V02", "全渠道订单中心", "CRM", "/apps/crm?tab=omni", "fl-crm-omni");
+        add("CRM-V03", "促销与价格引擎", "CRM", "/apps/crm?tab=promo", "fl-crm-promo");
+
+        // 制造成本核算：后端 fl-biz-mom:8098（/api/mom/cost/**），入口由 mom 微应用 tab=cost 承载
+        add("MOM-V01", "制造成本核算", "MOM", "/apps/mom?tab=cost", "fl-mom-cost");
+
+        // 工程进度计量与产值结算：后端 fl-biz-pm:8096（/api/pm/projects/{id}/boq-items 等），
+        // 入口由 pm 微应用 tab=measurement 承载
+        add("PM-V01", "工程进度计量与产值结算", "PM", "/apps/pm?tab=measurement",
+                "fl-pm-measurement");
     }
 
     private SuiteUnits() {

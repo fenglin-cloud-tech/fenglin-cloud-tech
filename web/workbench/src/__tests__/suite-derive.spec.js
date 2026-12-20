@@ -10,7 +10,7 @@ import {
 
 const MFG = SUITES.find(suite => suite.suiteCode === 'manufacturing')
 const RETAIL = SUITES.find(suite => suite.suiteCode === 'retail-chain')
-// 内容包里 manufacturing 与 process-manufacturing 的必选单元完全一致（24 个核心单元），
+// 内容包里 manufacturing 与 process-manufacturing 的必选单元完全一致（25 个核心单元），
 // 因此「只装必选」时无法唯一识别，只有装完整套件（含可选单元）才落到 manufacturing。
 const MFG_FULL = [...MFG.requiredUnits, ...MFG.optionalUnits]
 const RETAIL_FULL = [...RETAIL.requiredUnits, ...RETAIL.optionalUnits]
@@ -97,6 +97,6 @@ describe('行业套件识别与 KPI', () => {
     expect(coverage.suites).toEqual([])
 
     const all = UNITS.map(unit => unit.unitCode)
-    expect(unitCoverageOf(all).unitCount).toBe(61)
+    expect(unitCoverageOf(all).unitCount).toBe(66)
   })
 })

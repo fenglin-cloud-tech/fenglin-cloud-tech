@@ -5,8 +5,9 @@
 //   首发 10 套：manufacturing、process-manufacturing、distribution、retail-chain、
 //   construction、professional-services、holding-group，以及 MVP 已交付的
 //   healthcare、education、logistics（含垂直单元 CLN/FIN/EDU/SCM-TMS）。
-//   单元目录（61 个业务单元 = 47 个通用 + 14 个行业垂直）沿用设计文档 01 §3.1 与
-//   docs/vertical-prd；套件的最低开通组合、加购建议、依赖与能力缺口取自内容包
+//   单元目录（66 个业务单元 = 47 个通用 + 19 个行业垂直）沿用设计文档 01 §3.1 与
+//   docs/vertical-prd；零售 POS/全渠道/促销（CRM-V01/V02/V03）、制造成本（MOM-V01）、
+//   工程计量（PM-V01）随 P12 交付并入目录。套件的最低开通组合、加购建议、依赖与能力缺口取自内容包
 //   suite.yaml / gaps.md。
 //
 // 接口字段（suiteCode / units[].unitCode / appIds / required / defaultEnabled /
@@ -16,7 +17,7 @@
 // 本文件只是前端渲染与本地 mock 使用的目录快照，正式数据由 platform/tenant 的
 // suite_package / suite_unit / suite_kpi_template 提供，前端按 GET /api/admin/suites 结果覆盖。
 
-export const PLATFORM_UNIT_TOTAL = 61
+export const PLATFORM_UNIT_TOTAL = 66
 
 // §3.1 单元目录。appIds 同时列出设计口径与工作台 wb_app 现有清单口径（后者用于入口裁剪，
 // 如供应商管理在设计里是 fl-scm-supplier，工作台清单里是 fl-scm）。
@@ -83,7 +84,14 @@ export const UNITS = [
   { unitCode: 'SCM-TMS-01', name: 'TMS 运输订单', domain: 'TMS', appIds: ['fl-scm-tms-order'], entryPath: '/apps/scm?tab=tms&tv=order' },
   { unitCode: 'SCM-TMS-02', name: '调度与派车', domain: 'TMS', appIds: ['fl-scm-tms-dispatch'], entryPath: '/apps/scm?tab=tms&tv=dispatch' },
   { unitCode: 'SCM-TMS-03', name: 'GPS 轨迹与温控', domain: 'TMS', appIds: ['fl-scm-tms-tracking'], entryPath: '/apps/scm?tab=tms&tv=tracking' },
-  { unitCode: 'SCM-TMS-04', name: '运费计费与对账', domain: 'TMS', appIds: ['fl-scm-freight'], entryPath: '/apps/scm?tab=freight' }
+  { unitCode: 'SCM-TMS-04', name: '运费计费与对账', domain: 'TMS', appIds: ['fl-scm-freight'], entryPath: '/apps/scm?tab=freight' },
+
+  // ---------------------------------------------------------------- 行业 P0 垂直扩展单元（MVP 已交付）
+  { unitCode: 'CRM-V01', name: 'POS 收银与门店日结', domain: 'CRM', appIds: ['fl-crm-pos'], entryPath: '/apps/crm?tab=pos' },
+  { unitCode: 'CRM-V02', name: '全渠道订单中心', domain: 'CRM', appIds: ['fl-crm-omni'], entryPath: '/apps/crm?tab=omni' },
+  { unitCode: 'CRM-V03', name: '促销与价格引擎', domain: 'CRM', appIds: ['fl-crm-promo'], entryPath: '/apps/crm?tab=promo' },
+  { unitCode: 'MOM-V01', name: '制造成本核算', domain: 'MOM', appIds: ['fl-mom-cost'], entryPath: '/apps/mom?tab=cost' },
+  { unitCode: 'PM-V01', name: '工程进度计量与产值结算', domain: 'PM', appIds: ['fl-pm-measurement'], entryPath: '/apps/pm?tab=measurement' }
 ]
 
 export const UNIT_BY_CODE = UNITS.reduce((map, unit) => {
@@ -137,13 +145,13 @@ export const SUITES = [
     minPlatformVersion: '5.0.0',
     description: '以「订单到交付 + 采购到付款 + 设备到质量」三条闭环为主轴的离散制造业开通包。',
     requiredUnits: [
-      'P2-01', 'P2-02', 'P2-03', 'P2-04', 'P2-05', 'P1-7', 'P1-8', 'P1-9', 'P2-12', 'P0-4', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P0-5', 'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-6', 'P0-8', 'P1-18', 'P1-19', 'P1-20'
+      'MOM-V01', 'P2-01', 'P2-02', 'P2-03', 'P2-04', 'P2-05', 'P1-7', 'P1-8', 'P1-9', 'P2-12', 'P0-4', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P0-5', 'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-6', 'P0-8', 'P1-18', 'P1-19', 'P1-20'
     ],
     optionalUnits: ['P2-11', 'P2-16', 'P2-15', 'P2-10', 'P1-21', 'P2-18'],
     minimumCombos: [
-      { code: 'demo', name: '最小可演示组合（12 单元）', unitCount: 12, scenario: '演示「MPS→MRP→工单→派工→报工→不良→采购补料→应付」主链', note: '不含设备与 TPM、薪酬、预算、税务，适合首轮售前演示' },
-      { code: 'standard', name: '标准开通组合（18 单元）', unitCount: 18, scenario: '覆盖生产、采购、库存、财务、资产、人事薪酬的完整日常运营', note: '建议作为离散制造业标准报价组合' },
-      { code: 'full', name: '全量组合（24 单元）', unitCount: 24, scenario: '多工厂 + 设备管理 + 质量体系 + 内控审计 + 培训', note: '可按工厂数量分批开通，MOM 五单元必须同批' },
+      { code: 'demo', name: '最小可演示组合（13 单元）', unitCount: 13, scenario: '演示「MPS→MRP→工单→派工→报工→成本归集→结算→成本差异→应付」主链', note: '不含设备与 TPM、薪酬、预算、税务，适合首轮售前演示' },
+      { code: 'standard', name: '标准开通组合（19 单元）', unitCount: 19, scenario: '覆盖生产、成本核算、采购、库存、财务、资产、人事薪酬的完整日常运营', note: '建议作为离散制造业标准报价组合' },
+      { code: 'full', name: '全量组合（25 单元）', unitCount: 25, scenario: '多工厂 + 成本核算 + 设备管理 + 质量体系 + 内控审计 + 培训', note: '可按工厂数量分批开通，MOM 六单元必须同批' },
     ],
     addOns: [
       { appId: 'fl-crm-account', reason: '有经销商/大客户直销时启用，用于客户 360 与商机管理' },
@@ -153,7 +161,7 @@ export const SUITES = [
     ],
     dependencySummary: { platformServices: 6, middleware: 2, unitEdges: 9 },
     gaps: [
-      { id: 'G-01', priority: 'P0', title: '制造成本核算（实际成本、标准成本差异、工序成本）' },
+      { id: 'G-01', priority: 'P0', title: '制造成本核算（实际成本、标准成本差异、工序成本）', status: 'MVP 已交付：MOM-V01' },
       { id: 'G-02', priority: 'P1', title: 'PLM 图文档、CAD 集成、模具与工装寿命' },
       { id: 'G-03', priority: 'P1', title: '设备数据采集驱动（PLC / OPC-UA / SCADA / 边缘网关）' },
       { id: 'G-04', priority: 'P1', title: '有限产能排程与插单模拟' },
@@ -193,13 +201,13 @@ export const SUITES = [
     minPlatformVersion: '5.0.0',
     description: '以「配方到批次放行 + 计划到投料 + 采购到结算」为主轴的流程制造开通包，覆盖化工、食品饮料、医药中间体与新材料等连续性生产场景。',
     requiredUnits: [
-      'P2-01', 'P2-02', 'P2-03', 'P2-04', 'P2-05', 'P1-7', 'P1-8', 'P1-9', 'P2-12', 'P0-4', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P0-5', 'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-6', 'P0-8', 'P1-18', 'P1-19', 'P1-20'
+      'MOM-V01', 'P2-01', 'P2-02', 'P2-03', 'P2-04', 'P2-05', 'P1-7', 'P1-8', 'P1-9', 'P2-12', 'P0-4', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P0-5', 'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-6', 'P0-8', 'P1-18', 'P1-19', 'P1-20'
     ],
     optionalUnits: [],
     minimumCombos: [
-      { code: 'demo', name: '最小可演示组合（12 单元）', unitCount: 12, scenario: '配方 BOM→MPS→MRP→工单→投料报工→成品检验→采购补料→应付', note: '适合流程制造首轮售前演示，不含设备、预算、税务与合同' },
-      { code: 'standard', name: '标准开通组合（18 单元）', unitCount: 18, scenario: '覆盖配方、计划、批次生产、质量、采购补货、财务与人事薪酬的日常运营', note: '建议作为流程制造业标准报价组合' },
-      { code: 'full', name: '全量组合（24 单元）', unitCount: 24, scenario: '多基地 + 合同 + 费用 + 指标分析；MOM 五单元必须同批开通', note: 'None' },
+      { code: 'demo', name: '最小可演示组合（13 单元）', unitCount: 13, scenario: '配方 BOM→MPS→MRP→工单→投料报工→成品检验→成本归集与结算→采购补料→应付', note: '适合流程制造首轮售前演示，不含设备、预算、税务与合同' },
+      { code: 'standard', name: '标准开通组合（19 单元）', unitCount: 19, scenario: '覆盖配方、计划、批次生产、质量、成本核算、采购补货、财务与人事薪酬的日常运营', note: '建议作为流程制造业标准报价组合' },
+      { code: 'full', name: '全量组合（25 单元）', unitCount: 25, scenario: '多基地 + 成本核算 + 合同 + 费用 + 指标分析；MOM 六单元必须同批开通', note: 'None' },
     ],
     addOns: [
       { appId: 'fl-scm-logistics', reason: '危化品与冷链运输需要承运商、线路与运费结算时开通' },
@@ -211,7 +219,7 @@ export const SUITES = [
     ],
     dependencySummary: { platformServices: 6, middleware: 2, unitEdges: 9 },
     gaps: [
-      { id: 'G-01', priority: 'P0', title: '流程制造成本核算（步骤成本、联产品与副产品分摊、标准成本差异）' },
+      { id: 'G-01', priority: 'P0', title: '流程制造成本核算（步骤成本、联产品与副产品分摊、标准成本差异）', status: '部分交付：MOM-V01（联副产品与步骤成本未交付）' },
       { id: 'G-02', priority: 'P0', title: '配方主数据与版本比对' },
       { id: 'G-03', priority: 'P1', title: '设备与产线数据采集驱动（DCS / PLC / OPC-UA）' },
       { id: 'G-04', priority: 'P1', title: '连续生产排程与切换清洗（CIP）计划' },
@@ -259,7 +267,7 @@ export const SUITES = [
     ],
     optionalUnits: ['P2-13'],
     minimumCombos: [
-      { code: 'demo', name: '最小可演示组合（11 单元）', unitCount: 11, scenario: '经销商准入→渠道政策→渠道订单→发货签收→开票回款→合同到期提醒', note: '适合分销首轮售前演示，不含会员、售后与预算税票' },
+      { code: 'demo', name: '最小可演示组合（13 单元）', unitCount: 13, scenario: '经销商准入→渠道政策→渠道订单→发货签收→开票回款→合同到期提醒', note: '适合分销首轮售前演示，不含会员、售后与预算税票' },
       { code: 'standard', name: '标准开通组合（22 单元）', unitCount: 22, scenario: '渠道、订单、采购、库存、财务、人事的完整分销运营', note: '建议作为商贸分销标准报价组合' },
       { code: 'full', name: '全量组合（26 单元）', unitCount: 26, scenario: '渠道 + 会员 + 售后 + 合同 + 分析；可按大区分批开通', note: 'None' },
     ],
@@ -311,13 +319,13 @@ export const SUITES = [
     minPlatformVersion: '5.0.0',
     description: '以「会员增长 + 门店补货 + 渠道经销」为主轴，叠加总部财务与人事管控的连锁零售开通包。',
     requiredUnits: [
-      'P1-10', 'P1-14', 'P2-13', 'P2-14', 'P1-11', 'P1-12', 'P1-13', 'P1-9', 'P2-12', 'P1-8', 'P1-7', 'P0-4', 'P1-3', 'P1-4', 'P1-6', 'P1-5', 'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-8', 'P1-18', 'P1-19', 'P1-20'
+      'CRM-V01', 'CRM-V02', 'CRM-V03', 'P1-10', 'P1-14', 'P2-13', 'P2-14', 'P1-11', 'P1-12', 'P1-13', 'P1-9', 'P2-12', 'P1-8', 'P1-7', 'P0-4', 'P1-3', 'P1-4', 'P1-6', 'P1-5', 'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-8', 'P1-18', 'P1-19', 'P1-20'
     ],
     optionalUnits: ['P2-11'],
     minimumCombos: [
-      { code: 'demo', name: '最小可演示组合（10 单元）', unitCount: 10, scenario: '会员建档→积分/优惠券→活动→渠道订单→库存分配→开票', note: '不含采购、应付、税务、薪酬，适合会员运营演示' },
-      { code: 'standard', name: '标准开通组合（22 单元）', unitCount: 22, scenario: '会员 + 门店补货 + 渠道 + 财务 + 人事的完整连锁运营', note: '建议作为标准报价组合' },
-      { code: 'full', name: '全量组合（27 单元）', unitCount: 27, scenario: '直营+加盟、门店资产、租赁合同与稽核全覆盖', note: 'None' },
+      { code: 'demo', name: '最小可演示组合（13 单元）', unitCount: 13, scenario: '门店收银→日结→积分/优惠券→促销试算→全渠道接单→自提核销→库存分配→开票', note: '不含采购、应付、税务、薪酬，适合零售前台 + 会员运营演示' },
+      { code: 'standard', name: '标准开通组合（25 单元）', unitCount: 25, scenario: '零售前台 + 会员 + 门店补货 + 渠道 + 财务 + 人事的完整连锁运营', note: '建议作为标准报价组合' },
+      { code: 'full', name: '全量组合（30 单元）', unitCount: 30, scenario: '直营+加盟、门店资产、租赁合同与稽核全覆盖', note: 'None' },
     ],
     addOns: [
       { appId: 'fl-asset', reason: '门店设备与陈列资产需要台账与折旧时开通' },
@@ -328,9 +336,9 @@ export const SUITES = [
     ],
     dependencySummary: { platformServices: 6, middleware: 2, unitEdges: 6 },
     gaps: [
-      { id: 'G-01', priority: 'P0', title: 'POS 收银与门店零售开单' },
-      { id: 'G-02', priority: 'P0', title: '全渠道订单中心（线上单、门店发货、自提）' },
-      { id: 'G-03', priority: 'P1', title: '促销与价格引擎' },
+      { id: 'G-01', priority: 'P0', title: 'POS 收银与门店零售开单', status: 'MVP 已交付：CRM-V01' },
+      { id: 'G-02', priority: 'P0', title: '全渠道订单中心（线上单、门店发货、自提）', status: 'MVP 已交付：CRM-V02' },
+      { id: 'G-03', priority: 'P1', title: '促销与价格引擎', status: 'MVP 已交付：CRM-V03' },
       { id: 'G-04', priority: 'P1', title: '商品企划与生命周期（品类、选品、上新、汰换）' },
       { id: 'G-05', priority: 'P1', title: '会员消费明细与 RFM/复购分析' },
       { id: 'G-06', priority: 'P1', title: '零售数据集入 BI（补货执行率、周转、缺货率）' },
@@ -364,15 +372,15 @@ export const SUITES = [
     status: 'PUBLISHED',
     releaseStatus: '待评审',  // 内容包 release_status，评审口径与平台发布状态分开
     minPlatformVersion: '5.0.0',
-    description: '以「项目立项到结项 + 合同到收款 + 采购到付款」为主轴，覆盖施工企业总部与项目部的开通包。',
+    description: '以「项目立项到结项 + 进度计量到产值结算 + 合同到收款 + 采购到付款」为主轴，覆盖施工企业总部与项目部的开通包。',
     requiredUnits: [
-      'P1-15', 'P1-16', 'P1-17', 'P1-7', 'P1-8', 'P1-9', 'P0-6', 'P2-09', 'P2-10', 'P0-4', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P2-07', 'P0-5', 'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-8', 'P1-21', 'P1-18', 'P1-19', 'P1-20'
+      'PM-V01', 'P1-15', 'P1-16', 'P1-17', 'P1-7', 'P1-8', 'P1-9', 'P0-6', 'P2-09', 'P2-10', 'P0-4', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P2-07', 'P0-5', 'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-8', 'P1-21', 'P1-18', 'P1-19', 'P1-20'
     ],
     optionalUnits: ['P2-11', 'P2-08', 'P2-16'],
     minimumCombos: [
-      { code: 'demo', name: '最小可演示组合（9 单元）', unitCount: 9, scenario: '立项→WBS→工时→成本→合同→采购→收入确认→项目损益', note: '适合项目型售前演示' },
-      { code: 'standard', name: '标准开通组合（22 单元）', unitCount: 22, scenario: '施工企业总部+项目部的完整业务与风控', note: '建议作为标准报价组合' },
-      { code: 'full', name: '全量组合（26 单元）', unitCount: 26, scenario: '集团多法人、项目现场、资产设施与合并报表', note: 'None' },
+      { code: 'demo', name: '最小可演示组合（10 单元）', unitCount: 10, scenario: '立项→WBS→计量→产值确认→成本→合同→采购→收入确认→项目损益', note: '适合项目型售前演示' },
+      { code: 'standard', name: '标准开通组合（23 单元）', unitCount: 23, scenario: '施工企业总部+项目部的完整业务与风控，含进度计量与产值结算', note: '建议作为标准报价组合' },
+      { code: 'full', name: '全量组合（27 单元）', unitCount: 27, scenario: '集团多法人、项目现场、资产设施与合并报表', note: 'None' },
     ],
     addOns: [
       { appId: 'fl-crm-account', reason: '业主与分包单位关系维护、业主 360' },
@@ -382,7 +390,7 @@ export const SUITES = [
     ],
     dependencySummary: { platformServices: 6, middleware: 2, unitEdges: 6 },
     gaps: [
-      { id: 'G-01', priority: 'P0', title: '进度计量、产值确认与业主结算' },
+      { id: 'G-01', priority: 'P0', title: '进度计量、产值确认与业主结算', status: 'MVP 已交付：PM-V01' },
       { id: 'G-02', priority: 'P0', title: '工地管理（劳务实名制、闸机考勤、安全教育、隐患整改）' },
       { id: 'G-03', priority: 'P1', title: 'BIM 模型、图纸会审与竣工资料' },
       { id: 'G-04', priority: 'P1', title: '现场材料验收与限额领料' },

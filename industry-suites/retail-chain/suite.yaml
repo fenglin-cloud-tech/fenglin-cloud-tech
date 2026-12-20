@@ -1,5 +1,6 @@
 # 丰麟云枢 · 连锁零售行业套件（retail-chain）
-# 内容资产：只描述现有 47 个业务单元在连锁零售场景下的开通组合，不含业务代码。
+# 内容资产：只描述现有业务单元在连锁零售场景下的开通组合，不含业务代码。
+# 零售前台 P0 三单元（CRM-V01 POS、CRM-V02 全渠道订单、CRM-V03 促销价格）已于 P12 交付。
 
 suite:
   code: retail-chain
@@ -12,20 +13,34 @@ suite:
   owner: 业务域产品组
   brand: 丰麟云枢
 
+  delivered:
+    scope: 零售前台 P0 三单元（门店收银与日结、全渠道订单与履约、促销与价格引擎）
+    backend:
+      - fl-biz-crm:8095（/api/crm/retail、/api/crm/pos、/api/crm/promotions、/api/crm/omni）
+    frontend:
+      - 待交付：crm 微应用 pos / omni / promo 页签（当前仅后端与契约）
+    vertical_units: [CRM-V01, CRM-V02, CRM-V03]
+    boundary: 商品与品类中心、会员消费明细/RFM、门店坪效与巡店仍为缺口（gaps.md G-04/G-05/G-07/G-09）
+
   positioning:
-    one_liner: 以「会员增长 + 门店补货 + 渠道经销」为主轴，叠加总部财务与人事管控的连锁零售开通包。
+    one_liner: 以「门店收银 + 全渠道订单 + 会员增长 + 门店补货 + 渠道经销」为主轴，叠加总部财务与人事管控的连锁零售开通包。
     value:
-      - 会员档案、积分、优惠券、客群与活动 ROI 在同一域内闭环，活动效果可按成本与收入回算。
+      - 门店收银、班次交班、日结与门店库存扣减在同一入口闭环，收银数据可直接回算会员消费与门店经营。
+      - 线上单、门店发货、自提核销与拆单履约统一接入全渠道订单中心，渠道来源与履约路径可追溯。
+      - 促销/会员价/阶梯折扣与优惠分摊在价格引擎内计算，活动 ROI 可按成本与收入回算。
+      - 会员档案、积分、优惠券、客群与活动 ROI 在同一域内闭环。
       - 门店/区域仓库存、需求预测、补货与调拨建议打通，缺货与齐套可预警。
       - 经销商准入、渠道政策、返利结算与渠道订单形成可对账的经销链路。
     non_goals:
-      - 不提供 POS 收银、门店小票与零售开单（见 gaps.md G-01）。
-      - 不提供全渠道订单中心（线上单、门店发货、线上下单门店自提）（见 G-02）。
-      - 不提供商品企划、选品与生命周期管理（见 G-04）。
+      - 不提供商品企划、选品与生命周期管理（见 gaps.md G-04）。
+      - 不提供会员消费明细、RFM 分层与复购分析（见 G-05）。
+      - 不提供门店主数据坪效、租金与商圈分析（见 G-07）。
+      - 不提供门店巡检与陈列检查（见 G-09）。
     assumptions:
       - 首发口径按《01-行业套件设计》§3.3 的 7 个首发套件定义确定：本套件对应「连锁零售」，面向多门店、直营与加盟并存的零售连锁企业。
-      - 本组合按现有单元真实能力收敛，未新增单元。
-      - 「门店」在现有模型中用 `scm_warehouse`（门店仓）与 `crm_channel_dealer`（门店/加盟商）组合表达，不是原生门店主数据。
+      - 本组合按现有单元真实能力收敛，未新增通用单元；零售前台能力由 CRM-V01/V02/V03 三个垂直单元补充。
+      - POS/全渠道/促销三单元共用 crm 微应用入口（fl-crm），按 tab=pos/omni/promo 区分页签。
+      - 「门店」在现有模型中用 `crm_retail_store`（零售门店）+ `scm_warehouse`（门店仓）组合表达，门店维度行级数据范围仍为平台缺口（G-07 同源）。
 
   target:
     industries: [连锁商超, 便利店, 专卖连锁, 区域零售集团]
@@ -39,6 +54,9 @@ suite:
       - 区域仓/门店仓两级库存
       - 直营与加盟并存
     key_scenarios:
+      - 门店收银、班次交班与日结、现金盘点
+      - 全渠道接单、拆单与门店发货/自提核销
+      - 促销组合、会员价与优惠分摊、促销 ROI 复盘
       - 会员拉新、积分与优惠券投放、活动 ROI 复盘
       - 门店补货与区域仓调拨、缺货预警
       - 经销商准入、渠道价格政策、返利结算
@@ -46,14 +64,18 @@ suite:
       - 售后工单与备件领用
 
   coverage:
-    covered_units: 24
+    covered_units: 27
     optional_units: 1
     optional_units_extra: 5
-    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元"
+    vertical_units: 3
+    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元；vertical_units=CRM-V01/V02/V03 零售前台垂直单元"
     domains: [CRM, SCM, FIN, HCM, PAY, EXP, OAC, BI, AI]
-    basis: 现有 47 单元真实能力；零售前台能力缺口单列 gaps.md
+    basis: 现有通用单元真实能力 + 零售前台 3 个垂直单元；商品中心、RFM、门店坪效等缺口单列 gaps.md
 
   units:
+    - {unit_id: fl-crm-pos, delivery_id: CRM-V01, unit_code: CRM-V01, name: POS 收银与门店日结, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/crm?tab=pos", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:retail:read, crm:retail:write, crm:pos:read, crm:pos:write, crm:pos:checkout, crm:pos:refund, crm:pos:shift, crm:pos:dayclose], capabilities: [门店与收银台主数据, 班次开交班与现金盘点, POS 开单/挂单/扫码与会员价, 聚合支付与退款, 门店日结, 门店可售库存扣减与渠道库存对账]}
+    - {unit_id: fl-crm-omni, delivery_id: CRM-V02, unit_code: CRM-V02, name: 全渠道订单中心, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/crm?tab=omni", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:omni:read, crm:omni:write, crm:omni:split, crm:omni:fulfill], capabilities: [线上/门店/自提多渠道订单接入与幂等, 渠道来源路由与门店履约分配, 拆单合单与多仓履约, 自提码核销与逆向退货]}
+    - {unit_id: fl-crm-promo, delivery_id: CRM-V03, unit_code: CRM-V03, name: 促销与价格引擎, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/crm?tab=promo", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:promo:read, crm:promo:write], capabilities: [组合促销与阶梯折扣, 会员价与限时特价, 满减满赠与优惠分摊, 价格优先级与冲突校验, 促销 ROI 回溯]}
     - {unit_id: fl-crm-account, delivery_id: P1-10, unit_code: FL-CRM-01, name: 客户 360, domain: CRM, version: 0.1.0, tier: core, required: true, entry: "/apps/crm?tab=account", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:account:read, crm:account:write], capabilities: [企业客户/团购客户主数据与联系人, 活动时间线与商机报价订单发票聚合快照]}
     - {unit_id: fl-crm-member, delivery_id: P1-14, unit_code: FL-CRM-05, name: 会员与营销, domain: CRM, version: 0.1.0, tier: core, required: true, entry: "/apps/crm?tab=member", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:member:read, crm:member:write, crm:campaign:read, crm:campaign:write], capabilities: [会员档案与等级, 积分台账, 优惠券, 客群分群, 营销活动与 ROI 指标]}
     - {unit_id: fl-crm-service, delivery_id: P2-13, unit_code: CRM-05, name: 售后服务与工单, domain: CRM, version: 0.1.0, tier: standard, required: true, entry: "/apps/crm?tab=service", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:service:read, crm:service:write, crm:service:dispatch], capabilities: [服务请求受理与派单, SLA 计时与超时升级, 备件领用与回访满意度]}
@@ -96,6 +118,10 @@ suite:
     platform_services: [fl-gateway:8080, fl-mid-iam:8081, fl-mid-tenant:8082, fl-mid-authz:8083, fl-mid-audit:8084, fl-biz-workbench:8086]
     middleware: [PostgreSQL 16 或 H2 演示, Outbox 事件中继]
     unit_edges:
+      - {from: fl-crm, to: fl-scm-inventory, type: sync_api, api: "POST /api/crm/retail/inventory/reserve", purpose: POS 开单与全渠道接单预留门店可售库存}
+      - {from: fl-crm, to: fl-fin-ar, type: event, event: fl.crm.pos.dayclose.completed.v1, purpose: 门店日结完成后汇总收入与收款}
+      - {from: fl-crm, to: fl-fin, type: event, event: fl.crm.pos.order.paid.v1, purpose: 收银支付完成生成收款凭证依据}
+      - {from: fl-crm-member, to: fl-crm, type: data_ref, field: crm_pos_order.member_id, purpose: 收银与全渠道订单关联会员以累计积分与消费}
       - {from: fl-crm-order, to: fl-scm-inventory, type: sync_api, api: "POST /api/crm/orders/{id}/allocate", purpose: 订单确认后分配库存}
       - {from: fl-crm-order, to: fl-fin-ar, type: event, event: fl.crm.order.shipped.v1, purpose: 发货后开票与收入确认}
       - {from: fl-crm-member, to: fl-crm-order, type: data_ref, field: crm_member.account_id, purpose: 会员可关联企业客户}
@@ -105,18 +131,18 @@ suite:
 
   minimum_combo:
     - code: demo
-      name: 最小可演示组合（10 单元）
-      units: [fl-crm-member, fl-crm-account, fl-crm-channel, fl-crm-order, fl-scm-inventory, fl-scm-replenishment, fl-fin, fl-fin-ar, fl-hcm, fl-bi]
-      scenario: 会员建档→积分/优惠券→活动→渠道订单→库存分配→开票
-      note: 不含采购、应付、税务、薪酬，适合会员运营演示
+      name: 最小可演示组合（13 单元）
+      units: [fl-crm-pos, fl-crm-omni, fl-crm-promo, fl-crm-member, fl-crm-account, fl-crm-channel, fl-crm-order, fl-scm-inventory, fl-scm-replenishment, fl-fin, fl-fin-ar, fl-hcm, fl-bi]
+      scenario: 门店收银→日结→积分/优惠券→促销试算→全渠道接单→自提核销→库存分配→开票
+      note: 不含采购、应付、税务、薪酬，适合零售前台 + 会员运营演示；fl-crm 承载 POS/全渠道/促销三单元
     - code: standard
-      name: 标准开通组合（22 单元）
-      units: [fl-crm-account, fl-crm-lead, fl-crm-quote, fl-crm-order, fl-crm-member, fl-crm-service, fl-crm-channel, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-bi]
-      scenario: 会员 + 门店补货 + 渠道 + 财务 + 人事的完整连锁运营
+      name: 标准开通组合（25 单元）
+      units: [fl-crm-pos, fl-crm-omni, fl-crm-promo, fl-crm-account, fl-crm-lead, fl-crm-quote, fl-crm-order, fl-crm-member, fl-crm-service, fl-crm-channel, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-bi]
+      scenario: 零售前台 + 会员 + 门店补货 + 渠道 + 财务 + 人事的完整连锁运营
       note: 建议作为标准报价组合
     - code: full
-      name: 全量组合（27 单元）
-      units: [fl-crm-account, fl-crm-lead, fl-crm-quote, fl-crm-order, fl-crm-member, fl-crm-service, fl-crm-channel, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-scm-logistics, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-asset, fl-eam-facility, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-ctr, fl-grc-audit, fl-oa, fl-bi]
+      name: 全量组合（30 单元）
+      units: [fl-crm-pos, fl-crm-omni, fl-crm-promo, fl-crm-account, fl-crm-lead, fl-crm-quote, fl-crm-order, fl-crm-member, fl-crm-service, fl-crm-channel, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-scm-logistics, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-asset, fl-eam-facility, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-ctr, fl-grc-audit, fl-oa, fl-bi]
       scenario: 直营+加盟、门店资产、租赁合同与稽核全覆盖
 
   selling:
@@ -134,7 +160,7 @@ suite:
     tenant_enablement:
       mechanism: wb_app_subscription
       note: 仅应用级订阅；门店维度数据隔离需平台补数据范围能力（gaps.md G-07）
-      default_subscribed_apps: [fl-crm-account, fl-crm-lead, fl-crm-quote, fl-crm-order, fl-crm-member, fl-crm-service, fl-crm-channel, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-bi, fl-bi-analysis, fl-bi-metric]
+      default_subscribed_apps: [fl-crm-pos, fl-crm-omni, fl-crm-promo, fl-crm-account, fl-crm-lead, fl-crm-quote, fl-crm-order, fl-crm-member, fl-crm-service, fl-crm-channel, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-hcm, fl-hcm-att, fl-pay, fl-exp, fl-oa, fl-bi, fl-bi-analysis, fl-bi-metric]
     trial_scope:
       - 演示租户 tnt_demo 可直接复用会员、渠道、库存种子数据
       - 试用仅开 demo 组合，转正补 standard 组合

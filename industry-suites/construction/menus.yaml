@@ -51,6 +51,19 @@ menu:
               - {id: pm.finance.revenue, title: 收入确认, route: "/apps/pm?tab=finance&sub=revenue", view_key: revenue, permission: pm:revenue:write}
               - {id: pm.finance.billing, title: 开票计划, route: "/apps/pm?tab=finance&sub=billing", view_key: billing, permission: pm:revenue:write}
               - {id: pm.finance.profit, title: 项目损益, route: "/apps/pm?tab=finance&sub=profit", view_key: profit, permission: pm:cost:write}
+          # 工程进度计量与产值结算（PM-V01）：后端 /api/pm/projects/{id}/boq-items、/api/pm/measurements 等已交付，
+          # pm 微应用 measurement 页签随后端契约补齐
+          - id: pm.measurement
+            title: 进度计量与产值
+            app_id: fl-pm-measurement
+            route: "/apps/pm?tab=measurement"
+            permission: pm:project:read
+            children:
+              - {id: pm.measurement.boq, title: 工程量清单, route: "/apps/pm?tab=measurement&sub=boq", view_key: boq, permission: pm:project:read}
+              - {id: pm.measurement.sheets, title: 月度计量单, route: "/apps/pm?tab=measurement&sub=sheets", view_key: sheets, permission: pm:project:read}
+              - {id: pm.measurement.changes, title: 签证变更, route: "/apps/pm?tab=measurement&sub=changes", view_key: changes, permission: pm:project:approve}
+              - {id: pm.measurement.settlements, title: 业主结算, route: "/apps/pm?tab=measurement&sub=settlements", view_key: settlements, permission: pm:revenue:write}
+              - {id: pm.measurement.subcontract, title: 分包计量, route: "/apps/pm?tab=measurement&sub=subcontract", view_key: subcontract, permission: pm:cost:write}
       - id: grp02
         title: 采购与物资
         type: group
