@@ -1,0 +1,29 @@
+package com.fenglin.cloud.edu;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
+
+/**
+ * 内部事件入口（不经用户端网关暴露）：接收 FIN 教育账单/收款/退费事件。
+ */
+@RestController
+public class EduEventController {
+
+    private final EduEventConsumer consumer;
+
+    EduEventController(EduEventConsumer consumer) {
+        this.consumer = consumer;
+    }
+
+    @PostMapping("/internal/events")
+    public ApiResponse<Map<String, Object>> ingest(
+            @RequestBody String body,
+            @RequestHeader(value = "X-FL-Event-Topic", required = false) String topic) {
+        return ApiResponse.ok(consumer.ingest(body, topic));
+    }
+}
