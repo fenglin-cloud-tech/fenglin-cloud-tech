@@ -16,7 +16,7 @@
   http://localhost:5174/
   {{- end }}
 
-微应用同源入口：/micro/<expense|hcm|fin|eam|grc|pay|oac|scm|crm|pm|bi|mom|ai>/<app>-app.js
+微应用同源入口：/micro/<expense|hcm|fin|eam|grc|pay|oac|scm|crm|pm|bi|mom|ai|cln>/<app>-app.js
 健康检查：bash deploy/private/healthcheck.sh --namespace {{ include "fl.namespace" . }}
 
 组件：
@@ -24,4 +24,4 @@
   - 中台：fl-mid-audit/iam/tenant/billing/authz
   - 业务域：{{ len .Values.domainServices }} 个（含工作台）
   - 基础设施：postgres / redis / kafka / minio
-  - Web：fl-web:5173（用户端）/ 5174（管理端），内置 15 个前端
+  - Web：fl-web:5173（用户端）/ 5174（管理端），内置 16 个前端

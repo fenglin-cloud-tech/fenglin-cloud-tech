@@ -1,4 +1,4 @@
-// 独立开发入口：npm run dev -w @fl/cln-app 后访问 http://localhost:5185
+// 独立开发入口：npm run dev -w @fl/cln-app 后访问 http://localhost:5188
 // 内嵌到工作台时不会加载本文件，令牌、租户与权限由工作台注入
 import { isMockEnabled } from './api'
 import { mount } from './micro'

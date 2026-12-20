@@ -273,6 +273,14 @@ const APP_MANIFEST_OVERRIDES = {
     entryPath: '/apps/mom?tab=bom',
     subscription: 'SUBSCRIBED',
     availability: 'READY'
+  },
+  // 医疗门诊（垂直行业域 CLN）独立微应用：患者主索引 / 挂号 / 就诊 / 医嘱病历 / 收费医保并列页签
+  'fl-cln': {
+    name: '丰麟云医疗·门诊诊疗',
+    description: '患者主索引与查重合并、号源与挂号、签到分诊叫号、医嘱与门诊病历、检验影像、医疗收费与医保结算',
+    entryPath: '/apps/cln?tab=overview',
+    subscription: 'SUBSCRIBED',
+    availability: 'READY'
   }
 }
 
@@ -750,8 +758,8 @@ export function normalizeAppManifest(app) {
   if (!override) {
     return app
   }
-  // 固定资产、合同全生命周期、法务与诉讼、内控与审计、薪酬与个税、协同办公、应收应付、全面预算、税务与发票、供应链、客户域为前端接管的可启动入口，不受后端 PLANNED / 未订阅占位限制
-  if (['fl-asset', 'fl-asset-facility', 'fl-eam-facility', 'fl-ctr', 'fl-grc-legal', 'fl-grc-audit', 'fl-pay', 'fl-oa', 'fl-fin-ar', 'fl-fin-ap', 'fl-fin-budget', 'fl-fin-tax', 'fl-fin-travel', 'fl-fin-treasury', 'fl-fin-consolidation', 'fl-scm', 'fl-scm-purchase', 'fl-scm-inventory', 'fl-scm-logistics', 'fl-scm-replenishment', 'fl-crm', 'fl-prj', 'fl-bi', 'fl-ai', 'fl-mom'].includes(app.appId)) {
+  // 固定资产、合同全生命周期、法务与诉讼、内控与审计、薪酬与个税、协同办公、应收应付、全面预算、税务与发票、供应链、客户域、医疗门诊为前端接管的可启动入口，不受后端 PLANNED / 未订阅占位限制
+  if (['fl-asset', 'fl-asset-facility', 'fl-eam-facility', 'fl-ctr', 'fl-grc-legal', 'fl-grc-audit', 'fl-pay', 'fl-oa', 'fl-fin-ar', 'fl-fin-ap', 'fl-fin-budget', 'fl-fin-tax', 'fl-fin-travel', 'fl-fin-treasury', 'fl-fin-consolidation', 'fl-scm', 'fl-scm-purchase', 'fl-scm-inventory', 'fl-scm-logistics', 'fl-scm-replenishment', 'fl-crm', 'fl-prj', 'fl-bi', 'fl-ai', 'fl-mom', 'fl-cln'].includes(app.appId)) {
     return { ...app, ...override, subscription: 'SUBSCRIBED', availability: 'READY' }
   }
   if (app.subscription !== 'SUBSCRIBED') {

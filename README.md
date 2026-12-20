@@ -180,6 +180,8 @@ scripts/stop-local.sh
 | 数据域服务 | http://localhost:8097 | `/api/bi/**`（端口被占用时用 `FL_BI_PORT=18097` 覆盖，脚本会同步设置网关 `FL_BI_URI`） |
 | 制造域微应用（独立） | http://localhost:5186 | 独立构建的 ESM 模块，由工作台 `/apps/mom` 动态装载，`tab=bom` / `planning` |
 | 制造域服务 | http://localhost:8098 | `/api/mom/**`（端口被占用时用 `FL_MOM_PORT=18098` 覆盖，脚本会同步设置网关 `FL_MOM_URI`） |
+| 医疗门诊微应用（独立） | http://localhost:5188 | 独立构建的 ESM 模块，由工作台 `/apps/cln` 动态装载，`tab=overview` / `patient` / `registration` / `visit` / `emr` / `results` / `charge` / `insurance` |
+| 医疗门诊服务 | http://localhost:8104 | `/api/cln/**` 与 `/api/fin/medical/**`（`domains/cln`，网关已按域路由） |
 
 ### 2.3 演示账号
 
@@ -2445,7 +2447,7 @@ DAI-04 交付内容：新服务 `fl-biz-ai`（8099、库 `fl_ai`、21 个接口�
 
 | 微应用 | 端口 | 入口 |
 | --- | --- | --- |
-| 统一工作台 | 5173 | `http://localhost:5173`（/apps/{hcm,fin,eam,grc,pay,oac,scm,crm,pm,bi,mom,ai}） |
+| 统一工作台 | 5173 | `http://localhost:5173`（/apps/{hcm,fin,eam,grc,pay,oac,scm,crm,pm,bi,mom,ai,cln}） |
 | 管理端 | 5174 | `http://localhost:5174` |
 | 费用 | 5175 | `/apps/expense` |
 | 组织人事 | 5176 | `/apps/hcm?tab=training`（P2 新增） |
@@ -2460,6 +2462,7 @@ DAI-04 交付内容：新服务 `fl-biz-ai`（8099、库 `fl_ai`、21 个接口�
 | 数据域 | 5185 | `/apps/bi?tab=dashboard｜analysis｜metric` |
 | 制造域 | 5186 | `/apps/mom?tab=bom｜planning｜execution｜quality｜equipment`（P2 新增） |
 | 智能域 | 5187 | `/apps/ai?tab=forecast｜risk｜audit｜assistant`（P2 新增） |
+| 医疗门诊 | 5188 | `/apps/cln?tab=overview｜patient｜registration｜visit｜emr｜results｜charge｜insurance`（P8 新增） |
 
 ### 16.4 测试与冒烟计数
 

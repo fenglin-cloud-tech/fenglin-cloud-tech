@@ -310,6 +310,7 @@ BI_APP_PORT="${FL_BI_APP_PORT:-5185}"
 start_web fl-bi-app "$ROOT/web/bi-app/dist" "$BI_APP_PORT" ""
 start_web fl-mom-app "$ROOT/web/mom-app/dist" 5186 ""
 start_web fl-ai-app "$ROOT/web/ai-app/dist" 5187 ""
+start_web fl-cln-app "$ROOT/web/cln/dist" 5188 ""
 sleep 1
 
 cat <<EOF
@@ -332,6 +333,7 @@ cat <<EOF
   数据域服务         http://localhost:${BI_PORT}（经营分析驾驶舱 /apps/bi?tab=dashboard）
   制造域微应用       http://localhost:5186（/apps/mom?tab=bom|planning）
   智能域微应用       http://localhost:5187（/apps/ai?tab=forecast|risk|audit|assistant）
+  医疗门诊微应用     http://localhost:5188（/apps/cln?tab=overview|patient|registration|visit|emr|results|charge|insurance）
   智能域服务         http://localhost:${AI_PORT}（经营预测 / 风险预警 / 智能审单 / 智能问答）
   制造域服务         http://localhost:${MOM_PORT}（/apps/mom?tab=bom|planning）
   用户端网关         http://localhost:8080

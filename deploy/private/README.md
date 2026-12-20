@@ -6,14 +6,14 @@
 
 | 交付物 | 路径 | 说明 |
 | --- | --- | --- |
-| Web 镜像 | `deploy/Dockerfile.web` + `deploy/nginx.conf` | 内置 15 个前端：工作台、管理端、13 个微应用 |
+| Web 镜像 | `deploy/Dockerfile.web` + `deploy/nginx.conf` | 内置 16 个前端：工作台、管理端、14 个微应用（含医疗门诊） |
 | 服务镜像 | `deploy/Dockerfile.service` | 19 个后端服务（5 中台 + 14 业务域含工作台）+ 2 个网关入口 |
 | Helm Chart | `deploy/helm/fenglin-cloud-hub` | 网关、中台、业务域、计费、PostgreSQL、Redis、Kafka、MinIO、Web、Ingress、NetworkPolicy |
 | Compose | `deploy/docker-compose.yml` | 同口径单机编排（含 Redis / MinIO / Kafka） |
 | 离线包构建 | `deploy/private/build-offline-bundle.sh` | 构建/导出镜像、Chart、脚本、校验和 |
 | 安装 | `deploy/private/install.sh` | 导入镜像、生成/校验 Secret、helm upgrade --install、健康检查 |
 | 升级/回滚 | `upgrade.sh` / `rollback.sh` | `helm upgrade --atomic` / `helm rollback` |
-| 健康检查 | `healthcheck.sh` | 工作负载、基础设施、入口、15 个前端 |
+| 健康检查 | `healthcheck.sh` | 工作负载、基础设施、入口、16 个前端 |
 | 部署验收 | `verify.sh` | 前端入口、核心 API、套件安装、计费链路 |
 | 许可 | `license.sh` | 生成/校验 `license.json`，由 Chart 挂载到 `/etc/fl/license/license.json` |
 
@@ -104,7 +104,7 @@ deploy/private/verify.sh --namespace fenglin \
 
 `verify.sh` 覆盖：
 
-1. 15 个前端入口（工作台、管理端、13 个微应用）；
+1. 16 个前端入口（工作台、管理端、14 个微应用）；
 2. 核心 API：登录、租户、权益、工作台、应用清单、计费订阅只读；
 3. 管理端套件目录、计费套餐；
 4. 可选 `--with-write`：套件安装受理与状态轮询。

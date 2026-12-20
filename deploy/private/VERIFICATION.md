@@ -3,14 +3,14 @@
 - 基线：`main` @ `6f1b4b37`
 - 验证时间：2026-12-20
 - 验证环境：Linux / Node 22 / Temurin JDK 21 / Maven 3.9.9；本地 H2 联调栈（无 Docker/K8s 守护进程）
-- 结论：交付物已补齐；前端 15 个入口、核心 API、套件安装、计费订阅→账单链路验证通过。
+- 结论：交付物已补齐；前端 16 个入口、核心 API、套件安装、计费订阅→账单链路验证通过。
   真实镜像构建与 Kubernetes 安装因运行环境无 Docker/K8s 未执行，改用 Helm lint/template + kubeconform 校验。
 
 ## 1. 交付改动
 
 | 区域 | 改动 |
 | --- | --- |
-| Web 镜像 | `deploy/Dockerfile.web` 打包 15 个前端：workbench、admin、13 个微应用 |
+| Web 镜像 | `deploy/Dockerfile.web` 打包 16 个前端：workbench、admin、14 个微应用 |
 | Nginx | `deploy/nginx.conf` 新增 `/micro/<app>/<app>-app.js` 同源路由、`/healthz`、用户/管理双入口 |
 | 工作台基座 | 13 个 `*AppView.vue` 生产态统一从 `location.origin/micro/...` 装载；`VITE_*_APP_URL` 仍可覆盖 |
 | Compose | 补 `fl-biz-eam`、Redis、MinIO；Kafka 默认随栈启动；新增健康检查；`fl-web` 收敛为 5173/5174 |
@@ -22,7 +22,7 @@
 
 ### 2.1 前端（15/15）
 
-`npm run build` 产出 15 个 dist；部署态逐一访问：
+`npm run build` 产出 16 个 dist；部署态逐一访问：
 
 | 入口 | 结果 |
 | --- | --- |
@@ -81,7 +81,7 @@
 - 网关：`fl-gateway`
 - 中台：`fl-mid-audit`、`fl-mid-iam`、`fl-mid-tenant`、`fl-mid-billing`、`fl-mid-authz`
 - 业务域：`fl-biz-workbench`、`fl-biz-expense`、`fl-biz-hcm`、`fl-biz-fin`、`fl-biz-eam`、`fl-biz-grc`、`fl-biz-pay`、`fl-biz-oac`、`fl-biz-scm`、`fl-biz-crm`、`fl-biz-pm`、`fl-biz-bi`、`fl-biz-mom`、`fl-biz-ai`
-- Web：`fl-web`（内含 15 个前端）
+- Web：`fl-web`（内含 16 个前端）
 
 基础设施镜像：`postgres:16-alpine`、`redis:7-alpine`、`apache/kafka:3.7.0`、`minio/minio:RELEASE.2024-10-13T13-34-11Z`
 

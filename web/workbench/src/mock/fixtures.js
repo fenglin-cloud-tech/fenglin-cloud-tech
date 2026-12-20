@@ -476,6 +476,17 @@ export function createSeed() {
         lastUsedAt: null
       },
       {
+        appId: 'fl-cln',
+        name: '丰麟云医疗·门诊诊疗',
+        brand: '丰麟云医疗',
+        domain: 'CLN',
+        description: '患者主索引与查重合并、号源与挂号、签到分诊叫号、医嘱与门诊病历、检验影像、医疗收费与医保结算',
+        subscription: 'SUBSCRIBED',
+        availability: 'READY',
+        entryPath: '/apps/cln?tab=overview',
+        lastUsedAt: null
+      },
+      {
         appId: 'fl-asset',
         name: '丰麟云资产',
         brand: '丰麟云资产',

@@ -670,6 +670,7 @@ services:
       - fl-mid-suite
       - fl-mid-integration
 
+  # Web 构建：单镜像内置 16 个前端产物（工作台 + 管理端 + 14 个微应用，含医疗门诊 web/cln）
   fl-web:
     build:
       context: ..

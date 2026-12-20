@@ -25,7 +25,7 @@ describe('工作台 mock 接口', () => {
     expect(summary.tenantId).toBe('tnt_demo')
     expect(summary.pendingTodoCount).toBeGreaterThan(0)
     expect(summary.unreadMessageCount).toBeGreaterThan(0)
-    expect(summary.subscribedAppCount).toBe(11)
+    expect(summary.subscribedAppCount).toBe(12)
     expect(summary.todoByType.EXPENSE_APPROVAL + summary.todoByType.SYSTEM_TASK)
       .toBe(summary.pendingTodoCount)
   })
@@ -108,7 +108,7 @@ describe('工作台 mock 接口', () => {
 
   it('应用中心支持搜索、订阅与启动校验', async () => {
     const all = await transport.handle('/api/workbench/apps')
-    expect(all.subscribed).toHaveLength(11)
+    expect(all.subscribed).toHaveLength(12)
     expect(all.available).toHaveLength(3)
     expect(all.recent[0].appId).toBe('fl-exp')
 
@@ -125,11 +125,24 @@ describe('工作台 mock 接口', () => {
     expect(subscribed.subscription).toBe('SUBSCRIBED')
 
     const after = await transport.handle('/api/workbench/summary')
-    expect(after.subscribedAppCount).toBe(12)
+    expect(after.subscribedAppCount).toBe(13)
     expect(after.availableAppCount).toBe(2)
 
     const launched = await transport.handle('/api/workbench/apps/fl-exp/launch', { method: 'POST' })
     expect(launched.entryPath).toBe('/apps/expense')
+  })
+
+  it('应用中心包含可启动的医疗门诊入口', async () => {
+    const all = await transport.handle('/api/workbench/apps?keyword=医疗')
+    const cln = all.subscribed.find(app => app.appId === 'fl-cln')
+    expect(cln).toBeTruthy()
+    expect(cln.entryPath).toBe('/apps/cln?tab=overview')
+    expect(cln.availability).toBe('READY')
+
+    const launched = await transport.handle('/api/workbench/apps/fl-cln/launch', {
+      method: 'POST'
+    })
+    expect(launched.entryPath).toBe('/apps/cln?tab=overview')
   })
 
   it('租户侧订阅、账单、发票与权益快照按当前租户返回', async () => {
