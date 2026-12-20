@@ -569,6 +569,27 @@ services:
       postgres:
         condition: service_healthy
 
+  fl-biz-edu:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: domains/edu
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_CRYPTO_SALT: ${FL_CRYPTO_SALT:?FL_CRYPTO_SALT 必须由环境变量或密钥文件注入（≥16 字符）}
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   fl-gateway:
     build:
       context: ..
@@ -610,6 +631,7 @@ services:
       FL_SEARCH_URI: http://fl-mid-search:8102
       FL_SUITE_URI: http://fl-mid-suite:8103
       FL_CLN_URI: http://fl-biz-cln:8104
+      FL_EDU_URI: http://fl-biz-edu:8105
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -620,6 +642,7 @@ services:
       - fl-mid-integration
       - fl-mid-search
       - fl-biz-cln
+      - fl-biz-edu
       - fl-biz-expense
       - fl-biz-workbench
       - fl-biz-hcm

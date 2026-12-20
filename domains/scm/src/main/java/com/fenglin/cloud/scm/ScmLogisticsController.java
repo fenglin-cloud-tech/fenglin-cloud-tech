@@ -12,6 +12,7 @@ import com.fenglin.cloud.scm.ScmLogisticsDtos.FreightSettlement;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.FreightSettlementDetail;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.FreightSettlementRequest;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.Shipment;
+import com.fenglin.cloud.scm.ScmLogisticsDtos.ShipmentAssignmentRequest;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.ShipmentDeliverRequest;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.ShipmentDepartRequest;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.ShipmentDetail;
@@ -26,6 +27,7 @@ import com.fenglin.cloud.scm.ScmLogisticsDtos.TransportPlanDetail;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.TransportPlanPage;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.TransportPlanRequest;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -149,8 +151,16 @@ public class ScmLogisticsController {
         return ApiResponse.ok(logisticsService.addTrack(shipmentId, request));
     }
 
-    @PostMapping("/shipments/{shipmentId}/depart")
+    @PatchMapping("/shipments/{shipmentId}/assignment")
     @RequirePermission({"scm:logistics:write"})
+    public ApiResponse<Shipment> assignShipment(@PathVariable String shipmentId,
+                                               @RequestBody ShipmentAssignmentRequest request) {
+        return ApiResponse.ok(logisticsService.assignShipment(shipmentId,
+                request == null ? null : request.driver(),
+                request == null ? null : request.vehicleNo()));
+    }
+
+    @PostMapping("/shipments/{shipmentId}/depart")    @RequirePermission({"scm:logistics:write"})
     public ApiResponse<Shipment> depart(@PathVariable String shipmentId,
                                         @RequestBody(required = false) ShipmentDepartRequest request) {
         return ApiResponse.ok(logisticsService.depart(shipmentId, request));

@@ -25,3 +25,4 @@ CREATE DATABASE fl_suite;
 CREATE DATABASE fl_mid_integration;
 CREATE DATABASE fl_mid_search;
 CREATE DATABASE fl_cln;
+CREATE DATABASE fl_edu;

@@ -25,16 +25,20 @@ public class ScmEventController {
 
     static final String CONSUMER = "scm-fin-ap-writeback";
     static final String FIN_AP_REGISTERED = "fl.fin.ap.invoice.registered.v1";
+    static final String TMS_MIRROR_CONSUMER = "scm-tms-order-mirror";
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper objectMapper;
     private final IdempotentEventHandler idempotentEventHandler;
+    private final ScmTmsOrderService tmsOrderService;
 
     public ScmEventController(JdbcTemplate jdbc, ObjectMapper objectMapper,
-                              IdempotentEventHandler idempotentEventHandler) {
+                              IdempotentEventHandler idempotentEventHandler,
+                              ScmTmsOrderService tmsOrderService) {
         this.jdbc = jdbc;
         this.objectMapper = objectMapper;
         this.idempotentEventHandler = idempotentEventHandler;
+        this.tmsOrderService = tmsOrderService;
     }
 
     @PostMapping("/internal/events")
@@ -58,12 +62,28 @@ public class ScmEventController {
         if (FIN_AP_REGISTERED.equals(eventType)) {
             handled = idempotentEventHandler.handle(CONSUMER, envelope, Map.class,
                     payload -> applyApRegistered(tenantId, payload));
+        } else if (ScmTopics.SHIPMENT_DELIVERED.equals(eventType)) {
+            handled = idempotentEventHandler.handle(TMS_MIRROR_CONSUMER, envelope, Map.class,
+                    payload -> applyTmsDelivered(tenantId, payload));
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("eventId", envelope.eventId());
         result.put("eventType", eventType);
         result.put("handled", handled);
         return ApiResponse.ok(result);
+    }
+
+    private void applyTmsDelivered(String tenantId, Map<String, Object> payload) {
+        String shipmentId = String.valueOf(payload.get("shipmentId"));
+        if (shipmentId.isBlank() || "null".equals(shipmentId)) {
+            return;
+        }
+        Timestamp deliveredAt = ScmTmsSupport.timestamp(
+                payload.get("deliveredAt") == null ? null : String.valueOf(payload.get("deliveredAt")),
+                "签收时间", ScmTmsSupport.ERR_TRACK_PRECONDITION, Timestamp.from(Instant.now()));
+        String receiver = payload.get("receiver") == null ? null
+                : String.valueOf(payload.get("receiver"));
+        tmsOrderService.markDelivered(tenantId, shipmentId, deliveredAt, receiver);
     }
 
     private void applyApRegistered(String tenantId, Map<String, Object> payload) {

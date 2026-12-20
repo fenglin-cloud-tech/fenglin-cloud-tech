@@ -68,6 +68,7 @@ postgresql:
     - fl_mid_integration
     - fl_mid_search
     - fl_cln
+    - fl_edu
 
 redis:
   enabled: true
@@ -193,6 +194,8 @@ domainServices:
     port: 8099
   - name: fl-biz-cln
     port: 8104
+  - name: fl-biz-edu
+    port: 8105
 
 serviceDefaults:
   resources:

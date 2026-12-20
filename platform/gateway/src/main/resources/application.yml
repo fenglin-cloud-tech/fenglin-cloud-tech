@@ -99,6 +99,10 @@ spring:
           uri: ${FL_CLN_URI:http://localhost:8104}
           predicates:
             - Path=/api/cln/**,/api/fin/medical/**
+        - id: edu
+          uri: ${FL_EDU_URI:http://localhost:8105}
+          predicates:
+            - Path=/api/edu/**
         - id: fin
           uri: ${FL_FIN_URI:http://localhost:8088}
           predicates:

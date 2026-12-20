@@ -46,6 +46,7 @@ data:
   FL_INTEGRATION_URI: http://fl-mid-integration:8101
   FL_SEARCH_URI: http://fl-mid-search:8102
   FL_CLN_URI: http://fl-biz-cln:8104
+  FL_EDU_URI: http://fl-biz-edu:8105
   FL_SCM_INTERNAL_URI: http://fl-biz-scm:8094
   FL_PAY_HCM_URI: http://fl-biz-hcm:8087
   FL_WORKBENCH_EVENT_SUBSCRIBERS: http://fl-biz-expense:8085/internal/events
