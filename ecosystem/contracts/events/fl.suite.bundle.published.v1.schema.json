@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.suite.bundle.published.v1.schema.json",
+  "title": "fl.suite.bundle.published.v1",
+  "description": "行业套件版本发布（suite 域），租户服务据此更新目录投影并提示可升级",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["suiteCode", "version", "checksum", "channel", "units", "publishedAt"],
+  "properties": {
+    "suiteCode": { "type": "string", "maxLength": 32 },
+    "version": { "type": "string", "maxLength": 32 },
+    "checksum": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "signatureKeyId": { "type": ["string", "null"], "maxLength": 64 },
+    "units": { "type": "array", "items": { "type": "string", "maxLength": 32 } },
+    "channel": { "type": "string", "enum": ["GA", "BETA", "INTERNAL"] },
+    "publishedAt": { "type": "string", "format": "date-time" }
+  }
+}
