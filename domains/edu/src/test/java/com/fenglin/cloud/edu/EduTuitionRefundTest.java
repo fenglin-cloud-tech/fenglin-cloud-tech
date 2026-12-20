@@ -237,6 +237,39 @@ class EduTuitionRefundTest {
         return String.valueOf(student.get("studentId"));
     }
 
+    @Test
+    void feeItemEffectiveFromIsRequiredWithReadableFieldMessage() throws Exception {
+        // 前端清空生效日期时提交空串：必须给出字段级中文提示，而不是笼统 400
+        Map<String, Object> blank = new LinkedHashMap<>();
+        blank.put("itemCode", "FEE-EFF-01");
+        blank.put("name", "生效日期校验学费");
+        blank.put("feeType", "TUITION");
+        blank.put("term", EduTestSupport.currentTerm());
+        blank.put("level", EduTestSupport.LEVEL);
+        blank.put("amount", new BigDecimal("5000"));
+        blank.put("invoiceType", "FINANCIAL_RECEIPT");
+        blank.put("effectiveFrom", "");
+        var failed = mockMvc.perform(asAll(post("/api/fin/education/fee-items")
+                        .contentType("application/json").header("Idempotency-Key", idem())
+                        .content(json(blank))))
+                .andExpect(status().isBadRequest()).andReturn();
+        String message = new String(failed.getResponse().getContentAsByteArray(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(message.contains("生效日期"), "提示应包含中文字段名：" + message);
+        assertTrue(message.contains("effectiveFrom"), "提示应包含契约字段名：" + message);
+
+        // 生效日期填今日、失效日期留空：可正常创建
+        Map<String, Object> body = new LinkedHashMap<>(blank);
+        body.put("itemCode", "FEE-EFF-02");
+        body.put("effectiveFrom", LocalDate.now().toString());
+        body.put("effectiveTo", "");
+        mockMvc.perform(asAll(post("/api/fin/education/fee-items")
+                        .contentType("application/json").header("Idempotency-Key", idem())
+                        .content(json(body))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.effectiveFrom").value(LocalDate.now().toString()));
+    }
+
     private String feeItem(String code, String majorCode, BigDecimal amount) throws Exception {
         var result = mockMvc.perform(asAll(post("/api/fin/education/fee-items")
                         .contentType("application/json").header("Idempotency-Key", idem())

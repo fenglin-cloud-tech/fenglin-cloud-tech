@@ -286,13 +286,15 @@ public class VisitService {
     public VisitView detail(String visitId) {
         String tenantId = ClnSupport.requireTenant();
         List<VisitWithNames> rows = jdbc.query("SELECT v.*, p.name AS patient_name,"
-                        + " COALESCE(d.name, v.department_id) AS department_name,"
+                        + " COALESCE(d.name, dc.name, v.department_id) AS department_name,"
                         + " COALESCE(s.doctor_name, v.doctor_id) AS doctor_name"
                         + " FROM cln_visit v"
                         + " LEFT JOIN cln_patient p ON p.id = v.patient_id"
                         + " AND p.tenant_id = v.tenant_id"
                         + " LEFT JOIN cln_department d ON d.tenant_id = v.tenant_id"
                         + " AND d.id = v.department_id"
+                        + " LEFT JOIN cln_department dc ON dc.tenant_id = v.tenant_id"
+                        + " AND d.id IS NULL AND UPPER(dc.code) = UPPER(v.department_id)"
                         + " LEFT JOIN cln_registration r ON r.tenant_id = v.tenant_id"
                         + " AND r.id = v.registration_id"
                         + " LEFT JOIN cln_schedule_slot s ON s.tenant_id = v.tenant_id"
@@ -377,13 +379,15 @@ public class VisitService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<VisitWithNames> rows = jdbc.query("SELECT v.*, p.name AS patient_name,"
-                        + " COALESCE(d.name, v.department_id) AS department_name,"
+                        + " COALESCE(d.name, dc.name, v.department_id) AS department_name,"
                         + " COALESCE(s.doctor_name, v.doctor_id) AS doctor_name"
                         + " FROM cln_visit v"
                         + " LEFT JOIN cln_patient p ON p.id = v.patient_id"
                         + " AND p.tenant_id = v.tenant_id"
                         + " LEFT JOIN cln_department d ON d.tenant_id = v.tenant_id"
                         + " AND d.id = v.department_id"
+                        + " LEFT JOIN cln_department dc ON dc.tenant_id = v.tenant_id"
+                        + " AND d.id IS NULL AND UPPER(dc.code) = UPPER(v.department_id)"
                         + " LEFT JOIN cln_registration r ON r.tenant_id = v.tenant_id"
                         + " AND r.id = v.registration_id"
                         + " LEFT JOIN cln_schedule_slot s ON s.tenant_id = v.tenant_id"

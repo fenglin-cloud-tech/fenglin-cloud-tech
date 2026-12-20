@@ -6,7 +6,7 @@ import StatTile from '../../components/StatTile.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import ModalDialog from '../../components/ModalDialog.vue'
 import { useEdu } from '../../composables'
-import { dateText, money } from '../../format'
+import { dateText, money, todayText } from '../../format'
 import {
   EDU_PERMISSIONS,
   FEE_TYPES,
@@ -79,7 +79,8 @@ function resetForm() {
     invoiceType: 'FINANCIAL_RECEIPT',
     reductionAllowed: true,
     refundRuleCode: 'BY_TERM_RATIO',
-    effectiveFrom: '',
+    // 生效日期默认今日（可改）：后端以此作为收费标准的生效锚点，缺省会被拒绝
+    effectiveFrom: todayText(),
     effectiveTo: '',
     status: 'ACTIVE',
     version: 1
@@ -104,9 +105,21 @@ function openEdit(row) {
   dialog.open = true
 }
 
+const REQUIRED_LABELS = {
+  itemCode: '收费项目编码',
+  name: '收费项目名称',
+  feeType: '费用类型',
+  level: '培养层次',
+  amount: '标准金额',
+  invoiceType: '票据类型',
+  effectiveFrom: '生效日期'
+}
+
 async function submit() {
-  const required = ['itemCode', 'name', 'feeType', 'level', 'amount', 'invoiceType']
-  const missing = required.filter(key => form[key] === '' || form[key] === undefined)
+  const required = ['itemCode', 'name', 'feeType', 'level', 'amount', 'invoiceType', 'effectiveFrom']
+  const missing = required
+    .filter(key => form[key] === '' || form[key] === null || form[key] === undefined)
+    .map(key => REQUIRED_LABELS[key] || key)
   if (missing.length) {
     dialog.error = `请填写：${missing.join('、')}`
     return
@@ -313,7 +326,7 @@ onMounted(load)
           </label>
         </div>
         <div class="edu-field">
-          <label>生效日期</label>
+          <label>生效日期 <span class="edu-required">*</span></label>
           <input v-model="form.effectiveFrom" class="edu-input" type="date" />
         </div>
         <div class="edu-field">

@@ -36,6 +36,10 @@ class ScmMasterDataTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.sites").isArray())
                 .andExpect(jsonPath("$.data.customers").isArray())
+                // 客户主数据（CRM 来源优先）：新租户没有历史运单也能选出客户
+                .andExpect(jsonPath("$.data.customers.length()").value(3))
+                .andExpect(jsonPath("$.data.customers[0].id").value("cus_demo_001"))
+                .andExpect(jsonPath("$.data.customers[0].name").value("丰麟回归客户"))
                 .andExpect(jsonPath("$.data.carriers").isArray())
                 .andExpect(jsonPath("$.data.carriers.length()").value(3))
                 .andExpect(jsonPath("$.data.lanes").isArray())

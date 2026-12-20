@@ -28,10 +28,13 @@ public class ScheduleService {
 
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher eventPublisher;
+    private final ClnOrgService orgService;
 
-    ScheduleService(JdbcTemplate jdbc, DomainEventPublisher eventPublisher) {
+    ScheduleService(JdbcTemplate jdbc, DomainEventPublisher eventPublisher,
+                    ClnOrgService orgService) {
         this.jdbc = jdbc;
         this.eventPublisher = eventPublisher;
+        this.orgService = orgService;
     }
 
     public SlotPage list(String campusId, String departmentId, String doctorId, String slotDate,
@@ -82,10 +85,12 @@ public class ScheduleService {
         pageArgs.add((currentPage - 1) * pageSize);
         List<SlotView> items = jdbc.query("""
                 SELECT s.*, COALESCE(c.name, s.campus_id) AS campus_name,
-                       COALESCE(d.name, s.department_id) AS department_name
+                       COALESCE(d.name, dc.name, s.department_id) AS department_name
                   FROM cln_schedule_slot s
                   LEFT JOIN cln_campus c ON c.tenant_id = s.tenant_id AND c.id = s.campus_id
                   LEFT JOIN cln_department d ON d.tenant_id = s.tenant_id AND d.id = s.department_id
+                  LEFT JOIN cln_department dc ON dc.tenant_id = s.tenant_id AND d.id IS NULL
+                        AND UPPER(dc.code) = UPPER(s.department_id)
                 """ + where + " ORDER BY s.slot_date, s.start_time, s.doctor_id LIMIT ? OFFSET ?",
                 this::toViewFromJoin, pageArgs.toArray());
         int totalValue = total == null ? 0 : total;
@@ -96,9 +101,10 @@ public class ScheduleService {
     @Transactional
     public SlotView create(SlotCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
-        String campusId = ClnSupport.requireText(request.campusId(), "院区");
+        // 院区/科室按字典归一化为 id：手填标识（如 D001）在写入期就被拒绝，避免列表出现裸 ID
+        String campusId = orgService.requireCampusId(request.campusId());
         ClnSupport.assertCampus(campusId, "FL210411");
-        String departmentId = ClnSupport.requireText(request.departmentId(), "科室");
+        String departmentId = orgService.requireDepartmentId(request.departmentId());
         String doctorId = ClnSupport.requireText(request.doctorId(), "医生");
         String doctorName = ClnSupport.requireText(request.doctorName(), "医生姓名");
         LocalDate slotDate = ClnSupport.date(request.slotDate(), "slotDate", null);
@@ -204,10 +210,12 @@ public class ScheduleService {
     SlotView requireView(String tenantId, String slotId) {
         List<SlotView> rows = jdbc.query("""
                 SELECT s.*, COALESCE(c.name, s.campus_id) AS campus_name,
-                       COALESCE(d.name, s.department_id) AS department_name
+                       COALESCE(d.name, dc.name, s.department_id) AS department_name
                   FROM cln_schedule_slot s
                   LEFT JOIN cln_campus c ON c.tenant_id = s.tenant_id AND c.id = s.campus_id
                   LEFT JOIN cln_department d ON d.tenant_id = s.tenant_id AND d.id = s.department_id
+                  LEFT JOIN cln_department dc ON dc.tenant_id = s.tenant_id AND d.id IS NULL
+                        AND UPPER(dc.code) = UPPER(s.department_id)
                  WHERE s.tenant_id = ? AND s.id = ?
                 """, this::toViewFromJoin, tenantId, slotId);
         return rows.isEmpty() ? toView(require(tenantId, slotId)) : rows.get(0);

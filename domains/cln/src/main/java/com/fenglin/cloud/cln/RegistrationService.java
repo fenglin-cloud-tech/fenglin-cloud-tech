@@ -50,11 +50,13 @@ public class RegistrationService {
      */
     private static final String VIEW_SELECT = """
             SELECT r.*, p.name AS patient_name,
-                   COALESCE(d.name, r.department_id) AS department_name,
+                   COALESCE(d.name, dc.name, r.department_id) AS department_name,
                    COALESCE(s.doctor_name, r.doctor_id) AS doctor_name
               FROM cln_registration r
               LEFT JOIN cln_patient p ON p.tenant_id = r.tenant_id AND p.id = r.patient_id
               LEFT JOIN cln_department d ON d.tenant_id = r.tenant_id AND d.id = r.department_id
+              LEFT JOIN cln_department dc ON dc.tenant_id = r.tenant_id AND d.id IS NULL
+                    AND UPPER(dc.code) = UPPER(r.department_id)
               LEFT JOIN cln_schedule_slot s ON s.tenant_id = r.tenant_id AND s.id = r.slot_id
             """;
 

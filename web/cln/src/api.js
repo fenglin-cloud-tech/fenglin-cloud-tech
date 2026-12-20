@@ -305,6 +305,8 @@ export function createApi({
     },
 
     /* ---------- 号源与挂号 ---------- */
+    orgOptions: async () => request('/api/cln/org/options'),
+
     listSlots: async (params = {}) =>
       toPage(
         await request(withQuery('/api/cln/schedule-slots', toSlotQuery(params))),

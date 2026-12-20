@@ -240,6 +240,21 @@ async function loadOrg() {
   try {
     const page = await client.value.listSlots({ slotDate: today(), size: 100 })
     applyOrgContext(page)
+    // 组织字典（院区/科室/医生）优先补全：新租户当天无号源时也能从字典选择，避免手填标识
+    try {
+      const options = await client.value.orgOptions()
+      ;(options?.campuses || []).forEach(item =>
+        addOption(org.campuses, item.id, item.name)
+      )
+      ;(options?.departments || []).forEach(item =>
+        addOption(org.departments, item.id, item.name, { campusId: item.campusId || '' })
+      )
+      ;(options?.doctors || []).forEach(item =>
+        addOption(org.doctors, item.id, item.name, { departmentId: item.departmentId || '' })
+      )
+    } catch {
+      // 字典接口不可用时仍保留号源聚合出的选项与 props 注入
+    }
   } catch (error) {
     applyOrgContext({})
     org.error = error.message || '院区与科室上下文加载失败'

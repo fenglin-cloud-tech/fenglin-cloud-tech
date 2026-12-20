@@ -30,12 +30,15 @@ public class ScmMasterDataService {
     private final JdbcTemplate jdbc;
     private final ScmLogisticsService logisticsService;
     private final ScmTmsDispatchService dispatchService;
+    private final ScmCustomerDirectory customerDirectory;
 
     public ScmMasterDataService(JdbcTemplate jdbc, ScmLogisticsService logisticsService,
-                                ScmTmsDispatchService dispatchService) {
+                                ScmTmsDispatchService dispatchService,
+                                ScmCustomerDirectory customerDirectory) {
         this.jdbc = jdbc;
         this.logisticsService = logisticsService;
         this.dispatchService = dispatchService;
+        this.customerDirectory = customerDirectory;
     }
 
     // ---------------------------------------------------------------- 司机
@@ -84,8 +87,9 @@ public class ScmMasterDataService {
     /**
      * TMS 主数据聚合：网点/客户/承运商/车辆/司机/线路/班次一次返回。
      *
-     * <p>网点取 {@code scm_warehouse}（TMS 网点与仓网同源），客户按运单快照去重聚合；
-     * 车辆/司机/班次/线路沿用 TMS 既有的网点范围裁剪，越界网点不返回。</p>
+     * <p>网点取 {@code scm_warehouse}（TMS 网点与仓网同源），客户由 {@link ScmCustomerDirectory}
+     * 依次取 CRM 客户、SCM 客户主数据、运单快照；车辆/司机/班次/线路沿用 TMS 既有的网点范围
+     * 裁剪，越界网点不返回。</p>
      */
     public TmsMeta meta() {
         String tenantId = ScmSupport.requireTenant();
@@ -95,19 +99,7 @@ public class ScmMasterDataService {
                         rs.getString("id"), rs.getString("code"), rs.getString("name"), null,
                         rs.getString("address")), tenantId).stream()
                 .filter(item -> ScmTmsSupport.siteAllowed(item.id())).toList();
-        List<TmsCustomer> customers = jdbc.query("""
-                SELECT customer_id, MAX(customer_name) AS customer_name,
-                       MAX(customer_contact_name) AS contact_name,
-                       MAX(customer_contact_phone) AS contact_phone
-                  FROM scm_tms_order
-                 WHERE tenant_id = ? AND deleted_at IS NULL
-                 GROUP BY customer_id
-                 ORDER BY customer_id
-                 LIMIT 500
-                """, (rs, index) -> new TmsCustomer(
-                        rs.getString("customer_id"), rs.getString("customer_id"),
-                        rs.getString("customer_name"), rs.getString("contact_name"),
-                        rs.getString("contact_phone"), null), tenantId);
+        List<TmsCustomer> customers = customerDirectory.customers();
         return new TmsMeta(sites, customers, carriers(null, null),
                 logisticsService.allLanes(), dispatchService.vehicles(null, null, null),
                 drivers(null, null, null), dispatchService.shifts(null, null));

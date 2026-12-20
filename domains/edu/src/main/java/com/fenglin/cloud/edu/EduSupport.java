@@ -196,9 +196,14 @@ final class EduSupport {
     }
 
     static LocalDate requireDate(String value, String field) {
+        return requireDate(value, field, field);
+    }
+
+    /** 带中文标签的必填日期校验：提示语同时给出可读字段名与契约字段名。 */
+    static LocalDate requireDate(String value, String field, String label) {
         LocalDate parsed = date(value, field, null);
         if (parsed == null) {
-            throw ApiException.badRequest(field + "不能为空");
+            throw ApiException.badRequest(label + "不能为空（字段 " + field + "）");
         }
         return parsed;
     }
