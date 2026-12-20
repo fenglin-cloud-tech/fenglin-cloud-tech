@@ -30,6 +30,22 @@ class ScmMasterDataTest {
     private MockMvc mockMvc;
 
     @Test
+    void tmsMetaAggregatesSitesCustomersCarriersLanesVehiclesDriversShifts() throws Exception {
+        mockMvc.perform(ScmTestSupport.as(get("/api/scm/tms/meta"), TENANT, TMS_USER,
+                        "TMS_DISPATCHER", "scm:tms:order:read"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.sites").isArray())
+                .andExpect(jsonPath("$.data.customers").isArray())
+                .andExpect(jsonPath("$.data.carriers").isArray())
+                .andExpect(jsonPath("$.data.carriers.length()").value(3))
+                .andExpect(jsonPath("$.data.lanes").isArray())
+                .andExpect(jsonPath("$.data.vehicles").isArray())
+                .andExpect(jsonPath("$.data.drivers.length()").value(3))
+                .andExpect(jsonPath("$.data.drivers[0].id").value("drv_demo_001"))
+                .andExpect(jsonPath("$.data.shifts").isArray());
+    }
+
+    @Test
     void driversListAlignedWithTmsPageContract() throws Exception {
         mockMvc.perform(ScmTestSupport.as(get("/api/scm/tms/meta/drivers"), TENANT, TMS_USER,
                         "TMS_DISPATCHER", "scm:tms:dispatch:read"))

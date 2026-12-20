@@ -207,6 +207,14 @@ public class ScmLogisticsService {
                 carrierId).stream().map(this::toLane).toList();
     }
 
+    /** TMS 主数据聚合用：本租户全部线路（跨承运商），供建单时按线路选价。 */
+    public List<CarrierLane> allLanes() {
+        String tenantId = ScmSupport.requireTenant();
+        return jdbc.query("SELECT * FROM scm_carrier_lane WHERE tenant_id = ? ORDER BY lane_code",
+                        ScmLogisticsRepository.LANE_MAPPER, tenantId).stream()
+                .map(this::toLane).toList();
+    }
+
     @Transactional
     public CarrierLane createLane(String carrierId, CarrierLaneRequest request) {
         String tenantId = ScmSupport.requireTenant();

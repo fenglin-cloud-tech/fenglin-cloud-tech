@@ -79,7 +79,12 @@ class VerticalSuitePermissionSeedTest {
         assertThat(permissionsOf("FINANCE_MANAGER")).contains("edu:tuition:refund:approve");
         assertThat(permissionsOf("FINANCE_ACCOUNTANT")).contains("edu:tuition:refund:approve");
         assertThat(permissionsOf("TMS_DISPATCHER"))
-                .contains("scm:tms:dispatch:write", "scm:tms:order:write");
+                .contains("scm:tms:dispatch:write", "scm:tms:order:write",
+                        // V131：建单派车闭环所需的读权限（订单池/派车单/车辆/班次）
+                        "scm:tms:order:read", "scm:tms:dispatch:read",
+                        "scm:tms:vehicle:read", "scm:tms:shift:read",
+                        // V133：控制塔运费/对账 KPI 卡片所需只读权限
+                        "scm:freight:calc:read", "scm:freight:recon:read");
         assertThat(permissionsOf("FLEET_MANAGER")).contains("scm:tms:geofence:write");
         assertThat(permissionsOf("FREIGHT_AUDITOR")).contains("scm:freight:calc");
 

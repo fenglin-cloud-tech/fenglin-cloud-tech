@@ -91,6 +91,9 @@ const basePermissions = computed(() =>
   (Array.isArray(props.permissions) ? props.permissions : []).filter(Boolean)
 )
 
+// 令牌过期/版本失效后置位：本地立即收起全部操作入口，等待壳层重新登录
+const sessionExpired = ref(false)
+
 const mockEnabled = ref(
   typeof props.mock === 'boolean' ? props.mock : isMockEnabled(Boolean(props.token))
 )
@@ -112,6 +115,9 @@ if (mockEnabled.value && PERSONAS.some(item => item.key === initialPersona)) {
 }
 
 const effectivePermissions = computed(() => {
+  if (sessionExpired.value) {
+    return []
+  }
   if (mockEnabled.value && personaKey.value) {
     return findPersona(personaKey.value).permissions
   }
@@ -127,7 +133,10 @@ const client = computed(() =>
     token: props.token,
     apiBase: props.apiBase,
     tenantId: props.tenantId,
-    mock: mockEnabled.value
+    mock: mockEnabled.value,
+    onAuthError: () => {
+      sessionExpired.value = true
+    }
   })
 )
 
@@ -311,7 +320,17 @@ onMounted(async () => {
       @persona-change="changePersona"
     />
 
-    <div v-if="denied" class="cln-main">
+    <div v-if="sessionExpired" class="cln-main">
+      <div class="cln-card cln-denied">
+        <h3>登录态已失效</h3>
+        <p class="cln-muted">
+          令牌已过期或账号角色变更导致令牌版本失效，本地会话已清理，挂号、接诊、收费等操作入口已收起。
+          请返回工作台重新登录后再继续。
+        </p>
+      </div>
+    </div>
+
+    <div v-else-if="denied" class="cln-main">
       <div class="cln-card cln-denied">
         <h3>无医疗门诊访问权限</h3>
         <p class="cln-muted">

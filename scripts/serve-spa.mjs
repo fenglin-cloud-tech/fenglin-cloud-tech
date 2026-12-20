@@ -13,7 +13,7 @@ const port = Number(portArg)
 const target = apiTarget ? new URL(apiTarget) : null
 // 与交付镜像一致：/micro/<app>/<app>-app.js 从同级微应用 dist 目录读取。
 const microRoot = path.resolve(root, '../..')
-const MICRO_APPS = new Set(['expense', 'hcm', 'fin', 'eam', 'grc', 'pay', 'oac', 'scm', 'crm', 'pm', 'bi', 'mom', 'ai'])
+const MICRO_APPS = new Set(['expense', 'hcm', 'fin', 'eam', 'grc', 'pay', 'oac', 'scm', 'crm', 'pm', 'bi', 'mom', 'ai', 'cln', 'edu', 'tms', 'pos'])
 
 function resolveMicro(pathname) {
   const match = /^\/micro\/([a-z0-9-]+)\/([A-Za-z0-9._-]+)$/.exec(pathname)
