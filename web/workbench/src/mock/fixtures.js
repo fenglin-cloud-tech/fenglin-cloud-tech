@@ -3,7 +3,7 @@
 
 import { SUITES, UNITS } from '../../../shared/suite-catalog'
 
-const MFG_DISCRETE = SUITES.find(suite => suite.suiteCode === 'MFG_DISCRETE')
+const manufacturing = SUITES.find(suite => suite.suiteCode === 'manufacturing')
 
 export function createSeed() {
   return {
@@ -23,7 +23,8 @@ export function createSeed() {
         tenantName: '丰麟云创制造示范',
         roles: ['EMPLOYEE'],
         planCode: 'PRO',
-        unitCodes: [...MFG_DISCRETE.requiredUnits, 'P1-10']
+        // 制造示范租户：离散制造套件全量单元（必选 + 可选），用于演示套件识别与 KPI
+        unitCodes: [...manufacturing.requiredUnits, ...manufacturing.optionalUnits]
       }
     ],
     todos: [

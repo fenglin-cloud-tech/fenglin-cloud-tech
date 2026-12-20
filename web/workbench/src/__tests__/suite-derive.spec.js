@@ -8,8 +8,12 @@ import {
   unitCoverageOf
 } from '../suite/derive'
 
-const MFG = SUITES.find(suite => suite.suiteCode === 'MFG_DISCRETE')
-const RETAIL = SUITES.find(suite => suite.suiteCode === 'RETAIL_CHAIN')
+const MFG = SUITES.find(suite => suite.suiteCode === 'manufacturing')
+const RETAIL = SUITES.find(suite => suite.suiteCode === 'retail-chain')
+// 内容包里 manufacturing 与 process-manufacturing 的必选单元完全一致（24 个核心单元），
+// 因此「只装必选」时无法唯一识别，只有装完整套件（含可选单元）才落到 manufacturing。
+const MFG_FULL = [...MFG.requiredUnits, ...MFG.optionalUnits]
+const RETAIL_FULL = [...RETAIL.requiredUnits, ...RETAIL.optionalUnits]
 
 const APPS = [
   { appId: 'fl-exp', name: '费用报销' },
@@ -44,10 +48,15 @@ describe('按已安装单元裁剪应用中心', () => {
 })
 
 describe('行业套件识别与 KPI', () => {
-  it('离散制造必选单元可识别出离散制造套件', () => {
-    const suites = resolveInstalledSuites(MFG.requiredUnits)
-    expect(suites[0].suiteCode).toBe('MFG_DISCRETE')
-    expect(suites.map(suite => suite.suiteCode)).not.toContain('RETAIL_CHAIN')
+  it('装完整套件可识别出离散制造套件，只装必选时两套共用核心单元', () => {
+    const full = resolveInstalledSuites(MFG_FULL)
+    expect(full[0].suiteCode).toBe('manufacturing')
+    expect(full.map(suite => suite.suiteCode)).not.toContain('retail-chain')
+
+    // 内容包中 process-manufacturing 与 manufacturing 必选单元相同，核心集合无法唯一识别
+    const core = resolveInstalledSuites(MFG.requiredUnits).map(suite => suite.suiteCode)
+    expect(core).toContain('manufacturing')
+    expect(core).toContain('process-manufacturing')
   })
 
   it('单元不足以构成套件时返回空，页面降级为通用工作台', () => {
@@ -56,7 +65,7 @@ describe('行业套件识别与 KPI', () => {
   })
 
   it('KPI 来自主套件模板，受 limit 约束', () => {
-    const kpis = kpisForUnits(MFG.requiredUnits, 6)
+    const kpis = kpisForUnits(MFG_FULL, 6)
     expect(kpis.map(kpi => kpi.kpiCode)).toEqual([
       'OEE',
       'ORDER_ONTIME_RATE',
@@ -67,17 +76,17 @@ describe('行业套件识别与 KPI', () => {
     expect(kpis[0]).toMatchObject({
       name: '设备综合效率',
       datasetCode: 'ds_mom_oee',
-      suiteCode: 'MFG_DISCRETE'
+      suiteCode: 'manufacturing'
     })
-    expect(kpisForUnits(MFG.requiredUnits, 2)).toHaveLength(2)
+    expect(kpisForUnits(MFG_FULL, 2)).toHaveLength(2)
 
     // 多套件共装时以主套件出 KPI，不混入其他行业指标
-    const union = kpisForUnits([...MFG.requiredUnits, ...RETAIL.requiredUnits], 20)
-    expect(union.every(kpi => kpi.suiteCode === 'MFG_DISCRETE')).toBe(true)
+    const union = kpisForUnits([...MFG_FULL, ...RETAIL_FULL], 20)
+    expect(union.every(kpi => kpi.suiteCode === 'manufacturing')).toBe(true)
     expect(union.map(kpi => kpi.kpiCode)).not.toContain('SALES_PER_SQM')
 
     const retailKpis = kpisForUnits(RETAIL.requiredUnits, 6)
-    expect(retailKpis[0]).toMatchObject({ suiteCode: 'RETAIL_CHAIN', name: '坪效' })
+    expect(retailKpis[0]).toMatchObject({ suiteCode: 'retail-chain', name: '坪效' })
   })
 
   it('单元覆盖度统计与单元目录一致', () => {

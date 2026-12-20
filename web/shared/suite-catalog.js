@@ -1,15 +1,18 @@
 // 丰麟云枢 · 行业套件前端共享目录
 //
-// 数据基线：docs/design/01-行业套件设计.md
-//   §3.1 业务单元目录（47 个）
-//   §3.2 单元 × 套件矩阵（● 必选 / ○ 可选 / — 不包含）
-//   §3.3 七套套件差异点（差异配置、角色模板、KPI、能力缺口）
+// 数据基线：行业内容包 v2（industry-suites-20261220-v2）
+//   suite.yaml 的 suite.code / suite.name / suite.version / units[] 为唯一事实来源；
+//   首发 7 套：manufacturing、process-manufacturing、distribution、retail-chain、
+//   construction、professional-services、holding-group（医疗/教育/物流在 _candidates，不参与渲染）。
+//   单元目录（47 个业务单元）沿用设计文档 01 §3.1；套件的最低开通组合、加购建议、
+//   依赖与能力缺口取自内容包 suite.yaml / gaps.md。
 //
 // 接口字段（suiteCode / units[].unitCode / appIds / required / defaultEnabled /
 // kpis[] / masterData[] / sampleDocuments[] / featureFlags[]）以
-// docs/design/04-接口与错误码.md §2.1.2 为准。本文件只是前端渲染与本地 mock 使用的
-// 目录快照，正式数据由 platform/tenant 的 suite_package / suite_unit / suite_kpi_template 提供，
-// 前端按 GET /api/admin/suites 返回结果覆盖，不在页面里硬编码行业。
+// docs/design/04-接口与错误码.md §2.1.2 为准。KPI 与角色模板沿用设计文档 01 §3.3 口径
+// （内容包 kpis.yaml / roles.yaml 未并入本次改造）。
+// 本文件只是前端渲染与本地 mock 使用的目录快照，正式数据由 platform/tenant 的
+// suite_package / suite_unit / suite_kpi_template 提供，前端按 GET /api/admin/suites 结果覆盖。
 
 export const PLATFORM_UNIT_TOTAL = 47
 
@@ -100,30 +103,53 @@ const P0_BASE = ['P0-1', 'P0-2', 'P0-3', 'P0-4', 'P0-5', 'P0-6', 'P0-7', 'P0-8']
 
 // §3.3 七套套件。kpis 对应 suite_kpi_template 字段（kpiCode/name/formula/datasetCode/dimensions/target），
 // 目标值与口径为 v1.0.0 展示口径，正式数值由 BI 按套件模板物化。
+
 export const SUITES = [
   {
-    suiteCode: 'MFG_DISCRETE',
+    suiteCode: 'manufacturing',
     suiteName: '离散制造行业套件',
     industryCode: 'MANUFACTURING_DISCRETE',
     vendor: '丰麟云创',
     latestVersion: '1.0.0',
     status: 'PUBLISHED',
+    releaseStatus: '待评审',  // 内容包 release_status，评审口径与平台发布状态分开
     minPlatformVersion: '5.0.0',
-    description: '装备、零部件、电子组装等按 BOM/工艺路线生产的离散制造企业组合包',
-    requiredUnits: [...P0_BASE, 'P1-1', 'P1-2', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P1-7', 'P1-8', 'P1-9',
-      'P1-18', 'P1-19', 'P1-20', 'P2-01', 'P2-02', 'P2-03', 'P2-04', 'P2-05'],
-    optionalUnits: ['P1-10', 'P1-11', 'P1-12', 'P1-13', 'P1-15', 'P1-16', 'P1-17', 'P1-21',
-      'P2-06', 'P2-07', 'P2-09', 'P2-10', 'P2-11', 'P2-12', 'P2-13', 'P2-15', 'P2-16', 'P2-17', 'P2-18'],
-    config: {
-      'bom.maxLevel': 12,
-      'routing.mode': 'STANDARD',
-      'mrp.netting': 'WAREHOUSE',
-      'scm.reservation.enabled': true,
-      'fin.costMethod': 'STANDARD',
-      'fin.wip.enabled': true,
-      'quality.mode': 'INSPECTION',
-      'eam.tpm.enabled': true
-    },
+    description: '以「订单到交付 + 采购到付款 + 设备到质量」三条闭环为主轴的离散制造业开通包。',
+    requiredUnits: [
+      'P2-01', 'P2-02', 'P2-03', 'P2-04', 'P2-05', 'P1-7', 'P1-8', 'P1-9', 'P2-12', 'P0-4', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P0-5', 'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-6', 'P0-8', 'P1-18', 'P1-19', 'P1-20'
+    ],
+    optionalUnits: ['P2-11', 'P2-16', 'P2-15', 'P2-10', 'P1-21', 'P2-18'],
+    minimumCombos: [
+      { code: 'demo', name: '最小可演示组合（12 单元）', unitCount: 12, scenario: '演示「MPS→MRP→工单→派工→报工→不良→采购补料→应付」主链', note: '不含设备与 TPM、薪酬、预算、税务，适合首轮售前演示' },
+      { code: 'standard', name: '标准开通组合（18 单元）', unitCount: 18, scenario: '覆盖生产、采购、库存、财务、资产、人事薪酬的完整日常运营', note: '建议作为离散制造业标准报价组合' },
+      { code: 'full', name: '全量组合（24 单元）', unitCount: 24, scenario: '多工厂 + 设备管理 + 质量体系 + 内控审计 + 培训', note: '可按工厂数量分批开通，MOM 五单元必须同批' },
+    ],
+    addOns: [
+      { appId: 'fl-crm-account', reason: '有经销商/大客户直销时启用，用于客户 360 与商机管理' },
+      { appId: 'fl-crm-order', reason: '需要销售订单驱动生产（MTO）时启用，订单可回写工单来源' },
+      { appId: 'fl-pm-project', reason: '非标设备/工程项目型制造启用，按项目归集工时与成本' },
+      { appId: 'fl-fin-treasury', reason: '多工厂资金集中管理时启用，做资金计划与银企支付' },
+    ],
+    dependencySummary: { platformServices: 6, middleware: 2, unitEdges: 9 },
+    gaps: [
+      { id: 'G-01', priority: 'P0', title: '制造成本核算（实际成本、标准成本差异、工序成本）' },
+      { id: 'G-02', priority: 'P1', title: 'PLM 图文档、CAD 集成、模具与工装寿命' },
+      { id: 'G-03', priority: 'P1', title: '设备数据采集驱动（PLC / OPC-UA / SCADA / 边缘网关）' },
+      { id: 'G-04', priority: 'P1', title: '有限产能排程与插单模拟' },
+      { id: 'G-05', priority: 'P1', title: '供应商准时交付率与质量绩效联动' },
+      { id: 'G-06', priority: 'P1', title: '质量与设备数据集入 BI' },
+      { id: 'G-07', priority: 'P2', title: '条码打印模板与 PDA/扫码枪作业' },
+      { id: 'G-08', priority: 'P2', title: '租户级字段/流程开关与行业菜单下发' },
+      { id: 'G-09', priority: 'P2', title: '备件安全库存与补货策略联动' },
+      { id: 'G-10', priority: 'P2', title: '工艺文件与作业指导书工位发放/签收' },
+    ],
+    kpis: [
+      { kpiCode: 'OEE', name: '设备综合效率', formula: 'availability * performance * quality', datasetCode: 'ds_mom_oee', dimensions: ['plant', 'workshop', 'period'], target: '≥ 85%' },
+      { kpiCode: 'ORDER_ONTIME_RATE', name: '订单交付及时率', formula: '按期交付订单数 / 应交付订单数', datasetCode: 'ds_order_revenue', dimensions: ['plant', 'customer', 'period'], target: '≥ 95%' },
+      { kpiCode: 'INVENTORY_TURNOVER_DAYS', name: '库存周转天数', formula: '平均库存金额 / 日均出库成本', datasetCode: 'ds_inventory_cost', dimensions: ['warehouse', 'material_category', 'period'], target: '≤ 45 天' },
+      { kpiCode: 'FPY_RATE', name: '一次交检合格率', formula: '一次检验合格数 / 送检数', datasetCode: 'ds_mom_quality', dimensions: ['plant', 'workshop', 'period'], target: '≥ 98%' },
+      { kpiCode: 'UNIT_MFG_COST', name: '单位制造成本', formula: '制造成本合计 / 完工数量', datasetCode: 'ds_mom_cost', dimensions: ['plant', 'product', 'period'], target: '同比下降 5%' }
+    ],
     roles: [
       { roleCode: 'PRODUCTION_PLANNER', roleType: 'GLOBAL' },
       { roleCode: 'WORKSHOP_SUPERVISOR', roleType: 'GLOBAL' },
@@ -133,38 +159,58 @@ export const SUITES = [
       { roleCode: 'PROCUREMENT_MANAGER', roleType: 'GLOBAL' },
       { roleCode: 'WAREHOUSE_KEEPER', roleType: 'GLOBAL' },
       { roleCode: 'MFG_SHOP_MANAGER', roleName: '车间主任', roleType: 'TENANT', permissions: ['mom:plan:read', 'mom:plan:run', 'mom:quality:read'] }
-    ],
-    kpis: [
-      { kpiCode: 'OEE', name: '设备综合效率', formula: 'availability * performance * quality', datasetCode: 'ds_mom_oee', dimensions: ['plant', 'workshop', 'period'], target: '≥ 85%' },
-      { kpiCode: 'ORDER_ONTIME_RATE', name: '订单交付及时率', formula: '按期交付订单数 / 应交付订单数', datasetCode: 'ds_order_revenue', dimensions: ['plant', 'customer', 'period'], target: '≥ 95%' },
-      { kpiCode: 'INVENTORY_TURNOVER_DAYS', name: '库存周转天数', formula: '平均库存金额 / 日均出库成本', datasetCode: 'ds_inventory_cost', dimensions: ['warehouse', 'material_category', 'period'], target: '≤ 45 天' },
-      { kpiCode: 'FPY_RATE', name: '一次交检合格率', formula: '一次检验合格数 / 送检数', datasetCode: 'ds_mom_quality', dimensions: ['plant', 'workshop', 'period'], target: '≥ 98%' },
-      { kpiCode: 'UNIT_MFG_COST', name: '单位制造成本', formula: '制造成本合计 / 完工数量', datasetCode: 'ds_mom_cost', dimensions: ['plant', 'product', 'period'], target: '同比下降 5%' }
-    ],
-    gaps: ['无「委外加工」单元；委外可用采购订单 + 工序备注变通，P6 评估 MOM-06 委外。'],
-    capabilityNote: ''
+    ]
   },
   {
-    suiteCode: 'MFG_PROCESS',
+    suiteCode: 'process-manufacturing',
     suiteName: '流程制造行业套件',
     industryCode: 'MANUFACTURING_PROCESS',
     vendor: '丰麟云创',
     latestVersion: '1.0.0',
     status: 'PUBLISHED',
+    releaseStatus: '待评审',  // 内容包 release_status，评审口径与平台发布状态分开
     minPlatformVersion: '5.0.0',
-    description: '食品饮料、化工、日化等按配方/批次生产、强调保质期与放行的企业组合包',
-    requiredUnits: [...P0_BASE, 'P1-1', 'P1-2', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P1-7', 'P1-8', 'P1-9',
-      'P1-18', 'P1-19', 'P2-01', 'P2-02', 'P2-03', 'P2-04', 'P2-05'],
-    optionalUnits: ['P1-10', 'P1-11', 'P1-12', 'P1-13', 'P1-15', 'P1-16', 'P1-17', 'P1-20', 'P1-21',
-      'P2-06', 'P2-07', 'P2-09', 'P2-10', 'P2-11', 'P2-12', 'P2-13', 'P2-15', 'P2-16', 'P2-17', 'P2-18'],
-    config: {
-      'quality.mode': 'LOT_RELEASE',
-      'quality.retainSample': true,
-      'scm.shelfLife.enabled': true,
-      'eam.energy.enabled': true,
-      'fin.costMethod': 'PROCESS',
-      'mfg.batchTrace.enabled': true
-    },
+    description: '以「配方到批次放行 + 计划到投料 + 采购到结算」为主轴的流程制造开通包，覆盖化工、食品饮料、医药中间体与新材料等连续性生产场景。',
+    requiredUnits: [
+      'P2-01', 'P2-02', 'P2-03', 'P2-04', 'P2-05', 'P1-7', 'P1-8', 'P1-9', 'P2-12', 'P0-4', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P0-5', 'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-6', 'P0-8', 'P1-18', 'P1-19', 'P1-20'
+    ],
+    optionalUnits: [],
+    minimumCombos: [
+      { code: 'demo', name: '最小可演示组合（12 单元）', unitCount: 12, scenario: '配方 BOM→MPS→MRP→工单→投料报工→成品检验→采购补料→应付', note: '适合流程制造首轮售前演示，不含设备、预算、税务与合同' },
+      { code: 'standard', name: '标准开通组合（18 单元）', unitCount: 18, scenario: '覆盖配方、计划、批次生产、质量、采购补货、财务与人事薪酬的日常运营', note: '建议作为流程制造业标准报价组合' },
+      { code: 'full', name: '全量组合（24 单元）', unitCount: 24, scenario: '多基地 + 合同 + 费用 + 指标分析；MOM 五单元必须同批开通', note: 'None' },
+    ],
+    addOns: [
+      { appId: 'fl-scm-logistics', reason: '危化品与冷链运输需要承运商、线路与运费结算时开通' },
+      { appId: 'fl-eam-facility', reason: '厂区罐区门禁、访客与能耗分摊需要时开通' },
+      { appId: 'fl-grc-legal', reason: '危化品经营许可、环保处罚与诉讼案件需要单独管理时开通' },
+      { appId: 'fl-grc-audit', reason: 'GMP/安全环保内审与整改跟踪需要时开通' },
+      { appId: 'fl-crm-order', reason: '按订单配方（MTO）直销客户需要销售订单驱动生产时开通' },
+      { appId: 'fl-ai', reason: '需求预测与批次质量风险预警试点时开通' },
+    ],
+    dependencySummary: { platformServices: 6, middleware: 2, unitEdges: 9 },
+    gaps: [
+      { id: 'G-01', priority: 'P0', title: '流程制造成本核算（步骤成本、联产品与副产品分摊、标准成本差异）' },
+      { id: 'G-02', priority: 'P0', title: '配方主数据与版本比对' },
+      { id: 'G-03', priority: 'P1', title: '设备与产线数据采集驱动（DCS / PLC / OPC-UA）' },
+      { id: 'G-04', priority: 'P1', title: '连续生产排程与切换清洗（CIP）计划' },
+      { id: 'G-05', priority: 'P1', title: '供应商准时交付率与来料质量联动' },
+      { id: 'G-06', priority: 'P1', title: '批次质量与设备数据集入 BI' },
+      { id: 'G-07', priority: 'P2', title: '条码/标签打印与移动扫码作业' },
+      { id: 'G-08', priority: 'P2', title: '租户级字段/流程开关与行业菜单下发' },
+      { id: 'G-09', priority: 'P2', title: '备件与包材补货策略联动' },
+      { id: 'G-10', priority: 'P2', title: '作业指导书与批记录工位签收' },
+      { id: 'G-11', priority: 'P0', title: '电子批记录（EBR）与 GMP 签核' },
+      { id: 'G-12', priority: 'P0', title: '批次效期、复验期与放行状态' },
+      { id: 'G-13', priority: 'P1', title: '罐区液位计量与地磅过磅' },
+    ],
+    kpis: [
+      { kpiCode: 'LOT_PASS_RATE', name: '批次合格率', formula: '合格批次数 / 检验批次数', datasetCode: 'ds_mom_quality', dimensions: ['plant', 'product', 'period'], target: '≥ 99%' },
+      { kpiCode: 'FIRST_RELEASE_RATE', name: '一次放行率', formula: '一次放行批次数 / 送检批次数', datasetCode: 'ds_mom_quality', dimensions: ['plant', 'workshop', 'period'], target: '≥ 96%' },
+      { kpiCode: 'SHELF_LIFE_LOSS_RATE', name: '保质期损耗率', formula: '临期报废金额 / 入库金额', datasetCode: 'ds_inventory_cost', dimensions: ['warehouse', 'product', 'period'], target: '≤ 1.5%' },
+      { kpiCode: 'UNIT_ENERGY', name: '单位能耗', formula: '综合能耗 / 产量', datasetCode: 'ds_mom_energy', dimensions: ['plant', 'workshop', 'period'], target: '同比下降 3%' },
+      { kpiCode: 'COMPLAINT_RATE', name: '投诉率', formula: '客户投诉数 / 交付批次数', datasetCode: 'ds_crm_service', dimensions: ['customer', 'product', 'period'], target: '≤ 0.3%' }
+    ],
     roles: [
       { roleCode: 'PRODUCTION_PLANNER', roleType: 'GLOBAL' },
       { roleCode: 'WORKSHOP_SUPERVISOR', roleType: 'GLOBAL' },
@@ -175,50 +221,48 @@ export const SUITES = [
       { roleCode: 'WAREHOUSE_KEEPER', roleType: 'GLOBAL' },
       { roleCode: 'COMPLIANCE_OFFICER', roleType: 'GLOBAL' },
       { roleCode: 'QA_RELEASE_MANAGER', roleName: '放行经理', roleType: 'TENANT', permissions: ['mom:quality:read', 'mom:quality:release'] }
-    ],
-    kpis: [
-      { kpiCode: 'LOT_PASS_RATE', name: '批次合格率', formula: '合格批次数 / 检验批次数', datasetCode: 'ds_mom_quality', dimensions: ['plant', 'product', 'period'], target: '≥ 99%' },
-      { kpiCode: 'FIRST_RELEASE_RATE', name: '一次放行率', formula: '一次放行批次数 / 送检批次数', datasetCode: 'ds_mom_quality', dimensions: ['plant', 'workshop', 'period'], target: '≥ 96%' },
-      { kpiCode: 'SHELF_LIFE_LOSS_RATE', name: '保质期损耗率', formula: '临期报废金额 / 入库金额', datasetCode: 'ds_inventory_cost', dimensions: ['warehouse', 'product', 'period'], target: '≤ 1.5%' },
-      { kpiCode: 'UNIT_ENERGY', name: '单位能耗', formula: '综合能耗 / 产量', datasetCode: 'ds_mom_energy', dimensions: ['plant', 'workshop', 'period'], target: '同比下降 3%' },
-      { kpiCode: 'COMPLAINT_RATE', name: '投诉率', formula: '客户投诉数 / 交付批次数', datasetCode: 'ds_crm_service', dimensions: ['customer', 'product', 'period'], target: '≤ 0.3%' }
-    ],
-    gaps: [
-      '当前 MOM 无批次/配方实体，批次追溯、配方版本、保质期需新增单元（建议 MOM-06 批次与追溯、MOM-07 配方管理），P6 立项。',
-      '套件 v1.0.0 对流程制造标注「能力受限」，销售不得承诺批次追溯。'
-    ],
-    capabilityNote: '能力受限'
+    ]
   },
   {
-    suiteCode: 'TRADE_DISTRIBUTION',
+    suiteCode: 'distribution',
     suiteName: '商贸分销行业套件',
     industryCode: 'TRADE_DISTRIBUTION',
     vendor: '丰麟云创',
     latestVersion: '1.0.0',
     status: 'PUBLISHED',
+    releaseStatus: '待评审',  // 内容包 release_status，评审口径与平台发布状态分开
     minPlatformVersion: '5.0.0',
-    description: '品牌商/总代/区域分销，多仓库、多价格政策、渠道返利的组合包',
-    requiredUnits: ['P0-1', 'P0-2', 'P0-4', 'P0-5', 'P0-6', 'P0-7', 'P0-8',
-      'P1-3', 'P1-4', 'P1-6', 'P1-7', 'P1-8', 'P1-9', 'P1-10', 'P1-11', 'P1-12', 'P1-13',
-      'P1-18', 'P1-19', 'P1-20', 'P2-06', 'P2-11', 'P2-12', 'P2-14'],
-    optionalUnits: ['P0-3', 'P1-1', 'P1-2', 'P1-5', 'P1-14', 'P1-15', 'P1-21',
-      'P2-07', 'P2-09', 'P2-10', 'P2-13', 'P2-15', 'P2-16', 'P2-17', 'P2-18'],
-    config: {
-      'crm.credit.check': 'FIN_PARTNER',
-      'crm.pricePolicy': 'CHANNEL',
-      'crm.channel.enabled': true,
-      'scm.logistics.enabled': true,
-      'scm.replenishment.enabled': true,
-      'scm.reservation.enabled': true,
-      'fin.ar.autoInvoiceFromOrder': true,
-      'crm.order.inventorySync': true
-    },
-    roles: [
-      { roleCode: 'SALES_MANAGER', roleType: 'GLOBAL' },
-      { roleCode: 'SALES_REP', roleType: 'GLOBAL' },
-      { roleCode: 'WAREHOUSE_KEEPER', roleType: 'GLOBAL' },
-      { roleCode: 'CHANNEL_MANAGER', roleName: '渠道经理', roleType: 'TENANT', permissions: ['crm:channel:read', 'crm:channel:write'] },
-      { roleCode: 'PRICING_MANAGER', roleName: '价格管理员', roleType: 'TENANT', permissions: ['crm:quote:read', 'crm:quote:write'] }
+    description: '以「渠道招募到返利结算 + 订单到回款 + 采购到付款」为主轴的商贸分销开通包，面向品牌商、总代理与区域分销企业。',
+    requiredUnits: [
+      'P1-10', 'P1-11', 'P1-12', 'P1-13', 'P1-14', 'P2-14', 'P1-7', 'P1-8', 'P1-9', 'P2-12', 'P2-11', 'P0-4', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P0-6', 'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-8', 'P1-18', 'P1-19', 'P1-20'
+    ],
+    optionalUnits: ['P2-13'],
+    minimumCombos: [
+      { code: 'demo', name: '最小可演示组合（11 单元）', unitCount: 11, scenario: '经销商准入→渠道政策→渠道订单→发货签收→开票回款→合同到期提醒', note: '适合分销首轮售前演示，不含会员、售后与预算税票' },
+      { code: 'standard', name: '标准开通组合（22 单元）', unitCount: 22, scenario: '渠道、订单、采购、库存、财务、人事的完整分销运营', note: '建议作为商贸分销标准报价组合' },
+      { code: 'full', name: '全量组合（26 单元）', unitCount: 26, scenario: '渠道 + 会员 + 售后 + 合同 + 分析；可按大区分批开通', note: 'None' },
+    ],
+    addOns: [
+      { appId: 'fl-fin-treasury', reason: '多法人贸易主体与集中收付时需要资金计划与银企直联' },
+      { appId: 'fl-asset', reason: '仓储设备、车辆与陈列资产需要台账与折旧时开通' },
+      { appId: 'fl-grc-legal', reason: '经销合同纠纷、应收诉讼与知识产权需要单独管理时开通' },
+      { appId: 'fl-grc-audit', reason: '渠道费用与返利的内控审计需要时开通' },
+      { appId: 'fl-oac-archive', reason: '经销合同与资质档案需按保管期限管理时开通' },
+      { appId: 'fl-ai', reason: '需求预测与渠道流失预警试点时开通' },
+    ],
+    dependencySummary: { platformServices: 6, middleware: 2, unitEdges: 9 },
+    gaps: [
+      { id: 'G-01', priority: 'P0', title: '价格与返利规则引擎（阶梯价、组合价、返利表达式）' },
+      { id: 'G-02', priority: 'P0', title: '全渠道订单中心与电商平台对接' },
+      { id: 'G-03', priority: 'P1', title: '渠道库存上报对账与真实性校验' },
+      { id: 'G-04', priority: 'P1', title: '商品与品类主数据（在售 SKU、渠道价目表）' },
+      { id: 'G-05', priority: 'P1', title: '终端消费明细与订单会员关联' },
+      { id: 'G-06', priority: 'P1', title: '分销数据集入 BI（补货执行、周转、渠道）' },
+      { id: 'G-07', priority: 'P1', title: '渠道与经销商维度数据范围' },
+      { id: 'G-08', priority: 'P2', title: '租户级字段/流程开关与行业菜单下发' },
+      { id: 'G-09', priority: 'P1', title: '经销商门户与自助下单' },
+      { id: 'G-10', priority: 'P0', title: '订单拆分、多仓履约与代发直运' },
+      { id: 'G-11', priority: 'P2', title: '渠道返利开票与个税处理' },
     ],
     kpis: [
       { kpiCode: 'ORDER_FULFILLMENT_RATE', name: '订单履约率', formula: '按期履约订单数 / 订单总数', datasetCode: 'ds_order_revenue', dimensions: ['channel', 'region', 'period'], target: '≥ 96%' },
@@ -227,38 +271,53 @@ export const SUITES = [
       { kpiCode: 'COLLECTION_CYCLE', name: '回款周期', formula: '应收账款余额 / 日均销售额', datasetCode: 'ds_fin_ar', dimensions: ['customer', 'region', 'period'], target: '≤ 60 天' },
       { kpiCode: 'CHANNEL_REBATE_RATE', name: '渠道返利率', formula: '返利金额 / 渠道销售额', datasetCode: 'ds_crm_channel', dimensions: ['channel', 'dealer_level', 'period'], target: '≤ 5%' }
     ],
-    gaps: ['无「价格表/促销引擎」实体；价格政策落在 CRM 报价与合同条款，P6 评估独立价格中心。'],
-    capabilityNote: ''
+    roles: [
+      { roleCode: 'SALES_MANAGER', roleType: 'GLOBAL' },
+      { roleCode: 'SALES_REP', roleType: 'GLOBAL' },
+      { roleCode: 'WAREHOUSE_KEEPER', roleType: 'GLOBAL' },
+      { roleCode: 'CHANNEL_MANAGER', roleName: '渠道经理', roleType: 'TENANT', permissions: ['crm:channel:read', 'crm:channel:write'] },
+      { roleCode: 'PRICING_MANAGER', roleName: '价格管理员', roleType: 'TENANT', permissions: ['crm:quote:read', 'crm:quote:write'] }
+    ]
   },
   {
-    suiteCode: 'RETAIL_CHAIN',
+    suiteCode: 'retail-chain',
     suiteName: '连锁零售行业套件',
     industryCode: 'RETAIL_CHAIN',
     vendor: '丰麟云创',
     latestVersion: '1.0.0',
     status: 'PUBLISHED',
+    releaseStatus: '待评审',  // 内容包 release_status，评审口径与平台发布状态分开
     minPlatformVersion: '5.0.0',
-    description: '多门店/网点零售、会员运营、门店要货与盘点的组合包',
-    requiredUnits: ['P0-1', 'P0-2', 'P0-3', 'P0-4', 'P0-5', 'P0-7', 'P0-8',
-      'P1-1', 'P1-2', 'P1-3', 'P1-4', 'P1-6', 'P1-7', 'P1-8', 'P1-9',
-      'P1-10', 'P1-11', 'P1-12', 'P1-13', 'P1-14', 'P1-18', 'P1-19', 'P1-20',
-      'P2-11', 'P2-12', 'P2-13', 'P2-15', 'P2-16', 'P2-17'],
-    optionalUnits: ['P0-6', 'P1-5', 'P1-15', 'P1-21', 'P2-06', 'P2-07', 'P2-09', 'P2-10', 'P2-14', 'P2-18'],
-    config: {
-      'crm.member.enabled': true,
-      'crm.campaign.enabled': true,
-      'scm.storeReplenishment': true,
-      'scm.warehouse.type': 'STORE',
-      'eam.facility.enabled': true,
-      'oac.admin.enabled': true,
-      'fin.ar.receiptFromStore': true
-    },
-    roles: [
-      { roleCode: 'SALES_MANAGER', roleType: 'GLOBAL' },
-      { roleCode: 'WAREHOUSE_KEEPER', roleType: 'GLOBAL' },
-      { roleCode: 'STORE_MANAGER', roleName: '店长', roleType: 'TENANT', permissions: ['crm:member:read', 'scm:inventory:read', 'scm:replenish:read'] },
-      { roleCode: 'MEMBER_OPERATOR', roleName: '会员运营', roleType: 'TENANT', permissions: ['crm:member:read', 'crm:member:write'] },
-      { roleCode: 'PROMOTION_MANAGER', roleName: '促销管理员', roleType: 'TENANT', permissions: ['crm:campaign:read', 'crm:campaign:write'] }
+    description: '以「会员增长 + 门店补货 + 渠道经销」为主轴，叠加总部财务与人事管控的连锁零售开通包。',
+    requiredUnits: [
+      'P1-10', 'P1-14', 'P2-13', 'P2-14', 'P1-11', 'P1-12', 'P1-13', 'P1-9', 'P2-12', 'P1-8', 'P1-7', 'P0-4', 'P1-3', 'P1-4', 'P1-6', 'P1-5', 'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-8', 'P1-18', 'P1-19', 'P1-20'
+    ],
+    optionalUnits: ['P2-11'],
+    minimumCombos: [
+      { code: 'demo', name: '最小可演示组合（10 单元）', unitCount: 10, scenario: '会员建档→积分/优惠券→活动→渠道订单→库存分配→开票', note: '不含采购、应付、税务、薪酬，适合会员运营演示' },
+      { code: 'standard', name: '标准开通组合（22 单元）', unitCount: 22, scenario: '会员 + 门店补货 + 渠道 + 财务 + 人事的完整连锁运营', note: '建议作为标准报价组合' },
+      { code: 'full', name: '全量组合（27 单元）', unitCount: 27, scenario: '直营+加盟、门店资产、租赁合同与稽核全覆盖', note: 'None' },
+    ],
+    addOns: [
+      { appId: 'fl-asset', reason: '门店设备与陈列资产需要台账与折旧时开通' },
+      { appId: 'fl-eam-facility', reason: '总部/门店空间、会议室与访客管理' },
+      { appId: 'fl-ctr', reason: '加盟合同、联营合同与门店租赁合同量较大时开通' },
+      { appId: 'fl-grc-audit', reason: '加盟商合规与门店稽核需要审计计划与整改跟踪' },
+      { appId: 'fl-ai', reason: '会员流失预警与销售预测' },
+    ],
+    dependencySummary: { platformServices: 6, middleware: 2, unitEdges: 6 },
+    gaps: [
+      { id: 'G-01', priority: 'P0', title: 'POS 收银与门店零售开单' },
+      { id: 'G-02', priority: 'P0', title: '全渠道订单中心（线上单、门店发货、自提）' },
+      { id: 'G-03', priority: 'P1', title: '促销与价格引擎' },
+      { id: 'G-04', priority: 'P1', title: '商品企划与生命周期（品类、选品、上新、汰换）' },
+      { id: 'G-05', priority: 'P1', title: '会员消费明细与 RFM/复购分析' },
+      { id: 'G-06', priority: 'P1', title: '零售数据集入 BI（补货执行率、周转、缺货率）' },
+      { id: 'G-07', priority: 'P1', title: '门店主数据与坪效（面积、租金、商圈）' },
+      { id: 'G-08', priority: 'P2', title: '租户级字段/流程开关与行业菜单下发' },
+      { id: 'G-09', priority: 'P2', title: '门店巡检与陈列检查' },
+      { id: 'G-10', priority: 'P2', title: '电子价签、称重、自助收银等门店设备集成' },
+      { id: 'G-11', priority: 'P2', title: '门店排班优化（客流预测驱动）' },
     ],
     kpis: [
       { kpiCode: 'SALES_PER_SQM', name: '坪效', formula: '门店销售额 / 营业面积', datasetCode: 'ds_order_revenue', dimensions: ['store', 'period'], target: '同比提升 5%' },
@@ -267,41 +326,53 @@ export const SUITES = [
       { kpiCode: 'STOCKOUT_RATE', name: '缺货率', formula: '缺货 SKU 数 / 在售 SKU 数', datasetCode: 'ds_inventory_cost', dimensions: ['store', 'product_category', 'period'], target: '≤ 3%' },
       { kpiCode: 'INVENTORY_TURNOVER_DAYS', name: '库存周转天数', formula: '平均库存金额 / 日均出库成本', datasetCode: 'ds_inventory_cost', dimensions: ['store', 'product_category', 'period'], target: '≤ 35 天' }
     ],
-    gaps: [
-      '无 POS/零售单单元，当前订单与履约是 B2B 订单；门店零售、挂单、退货小票需新增 RETAIL-01 门店零售，P6 立项。',
-      'v1.0.0 只覆盖「总部—门店要货—会员运营」，不承诺 POS。'
-    ],
-    capabilityNote: '能力受限'
+    roles: [
+      { roleCode: 'SALES_MANAGER', roleType: 'GLOBAL' },
+      { roleCode: 'WAREHOUSE_KEEPER', roleType: 'GLOBAL' },
+      { roleCode: 'STORE_MANAGER', roleName: '店长', roleType: 'TENANT', permissions: ['crm:member:read', 'scm:inventory:read', 'scm:replenish:read'] },
+      { roleCode: 'MEMBER_OPERATOR', roleName: '会员运营', roleType: 'TENANT', permissions: ['crm:member:read', 'crm:member:write'] },
+      { roleCode: 'PROMOTION_MANAGER', roleName: '促销管理员', roleType: 'TENANT', permissions: ['crm:campaign:read', 'crm:campaign:write'] }
+    ]
   },
   {
-    suiteCode: 'CONSTRUCTION',
+    suiteCode: 'construction',
     suiteName: '建筑工程行业套件',
     industryCode: 'CONSTRUCTION',
     vendor: '丰麟云创',
     latestVersion: '1.0.0',
     status: 'PUBLISHED',
+    releaseStatus: '待评审',  // 内容包 release_status，评审口径与平台发布状态分开
     minPlatformVersion: '5.0.0',
-    description: '房建/市政/安装工程，项目制、分包、进度款、保证金的组合包',
-    requiredUnits: [...P0_BASE,
-      'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P1-7', 'P1-8', 'P1-9', 'P1-15', 'P1-16', 'P1-17',
-      'P1-18', 'P1-19', 'P1-20', 'P2-06', 'P2-07', 'P2-09'],
-    optionalUnits: ['P1-1', 'P1-2', 'P1-10', 'P1-11', 'P1-12', 'P1-13', 'P1-21', 'P2-01', 'P2-04', 'P2-05',
-      'P2-10', 'P2-11', 'P2-13', 'P2-15', 'P2-16', 'P2-17', 'P2-18'],
-    config: {
-      'pm.revenueMethod': 'PERCENT_COMPLETE',
-      'pm.wbs.level': 6,
-      'pm.changeRequest.enabled': true,
-      'grc.contract.type': 'CONSTRUCTION',
-      'fin.treasury.enabled': true,
-      'scm.projectPurchase': true,
-      'eam.asset.rental': true
-    },
-    roles: [
-      { roleCode: 'PROJECT_MANAGER', roleType: 'GLOBAL' },
-      { roleCode: 'PROJECT_MEMBER', roleType: 'GLOBAL' },
-      { roleCode: 'SITE_MANAGER', roleName: '现场经理', roleType: 'TENANT', permissions: ['pm:project:read', 'pm:task:read', 'pm:timesheet:read'] },
-      { roleCode: 'COST_ENGINEER', roleName: '造价工程师', roleType: 'TENANT', permissions: ['pm:cost:read', 'pm:cost:write'] },
-      { roleCode: 'CONTRACT_ADMIN', roleName: '合同管理员', roleType: 'TENANT', permissions: ['grc:contract:read', 'grc:contract:write'] }
+    description: '以「项目立项到结项 + 合同到收款 + 采购到付款」为主轴，覆盖施工企业总部与项目部的开通包。',
+    requiredUnits: [
+      'P1-15', 'P1-16', 'P1-17', 'P1-7', 'P1-8', 'P1-9', 'P0-6', 'P2-09', 'P2-10', 'P0-4', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P2-07', 'P0-5', 'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-8', 'P1-21', 'P1-18', 'P1-19', 'P1-20'
+    ],
+    optionalUnits: ['P2-11', 'P2-08', 'P2-16'],
+    minimumCombos: [
+      { code: 'demo', name: '最小可演示组合（9 单元）', unitCount: 9, scenario: '立项→WBS→工时→成本→合同→采购→收入确认→项目损益', note: '适合项目型售前演示' },
+      { code: 'standard', name: '标准开通组合（22 单元）', unitCount: 22, scenario: '施工企业总部+项目部的完整业务与风控', note: '建议作为标准报价组合' },
+      { code: 'full', name: '全量组合（26 单元）', unitCount: 26, scenario: '集团多法人、项目现场、资产设施与合并报表', note: 'None' },
+    ],
+    addOns: [
+      { appId: 'fl-crm-account', reason: '业主与分包单位关系维护、业主 360' },
+      { appId: 'fl-hcm-recruit', reason: '项目部人员批量招聘' },
+      { appId: 'fl-ai', reason: '项目成本预测与回款风险预警' },
+      { appId: 'fl-scm-replenishment', reason: '周转材料与大宗材料按安全库存补货' },
+    ],
+    dependencySummary: { platformServices: 6, middleware: 2, unitEdges: 6 },
+    gaps: [
+      { id: 'G-01', priority: 'P0', title: '进度计量、产值确认与业主结算' },
+      { id: 'G-02', priority: 'P0', title: '工地管理（劳务实名制、闸机考勤、安全教育、隐患整改）' },
+      { id: 'G-03', priority: 'P1', title: 'BIM 模型、图纸会审与竣工资料' },
+      { id: 'G-04', priority: 'P1', title: '现场材料验收与限额领料' },
+      { id: 'G-05', priority: 'P1', title: '分包合同与分包结算' },
+      { id: 'G-06', priority: 'P1', title: '项目数据集入 BI（工时、里程碑、审计整改、资金执行）' },
+      { id: 'G-07', priority: 'P2', title: '质量安全巡检移动端' },
+      { id: 'G-08', priority: 'P2', title: '设备租赁、塔吊与大型机械监测' },
+      { id: 'G-09', priority: 'P2', title: '跨区域涉税与项目预缴' },
+      { id: 'G-10', priority: 'P2', title: '进度计划与关键路径计算' },
+      { id: 'G-11', priority: 'P2', title: '租户级字段/流程开关与行业菜单下发' },
+      { id: 'G-12', priority: 'P1', title: '项目维度数据范围（按项目部隔离）' },
     ],
     kpis: [
       { kpiCode: 'PROJECT_GROSS_MARGIN', name: '项目毛利率', formula: '(项目收入 - 项目成本) / 项目收入', datasetCode: 'ds_project_cost', dimensions: ['project', 'customer', 'period'], target: '≥ 18%' },
@@ -310,39 +381,51 @@ export const SUITES = [
       { kpiCode: 'PROGRESS_PAYMENT_COLLECTION', name: '进度款回款率', formula: '已收进度款 / 已申报进度款', datasetCode: 'ds_fin_ar', dimensions: ['project', 'customer', 'period'], target: '≥ 90%' },
       { kpiCode: 'CHANGE_ORDER_RATE', name: '变更签证率', formula: '变更签证金额 / 合同金额', datasetCode: 'ds_project_change', dimensions: ['project', 'period'], target: '≤ 8%' }
     ],
-    gaps: ['无「分包/劳务/签证/结算」实体；当前用 GRC 合同 + PM 变更请求 + 成本归集变通，P6 评估 PM-04 分包与结算。'],
-    capabilityNote: ''
+    roles: [
+      { roleCode: 'PROJECT_MANAGER', roleType: 'GLOBAL' },
+      { roleCode: 'PROJECT_MEMBER', roleType: 'GLOBAL' },
+      { roleCode: 'SITE_MANAGER', roleName: '现场经理', roleType: 'TENANT', permissions: ['pm:project:read', 'pm:task:read', 'pm:timesheet:read'] },
+      { roleCode: 'COST_ENGINEER', roleName: '造价工程师', roleType: 'TENANT', permissions: ['pm:cost:read', 'pm:cost:write'] },
+      { roleCode: 'CONTRACT_ADMIN', roleName: '合同管理员', roleType: 'TENANT', permissions: ['grc:contract:read', 'grc:contract:write'] }
+    ]
   },
   {
-    suiteCode: 'PROFESSIONAL_SERVICE',
+    suiteCode: 'professional-services',
     suiteName: '专业服务行业套件',
     industryCode: 'PROFESSIONAL_SERVICE',
     vendor: '丰麟云创',
     latestVersion: '1.0.0',
     status: 'PUBLISHED',
+    releaseStatus: '待评审',  // 内容包 release_status，评审口径与平台发布状态分开
     minPlatformVersion: '5.0.0',
-    description: '咨询、设计、IT 服务、审计等按人天/固定价交付的知识型服务组合包',
-    requiredUnits: ['P0-1', 'P0-2', 'P0-4', 'P0-6', 'P0-7', 'P0-8',
-      'P1-1', 'P1-2', 'P1-3', 'P1-4', 'P1-6', 'P1-10', 'P1-11', 'P1-12',
-      'P1-15', 'P1-16', 'P1-17', 'P1-18', 'P1-19', 'P1-21', 'P2-06', 'P2-15', 'P2-18'],
-    optionalUnits: ['P0-3', 'P0-5', 'P1-5', 'P1-7', 'P1-8', 'P1-13', 'P1-14', 'P1-20',
-      'P2-07', 'P2-09', 'P2-10', 'P2-13', 'P2-16', 'P2-17'],
-    config: {
-      'pm.revenueMethod': 'T_AND_M',
-      'pm.timesheet.enabled': true,
-      'pm.utilization.enabled': true,
-      'hcm.recruit.enabled': true,
-      'hcm.perf.enabled': true,
-      'oac.knowledge.enabled': true,
-      'ai.forecast.enabled': true,
-      'fin.ar.invoiceFromTimesheet': true
-    },
-    roles: [
-      { roleCode: 'PROJECT_MANAGER', roleType: 'GLOBAL' },
-      { roleCode: 'PROJECT_MEMBER', roleType: 'GLOBAL' },
-      { roleCode: 'DELIVERY_DIRECTOR', roleName: '交付总监', roleType: 'TENANT', permissions: ['pm:project:read', 'pm:timesheet:approve'] },
-      { roleCode: 'KNOWLEDGE_MANAGER', roleName: '知识管理员', roleType: 'TENANT', permissions: ['oac:knowledge:read', 'oac:knowledge:write'] },
-      { roleCode: 'RESOURCE_MANAGER', roleName: '资源经理', roleType: 'TENANT', permissions: ['pm:task:read', 'hcm:employee:read'] }
+    description: '以「商机到合同 + 项目到损益 + 人才到工时」为主轴，面向咨询、审计、税务、法务与设计等知识密集型服务企业。',
+    requiredUnits: [
+      'P1-15', 'P1-16', 'P1-17', 'P1-10', 'P1-11', 'P1-12', 'P0-6', 'P0-4', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P0-1', 'P0-2', 'P0-3', 'P1-1', 'P1-2', 'P2-15', 'P0-7', 'P0-8', 'P1-21', 'P1-18', 'P1-19', 'P1-20'
+    ],
+    optionalUnits: ['P2-09'],
+    minimumCombos: [
+      { code: 'demo', name: '最小可演示组合（8 单元）', unitCount: 8, scenario: '商机→报价→合同→立项→工时→收入确认→开票', note: 'None' },
+      { code: 'standard', name: '标准开通组合（21 单元）', unitCount: 21, scenario: '项目交付+人才+财务的完整专业服务运营', note: 'None' },
+      { code: 'full', name: '全量组合（24 单元）', unitCount: 24, scenario: '含法务、培训、知识与档案的完整版本', note: 'None' },
+    ],
+    addOns: [
+      { appId: 'fl-grc-audit', reason: '事务所内部质控与合规审计' },
+      { appId: 'fl-asset', reason: '办公设备与测试设备资产管理' },
+      { appId: 'fl-eam-facility', reason: '办公场地、会议室与访客管理' },
+      { appId: 'fl-ai', reason: '项目交付风险与客户流失预警' },
+    ],
+    dependencySummary: { platformServices: 6, middleware: 2, unitEdges: 6 },
+    gaps: [
+      { id: 'G-01', priority: 'P0', title: '项目计费引擎（T&M、固定价、封顶价、里程碑）' },
+      { id: 'G-02', priority: 'P0', title: '资源排班与利用率管理' },
+      { id: 'G-03', priority: 'P1', title: '客户交付门户与交付物签收' },
+      { id: 'G-04', priority: 'P1', title: '审计底稿与质控复核' },
+      { id: 'G-05', priority: 'P1', title: 'WIP 未开票收入与收入成本配比' },
+      { id: 'G-06', priority: 'P1', title: '服务数据集入 BI（利用率、招聘周期、人工成本占比）' },
+      { id: 'G-07', priority: 'P2', title: '知识文档浏览/引用统计' },
+      { id: 'G-08', priority: 'P2', title: '项目模板与快速复制' },
+      { id: 'G-09', priority: 'P2', title: '合伙人/业务线数据范围与菜单下发' },
+      { id: 'G-10', priority: 'P2', title: '项目利润分成与合伙人分配' },
     ],
     kpis: [
       { kpiCode: 'UTILIZATION_RATE', name: '人员利用率', formula: '可计费工时 / 可用工时', datasetCode: 'ds_project_timesheet', dimensions: ['department', 'grade', 'period'], target: '≥ 75%' },
@@ -351,32 +434,60 @@ export const SUITES = [
       { kpiCode: 'CLIENT_RENEWAL_RATE', name: '客户续约率', formula: '续约客户数 / 到期客户数', datasetCode: 'ds_crm_renewal', dimensions: ['customer', 'service_line', 'period'], target: '≥ 85%' },
       { kpiCode: 'KNOWLEDGE_REUSE_RATE', name: '知识复用率', formula: '被引用的知识条目数 / 新增知识条目数', datasetCode: 'ds_oac_knowledge', dimensions: ['knowledge_space', 'period'], target: '≥ 40%' }
     ],
-    gaps: ['无「资源排班/技能矩阵」单元；当前用 HCM 岗位 + PM 资源计划变通，P6 评估。'],
-    capabilityNote: ''
+    roles: [
+      { roleCode: 'PROJECT_MANAGER', roleType: 'GLOBAL' },
+      { roleCode: 'PROJECT_MEMBER', roleType: 'GLOBAL' },
+      { roleCode: 'DELIVERY_DIRECTOR', roleName: '交付总监', roleType: 'TENANT', permissions: ['pm:project:read', 'pm:timesheet:approve'] },
+      { roleCode: 'KNOWLEDGE_MANAGER', roleName: '知识管理员', roleType: 'TENANT', permissions: ['oac:knowledge:read', 'oac:knowledge:write'] },
+      { roleCode: 'RESOURCE_MANAGER', roleName: '资源经理', roleType: 'TENANT', permissions: ['pm:task:read', 'hcm:employee:read'] }
+    ]
   },
   {
-    suiteCode: 'GROUP_HOLDING',
+    suiteCode: 'holding-group',
     suiteName: '集团控股行业套件',
     industryCode: 'GROUP_HOLDING',
     vendor: '丰麟云创',
     latestVersion: '1.0.0',
     status: 'PUBLISHED',
+    releaseStatus: '待评审',  // 内容包 release_status，评审口径与平台发布状态分开
     minPlatformVersion: '5.0.0',
-    description: '多法人集团总部，管财务、资金、合并、内控、集采与人力的组合包',
-    requiredUnits: [...P0_BASE,
-      'P1-2', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P1-7', 'P1-8',
-      'P1-18', 'P1-20', 'P1-21', 'P2-06', 'P2-07', 'P2-08', 'P2-09', 'P2-10',
-      'P2-15', 'P2-16', 'P2-17', 'P2-18'],
-    optionalUnits: ['P1-1', 'P1-10', 'P1-15', 'P1-16', 'P1-17', 'P1-19'],
-    config: {
-      'fin.consolidation.enabled': true,
-      'fin.treasury.enabled': true,
-      'fin.budget.group': true,
-      'grc.audit.enabled': true,
-      'org.multiLegalEntity': true,
-      'scm.groupProcurement': true,
-      'hcm.perf.enabled': true
-    },
+    description: '以「多法人账务合并 + 资金集中 + 集团管控」为主轴的控股集团开通包，面向多业态、多法人的集团总部。',
+    requiredUnits: [
+      'P0-4', 'P1-3', 'P1-4', 'P1-5', 'P1-6', 'P2-07', 'P2-08', 'P0-6', 'P2-09', 'P2-10', 'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-8', 'P1-21', 'P0-5', 'P1-15', 'P1-16', 'P1-17', 'P1-18', 'P1-19', 'P1-20'
+    ],
+    optionalUnits: [],
+    minimumCombos: [
+      { code: 'demo', name: '最小可演示组合（9 单元）', unitCount: 9, scenario: '多法人关账→内部交易对账→抵消→合并三表→资金头寸→合同与审计', note: '适合集团管控售前演示' },
+      { code: 'standard', name: '标准开通组合（18 单元）', unitCount: 18, scenario: '覆盖集团总部财务、资金、合并、合同、审计、人事与资产的完整管控', note: '建议作为集团控股标准报价组合' },
+      { code: 'full', name: '全量组合（23 单元）', unitCount: 23, scenario: '集团管控 + 投资项目管理 + 多维分析；下属公司业务侧叠加对应行业套件', note: 'None' },
+    ],
+    addOns: [
+      { appId: 'fl-scm-purchase', reason: '集团总部统采与集中采购需要请购、比价与采购订单时开通' },
+      { appId: 'fl-scm-inventory', reason: '集团统采物资需要中心仓与共享仓管理时开通' },
+      { appId: 'fl-scm-logistics', reason: '集团物流集中调度与运费结算需要时开通' },
+      { appId: 'fl-eam-facility', reason: '集团总部办公楼、会议室、门禁与能耗分摊需要时开通' },
+      { appId: 'fl-crm-account', reason: '集团级客户与投资伙伴关系维护需要客户 360 时开通' },
+      { appId: 'fl-ai', reason: '集团经营异常预警与现金流预测试点时开通' },
+    ],
+    dependencySummary: { platformServices: 6, middleware: 2, unitEdges: 9 },
+    gaps: [
+      { id: 'G-01', priority: 'P0', title: '长期股权投资与投资收益核算（成本法/权益法/投资处置）' },
+      { id: 'G-02', priority: 'P0', title: '多维合并（板块/区域/币种）、内部交易自动配对与抵消模板' },
+      { id: 'G-03', priority: 'P0', title: '集团委派治理与法人级数据范围' },
+      { id: 'G-04', priority: 'P1', title: '内部结算与资金池计息' },
+      { id: 'G-05', priority: 'P1', title: '集团预算的多版本与滚动预测' },
+      { id: 'G-06', priority: 'P1', title: '集团数据集入 BI（合并、资金、审计、投资）' },
+      { id: 'G-07', priority: 'P1', title: '共享服务中心（工单、SLA、坐席绩效）' },
+      { id: 'G-08', priority: 'P2', title: '租户级字段/流程开关与行业菜单下发' },
+      { id: 'G-09', priority: 'P1', title: '多法人租户与法人切换（单租户多法人 vs 多租户）' },
+    ],
+    kpis: [
+      { kpiCode: 'GROUP_REVENUE_PROFIT', name: '集团收入/利润', formula: '合并营业收入 / 合并净利润', datasetCode: 'ds_group_finance', dimensions: ['legal_entity', 'period'], target: '达成年度预算' },
+      { kpiCode: 'CONSOLIDATION_ELIMINATION_RATE', name: '合并抵消完成率', formula: '已抵消内部交易笔数 / 应抵消笔数', datasetCode: 'ds_group_consolidation', dimensions: ['legal_entity', 'period'], target: '100%' },
+      { kpiCode: 'CASH_CENTRALIZATION', name: '资金集中度', formula: '归集资金 / 集团资金总额', datasetCode: 'ds_fin_treasury', dimensions: ['legal_entity', 'bank_account', 'period'], target: '≥ 80%' },
+      { kpiCode: 'BUDGET_ACHIEVEMENT_RATE', name: '预算达成率', formula: '实际执行数 / 预算数', datasetCode: 'ds_fin_budget', dimensions: ['legal_entity', 'budget_item', 'period'], target: '95% ~ 105%' },
+      { kpiCode: 'AUDIT_FINDING_CLOSURE_RATE', name: '审计问题整改率', formula: '已整改问题数 / 审计发现问题数', datasetCode: 'ds_grc_audit', dimensions: ['legal_entity', 'audit_project', 'period'], target: '≥ 95%' }
+    ],
     roles: [
       { roleCode: 'FINANCE_MANAGER', roleType: 'GLOBAL' },
       { roleCode: 'FINANCE_ACCOUNTANT', roleType: 'GLOBAL' },
@@ -388,16 +499,7 @@ export const SUITES = [
       { roleCode: 'HR_MANAGER', roleType: 'GLOBAL' },
       { roleCode: 'TENANT_ADMIN', roleType: 'GLOBAL' },
       { roleCode: 'GROUP_CONTROLLER', roleName: '集团财务控制', roleType: 'TENANT', permissions: ['fin:read', 'fin:report:read', 'fin:consolidation:read'] }
-    ],
-    kpis: [
-      { kpiCode: 'GROUP_REVENUE_PROFIT', name: '集团收入/利润', formula: '合并营业收入 / 合并净利润', datasetCode: 'ds_group_finance', dimensions: ['legal_entity', 'period'], target: '达成年度预算' },
-      { kpiCode: 'CONSOLIDATION_ELIMINATION_RATE', name: '合并抵消完成率', formula: '已抵消内部交易笔数 / 应抵消笔数', datasetCode: 'ds_group_consolidation', dimensions: ['legal_entity', 'period'], target: '100%' },
-      { kpiCode: 'CASH_CENTRALIZATION', name: '资金集中度', formula: '归集资金 / 集团资金总额', datasetCode: 'ds_fin_treasury', dimensions: ['legal_entity', 'bank_account', 'period'], target: '≥ 80%' },
-      { kpiCode: 'BUDGET_ACHIEVEMENT_RATE', name: '预算达成率', formula: '实际执行数 / 预算数', datasetCode: 'ds_fin_budget', dimensions: ['legal_entity', 'budget_item', 'period'], target: '95% ~ 105%' },
-      { kpiCode: 'AUDIT_FINDING_CLOSURE_RATE', name: '审计问题整改率', formula: '已整改问题数 / 审计发现问题数', datasetCode: 'ds_grc_audit', dimensions: ['legal_entity', 'audit_project', 'period'], target: '≥ 95%' }
-    ],
-    gaps: ['多法人组织已由 HCM 组织树 + FIN 合并支持；内部交易自动抵消仅部分覆盖，需在 P5 跨链路补合同签署 → FIN 内部交易标识。'],
-    capabilityNote: ''
+    ]
   }
 ]
 
@@ -414,6 +516,7 @@ export function unitCodesOfSuite(suite) {
 }
 
 // 展开为 04 §2.1.2 的 units[] 形状：unitCode/appIds/required/defaultEnabled/config
+// 内容包不提供单元级 config，这里保持空对象，待 suite_unit.config_json 由后端下发。
 export function unitEntriesOfSuite(suite) {
   if (!suite) {
     return []

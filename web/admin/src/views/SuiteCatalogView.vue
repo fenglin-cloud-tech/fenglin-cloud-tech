@@ -22,6 +22,8 @@ const coverage = computed(() => coverageOfSuite(detail.value))
 const resources = computed(() => resourceSummaryOfSuite(detail.value))
 const unitRows = computed(() => unitRowsWithConfig(detail.value))
 const catalogSuite = computed(() => SUITE_BY_CODE[selectedCode.value] || null)
+const gaps = computed(() => catalogSuite.value?.gaps || [])
+const p0GapCount = computed(() => gaps.value.filter(gap => gap.priority === 'P0').length)
 const publishedCount = computed(() => suites.value.filter(item => item.status === 'PUBLISHED').length)
 
 async function loadList() {
@@ -80,7 +82,7 @@ onMounted(loadList)
 <template>
   <AdminShell
     title="行业套件目录"
-    :subtitle="`平台级套件定义（只读）：首发 ${total || 7} 个套件、${PLATFORM_UNIT_TOTAL} 个业务单元，版本发布后不可变；差异只落在配置与开关`"
+    :subtitle="`平台级套件定义（只读）：首发 ${total || 7} 个套件、${PLATFORM_UNIT_TOTAL} 个业务单元；套件编码、名称与单元清单以行业内容包 suite.yaml 为准，版本发布后不可变`"
   >
     <template #actions>
       <button class="btn" type="button" @click="loadList">刷新</button>
@@ -149,6 +151,7 @@ onMounted(loadList)
               </p>
               <p class="muted" style="font-size: 12px; margin-top: 4px;">
                 checksum {{ detail.version?.checksum }} · 发布于 {{ detail.version?.publishedAt }}
+                <span v-if="catalogSuite?.releaseStatus"> · 内容评审：{{ catalogSuite.releaseStatus }}</span>
               </p>
             </div>
             <div style="display: flex; gap: 8px;">
@@ -201,7 +204,7 @@ onMounted(loadList)
           <h3 class="section-title">包含单元（{{ coverage.unitCount }}）</h3>
           <table>
             <thead>
-              <tr><th>单元</th><th>业务域</th><th>应用 ID / 入口</th><th>类型</th><th>差异配置</th></tr>
+              <tr><th>单元</th><th>业务域</th><th>应用 ID / 入口</th><th>类型</th></tr>
             </thead>
             <tbody>
               <tr v-for="unit in unitRows" :key="unit.unitCode">
@@ -217,21 +220,43 @@ onMounted(loadList)
                 <td>
                   <span class="pill" :class="{ gray: !unit.required }">{{ unit.required ? '必选' : '可选' }}</span>
                 </td>
-                <td class="mono muted">
-                  <span v-if="!unit.configEntries.length">—</span>
-                  <div v-for="[key, value] in unit.configEntries" :key="key">{{ key }} = {{ value }}</div>
-                </td>
               </tr>
             </tbody>
           </table>
 
-          <h3 class="section-title">套件差异配置</h3>
-          <div v-if="catalogSuite" class="config-list">
-            <span v-for="(value, key) in catalogSuite.config" :key="key" class="chip mono">
-              {{ key }} = {{ value }}
-            </span>
+          <h3 class="section-title">最低开通组合</h3>
+          <table v-if="catalogSuite?.minimumCombos?.length">
+            <thead><tr><th>组合</th><th>单元数</th><th>演示/交付场景</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr v-for="combo in catalogSuite.minimumCombos" :key="combo.code">
+                <td><strong>{{ combo.name }}</strong><div class="muted mono" style="font-size: 11px;">{{ combo.code }}</div></td>
+                <td>{{ combo.unitCount }}</td>
+                <td class="muted">{{ combo.scenario }}</td>
+                <td class="muted">{{ combo.note }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-else class="muted" style="font-size: 12px;">内容包未提供最低开通组合。</p>
+
+          <h3 class="section-title">可选加购建议（{{ catalogSuite?.addOns?.length || 0 }}）</h3>
+          <div v-if="catalogSuite?.addOns?.length" class="gap-box" style="background: #f7fbfc; border-color: var(--line);">
+            <ul style="margin: 0; padding-left: 18px;">
+              <li v-for="addOn in catalogSuite.addOns" :key="addOn.appId">
+                <span class="mono">{{ addOn.appId }}</span>：{{ addOn.reason }}
+              </li>
+            </ul>
+            <p class="muted" style="font-size: 12px; margin-top: 8px;">
+              这些单元不在套件包含清单内，需在开通后按加购流程启用（04 §2.1.1 未定义开通期单元选择字段）。
+            </p>
           </div>
-          <p v-else class="muted" style="font-size: 12px;">后端未提供差异配置快照，待 suite_unit.config_json 补齐。</p>
+          <p v-else class="muted" style="font-size: 12px;">内容包未提供加购建议。</p>
+
+          <h3 class="section-title">依赖与集成</h3>
+          <div class="domain-chips">
+            <span class="chip">平台服务 {{ catalogSuite?.dependencySummary?.platformServices || 0 }} 个</span>
+            <span class="chip">中间件依赖 {{ catalogSuite?.dependencySummary?.middleware || 0 }} 项</span>
+            <span class="chip">单元事件/接口边 {{ catalogSuite?.dependencySummary?.unitEdges || 0 }} 条</span>
+          </div>
 
           <h3 class="section-title">KPI 模板（{{ (detail.kpis || []).length }}）</h3>
           <table>
@@ -250,14 +275,19 @@ onMounted(loadList)
             </tbody>
           </table>
 
-          <h3 class="section-title">能力缺口提示</h3>
+          <h3 class="section-title">能力缺口提示（{{ gaps.length }}）</h3>
           <div class="gap-box">
-            <span v-if="catalogSuite?.capabilityNote" class="pill red">{{ catalogSuite.capabilityNote }}</span>
+            <span v-if="p0GapCount" class="pill red">P0 {{ p0GapCount }} 项，影响行业可售</span>
             <ul>
-              <li v-for="gap in catalogSuite?.gaps || ['暂无缺口记录。']" :key="gap">{{ gap }}</li>
+              <li v-for="gap in gaps" :key="gap.id">
+                <span class="mono">{{ gap.id }}</span>
+                <span class="pill" :class="gap.priority === 'P0' ? 'red' : 'gray'">{{ gap.priority }}</span>
+                {{ gap.title }}
+              </li>
+              <li v-if="!gaps.length">暂无缺口记录。</li>
             </ul>
             <p class="muted" style="font-size: 12px; margin-top: 8px;">
-              缺口口径来自设计文档 01 §3.3（套件 v1.0.0）；不属于 04 接口字段，由前端随目录展示，供销售与交付评估时参考。
+              缺口口径来自行业内容包 v2 的 gaps.md；不属于 04 接口字段，由前端随目录展示，供销售与交付评估时参考。
             </p>
           </div>
 
