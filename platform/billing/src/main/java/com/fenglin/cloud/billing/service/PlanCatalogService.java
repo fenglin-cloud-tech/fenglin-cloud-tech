@@ -25,7 +25,10 @@ public class PlanCatalogService {
 
     static final Set<String> EDITIONS = Set.of("BASIC", "PRO", "ULTIMATE", "INTERNAL");
     static final Set<String> METERS = Set.of("seat_active", "unit_subscribed", "api_calls",
-            "storage_gb", "event_pushes", "workflow_instances");
+            "storage_gb", "event_pushes", "workflow_instances", "export_rows");
+    /** 可写入 plan_quota 的数值型配额键；seat/seatPrice 仍留在 quota_json 中。 */
+    static final Map<String, String> QUOTA_KEYS = Map.of(
+            "apiQps", "QPS", "storageGb", "GB", "exportRows", "ROW", "eventPushes", "COUNT");
 
     private final PlanRepository plans;
     private final SubscriptionRepository subscriptions;
@@ -74,7 +77,8 @@ public class PlanCatalogService {
                 plans.meters(planCode, row.version()).stream()
                         .map(m -> new BillingDtos.MeterView(m.meterCode(),
                                 BillingDtos.qty(m.includedQty()), BillingDtos.money(m.overagePrice()),
-                                m.aggregation(), m.resetPeriod(), m.enforcement()))
+                                m.aggregation(), m.resetPeriod(), m.enforcement(),
+                                tiers(m.tiersJson())))
                         .toList(),
                 plans.units(planCode, row.version()).stream()
                         .map(u -> new BillingDtos.UnitView(u.unitCode(), u.included(),
@@ -132,11 +136,20 @@ public class PlanCatalogService {
                 if (!seen.add(meter.meterCode())) {
                     throw BillingErrors.invalid("计量项重复：" + meter.meterCode());
                 }
+                List<UsagePricing.Tier> tiers = parseTiers(meter);
                 meters.add(new PlanRepository.MeterRow(meter.meterCode(),
                         decimalOrZero(meter.includedQty()), decimalOrZero(meter.overagePrice()),
                         meter.aggregation() == null ? "SUM" : meter.aggregation(),
                         meter.resetPeriod() == null ? "MONTH" : meter.resetPeriod(),
-                        meter.enforcement() == null ? "SOFT" : meter.enforcement()));
+                        meter.enforcement() == null ? "SOFT" : meter.enforcement(),
+                        tiers.isEmpty() ? null : json.write(tiers.stream().map(tier -> {
+                            Map<String, Object> row = new LinkedHashMap<>();
+                            row.put("fromQty", tier.fromQty().toPlainString());
+                            row.put("toQty", tier.toQty() == null
+                                    ? null : tier.toQty().toPlainString());
+                            row.put("unitPrice", tier.unitPrice().toPlainString());
+                            return row;
+                        }).toList())));
             }
         }
         List<PlanRepository.UnitRow> units = new ArrayList<>();
@@ -179,6 +192,12 @@ public class PlanCatalogService {
                 basePrice, minSeats, maxSeats, json.write(quota), json.write(entitlement),
                 now, null, "DRAFT", checksum, null);
         plans.insertVersion(row, meters, units, entitlementRows);
+        QUOTA_KEYS.forEach((key, unit) -> {
+            Object value = quota.get(key);
+            if (value instanceof Number number) {
+                plans.insertQuota(planCode, version, key, number.longValue(), unit);
+            }
+        });
         return detail(planCode, version);
     }
 
@@ -210,6 +229,87 @@ public class PlanCatalogService {
 
     public Map<String, Object> quota(PlanRepository.VersionRow version) {
         return json.readMap(version.quotaJson());
+    }
+
+    /** 套餐配额上限：优先 plan_quota，缺失时回退 quota_json（兼容历史版本）。 */
+    public Map<String, Long> quotaLimits(PlanRepository.VersionRow version) {
+        Map<String, Long> limits = new java.util.LinkedHashMap<>(
+                plans.quotas(version.planCode(), version.version()));
+        Map<String, Object> legacy = quota(version);
+        QUOTA_KEYS.keySet().forEach(key -> {
+            if (limits.containsKey(key)) {
+                return;
+            }
+            Object value = legacy.get(key);
+            if (value instanceof Number number) {
+                limits.put(key, number.longValue());
+            } else if (value != null) {
+                try {
+                    limits.put(key, Long.parseLong(String.valueOf(value)));
+                } catch (NumberFormatException ignored) {
+                    // 非数值配额键忽略
+                }
+            }
+        });
+        return limits;
+    }
+
+    /** 套餐计量项阶梯价；未配置阶梯时返回空列表。 */
+    public List<UsagePricing.Tier> usageTiers(PlanRepository.MeterRow meter) {
+        List<UsagePricing.Tier> tiers = new ArrayList<>();
+        for (Map<String, Object> row : json.readList(meter.tiersJson())) {
+            Object from = row.get("fromQty");
+            Object to = row.get("toQty");
+            Object price = row.get("unitPrice");
+            tiers.add(new UsagePricing.Tier(from == null ? BigDecimal.ZERO
+                    : new BigDecimal(String.valueOf(from)),
+                    to == null ? null : new BigDecimal(String.valueOf(to)),
+                    price == null ? BigDecimal.ZERO : new BigDecimal(String.valueOf(price))));
+        }
+        return tiers;
+    }
+
+    private List<BillingDtos.TierView> tiers(String tiersJson) {
+        return json.readList(tiersJson).stream()
+                .map(row -> new BillingDtos.TierView(
+                        row.get("fromQty") == null ? null : String.valueOf(row.get("fromQty")),
+                        row.get("toQty") == null ? null : String.valueOf(row.get("toQty")),
+                        row.get("unitPrice") == null ? null : String.valueOf(row.get("unitPrice"))))
+                .toList();
+    }
+
+    private static List<UsagePricing.Tier> parseTiers(BillingDtos.MeterInput meter) {
+        if (meter.tiers() == null || meter.tiers().isEmpty()) {
+            return List.of();
+        }
+        List<UsagePricing.Tier> tiers = new ArrayList<>();
+        BigDecimal expectedFrom = BigDecimal.ZERO;
+        boolean openEnded = false;
+        for (BillingDtos.TierInput input : meter.tiers()) {
+            if (openEnded) {
+                throw BillingErrors.invalid("仅最后一档阶梯可省略 toQty：" + meter.meterCode());
+            }
+            BigDecimal from = decimal(input.fromQty(), "tiers.fromQty");
+            BigDecimal to = input.toQty() == null || input.toQty().isBlank()
+                    ? null : decimal(input.toQty(), "tiers.toQty");
+            BigDecimal price = decimal(input.unitPrice(), "tiers.unitPrice");
+            if (from.signum() < 0 || price.signum() < 0) {
+                throw BillingErrors.invalid("阶梯价数量与单价不能为负：" + meter.meterCode());
+            }
+            if (from.compareTo(expectedFrom) != 0) {
+                throw BillingErrors.invalid("阶梯价必须从 0 开始且连续不重叠：" + meter.meterCode());
+            }
+            if (to != null && to.compareTo(from) <= 0) {
+                throw BillingErrors.invalid("阶梯价 toQty 必须大于 fromQty：" + meter.meterCode());
+            }
+            tiers.add(new UsagePricing.Tier(from, to, price));
+            if (to == null) {
+                openEnded = true;
+            } else {
+                expectedFrom = to;
+            }
+        }
+        return tiers;
     }
 
     public List<PlanRepository.MeterRow> meters(String planCode, int version) {
@@ -251,6 +351,7 @@ public class PlanCatalogService {
                 .forEach(item -> features.put(item[0], item[1]));
         Map<String, String> quotas = new LinkedHashMap<>();
         quota(version).forEach((key, value) -> quotas.put(key, String.valueOf(value)));
+        quotaLimits(version).forEach((key, value) -> quotas.put(key, String.valueOf(value)));
         quotas.put("seatQuota", Integer.toString(subscription.seats()));
         quotas.put("planIncludedSeats", Integer.toString(includedSeats(version)));
         return new BillingDtos.PlanSnapshot(subscription.tenantId(), subscription.subscriptionId(),

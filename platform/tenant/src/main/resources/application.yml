@@ -35,6 +35,8 @@ fl:
     base-url: ${FL_IAM_URI:http://localhost:8081}
   tenant:
     reconcile-cron: ${FL_TENANT_RECONCILE_CRON:0 20 3 * * ?}
+    # 管理员激活链接前缀：用户端门户地址（激活页 /activate?token=）
+    portal-base-url: ${FL_PORTAL_BASE_URL:http://localhost:5173}
   events:
     transport: ${FL_EVENTS_TRANSPORT:logging}
     relay:

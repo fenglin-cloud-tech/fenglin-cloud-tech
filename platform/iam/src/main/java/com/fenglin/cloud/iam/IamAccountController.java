@@ -41,6 +41,16 @@ public class IamAccountController {
         return ApiResponse.ok(service.reissueActivation(userId));
     }
 
+    /**
+     * 按 employee_id 补发激活令牌：租户开通自动建号后 Saga 重试时使用，
+     * 避免因重复建号冲突导致开通失败。
+     */
+    @PostMapping("/by-employee/{employeeId}/activation-token")
+    public ApiResponse<IamAccountDtos.ActivationTokenResponse> reissueByEmployee(
+            @PathVariable String employeeId) {
+        return ApiResponse.ok(service.reissueActivationByEmployee(employeeId));
+    }
+
     @PutMapping("/{userId}/org")
     public ApiResponse<IamAccountDtos.AccountResponse> updateOrg(
             @PathVariable String userId,

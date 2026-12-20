@@ -119,4 +119,52 @@ class IamAccountProvisioningTest {
                                 + "\"clientId\":\"fl-work\"}"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void tenantAdminProvisioningUsesRoleAndReissuesActivationByEmployee() throws Exception {
+        String body = """
+                {"tenantId":"tnt_demo","username":"tenantadmin","displayName":"租户管理员",
+                 "employeeId":"emp_admin_001","roleCode":"TENANT_ADMIN"}
+                """;
+        String response = mockMvc.perform(post("/api/internal/iam/accounts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-FL-User", "provisioner")
+                        .header("X-FL-User-Name", "租户开通")
+                        .header("X-FL-Tenant", "tnt_demo")
+                        .header("X-FL-Roles", "PLATFORM_ADMIN")
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.roleCode").value("TENANT_ADMIN"))
+                .andExpect(jsonPath("$.data.status").value("PENDING"))
+                .andReturn().getResponse().getContentAsString();
+        String userId = MAPPER.readTree(response).path("data").path("userId").asText();
+        assertEquals("TENANT_ADMIN", jdbc.queryForObject("""
+                SELECT roles FROM tenant_membership WHERE user_id = ? AND tenant_id = 'tnt_demo'
+                """, String.class, userId));
+
+        // Saga 重试：按 employeeId 补发激活令牌（不重复建号）
+        mockMvc.perform(post("/api/internal/iam/accounts/by-employee/emp_admin_001"
+                        + "/activation-token")
+                        .header("X-FL-User", "provisioner")
+                        .header("X-FL-User-Name", "租户开通")
+                        .header("X-FL-Tenant", "tnt_demo")
+                        .header("X-FL-Roles", "PLATFORM_ADMIN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.userId").value(userId))
+                .andExpect(jsonPath("$.data.activationToken").isNotEmpty());
+
+        // 非法角色拒绝
+        mockMvc.perform(post("/api/internal/iam/accounts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-FL-User", "provisioner")
+                        .header("X-FL-Tenant", "tnt_demo")
+                        .header("X-FL-Roles", "PLATFORM_ADMIN")
+                        .content("""
+                                {"tenantId":"tnt_demo","username":"superuser",
+                                 "displayName":"越权","employeeId":"emp_super_001",
+                                 "roleCode":"PLATFORM_ADMIN"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("FL100400"));
+    }
 }

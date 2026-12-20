@@ -23,16 +23,19 @@ import java.util.UUID;
 public class PaymentService {
 
     private static final Set<String> METHODS = Set.of("BANK_TRANSFER", "ALIPAY", "WECHAT",
-            "OFFLINE", "OTHER");
+            "UNIONPAY", "OFFLINE", "OTHER");
     private static final Set<String> PAYABLE_STATUSES = Set.of("ISSUED", "PARTIALLY_PAID", "OVERDUE");
 
     private final BillingDocumentRepository documents;
+    private final com.fenglin.cloud.billing.repository.AdjustmentRepository adjustments;
     private final BillingEventPublisher events;
     private final Clock clock;
 
-    public PaymentService(BillingDocumentRepository documents, BillingEventPublisher events,
-                          Clock clock) {
+    public PaymentService(BillingDocumentRepository documents,
+                          com.fenglin.cloud.billing.repository.AdjustmentRepository adjustments,
+                          BillingEventPublisher events, Clock clock) {
         this.documents = documents;
+        this.adjustments = adjustments;
         this.events = events;
         this.clock = clock;
     }
@@ -80,6 +83,9 @@ public class PaymentService {
                 ? "PAID" : "PARTIALLY_PAID";
         Instant paidMoment = "PAID".equals(status) ? now : null;
         documents.updateBillStatus(billId, status, bill.dueDate(), bill.issuedAt(), paidMoment, paid, now);
+        if ("PAID".equals(status)) {
+            adjustments.settleByBill(billId, now);
+        }
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("paymentId", payment.paymentId());

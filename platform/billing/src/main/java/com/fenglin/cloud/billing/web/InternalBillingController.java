@@ -29,12 +29,15 @@ public class InternalBillingController {
     private final SubscriptionService subscriptions;
     private final UsageService usage;
     private final IdempotencyService idempotency;
+    private final com.fenglin.cloud.billing.service.QuotaService quotas;
 
     public InternalBillingController(SubscriptionService subscriptions, UsageService usage,
-                                     IdempotencyService idempotency) {
+                                     IdempotencyService idempotency,
+                                     com.fenglin.cloud.billing.service.QuotaService quotas) {
         this.subscriptions = subscriptions;
         this.usage = usage;
         this.idempotency = idempotency;
+        this.quotas = quotas;
     }
 
     @PostMapping("/subscriptions")
@@ -103,5 +106,22 @@ public class InternalBillingController {
     @GetMapping("/tenants/{tenantId}/usage")
     public ApiResponse<List<BillingDtos.UsageView>> usage(@PathVariable String tenantId) {
         return ApiResponse.ok(usage.list(tenantId));
+    }
+
+    @GetMapping("/tenants/{tenantId}/quotas")
+    public ApiResponse<BillingDtos.QuotaView> quotas(@PathVariable String tenantId) {
+        return ApiResponse.ok(quotas.view(tenantId));
+    }
+
+    @PostMapping("/quotas/check")
+    public ApiResponse<BillingDtos.QuotaCheckResponse> checkQuota(
+            @RequestBody BillingDtos.QuotaCheckRequest request) {
+        return ApiResponse.ok(quotas.check(request));
+    }
+
+    @PostMapping("/quotas/consume")
+    public ApiResponse<BillingDtos.QuotaConsumeResponse> consumeQuota(
+            @RequestBody BillingDtos.QuotaConsumeRequest request) {
+        return ApiResponse.ok(quotas.consume(request));
     }
 }

@@ -32,15 +32,18 @@ public class EntitlementController {
     private final TenantStateRepository tenantState;
     private final AuditClient auditClient;
     private final com.fenglin.cloud.tenant.IamSeatClient iamSeatClient;
+    private final com.fenglin.cloud.tenant.billing.BillingClient billingClient;
 
     public EntitlementController(SuiteInstallService installService,
                                  TenantStateRepository tenantState,
                                  AuditClient auditClient,
-                                 com.fenglin.cloud.tenant.IamSeatClient iamSeatClient) {
+                                 com.fenglin.cloud.tenant.IamSeatClient iamSeatClient,
+                                 com.fenglin.cloud.tenant.billing.BillingClient billingClient) {
         this.installService = installService;
         this.tenantState = tenantState;
         this.auditClient = auditClient;
         this.iamSeatClient = iamSeatClient;
+        this.billingClient = billingClient;
     }
 
     @GetMapping("/api/tenants/current/entitlements")
@@ -71,8 +74,20 @@ public class EntitlementController {
     }
 
     @GetMapping("/api/internal/tenant/entitlements")
-    public ApiResponse<EntitlementView> internal(@RequestParam String tenantId) {
-        return ApiResponse.ok(installService.entitlementView(tenantId));
+    public ApiResponse<SuiteDtos.InternalEntitlementView> internal(@RequestParam String tenantId) {
+        EntitlementView view = installService.entitlementView(tenantId);
+        Map<String, String> quotas;
+        try {
+            Map<String, String> loaded = billingClient.quotas(tenantId);
+            quotas = loaded == null ? Map.of() : loaded;
+        } catch (RuntimeException ex) {
+            // 计费暂不可用时网关回退默认定价限流，不阻断业务请求
+            quotas = Map.of();
+        }
+        return ApiResponse.ok(new SuiteDtos.InternalEntitlementView(view.tenantId(),
+                view.version(), view.tenantStatus(), view.planCode(), view.subscriptionStatus(),
+                view.seatQuota(), view.seatUsed(), view.units(), view.features(), view.routes(),
+                view.expireAt(), view.dataMode(), quotas));
     }
 
     @GetMapping("/api/internal/tenant/entitlement-version")
