@@ -55,7 +55,8 @@ public class EntitlementFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange);
         }
         List<String> required = properties.requiredUnits(path);
-        if (required.isEmpty()) {
+        boolean platform = properties.isPlatformPath(path);
+        if (required.isEmpty() && !platform) {
             return chain.filter(exchange);
         }
         return cache.load(tenantId)
@@ -63,6 +64,11 @@ public class EntitlementFilter implements GlobalFilter, Ordered {
                 .defaultIfEmpty(java.util.Optional.empty())
                 .flatMap(optional -> {
                     if (optional.isEmpty()) {
+                        if (platform) {
+                            // 平台能力路由不做订阅门禁：快照缺失时照常放行，
+                            // 下游按缺省 0 行 fail-closed，不影响其余链路可用性
+                            return chain.filter(exchange);
+                        }
                         // 无快照且已超出陈旧窗口：fail-closed，避免控制面故障时越权放行
                         return reject(exchange, HttpStatus.SERVICE_UNAVAILABLE, "FL120701",
                                 "权益服务不可用，请稍后重试", null, null);
@@ -70,7 +76,7 @@ public class EntitlementFilter implements GlobalFilter, Ordered {
                     EntitlementCache.CacheEntry entry = optional.get();
                     // P5 语义：路由单元组任一命中即放行，细粒度由域内 @RequireUnit 校验
                     boolean covered = required.stream().anyMatch(entry.units()::contains);
-                    if (!covered) {
+                    if (!covered && !platform) {
                         return reject(exchange, HttpStatus.FORBIDDEN, "FL110602",
                                 "单元或功能未订阅：" + String.join(",", required),
                                 required, entry.units());
@@ -78,6 +84,7 @@ public class EntitlementFilter implements GlobalFilter, Ordered {
                     ServerHttpRequest request = exchange.getRequest().mutate()
                             .header("X-FL-Units", String.join(",", entry.units()))
                             .header("X-FL-Entitlement-Version", Integer.toString(entry.version()))
+                            .header("X-FL-Data-Scope", dataScope(exchange))
                             .headers(headers -> {
                                 if (entry.stale()) {
                                     headers.set("X-FL-Entitlement-Stale", "true");
@@ -86,6 +93,20 @@ public class EntitlementFilter implements GlobalFilter, Ordered {
                             .build();
                     return chain.filter(exchange.mutate().request(request).build());
                 });
+    }
+
+    /**
+     * 数据范围快照（搜索等跨单元能力按此裁剪数据）：租户/平台管理员为 ALL，其余为 SELF。
+     * 与 {@code X-FL-Units} 一同下发，避免下游因缺少第 4 层而 fail-closed 到 0 行。
+     */
+    private static String dataScope(ServerWebExchange exchange) {
+        String roles = exchange.getRequest().getHeaders().getFirst("X-FL-Roles");
+        if (roles == null || roles.isBlank()) {
+            return "SELF";
+        }
+        return List.of(roles.split(",")).stream().map(String::trim)
+                .anyMatch(role -> "PLATFORM_ADMIN".equals(role) || "TENANT_ADMIN".equals(role))
+                ? "ALL" : "SELF";
     }
 
     private static boolean isExempt(String path) {

@@ -212,6 +212,10 @@ fl:
         "[/api/edu]": [EDU-ADM, EDU-STU, EDU-ACA]
         "[/api/scm/tms]": [SCM-TMS-01, SCM-TMS-02, SCM-TMS-03]
         "[/api/scm/freight]": [SCM-TMS-04]
+      # 平台能力路由：跨单元的统一能力（统一搜索）不做订阅单元门禁，
+      # 但仍注入 X-FL-Units 与 X-FL-Data-Scope，由 search 服务按订阅单元与数据范围裁剪结果。
+      platform-paths:
+        - /api/search
   service-auth:
     enabled: ${FL_SERVICE_AUTH_ENABLED:false}
     secret: ${FL_SERVICE_AUTH_SECRET:}

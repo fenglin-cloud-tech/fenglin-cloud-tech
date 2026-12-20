@@ -122,6 +122,45 @@ class EntitlementFilterTest {
         assertThat(properties.requiredUnits("/api/mom")).containsExactly("P2-01", "P2-02");
     }
 
+    @Test
+    void searchPlatformPathPassesWithoutUnitGateAndInjectsAclHeaders() {
+        // /api/search 未配置单元路由：作为平台能力放行，但仍下发单元与数据范围
+        when(cache.load("tnt_demo")).thenReturn(Mono.just(entry(List.of("P0-1", "SCM-TMS-01"), 5, false)));
+        MockServerWebExchange exchange = exchange("/api/search", "EMPLOYEE");
+        filter("user").filter(exchange, chain).block();
+
+        assertThat(exchange.getResponse().getStatusCode()).isNotEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(forwarded.get()).isNotNull();
+        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Units"))
+                .isEqualTo("P0-1,SCM-TMS-01");
+        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Entitlement-Version"))
+                .isEqualTo("5");
+        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Data-Scope"))
+                .isEqualTo("SELF");
+    }
+
+    @Test
+    void searchPlatformPathGrantsAllScopeForTenantAdmin() {
+        when(cache.load("tnt_demo")).thenReturn(Mono.just(entry(List.of("P0-1"), 2, false)));
+        MockServerWebExchange exchange = exchange("/api/search", "TENANT_ADMIN");
+        filter("user").filter(exchange, chain).block();
+
+        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Data-Scope"))
+                .isEqualTo("ALL");
+    }
+
+    @Test
+    void searchPlatformPathToleratesMissingSnapshot() {
+        // 平台能力不受控制面故障阻断；缺单元头时由 search 侧 fail-closed 返回 0 行
+        when(cache.load("tnt_demo")).thenReturn(Mono.empty());
+        MockServerWebExchange exchange = exchange("/api/search", "EMPLOYEE");
+        filter("user").filter(exchange, chain).block();
+
+        assertThat(exchange.getResponse().getStatusCode()).isNotEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(forwarded.get()).isNotNull();
+        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Units")).isNull();
+    }
+
     private EntitlementFilter filter(String mode) {
         return new EntitlementFilter(cache, properties, mode);
     }
@@ -130,6 +169,14 @@ class EntitlementFilterTest {
         return MockServerWebExchange.from(MockServerHttpRequest.get(path)
                 .header("X-FL-Tenant", "tnt_demo")
                 .header("X-FL-Client", "fl-work")
+                .build());
+    }
+
+    private static MockServerWebExchange exchange(String path, String role) {
+        return MockServerWebExchange.from(MockServerHttpRequest.get(path)
+                .header("X-FL-Tenant", "tnt_demo")
+                .header("X-FL-Client", "fl-work")
+                .header("X-FL-Roles", role)
                 .build());
     }
 
