@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.omni.order.accepted.v1.schema.json",
+  "title": "fl.crm.omni.order.accepted.v1",
+  "description": "全渠道订单接入：以渠道编码 + 外部订单号幂等，重复推送不重复投递。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "omniNo",
+    "tenantId",
+    "externalOrderNo",
+    "channelCode",
+    "channelType",
+    "totalAmount",
+    "currency",
+    "pickupRequired"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "omniNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "externalOrderNo": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "channelCode": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "channelType": {
+      "type": "string",
+      "enum": ["ONLINE", "STORE", "PICKUP", "DELIVERY", "THIRD_PARTY"]
+    },
+    "totalAmount": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "pickupRequired": {
+      "type": "boolean"
+    },
+    "pickupCode": {
+      "type": ["string", "null"],
+      "maxLength": 32
+    }
+  }
+}

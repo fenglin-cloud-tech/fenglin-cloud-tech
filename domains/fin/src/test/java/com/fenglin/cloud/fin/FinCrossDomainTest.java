@@ -268,6 +268,46 @@ class FinCrossDomainTest {
                 """, String.class, TENANT, "SUP-SYNC-001"));
     }
 
+    @Test
+    void pmSubcontractSettlementCreatesPayableInvoice() throws Exception {
+        jdbc.update("""
+                INSERT INTO fin_business_partner (id, tenant_id, partner_type, code, name,
+                    credit_days, status, source_system, external_ref, created_at, updated_at)
+                VALUES ('bp_pm_sub_001', ?, 'SUPPLIER', 'SUP-PM-SUB-001', 'PM 分包测试供应商', 30,
+                    'ACTIVE', 'PM', '{"subcontractSupplierId":"sup_pm_sub_001"}',
+                    CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                """, TENANT);
+        String event = envelope("evt_pm_settlement_001", "fl.pm.settlement.confirmed.v1", """
+                {"projectId":"pm_proj_001","subcontractId":"sub_cross_001",
+                 "subcontractNo":"SUB-2026-0001","settlementId":"sst_cross_001",
+                 "settlementNo":"ST-2026-0001","tenantId":"tnt_demo","period":"2026-12",
+                 "amount":200000,"deductionAmount":0,"retentionRate":0.05,
+                 "retentionAmount":10000,"payableAmount":190000,"amountNet":168141.59,
+                 "taxRate":0.13,"taxAmount":21858.41,"currency":"CNY",
+                 "supplierId":"sup_pm_sub_001","supplierName":"PM 分包测试供应商",
+                 "confirmedAt":"2026-12-20T10:00:00Z","payableOn":"2026-12-20"}
+                """);
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(as(post("/internal/events"), TENANT, ACCOUNTANT, ALL_PERMISSIONS)
+                            .header("X-FL-Event-Topic", "fl.pm.settlement.confirmed.v1")
+                            .contentType(MediaType.APPLICATION_JSON).content(event))
+                    .andExpect(status().isOk());
+        }
+        assertEquals(1, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM fin_ap_invoice WHERE tenant_id = ?
+                  AND source = 'PM_SUBCONTRACT' AND source_ref = 'sst_cross_001'
+                """, Integer.class, TENANT));
+        assertEquals("REGISTERED", jdbc.queryForObject("""
+                SELECT status FROM fin_ap_invoice WHERE tenant_id = ?
+                  AND source_ref = 'sst_cross_001'
+                """, String.class, TENANT));
+        assertEquals(0, new java.math.BigDecimal("190000.00").compareTo(
+                jdbc.queryForObject("""
+                        SELECT total_amount FROM fin_ap_invoice WHERE tenant_id = ?
+                          AND source_ref = 'sst_cross_001'
+                        """, java.math.BigDecimal.class, TENANT)));
+    }
+
     private static String envelope(String eventId, String eventType, String payload) {
         return """
                 {"eventId":"%s","eventType":"%s","schemaVersion":1,"source":"integration-test",

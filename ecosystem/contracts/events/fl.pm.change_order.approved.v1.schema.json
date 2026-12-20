@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.pm.change_order.approved.v1.schema.json",
+  "title": "fl.pm.change_order.approved.v1",
+  "description": "变更签证审批通过事件（丰麟云项目·施工进度计量）。批准后签证工程量计入清单可用工程量。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["projectId", "changeOrderId", "changeNo", "changeType", "tenantId",
+    "quantityDelta", "amount", "approvedAt"],
+  "properties": {
+    "projectId": { "type": "string", "maxLength": 40 },
+    "changeOrderId": { "type": "string", "maxLength": 40 },
+    "changeNo": { "type": "string", "maxLength": 40, "example": "CO-2026-0001" },
+    "changeType": { "type": "string", "enum": ["CHANGE", "VISA"] },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "boqItemId": { "type": ["string", "null"], "maxLength": 40 },
+    "quantityDelta": { "type": "number", "description": "签证工程量，DECIMAL(18,4)" },
+    "amount": { "type": "number", "description": "签证金额，DECIMAL(20,2)" },
+    "approvedBy": { "type": ["string", "null"], "maxLength": 64 },
+    "approvedAt": { "type": "string", "format": "date-time" }
+  }
+}

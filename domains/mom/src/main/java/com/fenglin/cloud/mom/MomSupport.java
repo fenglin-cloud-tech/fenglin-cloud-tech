@@ -87,6 +87,13 @@ final class MomSupport {
     static final Set<String> DOWNTIME_TYPES = Set.of("UNPLANNED", "PLANNED", "SETUP", "IDLE");
     static final Set<String> QUALITY_FLAGS = Set.of("GOOD", "BAD");
 
+    // MOM-V01 制造成本核算
+    static final Set<String> COST_ELEMENTS = Set.of("MATERIAL", "LABOR", "OVERHEAD");
+    static final Set<String> COST_SOURCES =
+            Set.of("SCM_ISSUE", "PAYROLL", "OVERHEAD", "ALLOCATION", "MANUAL");
+    static final Set<String> COST_STANDARD_STATUSES = Set.of("DRAFT", "RELEASED", "OBSOLETE");
+    static final Set<String> COST_RUN_STATUSES = Set.of("COMPLETED", "FAILED");
+
     private MomSupport() {
     }
 
@@ -122,6 +129,88 @@ final class MomSupport {
 
     static BigDecimal percent(BigDecimal value) {
         return (value == null ? BigDecimal.ZERO : value).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /** 金额：DECIMAL(20,4)。 */
+    static BigDecimal money(BigDecimal value) {
+        return (value == null ? BigDecimal.ZERO : value).setScale(4, RoundingMode.HALF_UP);
+    }
+
+    /** 费率/单价：DECIMAL(20,6)。 */
+    static BigDecimal rate(BigDecimal value) {
+        return (value == null ? BigDecimal.ZERO : value).setScale(6, RoundingMode.HALF_UP);
+    }
+
+    static BigDecimal nonNegativeMoney(BigDecimal value, String field) {
+        if (value == null) {
+            return BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP);
+        }
+        if (value.signum() < 0) {
+            throw ApiException.badRequest(field + "不能为负数");
+        }
+        return money(value);
+    }
+
+    /**
+     * 会计期间：yyyy-MM。缺省取当前月，非法格式返回 400。
+     */
+    static String period(String value, String field, String fallback) {
+        String trimmed = trimToNull(value);
+        if (trimmed == null) {
+            if (fallback == null) {
+                throw ApiException.badRequest(field + "不能为空");
+            }
+            return fallback;
+        }
+        try {
+            return java.time.YearMonth.parse(trimmed).toString();
+        } catch (java.time.format.DateTimeParseException ex) {
+            throw ApiException.badRequest(field + " 必须为 yyyy-MM 格式：" + value);
+        }
+    }
+
+    static String currentPeriod() {
+        return java.time.YearMonth.now().toString();
+    }
+
+    static String previousPeriod(String period) {
+        return java.time.YearMonth.parse(period).minusMonths(1).toString();
+    }
+
+    static String costElementLabel(String element) {
+        return switch (element == null ? "" : element) {
+            case "MATERIAL" -> "直接材料";
+            case "LABOR" -> "直接人工";
+            case "OVERHEAD" -> "制造费用";
+            default -> element;
+        };
+    }
+
+    static String varianceTypeLabel(String type) {
+        return switch (type == null ? "" : type) {
+            case "PRICE" -> "价差";
+            case "QUANTITY" -> "量差";
+            case "RATE" -> "工资率差异";
+            case "EFFICIENCY" -> "效率差异";
+            case "SPENDING" -> "耗费差异";
+            case "VOLUME" -> "产量差异";
+            case "TOTAL" -> "总差异";
+            default -> type;
+        };
+    }
+
+    static String costStatusLabel(String status) {
+        return switch (status == null ? "" : status) {
+            case "SETTLED" -> "已结转";
+            case "WIP" -> "在制";
+            case "COMPLETED" -> "已完成";
+            case "FAILED" -> "失败";
+            case "OPEN" -> "进行中";
+            case "CLOSED" -> "已关闭";
+            case "RELEASED" -> "已发布";
+            case "OBSOLETE" -> "已失效";
+            default -> statusLabel(status);
+        };
     }
 
     static BigDecimal positive(BigDecimal value, String field) {

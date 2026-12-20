@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.omni.order.fulfilled.v1.schema.json",
+  "title": "fl.crm.omni.order.fulfilled.v1",
+  "description": "全渠道订单全部行履约完成（发货签收或自提核销），仅首次完成时投递一次。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "omniNo",
+    "tenantId",
+    "channelCode",
+    "totalAmount",
+    "currency",
+    "fulfilledAt"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "omniNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "channelCode": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "totalAmount": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "fulfilledAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

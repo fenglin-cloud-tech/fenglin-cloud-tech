@@ -27,12 +27,16 @@ class MomRlsPolicyMigrationTest {
             // MOM-04 设备与 TPM
             "mom_equipment", "mom_equipment_check_plan", "mom_equipment_check_task",
             "mom_maintenance_order", "mom_spare_part_issue", "mom_equipment_downtime",
-            "mom_iot_reading"};
+            "mom_iot_reading",
+            // MOM-V01 制造成本核算
+            "mom_cost_standard", "mom_cost_standard_line", "mom_cost_collect", "mom_cost_run",
+            "mom_cost_settlement", "mom_cost_variance", "mom_wip_balance"};
 
     @Test
     void postgresMigrationEnablesRowLevelSecurityForAllMomTables() throws Exception {
         String sql = read("/db/postgresql/V100__mom_rls.sql")
-                + read("/db/postgresql/V101__mom_exec_quality_equipment_rls.sql");
+                + read("/db/postgresql/V101__mom_exec_quality_equipment_rls.sql")
+                + read("/db/postgresql/V105__mom_mfg_costing_rls.sql");
 
         for (String table : TABLES) {
             assertTrue(sql.contains("ALTER TABLE " + table + " ENABLE ROW LEVEL SECURITY"), table);
@@ -45,7 +49,8 @@ class MomRlsPolicyMigrationTest {
     @Test
     void everyBusinessTableCarriesTenantId() throws Exception {
         String init = read("/db/migration/V1__init.sql")
-                + read("/db/migration/V4__execution_quality_equipment.sql");
+                + read("/db/migration/V4__execution_quality_equipment.sql")
+                + read("/db/migration/V6__mfg_costing.sql");
         for (String table : TABLES) {
             int start = init.indexOf("CREATE TABLE " + table + " (");
             assertTrue(start >= 0, table);

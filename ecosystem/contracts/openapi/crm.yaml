@@ -50,6 +50,9 @@ info:
       未达门槛返利为 0；渠道订单为独立单据，可选关联本域销售订单 `crmOrderId`；
       返利结算 `DRAFT → SETTLED`，确认结算发布 `fl.crm.channel.rebate.settled.v1`。
     - 扩展权限点（P2 批次二）：`crm:service:read/write/dispatch`、`crm:channel:read/write/settle`。
+    - 零售 P0 扩展（POS 收银、促销价格、全渠道履约、门店库存对账）契约见
+      `crm-retail.yaml`，复用本文件 `Envelope` 与统一错误响应；数据库迁移为
+      `V9__retail_pos.sql` / `V10__seed_retail.sql` / `V103__crm_retail_rls.sql`。
 servers:
   - url: http://localhost:8080
     description: 本地用户端网关

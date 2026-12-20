@@ -21,6 +21,15 @@ final class MomTopics {
     /** 设备停机（设备与 TPM 单元）：供 OEE、维修与排产调整消费。 */
     static final String EQUIPMENT_DOWNTIME = "fl.mom.equipment.downtime.v1";
 
+    /** 成本归集（MOM-V01 制造成本单元）：供 FIN 归集生产成本与成本分析消费。 */
+    static final String COST_COLLECTED = "fl.mom.cost.collected.v1";
+
+    /** 成本结算（MOM-V01 制造成本单元）：供 FIN 生成完工结转凭证。 */
+    static final String COST_SETTLED = "fl.mom.cost.settled.v1";
+
+    /** 成本差异（MOM-V01 制造成本单元）：供 FIN/BI 做差异分析与责任追溯。 */
+    static final String COST_VARIANCE_RAISED = "fl.mom.cost.variance.raised.v1";
+
     private MomTopics() {
     }
 }

@@ -58,7 +58,7 @@ public class FinPayableService {
     static final String DIRECTION = "AP";
 
     private static final Set<String> INVOICE_SOURCES =
-            Set.of("MANUAL", "CONTRACT", "EXPENSE", "SCM_RECEIPT");
+            Set.of("MANUAL", "CONTRACT", "EXPENSE", "SCM_RECEIPT", "PM_SUBCONTRACT");
     private static final Set<String> OPEN_STATUSES = Set.of("REGISTERED", "PARTIALLY_PAID");
     private static final Set<String> PAYMENT_TYPES = Set.of("NORMAL", "PREPAYMENT");
     private static final Set<String> PAYMENT_METHODS = Set.of("BANK", "CASH", "OTHER");

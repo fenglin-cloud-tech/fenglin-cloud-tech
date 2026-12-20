@@ -1,0 +1,62 @@
+package com.fenglin.cloud.crm;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.crm.CrmRetailDtos.PriceCalcRequest;
+import com.fenglin.cloud.crm.CrmRetailDtos.PriceCalcResult;
+import com.fenglin.cloud.crm.CrmRetailDtos.Promotion;
+import com.fenglin.cloud.crm.CrmRetailDtos.PromotionRequest;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 促销、价格与优惠分摊接口。权限点：crm:promo:read/write。
+ */
+@RestController
+@RequestMapping("/api/crm")
+public class CrmRetailPromotionController {
+
+    private final CrmRetailPromotionService promotionService;
+
+    public CrmRetailPromotionController(CrmRetailPromotionService promotionService) {
+        this.promotionService = promotionService;
+    }
+
+    @GetMapping("/promotions")
+    @RequirePermission({"crm:promo:read"})
+    public ApiResponse<List<Promotion>> promotions(@RequestParam(required = false) String status,
+                                                   @RequestParam(required = false) String storeId) {
+        return ApiResponse.ok(promotionService.promotions(status, storeId));
+    }
+
+    @PostMapping("/promotions")
+    @RequirePermission({"crm:promo:write"})
+    public ApiResponse<Promotion> create(@RequestBody PromotionRequest request) {
+        return ApiResponse.ok(promotionService.create(request));
+    }
+
+    @GetMapping("/promotions/{promotionId}")
+    @RequirePermission({"crm:promo:read"})
+    public ApiResponse<Promotion> promotion(@PathVariable String promotionId) {
+        return ApiResponse.ok(promotionService.promotion(promotionId));
+    }
+
+    @PostMapping("/promotions/{promotionId}/publish")
+    @RequirePermission({"crm:promo:write"})
+    public ApiResponse<Promotion> publish(@PathVariable String promotionId) {
+        return ApiResponse.ok(promotionService.publish(promotionId));
+    }
+
+    @PostMapping("/pricing/calculate")
+    @RequirePermission({"crm:promo:read"})
+    public ApiResponse<PriceCalcResult> calculate(@RequestBody PriceCalcRequest request) {
+        return ApiResponse.ok(promotionService.calculate(request));
+    }
+}

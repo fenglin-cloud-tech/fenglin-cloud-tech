@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.pm.output_value.recognized.v1.schema.json",
+  "title": "fl.pm.output_value.recognized.v1",
+  "description": "产值确认事件（丰麟云项目·施工进度计量）。以合同金额为分母的累计计量产值比例，由月度计量审批触发。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["projectId", "projectNo", "measurementId", "period", "tenantId", "grossAmount",
+    "cumulativeMeasuredAmount", "contractAmount", "measuredPercent", "currency", "recognizedOn"],
+  "properties": {
+    "projectId": { "type": "string", "maxLength": 40 },
+    "projectNo": { "type": "string", "maxLength": 40 },
+    "measurementId": { "type": "string", "maxLength": 40 },
+    "period": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "grossAmount": { "type": "number", "description": "本期确认产值" },
+    "cumulativeMeasuredAmount": { "type": "number", "description": "累计已批准计量产值" },
+    "contractAmount": { "type": "number" },
+    "measuredPercent": { "type": "number", "description": "累计产值 / 合同金额，四位小数" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "recognizedOn": { "type": "string", "format": "date" }
+  }
+}

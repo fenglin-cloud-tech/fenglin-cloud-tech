@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.pos.order.paid.v1.schema.json",
+  "title": "fl.crm.pos.order.paid.v1",
+  "description": "零售 POS 订单支付完成（含离线补传）。以 clientOrderNo 幂等，重复补传不重复投递。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "orderNo",
+    "tenantId",
+    "storeId",
+    "amount",
+    "currency",
+    "paymentNos",
+    "offline",
+    "paidAt"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "orderNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "storeId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "registerId": {
+      "type": ["string", "null"],
+      "maxLength": 40
+    },
+    "shiftId": {
+      "type": ["string", "null"],
+      "maxLength": 40
+    },
+    "memberId": {
+      "type": ["string", "null"],
+      "maxLength": 40
+    },
+    "amount": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "paymentNos": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 40
+      }
+    },
+    "offline": {
+      "type": "boolean"
+    },
+    "paidAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

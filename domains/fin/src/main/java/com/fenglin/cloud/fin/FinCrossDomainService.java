@@ -419,6 +419,60 @@ public class FinCrossDomainService {
         return result;
     }
 
+    // ---------------------------------------------------------------- C7 PM 分包结算 → 应付
+
+    /**
+     * PM 分包结算确认 → 应付发票：按 settlementId 幂等，净额按价税分离生成，
+     * 质保金与扣款已在 PM 结算单内扣除，此处只登记应付净额。
+     */
+    @Transactional
+    public Map<String, Object> applySubcontractSettlement(String tenantId, String eventId,
+                                                          Map<String, Object> payload) {
+        String settlementId = FinSupport.text(payload.get("settlementId"));
+        if (settlementId.isBlank()) {
+            throw new IllegalArgumentException("分包结算事件缺少 settlementId");
+        }
+        List<Map<String, Object>> existing = jdbc.queryForList("""
+                SELECT id, invoice_no FROM fin_ap_invoice
+                WHERE tenant_id = ? AND source = 'PM_SUBCONTRACT' AND source_ref = ?
+                """, tenantId, settlementId);
+        if (!existing.isEmpty()) {
+            return Map.of("invoiceId", String.valueOf(existing.get(0).get("id")),
+                    "invoiceNo", String.valueOf(existing.get(0).get("invoice_no")),
+                    "duplicated", true);
+        }
+        BigDecimal payable = FinSupport.decimal(payload.get("payableAmount"), "应付金额");
+        if (payable.signum() <= 0) {
+            return Map.of("skipped", true, "reason", "分包结算应付金额为 0，不生成应付发票");
+        }
+        FinPartyService.PartnerRow supplier = resolveSupplier(tenantId,
+                FinSupport.text(payload.get("supplierId")),
+                FinSupport.text(payload.get("supplierCode")));
+        BigDecimal taxRate = payload.get("taxRate") == null
+                ? new BigDecimal("0.13")
+                : rate(FinSupport.decimal(payload.get("taxRate"), "税率"));
+        BigDecimal amountNet = payload.get("amountNet") == null
+                ? payable.divide(BigDecimal.ONE.add(taxRate), 4, RoundingMode.HALF_UP)
+                : FinSupport.decimal(payload.get("amountNet"), "不含税金额");
+        BigDecimal taxAmount = payload.get("taxAmount") == null
+                ? payable.subtract(amountNet)
+                : FinSupport.decimal(payload.get("taxAmount"), "税额");
+        String invoiceDate = payload.get("payableOn") == null ? LocalDate.now().toString()
+                : String.valueOf(payload.get("payableOn")).substring(0, 10);
+        var invoice = payableService.createInvoice(new CreateApInvoiceRequest(invoiceDate, null,
+                supplier.id(), "PM_SUBCONTRACT", settlementId, null, amountNet, taxRate,
+                taxAmount, null, "PM 分包结算 " + FinSupport.text(payload.get("settlementNo"))
+                        + " 自动生成应付"));
+        var registered = payableService.register(invoice.id(),
+                new ActionRequest("PM 分包结算自动登记"));
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("invoiceId", registered.id());
+        result.put("invoiceNo", registered.invoiceNo());
+        result.put("eventId", eventId);
+        result.put("duplicated", false);
+        return result;
+    }
+
     // ---------------------------------------------------------------- C7 PM 成本/收入 → 凭证
 
     @Transactional

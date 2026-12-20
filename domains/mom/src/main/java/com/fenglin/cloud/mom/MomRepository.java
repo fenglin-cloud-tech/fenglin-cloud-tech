@@ -638,6 +638,185 @@ final class MomRepository {
             rs.getString("metric"), rs.getBigDecimal("metric_value"), rs.getString("unit"),
             rs.getString("quality"), rs.getString("source"), rs.getTimestamp("collected_at"));
 
+    // ---------------------------------------------------------------- MOM-V01 制造成本核算
+
+    record CostStandardRow(String id, String standardNo, String materialId, String materialCode,
+                           String materialName, String plantId, String periodNo, int version,
+                           String status, String source, BigDecimal baseQty,
+                           BigDecimal materialCost, BigDecimal laborCost,
+                           BigDecimal overheadCost, BigDecimal totalCost, String currency,
+                           String description, String createdBy, String releasedBy,
+                           Timestamp releasedAt, Timestamp createdAt, Timestamp updatedAt) {
+    }
+
+    record CostStandardLineRow(String id, String standardId, int lineNo, String element,
+                               String costObject, String componentMaterialId,
+                               String componentMaterialCode, Integer operationSeq,
+                               String operationCode, String workCenterId, BigDecimal quantity,
+                               BigDecimal rate, BigDecimal amount, String unit, String remark) {
+    }
+
+    record CostCollectRow(String id, String collectNo, String orderId, String orderNo,
+                          String materialId, String materialCode, String plantId, String periodNo,
+                          String element, String sourceType, String sourceRef,
+                          String componentMaterialId, String componentMaterialCode,
+                          BigDecimal quantity, String unit, BigDecimal rate, BigDecimal amount,
+                          String currency, String collectedBy, Timestamp collectedAt,
+                          String remark, Timestamp createdAt) {
+    }
+
+    record CostRunRow(String id, String runNo, String periodNo, String plantId, String status,
+                      int orderCount, BigDecimal totalActual, BigDecimal totalStandard,
+                      BigDecimal totalVariance, BigDecimal totalTransferred,
+                      BigDecimal totalClosingWip, String currency, String runBy, Timestamp runAt,
+                      String remark) {
+    }
+
+    record CostSettlementRow(String id, String runId, String orderId, String orderNo,
+                             String materialId, String materialCode, String plantId,
+                             String periodNo, BigDecimal orderQty, BigDecimal completedQty,
+                             BigDecimal openingWip, BigDecimal openingMaterial,
+                             BigDecimal openingLabor, BigDecimal openingOverhead,
+                             BigDecimal openingMaterialQty, BigDecimal openingLaborQty,
+                             BigDecimal openingOverheadQty,
+                             BigDecimal actualMaterial, BigDecimal actualLabor,
+                             BigDecimal actualOverhead, BigDecimal actualMaterialQty,
+                             BigDecimal actualLaborQty, BigDecimal actualOverheadQty,
+                             BigDecimal actualTotal,
+                             BigDecimal standardMaterial, BigDecimal standardLabor,
+                             BigDecimal standardOverhead, BigDecimal standardTotal,
+                             BigDecimal transferredMaterial, BigDecimal transferredLabor,
+                             BigDecimal transferredOverhead, BigDecimal transferredCost,
+                             BigDecimal closingWip, BigDecimal closingMaterial,
+                             BigDecimal closingLabor, BigDecimal closingOverhead,
+                             BigDecimal closingMaterialQty, BigDecimal closingLaborQty,
+                             BigDecimal closingOverheadQty,
+                             BigDecimal unitCost, BigDecimal varianceTotal, String standardId,
+                             String status, Timestamp createdAt) {
+    }
+
+    record CostVarianceRow(String id, String settlementId, String runId, String orderId,
+                           String orderNo, String periodNo, String element, String varianceType,
+                           BigDecimal actualQty, BigDecimal standardQty, BigDecimal actualRate,
+                           BigDecimal standardRate, BigDecimal amount, boolean favorable,
+                           String remark) {
+    }
+
+    record WipBalanceRow(String id, String orderId, String orderNo, String materialId,
+                         String materialCode, String plantId, String periodNo,
+                         BigDecimal openingWip, BigDecimal openingMaterial,
+                         BigDecimal openingLabor, BigDecimal openingOverhead,
+                         BigDecimal openingMaterialQty, BigDecimal openingLaborQty,
+                         BigDecimal openingOverheadQty,
+                         BigDecimal currentMaterial, BigDecimal currentLabor,
+                         BigDecimal currentOverhead, BigDecimal currentMaterialQty,
+                         BigDecimal currentLaborQty, BigDecimal currentOverheadQty,
+                         BigDecimal currentTotal,
+                         BigDecimal transferredMaterial, BigDecimal transferredLabor,
+                         BigDecimal transferredOverhead, BigDecimal transferredCost,
+                         BigDecimal closingWip, BigDecimal closingMaterial,
+                         BigDecimal closingLabor, BigDecimal closingOverhead,
+                         BigDecimal closingMaterialQty, BigDecimal closingLaborQty,
+                         BigDecimal closingOverheadQty, String status,
+                         String runId, Timestamp updatedAt) {
+    }
+
+    static final RowMapper<CostStandardRow> COST_STANDARD_MAPPER = (rs, i) -> new CostStandardRow(
+            rs.getString("id"), rs.getString("standard_no"), rs.getString("material_id"),
+            rs.getString("material_code"), rs.getString("material_name"), rs.getString("plant_id"),
+            rs.getString("period_no"), rs.getInt("version"), rs.getString("status"),
+            rs.getString("source"), rs.getBigDecimal("base_qty"),
+            rs.getBigDecimal("material_cost"), rs.getBigDecimal("labor_cost"),
+            rs.getBigDecimal("overhead_cost"), rs.getBigDecimal("total_cost"),
+            rs.getString("currency"), rs.getString("description"), rs.getString("created_by"),
+            rs.getString("released_by"), rs.getTimestamp("released_at"),
+            rs.getTimestamp("created_at"), rs.getTimestamp("updated_at"));
+
+    static final RowMapper<CostStandardLineRow> COST_STANDARD_LINE_MAPPER =
+            (rs, i) -> new CostStandardLineRow(rs.getString("id"), rs.getString("standard_id"),
+                    rs.getInt("line_no"), rs.getString("element"), rs.getString("cost_object"),
+                    rs.getString("component_material_id"),
+                    rs.getString("component_material_code"),
+                    (Integer) rs.getObject("operation_seq"), rs.getString("operation_code"),
+                    rs.getString("work_center_id"), rs.getBigDecimal("quantity"),
+                    rs.getBigDecimal("rate"), rs.getBigDecimal("amount"), rs.getString("unit"),
+                    rs.getString("remark"));
+
+    static final RowMapper<CostCollectRow> COST_COLLECT_MAPPER = (rs, i) -> new CostCollectRow(
+            rs.getString("id"), rs.getString("collect_no"), rs.getString("order_id"),
+            rs.getString("order_no"), rs.getString("material_id"), rs.getString("material_code"),
+            rs.getString("plant_id"), rs.getString("period_no"), rs.getString("element"),
+            rs.getString("source_type"), rs.getString("source_ref"),
+            rs.getString("component_material_id"), rs.getString("component_material_code"),
+            rs.getBigDecimal("quantity"), rs.getString("unit"), rs.getBigDecimal("rate"),
+            rs.getBigDecimal("amount"), rs.getString("currency"), rs.getString("collected_by"),
+            rs.getTimestamp("collected_at"), rs.getString("remark"),
+            rs.getTimestamp("created_at"));
+
+    static final RowMapper<CostRunRow> COST_RUN_MAPPER = (rs, i) -> new CostRunRow(
+            rs.getString("id"), rs.getString("run_no"), rs.getString("period_no"),
+            rs.getString("plant_id"), rs.getString("status"), rs.getInt("order_count"),
+            rs.getBigDecimal("total_actual"), rs.getBigDecimal("total_standard"),
+            rs.getBigDecimal("total_variance"), rs.getBigDecimal("total_transferred"),
+            rs.getBigDecimal("total_closing_wip"), rs.getString("currency"),
+            rs.getString("run_by"), rs.getTimestamp("run_at"), rs.getString("remark"));
+
+    static final RowMapper<CostSettlementRow> COST_SETTLEMENT_MAPPER =
+            (rs, i) -> new CostSettlementRow(rs.getString("id"), rs.getString("run_id"),
+                    rs.getString("order_id"), rs.getString("order_no"),
+                    rs.getString("material_id"), rs.getString("material_code"),
+                    rs.getString("plant_id"), rs.getString("period_no"),
+                    rs.getBigDecimal("order_qty"), rs.getBigDecimal("completed_qty"),
+                    rs.getBigDecimal("opening_wip"), rs.getBigDecimal("opening_material"),
+                    rs.getBigDecimal("opening_labor"), rs.getBigDecimal("opening_overhead"),
+                    rs.getBigDecimal("opening_material_qty"),
+                    rs.getBigDecimal("opening_labor_qty"),
+                    rs.getBigDecimal("opening_overhead_qty"),
+                    rs.getBigDecimal("actual_material"), rs.getBigDecimal("actual_labor"),
+                    rs.getBigDecimal("actual_overhead"), rs.getBigDecimal("actual_material_qty"),
+                    rs.getBigDecimal("actual_labor_qty"),
+                    rs.getBigDecimal("actual_overhead_qty"),
+                    rs.getBigDecimal("actual_total"),
+                    rs.getBigDecimal("standard_material"), rs.getBigDecimal("standard_labor"),
+                    rs.getBigDecimal("standard_overhead"), rs.getBigDecimal("standard_total"),
+                    rs.getBigDecimal("transferred_material"),
+                    rs.getBigDecimal("transferred_labor"),
+                    rs.getBigDecimal("transferred_overhead"),
+                    rs.getBigDecimal("transferred_cost"), rs.getBigDecimal("closing_wip"),
+                    rs.getBigDecimal("closing_material"), rs.getBigDecimal("closing_labor"),
+                    rs.getBigDecimal("closing_overhead"),
+                    rs.getBigDecimal("closing_material_qty"),
+                    rs.getBigDecimal("closing_labor_qty"),
+                    rs.getBigDecimal("closing_overhead_qty"), rs.getBigDecimal("unit_cost"),
+                    rs.getBigDecimal("variance_total"), rs.getString("standard_id"),
+                    rs.getString("status"), rs.getTimestamp("created_at"));
+
+    static final RowMapper<CostVarianceRow> COST_VARIANCE_MAPPER = (rs, i) -> new CostVarianceRow(
+            rs.getString("id"), rs.getString("settlement_id"), rs.getString("run_id"),
+            rs.getString("order_id"), rs.getString("order_no"), rs.getString("period_no"),
+            rs.getString("element"), rs.getString("variance_type"),
+            rs.getBigDecimal("actual_qty"), rs.getBigDecimal("standard_qty"),
+            rs.getBigDecimal("actual_rate"), rs.getBigDecimal("standard_rate"),
+            rs.getBigDecimal("amount"), rs.getBoolean("favorable"), rs.getString("remark"));
+
+    static final RowMapper<WipBalanceRow> WIP_BALANCE_MAPPER = (rs, i) -> new WipBalanceRow(
+            rs.getString("id"), rs.getString("order_id"), rs.getString("order_no"),
+            rs.getString("material_id"), rs.getString("material_code"), rs.getString("plant_id"),
+            rs.getString("period_no"), rs.getBigDecimal("opening_wip"),
+            rs.getBigDecimal("opening_material"), rs.getBigDecimal("opening_labor"),
+            rs.getBigDecimal("opening_overhead"), rs.getBigDecimal("opening_material_qty"),
+            rs.getBigDecimal("opening_labor_qty"), rs.getBigDecimal("opening_overhead_qty"),
+            rs.getBigDecimal("current_material"), rs.getBigDecimal("current_labor"),
+            rs.getBigDecimal("current_overhead"), rs.getBigDecimal("current_material_qty"),
+            rs.getBigDecimal("current_labor_qty"), rs.getBigDecimal("current_overhead_qty"),
+            rs.getBigDecimal("current_total"), rs.getBigDecimal("transferred_material"),
+            rs.getBigDecimal("transferred_labor"), rs.getBigDecimal("transferred_overhead"),
+            rs.getBigDecimal("transferred_cost"), rs.getBigDecimal("closing_wip"),
+            rs.getBigDecimal("closing_material"), rs.getBigDecimal("closing_labor"),
+            rs.getBigDecimal("closing_overhead"), rs.getBigDecimal("closing_material_qty"),
+            rs.getBigDecimal("closing_labor_qty"), rs.getBigDecimal("closing_overhead_qty"),
+            rs.getString("status"), rs.getString("run_id"), rs.getTimestamp("updated_at"));
+
     private static LocalDate localDate(Date date) {
         return date == null ? null : date.toLocalDate();
     }

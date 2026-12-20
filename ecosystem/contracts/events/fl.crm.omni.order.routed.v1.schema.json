@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.omni.order.routed.v1.schema.json",
+  "title": "fl.crm.omni.order.routed.v1",
+  "description": "全渠道订单完成门店路由或拆单，已按履约门店锁定库存。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "omniNo",
+    "tenantId",
+    "splitCount"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "omniNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "storeId": {
+      "type": ["string", "null"],
+      "maxLength": 40
+    },
+    "splitId": {
+      "type": ["string", "null"],
+      "maxLength": 40
+    },
+    "fulfillmentId": {
+      "type": ["string", "null"],
+      "maxLength": 40
+    },
+    "splitIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 40
+      }
+    },
+    "fulfillmentIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 40
+      }
+    },
+    "splitCount": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

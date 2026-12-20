@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.pm.measurement.approved.v1.schema.json",
+  "title": "fl.pm.measurement.approved.v1",
+  "description": "月度计量单审批通过事件（丰麟云项目·施工进度计量）。同一计量单只发布一次，审批时已二次校验超计量。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["projectId", "projectNo", "measurementId", "sheetNo", "period", "tenantId",
+    "boqAmount", "changeAmount", "grossAmount", "retentionRate", "retentionAmount",
+    "payableAmount", "currency", "approvedAt"],
+  "properties": {
+    "projectId": { "type": "string", "maxLength": 40 },
+    "projectNo": { "type": "string", "maxLength": 40 },
+    "measurementId": { "type": "string", "maxLength": 40 },
+    "sheetNo": { "type": "string", "maxLength": 40, "example": "MS-2026-0001" },
+    "period": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$" },
+    "contractId": { "type": ["string", "null"], "maxLength": 40 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "boqAmount": { "type": "number" },
+    "changeAmount": { "type": "number" },
+    "grossAmount": { "type": "number", "description": "本期计量产值 = 清单 + 变更签证" },
+    "retentionRate": { "type": "number", "description": "质保金比例，小数口径" },
+    "retentionAmount": { "type": "number" },
+    "payableAmount": { "type": "number", "description": "本期应付 = 产值 − 质保金" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "customerId": { "type": ["string", "null"], "maxLength": 40 },
+    "customerName": { "type": ["string", "null"], "maxLength": 160 },
+    "approvedBy": { "type": ["string", "null"], "maxLength": 64 },
+    "approvedAt": { "type": "string", "format": "date-time" }
+  }
+}

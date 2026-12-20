@@ -16,7 +16,8 @@ class CrmRlsPolicyMigrationTest {
     void postgresMigrationEnablesRowLevelSecurityForAllCrmTables() throws Exception {
         String sql = read("/db/postgresql/V100__crm_rls.sql")
                 + read("/db/postgresql/V101__crm_order_member_rls.sql")
-                + read("/db/postgresql/V102__crm_service_channel_rls.sql");
+                + read("/db/postgresql/V102__crm_service_channel_rls.sql")
+                + read("/db/postgresql/V103__crm_retail_rls.sql");
 
         for (String table : new String[]{"crm_account", "crm_contact", "crm_activity",
                 "crm_account_invoice_snapshot", "crm_account_order_snapshot", "crm_lead",
@@ -32,7 +33,14 @@ class CrmRlsPolicyMigrationTest {
                 "crm_service_follow_up", "crm_channel_dealer", "crm_channel_policy",
                 "crm_channel_policy_price", "crm_channel_rebate_rule",
                 "crm_channel_rebate_settlement", "crm_channel_order",
-                "crm_channel_inventory_report"}) {
+                "crm_channel_inventory_report", "crm_retail_store", "crm_retail_register",
+                "crm_pos_shift", "crm_pos_order", "crm_pos_order_line", "crm_pos_payment",
+                "crm_pos_refund", "crm_pos_refund_line", "crm_pos_dayclose",
+                "crm_promo_campaign", "crm_promo_rule", "crm_promo_allocation",
+                "crm_price_calc_log", "crm_omni_channel", "crm_omni_order",
+                "crm_omni_order_line", "crm_omni_split", "crm_omni_fulfillment",
+                "crm_omni_fulfillment_line", "crm_omni_pickup", "crm_retail_inventory",
+                "crm_retail_inventory_recon", "crm_retail_inventory_recon_line"}) {
             assertTrue(sql.contains("ALTER TABLE " + table + " ENABLE ROW LEVEL SECURITY"), table);
             assertTrue(sql.contains("ALTER TABLE " + table + " FORCE ROW LEVEL SECURITY"), table);
             assertTrue(sql.contains("ON " + table), table);

@@ -54,6 +54,32 @@ final class CrmTopics {
     /** 渠道返利结算确认。 */
     static final String CHANNEL_REBATE_SETTLED = "fl.crm.channel.rebate.settled.v1";
 
+    // ---------------------------------------------------------------- 零售 P0（POS / 促销 / 全渠道）
+
+    /** POS 订单支付完成（含离线补传）。重复补传不重复投递。 */
+    static final String POS_ORDER_PAID = "fl.crm.pos.order.paid.v1";
+
+    /** POS 订单退款冲正完成。 */
+    static final String POS_ORDER_REFUNDED = "fl.crm.pos.refunded.v1";
+
+    /** 门店日结完成。 */
+    static final String POS_DAYCLOSE_COMPLETED = "fl.crm.pos.dayclose.completed.v1";
+
+    /** 促销活动发布生效。 */
+    static final String PROMOTION_PUBLISHED = "fl.crm.promotion.published.v1";
+
+    /** 价格试算完成（仅试算接口投递，落单内部定价不投递）。 */
+    static final String PRICE_CALCULATED = "fl.crm.price.calculated.v1";
+
+    /** 全渠道订单接入。 */
+    static final String OMNI_ORDER_ACCEPTED = "fl.crm.omni.order.accepted.v1";
+
+    /** 全渠道订单完成门店路由或拆单。 */
+    static final String OMNI_ORDER_ROUTED = "fl.crm.omni.order.routed.v1";
+
+    /** 全渠道订单全部行履约完成。 */
+    static final String OMNI_ORDER_FULFILLED = "fl.crm.omni.order.fulfilled.v1";
+
     private CrmTopics() {
     }
 }
