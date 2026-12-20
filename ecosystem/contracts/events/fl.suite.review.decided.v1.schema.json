@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.suite.review.decided.v1.schema.json",
+  "title": "fl.suite.review.decided.v1",
+  "description": "套件市场三阶段评审决议（技术/安全/商务）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entryId", "suiteCode", "version", "stage", "decision", "reviewId", "decidedAt"],
+  "properties": {
+    "entryId": { "type": "string", "maxLength": 40 },
+    "reviewId": { "type": "string", "maxLength": 40 },
+    "suiteCode": { "type": "string", "maxLength": 32 },
+    "version": { "type": "string", "maxLength": 32 },
+    "stage": { "type": "string", "enum": ["TECH_REVIEW", "SECURITY_REVIEW", "BUSINESS_REVIEW"] },
+    "decision": { "type": "string", "enum": ["APPROVE", "REJECT", "RETURN"] },
+    "reviewer": { "type": ["string", "null"], "maxLength": 64 },
+    "checklist": { "type": "object", "additionalProperties": { "type": "boolean" } },
+    "decidedAt": { "type": "string", "format": "date-time" }
+  }
+}

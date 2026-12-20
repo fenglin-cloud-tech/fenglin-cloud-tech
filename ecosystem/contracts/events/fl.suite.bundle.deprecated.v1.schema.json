@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.suite.bundle.deprecated.v1.schema.json",
+  "title": "fl.suite.bundle.deprecated.v1",
+  "description": "行业套件版本弃用/召回（suite 域）；revoke=true 表示强制召回，禁止新装与升级",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["suiteCode", "version", "revoke", "reason", "deprecatedAt"],
+  "properties": {
+    "suiteCode": { "type": "string", "maxLength": 32 },
+    "version": { "type": "string", "maxLength": 32 },
+    "revoke": { "type": "boolean" },
+    "replacement": { "type": ["string", "null"], "maxLength": 64 },
+    "reason": { "type": "string", "maxLength": 500 },
+    "deprecatedAt": { "type": "string", "format": "date-time" }
+  }
+}
