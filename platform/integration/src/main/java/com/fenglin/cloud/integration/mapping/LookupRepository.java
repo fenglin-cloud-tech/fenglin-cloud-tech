@@ -1,0 +1,64 @@
+package com.fenglin.cloud.integration.mapping;
+
+import com.fenglin.cloud.integration.support.Json;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * lookup 映射函数的主数据查表（租户内隔离，缓存 5 分钟，设计 02 §5.2）。
+ */
+@Repository
+public class LookupRepository {
+
+    private static final long CACHE_TTL_MILLIS = 5 * 60 * 1000L;
+
+    private final JdbcTemplate jdbc;
+    private final Json json;
+    private final Map<String, Cached> cache = new ConcurrentHashMap<>();
+
+    public LookupRepository(JdbcTemplate jdbc, Json json) {
+        this.jdbc = jdbc;
+        this.json = json;
+    }
+
+    public Map<String, Object> row(String tenantId, String dataset, String keyValue) {
+        String cacheKey = tenantId + "|" + dataset + "|" + keyValue;
+        Cached cached = cache.get(cacheKey);
+        if (cached != null && !cached.expired()) {
+            return cached.value();
+        }
+        Map<String, Object> value = jdbc.query("""
+                        SELECT value_json FROM connector_lookup_dataset
+                         WHERE tenant_id = ? AND dataset_code = ? AND key_value = ?
+                        """,
+                (rs, i) -> rs.getString("value_json"), tenantId, dataset, keyValue)
+                .stream().findFirst()
+                .map(this::parse)
+                .orElse(Map.of());
+        cache.put(cacheKey, new Cached(value, System.currentTimeMillis()));
+        return value;
+    }
+
+    public void invalidate() {
+        cache.clear();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> parse(String value) {
+        try {
+            return json.mapper().readValue(value, LinkedHashMap.class);
+        } catch (Exception ex) {
+            return Map.of();
+        }
+    }
+
+    private record Cached(Map<String, Object> value, long loadedAt) {
+        boolean expired() {
+            return System.currentTimeMillis() - loadedAt > CACHE_TTL_MILLIS;
+        }
+    }
+}

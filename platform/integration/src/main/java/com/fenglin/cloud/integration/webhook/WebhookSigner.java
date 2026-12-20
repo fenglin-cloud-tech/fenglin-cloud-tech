@@ -1,0 +1,54 @@
+package com.fenglin.cloud.integration.webhook;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+
+/**
+ * Webhook 签名（设计 02 §7.1）：
+ * {@code X-FL-Signature: t=<unix>,v1=<hex hmac_sha256(secret, t + "." + rawBody)>}，
+ * 接收方需校验 ±5 分钟时间窗。
+ */
+public final class WebhookSigner {
+
+    private WebhookSigner() {
+    }
+
+    public static String signature(String secret, long timestampSeconds, String body) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] digest = mac.doFinal((timestampSeconds + "." + body)
+                    .getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Webhook 签名失败", ex);
+        }
+    }
+
+    public static String header(String secret, long timestampSeconds, String body) {
+        return "t=" + timestampSeconds + ",v1=" + signature(secret, timestampSeconds, body);
+    }
+
+    public static boolean verify(String secret, String header, long timestampSeconds, String body,
+                                 long windowSeconds) {
+        if (header == null || header.isBlank() || secret == null) {
+            return false;
+        }
+        if (Math.abs(System.currentTimeMillis() / 1000 - timestampSeconds) > windowSeconds) {
+            return false;
+        }
+        String expected = signature(secret, timestampSeconds, body);
+        for (String part : header.split(",")) {
+            String[] pair = part.split("=", 2);
+            if (pair.length == 2 && "v1".equals(pair[0].trim())
+                    && MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+                    pair[1].trim().getBytes(StandardCharsets.UTF_8))) {
+                return true;
+            }
+        }
+        return false;
+    }
+}
