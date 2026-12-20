@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.eam.depreciation.run.v1.schema.json",
+  "title": "fl.eam.depreciation.run.v1",
+  "description": "固定资产月度折旧计提完成事件（丰麟云资产·固定资产），财务会计消费后按 runId 幂等生成折旧凭证",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "runId",
+    "period",
+    "tenantId",
+    "currency",
+    "entryCount",
+    "totalAmount",
+    "runAt",
+    "lines"
+  ],
+  "properties": {
+    "runId": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "折旧批次 ID，财务会计凭证来源单号"
+    },
+    "period": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}$",
+      "example": "2026-12"
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "default": "CNY"
+    },
+    "entryCount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "本期计提资产数"
+    },
+    "totalAmount": {
+      "type": "number",
+      "description": "本期折旧总额，DECIMAL(20,2)"
+    },
+    "runAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "operator": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "assetId",
+          "assetNo",
+          "amount",
+          "expenseAccountCode",
+          "accumulatedAccountCode"
+        ],
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "assetNo": {
+            "type": "string",
+            "maxLength": 40,
+            "example": "FL-2026-0001"
+          },
+          "assetName": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "categoryCode": {
+            "type": "string",
+            "maxLength": 32,
+            "example": "AST-IT"
+          },
+          "method": {
+            "type": "string",
+            "enum": ["STRAIGHT_LINE", "DOUBLE_DECLINING"]
+          },
+          "expenseAccountCode": {
+            "type": "string",
+            "maxLength": 16,
+            "example": "660206",
+            "description": "借方折旧费科目"
+          },
+          "accumulatedAccountCode": {
+            "type": "string",
+            "maxLength": 16,
+            "example": "1602",
+            "description": "贷方累计折旧科目"
+          },
+          "amount": {
+            "type": "number",
+            "description": "单资产本期折旧额，DECIMAL(20,2)"
+          }
+        }
+      }
+    }
+  }
+}

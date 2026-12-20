@@ -1,0 +1,30 @@
+package com.fenglin.cloud.bi;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
+
+/**
+ * 内部事件入口：供事件总线 HTTP 适配器投递领域事件，不通过用户端网关暴露。
+ * 租户上下文由事件信封携带的 X-FL-Tenant 头恢复，消费端按事件 ID 幂等。
+ */
+@RestController
+public class BiEventController {
+
+    private final BiEventConsumer consumer;
+
+    public BiEventController(BiEventConsumer consumer) {
+        this.consumer = consumer;
+    }
+
+    @PostMapping("/internal/events")
+    public ApiResponse<Map<String, Object>> ingest(
+            @RequestBody String body,
+            @RequestHeader(value = "X-FL-Event-Topic", required = false) String topic) {
+        return ApiResponse.ok(consumer.ingest(body, topic));
+    }
+}

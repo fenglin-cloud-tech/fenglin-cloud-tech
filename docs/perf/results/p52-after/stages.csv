@@ -1,0 +1,2 @@
+scenario,vus,requests,rps,p50,p95,p99,errorRate
+bi,10,1396,23.3,47.0,175.7,734.6,0.0

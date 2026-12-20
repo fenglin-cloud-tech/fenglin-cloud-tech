@@ -1,0 +1,4 @@
+Client|ClientRead|132
+CPU|-|21
+LWLock|WALWrite|5
+IO|WalSync|1

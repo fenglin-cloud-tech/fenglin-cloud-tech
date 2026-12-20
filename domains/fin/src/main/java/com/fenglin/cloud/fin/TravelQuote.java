@@ -1,0 +1,10 @@
+package com.fenglin.cloud.fin;
+
+import java.math.BigDecimal;
+
+/**
+ * 协议价报价结果：协议价标记、协议单价、币种与供应商名称。
+ */
+record TravelQuote(String supplierCode, String supplierName, boolean agreementPrice,
+                   BigDecimal unitPrice, String currency) {
+}

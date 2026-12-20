@@ -1,0 +1,62 @@
+{
+  "http://localhost:8080/api/auth/login": {
+    "count": 2,
+    "rps": 0.0,
+    "p50": 75.6,
+    "p95": 78.3,
+    "p99": 78.5,
+    "max": 78.6,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "http://localhost:8080/api/auth/switch-tenant": {
+    "count": 2,
+    "rps": 0.0,
+    "p50": 7.1,
+    "p95": 7.3,
+    "p99": 7.3,
+    "max": 7.3,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "setup:todo-ids": {
+    "count": 40,
+    "rps": 0.05,
+    "p50": 70.6,
+    "p95": 90.7,
+    "p99": 97.6,
+    "max": 99.8,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "workbench:approve": {
+    "count": 96054,
+    "rps": 120.82,
+    "p50": 6.9,
+    "p95": 14.4,
+    "p99": 20.0,
+    "max": 300.6,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "expense:submit": {
+    "count": 151914,
+    "rps": 191.09,
+    "p50": 287.7,
+    "p95": 1087.6,
+    "p99": 1395.4,
+    "max": 6450.1,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "ai:forecast-run": {
+    "count": 27612,
+    "rps": 34.73,
+    "p50": 37.8,
+    "p95": 59.7,
+    "p99": 73.2,
+    "max": 955.5,
+    "failures": 12765,
+    "errorRate": 46.23
+  }
+}

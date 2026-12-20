@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.mom.production.reported.v1.schema.json",
+  "title": "fl.mom.production.reported.v1",
+  "description": "工序报工事件（丰麟云制造·MOM-02 工单与车间执行）。记录工单工序的良品/不良/返修数量与工时，供成本、库存、生产看板与追溯消费；经事务性 Outbox 投递，消费端按 eventId 幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reportId",
+    "reportNo",
+    "tenantId",
+    "orderId",
+    "orderNo",
+    "dispatchId",
+    "materialId",
+    "materialCode",
+    "operationSeq",
+    "goodQty",
+    "defectQty",
+    "laborMinutes",
+    "reportedBy",
+    "reportedAt"
+  ],
+  "properties": {
+    "reportId": { "type": "string", "maxLength": 40 },
+    "reportNo": { "type": "string", "maxLength": 40, "example": "RPT-2026-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "orderId": { "type": "string", "maxLength": 40 },
+    "orderNo": { "type": "string", "maxLength": 40, "example": "WO-2026-0001" },
+    "dispatchId": { "type": "string", "maxLength": 40 },
+    "dispatchNo": { "type": ["string", "null"], "maxLength": 40, "example": "DSP-2026-0001" },
+    "materialId": { "type": "string", "maxLength": 40 },
+    "materialCode": { "type": "string", "maxLength": 40, "example": "FG-CTRL-CAB" },
+    "operationSeq": { "type": "integer", "minimum": 1 },
+    "operationCode": { "type": ["string", "null"], "maxLength": 32, "example": "OP10" },
+    "workstationId": { "type": ["string", "null"], "maxLength": 40 },
+    "teamId": { "type": ["string", "null"], "maxLength": 40 },
+    "equipmentId": { "type": ["string", "null"], "maxLength": 40 },
+    "batchNo": { "type": ["string", "null"], "maxLength": 40 },
+    "goodQty": { "type": "number", "description": "良品数量，DECIMAL(20,4)" },
+    "defectQty": { "type": "number", "description": "不良数量，DECIMAL(20,4)" },
+    "reworkQty": { "type": "number", "description": "返修数量，DECIMAL(20,4)" },
+    "laborMinutes": { "type": "number", "description": "实际工时（分钟），DECIMAL(12,2)" },
+    "standardMinutes": {
+      "type": ["number", "null"],
+      "description": "按工序单件工时 × 报工数量计算的标准工时（分钟），OEE 性能口径"
+    },
+    "reportedBy": { "type": "string", "maxLength": 64 },
+    "reportedAt": { "type": "string", "format": "date-time" }
+  }
+}

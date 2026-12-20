@@ -1,0 +1,40 @@
+# 审计 WORM 与锚定实测
+时间(UTC)：2026-12-19T08:27:01Z
+
+## 1. 锚定表（只追加）
+    scope     | from_seq | to_seq | anchor_date |  algorithm  | key_id |         created_at         
+--------------+----------+--------+-------------+-------------+--------+----------------------------
+ __platform__ |       87 |    120 | 2026-12-19  | HMAC-SHA256 | k1     | 2026-12-19 16:24:23.594797
+ tnt_second   |        1 |      5 | 2026-12-19  | HMAC-SHA256 | k1     | 2026-12-19 16:10:01.104879
+ tnt_demo     |        1 |    158 | 2026-12-19  | HMAC-SHA256 | k1     | 2026-12-19 16:10:01.103199
+ __platform__ |        1 |     86 | 2026-12-19  | HMAC-SHA256 | k1     | 2026-12-19 16:10:01.085457
+（4 行）
+
+锚定记录数：4
+
+## 2. 锚定表篡改尝试（应被拒绝）
+--- UPDATE ---
+ERROR:  审计锚定表只允许追加（UPDATE 被拒绝）
+上下文:  PL/pgSQL function audit_anchor_forbid_mutation() line 3 at RAISE
+--- DELETE ---
+ERROR:  审计锚定表只允许追加（DELETE 被拒绝）
+上下文:  PL/pgSQL function audit_anchor_forbid_mutation() line 3 at RAISE
+
+## 3. 审计事件哈希算法分布（支持 SHA-256/SM3 灰度）
+  algo   | count 
+---------+-------
+ SHA-256 |   297
+（1 行）
+
+
+## 4. 密钥轮换审计留痕（KMS_KEY_ROTATE）
+     action     | result  | count 
+----------------+---------+-------
+ KMS_KEY_ROTATE | SUCCESS |     1
+（1 行）
+
+
+## 5. 锚定 JSONL 归档目录
+total 4
+-rw-r--r-- 1 trae trae 1484 12月 19 16:24 audit-anchor-2026-12-19.jsonl
+/tmp/fl-audit-anchor/audit-anchor-2026-12-19.jsonl

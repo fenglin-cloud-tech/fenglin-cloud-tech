@@ -1,0 +1,29 @@
+
+     ✓ expense:submit 2xx
+
+     █ setup
+
+       ✓ 登录成功
+       ✓ 切换租户成功
+
+     checks.........................: 100.00% 104274 out of 104274
+     data_received..................: 64 MB   851 kB/s
+     data_sent......................: 126 MB  1.7 MB/s
+     http_req_blocked...............: avg=44.38µs  min=1.02µs  med=2.5µs    p(90)=4.98µs   p(95)=6.23µs   p(99)=125.54µs max=127.15ms
+     http_req_connecting............: avg=8.22µs   min=0s      med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=126.98ms
+     http_req_duration..............: avg=128.24ms min=2.38ms  med=124.17ms p(90)=204.53ms p(95)=232.4ms  p(99)=290.46ms max=584.61ms
+       { expected_response:true }...: avg=128.24ms min=2.38ms  med=124.17ms p(90)=204.53ms p(95)=232.4ms  p(99)=290.46ms max=584.61ms
+     ✓ { flow:read }................: avg=0s       min=0s      med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+     ✓ { flow:write }...............: avg=128.24ms min=2.38ms  med=124.17ms p(90)=204.54ms p(95)=232.4ms  p(99)=290.46ms max=584.61ms
+   ✓ http_req_failed................: 0.00%   0 out of 104274
+     ✓ { flow:write }...............: 0.00%   0 out of 104272
+     http_req_receiving.............: avg=3.55ms   min=11.77µs med=57.83µs  p(90)=10.02ms  p(95)=20.64ms  p(99)=45.58ms  max=195.21ms
+     http_req_sending...............: avg=231.1µs  min=5.24µs  med=10.07µs  p(90)=84.55µs  p(95)=152.09µs p(99)=3.49ms   max=130.74ms
+     http_req_tls_handshaking.......: avg=0s       min=0s      med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+     http_req_waiting...............: avg=124.45ms min=2.32ms  med=120.41ms p(90)=200.06ms p(95)=225.37ms p(99)=280.41ms max=584.57ms
+     http_reqs......................: 104274  1387.247984/s
+     iteration_duration.............: avg=129.44ms min=2.55ms  med=125.42ms p(90)=206.24ms p(95)=234.63ms p(99)=291.93ms max=586.08ms
+     iterations.....................: 104272  1387.221376/s
+     vus............................: 200     min=12               max=200
+     vus_max........................: 200     min=200              max=200
+

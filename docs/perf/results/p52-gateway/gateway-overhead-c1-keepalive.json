@@ -1,0 +1,31 @@
+{
+  "path": "/api/hcm/employees?size=20&page=1",
+  "mode": "keepalive",
+  "concurrency": 1,
+  "rounds": 1000,
+  "direct": {
+    "p50": 3.08,
+    "p95": 4.8,
+    "p99": 6.37,
+    "max": 10.12,
+    "mean": 3.28
+  },
+  "gateway": {
+    "p50": 3.93,
+    "p95": 6.16,
+    "p99": 8.18,
+    "max": 10.06,
+    "mean": 4.19
+  },
+  "overhead": {
+    "p50": 0.83,
+    "p95": 2.49,
+    "p99": 4.22,
+    "max": 5.87,
+    "mean": 0.91,
+    "p99_trimmed": 3.54,
+    "negative_ratio": 0.094
+  },
+  "slo_p99_ms": 10.0,
+  "passed": true
+}

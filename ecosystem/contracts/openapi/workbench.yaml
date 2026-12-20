@@ -1,0 +1,611 @@
+openapi: 3.1.0
+info:
+  title: 丰麟云枢 · 统一工作台 API（P1 基线）
+  version: 0.2.0
+  description: |
+    统一待办、消息中心、应用中心与工作台首页聚合接口。
+    工作台为单一工作入口，所有接口均以租户上下文访问；P1 阶段数据由工作台 mock 层提供，
+    接入中台统一待办/消息服务后保持本契约不变。
+servers:
+  - url: http://localhost:8080
+    description: 用户端网关
+tags:
+  - name: workbench
+  - name: todo
+  - name: message
+  - name: app
+security:
+  - bearerAuth: []
+paths:
+  /api/workbench/summary:
+    get:
+      tags: [workbench]
+      operationId: workbenchSummary
+      summary: 工作台聚合统计（待办、消息、应用计数）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/WorkbenchSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/workbench/activities:
+    get:
+      tags: [workbench]
+      operationId: workbenchActivities
+      summary: 跨应用最近动态
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 6, maximum: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Activity'
+  /api/workbench/todos:
+    get:
+      tags: [todo]
+      operationId: listWorkbenchTodos
+      summary: 统一待办列表（费用审批 + 系统待办）
+      parameters:
+        - name: type
+          in: query
+          description: 待办类型，ALL 表示不筛选
+          schema: { type: string, enum: [ALL, EXPENSE_APPROVAL, SYSTEM_TASK], default: ALL }
+        - name: status
+          in: query
+          schema: { type: string, enum: [ALL, PENDING, APPROVED, REJECTED], default: ALL }
+        - name: priority
+          in: query
+          schema: { type: string, enum: [ALL, HIGH, MEDIUM, LOW], default: ALL }
+        - name: keyword
+          in: query
+          description: 匹配标题、说明、申请人与来源应用
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1, minimum: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, default: 20, maximum: 100 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Todo'
+                      total: { type: integer }
+                      page: { type: integer }
+                      size: { type: integer }
+                      counts:
+                        $ref: '#/components/schemas/TodoCounts'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/workbench/todos/{todoId}:
+    get:
+      tags: [todo]
+      operationId: getWorkbenchTodo
+      summary: 待办详情（含字段、附件、时间线与处理结果）
+      parameters:
+        - $ref: '#/components/parameters/TodoId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Todo'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/workbench/todos/{todoId}/read:
+    post:
+      tags: [todo]
+      operationId: readWorkbenchTodo
+      summary: 标记待办已读（清除头部未读角标）
+      parameters:
+        - $ref: '#/components/parameters/TodoId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      unread: { type: boolean }
+                      unreadCount: { type: integer }
+  /api/workbench/todos/{todoId}/approve:
+    post:
+      tags: [todo]
+      operationId: approveWorkbenchTodo
+      summary: 通过待办
+      parameters:
+        - $ref: '#/components/parameters/TodoId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment: { type: string, description: 审批意见（选填） }
+      responses:
+        '200':
+          description: 已通过
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Todo'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/workbench/todos/{todoId}/reject:
+    post:
+      tags: [todo]
+      operationId: rejectWorkbenchTodo
+      summary: 驳回待办
+      parameters:
+        - $ref: '#/components/parameters/TodoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, description: 驳回原因（必填） }
+      responses:
+        '200':
+          description: 已驳回
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Todo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/workbench/messages:
+    get:
+      tags: [message]
+      operationId: listWorkbenchMessages
+      summary: 消息列表（分类、已读状态、分页）
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string, enum: [ALL, APPROVAL, SYSTEM, ANNOUNCEMENT, SECURITY], default: ALL }
+        - name: status
+          in: query
+          schema: { type: string, enum: [ALL, UNREAD, READ], default: ALL }
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1, minimum: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, default: 20, maximum: 100 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Message'
+                      total: { type: integer }
+                      page: { type: integer }
+                      size: { type: integer }
+                      counts:
+                        $ref: '#/components/schemas/MessageCounts'
+  /api/workbench/messages/{messageId}/read:
+    post:
+      tags: [message]
+      operationId: readWorkbenchMessage
+      summary: 标记单条消息已读
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      read: { type: boolean }
+                      unreadCount: { type: integer }
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/workbench/messages/read-all:
+    post:
+      tags: [message]
+      operationId: readAllWorkbenchMessages
+      summary: 全部已读（可按分类）
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                category:
+                  type: string
+                  enum: [ALL, APPROVAL, SYSTEM, ANNOUNCEMENT, SECURITY]
+                  default: ALL
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      unreadCount: { type: integer }
+  /api/workbench/apps:
+    get:
+      tags: [app]
+      operationId: listWorkbenchApps
+      summary: 应用清单（已订阅、可开通、最近使用）
+      parameters:
+        - name: keyword
+          in: query
+          description: 匹配应用名称、品牌、描述与业务域
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/App'
+                      subscribed:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/App'
+                      available:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/App'
+                      recent:
+                        type: array
+                        description: 最近使用（最多 3 个）
+                        items:
+                          $ref: '#/components/schemas/App'
+                      subscribedCount: { type: integer }
+                      availableCount: { type: integer }
+  /api/workbench/apps/{appId}/subscribe:
+    post:
+      tags: [app]
+      operationId: subscribeWorkbenchApp
+      summary: 订阅开通应用（P1 为 mock，后续接入计费与开通流程）
+      parameters:
+        - $ref: '#/components/parameters/AppId'
+      responses:
+        '200':
+          description: 已订阅
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/App'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/workbench/apps/{appId}/launch:
+    post:
+      tags: [app]
+      operationId: launchWorkbenchApp
+      summary: 启动应用并记录最近使用
+      parameters:
+        - $ref: '#/components/parameters/AppId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      appId: { type: string }
+                      entryPath: { type: string, example: /apps/expense }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    TodoId:
+      name: todoId
+      in: path
+      required: true
+      schema: { type: string, example: td_20261217001 }
+    AppId:
+      name: appId
+      in: path
+      required: true
+      schema: { type: string, example: fl-exp }
+  responses:
+    Unauthorized:
+      description: 未认证或令牌失效
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: 无权限
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    BadRequest:
+      description: 参数非法
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: 状态冲突（如待办已处理、应用已订阅）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      properties:
+        code: { type: string, example: FL100403 }
+        message: { type: string }
+        requestId: { type: string }
+    WorkbenchSummary:
+      type: object
+      properties:
+        tenantId: { type: string }
+        tenantName: { type: string }
+        pendingTodoCount: { type: integer }
+        unreadTodoCount: { type: integer }
+        unreadMessageCount: { type: integer }
+        subscribedAppCount: { type: integer }
+        availableAppCount: { type: integer }
+        todoByType:
+          type: object
+          properties:
+            EXPENSE_APPROVAL: { type: integer }
+            SYSTEM_TASK: { type: integer }
+        messageByCategory:
+          type: object
+          properties:
+            APPROVAL: { type: integer }
+            SYSTEM: { type: integer }
+            ANNOUNCEMENT: { type: integer }
+            SECURITY: { type: integer }
+    TodoCounts:
+      type: object
+      properties:
+        total: { type: integer }
+        pending: { type: integer }
+        unread: { type: integer }
+        approved: { type: integer }
+        rejected: { type: integer }
+        byType:
+          type: object
+          properties:
+            EXPENSE_APPROVAL: { type: integer }
+            SYSTEM_TASK: { type: integer }
+    Todo:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        type:
+          type: string
+          enum: [EXPENSE_APPROVAL, SYSTEM_TASK]
+        status:
+          type: string
+          enum: [PENDING, APPROVED, REJECTED]
+        priority:
+          type: string
+          enum: [HIGH, MEDIUM, LOW]
+        unread: { type: boolean }
+        sourceApp:
+          type: object
+          properties:
+            appId: { type: string }
+            name: { type: string }
+        applicant: { type: string }
+        department:
+          type: [string, 'null']
+          description: 费用报销申请人的 HCM 部门，系统待办可为空
+        amount:
+          type: [number, 'null']
+          description: 费用审批金额，系统待办为 null
+        currency:
+          type: [string, 'null']
+        submittedAt: { type: string, format: date-time }
+        dueAt:
+          type: [string, 'null']
+          format: date-time
+        summary: { type: string }
+        resolvedAt:
+          type: [string, 'null']
+          format: date-time
+        detail:
+          type: object
+          properties:
+            fields:
+              type: array
+              items:
+                type: object
+                properties:
+                  label: { type: string }
+                  value: { type: string }
+            attachments:
+              type: array
+              items:
+                type: object
+                properties:
+                  name: { type: string }
+                  size: { type: string }
+            timeline:
+              type: array
+              items:
+                type: object
+                properties:
+                  at: { type: string, format: date-time }
+                  text: { type: string }
+        resolution:
+          type: [object, 'null']
+          properties:
+            action:
+              type: string
+              enum: [APPROVED, REJECTED]
+            operator: { type: string }
+            comment: { type: string }
+            resolvedAt: { type: string, format: date-time }
+        approver:
+          type: [object, 'null']
+          description: 审批路由结果；无审批人时为 null
+          properties:
+            id: { type: string }
+            name: { type: string }
+            source:
+              type: string
+              enum: [MANAGER, TENANT_ADMIN, HR_ADMIN]
+    Message:
+      type: object
+      properties:
+        id: { type: string }
+        category:
+          type: string
+          enum: [APPROVAL, SYSTEM, ANNOUNCEMENT, SECURITY]
+        title: { type: string }
+        body: { type: string }
+        level:
+          type: string
+          enum: [HIGH, NORMAL, LOW]
+        read: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        link: { type: string, description: 站内跳转路径 }
+    MessageCounts:
+      type: object
+      properties:
+        total: { type: integer }
+        unread: { type: integer }
+        byCategory:
+          type: object
+          properties:
+            APPROVAL: { type: integer }
+            SYSTEM: { type: integer }
+            ANNOUNCEMENT: { type: integer }
+            SECURITY: { type: integer }
+    App:
+      type: object
+      properties:
+        appId: { type: string, example: fl-exp }
+        name: { type: string }
+        brand: { type: string }
+        domain:
+          type: string
+          description: 业务域编码
+          example: EXP
+        description: { type: string }
+        subscription:
+          type: string
+          enum: [SUBSCRIBED, NOT_SUBSCRIBED]
+        availability:
+          type: string
+          enum: [READY, PLANNED]
+          description: READY 可启动；PLANNED 已进入产品矩阵但未上线
+        entryPath:
+          type: [string, 'null']
+          description: 工作台内路由入口，未上线为 null
+        lastUsedAt:
+          type: [string, 'null']
+          format: date-time
+    Activity:
+      type: object
+      properties:
+        id: { type: string }
+        appId: { type: string }
+        appName: { type: string }
+        actor: { type: string }
+        action: { type: string }
+        objectId: { type: string }
+        occurredAt: { type: string, format: date-time }

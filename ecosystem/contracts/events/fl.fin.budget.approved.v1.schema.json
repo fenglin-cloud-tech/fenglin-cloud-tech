@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.fin.budget.approved.v1.schema.json",
+  "title": "fl.fin.budget.approved.v1",
+  "description": "全面预算版本批准事件（丰麟云财务·全面预算）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "budgetId",
+    "budgetNo",
+    "tenantId",
+    "name",
+    "fiscalYear",
+    "periodType",
+    "periodNo",
+    "versionNo",
+    "currency",
+    "totalAmount",
+    "approvedBy",
+    "approvedAt"
+  ],
+  "properties": {
+    "budgetId": { "type": "string", "maxLength": 40 },
+    "budgetNo": { "type": "string", "maxLength": 40, "example": "BG-2026-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "name": { "type": "string", "maxLength": 128, "example": "2026 年度全面预算" },
+    "fiscalYear": { "type": "integer", "minimum": 2000, "maximum": 2100 },
+    "periodType": { "type": "string", "enum": ["ANNUAL", "QUARTERLY", "MONTHLY"] },
+    "periodNo": { "type": "string", "maxLength": 16, "example": "2026" },
+    "versionNo": { "type": "integer", "minimum": 1 },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "default": "CNY" },
+    "totalAmount": { "type": "number", "description": "预算合计，DECIMAL(20,4)" },
+    "approvedBy": { "type": "string", "maxLength": 64 },
+    "approvedAt": { "type": "string", "format": "date-time" }
+  }
+}

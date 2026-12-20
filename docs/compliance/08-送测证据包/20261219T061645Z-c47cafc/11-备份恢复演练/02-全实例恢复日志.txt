@@ -1,0 +1,272 @@
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_ai.dump.enc
+[pg-restore] 目标库：fl_restore_ai @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：19，库大小：8950 kB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_ai -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_audit.dump.enc
+[pg-restore] 目标库：fl_restore_audit @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：6，库大小：8230 kB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_audit -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_bi.dump.enc
+[pg-restore] 目标库：fl_restore_bi @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：21，库大小：9070 kB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_bi -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_crm.dump.enc
+[pg-restore] 目标库：fl_restore_crm @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：46，库大小：11 MB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_crm -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_eam.dump.enc
+[pg-restore] 目标库：fl_restore_eam @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：26，库大小：9662 kB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_eam -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_expense.dump.enc
+[pg-restore] 目标库：fl_restore_expense @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：5，库大小：7966 kB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_expense -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_fin.dump.enc
+[pg-restore] 目标库：fl_restore_fin @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 1s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：52，库大小：11 MB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_fin -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_grc.dump.enc
+[pg-restore] 目标库：fl_restore_grc @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 1s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：34，库大小：10 MB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_grc -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_hcm.dump.enc
+[pg-restore] 目标库：fl_restore_hcm @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：45，库大小：11 MB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_hcm -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_iam.dump.enc
+[pg-restore] 目标库：fl_restore_iam @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：8，库大小：8182 kB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_iam -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_mom.dump.enc
+[pg-restore] 目标库：fl_restore_mom @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：48，库大小：11 MB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_mom -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_oac.dump.enc
+[pg-restore] 目标库：fl_restore_oac @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：46，库大小：11 MB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_oac -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_pay.dump.enc
+[pg-restore] 目标库：fl_restore_pay @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：14，库大小：8574 kB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_pay -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_pm.dump.enc
+[pg-restore] 目标库：fl_restore_pm @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：20，库大小：9166 kB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_pm -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_scm.dump.enc
+[pg-restore] 目标库：fl_restore_scm @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：43，库大小：10 MB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_scm -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_tenant.dump.enc
+[pg-restore] 目标库：fl_restore_tenant @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：4，库大小：7870 kB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_tenant -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。
+[pg-restore] 源文件：/tmp/fl-drill/backup/20261219T062519Z/fl_workbench.dump.enc
+[pg-restore] 目标库：fl_restore_workbench @ localhost:5432
+[pg-restore] 模式：执行
+[pg-restore] 解密备份
+[pg-restore] 备份文件结构校验通过
+[pg-restore] 创建目标库
+[pg-restore] 执行恢复（jobs=4）
+[pg-restore] 恢复耗时 0s（RTO 实测，不含 DNS/流量切换）
+[pg-restore] public 表数量：8，库大小：8326 kB
+[pg-restore] ANALYZE 完成
+
+恢复完成。建议继续执行：
+  1) 关键表行数比对（源库 vs 恢复库），示例：
+       psql -d fl_restore_workbench -c "select 'fin_voucher', count(*) from fin_voucher union all select 'audit_event', count(*) from audit_event;"
+  2) 抽样业务查询（登录、列表、报表）验证数据可用；
+  3) 记录《恢复演练记录》：备份目录、耗时、校验结果、异常与改进项。

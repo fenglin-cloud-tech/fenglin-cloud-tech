@@ -1,0 +1,129 @@
+package com.fenglin.cloud.crm;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 会员与营销接口数据传输对象：字段与 ecosystem/contracts/openapi/crm.yaml 一一对应。
+ */
+public final class CrmMarketingDtos {
+
+    private CrmMarketingDtos() {
+    }
+
+    // ---------------------------------------------------------------- 会员与等级
+
+    public record MemberRequest(String name, String mobile, String email, String gender,
+                                String birthday, String accountId, String status, List<String> tags,
+                                String remark) {
+    }
+
+    public record Member(String id, String memberNo, String name, String mobile, String email,
+                         String gender, String birthday, String accountId, String accountName,
+                         String levelCode, String levelName, BigDecimal discountRate,
+                         int pointsBalance, int totalPoints, String status, String statusLabel,
+                         String joinDate, List<String> tags, String remark, String createdAt,
+                         String updatedAt) {
+    }
+
+    public record MemberPage(List<Member> items, int total, int page, int size,
+                             Map<String, Integer> levelCounts) {
+    }
+
+    public record MemberLevel(String id, String code, String name, int minPoints,
+                              BigDecimal discountRate, int sortOrder, String description) {
+    }
+
+    public record PointsRequest(String changeType, Integer points, String source,
+                                String businessNo, String remark) {
+    }
+
+    public record PointsLedgerEntry(String id, String memberId, String changeType, int points,
+                                    int balanceAfter, String source, String businessNo,
+                                    String remark, String operator, String occurredAt,
+                                    String createdAt) {
+    }
+
+    public record LevelRequest(String levelCode, String reason) {
+    }
+
+    // ---------------------------------------------------------------- 优惠券
+
+    public record CouponRequest(String couponCode, String name, String type, BigDecimal faceValue,
+                                BigDecimal discountRate, BigDecimal minAmount, String memberId,
+                                String campaignId, String validFrom, String validTo,
+                                String remark) {
+    }
+
+    public record Coupon(String id, String couponCode, String name, String type, String typeLabel,
+                         BigDecimal faceValue, BigDecimal discountRate, BigDecimal minAmount,
+                         String memberId, String campaignId, String status, String statusLabel,
+                         String validFrom, String validTo, String issuedAt, String usedAt,
+                         String remark, String createdAt) {
+    }
+
+    public record CouponPage(List<Coupon> items, int total, int page, int size) {
+    }
+
+    // ---------------------------------------------------------------- 客群分群
+
+    public record SegmentRequest(String name, String criteria, Integer memberCount, String status) {
+    }
+
+    public record Segment(String id, String segmentNo, String name, String criteria,
+                          int memberCount, String status, String createdAt, String updatedAt) {
+    }
+
+    // ---------------------------------------------------------------- 营销活动与 ROI
+
+    public record CampaignRequest(String name, String type, String channel, String segmentId,
+                                  BigDecimal budget, String startDate, String endDate, Integer goal,
+                                  String description) {
+    }
+
+    public record Campaign(String id, String campaignNo, String name, String type,
+                           String typeLabel, String channel, String segmentId, String status,
+                           String statusLabel, BigDecimal budget, String startDate,
+                           String endDate, Integer goal, String description, String launchedAt,
+                           String launchedBy, int memberCount, String createdAt,
+                           String updatedAt) {
+    }
+
+    public record CampaignPage(List<Campaign> items, int total, int page, int size,
+                               Map<String, Integer> statusCounts) {
+    }
+
+    public record CampaignMemberRequest(String memberId, String remark) {
+    }
+
+    public record CampaignMember(String id, String campaignId, String memberId, String memberNo,
+                                 String memberName, String status, String statusLabel,
+                                 String joinedAt, String remark) {
+    }
+
+    public record MetricRequest(String metricDate, Integer impressions, Integer clicks,
+                                Integer leads, Integer conversions, BigDecimal cost,
+                                BigDecimal revenue) {
+    }
+
+    public record CampaignMetric(String id, String metricDate, int impressions, int clicks,
+                                 int leads, int conversions, BigDecimal cost, BigDecimal revenue) {
+    }
+
+    public record CampaignRoi(String campaignId, String campaignNo, String name, String status,
+                              String statusLabel, BigDecimal budget, int memberCount,
+                              BigDecimal cost, BigDecimal revenue, BigDecimal roi, int impressions,
+                              int clicks, int leads, int conversions,
+                              List<CampaignMetric> metrics) {
+    }
+
+    public record MarketingEventRequest(String memberId, String campaignId, String eventType,
+                                        String channel, String occurredAt, String payload) {
+    }
+
+    public record MarketingEvent(String id, String memberId, String campaignId, String eventType,
+                                 String channel, String occurredAt, String payload,
+                                 String createdAt) {
+    }
+}

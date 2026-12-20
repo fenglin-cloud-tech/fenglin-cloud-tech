@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.campaign.launched.v1.schema.json",
+  "title": "fl.crm.campaign.launched.v1",
+  "description": "营销活动启动事件（丰麟云客户·会员与营销）。同一活动只发布一次；携带客群与预算快照。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "campaignId",
+    "campaignNo",
+    "name",
+    "tenantId",
+    "type",
+    "budget",
+    "launchedBy",
+    "launchedAt"
+  ],
+  "properties": {
+    "campaignId": { "type": "string", "maxLength": 40 },
+    "campaignNo": { "type": "string", "maxLength": 40, "example": "MC-2026-0001" },
+    "name": { "type": "string", "maxLength": 160 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "type": { "type": "string", "enum": ["PROMOTION", "NEW_PRODUCT", "LEAD_GEN", "RETENTION"] },
+    "channel": { "type": ["string", "null"], "maxLength": 32 },
+    "segmentId": { "type": ["string", "null"], "maxLength": 40 },
+    "budget": { "type": "number", "minimum": 0 },
+    "goal": { "type": ["integer", "null"], "minimum": 0 },
+    "launchedBy": { "type": "string", "maxLength": 64 },
+    "launchedAt": { "type": "string", "format": "date-time" }
+  }
+}

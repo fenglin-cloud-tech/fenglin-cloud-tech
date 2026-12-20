@@ -1,0 +1,74 @@
+[
+  {
+    "scenario": "ai",
+    "concurrency": 200,
+    "duration_seconds": 30,
+    "started_at": "2026-12-19T04:13:03.754484+00:00",
+    "requests": 4142,
+    "rps": 132.9,
+    "error_rate": 0.0,
+    "status_counts": {
+      "200": 4142
+    },
+    "p50_ms": 1377.6,
+    "p95_ms": 2300.7,
+    "p99_ms": 2976.5,
+    "max_ms": 3969.3,
+    "avg_ms": 1473.3,
+    "avg_response_bytes": 1750.4
+  },
+  {
+    "scenario": "scm",
+    "concurrency": 50,
+    "duration_seconds": 20,
+    "started_at": "2026-12-19T04:13:34.911769+00:00",
+    "requests": 7643,
+    "rps": 381.0,
+    "error_rate": 0.0,
+    "status_counts": {
+      "200": 7643
+    },
+    "p50_ms": 124.0,
+    "p95_ms": 229.8,
+    "p99_ms": 310.2,
+    "max_ms": 595.8,
+    "avg_ms": 131.0,
+    "avg_response_bytes": 8427.8
+  },
+  {
+    "scenario": "bi",
+    "concurrency": 50,
+    "duration_seconds": 30,
+    "started_at": "2026-12-19T04:13:54.974194+00:00",
+    "requests": 891,
+    "rps": 28.0,
+    "error_rate": 0.0,
+    "status_counts": {
+      "200": 891
+    },
+    "p50_ms": 1769.4,
+    "p95_ms": 1901.2,
+    "p99_ms": 1944.5,
+    "max_ms": 1976.6,
+    "avg_ms": 1735.5,
+    "avg_response_bytes": 1522.0
+  },
+  {
+    "scenario": "mrp",
+    "concurrency": 6,
+    "duration_seconds": 20,
+    "started_at": "2026-12-19T04:14:26.820495+00:00",
+    "requests": 32,
+    "rps": 1.3,
+    "error_rate": 0.0,
+    "status_counts": {
+      "200": 32
+    },
+    "p50_ms": 4470.9,
+    "p95_ms": 4649.7,
+    "p99_ms": 4712.2,
+    "max_ms": 4712.2,
+    "avg_ms": 4176.3,
+    "avg_response_bytes": 632191.8
+  }
+]

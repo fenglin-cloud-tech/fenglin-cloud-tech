@@ -1,0 +1,3 @@
+Client|ClientRead|125
+CPU|-|4
+IO|WalSync|1

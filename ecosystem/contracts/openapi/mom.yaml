@@ -1,0 +1,3792 @@
+openapi: 3.0.3
+info:
+  title: 丰麟云枢 · 丰麟云制造（FL-MOM）API
+  version: 0.1.0
+  description: |
+    制造域 P2 批次一接口，覆盖五个业务单元：
+
+    - **MOM-05 工艺与 BOM**：物料与工厂/车间/工作中心主数据、工作中心工作日历、
+      多级 BOM（版本、生效/失效、替代料、用量与损耗率、多级展开）、
+      工艺路线（工序、工序参数、工时定额）、设计变更 ECN（发起 → 提交 → 审批 → 生效）。
+    - **MOM-01 生产计划与排程**：主生产计划 MPS（独立需求）、MRP（按 BOM 逐层展开毛需求、
+      扣减库存与在途得净需求、按低层码汇总、生成计划订单）、产能负荷（工作中心日历/有限产能）、
+      简化 APS 排程（优先级规则、有限产能正排、工序衔接）、生产工单下达（头/行，供 MOM-02 执行）。
+    - **MOM-02 工单与车间执行**：派工到工位/班组、工序报工（良品/不良/工时）、
+      工单/批次/工序条码、在制 WIP、安灯与异常、生产看板（计划 vs 实际、达成率）。
+    - **MOM-03 质量管理**：IQC/IPQC/OQC 检验单、抽样方案、检验项与判定、NCR 不良处理、
+      8D 报告、批次/序列号追溯、SPC 控制图数据。
+    - **MOM-04 设备与 TPM**：设备台账（关联 EAM 资产 id，不复制资产主数据）、点检与保养计划、
+      维修工单、备件领用（关联 SCM）、停机记录与 OEE、IoT 采集数据接入接口。
+
+    统一约定：
+    - 所有接口经用户端网关（`/api/mom/**` → 8098）访问，网关注入
+      `X-FL-User` / `X-FL-Tenant` / `X-FL-Perms` 受信头；域内按 `@RequirePermission` 二次校验。
+    - 响应体统一为 `{ code, message, requestId, data }`；成功时 `code=OK`。
+    - 所有业务表带 `tenant_id`，PostgreSQL 下启用并强制行级安全（RLS），跨租户按 ID 读取返回 404。
+    - 数量/需求量为 DECIMAL(20,4)，工时（分钟）与产能为 DECIMAL(12,2)，损耗率/负荷率为百分比 DECIMAL(6,2)；
+      日期 `yyyy-MM-dd`，时间 ISO-8601 UTC。
+    - 权限点：`mom:bom:read`、`mom:bom:write`、`mom:bom:release`、
+      `mom:plan:read`、`mom:plan:write`、`mom:plan:run`（MRP / 产能 / APS 运行类动作）、
+      `mom:execution:read`、`mom:execution:write`、`mom:execution:report`、
+      `mom:quality:read`、`mom:quality:write`、`mom:quality:inspect`、
+      `mom:equipment:read`、`mom:equipment:write`、`mom:equipment:maintain`。
+    - 状态机：
+      BOM/工艺路线 `DRAFT → RELEASED → OBSOLETE`（同物料新版本发布后旧版本自动失效）；
+      ECN `DRAFT → PENDING → APPROVED → EFFECTIVE`，`PENDING → REJECTED`；生效只作用于草稿目标 BOM；
+      MPS `DRAFT → RELEASED → CLOSED`；MRP 运行 `COMPLETED`；
+      计划订单 `PLANNED → CONVERTED`（转工单）/ `CANCELLED`；
+      工单 `DRAFT → RELEASED → IN_PROGRESS → COMPLETED/CLOSED`，未完工可 `CANCELLED`；
+      派工 `DISPATCHED → IN_PROGRESS → COMPLETED`；安灯 `OPEN → RESPONDED → RESOLVED`；
+      检验单 `COMPLETED`；NCR `OPEN → DISPOSED → CLOSED`；8D `DRAFT/IN_PROGRESS → CLOSED`；
+      点检保养任务 `PENDING/OVERDUE → DONE`；维修工单 `OPEN → IN_PROGRESS → COMPLETED`。
+    - MRP 口径：净需求 = 毛需求 + 安全库存 − 在库 − 在途（不小于 0）；自制件继续按生效 BOM 展开，
+      外购件生成 `BUY` 类计划订单；同一物料在多层出现时按低层码合并后只净算一次。
+    - 产能口径：工作中心日历行优先，无日历行时按周一至周五标准日产能（乘效率）、周末 0 分钟；
+      APS 为有限产能正排，同一工作中心同一天累计占用不超过当日可用工时。
+    - OEE 口径：计划分钟 = 自然日 × 480；可用率 = 运行分钟 / 计划分钟；性能 = 报工标准工时 / 运行分钟（上限 100%）；
+      质量 = 良品 / 总产出；OEE = 可用率 × 性能 × 质量。
+    - 事件（事务性 Outbox + 消费端 eventId 幂等）：`fl.mom.bom.released.v1`、
+      `fl.mom.workorder.released.v1`、`fl.mom.production.reported.v1`、
+      `fl.mom.quality.ncr.v1`、`fl.mom.equipment.downtime.v1`。
+servers:
+  - url: http://localhost:8080
+    description: 本地用户端网关
+tags:
+  - name: 制造主数据
+  - name: 工艺与 BOM
+  - name: 设计变更
+  - name: 生产计划
+  - name: MRP
+  - name: 产能与排程
+  - name: 生产工单
+  - name: 车间执行
+  - name: 质量管理
+  - name: 设备与 TPM
+
+paths:
+  # ---------------------------------------------------------------- 制造主数据
+  /api/mom/materials:
+    get:
+      tags: [制造主数据]
+      summary: 物料列表
+      description: 需 `mom:bom:read`。物料可引用 SCM 物料（sourceType=SCM + scmMaterialId）。
+      parameters:
+        - { name: keyword, in: query, schema: { type: string }, description: 编码/名称模糊匹配 }
+        - { name: category, in: query, schema: { $ref: '#/components/schemas/MaterialCategory' } }
+        - { name: materialType, in: query, schema: { $ref: '#/components/schemas/MaterialType' } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, DISABLED] } }
+      responses:
+        '200':
+          description: 物料列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Material' } }
+    post:
+      tags: [制造主数据]
+      summary: 新增物料
+      description: 需 `mom:bom:write`；编码在租户内唯一，重复返回 409。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MaterialRequest' }
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Material' }
+
+  /api/mom/materials/{materialId}:
+    get:
+      tags: [制造主数据]
+      summary: 物料详情
+      parameters:
+        - $ref: '#/components/parameters/MaterialId'
+      responses:
+        '200':
+          description: 物料详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Material' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [制造主数据]
+      summary: 修改物料
+      description: 需 `mom:bom:write`；物料编码不可修改。
+      parameters:
+        - $ref: '#/components/parameters/MaterialId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MaterialRequest' }
+      responses:
+        '200':
+          description: 修改成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Material' }
+
+  /api/mom/plants:
+    get:
+      tags: [制造主数据]
+      summary: 工厂列表
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, DISABLED] } }
+      responses:
+        '200':
+          description: 工厂列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Plant' } }
+    post:
+      tags: [制造主数据]
+      summary: 新增工厂
+      description: 需 `mom:bom:write`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name]
+              properties:
+                code: { type: string, maxLength: 32, example: PLANT-SH }
+                name: { type: string, maxLength: 128 }
+                address: { type: string, maxLength: 200 }
+                manager: { type: string, maxLength: 64 }
+                status: { type: string, enum: [ACTIVE, DISABLED] }
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Plant' }
+
+  /api/mom/workshops:
+    get:
+      tags: [制造主数据]
+      summary: 车间列表
+      parameters:
+        - { name: plantId, in: query, schema: { type: string } }
+        - { name: keyword, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 车间列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Workshop' } }
+    post:
+      tags: [制造主数据]
+      summary: 新增车间
+      description: 需 `mom:bom:write`；所属工厂必须存在。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plantId, code, name]
+              properties:
+                plantId: { type: string, maxLength: 40 }
+                code: { type: string, maxLength: 32 }
+                name: { type: string, maxLength: 128 }
+                manager: { type: string, maxLength: 64 }
+                status: { type: string, enum: [ACTIVE, DISABLED] }
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Workshop' }
+
+  /api/mom/work-centers:
+    get:
+      tags: [制造主数据]
+      summary: 工作中心列表
+      parameters:
+        - { name: workshopId, in: query, schema: { type: string } }
+        - { name: plantId, in: query, schema: { type: string } }
+        - { name: keyword, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 工作中心列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/WorkCenter' } }
+    post:
+      tags: [制造主数据]
+      summary: 新增工作中心
+      description: 需 `mom:bom:write`；日产能缺省 480 分钟、效率缺省 100%。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workshopId, code, name]
+              properties:
+                workshopId: { type: string, maxLength: 40 }
+                code: { type: string, maxLength: 32, example: WC-CUT }
+                name: { type: string, maxLength: 128 }
+                capacityMinutesPerDay: { type: number, description: 标准日产能（分钟），DECIMAL(12,2) }
+                efficiency: { type: number, description: 效率百分比，DECIMAL(6,2) }
+                status: { type: string, enum: [ACTIVE, DISABLED] }
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WorkCenter' }
+
+  /api/mom/work-centers/{workCenterId}/calendar:
+    get:
+      tags: [制造主数据]
+      summary: 工作中心工作日历
+      description: 返回指定区间内的日历行；无日历行的日期按周一至周五标准产能、周末休息处理。
+      parameters:
+        - $ref: '#/components/parameters/WorkCenterId'
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: 日历行
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/CalendarDay' } }
+    post:
+      tags: [制造主数据]
+      summary: 维护工作日历（按日期覆盖）
+      description: 需 `mom:bom:write`；同一日期重复提交为覆盖更新。
+      parameters:
+        - $ref: '#/components/parameters/WorkCenterId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [calendarDate]
+              properties:
+                calendarDate: { type: string, format: date }
+                availableMinutes: { type: number, description: 当日可用工时（分钟） }
+                status: { type: string, enum: [WORKING, HOLIDAY] }
+                remark: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: 写入后的日历行
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CalendarDay' }
+
+  /api/mom/inventory:
+    get:
+      tags: [制造主数据]
+      summary: 库存/在途快照
+      description: 需 `mom:plan:read`；MRP 净需求使用该快照扣减。
+      parameters:
+        - { name: plantId, in: query, schema: { type: string } }
+        - { name: materialId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 库存快照
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Inventory' } }
+
+  /api/mom/inventory/sync:
+    post:
+      tags: [制造主数据]
+      summary: 从 SCM 同步库存快照
+      description: |
+        需 `mom:plan:write`。调用 SCM 只读内部接口 `GET /internal/scm/stock-snapshot`
+        汇总在库数量后写入本域快照（单工厂口径：本租户第一个启用工厂）。
+        未配置 `FL_SCM_URI` 时返回 `source=LOCAL` 且不做远程调用。
+      responses:
+        '200':
+          description: 同步结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          synced: { type: integer }
+                          source: { type: string, enum: [SCM, LOCAL] }
+                          message: { type: string }
+
+  # ---------------------------------------------------------------- 工艺与 BOM
+  /api/mom/boms:
+    get:
+      tags: [工艺与 BOM]
+      summary: BOM 列表
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: materialId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/BomStatus' } }
+      responses:
+        '200':
+          description: BOM 列表（含行明细与行数）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Bom' } }
+    post:
+      tags: [工艺与 BOM]
+      summary: 新建 BOM 版本
+      description: |
+        需 `mom:bom:write`。版本缺省取该物料当前最大版本 + 1；同物料同版本重复返回 409。
+        组件可传 componentMaterialId 或 componentCode；替代料以 substituteGroup + substituteRank 表达。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BomRequest' }
+      responses:
+        '200':
+          description: 创建成功（草稿状态）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Bom' }
+
+  /api/mom/boms/{bomId}:
+    get:
+      tags: [工艺与 BOM]
+      summary: BOM 详情
+      parameters:
+        - $ref: '#/components/parameters/BomId'
+      responses:
+        '200':
+          description: BOM 详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Bom' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [工艺与 BOM]
+      summary: 修改 BOM（仅草稿）
+      parameters:
+        - $ref: '#/components/parameters/BomId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BomRequest' }
+      responses:
+        '200':
+          description: 修改成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Bom' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/boms/{bomId}/lines:
+    get:
+      tags: [工艺与 BOM]
+      summary: BOM 行明细
+      parameters:
+        - $ref: '#/components/parameters/BomId'
+      responses:
+        '200':
+          description: 组件行
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/BomLine' } }
+
+  /api/mom/boms/{bomId}/tree:
+    get:
+      tags: [工艺与 BOM]
+      summary: 多级 BOM 展开
+      description: 按生效的已发布下层 BOM 递归展开，返回层级、下层 BOM 版本与单层用量。
+      parameters:
+        - $ref: '#/components/parameters/BomId'
+        - { name: maxLevel, in: query, schema: { type: integer, minimum: 1, maximum: 10, default: 5 } }
+      responses:
+        '200':
+          description: BOM 树
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BomTree' }
+
+  /api/mom/boms/{bomId}/release:
+    post:
+      tags: [工艺与 BOM]
+      summary: 发布 BOM 版本
+      description: |
+        需 `mom:bom:release`。校验：至少一行组件；每个替代料分组必须且只能有一个主料行。
+        发布后同物料其它已发布版本自动转为 `OBSOLETE`，并投递 `fl.mom.bom.released.v1`。
+        重复发布返回 409，保证事件不重复。
+      parameters:
+        - $ref: '#/components/parameters/BomId'
+      responses:
+        '200':
+          description: 发布成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Bom' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/boms/{bomId}/obsolete:
+    post:
+      tags: [工艺与 BOM]
+      summary: 失效 BOM 版本
+      description: 需 `mom:bom:release`；仅已发布版本可失效。
+      parameters:
+        - $ref: '#/components/parameters/BomId'
+      responses:
+        '200':
+          description: 失效成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Bom' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/routings:
+    get:
+      tags: [工艺与 BOM]
+      summary: 工艺路线列表
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: materialId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [DRAFT, RELEASED, OBSOLETE] } }
+      responses:
+        '200':
+          description: 工艺路线列表（含工序与工序参数）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Routing' } }
+    post:
+      tags: [工艺与 BOM]
+      summary: 新建工艺路线
+      description: 需 `mom:bom:write`；工序按 seqNo 排序（缺省 10/20/30…），工作中心必须存在。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoutingRequest' }
+      responses:
+        '200':
+          description: 创建成功（草稿状态）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Routing' }
+
+  /api/mom/routings/{routingId}:
+    get:
+      tags: [工艺与 BOM]
+      summary: 工艺路线详情
+      parameters:
+        - $ref: '#/components/parameters/RoutingId'
+      responses:
+        '200':
+          description: 工艺路线详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Routing' }
+    put:
+      tags: [工艺与 BOM]
+      summary: 修改工艺路线（仅草稿）
+      parameters:
+        - $ref: '#/components/parameters/RoutingId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoutingRequest' }
+      responses:
+        '200':
+          description: 修改成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Routing' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/routings/{routingId}/release:
+    post:
+      tags: [工艺与 BOM]
+      summary: 发布工艺路线
+      description: 需 `mom:bom:release`；至少一道工序，同物料旧版本自动失效。
+      parameters:
+        - $ref: '#/components/parameters/RoutingId'
+      responses:
+        '200':
+          description: 发布成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Routing' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 设计变更
+  /api/mom/ecns:
+    get:
+      tags: [设计变更]
+      summary: 设计变更单列表
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/EcnStatus' } }
+      responses:
+        '200':
+          description: 变更单列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Ecn' } }
+    post:
+      tags: [设计变更]
+      summary: 发起设计变更
+      description: 需 `mom:bom:write`；BOM 变更必须指定 targetBomId，且目标 BOM 物料与变更物料一致。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EcnRequest' }
+      responses:
+        '200':
+          description: 创建成功（草稿状态）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Ecn' }
+
+  /api/mom/ecns/{ecnId}:
+    get:
+      tags: [设计变更]
+      summary: 设计变更详情
+      parameters:
+        - $ref: '#/components/parameters/EcnId'
+      responses:
+        '200':
+          description: 变更单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Ecn' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/mom/ecns/{ecnId}/submit:
+    post:
+      tags: [设计变更]
+      summary: 提交变更单（DRAFT → PENDING）
+      description: 需 `mom:bom:write`。
+      parameters:
+        - $ref: '#/components/parameters/EcnId'
+      responses:
+        '200':
+          description: 提交成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Ecn' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/ecns/{ecnId}/approve:
+    post:
+      tags: [设计变更]
+      summary: 审批通过（PENDING → APPROVED）
+      description: 需 `mom:bom:release`。
+      parameters:
+        - $ref: '#/components/parameters/EcnId'
+      responses:
+        '200':
+          description: 审批结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Ecn' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/ecns/{ecnId}/reject:
+    post:
+      tags: [设计变更]
+      summary: 审批驳回（PENDING → REJECTED）
+      description: 需 `mom:bom:release`；驳回后不可生效。
+      parameters:
+        - $ref: '#/components/parameters/EcnId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: 驳回结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Ecn' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/ecns/{ecnId}/apply:
+    post:
+      tags: [设计变更]
+      summary: 变更生效（APPROVED → EFFECTIVE）
+      description: |
+        需 `mom:bom:release`。把 ADD/UPDATE/REMOVE 明细落到目标 BOM 行；为保证已发布版本可追溯，
+        目标 BOM 必须为草稿版本，否则返回 409。
+      parameters:
+        - $ref: '#/components/parameters/EcnId'
+      responses:
+        '200':
+          description: 生效结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Ecn' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 主生产计划
+  /api/mom/mps:
+    get:
+      tags: [生产计划]
+      summary: 主生产计划列表
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/MpsStatus' } }
+        - { name: plantId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: MPS 列表（含独立需求行）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Mps' } }
+    post:
+      tags: [生产计划]
+      summary: 新建主生产计划
+      description: 需 `mom:plan:write`；至少一条独立需求，计划期缺省为当前月份。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MpsRequest' }
+      responses:
+        '200':
+          description: 创建成功（草稿状态）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Mps' }
+
+  /api/mom/mps/{mpsId}:
+    get:
+      tags: [生产计划]
+      summary: 主生产计划详情
+      parameters:
+        - $ref: '#/components/parameters/MpsId'
+      responses:
+        '200':
+          description: MPS 详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Mps' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/mom/mps/{mpsId}/lines:
+    post:
+      tags: [生产计划]
+      summary: 追加独立需求行
+      description: 需 `mom:plan:write`；仅草稿状态可追加。
+      parameters:
+        - $ref: '#/components/parameters/MpsId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: '#/components/schemas/MpsLineInput' }
+      responses:
+        '200':
+          description: 追加后的 MPS
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Mps' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/mps/{mpsId}/release:
+    post:
+      tags: [生产计划]
+      summary: 发布主生产计划（DRAFT → RELEASED）
+      description: 需 `mom:plan:write`；仅已发布 MPS 可运行 MRP。
+      parameters:
+        - $ref: '#/components/parameters/MpsId'
+      responses:
+        '200':
+          description: 发布成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Mps' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/mps/{mpsId}/close:
+    post:
+      tags: [生产计划]
+      summary: 关闭主生产计划
+      description: 需 `mom:plan:write`。
+      parameters:
+        - $ref: '#/components/parameters/MpsId'
+      responses:
+        '200':
+          description: 关闭结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Mps' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- MRP
+  /api/mom/mrp/runs:
+    get:
+      tags: [MRP]
+      summary: MRP 运行记录
+      parameters:
+        - { name: mpsId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 运行记录列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/MrpRun' } }
+    post:
+      tags: [MRP]
+      summary: 运行 MRP
+      description: |
+        需 `mom:plan:run`。MPS 必须已发布。按 BOM 逐层展开：
+        毛需求 → 扣减在库/在途与安全库存 → 净需求 → 计划订单（自制件继续展开，外购件生成 BUY）。
+        低层码规则：同一物料出现在多条 BOM 路径时按最深层级合并后只净算一次。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mpsId]
+              properties:
+                mpsId: { type: string, maxLength: 40 }
+                remark: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: 运行结果（需求明细 + 计划订单）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MrpRunDetail' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/mrp/runs/{runId}:
+    get:
+      tags: [MRP]
+      summary: MRP 运行详情
+      description: 需 `mom:plan:read`；返回毛需求/库存/在途/安全库存/净需求与计划订单。
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 运行详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MrpRunDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ---------------------------------------------------------------- 产能与排程
+  /api/mom/capacity/loads:
+    get:
+      tags: [产能与排程]
+      summary: 产能负荷列表
+      description: 需 `mom:plan:read`。
+      parameters:
+        - { name: runId, in: query, schema: { type: string }, description: MRP 运行 ID }
+        - { name: plantId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 工作中心日负荷
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/CapacityLoad' } }
+    post:
+      tags: [产能与排程]
+      summary: 计算产能负荷
+      description: |
+        需 `mom:plan:run`。按 MRP 计划订单（自制件）展开工艺路线工时，
+        依工作中心日历有限产能正排后按日汇总：负荷率 = 占用 ÷ 可用，占用不超过可用。
+        同一次运行重复计算会覆盖旧的 MRP 来源负荷行。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [runId]
+              properties:
+                runId: { type: string, maxLength: 40 }
+      responses:
+        '200':
+          description: 负荷结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/CapacityLoad' } }
+
+  /api/mom/schedules:
+    get:
+      tags: [产能与排程]
+      summary: APS 排程结果
+      parameters:
+        - { name: runId, in: query, schema: { type: string } }
+        - { name: scheduleNo, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 工序级排程
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Schedule' } }
+    post:
+      tags: [产能与排程]
+      summary: 运行简化 APS 排程
+      description: |
+        需 `mom:plan:run`。按优先级规则对计划订单排序，逐工序有限产能正排：
+        同工作中心同日累计占用不超过当日可用工时，同一工单工序按顺序衔接；产能不足顺延到下个工作日。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [runId]
+              properties:
+                runId: { type: string, maxLength: 40 }
+                priorityRule: { type: string, enum: [DUE_DATE, PRIORITY, FIFO], default: DUE_DATE }
+                startDate: { type: string, format: date, description: 排程起点，缺省当天 }
+                horizonDays: { type: integer, minimum: 1, maximum: 180, default: 30 }
+      responses:
+        '200':
+          description: 排程结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ScheduleResult' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 生产工单
+  /api/mom/production-orders:
+    get:
+      tags: [生产工单]
+      summary: 生产工单列表
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }
+        - { name: plantId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 工单列表（含行明细）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/ProductionOrder' } }
+    post:
+      tags: [生产工单]
+      summary: 创建生产工单
+      description: |
+        需 `mom:plan:write`。传 `plannedOrderId` 时由计划订单转入（计划订单转 `CONVERTED`），
+        否则按 materialId + plantId 手工创建。工单行自动包含产出品行与生效 BOM 展开的主料组件行。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plannedOrderId: { type: string, maxLength: 40 }
+                materialId: { type: string, maxLength: 40 }
+                plantId: { type: string, maxLength: 40 }
+                quantity: { type: number }
+                plannedStartDate: { type: string, format: date }
+                plannedEndDate: { type: string, format: date }
+                remark: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: 创建成功（草稿状态）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ProductionOrder' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/production-orders/{orderId}:
+    get:
+      tags: [生产工单]
+      summary: 生产工单详情
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: 工单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ProductionOrder' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/mom/production-orders/{orderId}/release:
+    post:
+      tags: [生产工单]
+      summary: 工单下达（DRAFT → RELEASED）
+      description: |
+        需 `mom:plan:write`。下达投递 `fl.mom.workorder.released.v1`，供 MOM-02 车间执行与领料；
+        重复下达返回 409，保证事件不重复。
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: 下达结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ProductionOrder' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/production-orders/{orderId}/cancel:
+    post:
+      tags: [生产工单]
+      summary: 取消工单
+      description: 需 `mom:plan:write`；已下达未完工工单可取消。
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: 取消结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ProductionOrder' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- MOM-02 车间执行
+  /api/mom/teams:
+    get:
+      tags: [车间执行]
+      summary: 班组列表
+      description: 需 `mom:execution:read`。班组归属车间，是派工的执行组织。
+      parameters:
+        - { name: plantId, in: query, schema: { type: string } }
+        - { name: keyword, in: query, schema: { type: string }, description: 编码/名称模糊匹配 }
+      responses:
+        '200':
+          description: 班组列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Team' } }
+    post:
+      tags: [车间执行]
+      summary: 新增班组
+      description: 需 `mom:execution:write`；班组编码在租户内唯一。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeamRequest' }
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Team' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/workstations:
+    get:
+      tags: [车间执行]
+      summary: 工位列表
+      description: 需 `mom:execution:read`。工位挂在 MOM-01 工作中心下，可绑定班组与设备。
+      parameters:
+        - { name: workCenterId, in: query, schema: { type: string } }
+        - { name: teamId, in: query, schema: { type: string } }
+        - { name: keyword, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 工位列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Workstation' } }
+    post:
+      tags: [车间执行]
+      summary: 新增工位
+      description: 需 `mom:execution:write`；班组与工作中心必须属于同一车间。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkstationRequest' }
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Workstation' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/dispatches:
+    get:
+      tags: [车间执行]
+      summary: 派工单列表
+      description: 需 `mom:execution:read`；按工单/状态/班组/工位过滤。
+      parameters:
+        - { name: orderId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/DispatchStatus' } }
+        - { name: teamId, in: query, schema: { type: string } }
+        - { name: workstationId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 派工单列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Dispatch' } }
+    post:
+      tags: [车间执行]
+      summary: 工序派工
+      description: |
+        需 `mom:execution:write`。复用 MOM-01 工单与 MOM-05 已发布工艺路线：按工单物料取工序，
+        校验工位所属工作中心与工序工作中心一致；同一工单同一工序重复派工返回 409（幂等语义）。
+        只有 `RELEASED` / `IN_PROGRESS` 工单可派工。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DispatchRequest' }
+      responses:
+        '200':
+          description: 派工结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Dispatch' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/dispatches/{dispatchId}/start:
+    post:
+      tags: [车间执行]
+      summary: 工序开工
+      description: 需 `mom:execution:write`；`DISPATCHED → IN_PROGRESS`，工单同步转执行中。
+      parameters:
+        - { name: dispatchId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 开工结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Dispatch' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/dispatches/{dispatchId}/complete:
+    post:
+      tags: [车间执行]
+      summary: 工序完工
+      description: 需 `mom:execution:write`；全部派工完工后工单转 `COMPLETED`，重复完工返回 409。
+      parameters:
+        - { name: dispatchId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 完工结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Dispatch' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/production-reports:
+    get:
+      tags: [车间执行]
+      summary: 报工记录
+      description: 需 `mom:execution:read`。
+      parameters:
+        - { name: orderId, in: query, schema: { type: string } }
+        - { name: dispatchId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 报工列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/ProductionReport' } }
+    post:
+      tags: [车间执行]
+      summary: 工序报工
+      description: |
+        需 `mom:execution:report`。记录良品/不良/返修数量与工时，累计派工进度、在制 WIP 与工单状态；
+        批次存在时写入 `mom_traceability` 生产事件；投递 `fl.mom.production.reported.v1`（Outbox）。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductionReportRequest' }
+      responses:
+        '200':
+          description: 报工结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ProductionReport' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/barcodes:
+    get:
+      tags: [车间执行]
+      summary: 条码列表
+      description: 需 `mom:execution:read`。
+      parameters:
+        - { name: orderId, in: query, schema: { type: string } }
+        - { name: barcodeType, in: query, schema: { type: string, enum: [ORDER, BATCH, OPERATION] } }
+      responses:
+        '200':
+          description: 条码列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Barcode' } }
+    post:
+      tags: [车间执行]
+      summary: 生成条码
+      description: |
+        需 `mom:execution:write`。`ORDER` 条码取工单号；`BATCH` 取批次号（未给则按 `BC` 序列生成）；
+        `OPERATION` 取 `工单号-OP{工序号}`，必须指定工序序号；条码在租户内唯一。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BarcodeRequest' }
+      responses:
+        '200':
+          description: 条码
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Barcode' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/wip:
+    get:
+      tags: [车间执行]
+      summary: 在制 WIP
+      description: 需 `mom:execution:read`；按工单 + 工序汇总累计投入、良品、不良与待转出数量。
+      parameters:
+        - { name: orderId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: WIP 列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Wip' } }
+
+  /api/mom/andon-calls:
+    get:
+      tags: [车间执行]
+      summary: 安灯呼叫列表
+      description: 需 `mom:execution:read`。
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [OPEN, RESPONDED, RESOLVED] } }
+        - { name: orderId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 安灯列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/AndonCall' } }
+    post:
+      tags: [车间执行]
+      summary: 发起安灯
+      description: 需 `mom:execution:write`；类型 `EQUIPMENT/MATERIAL/QUALITY/PROCESS/SAFETY`，等级 `L1/L2/L3`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AndonCallRequest' }
+      responses:
+        '200':
+          description: 安灯呼叫
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AndonCall' }
+
+  /api/mom/andon-calls/{callId}/respond:
+    post:
+      tags: [车间执行]
+      summary: 响应安灯
+      description: 需 `mom:execution:write`；`OPEN → RESPONDED`。
+      parameters:
+        - { name: callId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 安灯呼叫
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AndonCall' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/andon-calls/{callId}/resolve:
+    post:
+      tags: [车间执行]
+      summary: 解决安灯
+      description: 需 `mom:execution:write`；`OPEN/RESPONDED → RESOLVED`，重复解决返回 409。
+      parameters:
+        - { name: callId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 500, description: 处理说明 }
+      responses:
+        '200':
+          description: 安灯呼叫
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AndonCall' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/execution/dashboard:
+    get:
+      tags: [车间执行]
+      summary: 生产看板
+      description: 需 `mom:execution:read`；计划数量 vs 实际良品/不良、达成率、执行中/完工工单与未关闭安灯数。
+      parameters:
+        - { name: plantId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 看板数据
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ExecutionDashboard' }
+
+  # ---------------------------------------------------------------- MOM-03 质量管理
+  /api/mom/sampling-plans:
+    get:
+      tags: [质量管理]
+      summary: 抽样方案列表
+      description: 需 `mom:quality:read`。
+      parameters:
+        - { name: inspectionType, in: query, schema: { $ref: '#/components/schemas/InspectionType' } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, DISABLED] } }
+      responses:
+        '200':
+          description: 抽样方案列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/SamplingPlan' } }
+    post:
+      tags: [质量管理]
+      summary: 新增抽样方案
+      description: 需 `mom:quality:write`；按批量区间给出样本量、AQL 与允收/拒收数。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SamplingPlanRequest' }
+      responses:
+        '200':
+          description: 抽样方案
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SamplingPlan' }
+
+  /api/mom/inspections:
+    get:
+      tags: [质量管理]
+      summary: 检验单列表
+      description: 需 `mom:quality:read`。
+      parameters:
+        - { name: inspectionType, in: query, schema: { $ref: '#/components/schemas/InspectionType' } }
+        - { name: status, in: query, schema: { type: string, enum: [DRAFT, COMPLETED] } }
+        - { name: orderId, in: query, schema: { type: string } }
+        - { name: batchNo, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 检验单列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Inspection' } }
+    post:
+      tags: [质量管理]
+      summary: 创建并判定检验单
+      description: |
+        需 `mom:quality:inspect`。检验项按 `defectQty > 0 → FAIL` 判定，整体任一项不合格即 `FAIL`；
+        记录 `COMPLETED` 并写入批次/序列号追溯（`INSPECT`）。检验类型 `IQC/IPQC/OQC`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InspectionRequest' }
+      responses:
+        '200':
+          description: 检验单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Inspection' }
+
+  /api/mom/inspections/{inspectionId}:
+    get:
+      tags: [质量管理]
+      summary: 检验单详情
+      description: 需 `mom:quality:read`；跨租户返回 404。
+      parameters:
+        - { name: inspectionId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 检验单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Inspection' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/mom/ncrs:
+    get:
+      tags: [质量管理]
+      summary: NCR 列表
+      description: 需 `mom:quality:read`。
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [OPEN, DISPOSED, CLOSED] } }
+        - { name: orderId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: NCR 列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Ncr' } }
+    post:
+      tags: [质量管理]
+      summary: 创建 NCR
+      description: |
+        需 `mom:quality:write`。可由不合格/让步接收检验单转入，校验来源检验结果；
+        创建时投递 `fl.mom.quality.ncr.v1`（Outbox + 消费端 eventId 幂等）。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NcrRequest' }
+      responses:
+        '200':
+          description: NCR
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Ncr' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/ncrs/{ncrId}/dispose:
+    post:
+      tags: [质量管理]
+      summary: 处置 NCR
+      description: 需 `mom:quality:write`；`OPEN → DISPOSED`，处置方式 `REWORK/REPAIR/SCRAP/RETURN/ACCEPT`。
+      parameters:
+        - { name: ncrId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NcrActionRequest' }
+      responses:
+        '200':
+          description: NCR
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Ncr' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/ncrs/{ncrId}/close:
+    post:
+      tags: [质量管理]
+      summary: 关闭 NCR
+      description: 需 `mom:quality:write`；`DISPOSED → CLOSED`，重复关闭返回 409。
+      parameters:
+        - { name: ncrId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: NCR
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Ncr' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/8d-reports:
+    get:
+      tags: [质量管理]
+      summary: 8D 报告列表
+      description: 需 `mom:quality:read`。
+      parameters:
+        - { name: ncrId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [DRAFT, IN_PROGRESS, CLOSED] } }
+      responses:
+        '200':
+          description: 8D 列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/EightDReport' } }
+    post:
+      tags: [质量管理]
+      summary: 创建 8D 报告
+      description: 需 `mom:quality:write`；关联 NCR，填写 D1~D8 中任意内容即为 `IN_PROGRESS`，否则 `DRAFT`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EightDRequest' }
+      responses:
+        '200':
+          description: 8D 报告
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EightDReport' }
+
+  /api/mom/8d-reports/{reportId}/close:
+    post:
+      tags: [质量管理]
+      summary: 关闭 8D 报告
+      description: 需 `mom:quality:write`；重复关闭返回 409。
+      parameters:
+        - { name: reportId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 8D 报告
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EightDReport' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/traceability:
+    get:
+      tags: [质量管理]
+      summary: 批次/序列号追溯
+      description: 需 `mom:quality:read`；按批次、序列号或工单串联生产、检验、派工事件。
+      parameters:
+        - { name: traceType, in: query, schema: { type: string, enum: [BATCH, SERIAL] } }
+        - { name: batchNo, in: query, schema: { type: string } }
+        - { name: serialNo, in: query, schema: { type: string } }
+        - { name: orderId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 追溯记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/TraceabilityRecord' } }
+
+  /api/mom/spc/samples:
+    get:
+      tags: [质量管理]
+      summary: SPC 控制图数据
+      description: 需 `mom:quality:read`。
+      parameters:
+        - { name: itemName, in: query, schema: { type: string } }
+        - { name: chartType, in: query, schema: { type: string, enum: [XBAR_R, XR, P, NP] } }
+      responses:
+        '200':
+          description: SPC 数据
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/SpcSample' } }
+    post:
+      tags: [质量管理]
+      summary: 记录 SPC 子组
+      description: 需 `mom:quality:inspect`；计算均值/极差/标准差，未给控制限时按 均值 ± 3σ 生成。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpcSampleRequest' }
+      responses:
+        '200':
+          description: SPC 数据
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SpcSample' }
+
+  # ---------------------------------------------------------------- MOM-04 设备与 TPM
+  /api/mom/equipment:
+    get:
+      tags: [设备与 TPM]
+      summary: 设备台账列表
+      description: 需 `mom:equipment:read`；设备只保存运行属性，资产金额/折旧仍在 EAM。
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/EquipmentStatus' } }
+        - { name: plantId, in: query, schema: { type: string } }
+        - { name: workCenterId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 设备列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Equipment' } }
+    post:
+      tags: [设备与 TPM]
+      summary: 新增设备
+      description: 需 `mom:equipment:write`；`eamAssetId` 必填且在租户内唯一。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EquipmentRequest' }
+      responses:
+        '200':
+          description: 设备
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Equipment' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/equipment/{equipmentId}:
+    get:
+      tags: [设备与 TPM]
+      summary: 设备详情
+      description: 需 `mom:equipment:read`；跨租户返回 404。
+      parameters:
+        - { name: equipmentId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 设备详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Equipment' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/mom/equipment-check-plans:
+    get:
+      tags: [设备与 TPM]
+      summary: 点检/保养计划列表
+      description: 需 `mom:equipment:read`。
+      parameters:
+        - { name: equipmentId, in: query, schema: { type: string } }
+        - { name: planType, in: query, schema: { type: string, enum: [CHECK, MAINTENANCE] } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, PAUSED] } }
+      responses:
+        '200':
+          description: 计划列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/CheckPlan' } }
+    post:
+      tags: [设备与 TPM]
+      summary: 新增点检/保养计划
+      description: 需 `mom:equipment:write`；按周期天数与下次到期日生成任务。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckPlanRequest' }
+      responses:
+        '200':
+          description: 计划
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CheckPlan' }
+
+  /api/mom/equipment-check-tasks:
+    get:
+      tags: [设备与 TPM]
+      summary: 点检/保养任务列表
+      description: 需 `mom:equipment:read`。
+      parameters:
+        - { name: equipmentId, in: query, schema: { type: string } }
+        - { name: planId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [PENDING, DONE, OVERDUE] } }
+      responses:
+        '200':
+          description: 任务列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/CheckTask' } }
+    post:
+      tags: [设备与 TPM]
+      summary: 生成点检/保养任务
+      description: 需 `mom:equipment:maintain`；计划须为 `ACTIVE`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckTaskRequest' }
+      responses:
+        '200':
+          description: 任务
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CheckTask' }
+
+  /api/mom/equipment-check-tasks/{taskId}/execute:
+    post:
+      tags: [设备与 TPM]
+      summary: 回填点检/保养结果
+      description: |
+        需 `mom:equipment:maintain`；`PENDING/OVERDUE → DONE`，回填结果与耗时并推进计划下次到期日；
+        `NG` 将设备状态置为 `FAULT`。
+      parameters:
+        - { name: taskId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckTaskResultRequest' }
+      responses:
+        '200':
+          description: 任务
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CheckTask' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/maintenance-orders:
+    get:
+      tags: [设备与 TPM]
+      summary: 维修工单列表
+      description: 需 `mom:equipment:read`。
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [OPEN, IN_PROGRESS, COMPLETED, CLOSED, CANCELLED] } }
+        - { name: equipmentId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 维修工单列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/MaintenanceOrder' } }
+    post:
+      tags: [设备与 TPM]
+      summary: 创建维修工单
+      description: 需 `mom:equipment:write`；类型 `REPAIR/PREVENTIVE/IMPROVE`，优先级 `HIGH/MEDIUM/LOW`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MaintenanceOrderRequest' }
+      responses:
+        '200':
+          description: 维修工单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MaintenanceOrder' }
+
+  /api/mom/maintenance-orders/{orderId}/start:
+    post:
+      tags: [设备与 TPM]
+      summary: 维修开工
+      description: 需 `mom:equipment:maintain`；`OPEN → IN_PROGRESS`，设备转 `MAINTENANCE`。
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 维修工单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MaintenanceOrder' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/maintenance-orders/{orderId}/complete:
+    post:
+      tags: [设备与 TPM]
+      summary: 维修完工
+      description: 需 `mom:equipment:maintain`；`IN_PROGRESS → COMPLETED`，记录停机分钟并恢复设备 `RUNNING`。
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MaintenanceCompleteRequest' }
+      responses:
+        '200':
+          description: 维修工单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MaintenanceOrder' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/mom/spare-part-issues:
+    get:
+      tags: [设备与 TPM]
+      summary: 备件领用列表
+      description: 需 `mom:equipment:read`。
+      parameters:
+        - { name: equipmentId, in: query, schema: { type: string } }
+        - { name: maintenanceOrderId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 备件领用列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/SparePartIssue' } }
+    post:
+      tags: [设备与 TPM]
+      summary: 备件领用
+      description: 需 `mom:equipment:maintain`；备件主数据在 SCM，只引用 `scmMaterialId` 与编码。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SparePartIssueRequest' }
+      responses:
+        '200':
+          description: 备件领用
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SparePartIssue' }
+
+  /api/mom/equipment-downtimes:
+    get:
+      tags: [设备与 TPM]
+      summary: 停机记录列表
+      description: 需 `mom:equipment:read`。
+      parameters:
+        - { name: equipmentId, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: 停机记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/EquipmentDowntime' } }
+    post:
+      tags: [设备与 TPM]
+      summary: 记录停机
+      description: |
+        需 `mom:equipment:maintain`。按起止时间计算分钟数（结束须晚于开始），
+        投递 `fl.mom.equipment.downtime.v1`（Outbox）。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EquipmentDowntimeRequest' }
+      responses:
+        '200':
+          description: 停机记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EquipmentDowntime' }
+
+  /api/mom/equipment/oee:
+    get:
+      tags: [设备与 TPM]
+      summary: 设备 OEE
+      description: |
+        需 `mom:equipment:read`。可用率 = 运行分钟 / 计划分钟（自然日 × 480）；
+        性能 = 报工标准工时 / 运行分钟（上限 100%）；质量 = 良品 / 总产出；OEE = 三者乘积。
+      parameters:
+        - { name: equipmentId, in: query, required: true, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OEE
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EquipmentOee' }
+
+  /api/mom/iot/readings:
+    get:
+      tags: [设备与 TPM]
+      summary: IoT 采集数据查询
+      description: 需 `mom:equipment:read`。
+      parameters:
+        - { name: equipmentId, in: query, schema: { type: string } }
+        - { name: metric, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: 采集数据
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/IotReading' } }
+    post:
+      tags: [设备与 TPM]
+      summary: IoT 采集数据接入
+      description: 需 `mom:equipment:write`；设备网关按点位上报，落库供 OEE 与预测性维护消费。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IotReadingRequest' }
+      responses:
+        '200':
+          description: 采集数据
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/IotReading' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    MaterialId:
+      name: materialId
+      in: path
+      required: true
+      schema: { type: string }
+    WorkCenterId:
+      name: workCenterId
+      in: path
+      required: true
+      schema: { type: string }
+    BomId:
+      name: bomId
+      in: path
+      required: true
+      schema: { type: string }
+    RoutingId:
+      name: routingId
+      in: path
+      required: true
+      schema: { type: string }
+    EcnId:
+      name: ecnId
+      in: path
+      required: true
+      schema: { type: string }
+    MpsId:
+      name: mpsId
+      in: path
+      required: true
+      schema: { type: string }
+    RunId:
+      name: runId
+      in: path
+      required: true
+      schema: { type: string }
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema: { type: string }
+
+  responses:
+    BadRequest:
+      description: 参数或业务校验失败（code=FL100400）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Conflict:
+      description: 状态冲突或重复操作（code=FL100409）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    NotFound:
+      description: 资源不存在或不属于当前租户（code=FL100404）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+  schemas:
+    ResponseEnvelope:
+      type: object
+      properties:
+        code: { type: string, example: OK }
+        message: { type: string }
+        requestId: { type: string }
+        data: { type: object }
+
+    ErrorEnvelope:
+      type: object
+      properties:
+        code: { type: string, example: FL100400 }
+        message: { type: string }
+        requestId: { type: string }
+
+    MaterialCategory:
+      type: string
+      enum: [RAW, SEMI_FINISHED, FINISHED, PACKAGING]
+      description: 物料分类：原材料 / 半成品 / 成品 / 包装物
+
+    MaterialType:
+      type: string
+      enum: [MAKE, BUY]
+      description: 供应方式：自制 / 外购
+
+    BomStatus:
+      type: string
+      enum: [DRAFT, RELEASED, OBSOLETE]
+
+    EcnStatus:
+      type: string
+      enum: [DRAFT, PENDING, APPROVED, REJECTED, EFFECTIVE]
+
+    MpsStatus:
+      type: string
+      enum: [DRAFT, RELEASED, CLOSED]
+
+    OrderStatus:
+      type: string
+      enum: [DRAFT, RELEASED, IN_PROGRESS, COMPLETED, CLOSED, CANCELLED]
+
+    Material:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        spec: { type: string, nullable: true }
+        unit: { type: string }
+        category: { $ref: '#/components/schemas/MaterialCategory' }
+        categoryLabel: { type: string }
+        materialType: { $ref: '#/components/schemas/MaterialType' }
+        materialTypeLabel: { type: string }
+        sourceType: { type: string, enum: [LOCAL, SCM] }
+        scmMaterialId: { type: string, nullable: true }
+        planningStrategy: { type: string, enum: [MTS, MTO] }
+        leadDays: { type: integer }
+        safetyStock: { type: number }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        statusLabel: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    MaterialRequest:
+      type: object
+      required: [code, name, unit]
+      properties:
+        code: { type: string, maxLength: 40 }
+        name: { type: string, maxLength: 128 }
+        spec: { type: string, maxLength: 128 }
+        unit: { type: string, maxLength: 16 }
+        category: { $ref: '#/components/schemas/MaterialCategory' }
+        materialType: { $ref: '#/components/schemas/MaterialType' }
+        sourceType: { type: string, enum: [LOCAL, SCM] }
+        scmMaterialId: { type: string, maxLength: 40 }
+        planningStrategy: { type: string, enum: [MTS, MTO] }
+        leadDays: { type: integer, minimum: 0, maximum: 365 }
+        safetyStock: { type: number }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+
+    Plant:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        address: { type: string, nullable: true }
+        manager: { type: string, nullable: true }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    Workshop:
+      type: object
+      properties:
+        id: { type: string }
+        plantId: { type: string }
+        plantCode: { type: string }
+        code: { type: string }
+        name: { type: string }
+        manager: { type: string, nullable: true }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    WorkCenter:
+      type: object
+      properties:
+        id: { type: string }
+        plantId: { type: string }
+        workshopId: { type: string }
+        workshopCode: { type: string }
+        code: { type: string }
+        name: { type: string }
+        capacityMinutesPerDay: { type: number }
+        efficiency: { type: number }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    CalendarDay:
+      type: object
+      properties:
+        id: { type: string }
+        workCenterId: { type: string }
+        calendarDate: { type: string, format: date }
+        availableMinutes: { type: number }
+        status: { type: string, enum: [WORKING, HOLIDAY] }
+        remark: { type: string, nullable: true }
+
+    Inventory:
+      type: object
+      properties:
+        id: { type: string }
+        materialId: { type: string }
+        materialCode: { type: string }
+        plantId: { type: string }
+        warehouseId: { type: string, nullable: true }
+        onHandQty: { type: number }
+        inTransitQty: { type: number }
+        safetyStock: { type: number }
+        updatedAt: { type: string, format: date-time }
+
+    BomLineInput:
+      type: object
+      required: [quantity]
+      properties:
+        componentMaterialId: { type: string, maxLength: 40 }
+        componentCode: { type: string, maxLength: 40 }
+        componentName: { type: string, maxLength: 128 }
+        unit: { type: string, maxLength: 16 }
+        quantity: { type: number }
+        lossRate: { type: number, description: 损耗率百分比 }
+        substituteGroup: { type: string, maxLength: 40 }
+        substituteRank: { type: integer, minimum: 0, maximum: 99 }
+        remark: { type: string, maxLength: 200 }
+
+    BomRequest:
+      type: object
+      required: [materialId]
+      properties:
+        materialId: { type: string, maxLength: 40 }
+        materialCode: { type: string, maxLength: 40, description: 仅用于展示，服务端以 materialId 为准 }
+        materialName: { type: string, maxLength: 128 }
+        version: { type: integer, minimum: 1, description: 缺省自动取最大版本 + 1 }
+        baseQty: { type: number, description: 基准数量，缺省 1 }
+        plantId: { type: string, maxLength: 40 }
+        effectiveFrom: { type: string, format: date }
+        effectiveTo: { type: string, format: date }
+        description: { type: string, maxLength: 500 }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/BomLineInput' }
+
+    BomLine:
+      type: object
+      properties:
+        id: { type: string }
+        lineNo: { type: integer }
+        componentMaterialId: { type: string }
+        componentCode: { type: string }
+        componentName: { type: string }
+        unit: { type: string }
+        quantity: { type: number }
+        lossRate: { type: number }
+        substituteGroup: { type: string, nullable: true }
+        substituteRank: { type: integer }
+        substitute: { type: boolean, description: 是否为替代料行 }
+        remark: { type: string, nullable: true }
+
+    Bom:
+      type: object
+      properties:
+        id: { type: string }
+        bomNo: { type: string }
+        materialId: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        version: { type: integer }
+        status: { $ref: '#/components/schemas/BomStatus' }
+        statusLabel: { type: string }
+        baseQty: { type: number }
+        plantId: { type: string, nullable: true }
+        effectiveFrom: { type: string, format: date, nullable: true }
+        effectiveTo: { type: string, format: date, nullable: true }
+        description: { type: string, nullable: true }
+        createdBy: { type: string, nullable: true }
+        releasedBy: { type: string, nullable: true }
+        releasedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        lineCount: { type: integer }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/BomLine' }
+
+    BomTreeNode:
+      type: object
+      properties:
+        materialId: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        unit: { type: string }
+        level: { type: integer }
+        bomId: { type: string, nullable: true }
+        bomVersion: { type: integer }
+        quantityPerParent: { type: number }
+        lossRate: { type: number }
+        extendedQuantity: { type: number }
+        substitute: { type: boolean }
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/BomTreeNode' }
+
+    BomTree:
+      type: object
+      properties:
+        bomId: { type: string }
+        materialId: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        version: { type: integer }
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/BomTreeNode' }
+
+    OperationParameterInput:
+      type: object
+      required: [key]
+      properties:
+        key: { type: string, maxLength: 64 }
+        value: { type: string, maxLength: 200 }
+        unit: { type: string, maxLength: 16 }
+
+    OperationParameter:
+      type: object
+      properties:
+        key: { type: string }
+        value: { type: string }
+        unit: { type: string, nullable: true }
+
+    RoutingOperationInput:
+      type: object
+      required: [name, workCenterId]
+      properties:
+        seqNo: { type: integer, description: 工序号，缺省按 10 递增 }
+        operationCode: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 128 }
+        workCenterId: { type: string, maxLength: 40 }
+        setupMinutes: { type: number, description: 准备工时（分钟） }
+        runMinutesPerUnit: { type: number, description: 单件工时（分钟） }
+        queueMinutes: { type: number, description: 排队/等待工时（分钟） }
+        description: { type: string, maxLength: 500 }
+        parameters:
+          type: array
+          items: { $ref: '#/components/schemas/OperationParameterInput' }
+
+    RoutingOperation:
+      type: object
+      properties:
+        id: { type: string }
+        seqNo: { type: integer }
+        operationCode: { type: string }
+        name: { type: string }
+        workCenterId: { type: string }
+        workCenterCode: { type: string }
+        workCenterName: { type: string }
+        setupMinutes: { type: number }
+        runMinutesPerUnit: { type: number }
+        queueMinutes: { type: number }
+        standardMinutes: { type: number, description: 单件定额：准备 + 单件 × 1 + 排队 }
+        description: { type: string, nullable: true }
+        parameters:
+          type: array
+          items: { $ref: '#/components/schemas/OperationParameter' }
+
+    RoutingRequest:
+      type: object
+      required: [materialId]
+      properties:
+        materialId: { type: string, maxLength: 40 }
+        version: { type: integer }
+        plantId: { type: string, maxLength: 40 }
+        effectiveFrom: { type: string, format: date }
+        effectiveTo: { type: string, format: date }
+        description: { type: string, maxLength: 500 }
+        operations:
+          type: array
+          items: { $ref: '#/components/schemas/RoutingOperationInput' }
+
+    Routing:
+      type: object
+      properties:
+        id: { type: string }
+        routingNo: { type: string }
+        materialId: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        version: { type: integer }
+        status: { type: string, enum: [DRAFT, RELEASED, OBSOLETE] }
+        statusLabel: { type: string }
+        plantId: { type: string, nullable: true }
+        effectiveFrom: { type: string, nullable: true }
+        effectiveTo: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        releasedBy: { type: string, nullable: true }
+        releasedAt: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        operations:
+          type: array
+          items: { $ref: '#/components/schemas/RoutingOperation' }
+
+    EcnLineInput:
+      type: object
+      required: [changeAction]
+      properties:
+        changeAction: { type: string, enum: [ADD, UPDATE, REMOVE] }
+        bomLineId: { type: string, maxLength: 40, description: UPDATE/REMOVE 必填 }
+        componentMaterialId: { type: string, maxLength: 40 }
+        componentCode: { type: string, maxLength: 40 }
+        componentName: { type: string, maxLength: 128 }
+        unit: { type: string, maxLength: 16 }
+        quantity: { type: number }
+        lossRate: { type: number }
+        substituteGroup: { type: string, maxLength: 40 }
+        substituteRank: { type: integer }
+        remark: { type: string, maxLength: 200 }
+
+    EcnLine:
+      type: object
+      properties:
+        id: { type: string }
+        lineNo: { type: integer }
+        changeAction: { type: string }
+        bomLineId: { type: string, nullable: true }
+        componentMaterialId: { type: string, nullable: true }
+        componentCode: { type: string, nullable: true }
+        componentName: { type: string, nullable: true }
+        unit: { type: string, nullable: true }
+        quantity: { type: number, nullable: true }
+        lossRate: { type: number, nullable: true }
+        substituteGroup: { type: string, nullable: true }
+        substituteRank: { type: integer, nullable: true }
+        remark: { type: string, nullable: true }
+
+    EcnRequest:
+      type: object
+      required: [title, materialId]
+      properties:
+        title: { type: string, maxLength: 200 }
+        changeReason: { type: string, maxLength: 500 }
+        changeType: { type: string, enum: [BOM, ROUTING, BOTH] }
+        materialId: { type: string, maxLength: 40 }
+        targetBomId: { type: string, maxLength: 40 }
+        effectiveDate: { type: string, format: date }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/EcnLineInput' }
+
+    Ecn:
+      type: object
+      properties:
+        id: { type: string }
+        ecnNo: { type: string }
+        title: { type: string }
+        changeReason: { type: string, nullable: true }
+        changeType: { type: string }
+        materialId: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        targetBomId: { type: string, nullable: true }
+        targetRoutingId: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/EcnStatus' }
+        statusLabel: { type: string }
+        effectiveDate: { type: string, nullable: true }
+        submittedBy: { type: string, nullable: true }
+        submittedAt: { type: string, nullable: true }
+        approvedBy: { type: string, nullable: true }
+        approvedAt: { type: string, nullable: true }
+        rejectReason: { type: string, nullable: true }
+        effectiveAt: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/EcnLine' }
+
+    MpsLineInput:
+      type: object
+      required: [materialId, demandDate, quantity]
+      properties:
+        materialId: { type: string, maxLength: 40 }
+        demandDate: { type: string, format: date }
+        quantity: { type: number }
+        priority: { type: integer, minimum: 1, maximum: 9, default: 5 }
+        remark: { type: string, maxLength: 200 }
+
+    MpsLine:
+      type: object
+      properties:
+        id: { type: string }
+        lineNo: { type: integer }
+        materialId: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        unit: { type: string }
+        demandDate: { type: string, format: date }
+        quantity: { type: number }
+        priority: { type: integer }
+        status: { type: string }
+        remark: { type: string, nullable: true }
+
+    MpsRequest:
+      type: object
+      required: [name, plantId, lines]
+      properties:
+        name: { type: string, maxLength: 128 }
+        plantId: { type: string, maxLength: 40 }
+        period: { type: string, maxLength: 16, example: '2026-12' }
+        remark: { type: string, maxLength: 500 }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/MpsLineInput' }
+
+    Mps:
+      type: object
+      properties:
+        id: { type: string }
+        mpsNo: { type: string }
+        name: { type: string }
+        plantId: { type: string }
+        period: { type: string }
+        status: { $ref: '#/components/schemas/MpsStatus' }
+        statusLabel: { type: string }
+        remark: { type: string, nullable: true }
+        createdBy: { type: string, nullable: true }
+        releasedBy: { type: string, nullable: true }
+        releasedAt: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        totalQuantity: { type: number }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/MpsLine' }
+
+    MrpRun:
+      type: object
+      properties:
+        id: { type: string }
+        runNo: { type: string }
+        mpsId: { type: string }
+        plantId: { type: string }
+        status: { type: string, enum: [COMPLETED, FAILED] }
+        runAt: { type: string, format: date-time }
+        runBy: { type: string, nullable: true }
+        demandCount: { type: integer }
+        plannedOrderCount: { type: integer }
+        remark: { type: string, nullable: true }
+
+    MrpDemand:
+      type: object
+      description: 需求/展开明细；level 为低层码层级（0 为 MPS 独立需求）
+      properties:
+        id: { type: string }
+        level: { type: integer }
+        materialId: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        unit: { type: string }
+        grossRequirement: { type: number }
+        onHandQty: { type: number }
+        inTransitQty: { type: number }
+        safetyStock: { type: number }
+        netRequirement: { type: number }
+        plannedOrderQty: { type: number }
+        plannedStartDate: { type: string, nullable: true }
+        plannedReleaseDate: { type: string, nullable: true }
+        sourceType: { type: string, enum: [MPS, BOM] }
+        parentMaterialCode: { type: string, nullable: true }
+        bomId: { type: string, nullable: true }
+
+    PlannedOrder:
+      type: object
+      properties:
+        id: { type: string }
+        runId: { type: string }
+        orderNo: { type: string }
+        materialId: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        unit: { type: string }
+        orderType: { type: string, enum: [MAKE, BUY] }
+        quantity: { type: number }
+        startDate: { type: string, format: date }
+        dueDate: { type: string, format: date }
+        status: { type: string, enum: [PLANNED, CONVERTED, CANCELLED] }
+        statusLabel: { type: string }
+        sourceType: { type: string }
+        sourceRef: { type: string, nullable: true }
+
+    MrpRunDetail:
+      type: object
+      properties:
+        run: { $ref: '#/components/schemas/MrpRun' }
+        demands:
+          type: array
+          items: { $ref: '#/components/schemas/MrpDemand' }
+        plannedOrders:
+          type: array
+          items: { $ref: '#/components/schemas/PlannedOrder' }
+
+    CapacityLoad:
+      type: object
+      properties:
+        id: { type: string }
+        plantId: { type: string }
+        workCenterId: { type: string }
+        workCenterCode: { type: string }
+        workCenterName: { type: string }
+        loadDate: { type: string, format: date }
+        requiredMinutes: { type: number }
+        availableMinutes: { type: number }
+        loadRate: { type: number, description: 负荷率百分比 }
+        sourceType: { type: string, enum: [MRP] }
+        sourceRef: { type: string, nullable: true }
+
+    Schedule:
+      type: object
+      properties:
+        id: { type: string }
+        scheduleNo: { type: string }
+        plantId: { type: string }
+        orderId: { type: string, nullable: true }
+        orderNo: { type: string }
+        materialId: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        operationSeq: { type: integer }
+        operationCode: { type: string }
+        operationName: { type: string }
+        workCenterId: { type: string }
+        workCenterCode: { type: string }
+        workCenterName: { type: string }
+        plannedStart: { type: string, format: date-time }
+        plannedEnd: { type: string, format: date-time }
+        requiredMinutes: { type: number }
+        priority: { type: integer }
+        status: { type: string }
+
+    ScheduleResult:
+      type: object
+      properties:
+        scheduleNo: { type: string }
+        priorityRule: { type: string }
+        orderCount: { type: integer }
+        operationCount: { type: integer }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Schedule' }
+
+    ProductionOrderLine:
+      type: object
+      properties:
+        id: { type: string }
+        lineNo: { type: integer }
+        lineType: { type: string, enum: [PRODUCT, COMPONENT] }
+        materialId: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        unit: { type: string }
+        requiredQty: { type: number }
+        issuedQty: { type: number }
+        operationSeq: { type: integer, nullable: true }
+        remark: { type: string, nullable: true }
+
+    ProductionOrder:
+      type: object
+      properties:
+        id: { type: string }
+        orderNo: { type: string }
+        materialId: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        unit: { type: string }
+        plantId: { type: string }
+        quantity: { type: number }
+        status: { $ref: '#/components/schemas/OrderStatus' }
+        statusLabel: { type: string }
+        plannedStartDate: { type: string, nullable: true }
+        plannedEndDate: { type: string, nullable: true }
+        sourceType: { type: string, enum: [MRP, MANUAL] }
+        sourceRef: { type: string, nullable: true }
+        mpsId: { type: string, nullable: true }
+        mrpRunId: { type: string, nullable: true }
+        plannedOrderId: { type: string, nullable: true }
+        releasedBy: { type: string, nullable: true }
+        releasedAt: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/ProductionOrderLine' }
+
+    # ---------------------------------------------------------------- MOM-02 车间执行
+
+    DispatchStatus:
+      type: string
+      enum: [DISPATCHED, IN_PROGRESS, COMPLETED, CANCELLED]
+
+    Team:
+      type: object
+      properties:
+        id: { type: string }
+        plantId: { type: string }
+        workshopId: { type: string }
+        code: { type: string }
+        name: { type: string }
+        leader: { type: string, nullable: true }
+        shift: { type: string, nullable: true }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        statusLabel: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    TeamRequest:
+      type: object
+      required: [plantId, workshopId, code, name]
+      properties:
+        plantId: { type: string }
+        workshopId: { type: string }
+        code: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 128 }
+        leader: { type: string, maxLength: 64 }
+        shift: { type: string, maxLength: 16 }
+        status: { type: string, enum: [ACTIVE, DISABLED], default: ACTIVE }
+
+    Workstation:
+      type: object
+      properties:
+        id: { type: string }
+        plantId: { type: string }
+        workshopId: { type: string }
+        workCenterId: { type: string }
+        teamId: { type: string, nullable: true }
+        equipmentId: { type: string, nullable: true }
+        code: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        statusLabel: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    WorkstationRequest:
+      type: object
+      required: [workCenterId, code, name]
+      properties:
+        workshopId: { type: string, description: 可选，默认取工作中心所属车间 }
+        workCenterId: { type: string }
+        teamId: { type: string, nullable: true }
+        equipmentId: { type: string, nullable: true }
+        code: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 128 }
+        status: { type: string, enum: [ACTIVE, DISABLED], default: ACTIVE }
+
+    Dispatch:
+      type: object
+      properties:
+        id: { type: string }
+        dispatchNo: { type: string }
+        orderId: { type: string }
+        orderNo: { type: string }
+        materialId: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        operationSeq: { type: integer }
+        operationCode: { type: string }
+        operationName: { type: string }
+        workCenterId: { type: string }
+        workCenterCode: { type: string, nullable: true }
+        workCenterName: { type: string, nullable: true }
+        workstationId: { type: string }
+        workstationCode: { type: string }
+        teamId: { type: string, nullable: true }
+        teamCode: { type: string, nullable: true }
+        assignedTo: { type: string, nullable: true }
+        plannedQty: { type: number }
+        goodQty: { type: number }
+        defectQty: { type: number }
+        runMinutesPerUnit: { type: number }
+        status: { $ref: '#/components/schemas/DispatchStatus' }
+        statusLabel: { type: string }
+        plannedStart: { type: string, format: date-time, nullable: true }
+        plannedEnd: { type: string, format: date-time, nullable: true }
+        dispatchedBy: { type: string, nullable: true }
+        dispatchedAt: { type: string, format: date-time, nullable: true }
+        startedAt: { type: string, format: date-time, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+        remark: { type: string, nullable: true }
+
+    DispatchRequest:
+      type: object
+      required: [orderId, operationSeq, workstationId]
+      properties:
+        orderId: { type: string }
+        operationSeq: { type: integer, minimum: 1 }
+        workstationId: { type: string }
+        teamId: { type: string, nullable: true }
+        assignedTo: { type: string, maxLength: 64 }
+        plannedQty: { type: number, description: 默认取工单数量 }
+        plannedStart: { type: string, format: date-time }
+        plannedEnd: { type: string, format: date-time }
+        remark: { type: string, maxLength: 500 }
+
+    ProductionReport:
+      type: object
+      properties:
+        id: { type: string }
+        reportNo: { type: string }
+        dispatchId: { type: string }
+        orderId: { type: string }
+        orderNo: { type: string }
+        operationSeq: { type: integer }
+        operationCode: { type: string }
+        operationName: { type: string }
+        workstationId: { type: string, nullable: true }
+        teamId: { type: string, nullable: true }
+        equipmentId: { type: string, nullable: true }
+        batchNo: { type: string, nullable: true }
+        goodQty: { type: number }
+        defectQty: { type: number }
+        reworkQty: { type: number }
+        laborMinutes: { type: number }
+        standardMinutes: { type: number, description: 按工序单件工时 × 报工数量计算 }
+        shift: { type: string, nullable: true }
+        defectReason: { type: string, nullable: true }
+        reportedBy: { type: string }
+        reportedAt: { type: string, format: date-time }
+        remark: { type: string, nullable: true }
+
+    ProductionReportRequest:
+      type: object
+      required: [dispatchId]
+      properties:
+        dispatchId: { type: string }
+        goodQty: { type: number, minimum: 0, default: 0 }
+        defectQty: { type: number, minimum: 0, default: 0 }
+        reworkQty: { type: number, minimum: 0, default: 0 }
+        laborMinutes: { type: number, minimum: 0, default: 0 }
+        equipmentId: { type: string, nullable: true }
+        batchNo: { type: string, maxLength: 40 }
+        shift: { type: string, maxLength: 16 }
+        defectReason: { type: string, maxLength: 200 }
+        remark: { type: string, maxLength: 500 }
+
+    Barcode:
+      type: object
+      properties:
+        id: { type: string }
+        barcode: { type: string }
+        barcodeType: { type: string, enum: [ORDER, BATCH, OPERATION] }
+        orderId: { type: string }
+        orderNo: { type: string }
+        batchNo: { type: string, nullable: true }
+        operationSeq: { type: integer, nullable: true }
+        materialId: { type: string, nullable: true }
+        materialCode: { type: string, nullable: true }
+        quantity: { type: number }
+        status: { type: string, enum: [ACTIVE, VOID] }
+        statusLabel: { type: string }
+        printedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    BarcodeRequest:
+      type: object
+      required: [barcodeType, orderId]
+      properties:
+        barcodeType: { type: string, enum: [ORDER, BATCH, OPERATION] }
+        orderId: { type: string }
+        batchNo: { type: string, maxLength: 40 }
+        operationSeq: { type: integer, description: OPERATION 类型必填 }
+        quantity: { type: number, description: 默认取工单数量 }
+        printed: { type: boolean, default: true }
+
+    Wip:
+      type: object
+      properties:
+        id: { type: string }
+        orderId: { type: string }
+        orderNo: { type: string }
+        operationSeq: { type: integer }
+        operationCode: { type: string }
+        workstationId: { type: string, nullable: true }
+        batchNo: { type: string, nullable: true }
+        inputQty: { type: number }
+        goodQty: { type: number }
+        defectQty: { type: number }
+        wipQty: { type: number }
+        status: { type: string, enum: [WIP, COMPLETED] }
+        statusLabel: { type: string }
+        updatedAt: { type: string, format: date-time }
+
+    AndonCall:
+      type: object
+      properties:
+        id: { type: string }
+        callNo: { type: string }
+        orderId: { type: string, nullable: true }
+        orderNo: { type: string, nullable: true }
+        dispatchId: { type: string, nullable: true }
+        workstationId: { type: string, nullable: true }
+        workCenterId: { type: string, nullable: true }
+        callType: { type: string, enum: [EQUIPMENT, MATERIAL, QUALITY, PROCESS, SAFETY] }
+        callLevel: { type: string, enum: [L1, L2, L3] }
+        description: { type: string }
+        status: { type: string, enum: [OPEN, RESPONDED, RESOLVED] }
+        statusLabel: { type: string }
+        raisedBy: { type: string, nullable: true }
+        raisedAt: { type: string, format: date-time }
+        respondedBy: { type: string, nullable: true }
+        respondedAt: { type: string, format: date-time, nullable: true }
+        resolvedBy: { type: string, nullable: true }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+        resolution: { type: string, nullable: true }
+
+    AndonCallRequest:
+      type: object
+      required: [callType, description]
+      properties:
+        orderId: { type: string }
+        dispatchId: { type: string }
+        workstationId: { type: string }
+        callType: { type: string, enum: [EQUIPMENT, MATERIAL, QUALITY, PROCESS, SAFETY] }
+        callLevel: { type: string, enum: [L1, L2, L3], default: L1 }
+        description: { type: string, maxLength: 500 }
+
+    ExecutionOrderProgress:
+      type: object
+      properties:
+        orderId: { type: string }
+        orderNo: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        status: { type: string }
+        plannedQty: { type: number }
+        goodQty: { type: number }
+        defectQty: { type: number }
+        achievementRate: { type: number, description: 良品 / 计划数量 × 100 }
+        dispatchCount: { type: integer }
+        completedDispatchCount: { type: integer }
+
+    ExecutionDashboard:
+      type: object
+      properties:
+        plantId: { type: string, nullable: true }
+        orderCount: { type: integer }
+        inProgressCount: { type: integer }
+        completedCount: { type: integer }
+        plannedQty: { type: number }
+        goodQty: { type: number }
+        defectQty: { type: number }
+        achievementRate: { type: number }
+        openAndonCount: { type: integer }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ExecutionOrderProgress' }
+
+    # ---------------------------------------------------------------- MOM-03 质量管理
+
+    InspectionType:
+      type: string
+      enum: [IQC, IPQC, OQC]
+
+    SamplingPlan:
+      type: object
+      properties:
+        id: { type: string }
+        planNo: { type: string }
+        name: { type: string }
+        inspectionType: { type: string, description: 中文标签（来料检验/过程检验/出货检验） }
+        lotSizeMin: { type: integer }
+        lotSizeMax: { type: integer }
+        sampleSize: { type: integer }
+        aql: { type: number }
+        acceptQty: { type: integer }
+        rejectQty: { type: integer }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        statusLabel: { type: string }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    SamplingPlanRequest:
+      type: object
+      required: [name, inspectionType]
+      properties:
+        name: { type: string, maxLength: 128 }
+        inspectionType: { $ref: '#/components/schemas/InspectionType' }
+        lotSizeMin: { type: integer, default: 1 }
+        lotSizeMax: { type: integer }
+        sampleSize: { type: integer, default: 5 }
+        aql: { type: number, default: 1.0 }
+        acceptQty: { type: integer, default: 0 }
+        rejectQty: { type: integer }
+        status: { type: string, enum: [ACTIVE, DISABLED], default: ACTIVE }
+        remark: { type: string, maxLength: 500 }
+
+    InspectionItem:
+      type: object
+      properties:
+        id: { type: string }
+        itemNo: { type: integer }
+        itemName: { type: string }
+        itemType: { type: string, enum: [MEASURE, ATTRIBUTE, VISUAL] }
+        standardValue: { type: string, nullable: true }
+        measuredValue: { type: string, nullable: true }
+        sampleQty: { type: integer }
+        defectQty: { type: integer }
+        result: { type: string, enum: [PASS, FAIL] }
+        resultLabel: { type: string }
+        remark: { type: string, nullable: true }
+
+    InspectionItemInput:
+      type: object
+      required: [itemName]
+      properties:
+        itemName: { type: string, maxLength: 128 }
+        itemType: { type: string, enum: [MEASURE, ATTRIBUTE, VISUAL], default: ATTRIBUTE }
+        standardValue: { type: string, maxLength: 200 }
+        measuredValue: { type: string, maxLength: 200 }
+        sampleQty: { type: integer, minimum: 1 }
+        defectQty: { type: integer, minimum: 0, default: 0 }
+        remark: { type: string, maxLength: 200 }
+
+    Inspection:
+      type: object
+      properties:
+        id: { type: string }
+        inspectionNo: { type: string }
+        inspectionType: { type: string, description: 中文标签（来料检验/过程检验/出货检验） }
+        orderId: { type: string, nullable: true }
+        orderNo: { type: string, nullable: true }
+        materialId: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        batchNo: { type: string, nullable: true }
+        serialNo: { type: string, nullable: true }
+        samplingPlanId: { type: string, nullable: true }
+        lotQty: { type: number }
+        sampleQty: { type: integer }
+        defectQty: { type: integer }
+        result: { type: string, enum: [PENDING, PASS, FAIL, CONDITIONAL] }
+        resultLabel: { type: string }
+        status: { type: string, enum: [DRAFT, COMPLETED] }
+        statusLabel: { type: string }
+        inspector: { type: string, nullable: true }
+        inspectedAt: { type: string, format: date-time, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/InspectionItem' }
+
+    InspectionRequest:
+      type: object
+      required: [inspectionType, materialId, items]
+      properties:
+        inspectionType: { $ref: '#/components/schemas/InspectionType' }
+        orderId: { type: string }
+        materialId: { type: string }
+        batchNo: { type: string, maxLength: 40 }
+        serialNo: { type: string, maxLength: 40 }
+        samplingPlanId: { type: string }
+        lotQty: { type: number }
+        sampleQty: { type: integer }
+        inspector: { type: string, maxLength: 64 }
+        remark: { type: string, maxLength: 500 }
+        items:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/InspectionItemInput' }
+
+    Ncr:
+      type: object
+      properties:
+        id: { type: string }
+        ncrNo: { type: string }
+        inspectionId: { type: string, nullable: true }
+        inspectionNo: { type: string, nullable: true }
+        orderId: { type: string, nullable: true }
+        orderNo: { type: string, nullable: true }
+        materialId: { type: string }
+        materialCode: { type: string }
+        materialName: { type: string }
+        batchNo: { type: string, nullable: true }
+        defectQty: { type: number }
+        defectType: { type: string, enum: [MATERIAL, PROCESS, FUNCTION, APPEARANCE] }
+        defectDesc: { type: string }
+        severity: { type: string, enum: [MINOR, MAJOR, CRITICAL] }
+        disposition: { type: string, nullable: true, enum: [REWORK, REPAIR, SCRAP, RETURN, ACCEPT, null] }
+        status: { type: string, enum: [OPEN, DISPOSED, CLOSED] }
+        statusLabel: { type: string }
+        owner: { type: string, nullable: true }
+        raisedBy: { type: string, nullable: true }
+        raisedAt: { type: string, format: date-time }
+        disposedBy: { type: string, nullable: true }
+        disposedAt: { type: string, format: date-time, nullable: true }
+        closedAt: { type: string, format: date-time, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    NcrRequest:
+      type: object
+      required: [defectQty, defectDesc]
+      properties:
+        inspectionId: { type: string, description: 由检验单转入时必填 }
+        orderId: { type: string }
+        materialId: { type: string, description: 无检验单时必填 }
+        batchNo: { type: string, maxLength: 40 }
+        defectQty: { type: number, minimum: 0.0001 }
+        defectType: { type: string, enum: [MATERIAL, PROCESS, FUNCTION, APPEARANCE], default: PROCESS }
+        defectDesc: { type: string, maxLength: 500 }
+        severity: { type: string, enum: [MINOR, MAJOR, CRITICAL], default: MAJOR }
+        owner: { type: string, maxLength: 64 }
+        remark: { type: string, maxLength: 500 }
+
+    NcrActionRequest:
+      type: object
+      required: [disposition]
+      properties:
+        disposition: { type: string, enum: [REWORK, REPAIR, SCRAP, RETURN, ACCEPT] }
+        comment: { type: string, maxLength: 500 }
+
+    EightDReport:
+      type: object
+      properties:
+        id: { type: string }
+        reportNo: { type: string }
+        ncrId: { type: string }
+        ncrNo: { type: string }
+        title: { type: string }
+        teamLeader: { type: string, nullable: true }
+        teamMembers: { type: string, nullable: true }
+        d1: { type: string, nullable: true }
+        d2: { type: string, nullable: true }
+        d3: { type: string, nullable: true }
+        d4: { type: string, nullable: true }
+        d5: { type: string, nullable: true }
+        d6: { type: string, nullable: true }
+        d7: { type: string, nullable: true }
+        d8: { type: string, nullable: true }
+        status: { type: string, enum: [DRAFT, IN_PROGRESS, CLOSED] }
+        statusLabel: { type: string }
+        openedAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time, nullable: true }
+        createdBy: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    EightDRequest:
+      type: object
+      required: [ncrId, title]
+      properties:
+        ncrId: { type: string }
+        title: { type: string, maxLength: 200 }
+        teamLeader: { type: string, maxLength: 64 }
+        teamMembers: { type: string, maxLength: 500 }
+        d1: { type: string, maxLength: 1000 }
+        d2: { type: string, maxLength: 1000 }
+        d3: { type: string, maxLength: 1000 }
+        d4: { type: string, maxLength: 1000 }
+        d5: { type: string, maxLength: 1000 }
+        d6: { type: string, maxLength: 1000 }
+        d7: { type: string, maxLength: 1000 }
+        d8: { type: string, maxLength: 1000 }
+
+    TraceabilityRecord:
+      type: object
+      properties:
+        id: { type: string }
+        traceNo: { type: string }
+        traceType: { type: string, enum: [BATCH, SERIAL] }
+        refNo: { type: string }
+        orderId: { type: string, nullable: true }
+        orderNo: { type: string, nullable: true }
+        materialId: { type: string, nullable: true }
+        materialCode: { type: string, nullable: true }
+        operationSeq: { type: integer, nullable: true }
+        batchNo: { type: string, nullable: true }
+        serialNo: { type: string, nullable: true }
+        parentRef: { type: string, nullable: true }
+        eventType: { type: string, description: 中文标签（生产/消耗/检验/派工） }
+        quantity: { type: number }
+        occurredAt: { type: string, format: date-time }
+        remark: { type: string, nullable: true }
+
+    SpcSample:
+      type: object
+      properties:
+        id: { type: string }
+        chartType: { type: string, enum: [XBAR_R, XR, P, NP] }
+        itemName: { type: string }
+        materialCode: { type: string, nullable: true }
+        batchNo: { type: string, nullable: true }
+        subgroupNo: { type: integer }
+        sampleValues: { type: string, description: 逗号分隔的原始样本 }
+        sampleSize: { type: integer }
+        meanValue: { type: number }
+        rangeValue: { type: number }
+        stdDev: { type: number }
+        ucl: { type: number }
+        lcl: { type: number }
+        cl: { type: number }
+        measuredAt: { type: string, format: date-time }
+        recordedBy: { type: string, nullable: true }
+
+    SpcSampleRequest:
+      type: object
+      required: [itemName, sampleValues]
+      properties:
+        chartType: { type: string, enum: [XBAR_R, XR, P, NP], default: XBAR_R }
+        itemName: { type: string, maxLength: 128 }
+        materialCode: { type: string, maxLength: 40 }
+        batchNo: { type: string, maxLength: 40 }
+        subgroupNo: { type: integer, default: 1 }
+        sampleValues:
+          type: array
+          minItems: 1
+          items: { type: number }
+        ucl: { type: number, description: 未给则按 均值 + 3σ }
+        lcl: { type: number, description: 未给则按 均值 − 3σ }
+        measuredAt: { type: string, format: date-time }
+
+    # ---------------------------------------------------------------- MOM-04 设备与 TPM
+
+    EquipmentStatus:
+      type: string
+      enum: [RUNNING, IDLE, MAINTENANCE, FAULT, SCRAPPED]
+
+    Equipment:
+      type: object
+      properties:
+        id: { type: string }
+        equipmentNo: { type: string }
+        name: { type: string }
+        eamAssetId: { type: string, description: 关联 EAM 资产 id，不复制资产主数据 }
+        eamAssetNo: { type: string, nullable: true }
+        equipmentType: { type: string, enum: [MACHINE, ROBOT, INSTRUMENT, UTILITY] }
+        model: { type: string, nullable: true }
+        spec: { type: string, nullable: true }
+        plantId: { type: string }
+        workCenterId: { type: string, nullable: true }
+        workCenterCode: { type: string, nullable: true }
+        location: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/EquipmentStatus' }
+        statusLabel: { type: string }
+        commissionedDate: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    EquipmentRequest:
+      type: object
+      required: [equipmentNo, name, eamAssetId, plantId]
+      properties:
+        equipmentNo: { type: string, maxLength: 40 }
+        name: { type: string, maxLength: 128 }
+        eamAssetId: { type: string, maxLength: 40 }
+        eamAssetNo: { type: string, maxLength: 40 }
+        equipmentType: { type: string, enum: [MACHINE, ROBOT, INSTRUMENT, UTILITY], default: MACHINE }
+        model: { type: string, maxLength: 128 }
+        spec: { type: string, maxLength: 200 }
+        plantId: { type: string }
+        workCenterId: { type: string }
+        location: { type: string, maxLength: 128 }
+        status: { $ref: '#/components/schemas/EquipmentStatus' }
+        commissionedDate: { type: string, format: date }
+        remark: { type: string, maxLength: 500 }
+
+    CheckPlan:
+      type: object
+      properties:
+        id: { type: string }
+        planNo: { type: string }
+        equipmentId: { type: string }
+        equipmentNo: { type: string }
+        planType: { type: string, description: 中文标签（点检/保养） }
+        name: { type: string }
+        cycleDays: { type: integer }
+        standardMinutes: { type: number }
+        items: { type: string, nullable: true }
+        nextDueDate: { type: string, format: date }
+        assignee: { type: string, nullable: true }
+        status: { type: string, enum: [ACTIVE, PAUSED] }
+        statusLabel: { type: string }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    CheckPlanRequest:
+      type: object
+      required: [equipmentId, planType, name]
+      properties:
+        equipmentId: { type: string }
+        planType: { type: string, enum: [CHECK, MAINTENANCE] }
+        name: { type: string, maxLength: 128 }
+        cycleDays: { type: integer, default: 30 }
+        standardMinutes: { type: number, default: 30 }
+        items: { type: string, maxLength: 1000 }
+        nextDueDate: { type: string, format: date }
+        assignee: { type: string, maxLength: 64 }
+        status: { type: string, enum: [ACTIVE, PAUSED], default: ACTIVE }
+        remark: { type: string, maxLength: 500 }
+
+    CheckTask:
+      type: object
+      properties:
+        id: { type: string }
+        taskNo: { type: string }
+        planId: { type: string }
+        equipmentId: { type: string }
+        equipmentNo: { type: string }
+        planType: { type: string, description: 中文标签（点检/保养） }
+        plannedDate: { type: string, format: date }
+        status: { type: string, enum: [PENDING, DONE, OVERDUE] }
+        statusLabel: { type: string }
+        result: { type: string, nullable: true, enum: [OK, NG, null] }
+        resultLabel: { type: string, nullable: true }
+        executor: { type: string, nullable: true }
+        executedAt: { type: string, format: date-time, nullable: true }
+        consumedMinutes: { type: number, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    CheckTaskRequest:
+      type: object
+      required: [planId]
+      properties:
+        planId: { type: string }
+        plannedDate: { type: string, format: date }
+        executor: { type: string, maxLength: 64 }
+        remark: { type: string, maxLength: 500 }
+
+    CheckTaskResultRequest:
+      type: object
+      properties:
+        result: { type: string, enum: [OK, NG], default: OK }
+        consumedMinutes: { type: number, minimum: 0 }
+        remark: { type: string, maxLength: 500 }
+
+    MaintenanceOrder:
+      type: object
+      properties:
+        id: { type: string }
+        orderNo: { type: string }
+        equipmentId: { type: string }
+        equipmentNo: { type: string }
+        maintenanceType: { type: string, enum: [REPAIR, PREVENTIVE, IMPROVE] }
+        priority: { type: string, enum: [HIGH, MEDIUM, LOW] }
+        faultDesc: { type: string }
+        status: { type: string, enum: [OPEN, IN_PROGRESS, COMPLETED, CLOSED, CANCELLED] }
+        statusLabel: { type: string }
+        reportedBy: { type: string, nullable: true }
+        reportedAt: { type: string, format: date-time }
+        assignedTo: { type: string, nullable: true }
+        startedAt: { type: string, format: date-time, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+        downtimeMinutes: { type: number }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    MaintenanceOrderRequest:
+      type: object
+      required: [equipmentId, faultDesc]
+      properties:
+        equipmentId: { type: string }
+        maintenanceType: { type: string, enum: [REPAIR, PREVENTIVE, IMPROVE], default: REPAIR }
+        priority: { type: string, enum: [HIGH, MEDIUM, LOW], default: MEDIUM }
+        faultDesc: { type: string, maxLength: 500 }
+        assignedTo: { type: string, maxLength: 64 }
+        remark: { type: string, maxLength: 500 }
+
+    MaintenanceCompleteRequest:
+      type: object
+      properties:
+        downtimeMinutes: { type: number, minimum: 0 }
+        remark: { type: string, maxLength: 500 }
+
+    SparePartIssue:
+      type: object
+      properties:
+        id: { type: string }
+        issueNo: { type: string }
+        maintenanceOrderId: { type: string, nullable: true }
+        equipmentId: { type: string }
+        eamAssetId: { type: string, nullable: true }
+        scmMaterialId: { type: string, description: 备件主数据在 SCM }
+        materialCode: { type: string }
+        materialName: { type: string, nullable: true }
+        warehouseId: { type: string, nullable: true }
+        quantity: { type: number }
+        unit: { type: string, nullable: true }
+        status: { type: string, enum: [ISSUED, RETURNED] }
+        statusLabel: { type: string }
+        issuedBy: { type: string, nullable: true }
+        issuedAt: { type: string, format: date-time }
+        remark: { type: string, nullable: true }
+
+    SparePartIssueRequest:
+      type: object
+      required: [equipmentId, scmMaterialId, materialCode, quantity]
+      properties:
+        maintenanceOrderId: { type: string }
+        equipmentId: { type: string }
+        scmMaterialId: { type: string }
+        materialCode: { type: string, maxLength: 40 }
+        materialName: { type: string, maxLength: 128 }
+        warehouseId: { type: string }
+        quantity: { type: number, minimum: 0.0001 }
+        unit: { type: string, maxLength: 16 }
+        remark: { type: string, maxLength: 500 }
+
+    EquipmentDowntime:
+      type: object
+      properties:
+        id: { type: string }
+        equipmentId: { type: string }
+        equipmentNo: { type: string }
+        maintenanceOrderId: { type: string, nullable: true }
+        orderId: { type: string, nullable: true }
+        downtimeType: { type: string, enum: [UNPLANNED, PLANNED, SETUP, IDLE] }
+        reasonCode: { type: string }
+        reason: { type: string, nullable: true }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        minutes: { type: number }
+        recordedBy: { type: string, nullable: true }
+        recordedAt: { type: string, format: date-time }
+        remark: { type: string, nullable: true }
+
+    EquipmentDowntimeRequest:
+      type: object
+      required: [equipmentId, reasonCode, startAt, endAt]
+      properties:
+        equipmentId: { type: string }
+        maintenanceOrderId: { type: string }
+        orderId: { type: string }
+        downtimeType: { type: string, enum: [UNPLANNED, PLANNED, SETUP, IDLE], default: UNPLANNED }
+        reasonCode: { type: string, maxLength: 32 }
+        reason: { type: string, maxLength: 200 }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        remark: { type: string, maxLength: 500 }
+
+    EquipmentOee:
+      type: object
+      properties:
+        equipmentId: { type: string }
+        equipmentNo: { type: string }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        plannedMinutes: { type: number }
+        downtimeMinutes: { type: number }
+        runMinutes: { type: number }
+        totalQty: { type: number }
+        goodQty: { type: number }
+        availability: { type: number, description: 可用率（%） }
+        performance: { type: number, description: 性能（%，上限 100） }
+        quality: { type: number, description: 质量（%） }
+        oee: { type: number, description: 综合设备效率（%） }
+
+    IotReading:
+      type: object
+      properties:
+        id: { type: string }
+        equipmentId: { type: string }
+        equipmentNo: { type: string, nullable: true }
+        metric: { type: string }
+        value: { type: number }
+        unit: { type: string, nullable: true }
+        quality: { type: string, enum: [GOOD, BAD] }
+        source: { type: string, nullable: true }
+        collectedAt: { type: string, format: date-time }
+
+    IotReadingRequest:
+      type: object
+      required: [equipmentId, metric, value]
+      properties:
+        equipmentId: { type: string }
+        metric: { type: string, maxLength: 64 }
+        value: { type: number }
+        unit: { type: string, maxLength: 16 }
+        quality: { type: string, enum: [GOOD, BAD], default: GOOD }
+        source: { type: string, maxLength: 64 }
+        collectedAt: { type: string, format: date-time }
+
+security:
+  - bearerAuth: []

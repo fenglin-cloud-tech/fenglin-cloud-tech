@@ -1,0 +1,6 @@
+samples=7 interval=5.0s
+cpu_pct avg=76.5 max=80.7
+mem_used_mb avg=6989 max=7004
+pg_conns max=0
+java_cpu_pct avg=21.91 max=24.04
+java_rss_mb max=4500

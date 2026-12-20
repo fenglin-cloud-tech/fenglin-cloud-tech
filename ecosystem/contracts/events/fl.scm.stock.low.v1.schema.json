@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.scm.stock.low.v1.schema.json",
+  "title": "fl.scm.stock.low.v1",
+  "description": "库存低于安全库存预警事件（丰麟云供应链·库存与仓储）。同一物料同一仓库同一预警周期只投递一次，库存恢复后再次低于安全线视为新周期",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "materialId",
+    "materialCode",
+    "materialName",
+    "tenantId",
+    "warehouseId",
+    "quantity",
+    "safetyStock",
+    "detectedAt"
+  ],
+  "properties": {
+    "materialId": { "type": "string", "maxLength": 40 },
+    "materialCode": { "type": "string", "maxLength": 40, "example": "SKU-OFF-001" },
+    "materialName": { "type": "string", "maxLength": 128 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "warehouseId": { "type": "string", "maxLength": 40 },
+    "warehouseName": { "type": ["string", "null"], "maxLength": 64 },
+    "unit": { "type": ["string", "null"], "maxLength": 16 },
+    "quantity": { "type": "number", "description": "当前库存数量，DECIMAL(20,4)" },
+    "safetyStock": { "type": "number", "description": "物料安全库存，DECIMAL(20,4)" },
+    "detectedAt": { "type": "string", "format": "date-time" }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.channel.rebate.settled.v1.schema.json",
+  "title": "fl.crm.channel.rebate.settled.v1",
+  "description": "渠道返利结算事件（丰麟云客户·渠道与经销）。返利结算单确认结算时发布，供财务域应付返利与渠道对账参考。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "settlementId",
+    "settlementNo",
+    "tenantId",
+    "dealerId",
+    "ruleId",
+    "period",
+    "orderAmount",
+    "rebateAmount",
+    "currency",
+    "settledAt"
+  ],
+  "properties": {
+    "settlementId": { "type": "string", "maxLength": 40 },
+    "settlementNo": { "type": "string", "maxLength": 40, "example": "RS-2026-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "dealerId": { "type": "string", "maxLength": 40 },
+    "dealerName": { "type": "string", "maxLength": 160 },
+    "ruleId": { "type": "string", "maxLength": 40 },
+    "ruleName": { "type": "string", "maxLength": 160 },
+    "period": { "type": "string", "maxLength": 32, "example": "2026-11" },
+    "periodStart": { "type": "string", "format": "date" },
+    "periodEnd": { "type": "string", "format": "date" },
+    "orderAmount": { "type": "number" },
+    "rebateRate": { "type": "number" },
+    "rebateAmount": { "type": "number" },
+    "currency": { "type": "string", "maxLength": 8 },
+    "settledBy": { "type": "string", "maxLength": 64 },
+    "settledAt": { "type": "string", "format": "date-time" }
+  }
+}

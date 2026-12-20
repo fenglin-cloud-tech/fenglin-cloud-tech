@@ -1,0 +1,25 @@
+449.5|5463|0.08|5463|INSERT INTO wb_todo (id, tenant_id, type, title, status, priority, unread, source_app_id, source_app_name, applicant, department, amount, currency, business_id, business_no, category, submitted_at, due_at, summary, resol
+425.1|10922|0.04|10922|UPDATE outbox_event SET status = 'SENT', updated_at = $1, last_error = NULL WHERE id = $2
+344.1|55|6.26|11000|WITH candidate AS ( SELECT id FROM outbox_event WHERE status = 'PENDING' AND next_attempt_at <= $1 ORDER BY next_attempt_at, id LIMIT $2 FOR UPDATE SKIP LOCKED ) UPDATE outbox_event o SET status = 'SENDING', updated_at =
+266.0|5458|0.05|5458|INSERT INTO audit_event (id, tenant_id, actor_id, actor_name, client_id, action, object_type, object_id, result, detail, request_id, ip, occurred_at, chain_scope, chain_seq, prev_hash, record_hash) VALUES ($1, $2, $3, $4
+254.4|5463|0.05|5463|INSERT INTO wb_message (id, tenant_id, category, title, body, level, is_read, link, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING
+168.2|5463|0.03|5463|INSERT INTO wb_activity (id, tenant_id, app_id, app_name, actor, action, object_id, occurred_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING
+106.0|5463|0.02|5463|SELECT COUNT(*) FROM consumed_event WHERE consumer = $1 AND event_id = $2
+99.9|5459|0.02|5459|SELECT chain_seq, record_hash FROM audit_event WHERE chain_scope = $1 AND chain_seq IS NOT NULL ORDER BY chain_seq DESC LIMIT 1
+94.3|5463|0.02|5463|INSERT INTO consumed_event (consumer, event_id, processed_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
+78.6|5459|0.01|5459|SELECT COUNT(*) FROM audit_event WHERE id = $1
+55.3|11032|0.01|11032|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+54.3|5463|0.01|0|SELECT id, tenant_id, voucher_no, voucher_date, period_id, period_no, status, source, source_ref, summary, memo, currency, total_debit, total_credit, attachment_file_name, attachment_content_type, attachment_size_bytes, 
+49.0|5855|0.01|5855|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+39.2|5851|0.01|5851|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+36.7|5855|0.01|5855|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+13.1|55|0.24|0|UPDATE outbox_event SET status = 'PENDING', updated_at = $1 WHERE status = 'SENDING' AND updated_at < $2
+12.3|5459|0.00|5459|SELECT pg_advisory_xact_lock($1)
+3.6|196|0.02|0|UPDATE outbox_event SET status = 'PENDING', updated_at = $1 WHERE status = 'SENDING' AND updated_at < $2
+3.1|388|0.01|388|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+3.1|196|0.02|0|UPDATE outbox_event SET status = 'PENDING', updated_at = $1 WHERE status = 'SENDING' AND updated_at < $2
+3.0|196|0.02|0|WITH candidate AS ( SELECT id FROM outbox_event WHERE status = 'PENDING' AND next_attempt_at <= $1 ORDER BY next_attempt_at, id LIMIT $2 FOR UPDATE SKIP LOCKED ) UPDATE outbox_event o SET status = 'SENDING', updated_at =
+3.0|194|0.02|0|WITH candidate AS ( SELECT id FROM outbox_event WHERE status = 'PENDING' AND next_attempt_at <= $1 ORDER BY next_attempt_at, id LIMIT $2 FOR UPDATE SKIP LOCKED ) UPDATE outbox_event o SET status = 'SENDING', updated_at =
+2.9|392|0.01|392|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+2.8|196|0.01|0|WITH candidate AS ( SELECT id FROM outbox_event WHERE status = 'PENDING' AND next_attempt_at <= $1 ORDER BY next_attempt_at, id LIMIT $2 FOR UPDATE SKIP LOCKED ) UPDATE outbox_event o SET status = 'SENDING', updated_at =
+2.8|196|0.01|0|WITH candidate AS ( SELECT id FROM outbox_event WHERE status = 'PENDING' AND next_attempt_at <= $1 ORDER BY next_attempt_at, id LIMIT $2 FOR UPDATE SKIP LOCKED ) UPDATE outbox_event o SET status = 'SENDING', updated_at =

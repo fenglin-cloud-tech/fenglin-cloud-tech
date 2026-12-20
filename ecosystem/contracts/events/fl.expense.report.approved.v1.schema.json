@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.expense.report.approved.v1.schema.json",
+  "title": "fl.expense.report.approved v1",
+  "description": "费用报销单审批通过领域事件（丰麟云财务·费用报销），财务会计消费后自动生成凭证",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reportId",
+    "reportNo",
+    "tenantId",
+    "applicant",
+    "amount",
+    "currency",
+    "category",
+    "status",
+    "resolvedAt"
+  ],
+  "properties": {
+    "reportId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "reportNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "applicant": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "amount": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "金额，精度 4 位小数，服务端按 DECIMAL(20,4) 存储"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "default": "CNY"
+    },
+    "category": {
+      "type": "string",
+      "maxLength": 32,
+      "description": "费用类别，财务会计按 fin_expense_category_account 映射到费用科目"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["APPROVED"]
+    },
+    "operator": {
+      "type": ["string", "null"],
+      "maxLength": 64
+    },
+    "comment": {
+      "type": ["string", "null"],
+      "maxLength": 500
+    },
+    "resolvedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "审批完成时间，决定自动凭证的会计期间"
+    }
+  }
+}

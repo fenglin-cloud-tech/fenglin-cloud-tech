@@ -1,0 +1,59 @@
+[
+  {
+    "vus": 10,
+    "requests": 9081,
+    "rps": 100.9,
+    "p50": 85.1,
+    "p95": 224.7,
+    "p99": 258.7,
+    "errorRate": 0.0,
+    "endpoints": {
+      "http://localhost:8080/api/auth/login": {
+        "count": 4541,
+        "p95": 243.4
+      },
+      "http://localhost:8080/api/auth/switch-tenant": {
+        "count": 4540,
+        "p95": 46.9
+      }
+    }
+  },
+  {
+    "vus": 50,
+    "requests": 11941,
+    "rps": 99.5,
+    "p50": 490.6,
+    "p95": 840.1,
+    "p99": 960.3,
+    "errorRate": 0.0,
+    "endpoints": {
+      "http://localhost:8080/api/auth/login": {
+        "count": 5970,
+        "p95": 897.8
+      },
+      "http://localhost:8080/api/auth/switch-tenant": {
+        "count": 5971,
+        "p95": 585.4
+      }
+    }
+  },
+  {
+    "vus": 100,
+    "requests": 11757,
+    "rps": 98.0,
+    "p50": 1016.9,
+    "p95": 1585.4,
+    "p99": 1823.6,
+    "errorRate": 0.0,
+    "endpoints": {
+      "http://localhost:8080/api/auth/login": {
+        "count": 5880,
+        "p95": 1691.5
+      },
+      "http://localhost:8080/api/auth/switch-tenant": {
+        "count": 5877,
+        "p95": 1394.9
+      }
+    }
+  }
+]

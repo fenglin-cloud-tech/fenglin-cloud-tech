@@ -1,0 +1,25 @@
+70835.8|71365|0.99|71365|UPDATE outbox_event SET status = 'SENT', updated_at = $1, last_error = NULL WHERE id = $2
+51480.1|71362|0.72|71362|INSERT INTO outbox_event (id, topic, event_type, tenant_id, payload, status, attempts, next_attempt_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, 'PENDING', 0, $6, $7, $8)
+23576.8|71362|0.33|71361|SELECT id, topic, event_type, tenant_id, payload, attempts, created_at FROM outbox_event WHERE id = $1 AND status = 'PENDING'
+15502.1|35681|0.43|35681|INSERT INTO wb_todo (id, tenant_id, type, title, status, priority, unread, source_app_id, source_app_name, applicant, department, amount, currency, business_id, business_no, category, submitted_at, due_at, summary, resol
+6033.4|35681|0.17|35681|INSERT INTO wb_message (id, tenant_id, category, title, body, level, is_read, link, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING
+5079.0|35683|0.14|35683|INSERT INTO audit_event (id, tenant_id, actor_id, actor_name, client_id, action, object_type, object_id, result, detail, request_id, ip, occurred_at, chain_scope, chain_seq, prev_hash, record_hash) VALUES ($1, $2, $3, $4
+3738.8|35681|0.10|35681|INSERT INTO expense_report (id, tenant_id, report_no, applicant, amount, currency, category, status, submitted_at, employee_id, department_id, department_name, cost_center, manager_id, manager_name, approver_id, approver
+3636.1|35681|0.10|71362|SELECT u.id, u.display_name, m.roles FROM app_user u JOIN tenant_membership m ON m.user_id = u.id WHERE m.tenant_id = $1 AND u.status = 'ACTIVE' AND (m.roles LIKE '%TENANT_ADMIN%' OR m.roles LIKE '%HR_ADMIN%') AND u.id <
+3574.8|35681|0.10|35681|INSERT INTO wb_activity (id, tenant_id, app_id, app_name, actor, action, object_id, occurred_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING
+1756.1|35681|0.05|35681|INSERT INTO consumed_event (consumer, event_id, processed_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
+1439.1|35683|0.04|35683|SELECT chain_seq, record_hash FROM audit_event WHERE chain_scope = $1 AND chain_seq IS NOT NULL ORDER BY chain_seq DESC LIMIT 1
+955.4|35681|0.03|35681|SELECT COUNT(*) FROM consumed_event WHERE consumer = $1 AND event_id = $2
+865.1|35686|0.02|35686|SELECT COUNT(*) FROM audit_event WHERE id = $1
+802.7|35681|0.02|35681|SELECT tenant_id, employee_id, employee_no, name, iam_user_id, department_id, department_name, cost_center, manager_id, manager_name, status FROM expense_employee_projection WHERE tenant_id = $1 AND iam_user_id = $2
+647.7|35681|0.02|0|SELECT id, tenant_id, voucher_no, voucher_date, period_id, period_no, status, source, source_ref, summary, memo, currency, total_debit, total_credit, attachment_file_name, attachment_content_type, attachment_size_bytes, 
+634.9|35681|0.02|35681|SELECT tenant_id, employee_id, employee_no, name, iam_user_id, department_id, department_name, cost_center, manager_id, manager_name, status FROM expense_employee_projection WHERE tenant_id = $1 AND employee_id = $2
+401.9|35902|0.01|35902|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+397.4|35897|0.01|35897|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+394.1|35907|0.01|35907|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+391.6|35897|0.01|35897|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+353.8|36273|0.01|36273|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+302.1|478|0.63|4|UPDATE outbox_event SET status = 'SENDING', updated_at = $1 WHERE id = $2 AND status = 'PENDING'
+224.8|35683|0.01|35683|SELECT pg_advisory_xact_lock($1)
+69.2|55|1.26|478|SELECT id, topic, event_type, tenant_id, payload, attempts, created_at FROM outbox_event WHERE status = 'PENDING' AND next_attempt_at <= $1 ORDER BY created_at, id LIMIT $2
+3.7|2|1.87|2|INSERT INTO outbox_event (id, topic, event_type, tenant_id, payload, status, attempts, next_attempt_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $9, $10, $6, $7, $8)

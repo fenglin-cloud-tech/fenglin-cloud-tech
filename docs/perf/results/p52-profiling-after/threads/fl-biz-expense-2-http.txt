@@ -1,0 +1,40 @@
+"http-nio-8085-Poller" #47 [306632] daemon prio=5 os_prio=0 cpu=10910.84ms elapsed=1896.21s tid=0x00007f8d6d33d2d0 nid=306632 runnable  [0x00007f8ceac15000]
+   java.lang.Thread.State: RUNNABLE
+	at java.lang.Integer.valueOf(java.base@21.0.13.1/Integer.java:1083)
+	at sun.nio.ch.EPollSelectorImpl.processEvents(java.base@21.0.13.1/EPollSelectorImpl.java:198)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.13.1/EPollSelectorImpl.java:141)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.13.1/SelectorImpl.java:130)
+	- locked <0x00000000ee911468> (a sun.nio.ch.Util$2)
+--
+"http-nio-8085-Acceptor" #48 [306633] daemon prio=5 os_prio=0 cpu=241.30ms elapsed=1896.20s tid=0x00007f8d6d343db0 nid=306633 runnable  [0x00007f8ceab15000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.Net.accept(java.base@21.0.13.1/Native Method)
+	at sun.nio.ch.ServerSocketChannelImpl.implAccept(java.base@21.0.13.1/ServerSocketChannelImpl.java:433)
+	at sun.nio.ch.ServerSocketChannelImpl.accept(java.base@21.0.13.1/ServerSocketChannelImpl.java:399)
+	at org.apache.tomcat.util.net.NioEndpoint.serverSocketAccept(NioEndpoint.java:518)
+	at org.apache.tomcat.util.net.NioEndpoint.serverSocketAccept(NioEndpoint.java:71)
+--
+"http-nio-8085-exec-23" #59711 [368520] daemon prio=5 os_prio=0 cpu=2061.25ms elapsed=1560.77s tid=0x00007f8cac1074f0 nid=368520 waiting on condition  [0x00007f8ce8915000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.13.1/Native Method)
+	- parking to wait for  <0x00000000ef0761c8> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.13.1/LockSupport.java:269)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.13.1/AbstractQueuedSynchronizer.java:1797)
+	at java.util.concurrent.LinkedBlockingQueue.poll(java.base@21.0.13.1/LinkedBlockingQueue.java:460)
+--
+"http-nio-8085-exec-28" #59737 [368553] daemon prio=5 os_prio=0 cpu=2017.13ms elapsed=1559.96s tid=0x00007f8cac11cb50 nid=368553 waiting on condition  [0x00007f8ce8315000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.13.1/Native Method)
+	- parking to wait for  <0x00000000ef0761c8> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.13.1/LockSupport.java:269)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.13.1/AbstractQueuedSynchronizer.java:1797)
+	at java.util.concurrent.LinkedBlockingQueue.poll(java.base@21.0.13.1/LinkedBlockingQueue.java:460)
+--
+"http-nio-8085-exec-38" #59795 [368630] daemon prio=5 os_prio=0 cpu=1970.76ms elapsed=1558.28s tid=0x00007f8cac12c970 nid=368630 waiting on condition  [0x00007f8cab3fe000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.13.1/Native Method)
+	- parking to wait for  <0x00000000ef0761c8> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.13.1/LockSupport.java:269)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.13.1/AbstractQueuedSynchronizer.java:1797)
+	at java.util.concurrent.LinkedBlockingQueue.poll(java.base@21.0.13.1/LinkedBlockingQueue.java:460)
+--

@@ -1,0 +1,1298 @@
+openapi: 3.0.3
+info:
+  title: 丰麟云枢 · 丰麟云数据·智能预测与 AI 应用（FL-DAI-04）API
+  version: 0.1.0
+  description: |
+    智能应用域 P2 接口：智能预测、风险预警、智能审单与受限问答。
+
+    统一约定：
+    - 所有接口经用户端网关（`/api/ai/**` → 8099）访问，网关注入
+      `X-FL-User` / `X-FL-Tenant` / `X-FL-Perms` 受信头；域内按 `@RequirePermission` 二次校验。
+    - 响应体统一为 `{ code, message, requestId, data }`；成功时 `code=OK`，失败为 `FL1004xx`。
+    - 权限点：`ai:forecast:read/run`、`ai:risk:read`、`ai:audit:read/review`、
+      `ai:assistant:ask`。
+    - 定位边界：本域只做「预测 + 预警 + 审单 + 问答」；报表、指标资产、看板与指标口径定义
+      归数据域（`/api/bi/**`，fl-biz-bi），本域只引用 BI 指标编码与口径版本，不复制指标与报表。
+    - 推理由可替换适配层实现（本地统计/规则基线），不引入外部大模型依赖；
+      预测算法、风险权重与阈值、审单规则均按租户可配置。
+    - 预测：销售预测（客户/物料/区域/期间）与现金流预测；算法 `MOVING_AVERAGE`（移动平均）、
+      `EXPONENTIAL_SMOOTHING`（指数平滑）、`LINEAR_REGRESSION`（线性回归）；输出预测值、
+      置信区间与回测 `mape` / `biasRate` / `accuracyRate`（均为百分比，保留 4 位小数）。
+    - 风险预警：客户流失按活跃度、订单频次、金额下滑、投诉工单加权评分，输出
+      `HIGH/MEDIUM/LOW` 分层与 `features[].contribution` 特征贡献；经营异常对收入、成本、
+      库存、回款序列做滚动窗口 Z 分数离群点检测，严重程度按相对偏离幅度分层。
+    - 智能审单：报销/发票/合同三类单据的规则引擎 + 模型建议；仅输出合规风险分与建议，
+      **不自动过账**；`status` 保持 `PENDING` 直到人工确认，确认结果、操作人与意见审计留痕。
+    - 智能问答：检索租户内指标口径与业务数据 → 查询 → 回答；`ANSWERED` 必须携带
+      `sources`（数据来源）与 `calibers`（口径引用）；检索不到数据返回 `NO_DATA`，不得编造。
+    - 事件（事务性 Outbox + 消费端 eventId 幂等）：`fl.ai.forecast.completed.v1`、
+      `fl.ai.risk.alert.raised.v1`、`fl.ai.review.suggested.v1`、`fl.ai.review.confirmed.v1`、
+      `fl.ai.assistant.answered.v1`；消费 `fl.bi.metric.changed.v1` 维护指标引用版本。
+servers:
+  - url: http://localhost:8080
+    description: 本地用户端网关
+tags:
+  - name: 智能预测
+  - name: 风险预警
+  - name: 智能审单
+  - name: 智能问答
+
+paths:
+  # ---------------------------------------------------------------- 智能预测
+  /api/ai/forecast/models:
+    get:
+      tags: [智能预测]
+      summary: 预测模型与阈值配置列表
+      operationId: listForecastModels
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:forecast:read
+      parameters:
+        - name: targetType
+          in: query
+          description: 预测目标类型
+          schema: { type: string, enum: [SALES, CASHFLOW] }
+      responses:
+        '200':
+          description: 模型配置列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ModelProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/ai/forecast/models/{modelId}:
+    get:
+      tags: [智能预测]
+      summary: 预测模型详情
+      operationId: getForecastModel
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:forecast:read
+      parameters:
+        - $ref: '#/components/parameters/ModelId'
+      responses:
+        '200':
+          description: 模型配置
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ModelProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    put:
+      tags: [智能预测]
+      summary: 调整预测模型参数与阈值
+      description: 算法、滑动窗口、平滑系数、置信水平与最少历史期数可配置；版本号递增并审计留痕。
+      operationId: updateForecastModel
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:forecast:run
+      parameters:
+        - $ref: '#/components/parameters/ModelId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModelProfileRequest' }
+      responses:
+        '200':
+          description: 更新后的模型配置
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ModelProfile' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/ai/forecast/runs:
+    get:
+      tags: [智能预测]
+      summary: 预测批次列表
+      operationId: listForecastRuns
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:forecast:read
+      parameters:
+        - name: targetType
+          in: query
+          schema: { type: string, enum: [SALES, CASHFLOW] }
+        - name: subjectId
+          in: query
+          description: 预测对象（客户/物料/区域/总账）
+          schema: { type: string }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: 预测批次分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ForecastRunPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+    post:
+      tags: [智能预测]
+      summary: 执行预测
+      description: 读取租户内历史序列，按算法输出预测值与置信区间，并给出回测 MAPE、偏差率与准确率。
+      operationId: createForecastRun
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:forecast:run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ForecastRunRequest' }
+      responses:
+        '200':
+          description: 预测批次与预测点
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ForecastRunDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/ai/forecast/runs/{runId}:
+    get:
+      tags: [智能预测]
+      summary: 预测批次详情（预测点与置信区间）
+      operationId: getForecastRun
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:forecast:read
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 预测批次详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ForecastRunDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/ai/forecast/runs/{runId}/accuracy:
+    get:
+      tags: [智能预测]
+      summary: 预测准确率（回测 MAPE、偏差率与逐期误差）
+      operationId: getForecastAccuracy
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:forecast:read
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 回测准确率
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ForecastAccuracy' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/ai/forecast/runs/{runId}/rerun:
+    post:
+      tags: [智能预测]
+      summary: 手动重算预测
+      description: 复用原批次参数生成新批次，`triggeredBy=RERUN` 并记录 `sourceRunId`。
+      operationId: rerunForecast
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:forecast:run
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 重算后的预测批次
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ForecastRunDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ---------------------------------------------------------------- 风险预警
+  /api/ai/risk/churn:
+    get:
+      tags: [风险预警]
+      summary: 客户流失评分分层列表
+      operationId: listChurnScores
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:risk:read
+      parameters:
+        - name: level
+          in: query
+          schema: { type: string, enum: [HIGH, MEDIUM, LOW] }
+        - name: keyword
+          in: query
+          description: 按客户编码/名称模糊匹配
+          schema: { type: string }
+      responses:
+        '200':
+          description: 客户流失评分列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ChurnScore' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/ai/risk/churn/{customerId}:
+    get:
+      tags: [风险预警]
+      summary: 客户流失评分详情（特征贡献）
+      operationId: getChurnScore
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:risk:read
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      responses:
+        '200':
+          description: 客户流失评分
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ChurnScore' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/ai/risk/churn/evaluate:
+    post:
+      tags: [风险预警]
+      summary: 按当前权重与阈值重算客户流失评分
+      description: 重算后写回评分与特征贡献；分层为 HIGH 的客户生成预警（同一客户去重）。
+      operationId: evaluateChurn
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:risk:read
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChurnEvaluateRequest' }
+      responses:
+        '200':
+          description: 重算结果与分层统计
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ChurnEvaluation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/ai/risk/anomalies:
+    get:
+      tags: [风险预警]
+      summary: 经营异常离群点列表
+      operationId: listAnomalies
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:risk:read
+      parameters:
+        - name: seriesType
+          in: query
+          schema: { type: string, enum: [REVENUE, COST, INVENTORY, COLLECTION] }
+        - name: severity
+          in: query
+          schema: { type: string, enum: [HIGH, MEDIUM, LOW] }
+      responses:
+        '200':
+          description: 异常点列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AnomalyPoint' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/ai/risk/anomalies/detect:
+    post:
+      tags: [风险预警]
+      summary: 执行经营异常检测
+      description: 对指定（或全部）序列做滚动窗口 Z 分数检测；高严重度离群点生成预警。
+      operationId: detectAnomalies
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:risk:read
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnomalyDetectRequest' }
+      responses:
+        '200':
+          description: 本次检测结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AnomalyDetection' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/ai/risk/alerts:
+    get:
+      tags: [风险预警]
+      summary: 风险预警列表
+      operationId: listRiskAlerts
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:risk:read
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [OPEN, ACKNOWLEDGED, CLOSED] }
+        - name: riskType
+          in: query
+          schema: { type: string, enum: [CHURN, BUSINESS_ANOMALY] }
+      responses:
+        '200':
+          description: 预警列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/RiskAlert' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/ai/risk/alerts/{alertId}/ack:
+    post:
+      tags: [风险预警]
+      summary: 确认预警（仅 OPEN 可确认）
+      operationId: acknowledgeRiskAlert
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:risk:read
+      parameters:
+        - $ref: '#/components/parameters/AlertId'
+      responses:
+        '200':
+          description: 已确认的预警
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/RiskAlert' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 智能审单
+  /api/ai/audit/rules:
+    get:
+      tags: [智能审单]
+      summary: 审单规则列表
+      operationId: listReviewRules
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:audit:read
+      parameters:
+        - name: docType
+          in: query
+          schema: { type: string, enum: [EXPENSE, INVOICE, CONTRACT] }
+      responses:
+        '200':
+          description: 规则列表（含适用全部单据类型的规则）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ReviewRule' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/ai/audit/rules/{ruleId}:
+    put:
+      tags: [智能审单]
+      summary: 调整审单规则阈值与严重程度
+      operationId: updateReviewRule
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:audit:review
+      parameters:
+        - $ref: '#/components/parameters/RuleId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewRuleRequest' }
+      responses:
+        '200':
+          description: 更新后的规则
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ReviewRule' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/ai/audit/cases:
+    get:
+      tags: [智能审单]
+      summary: 审单批次列表
+      operationId: listReviewCases
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:audit:read
+      parameters:
+        - name: docType
+          in: query
+          schema: { type: string, enum: [EXPENSE, INVOICE, CONTRACT] }
+        - name: status
+          in: query
+          schema: { type: string, enum: [PENDING, CONFIRMED, REJECTED, ESCALATED] }
+        - name: riskLevel
+          in: query
+          schema: { type: string, enum: [HIGH, MEDIUM, LOW] }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: 审单批次分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ReviewCasePage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+    post:
+      tags: [智能审单]
+      summary: 提交单据生成审单建议
+      description: 规则引擎与模型建议只输出合规风险分、命中项与处理建议，单据保持 PENDING，不自动过账。
+      operationId: submitReviewCase
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:audit:read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewCaseRequest' }
+      responses:
+        '200':
+          description: 审单建议
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ReviewCaseDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/ai/audit/cases/{caseId}:
+    get:
+      tags: [智能审单]
+      summary: 审单批次详情（规则命中与模型建议）
+      operationId: getReviewCase
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:audit:read
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+      responses:
+        '200':
+          description: 审单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ReviewCaseDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/ai/audit/cases/{caseId}/review:
+    post:
+      tags: [智能审单]
+      summary: 人工确认审单结论
+      description: CONFIRM/REJECT/ESCALATE 三选一；只记录人工结论与审计留痕，不触发过账。
+      operationId: reviewCase
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:audit:review
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewDecisionRequest' }
+      responses:
+        '200':
+          description: 人工确认后的审单批次
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ReviewCaseDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 智能问答
+  /api/ai/assistant/catalog:
+    get:
+      tags: [智能问答]
+      summary: 可问答口径目录（指标与 AI 口径引用）
+      operationId: listAssistantCatalog
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:assistant:ask
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string, enum: [METRIC, FORECAST, RISK, REVIEW] }
+        - name: keyword
+          in: query
+          description: 按编码/名称/关键词模糊匹配
+          schema: { type: string }
+      responses:
+        '200':
+          description: 口径目录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CatalogEntry' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/ai/assistant/questions:
+    post:
+      tags: [智能问答]
+      summary: 提问（检索 → 查询 → 回答）
+      description: |
+        答案必须携带数据来源与口径引用；检索不到匹配口径或租户数据时返回 `NO_DATA`，
+        不输出任何推测数值。
+      operationId: askAssistant
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:assistant:ask
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AskRequest' }
+      responses:
+        '200':
+          description: 问答结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AssistantAnswer' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+    get:
+      tags: [智能问答]
+      summary: 问答记录（含答案与引用）
+      operationId: listAssistantQuestions
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:assistant:ask
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: 问答记录分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/QuestionPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/ai/assistant/questions/{questionId}:
+    get:
+      tags: [智能问答]
+      summary: 单条问答详情
+      operationId: getAssistantQuestion
+      security: [{ bearerAuth: [] }]
+      x-permission: ai:assistant:ask
+      parameters:
+        - $ref: '#/components/parameters/QuestionId'
+      responses:
+        '200':
+          description: 问答详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AssistantAnswer' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    ModelId:
+      name: modelId
+      in: path
+      required: true
+      description: 模型 ID 或编码
+      schema: { type: string }
+    RunId:
+      name: runId
+      in: path
+      required: true
+      schema: { type: string }
+    CustomerId:
+      name: customerId
+      in: path
+      required: true
+      schema: { type: string }
+    AlertId:
+      name: alertId
+      in: path
+      required: true
+      schema: { type: string }
+    RuleId:
+      name: ruleId
+      in: path
+      required: true
+      schema: { type: string }
+    CaseId:
+      name: caseId
+      in: path
+      required: true
+      schema: { type: string }
+    QuestionId:
+      name: questionId
+      in: path
+      required: true
+      schema: { type: string }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  responses:
+    BadRequest:
+      description: 请求参数非法
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: 缺少身份或租户上下文
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: 缺少权限点
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 资源不存在或不属于当前租户
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 重复提交或状态已流转
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unprocessable:
+      description: 业务前置条件不满足（如未配置模型、无可评分客户）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Envelope:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, example: OK }
+        message: { type: string, example: success }
+        requestId: { type: string }
+        data: {}
+
+    Error:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, example: FL100403 }
+        message: { type: string }
+        requestId: { type: string }
+        data: { type: object, nullable: true }
+
+    ModelProfile:
+      type: object
+      required: [id, code, name, targetType, algorithm, windowSize, alpha, confidenceLevel,
+                 minHistoryPoints, status, modelVersion]
+      properties:
+        id: { type: string }
+        code: { type: string, example: fcst_sales_lr }
+        name: { type: string, example: 销售预测·线性回归基线 }
+        targetType: { type: string, enum: [SALES, CASHFLOW] }
+        algorithm: { type: string, enum: [MOVING_AVERAGE, EXPONENTIAL_SMOOTHING, LINEAR_REGRESSION] }
+        windowSize: { type: integer, minimum: 1, maximum: 24 }
+        alpha: { type: number, format: double, minimum: 0.01, maximum: 0.99 }
+        confidenceLevel: { type: number, format: double, minimum: 0.5, maximum: 0.99 }
+        minHistoryPoints: { type: integer, minimum: 3, maximum: 36 }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        description: { type: string, nullable: true }
+        modelVersion: { type: integer }
+        updatedBy: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time }
+
+    ModelProfileRequest:
+      type: object
+      properties:
+        name: { type: string, maxLength: 120 }
+        algorithm: { type: string, enum: [MOVING_AVERAGE, EXPONENTIAL_SMOOTHING, LINEAR_REGRESSION] }
+        windowSize: { type: integer, minimum: 1, maximum: 24 }
+        alpha: { type: number, format: double, minimum: 0.01, maximum: 0.99 }
+        confidenceLevel: { type: number, format: double, minimum: 0.5, maximum: 0.99 }
+        minHistoryPoints: { type: integer, minimum: 3, maximum: 36 }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        description: { type: string, maxLength: 500 }
+
+    ForecastRun:
+      type: object
+      required: [id, runNo, targetType, subjectType, subjectId, algorithm, horizon,
+                 periodFrom, periodTo, historyPoints, backtestPoints, confidenceLevel, status,
+                 triggeredBy]
+      properties:
+        id: { type: string }
+        runNo: { type: string, example: FC2026120002 }
+        targetType: { type: string, enum: [SALES, CASHFLOW] }
+        subjectType: { type: string, enum: [CUSTOMER, MATERIAL, REGION, WAREHOUSE, TOTAL] }
+        subjectId: { type: string, example: rg_east }
+        subjectName: { type: string, nullable: true, example: 华东 }
+        algorithm: { type: string, enum: [MOVING_AVERAGE, EXPONENTIAL_SMOOTHING, LINEAR_REGRESSION] }
+        modelCode: { type: string, nullable: true }
+        horizon: { type: integer, minimum: 1, maximum: 12 }
+        periodFrom: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
+        periodTo: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
+        historyPoints: { type: integer }
+        backtestPoints: { type: integer }
+        confidenceLevel: { type: number, format: double }
+        mape: { type: number, format: double, nullable: true, description: 回测平均绝对百分比误差（%） }
+        biasRate: { type: number, format: double, nullable: true, description: 回测偏差率（%），正值为高估 }
+        accuracyRate: { type: number, format: double, nullable: true, description: 回测准确率（%）= 100 - MAPE }
+        status: { type: string, enum: [SUCCEEDED, FAILED] }
+        triggeredBy: { type: string, enum: [MANUAL, RERUN, SCHEDULE] }
+        sourceRunId: { type: string, nullable: true }
+        operatorId: { type: string, nullable: true }
+        operatorName: { type: string, nullable: true }
+        parameters: { type: object, additionalProperties: true }
+        createdAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time, nullable: true }
+
+    ForecastPoint:
+      type: object
+      required: [period, forecastValue, lowerBound, upperBound]
+      properties:
+        period: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
+        forecastValue: { type: number }
+        lowerBound: { type: number }
+        upperBound: { type: number }
+        actualValue: { type: number, nullable: true }
+
+    BacktestSample:
+      type: object
+      required: [period, actual, predicted, errorRate]
+      properties:
+        period: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
+        actual: { type: number }
+        predicted: { type: number }
+        errorRate: { type: number, description: 绝对百分比误差（%） }
+
+    ForecastRunDetail:
+      type: object
+      required: [run, points, backtest]
+      properties:
+        run: { $ref: '#/components/schemas/ForecastRun' }
+        points:
+          type: array
+          items: { $ref: '#/components/schemas/ForecastPoint' }
+        backtest:
+          type: array
+          items: { $ref: '#/components/schemas/BacktestSample' }
+
+    ForecastAccuracy:
+      type: object
+      required: [runId, runNo, algorithm, historyPoints, backtestPoints, mape, biasRate,
+                 accuracyRate, method, samples]
+      properties:
+        runId: { type: string }
+        runNo: { type: string }
+        algorithm: { type: string }
+        historyPoints: { type: integer }
+        backtestPoints: { type: integer }
+        mape: { type: number, format: double }
+        biasRate: { type: number, format: double }
+        accuracyRate: { type: number, format: double }
+        method: { type: string, description: 回测口径说明 }
+        samples:
+          type: array
+          items: { $ref: '#/components/schemas/BacktestSample' }
+
+    ForecastRunRequest:
+      type: object
+      properties:
+        targetType: { type: string, enum: [SALES, CASHFLOW], default: SALES }
+        subjectType: { type: string, enum: [CUSTOMER, MATERIAL, REGION, WAREHOUSE, TOTAL] }
+        subjectId: { type: string, description: 缺省时取该目标类型下首个可用序列 }
+        algorithm: { type: string, enum: [MOVING_AVERAGE, EXPONENTIAL_SMOOTHING, LINEAR_REGRESSION] }
+        modelCode: { type: string, description: 指定模型配置（优先级高于 algorithm） }
+        horizon: { type: integer, minimum: 1, maximum: 12, default: 3 }
+        historyPeriods: { type: integer, minimum: 3, maximum: 36, default: 36 }
+        backtestPoints: { type: integer, minimum: 1, maximum: 12, default: 3 }
+        confidenceLevel: { type: number, format: double, minimum: 0.5, maximum: 0.99 }
+
+    ForecastRunPage:
+      type: object
+      required: [items, total, page, size]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ForecastRun' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+
+    ChurnFeature:
+      type: object
+      required: [code, label, weight, dimensionScore, contribution, value]
+      properties:
+        code: { type: string, enum: [activity, frequency, decline, complaint] }
+        label: { type: string, example: 活跃度 }
+        weight: { type: number, format: double }
+        dimensionScore: { type: number, description: 维度风险分（0-100） }
+        contribution: { type: number, description: 加权贡献分 }
+        value: { type: string, description: 特征取值说明 }
+
+    ChurnScore:
+      type: object
+      required: [customerId, customerName, level, score, features, modelCode, evaluatedAt]
+      properties:
+        customerId: { type: string }
+        customerName: { type: string }
+        region: { type: string, nullable: true }
+        level: { type: string, enum: [HIGH, MEDIUM, LOW] }
+        score: { type: number, description: 流失风险综合分（0-100） }
+        activityScore: { type: number }
+        frequencyScore: { type: number }
+        declineScore: { type: number }
+        complaintScore: { type: number }
+        orderCountRecent: { type: integer }
+        orderCountPrevious: { type: integer }
+        amountRecent: { type: number }
+        amountPrevious: { type: number }
+        complaintCount: { type: integer }
+        ticketCount: { type: integer }
+        lastOrderPeriod: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
+        modelCode: { type: string }
+        features:
+          type: array
+          items: { $ref: '#/components/schemas/ChurnFeature' }
+        evaluatedAt: { type: string, format: date-time }
+
+    ChurnEvaluation:
+      type: object
+      required: [modelCode, total, high, medium, low, evaluatedAt, items]
+      properties:
+        modelCode: { type: string }
+        total: { type: integer }
+        high: { type: integer }
+        medium: { type: integer }
+        low: { type: integer }
+        evaluatedAt: { type: string, format: date-time }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ChurnScore' }
+
+    ChurnEvaluateRequest:
+      type: object
+      properties:
+        modelCode: { type: string, description: 缺省使用当前租户启用的流失模型 }
+
+    AnomalyPoint:
+      type: object
+      required: [seriesType, subjectId, period, actualValue, expectedValue, deviationRate,
+                 zscore, direction, severity, method, detectedAt]
+      properties:
+        seriesType: { type: string, enum: [REVENUE, COST, INVENTORY, COLLECTION] }
+        subjectId: { type: string }
+        subjectName: { type: string, nullable: true }
+        period: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
+        actualValue: { type: number }
+        expectedValue: { type: number, description: 滚动窗口期望值 }
+        deviationRate: { type: number, description: 相对偏离率，如 -0.4553 表示 -45.53% }
+        zscore: { type: number }
+        direction: { type: string, enum: [HIGH, LOW], description: 高于/低于期望 }
+        severity: { type: string, enum: [HIGH, MEDIUM, LOW], description: 按偏离幅度分层 }
+        method: { type: string, example: ZSCORE }
+        detectedAt: { type: string, format: date-time }
+
+    AnomalyDetection:
+      type: object
+      required: [threshold, detected, high, medium, low, detectedAt, items]
+      properties:
+        seriesType: { type: string, nullable: true }
+        threshold: { type: number, description: 生效的 Z 分数阈值 }
+        detected: { type: integer }
+        high: { type: integer }
+        medium: { type: integer }
+        low: { type: integer }
+        detectedAt: { type: string, format: date-time }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AnomalyPoint' }
+
+    AnomalyDetectRequest:
+      type: object
+      properties:
+        seriesType: { type: string, enum: [REVENUE, COST, INVENTORY, COLLECTION] }
+        zscore: { type: number, description: 覆盖模型默认 Z 阈值 }
+        window: { type: integer, minimum: 2, maximum: 24, description: 覆盖模型默认滚动窗口 }
+
+    RiskAlert:
+      type: object
+      required: [id, alertNo, riskType, subjectId, level, title, status, detectedAt]
+      properties:
+        id: { type: string }
+        alertNo: { type: string, example: AL2026120001 }
+        riskType: { type: string, enum: [CHURN, ANOMALY] }
+        sourceId: { type: string, nullable: true }
+        subjectId: { type: string }
+        subjectName: { type: string, nullable: true }
+        level: { type: string, enum: [HIGH, MEDIUM, LOW] }
+        title: { type: string }
+        detail: { type: string, nullable: true }
+        status: { type: string, enum: [OPEN, ACKNOWLEDGED, CLOSED] }
+        detectedAt: { type: string, format: date-time }
+        ackedBy: { type: string, nullable: true }
+        ackedAt: { type: string, format: date-time, nullable: true }
+
+    ReviewRule:
+      type: object
+      required: [id, code, name, docType, ruleType, severity, status]
+      properties:
+        id: { type: string }
+        code: { type: string, example: rule_expense_limit }
+        name: { type: string }
+        docType: { type: string, enum: [EXPENSE, INVOICE, CONTRACT, ALL] }
+        ruleType: { type: string, enum: [LIMIT, DUPLICATE, VENDOR, COMPLIANCE, EVIDENCE] }
+        severity: { type: string, enum: [HIGH, MEDIUM, LOW] }
+        thresholdValue: { type: number, nullable: true }
+        thresholdText: { type: string, nullable: true }
+        suggestion: { type: string, nullable: true }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        description: { type: string, nullable: true }
+        updatedBy: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time }
+
+    ReviewRuleRequest:
+      type: object
+      properties:
+        severity: { type: string, enum: [HIGH, MEDIUM, LOW] }
+        thresholdValue: { type: number }
+        thresholdText: { type: string, maxLength: 500 }
+        suggestion: { type: string, maxLength: 500 }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        description: { type: string, maxLength: 500 }
+
+    ReviewCase:
+      type: object
+      required: [id, caseNo, docType, docId, docNo, amount, status, riskScore, riskLevel,
+                 modelCode, submittedAt]
+      properties:
+        id: { type: string }
+        caseNo: { type: string, example: AIC2026120001 }
+        docType: { type: string, enum: [EXPENSE, INVOICE, CONTRACT] }
+        docId: { type: string }
+        docNo: { type: string }
+        title: { type: string, nullable: true }
+        applicantId: { type: string, nullable: true }
+        applicantName: { type: string, nullable: true }
+        department: { type: string, nullable: true }
+        amount: { type: number }
+        currency: { type: string, example: CNY }
+        vendorId: { type: string, nullable: true }
+        vendorName: { type: string, nullable: true }
+        vendorRiskLevel: { type: string, enum: [NORMAL, WATCH, HIGH] }
+        attachmentCount: { type: integer }
+        taxRate: { type: number, nullable: true }
+        status: { type: string, enum: [PENDING, CONFIRMED, REJECTED, ESCALATED] }
+        riskScore: { type: number, description: 合规风险分（0-100） }
+        riskLevel: { type: string, enum: [HIGH, MEDIUM, LOW] }
+        modelCode: { type: string, example: rule_model_v1 }
+        recommendation: { type: string, description: 处理建议，仅建议不过账 }
+        submittedAt: { type: string, format: date-time }
+        reviewedAt: { type: string, format: date-time, nullable: true }
+        reviewerId: { type: string, nullable: true }
+        reviewerName: { type: string, nullable: true }
+        decision: { type: string, nullable: true, enum: [CONFIRM, REJECT, ESCALATE] }
+        reviewComment: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ReviewFinding:
+      type: object
+      required: [id, ruleCode, findingType, severity, message, source, createdAt]
+      properties:
+        id: { type: string }
+        ruleCode: { type: string }
+        findingType: { type: string, enum: [LIMIT, DUPLICATE, VENDOR, COMPLIANCE, EVIDENCE] }
+        severity: { type: string, enum: [HIGH, MEDIUM, LOW] }
+        message: { type: string }
+        suggestion: { type: string, nullable: true }
+        evidence: { type: string, description: JSON 字符串形式的证据 }
+        source: { type: string, enum: [RULE, MODEL] }
+        createdAt: { type: string, format: date-time }
+
+    ReviewCaseDetail:
+      type: object
+      required: [reviewCase, findings]
+      properties:
+        reviewCase: { $ref: '#/components/schemas/ReviewCase' }
+        findings:
+          type: array
+          items: { $ref: '#/components/schemas/ReviewFinding' }
+
+    ReviewCaseRequest:
+      type: object
+      required: [docType, docId, docNo, amount]
+      properties:
+        docType: { type: string, enum: [EXPENSE, INVOICE, CONTRACT] }
+        docId: { type: string, maxLength: 40 }
+        docNo: { type: string, maxLength: 40 }
+        title: { type: string, maxLength: 200 }
+        applicantId: { type: string, maxLength: 64 }
+        applicantName: { type: string, maxLength: 64 }
+        department: { type: string, maxLength: 64 }
+        amount: { type: number, exclusiveMinimum: 0 }
+        currency: { type: string, example: CNY }
+        vendorId: { type: string, maxLength: 40 }
+        vendorName: { type: string, maxLength: 120 }
+        vendorRiskLevel: { type: string, enum: [NORMAL, WATCH, HIGH], default: NORMAL }
+        attachmentCount: { type: integer, minimum: 0, maximum: 1000, default: 0 }
+        taxRate: { type: number, description: 发票税率，如 0.13 }
+        submittedAt: { type: string, format: date-time }
+
+    ReviewDecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [CONFIRM, REJECT, ESCALATE] }
+        comment: { type: string, maxLength: 500, description: 驳回或上报时必填 }
+
+    ReviewCasePage:
+      type: object
+      required: [items, total, page, size]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ReviewCase' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+
+    CatalogEntry:
+      type: object
+      required: [id, code, name, category, sourceType, sourceDomain, caliber, keywords,
+                 sourceVersion, status]
+      properties:
+        id: { type: string }
+        code: { type: string, example: metric_revenue }
+        name: { type: string }
+        category: { type: string, enum: [METRIC, FORECAST, RISK, REVIEW] }
+        sourceType: { type: string, enum: [BI_METRIC, AI_DEFINITION] }
+        sourceDomain: { type: string, example: BI }
+        metricCode: { type: string, nullable: true, description: BI 指标编码引用，不复制指标定义 }
+        caliber: { type: string }
+        unit: { type: string, nullable: true }
+        keywords: { type: string }
+        sourceVersion: { type: integer, description: 指标口径版本，随 fl.bi.metric.changed.v1 更新 }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        updatedAt: { type: string, format: date-time }
+
+    AnswerSource:
+      type: object
+      required: [type, id, name]
+      properties:
+        type:
+          type: string
+          enum: [METRIC, OBSERVATION_SERIES, FORECAST_RUN, CHURN_SCORE, ANOMALY_POINT,
+                 REVIEW_RULE_SET, REVIEW_CASE, AI_RISK_MODEL]
+        id: { type: string }
+        name: { type: string }
+        detail: { type: string, nullable: true }
+
+    AnswerCaliber:
+      type: object
+      required: [code, name, caliber, sourceDomain, version]
+      properties:
+        code: { type: string, example: forecast_sales }
+        name: { type: string }
+        caliber: { type: string }
+        sourceDomain: { type: string }
+        version: { type: integer }
+
+    AssistantAnswer:
+      type: object
+      required: [questionId, questionNo, question, category, intent, status, answer, confidence,
+                 sources, calibers, askedAt]
+      properties:
+        questionId: { type: string }
+        questionNo: { type: string, example: QA2026120001 }
+        question: { type: string }
+        category: { type: string, enum: [METRIC, FORECAST, RISK, REVIEW, OTHER] }
+        intent: { type: string, enum: [METRIC, FORECAST, CHURN, ANOMALY, REVIEW, UNKNOWN] }
+        status: { type: string, enum: [ANSWERED, NO_DATA] }
+        answer: { type: string }
+        confidence: { type: number, format: double, description: NO_DATA 时为 0 }
+        sources:
+          type: array
+          description: 数据来源，ANSWERED 时不得为空
+          items: { $ref: '#/components/schemas/AnswerSource' }
+        calibers:
+          type: array
+          description: 口径引用，ANSWERED 时不得为空
+          items: { $ref: '#/components/schemas/AnswerCaliber' }
+        dataQuery: { type: object, additionalProperties: true }
+        askedBy: { type: string, nullable: true }
+        askedByName: { type: string, nullable: true }
+        askedAt: { type: string, format: date-time }
+
+    AskRequest:
+      type: object
+      required: [question]
+      properties:
+        question: { type: string, maxLength: 500, example: 华东区域下一季度销售预测是多少？ }
+        category: { type: string, enum: [METRIC, FORECAST, RISK, REVIEW, OTHER] }
+
+    QuestionPage:
+      type: object
+      required: [items, total, page, size]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AssistantAnswer' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }

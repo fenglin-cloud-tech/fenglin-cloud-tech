@@ -1,0 +1,21 @@
+[
+  {
+    "vus": 10,
+    "requests": 1396,
+    "rps": 23.3,
+    "p50": 47.0,
+    "p95": 175.7,
+    "p99": 734.6,
+    "errorRate": 0.0,
+    "endpoints": {
+      "bi:dataset-query": {
+        "count": 459,
+        "p95": 238.4
+      },
+      "bi:dashboard-refresh": {
+        "count": 937,
+        "p95": 135.5
+      }
+    }
+  }
+]

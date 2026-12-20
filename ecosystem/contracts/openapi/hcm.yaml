@@ -1,0 +1,4639 @@
+openapi: 3.1.0
+info:
+  title: 丰麟云枢 · 丰麟云人力·组织人事 API（FL-HCM-01）
+  version: 0.1.0
+  description: |
+    法人、部门、岗位、汇报关系与编制管理，员工花名册与入职/转正/调岗/离职全生命周期，
+    组织架构树、通讯录、人员搜索与劳动合同（附件仅保存元数据）。
+    入职同步开通 IAM 账号并绑定 employee_id，离职停用账号，调岗同步组织归属。
+    数据范围：HR 管理员看全租户，HR 经理看本人所在部门子树，员工仅看本人。
+    考勤与排班（FL-HCM-02）：班次排班、Web/移动打卡与迟到早退判定、请假与加班审批、
+    异常申诉、月度考勤汇总与月结锁定；权限点 att:read、att:clock、att:schedule:write、
+    att:leave:approve、att:summary:close，月结发布 fl.hcm.attendance.monthly_closed.v1 供薪酬。
+    招聘与人才（FL-HCM-03）：招聘需求、候选人、面试、Offer 审批与接受/拒绝、候选人转员工；
+    权限点 hcm:recruit:read、hcm:recruit:write、hcm:recruit:approve，
+    需求开放发布 fl.hcm.requisition.opened.v1，Offer 接受发布 fl.hcm.offer.accepted.v1。
+    绩效与目标（FL-HCM-04）：绩效周期、目标与关键结果、自评/上级评/互评、校准与结果；
+    权限点 hcm:perf:read、hcm:perf:write、hcm:perf:close，
+    周期关闭发布 fl.hcm.performance.cycle.closed.v1。
+    培训与学习（FL-HCM-06）：课程与课件元数据、内外部讲师、培训计划与预算、报名与审批、
+    培训班次与排课、签到与学时、考试与题库、证书发放与到期提醒、培训档案与学时统计、
+    合规培训完成率；课件与课程封面仅引用协同办公知识文章 id；
+    权限点 hcm:training:read、hcm:training:write、hcm:training:publish，
+    班次完成发布 fl.hcm.training.completed.v1，证书发放发布 fl.hcm.certificate.issued.v1。
+servers:
+  - url: http://localhost:8080
+    description: 用户端网关
+tags:
+  - name: org
+  - name: employee
+  - name: directory
+  - name: meta
+  - name: attendance
+  - name: recruit
+  - name: performance
+  - name: training
+security:
+  - bearerAuth: []
+paths:
+  /api/hcm/org/tree:
+    get:
+      tags: [org]
+      operationId: hcmOrgTree
+      summary: 组织架构树（法人 → 部门层级，附部门在岗人数）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OrgTree'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/hcm/legal-entities:
+    get:
+      tags: [org]
+      operationId: listHcmLegalEntities
+      summary: 法人清单
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LegalEntity'
+  /api/hcm/departments:
+    get:
+      tags: [org]
+      operationId: listHcmDepartments
+      summary: 部门列表（扁平，可按关键词与上级部门过滤）
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: parentId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Department'
+    post:
+      tags: [org]
+      operationId: createHcmDepartment
+      summary: 新建部门（需 hcm:org:write）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDepartmentRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Department'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/departments/{departmentId}:
+    put:
+      tags: [org]
+      operationId: updateHcmDepartment
+      summary: 更新部门（需 hcm:org:write）
+      parameters:
+        - $ref: '#/components/parameters/DepartmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDepartmentRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Department'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [org]
+      operationId: disableHcmDepartment
+      summary: 停用部门（存在下级或在职员工时拒绝）
+      parameters:
+        - $ref: '#/components/parameters/DepartmentId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Department'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/positions:
+    get:
+      tags: [org]
+      operationId: listHcmPositions
+      summary: 岗位列表
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Position'
+    post:
+      tags: [org]
+      operationId: createHcmPosition
+      summary: 新建岗位（需 hcm:org:write）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePositionRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Position'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/positions/{positionId}:
+    put:
+      tags: [org]
+      operationId: updateHcmPosition
+      summary: 更新岗位（需 hcm:org:write）
+      parameters:
+        - $ref: '#/components/parameters/PositionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePositionRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Position'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [org]
+      operationId: disableHcmPosition
+      summary: 停用岗位（仍有在职员工时拒绝）
+      parameters:
+        - $ref: '#/components/parameters/PositionId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Position'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/headcount:
+    get:
+      tags: [org]
+      operationId: listHcmHeadcount
+      summary: 编制列表（计划人数与在岗人数）
+      parameters:
+        - name: departmentId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Headcount'
+    put:
+      tags: [org]
+      operationId: upsertHcmHeadcount
+      summary: 设置部门-岗位编制（需 hcm:org:write）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeadcountRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Headcount'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/employees:
+    get:
+      tags: [employee]
+      operationId: listHcmEmployees
+      summary: 员工花名册（关键词/部门/状态/分页，按数据范围过滤）
+      parameters:
+        - name: keyword
+          in: query
+          description: 匹配姓名、工号、手机号与邮箱
+          schema: { type: string }
+        - name: departmentId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [ALL, PROBATION, ACTIVE, LEFT], default: ALL }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1, minimum: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, default: 20, maximum: 100 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmployeePage'
+    post:
+      tags: [employee]
+      operationId: onboardHcmEmployee
+      summary: 办理入职（需 hcm:employee:write，同步开通 IAM 账号）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnboardRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmployeeDetail'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          description: IAM 账号服务不可用，入职整体回滚
+  /api/hcm/employees/{employeeId}:
+    get:
+      tags: [employee]
+      operationId: getHcmEmployee
+      summary: 员工详情（含直属下辖与劳动合同）
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmployeeDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/hcm/employees/{employeeId}/regularize:
+    post:
+      tags: [employee]
+      operationId: regularizeHcmEmployee
+      summary: 办理转正（需 hcm:employee:write，仅试用期）
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegularizeRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmployeeDetail'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/employees/{employeeId}/transfer:
+    post:
+      tags: [employee]
+      operationId: transferHcmEmployee
+      summary: 办理调岗（需 hcm:employee:write，同步 IAM 组织归属）
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmployeeDetail'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/employees/{employeeId}/offboard:
+    post:
+      tags: [employee]
+      operationId: offboardHcmEmployee
+      summary: 办理离职（需 hcm:employee:offboard，停用 IAM 账号）
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OffboardRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmployeeDetail'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/employees/{employeeId}/timeline:
+    get:
+      tags: [employee]
+      operationId: getHcmEmployeeTimeline
+      summary: 员工异动时间线（入职/转正/调岗/离职）
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Timeline'
+  /api/hcm/employees/{employeeId}/contracts:
+    get:
+      tags: [employee]
+      operationId: listHcmContracts
+      summary: 劳动合同列表（附件为元数据）
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Contract'
+    post:
+      tags: [employee]
+      operationId: createHcmContract
+      summary: 登记劳动合同（需 hcm:employee:write）
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Contract'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/directory:
+    get:
+      tags: [directory]
+      operationId: hcmDirectory
+      summary: 通讯录（按数据范围返回联系方式）
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: departmentId
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1, minimum: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, default: 20, maximum: 100 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DirectoryPage'
+  /api/hcm/meta/options:
+    get:
+      tags: [meta]
+      operationId: hcmMetaOptions
+      summary: 表单元数据选项（性别、用工类型、员工状态、合同类型、事件类型、法人/部门/岗位）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MetaOptions'
+  /api/hcm/attendance/today:
+    get:
+      tags: [attendance]
+      operationId: hcmAttendanceToday
+      summary: 今日考勤（班次、打卡记录、异常数与当日请假）
+      parameters:
+        - name: employeeId
+          in: query
+          description: 缺省为当前登录账号绑定的员工；经理/HR 可按数据范围查询团队成员
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceToday'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/hcm/attendance/clock:
+    post:
+      tags: [attendance]
+      operationId: hcmAttendanceClock
+      summary: Web/移动打卡（需 att:clock，支持幂等键与重复打卡幂等）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceClockRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceClockResult'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/attendance/records:
+    get:
+      tags: [attendance]
+      operationId: hcmAttendanceRecords
+      summary: 打卡记录（按数据范围与日期区间）
+      parameters:
+        - name: employeeId
+          in: query
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceRecordPage'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/hcm/attendance/calendar:
+    get:
+      tags: [attendance]
+      operationId: hcmAttendanceCalendar
+      summary: 考勤日历（按月，含排班、打卡、请假与加班标记）
+      parameters:
+        - name: month
+          in: query
+          schema: { type: string, example: '2026-12' }
+        - name: employeeId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceCalendar'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/hcm/attendance/shifts:
+    get:
+      tags: [attendance]
+      operationId: hcmAttendanceShifts
+      summary: 班次列表（上下班时间、休息、弹性与宽限）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AttendanceShift'
+    post:
+      tags: [attendance]
+      operationId: hcmAttendanceCreateShift
+      summary: 新建班次（需 att:schedule:write）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceShiftRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceShift'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/attendance/shifts/{shiftId}:
+    put:
+      tags: [attendance]
+      operationId: hcmAttendanceUpdateShift
+      summary: 更新班次（需 att:schedule:write，班次 ID 取自路径）
+      parameters:
+        - name: shiftId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceShiftRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceShift'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/hcm/attendance/schedules:
+    get:
+      tags: [attendance]
+      operationId: hcmAttendanceSchedules
+      summary: 排班列表（按员工/部门与日期区间）
+      parameters:
+        - name: employeeId
+          in: query
+          schema: { type: string }
+        - name: departmentId
+          in: query
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AttendanceSchedule'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [attendance]
+      operationId: hcmAttendanceCreateSchedules
+      summary: 按员工或部门排班（需 att:schedule:write，支持模板与工作日）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceScheduleRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AttendanceSchedule'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/attendance/leaves:
+    get:
+      tags: [attendance]
+      operationId: hcmAttendanceLeaves
+      summary: 请假申请列表（按数据范围与状态/日期过滤）
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [ALL, PENDING, APPROVED, REJECTED, CANCELLED], default: ALL }
+        - name: employeeId
+          in: query
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AttendanceLeaveRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [attendance]
+      operationId: hcmAttendanceApplyLeave
+      summary: 提交请假申请（需 att:clock，天数按工作日计算，自动路由审批人）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceApplyLeaveRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceLeaveRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/attendance/leaves/{leaveId}/approve:
+    post:
+      tags: [attendance]
+      operationId: hcmAttendanceApproveLeave
+      summary: 审批通过请假（需 att:leave:approve，直属上级或 HR，扣减假期额度）
+      parameters:
+        - name: leaveId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceApprovalRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceLeaveRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/attendance/leaves/{leaveId}/reject:
+    post:
+      tags: [attendance]
+      operationId: hcmAttendanceRejectLeave
+      summary: 驳回请假（需 att:leave:approve，驳回原因必填）
+      parameters:
+        - name: leaveId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceApprovalRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceLeaveRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/attendance/overtimes:
+    get:
+      tags: [attendance]
+      operationId: hcmAttendanceOvertimes
+      summary: 加班申请列表
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [ALL, PENDING, APPROVED, REJECTED, CANCELLED], default: ALL }
+        - name: employeeId
+          in: query
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AttendanceOvertime'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [attendance]
+      operationId: hcmAttendanceApplyOvertime
+      summary: 提交加班申请（需 att:clock，审批通过后折算调休额度）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceApplyOvertimeRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceOvertime'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/attendance/overtimes/{overtimeId}/approve:
+    post:
+      tags: [attendance]
+      operationId: hcmAttendanceApproveOvertime
+      summary: 审批通过加班（需 att:leave:approve）
+      parameters:
+        - name: overtimeId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceApprovalRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceOvertime'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/attendance/overtimes/{overtimeId}/reject:
+    post:
+      tags: [attendance]
+      operationId: hcmAttendanceRejectOvertime
+      summary: 驳回加班（需 att:leave:approve）
+      parameters:
+        - name: overtimeId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceApprovalRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceOvertime'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/attendance/exceptions:
+    get:
+      tags: [attendance]
+      operationId: hcmAttendanceExceptions
+      summary: 考勤异常列表（迟到/早退/缺卡，按需派生）
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [ALL, OPEN, APPEALED, RESOLVED, REJECTED], default: ALL }
+        - name: employeeId
+          in: query
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AttendanceException'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/hcm/attendance/exceptions/{exceptionId}/appeal:
+    post:
+      tags: [attendance]
+      operationId: hcmAttendanceAppealException
+      summary: 员工申诉本人的考勤异常（需 att:clock）
+      parameters:
+        - name: exceptionId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceAppealRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceException'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/attendance/exceptions/{exceptionId}/resolve:
+    post:
+      tags: [attendance]
+      operationId: hcmAttendanceResolveException
+      summary: 经理/HR 处理考勤异常申诉（需 att:leave:approve）
+      parameters:
+        - name: exceptionId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceResolveRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceException'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/attendance/summary:
+    get:
+      tags: [attendance]
+      operationId: hcmAttendanceSummary
+      summary: 月度考勤汇总（出勤、迟到/早退/缺勤、请假与加班）
+      parameters:
+        - name: month
+          in: query
+          schema: { type: string, example: '2026-12' }
+        - name: employeeId
+          in: query
+          schema: { type: string }
+        - name: departmentId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceSummary'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/hcm/attendance/summary/{month}/close:
+    post:
+      tags: [attendance]
+      operationId: hcmAttendanceCloseSummary
+      summary: 月结锁定（需 att:summary:close，发布 fl.hcm.attendance.monthly_closed.v1）
+      parameters:
+        - name: month
+          in: path
+          required: true
+          schema: { type: string, example: '2026-12' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceApprovalRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceCloseResult'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/hcm/attendance/team:
+    get:
+      tags: [attendance]
+      operationId: hcmAttendanceTeam
+      summary: 团队考勤看板（经理本团队/HR 全租户，员工仅本人）
+      parameters:
+        - name: date
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceTeam'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/hcm/attendance/meta:
+    get:
+      tags: [attendance]
+      operationId: hcmAttendanceMeta
+      summary: 考勤元数据（班次、排班模板、假期类型与额度、枚举选项）
+      parameters:
+        - name: year
+          in: query
+          schema: { type: integer, example: 2026 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceMeta'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/hcm/recruit/requisitions:
+    get:
+      tags: [recruit]
+      operationId: listHcmRequisitions
+      summary: 招聘需求分页（按数据范围裁剪，支持状态/部门/关键字筛选）
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [DRAFT, OPEN, PAUSED, CLOSED, ALL] }
+        - name: departmentId
+          in: query
+          schema: { type: string }
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RequisitionPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [recruit]
+      operationId: createHcmRequisition
+      summary: 新建招聘需求（初始状态 DRAFT）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequisitionRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Requisition' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/recruit/requisitions/{requisitionId}:
+    get:
+      tags: [recruit]
+      operationId: getHcmRequisition
+      summary: 招聘需求详情
+      parameters:
+        - name: requisitionId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Requisition' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [recruit]
+      operationId: updateHcmRequisition
+      summary: 更新招聘需求（已关闭需求不可修改）
+      parameters:
+        - name: requisitionId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequisitionRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Requisition' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/recruit/requisitions/{requisitionId}/status:
+    post:
+      tags: [recruit]
+      operationId: changeHcmRequisitionStatus
+      summary: 招聘需求状态流转（DRAFT/OPEN/PAUSED/CLOSED）
+      parameters:
+        - name: requisitionId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequisitionStatusRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Requisition' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/recruit/candidates:
+    get:
+      tags: [recruit]
+      operationId: listHcmCandidates
+      summary: 候选人分页（按招聘需求与阶段筛选）
+      parameters:
+        - name: requisitionId
+          in: query
+          schema: { type: string }
+        - name: stage
+          in: query
+          schema:
+            type: string
+            enum: [NEW, SCREENING, INTERVIEW, OFFER, HIRED, REJECTED, ALL]
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/CandidatePage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [recruit]
+      operationId: createHcmCandidate
+      summary: 录入候选人（仅开放中的招聘需求）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CandidateRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/CandidateDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/recruit/candidates/{candidateId}:
+    get:
+      tags: [recruit]
+      operationId: getHcmCandidate
+      summary: 候选人详情（含所属需求、面试与 Offer）
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/CandidateDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/hcm/recruit/candidates/{candidateId}/stage:
+    post:
+      tags: [recruit]
+      operationId: changeHcmCandidateStage
+      summary: 候选人阶段流转（NEW→SCREENING→INTERVIEW→OFFER，任一阶段可淘汰）
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CandidateStageRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/CandidateDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/recruit/candidates/{candidateId}/interviews:
+    get:
+      tags: [recruit]
+      operationId: listHcmInterviews
+      summary: 候选人面试安排与反馈
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Interview' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [recruit]
+      operationId: scheduleHcmInterview
+      summary: 安排面试（候选人须处于 INTERVIEW 阶段）
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InterviewRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Interview' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/recruit/interviews/{interviewId}/feedback:
+    post:
+      tags: [recruit]
+      operationId: submitHcmInterviewFeedback
+      summary: 提交面试反馈与评分
+      parameters:
+        - name: interviewId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InterviewFeedbackRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Interview' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/recruit/offers:
+    get:
+      tags: [recruit]
+      operationId: listHcmOffers
+      summary: Offer 分页（按审批/接受状态筛选）
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING_APPROVAL, APPROVED, REJECTED, ACCEPTED, DECLINED, ALL]
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/OfferPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/hcm/recruit/offers/{offerId}:
+    get:
+      tags: [recruit]
+      operationId: getHcmOffer
+      summary: Offer 详情
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Offer' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/hcm/recruit/candidates/{candidateId}/offers:
+    post:
+      tags: [recruit]
+      operationId: createHcmOffer
+      summary: 为面试阶段候选人发起 Offer（初始状态 PENDING_APPROVAL）
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/CandidateDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/recruit/offers/{offerId}/approve:
+    post:
+      tags: [recruit]
+      operationId: approveHcmOffer
+      summary: Offer 审批通过（需 hcm:recruit:approve）
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferApprovalRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Offer' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/recruit/offers/{offerId}/reject:
+    post:
+      tags: [recruit]
+      operationId: rejectHcmOffer
+      summary: Offer 审批驳回（需 hcm:recruit:approve）
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferApprovalRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Offer' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/recruit/offers/{offerId}/accept:
+    post:
+      tags: [recruit]
+      operationId: acceptHcmOffer
+      summary: 候选人接受 Offer（发布 fl.hcm.offer.accepted.v1）
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferAcceptRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Offer' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/recruit/offers/{offerId}/decline:
+    post:
+      tags: [recruit]
+      operationId: declineHcmOffer
+      summary: 候选人拒绝 Offer
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferDeclineRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Offer' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/recruit/candidates/{candidateId}/convert:
+    post:
+      tags: [recruit]
+      operationId: convertHcmCandidate
+      summary: 候选人转员工（复用 HCM 入职并开通 IAM 账号）
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CandidateConvertRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/CandidateDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/performance/cycles:
+    get:
+      tags: [performance]
+      operationId: listHcmPerformanceCycles
+      summary: 绩效周期分页
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [DRAFT, ACTIVE, CALIBRATION, CLOSED, ALL] }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/PerformanceCyclePage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [performance]
+      operationId: createHcmPerformanceCycle
+      summary: 新建绩效周期（初始状态 DRAFT）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PerformanceCycleRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/PerformanceCycle' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/performance/cycles/{cycleId}:
+    get:
+      tags: [performance]
+      operationId: getHcmPerformanceCycle
+      summary: 绩效周期详情（目标、评价、校准与结果）
+      parameters:
+        - name: cycleId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/PerformanceCycleDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [performance]
+      operationId: updateHcmPerformanceCycle
+      summary: 更新绩效周期（仅 DRAFT）
+      parameters:
+        - name: cycleId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PerformanceCycleRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/PerformanceCycle' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/performance/cycles/{cycleId}/status:
+    post:
+      tags: [performance]
+      operationId: changeHcmPerformanceCycleStatus
+      summary: 绩效周期状态流转（DRAFT→ACTIVE→CALIBRATION→CLOSED，关闭需 hcm:perf:close）
+      parameters:
+        - name: cycleId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PerformanceCycleStatusRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/PerformanceCycle' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/performance/cycles/{cycleId}/goals:
+    get:
+      tags: [performance]
+      operationId: listHcmPerformanceGoals
+      summary: 周期目标与关键结果（可按员工筛选，按数据范围裁剪）
+      parameters:
+        - name: cycleId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: employeeId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/PerformanceGoal' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [performance]
+      operationId: createHcmPerformanceGoal
+      summary: 新增目标与关键结果
+      parameters:
+        - name: cycleId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PerformanceGoalRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/PerformanceGoal' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/performance/goals/{goalId}:
+    put:
+      tags: [performance]
+      operationId: updateHcmPerformanceGoal
+      summary: 更新目标（周期关闭后不可修改）
+      parameters:
+        - name: goalId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PerformanceGoalRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/PerformanceGoal' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/performance/goals/{goalId}/progress:
+    post:
+      tags: [performance]
+      operationId: updateHcmPerformanceGoalProgress
+      summary: 更新目标进度与关键结果
+      parameters:
+        - name: goalId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PerformanceGoalProgressRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/PerformanceGoal' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/performance/cycles/{cycleId}/reviews:
+    get:
+      tags: [performance]
+      operationId: listHcmPerformanceReviews
+      summary: 周期评价列表（自评/上级评/互评）
+      parameters:
+        - name: cycleId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: employeeId
+          in: query
+          schema: { type: string }
+        - name: reviewType
+          in: query
+          schema: { type: string, enum: [SELF, MANAGER, PEER] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/PerformanceReview' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [performance]
+      operationId: submitHcmPerformanceReview
+      summary: 提交评价（自评仅本人；上级评须直属上级；提交后不可重复）
+      parameters:
+        - name: cycleId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PerformanceReviewRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/PerformanceReview' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/performance/cycles/{cycleId}/calibrations:
+    post:
+      tags: [performance]
+      operationId: calibrateHcmPerformance
+      summary: 校准员工绩效分与等级（仅 CALIBRATION 阶段）
+      parameters:
+        - name: cycleId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PerformanceCalibrationRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/PerformanceCalibration' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/performance/cycles/{cycleId}/results:
+    get:
+      tags: [performance]
+      operationId: listHcmPerformanceResults
+      summary: 周期绩效结果
+      parameters:
+        - name: cycleId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/PerformanceResult' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/hcm/training/meta:
+    get:
+      tags: [training]
+      operationId: hcmTrainingMeta
+      summary: 培训与学习字典（课程分类、班次状态、报名状态、考试与证书状态）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingMeta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/hcm/training/courses:
+    get:
+      tags: [training]
+      operationId: listHcmTrainingCourses
+      summary: 课程清单（员工自助仅返回已发布课程）
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [DRAFT, PUBLISHED, ARCHIVED, ALL] }
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [COMPLIANCE, ONBOARDING, TECHNICAL, LEADERSHIP, GENERAL, ALL]
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingCoursePage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [training]
+      operationId: createHcmTrainingCourse
+      summary: 新建课程（草稿）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingCourseRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingCourse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/courses/{courseId}:
+    get:
+      tags: [training]
+      operationId: getHcmTrainingCourse
+      summary: 课程详情（含课件元数据）
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingCourseDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [training]
+      operationId: updateHcmTrainingCourse
+      summary: 更新课程
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingCourseRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingCourse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/courses/{courseId}/publish:
+    post:
+      tags: [training]
+      operationId: publishHcmTrainingCourse
+      summary: 发布课程（草稿 → 已发布）
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingCourse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/courses/{courseId}/materials:
+    post:
+      tags: [training]
+      operationId: addHcmTrainingMaterial
+      summary: 新增课件元数据（链接类必须引用协同办公知识文章 id）
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingMaterialRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingCourseMaterial' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/hcm/training/instructors:
+    get:
+      tags: [training]
+      operationId: listHcmTrainingInstructors
+      summary: 内外部讲师清单
+      parameters:
+        - name: instructorType
+          in: query
+          schema: { type: string, enum: [INTERNAL, EXTERNAL, ALL] }
+        - name: status
+          in: query
+          schema: { type: string, enum: [ACTIVE, INACTIVE, ALL] }
+        - name: keyword
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/TrainingInstructor' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [training]
+      operationId: createHcmTrainingInstructor
+      summary: 新增讲师（内部须关联员工，外部须填写所属机构）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingInstructorRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingInstructor' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/instructors/{instructorId}:
+    put:
+      tags: [training]
+      operationId: updateHcmTrainingInstructor
+      summary: 更新讲师
+      parameters:
+        - name: instructorId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingInstructorRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingInstructor' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/hcm/training/plans:
+    get:
+      tags: [training]
+      operationId: listHcmTrainingPlans
+      summary: 培训计划与预算清单（按部门数据范围收窄）
+      parameters:
+        - name: year
+          in: query
+          schema: { type: integer, minimum: 2000, maximum: 2100 }
+        - name: status
+          in: query
+          schema: { type: string, enum: [DRAFT, SUBMITTED, APPROVED, REJECTED, CLOSED, ALL] }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingPlanPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [training]
+      operationId: createHcmTrainingPlan
+      summary: 新建培训计划与预算（草稿）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingPlanRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingPlan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/plans/{planId}:
+    get:
+      tags: [training]
+      operationId: getHcmTrainingPlan
+      summary: 培训计划详情
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingPlan' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/hcm/training/plans/{planId}/status:
+    post:
+      tags: [training]
+      operationId: changeHcmTrainingPlanStatus
+      summary: 计划提交/审批/驳回/关闭
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingPlanStatusRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingPlan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/sessions:
+    get:
+      tags: [training]
+      operationId: listHcmTrainingSessions
+      summary: 培训班次与排课清单（员工自助仅返回开放报名及之后状态）
+      parameters:
+        - name: planId
+          in: query
+          schema: { type: string }
+        - name: courseId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [DRAFT, OPEN, ONGOING, COMPLETED, CANCELLED, ALL] }
+        - name: from
+          in: query
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          schema: { type: string, format: date-time }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingSessionPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [training]
+      operationId: createHcmTrainingSession
+      summary: 排课新建班次（占用计划预算）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingSessionRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingSession' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/sessions/{sessionId}:
+    get:
+      tags: [training]
+      operationId: getHcmTrainingSession
+      summary: 班次详情（含报名与签到）
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingSessionDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/hcm/training/sessions/{sessionId}/status:
+    post:
+      tags: [training]
+      operationId: changeHcmTrainingSessionStatus
+      summary: 开班/进行中/完成/取消（完成时发布 fl.hcm.training.completed.v1）
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingSessionStatusRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingSession' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/sessions/{sessionId}/attendance:
+    get:
+      tags: [training]
+      operationId: listHcmTrainingAttendance
+      summary: 班次签到与学时清单
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/TrainingAttendance' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [training]
+      operationId: hcmTrainingCheckIn
+      summary: 登记签到与学时（自动生成/更新培训档案）
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingAttendanceRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingAttendance' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/enrollments:
+    get:
+      tags: [training]
+      operationId: listHcmTrainingEnrollments
+      summary: 报名与审批清单（员工自助默认本人）
+      parameters:
+        - name: sessionId
+          in: query
+          schema: { type: string }
+        - name: employeeId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, APPROVED, REJECTED, CANCELLED, COMPLETED, ALL]
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingEnrollmentPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [training]
+      operationId: hcmTrainingEnroll
+      summary: 报名班次（待审批）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingEnrollmentRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingEnrollment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/enrollments/{enrollmentId}/approve:
+    post:
+      tags: [training]
+      operationId: approveHcmTrainingEnrollment
+      summary: 通过报名（校验班次容量）
+      parameters:
+        - name: enrollmentId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingEnrollmentApprovalRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingEnrollment' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/enrollments/{enrollmentId}/reject:
+    post:
+      tags: [training]
+      operationId: rejectHcmTrainingEnrollment
+      summary: 驳回报名（必须填写原因）
+      parameters:
+        - name: enrollmentId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingEnrollmentApprovalRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingEnrollment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/exams:
+    get:
+      tags: [training]
+      operationId: listHcmTrainingExams
+      summary: 考试清单（员工自助仅返回已发布）
+      parameters:
+        - name: courseId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [DRAFT, PUBLISHED, CLOSED, ALL] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/TrainingExam' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [training]
+      operationId: createHcmTrainingExam
+      summary: 新建考试（草稿）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingExamRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingExam' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/exams/{examId}/questions:
+    post:
+      tags: [training]
+      operationId: addHcmTrainingExamQuestion
+      summary: 从题库选题或直接新建题目加入考试
+      parameters:
+        - name: examId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingQuestionRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingQuestion' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/exams/{examId}/publish:
+    post:
+      tags: [training]
+      operationId: publishHcmTrainingExam
+      summary: 发布考试（至少一道题）
+      parameters:
+        - name: examId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingExam' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/exams/{examId}/attempts:
+    get:
+      tags: [training]
+      operationId: listHcmTrainingExamAttempts
+      summary: 考试记录清单（员工自助默认本人）
+      parameters:
+        - name: examId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: employeeId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/TrainingExamAttempt' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [training]
+      operationId: submitHcmTrainingExamAttempt
+      summary: 提交考试成绩（按及格分判定是否通过并回写培训档案）
+      parameters:
+        - name: examId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingAttemptRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingExamAttempt' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/certificates:
+    get:
+      tags: [training]
+      operationId: listHcmTrainingCertificates
+      summary: 证书清单（员工自助默认本人）
+      parameters:
+        - name: employeeId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [ISSUED, EXPIRED, REVOKED, ALL] }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingCertificatePage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [training]
+      operationId: issueHcmTrainingCertificate
+      summary: 依据通过的考试记录发放证书（发布 fl.hcm.certificate.issued.v1）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrainingCertificateRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingCertificate' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/hcm/training/certificates/expiring:
+    get:
+      tags: [training]
+      operationId: listHcmTrainingExpiringCertificates
+      summary: 证书到期提醒（默认 30 天内）
+      parameters:
+        - name: days
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 3650, default: 30 }
+        - name: employeeId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/TrainingCertificate' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/hcm/training/records:
+    get:
+      tags: [training]
+      operationId: listHcmTrainingRecords
+      summary: 培训档案（员工自助默认本人）
+      parameters:
+        - name: employeeId
+          in: query
+          schema: { type: string }
+        - name: courseId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [COMPLETED, INCOMPLETE, ABSENT, ALL] }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingRecordPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/hcm/training/stats/hours:
+    get:
+      tags: [training]
+      operationId: hcmTrainingHourStats
+      summary: 学时统计（按员工汇总，支持日期区间）
+      parameters:
+        - name: employeeId
+          in: query
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingHoursSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/hcm/training/compliance:
+    get:
+      tags: [training]
+      operationId: hcmTrainingCompliance
+      summary: 合规培训完成率（按部门目标统计完成人数与比例）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TrainingComplianceReport' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    EmployeeId:
+      name: employeeId
+      in: path
+      required: true
+      schema: { type: string }
+    DepartmentId:
+      name: departmentId
+      in: path
+      required: true
+      schema: { type: string }
+    PositionId:
+      name: positionId
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    Unauthorized:
+      description: 缺少身份或租户上下文
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    BadRequest:
+      description: 参数校验失败或状态前置条件不满足
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: 缺少权限点或超出数据范围
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 资源不存在或不属于当前租户
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: 状态冲突或业务唯一键重复
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+        requestId: { type: string }
+        data: { type: 'null' }
+    Ref:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        code: { type: string }
+    EmployeeRef:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        employeeNo: { type: string }
+    IamAccount:
+      type: object
+      properties:
+        userId: { type: string }
+        username: { type: string }
+        status: { type: string, enum: [PENDING, ACTIVE, DISABLED] }
+    Employee:
+      type: object
+      properties:
+        id: { type: string }
+        employeeNo: { type: string }
+        name: { type: string }
+        gender: { type: [string, 'null'], enum: [MALE, FEMALE, null] }
+        mobile: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        idCardMasked: { type: [string, 'null'] }
+        birthDate: { type: [string, 'null'], format: date }
+        legalEntity: { $ref: '#/components/schemas/Ref' }
+        department: { $ref: '#/components/schemas/Ref' }
+        position: { $ref: '#/components/schemas/Ref' }
+        manager: { $ref: '#/components/schemas/EmployeeRef' }
+        employmentType: { type: string, enum: [FULL_TIME, PART_TIME, INTERN, DISPATCH] }
+        status: { type: string, enum: [PROBATION, ACTIVE, LEFT] }
+        hireDate: { type: string, format: date }
+        probationEndDate: { type: [string, 'null'], format: date }
+        regularizationDate: { type: [string, 'null'], format: date }
+        leaveDate: { type: [string, 'null'], format: date }
+        leaveReason: { type: [string, 'null'] }
+        iamAccount:
+          oneOf:
+            - $ref: '#/components/schemas/IamAccount'
+            - type: 'null'
+        createdAt: { type: string, format: date-time }
+    EmployeePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Employee'
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    EmployeeDetail:
+      type: object
+      properties:
+        employee:
+          $ref: '#/components/schemas/Employee'
+        directReports:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeRef'
+        contracts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contract'
+    DirectoryEntry:
+      type: object
+      properties:
+        employeeId: { type: string }
+        employeeNo: { type: string }
+        name: { type: string }
+        departmentName: { type: [string, 'null'] }
+        positionName: { type: [string, 'null'] }
+        managerName: { type: [string, 'null'] }
+        mobile: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+    DirectoryPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DirectoryEntry'
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    TimelineEntry:
+      type: object
+      properties:
+        id: { type: string }
+        eventType: { type: string, enum: [ONBOARDED, REGULARIZED, TRANSFERRED, OFFBOARDED] }
+        eventLabel: { type: string }
+        effectiveDate: { type: string, format: date }
+        fromDepartment: { $ref: '#/components/schemas/Ref' }
+        toDepartment: { $ref: '#/components/schemas/Ref' }
+        fromPosition: { $ref: '#/components/schemas/Ref' }
+        toPosition: { $ref: '#/components/schemas/Ref' }
+        remark: { type: [string, 'null'] }
+        operator: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    Timeline:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineEntry'
+    Attachment:
+      type: object
+      properties:
+        fileName: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        storageKey: { type: string }
+    Contract:
+      type: object
+      properties:
+        id: { type: string }
+        contractNo: { type: string }
+        contractType: { type: string, enum: [FIXED_TERM, OPEN_ENDED, INTERNSHIP] }
+        startDate: { type: string, format: date }
+        endDate: { type: [string, 'null'], format: date }
+        status: { type: string, enum: [ACTIVE, EXPIRED, TERMINATED] }
+        attachment:
+          oneOf:
+            - $ref: '#/components/schemas/Attachment'
+            - type: 'null'
+        createdAt: { type: string, format: date-time }
+    Department:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        parentId: { type: [string, 'null'] }
+        parentName: { type: [string, 'null'] }
+        legalEntityId: { type: string }
+        legalEntityName: { type: [string, 'null'] }
+        level: { type: integer }
+        managerId: { type: [string, 'null'] }
+        managerName: { type: [string, 'null'] }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        sortOrder: { type: integer }
+        costCenter:
+          type: [string, 'null']
+          description: 部门成本中心编码，费用域报销单只读引用
+        employeeCount: { type: integer }
+    Position:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        jobFamily: { type: [string, 'null'] }
+        jobLevel: { type: [string, 'null'] }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        employeeCount: { type: integer }
+    Headcount:
+      type: object
+      properties:
+        departmentId: { type: string }
+        departmentName: { type: [string, 'null'] }
+        positionId: { type: string }
+        positionName: { type: [string, 'null'] }
+        plannedCount: { type: integer }
+        filledCount: { type: integer }
+    LegalEntity:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        shortName: { type: [string, 'null'] }
+        creditCode: { type: [string, 'null'] }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+    DeptNode:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        parentId: { type: [string, 'null'] }
+        level: { type: integer }
+        managerId: { type: [string, 'null'] }
+        managerName: { type: [string, 'null'] }
+        employeeCount: { type: integer }
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeptNode'
+    LegalEntityNode:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        shortName: { type: [string, 'null'] }
+        departments:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeptNode'
+    OrgTree:
+      type: object
+      properties:
+        tenantId: { type: string }
+        legalEntities:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalEntityNode'
+        departmentCount: { type: integer }
+        employeeCount: { type: integer }
+    Option:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+    MetaOptions:
+      type: object
+      properties:
+        genders:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        employmentTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        employeeStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        contractTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        eventTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        legalEntities:
+          type: array
+          items: { $ref: '#/components/schemas/LegalEntity' }
+        departments:
+          type: array
+          items: { $ref: '#/components/schemas/Ref' }
+        positions:
+          type: array
+          items: { $ref: '#/components/schemas/Ref' }
+    CreateDepartmentRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        parentId: { type: [string, 'null'] }
+        legalEntityId: { type: [string, 'null'] }
+        managerEmployeeId: { type: [string, 'null'] }
+        sortOrder: { type: integer }
+        costCenter: { type: [string, 'null'] }
+    UpdateDepartmentRequest:
+      type: object
+      properties:
+        name: { type: string }
+        managerEmployeeId: { type: [string, 'null'] }
+        sortOrder: { type: integer }
+        costCenter: { type: [string, 'null'] }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+    CreatePositionRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        jobFamily: { type: [string, 'null'] }
+        jobLevel: { type: [string, 'null'] }
+    UpdatePositionRequest:
+      type: object
+      properties:
+        name: { type: string }
+        jobFamily: { type: [string, 'null'] }
+        jobLevel: { type: [string, 'null'] }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+    HeadcountRequest:
+      type: object
+      required: [departmentId, positionId, plannedCount]
+      properties:
+        departmentId: { type: string }
+        positionId: { type: string }
+        plannedCount: { type: integer, minimum: 0 }
+    OnboardRequest:
+      type: object
+      required: [employeeNo, name, departmentId, positionId]
+      properties:
+        employeeNo: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 64 }
+        gender: { type: [string, 'null'], enum: [MALE, FEMALE, null] }
+        mobile: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        idCardNo: { type: [string, 'null'], description: 仅落库脱敏值 }
+        birthDate: { type: [string, 'null'], format: date }
+        legalEntityId: { type: [string, 'null'] }
+        departmentId: { type: string }
+        positionId: { type: string }
+        managerId: { type: [string, 'null'] }
+        employmentType: { type: string, enum: [FULL_TIME, PART_TIME, INTERN, DISPATCH], default: FULL_TIME }
+        hireDate: { type: [string, 'null'], format: date }
+        probationMonths: { type: integer, minimum: 0, maximum: 12, default: 3 }
+        username: { type: [string, 'null'], description: IAM 账号名种子，缺省取工号 }
+    RegularizeRequest:
+      type: object
+      properties:
+        effectiveDate: { type: [string, 'null'], format: date }
+        remark: { type: [string, 'null'] }
+    TransferRequest:
+      type: object
+      required: [departmentId, positionId]
+      properties:
+        departmentId: { type: string }
+        positionId: { type: string }
+        managerId: { type: [string, 'null'] }
+        effectiveDate: { type: [string, 'null'], format: date }
+        remark: { type: [string, 'null'] }
+    OffboardRequest:
+      type: object
+      required: [reason]
+      properties:
+        leaveDate: { type: [string, 'null'], format: date }
+        reason: { type: string, maxLength: 500 }
+    ContractRequest:
+      type: object
+      required: [contractNo, contractType, startDate]
+      properties:
+        contractNo: { type: string }
+        contractType: { type: string, enum: [FIXED_TERM, OPEN_ENDED, INTERNSHIP] }
+        startDate: { type: string, format: date }
+        endDate: { type: [string, 'null'], format: date }
+        attachment:
+          oneOf:
+            - $ref: '#/components/schemas/Attachment'
+            - type: 'null'
+    AttendanceShift:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        startTime: { type: string, example: '09:00' }
+        endTime: { type: string, example: '18:00' }
+        breakMinutes: { type: integer }
+        flexMinutes: { type: integer }
+        lateGraceMinutes: { type: integer }
+        earlyGraceMinutes: { type: integer }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        workHours: { type: number, format: double }
+    AttendanceShiftRequest:
+      type: object
+      properties:
+        id: { type: [string, 'null'], description: 新建时忽略；更新以路径参数 shiftId 为准 }
+        code: { type: string }
+        name: { type: string }
+        startTime: { type: string, example: '09:00' }
+        endTime: { type: string, example: '18:00' }
+        breakMinutes: { type: integer, minimum: 0, maximum: 180 }
+        flexMinutes: { type: integer, minimum: 0, maximum: 240 }
+        lateGraceMinutes: { type: integer, minimum: 0, maximum: 120 }
+        earlyGraceMinutes: { type: integer, minimum: 0, maximum: 120 }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+    AttendanceTemplate:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        shiftId: { type: string }
+        shiftName: { type: [string, 'null'] }
+        workdays: { type: string, example: '1,2,3,4,5' }
+    AttendanceSchedule:
+      type: object
+      properties:
+        id: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: string }
+        departmentId: { type: [string, 'null'] }
+        departmentName: { type: [string, 'null'] }
+        date: { type: string, format: date }
+        shiftId: { type: string }
+        shiftName: { type: [string, 'null'] }
+        shiftStart: { type: [string, 'null'] }
+        shiftEnd: { type: [string, 'null'] }
+        source: { type: string, enum: [MANUAL, TEMPLATE, DEPARTMENT] }
+    AttendanceScheduleRequest:
+      type: object
+      required: [startDate, endDate]
+      properties:
+        employeeId: { type: [string, 'null'], description: 与 departmentId 二选一 }
+        departmentId: { type: [string, 'null'] }
+        shiftId: { type: [string, 'null'], description: 与 templateId 二选一 }
+        templateId: { type: [string, 'null'] }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        workdays:
+          type: array
+          description: ISO 星期（1=周一 … 7=周日），缺省取模板或周一至周五
+          items: { type: integer, minimum: 1, maximum: 7 }
+        source: { type: string, enum: [MANUAL, TEMPLATE, DEPARTMENT] }
+    AttendanceClockRequest:
+      type: object
+      required: [clockType]
+      properties:
+        employeeId: { type: [string, 'null'] }
+        clockType: { type: string, enum: [IN, OUT] }
+        clockTime: { type: [string, 'null'], format: date-time, description: 缺省为服务器当前时间 }
+        source: { type: string, enum: [WEB, MOBILE], default: WEB }
+        ip: { type: [string, 'null'] }
+        wifiSsid: { type: [string, 'null'] }
+        latitude: { type: [number, 'null'], format: double }
+        longitude: { type: [number, 'null'], format: double }
+        location: { type: [string, 'null'], description: 打卡地点文本；定位失败时由手工选择带入 }
+        locationSource: { type: [string, 'null'], enum: [GPS, MANUAL, null] }
+        device: { type: [string, 'null'] }
+        idempotencyKey: { type: [string, 'null'], description: 客户端幂等键，重复提交返回首次记录 }
+        remark: { type: [string, 'null'] }
+    AttendanceClockRecord:
+      type: object
+      properties:
+        id: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: [string, 'null'] }
+        workDate: { type: string, format: date }
+        clockType: { type: string, enum: [IN, OUT] }
+        clockTime: { type: string, format: date-time }
+        source: { type: string, enum: [WEB, MOBILE] }
+        status: { type: string, enum: [NORMAL, LATE, EARLY_LEAVE] }
+        lateMinutes: { type: integer }
+        earlyMinutes: { type: integer }
+        ip: { type: [string, 'null'] }
+        wifiSsid: { type: [string, 'null'] }
+        latitude: { type: [number, 'null'] }
+        longitude: { type: [number, 'null'] }
+        location: { type: [string, 'null'] }
+        locationSource: { type: [string, 'null'], enum: [GPS, MANUAL, null] }
+        remark: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    AttendanceClockResult:
+      type: object
+      properties:
+        record:
+          $ref: '#/components/schemas/AttendanceClockRecord'
+        duplicate: { type: boolean, description: 重复打卡命中幂等时返回 true }
+        message: { type: string }
+    AttendanceTodayEmployee:
+      type: object
+      properties:
+        id: { type: string }
+        employeeNo: { type: string }
+        name: { type: string }
+        departmentName: { type: [string, 'null'] }
+    AttendanceTodayShift:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        startTime: { type: string }
+        endTime: { type: string }
+        breakMinutes: { type: integer }
+    AttendanceTodayLeave:
+      type: object
+      properties:
+        leaveTypeName: { type: [string, 'null'] }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        days: { type: number }
+    AttendanceToday:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        employee:
+          $ref: '#/components/schemas/AttendanceTodayEmployee'
+        shift:
+          oneOf:
+            - $ref: '#/components/schemas/AttendanceTodayShift'
+            - type: 'null'
+        scheduleSource: { type: [string, 'null'] }
+        clocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttendanceClockRecord'
+        status:
+          type: string
+          enum: [NOT_CLOCKED, CLOCKED_IN, COMPLETED, LATE, EARLY_LEAVE, MISSING_CLOCK,
+                 ABSENT, LEAVE, REST]
+        lateMinutes: { type: integer }
+        earlyMinutes: { type: integer }
+        openExceptions: { type: integer }
+        leave:
+          oneOf:
+            - $ref: '#/components/schemas/AttendanceTodayLeave'
+            - type: 'null'
+    AttendanceRecordPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttendanceClockRecord'
+        total: { type: integer }
+    AttendanceCalendarDay:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        shiftId: { type: [string, 'null'] }
+        shiftName: { type: [string, 'null'] }
+        shiftStart: { type: [string, 'null'] }
+        shiftEnd: { type: [string, 'null'] }
+        status:
+          type: string
+          enum: [NORMAL, LATE, EARLY_LEAVE, MISSING_CLOCK, ABSENT, NOT_CLOCKED, LEAVE, REST]
+        inTime: { type: [string, 'null'] }
+        outTime: { type: [string, 'null'] }
+        lateMinutes: { type: integer }
+        earlyMinutes: { type: integer }
+        breakMinutes: { type: integer }
+        leaveTypeName: { type: [string, 'null'] }
+        overtimeHours: { type: [number, 'null'] }
+    AttendanceCalendar:
+      type: object
+      properties:
+        month: { type: string }
+        employeeId: { type: string }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttendanceCalendarDay'
+    AttendanceLeaveType:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string, enum: [ANNUAL, COMP, SICK, PERSONAL, MARRIAGE] }
+        name: { type: string }
+        paid: { type: boolean }
+        annualQuota: { type: number }
+        unit: { type: string, enum: [DAY] }
+        requiresBalance: { type: boolean }
+    AttendanceLeaveBalance:
+      type: object
+      properties:
+        leaveTypeId: { type: string }
+        leaveTypeName: { type: string }
+        year: { type: integer }
+        grantedDays: { type: number }
+        usedDays: { type: number }
+        remainingDays: { type: number }
+    AttendanceLeaveRequest:
+      type: object
+      properties:
+        id: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: [string, 'null'] }
+        leaveTypeId: { type: string }
+        leaveTypeCode: { type: [string, 'null'] }
+        leaveTypeName: { type: [string, 'null'] }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        days: { type: number }
+        reason: { type: [string, 'null'] }
+        status: { type: string, enum: [PENDING, APPROVED, REJECTED, CANCELLED] }
+        approverEmployeeId: { type: [string, 'null'] }
+        approverName: { type: [string, 'null'] }
+        approverSource: { type: [string, 'null'], enum: [MANAGER, HR, null] }
+        approvedAt: { type: [string, 'null'], format: date-time }
+        comment: { type: [string, 'null'] }
+        createdAt: { type: [string, 'null'], format: date-time }
+    AttendanceApplyLeaveRequest:
+      type: object
+      required: [leaveTypeId, startDate, endDate]
+      properties:
+        employeeId: { type: [string, 'null'] }
+        leaveTypeId: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        reason: { type: [string, 'null'], maxLength: 500 }
+    AttendanceOvertime:
+      type: object
+      properties:
+        id: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: [string, 'null'] }
+        overtimeDate: { type: string, format: date }
+        startTime: { type: string }
+        endTime: { type: string }
+        hours: { type: number }
+        type: { type: string, enum: [WORKDAY, WEEKEND, HOLIDAY] }
+        reason: { type: [string, 'null'] }
+        status: { type: string, enum: [PENDING, APPROVED, REJECTED, CANCELLED] }
+        compTimeDays: { type: number }
+        approverEmployeeId: { type: [string, 'null'] }
+        approverName: { type: [string, 'null'] }
+        approverSource: { type: [string, 'null'], enum: [MANAGER, HR, null] }
+        approvedAt: { type: [string, 'null'], format: date-time }
+        comment: { type: [string, 'null'] }
+        createdAt: { type: [string, 'null'], format: date-time }
+    AttendanceApplyOvertimeRequest:
+      type: object
+      required: [overtimeDate, startTime, endTime, type]
+      properties:
+        employeeId: { type: [string, 'null'] }
+        overtimeDate: { type: string, format: date }
+        startTime: { type: string, example: '09:00' }
+        endTime: { type: string, example: '12:00' }
+        type: { type: string, enum: [WORKDAY, WEEKEND, HOLIDAY] }
+        reason: { type: [string, 'null'], maxLength: 500 }
+        compTime: { type: boolean, default: true, description: 是否折算调休额度 }
+    AttendanceException:
+      type: object
+      properties:
+        id: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: [string, 'null'] }
+        workDate: { type: string, format: date }
+        type: { type: string, enum: [LATE, EARLY_LEAVE, MISSING_CLOCK] }
+        typeLabel: { type: string }
+        detail: { type: [string, 'null'] }
+        status: { type: string, enum: [OPEN, APPEALED, RESOLVED, REJECTED] }
+        appealReason: { type: [string, 'null'] }
+        appealedAt: { type: [string, 'null'], format: date-time }
+        resolvedBy: { type: [string, 'null'] }
+        resolvedAt: { type: [string, 'null'], format: date-time }
+        resolution: { type: [string, 'null'] }
+        createdAt: { type: [string, 'null'], format: date-time }
+    AttendanceAppealRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 500 }
+    AttendanceResolveRequest:
+      type: object
+      required: [resolution]
+      properties:
+        resolution: { type: string, maxLength: 500 }
+        accepted: { type: boolean, default: true, description: false 表示维持异常并驳回申诉 }
+    AttendanceApprovalRequest:
+      type: object
+      properties:
+        comment: { type: [string, 'null'], maxLength: 500 }
+        reason: { type: [string, 'null'], maxLength: 500, description: 驳回时必填 }
+    AttendanceSummaryRow:
+      type: object
+      properties:
+        employeeId: { type: string }
+        employeeNo: { type: string }
+        employeeName: { type: string }
+        departmentName: { type: [string, 'null'] }
+        workDays: { type: integer }
+        presentDays: { type: integer }
+        lateCount: { type: integer }
+        earlyCount: { type: integer }
+        absentDays: { type: number }
+        leaveDays: { type: number }
+        overtimeHours: { type: number }
+        status: { type: string, enum: [OPEN, CLOSED] }
+    AttendanceSummaryTotals:
+      type: object
+      properties:
+        employeeCount: { type: integer }
+        workDays: { type: integer }
+        presentDays: { type: integer }
+        lateCount: { type: integer }
+        earlyCount: { type: integer }
+        absentDays: { type: number }
+        leaveDays: { type: number }
+        overtimeHours: { type: number }
+    AttendanceSummary:
+      type: object
+      properties:
+        month: { type: string }
+        status: { type: string, enum: [OPEN, CLOSED] }
+        closedAt: { type: [string, 'null'], format: date-time }
+        closedBy: { type: [string, 'null'] }
+        employees:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttendanceSummaryRow'
+        totals:
+          $ref: '#/components/schemas/AttendanceSummaryTotals'
+    AttendanceCloseResult:
+      type: object
+      properties:
+        month: { type: string }
+        status: { type: string, enum: [CLOSED] }
+        employeeCount: { type: integer }
+        totals:
+          $ref: '#/components/schemas/AttendanceSummaryTotals'
+        closedAt: { type: [string, 'null'], format: date-time }
+        closedBy: { type: [string, 'null'] }
+        comment: { type: [string, 'null'] }
+    AttendanceTeamRow:
+      type: object
+      properties:
+        employeeId: { type: string }
+        employeeNo: { type: string }
+        employeeName: { type: string }
+        departmentName: { type: [string, 'null'] }
+        shiftId: { type: [string, 'null'] }
+        shiftName: { type: [string, 'null'] }
+        shiftStart: { type: [string, 'null'] }
+        shiftEnd: { type: [string, 'null'] }
+        inTime: { type: [string, 'null'] }
+        outTime: { type: [string, 'null'] }
+        status:
+          type: string
+          enum: [NORMAL, LATE, EARLY_LEAVE, MISSING_CLOCK, ABSENT, NOT_CLOCKED, LEAVE, REST,
+                 COMPLETED]
+        lateMinutes: { type: integer }
+        earlyMinutes: { type: integer }
+        leaveTypeName: { type: [string, 'null'] }
+    AttendanceTeam:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttendanceTeamRow'
+    AttendanceMeta:
+      type: object
+      properties:
+        shifts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttendanceShift'
+        templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttendanceTemplate'
+        leaveTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttendanceLeaveType'
+        leaveBalances:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttendanceLeaveBalance'
+        clockSources:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        exceptionTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        leaveStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        overtimeTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        scheduleSources:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+    Requisition:
+      type: object
+      properties:
+        id: { type: string }
+        requisitionNo: { type: string }
+        title: { type: string }
+        departmentId: { type: string }
+        departmentName: { type: [string, 'null'] }
+        positionId: { type: string }
+        positionName: { type: [string, 'null'] }
+        headcount: { type: integer }
+        filledCount: { type: integer }
+        employmentType: { type: string, enum: [FULL_TIME, PART_TIME, INTERN, DISPATCH] }
+        status: { type: string, enum: [DRAFT, OPEN, PAUSED, CLOSED] }
+        ownerEmployeeId: { type: [string, 'null'] }
+        ownerName: { type: [string, 'null'] }
+        description: { type: [string, 'null'] }
+        openedAt: { type: [string, 'null'], format: date-time }
+        closedAt: { type: [string, 'null'], format: date-time }
+        createdBy: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    RequisitionPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Requisition' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    RequisitionRequest:
+      type: object
+      required: [requisitionNo, title, departmentId, positionId]
+      properties:
+        requisitionNo: { type: string }
+        title: { type: string }
+        departmentId: { type: string }
+        positionId: { type: string }
+        headcount: { type: integer, minimum: 1, maximum: 999 }
+        employmentType: { type: string, enum: [FULL_TIME, PART_TIME, INTERN, DISPATCH] }
+        ownerEmployeeId: { type: [string, 'null'] }
+        description: { type: [string, 'null'] }
+    RequisitionStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [DRAFT, OPEN, PAUSED, CLOSED] }
+        reason: { type: [string, 'null'] }
+    Candidate:
+      type: object
+      properties:
+        id: { type: string }
+        requisitionId: { type: string }
+        requisitionNo: { type: [string, 'null'] }
+        name: { type: string }
+        mobile: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        source: { type: string, enum: [JOB_BOARD, REFERRAL, HEADHUNTER, CAMPUS, INTERNAL] }
+        stage: { type: string, enum: [NEW, SCREENING, INTERVIEW, OFFER, HIRED, REJECTED] }
+        currentCompany: { type: [string, 'null'] }
+        expectedSalary: { type: [number, 'null'] }
+        resume:
+          oneOf:
+            - $ref: '#/components/schemas/Attachment'
+            - type: 'null'
+        ownerEmployeeId: { type: [string, 'null'] }
+        ownerName: { type: [string, 'null'] }
+        employeeId: { type: [string, 'null'] }
+        rejectReason: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    CandidatePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Candidate' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    CandidateDetail:
+      type: object
+      properties:
+        candidate: { $ref: '#/components/schemas/Candidate' }
+        requisition: { $ref: '#/components/schemas/Requisition' }
+        interviews:
+          type: array
+          items: { $ref: '#/components/schemas/Interview' }
+        offers:
+          type: array
+          items: { $ref: '#/components/schemas/Offer' }
+    CandidateRequest:
+      type: object
+      required: [requisitionId, name]
+      properties:
+        requisitionId: { type: string }
+        name: { type: string }
+        mobile: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        source: { type: string, enum: [JOB_BOARD, REFERRAL, HEADHUNTER, CAMPUS, INTERNAL] }
+        currentCompany: { type: [string, 'null'] }
+        expectedSalary: { type: [number, 'null'] }
+        resume:
+          oneOf:
+            - $ref: '#/components/schemas/Attachment'
+            - type: 'null'
+        ownerEmployeeId: { type: [string, 'null'] }
+    CandidateStageRequest:
+      type: object
+      required: [stage]
+      properties:
+        stage: { type: string, enum: [NEW, SCREENING, INTERVIEW, OFFER, HIRED, REJECTED] }
+        reason: { type: [string, 'null'] }
+    Interview:
+      type: object
+      properties:
+        id: { type: string }
+        candidateId: { type: string }
+        roundNo: { type: integer }
+        roundName: { type: string }
+        interviewerEmployeeId: { type: [string, 'null'] }
+        interviewerName: { type: [string, 'null'] }
+        scheduledAt: { type: string, format: date-time }
+        durationMinutes: { type: integer }
+        mode: { type: string, enum: [ONSITE, VIDEO, PHONE] }
+        status: { type: string, enum: [SCHEDULED, DONE, CANCELLED] }
+        feedback: { type: [string, 'null'] }
+        score: { type: [integer, 'null'] }
+        createdAt: { type: string, format: date-time }
+    InterviewRequest:
+      type: object
+      required: [scheduledAt]
+      properties:
+        roundNo: { type: [integer, 'null'] }
+        roundName: { type: [string, 'null'] }
+        interviewerEmployeeId: { type: [string, 'null'] }
+        scheduledAt: { type: string, format: date-time }
+        durationMinutes: { type: [integer, 'null'] }
+        mode: { type: string, enum: [ONSITE, VIDEO, PHONE] }
+    InterviewFeedbackRequest:
+      type: object
+      required: [feedback]
+      properties:
+        feedback: { type: string }
+        score: { type: [integer, 'null'], minimum: 0, maximum: 100 }
+        result: { type: [string, 'null'] }
+    Offer:
+      type: object
+      properties:
+        id: { type: string }
+        candidateId: { type: string }
+        candidateName: { type: [string, 'null'] }
+        requisitionId: { type: string }
+        requisitionNo: { type: [string, 'null'] }
+        baseSalary: { type: number }
+        bonus: { type: [number, 'null'] }
+        currency: { type: string }
+        status:
+          type: string
+          enum: [PENDING_APPROVAL, APPROVED, REJECTED, ACCEPTED, DECLINED]
+        approverEmployeeId: { type: [string, 'null'] }
+        approverName: { type: [string, 'null'] }
+        approvedAt: { type: [string, 'null'], format: date-time }
+        approvalComment: { type: [string, 'null'] }
+        acceptedAt: { type: [string, 'null'], format: date-time }
+        declinedAt: { type: [string, 'null'], format: date-time }
+        declineReason: { type: [string, 'null'] }
+        expiresOn: { type: [string, 'null'], format: date }
+        createdBy: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    OfferPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Offer' }
+        total: { type: integer, format: int64 }
+        page: { type: integer }
+        size: { type: integer }
+    OfferRequest:
+      type: object
+      required: [baseSalary]
+      properties:
+        baseSalary: { type: number }
+        bonus: { type: [number, 'null'] }
+        currency: { type: string }
+        expiresOn: { type: [string, 'null'], format: date }
+    OfferApprovalRequest:
+      type: object
+      properties:
+        comment: { type: [string, 'null'] }
+    OfferAcceptRequest:
+      type: object
+      properties:
+        acceptedAt: { type: [string, 'null'], format: date-time }
+        plannedOnboardDate: { type: [string, 'null'], format: date }
+    OfferDeclineRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string }
+    CandidateConvertRequest:
+      type: object
+      properties:
+        employeeNo: { type: [string, 'null'] }
+        departmentId: { type: [string, 'null'] }
+        positionId: { type: [string, 'null'] }
+        managerId: { type: [string, 'null'] }
+        legalEntityId: { type: [string, 'null'] }
+        hireDate: { type: [string, 'null'], format: date }
+        probationMonths: { type: [integer, 'null'] }
+        username: { type: [string, 'null'] }
+        gender: { type: [string, 'null'], enum: [MALE, FEMALE, null] }
+        mobile: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        birthDate: { type: [string, 'null'], format: date }
+        idCardNo: { type: [string, 'null'] }
+    PerformanceCycle:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        periodType: { type: string, enum: [ANNUAL, HALF_YEAR, QUARTER, MONTH] }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        scopeType: { type: string, enum: [ALL, DEPARTMENT] }
+        scopeDepartmentId: { type: [string, 'null'] }
+        scopeDepartmentName: { type: [string, 'null'] }
+        status: { type: string, enum: [DRAFT, ACTIVE, CALIBRATION, CLOSED] }
+        selfReviewDue: { type: [string, 'null'], format: date }
+        managerReviewDue: { type: [string, 'null'], format: date }
+        closedAt: { type: [string, 'null'], format: date-time }
+        closedBy: { type: [string, 'null'] }
+        goalCount: { type: integer }
+        reviewCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+    PerformanceCyclePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PerformanceCycle' }
+        total: { type: integer, format: int64 }
+        page: { type: integer }
+        size: { type: integer }
+    PerformanceCycleDetail:
+      type: object
+      properties:
+        cycle: { $ref: '#/components/schemas/PerformanceCycle' }
+        goals:
+          type: array
+          items: { $ref: '#/components/schemas/PerformanceGoal' }
+        reviews:
+          type: array
+          items: { $ref: '#/components/schemas/PerformanceReview' }
+        calibrations:
+          type: array
+          items: { $ref: '#/components/schemas/PerformanceCalibration' }
+        results:
+          type: array
+          items: { $ref: '#/components/schemas/PerformanceResult' }
+    PerformanceCycleRequest:
+      type: object
+      required: [code, name, periodType, periodStart, periodEnd]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        periodType: { type: string, enum: [ANNUAL, HALF_YEAR, QUARTER, MONTH] }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        scopeType: { type: string, enum: [ALL, DEPARTMENT] }
+        scopeDepartmentId: { type: [string, 'null'] }
+        selfReviewDue: { type: [string, 'null'], format: date }
+        managerReviewDue: { type: [string, 'null'], format: date }
+    PerformanceCycleStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [DRAFT, ACTIVE, CALIBRATION, CLOSED] }
+        comment: { type: [string, 'null'] }
+    PerformanceKeyResult:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        targetValue: { type: [number, 'null'] }
+        currentValue: { type: [number, 'null'] }
+        unit: { type: [string, 'null'] }
+        weight: { type: number }
+        progress: { type: number }
+    PerformanceGoal:
+      type: object
+      properties:
+        id: { type: string }
+        cycleId: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: [string, 'null'] }
+        objective: { type: string }
+        category: { type: [string, 'null'] }
+        weight: { type: number }
+        progress: { type: number }
+        status: { type: string, enum: [DRAFT, ACTIVE, ACHIEVED, CLOSED] }
+        keyResults:
+          type: array
+          items: { $ref: '#/components/schemas/PerformanceKeyResult' }
+        createdAt: { type: string, format: date-time }
+    PerformanceGoalRequest:
+      type: object
+      required: [employeeId, objective]
+      properties:
+        employeeId: { type: string }
+        objective: { type: string }
+        category: { type: [string, 'null'] }
+        weight: { type: number, minimum: 0, maximum: 100 }
+        progress: { type: number, minimum: 0, maximum: 100 }
+        status: { type: string, enum: [DRAFT, ACTIVE, ACHIEVED, CLOSED] }
+        keyResults:
+          type: array
+          items: { $ref: '#/components/schemas/PerformanceKeyResultRequest' }
+    PerformanceKeyResultRequest:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string }
+        targetValue: { type: [number, 'null'] }
+        currentValue: { type: [number, 'null'] }
+        unit: { type: [string, 'null'] }
+        weight: { type: number, minimum: 0, maximum: 100 }
+        progress: { type: number, minimum: 0, maximum: 100 }
+    PerformanceGoalProgressRequest:
+      type: object
+      required: [progress]
+      properties:
+        progress: { type: number, minimum: 0, maximum: 100 }
+        status: { type: string, enum: [DRAFT, ACTIVE, ACHIEVED, CLOSED] }
+        keyResults:
+          type: array
+          items: { $ref: '#/components/schemas/PerformanceKeyResultRequest' }
+    PerformanceReview:
+      type: object
+      properties:
+        id: { type: string }
+        cycleId: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: [string, 'null'] }
+        reviewerEmployeeId: { type: [string, 'null'] }
+        reviewerName: { type: [string, 'null'] }
+        reviewType: { type: string, enum: [SELF, MANAGER, PEER] }
+        score: { type: [number, 'null'] }
+        grade: { type: [string, 'null'], enum: [A, B, C, D, null] }
+        comment: { type: [string, 'null'] }
+        status: { type: string, enum: [DRAFT, SUBMITTED] }
+        submittedAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+    PerformanceReviewRequest:
+      type: object
+      required: [employeeId, reviewType]
+      properties:
+        employeeId: { type: string }
+        reviewerEmployeeId: { type: [string, 'null'] }
+        reviewType: { type: string, enum: [SELF, MANAGER, PEER] }
+        score: { type: [number, 'null'], minimum: 0, maximum: 100 }
+        grade: { type: [string, 'null'], enum: [A, B, C, D, null] }
+        comment: { type: [string, 'null'] }
+        submit: { type: [boolean, 'null'] }
+    PerformanceCalibration:
+      type: object
+      properties:
+        id: { type: string }
+        cycleId: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: [string, 'null'] }
+        calibratedBy: { type: [string, 'null'] }
+        originalScore: { type: [number, 'null'] }
+        calibratedScore: { type: number }
+        originalGrade: { type: [string, 'null'] }
+        grade: { type: [string, 'null'] }
+        comment: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    PerformanceCalibrationRequest:
+      type: object
+      required: [employeeId, calibratedScore]
+      properties:
+        employeeId: { type: string }
+        calibratedScore: { type: number, minimum: 0, maximum: 100 }
+        grade: { type: [string, 'null'], enum: [A, B, C, D, null] }
+        comment: { type: [string, 'null'] }
+    PerformanceResult:
+      type: object
+      properties:
+        employeeId: { type: string }
+        employeeName: { type: [string, 'null'] }
+        selfScore: { type: [number, 'null'] }
+        managerScore: { type: [number, 'null'] }
+        finalScore: { type: number }
+        grade: { type: [string, 'null'] }
+        bucket: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    TrainingCourseMaterial:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        materialType: { type: string, enum: [SLIDE, VIDEO, DOC, LINK] }
+        articleId: { type: [string, 'null'], description: 协同办公知识文章 id }
+        file: { $ref: '#/components/schemas/Attachment' }
+        durationMinutes: { type: [integer, 'null'] }
+        sortOrder: { type: integer }
+    TrainingCourse:
+      type: object
+      properties:
+        id: { type: string }
+        courseNo: { type: string }
+        title: { type: string }
+        category:
+          type: string
+          enum: [COMPLIANCE, ONBOARDING, TECHNICAL, LEADERSHIP, GENERAL]
+        deliveryMode: { type: string, enum: [ONSITE, ONLINE, BLENDED, SELF_PACED] }
+        provider: { type: string, enum: [INTERNAL, EXTERNAL] }
+        creditHours: { type: number }
+        compliance: { type: boolean }
+        status: { type: string, enum: [DRAFT, PUBLISHED, ARCHIVED] }
+        description: { type: [string, 'null'] }
+        targetAudience: { type: [string, 'null'] }
+        coverArticleId: { type: [string, 'null'], description: 课程封面引用的协同办公知识文章 id }
+        ownerEmployeeId: { type: [string, 'null'] }
+        ownerName: { type: [string, 'null'] }
+        materialCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+    TrainingCourseDetail:
+      type: object
+      properties:
+        course: { $ref: '#/components/schemas/TrainingCourse' }
+        materials:
+          type: array
+          items: { $ref: '#/components/schemas/TrainingCourseMaterial' }
+    TrainingCoursePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/TrainingCourse' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    TrainingCourseRequest:
+      type: object
+      required: [courseNo, title]
+      properties:
+        courseNo: { type: string, maxLength: 32 }
+        title: { type: string, maxLength: 128 }
+        category:
+          type: [string, 'null']
+          enum: [COMPLIANCE, ONBOARDING, TECHNICAL, LEADERSHIP, GENERAL, null]
+        deliveryMode:
+          type: [string, 'null']
+          enum: [ONSITE, ONLINE, BLENDED, SELF_PACED, null]
+        provider: { type: [string, 'null'], enum: [INTERNAL, EXTERNAL, null] }
+        creditHours: { type: [number, 'null'], minimum: 0.5, maximum: 200 }
+        compliance: { type: [boolean, 'null'] }
+        description: { type: [string, 'null'], maxLength: 500 }
+        targetAudience: { type: [string, 'null'], maxLength: 200 }
+        coverArticleId: { type: [string, 'null'], maxLength: 40 }
+        ownerEmployeeId: { type: [string, 'null'] }
+    TrainingMaterialRequest:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, maxLength: 200 }
+        materialType: { type: [string, 'null'], enum: [SLIDE, VIDEO, DOC, LINK, null] }
+        articleId: { type: [string, 'null'], maxLength: 40 }
+        file: { $ref: '#/components/schemas/Attachment' }
+        durationMinutes: { type: [integer, 'null'], minimum: 1, maximum: 6000 }
+        sortOrder: { type: [integer, 'null'], minimum: 1, maximum: 999 }
+    TrainingInstructor:
+      type: object
+      properties:
+        id: { type: string }
+        instructorNo: { type: string }
+        name: { type: string }
+        instructorType: { type: string, enum: [INTERNAL, EXTERNAL] }
+        employeeId: { type: [string, 'null'] }
+        employeeName: { type: [string, 'null'] }
+        organization: { type: [string, 'null'] }
+        title: { type: [string, 'null'] }
+        mobile: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        expertise: { type: [string, 'null'] }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        createdAt: { type: string, format: date-time }
+    TrainingInstructorRequest:
+      type: object
+      required: [instructorNo, name]
+      properties:
+        instructorNo: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 64 }
+        instructorType: { type: [string, 'null'], enum: [INTERNAL, EXTERNAL, null] }
+        employeeId: { type: [string, 'null'] }
+        organization: { type: [string, 'null'], maxLength: 128 }
+        title: { type: [string, 'null'], maxLength: 64 }
+        mobile: { type: [string, 'null'], maxLength: 32 }
+        email: { type: [string, 'null'], maxLength: 128 }
+        expertise: { type: [string, 'null'], maxLength: 200 }
+        status: { type: [string, 'null'], enum: [ACTIVE, INACTIVE, null] }
+    TrainingPlan:
+      type: object
+      properties:
+        id: { type: string }
+        planNo: { type: string }
+        name: { type: string }
+        year: { type: integer }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        departmentId: { type: string }
+        departmentName: { type: [string, 'null'] }
+        ownerEmployeeId: { type: [string, 'null'] }
+        ownerName: { type: [string, 'null'] }
+        budgetAmount: { type: number }
+        usedAmount: { type: number }
+        currency: { type: string }
+        budgetUsageRate: { type: number, description: 预算使用率（百分比） }
+        status: { type: string, enum: [DRAFT, SUBMITTED, APPROVED, REJECTED, CLOSED] }
+        approvalComment: { type: [string, 'null'] }
+        approvedBy: { type: [string, 'null'] }
+        approvedAt: { type: [string, 'null'], format: date-time }
+        createdBy: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    TrainingPlanPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/TrainingPlan' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    TrainingPlanRequest:
+      type: object
+      required: [planNo, name, periodStart, periodEnd, departmentId, budgetAmount]
+      properties:
+        planNo: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 128 }
+        year: { type: [integer, 'null'], minimum: 2000, maximum: 2100 }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        departmentId: { type: string }
+        ownerEmployeeId: { type: [string, 'null'] }
+        budgetAmount: { type: number, exclusiveMinimum: 0 }
+        currency: { type: [string, 'null'], enum: [CNY, USD, EUR, null] }
+    TrainingPlanStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [SUBMITTED, APPROVED, REJECTED, CLOSED] }
+        comment: { type: [string, 'null'], maxLength: 500 }
+    TrainingSession:
+      type: object
+      properties:
+        id: { type: string }
+        sessionNo: { type: string }
+        planId: { type: string }
+        planNo: { type: [string, 'null'] }
+        courseId: { type: string }
+        courseTitle: { type: [string, 'null'] }
+        instructorId: { type: [string, 'null'] }
+        instructorName: { type: [string, 'null'] }
+        title: { type: string }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        location: { type: [string, 'null'] }
+        deliveryMode: { type: string, enum: [ONSITE, ONLINE, BLENDED, SELF_PACED] }
+        capacity: { type: integer }
+        enrolledCount: { type: integer }
+        costAmount: { type: number }
+        status: { type: string, enum: [DRAFT, OPEN, ONGOING, COMPLETED, CANCELLED] }
+        scheduleNote: { type: [string, 'null'] }
+        createdBy: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    TrainingSessionPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/TrainingSession' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    TrainingSessionRequest:
+      type: object
+      required: [sessionNo, planId, courseId, startAt, endAt]
+      properties:
+        sessionNo: { type: string, maxLength: 32 }
+        planId: { type: string }
+        courseId: { type: string }
+        instructorId: { type: [string, 'null'] }
+        title: { type: [string, 'null'], maxLength: 128 }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        location: { type: [string, 'null'], maxLength: 128 }
+        deliveryMode:
+          type: [string, 'null']
+          enum: [ONSITE, ONLINE, BLENDED, SELF_PACED, null]
+        capacity: { type: [integer, 'null'], minimum: 1, maximum: 500 }
+        costAmount: { type: [number, 'null'], minimum: 0 }
+        scheduleNote: { type: [string, 'null'], maxLength: 500 }
+    TrainingSessionStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [OPEN, ONGOING, COMPLETED, CANCELLED] }
+        note: { type: [string, 'null'], maxLength: 500 }
+    TrainingSessionDetail:
+      type: object
+      properties:
+        session: { $ref: '#/components/schemas/TrainingSession' }
+        enrollments:
+          type: array
+          items: { $ref: '#/components/schemas/TrainingEnrollment' }
+        attendances:
+          type: array
+          items: { $ref: '#/components/schemas/TrainingAttendance' }
+    TrainingEnrollment:
+      type: object
+      properties:
+        id: { type: string }
+        sessionId: { type: string }
+        sessionNo: { type: [string, 'null'] }
+        employeeId: { type: string }
+        employeeName: { type: [string, 'null'] }
+        status: { type: string, enum: [PENDING, APPROVED, REJECTED, CANCELLED, COMPLETED] }
+        source: { type: string, enum: [SELF, ASSIGNED] }
+        approvalComment: { type: [string, 'null'] }
+        approvedBy: { type: [string, 'null'] }
+        approvedAt: { type: [string, 'null'], format: date-time }
+        enrolledAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    TrainingEnrollmentPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/TrainingEnrollment' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    TrainingEnrollmentRequest:
+      type: object
+      required: [sessionId]
+      properties:
+        sessionId: { type: string }
+        employeeId: { type: [string, 'null'], description: 员工自助可省略，管理员报名必填 }
+    TrainingEnrollmentApprovalRequest:
+      type: object
+      properties:
+        comment: { type: [string, 'null'], maxLength: 500 }
+    TrainingAttendance:
+      type: object
+      properties:
+        id: { type: string }
+        sessionId: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: [string, 'null'] }
+        checkInAt: { type: [string, 'null'], format: date-time }
+        checkOutAt: { type: [string, 'null'], format: date-time }
+        status: { type: string, enum: [PRESENT, LATE, ABSENT, LEAVE] }
+        earnedHours: { type: number }
+        remark: { type: [string, 'null'] }
+    TrainingAttendanceRequest:
+      type: object
+      properties:
+        employeeId: { type: [string, 'null'] }
+        checkInAt: { type: [string, 'null'], format: date-time }
+        checkOutAt: { type: [string, 'null'], format: date-time }
+        status: { type: [string, 'null'], enum: [PRESENT, LATE, ABSENT, LEAVE, null] }
+        earnedHours: { type: [number, 'null'], minimum: 0, maximum: 24 }
+        remark: { type: [string, 'null'], maxLength: 500 }
+    TrainingQuestion:
+      type: object
+      properties:
+        id: { type: string }
+        courseId: { type: string }
+        questionType: { type: string, enum: [SINGLE, MULTIPLE, TRUE_FALSE] }
+        stem: { type: string }
+        optionsJson: { type: [string, 'null'] }
+        answer: { type: string }
+        score: { type: integer }
+        difficulty: { type: string, enum: [EASY, MEDIUM, HARD] }
+    TrainingQuestionRequest:
+      type: object
+      properties:
+        questionId: { type: [string, 'null'], description: 从题库选题时必填 }
+        questionType: { type: [string, 'null'], enum: [SINGLE, MULTIPLE, TRUE_FALSE, null] }
+        stem: { type: [string, 'null'], maxLength: 500 }
+        optionsJson: { type: [string, 'null'], maxLength: 1000 }
+        answer: { type: [string, 'null'], maxLength: 200 }
+        score: { type: [integer, 'null'], minimum: 1, maximum: 100 }
+        difficulty: { type: [string, 'null'], enum: [EASY, MEDIUM, HARD, null] }
+    TrainingExam:
+      type: object
+      properties:
+        id: { type: string }
+        courseId: { type: string }
+        courseTitle: { type: [string, 'null'] }
+        sessionId: { type: [string, 'null'] }
+        title: { type: string }
+        examType: { type: string, enum: [QUIZ, EXAM] }
+        passScore: { type: integer }
+        durationMinutes: { type: integer }
+        questionCount: { type: integer }
+        totalScore: { type: integer }
+        status: { type: string, enum: [DRAFT, PUBLISHED, CLOSED] }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+    TrainingExamRequest:
+      type: object
+      required: [courseId]
+      properties:
+        courseId: { type: string }
+        sessionId: { type: [string, 'null'] }
+        title: { type: [string, 'null'], maxLength: 128 }
+        examType: { type: [string, 'null'], enum: [QUIZ, EXAM, null] }
+        passScore: { type: [integer, 'null'], minimum: 1, maximum: 100 }
+        durationMinutes: { type: [integer, 'null'], minimum: 5, maximum: 480 }
+    TrainingExamAttempt:
+      type: object
+      properties:
+        id: { type: string }
+        examId: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: [string, 'null'] }
+        attemptNo: { type: integer }
+        score: { type: number }
+        passed: { type: boolean }
+        status: { type: string, enum: [SUBMITTED, GRADED] }
+        startedAt: { type: [string, 'null'], format: date-time }
+        submittedAt: { type: string, format: date-time }
+    TrainingAttemptRequest:
+      type: object
+      required: [score]
+      properties:
+        employeeId: { type: [string, 'null'] }
+        score: { type: number, minimum: 0, maximum: 100 }
+        enrollmentId: { type: [string, 'null'] }
+        startedAt: { type: [string, 'null'], format: date-time }
+    TrainingCertificate:
+      type: object
+      properties:
+        id: { type: string }
+        certificateNo: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: [string, 'null'] }
+        courseId: { type: string }
+        courseTitle: { type: [string, 'null'] }
+        sessionId: { type: [string, 'null'] }
+        attemptId: { type: string }
+        title: { type: string }
+        issuer: { type: string }
+        issuedAt: { type: string, format: date-time }
+        expiresOn: { type: string, format: date }
+        status: { type: string, enum: [ISSUED, EXPIRED, REVOKED] }
+        reminderDays: { type: integer }
+        daysToExpire: { type: [integer, 'null'] }
+        lastRemindedAt: { type: [string, 'null'], format: date-time }
+    TrainingCertificatePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/TrainingCertificate' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    TrainingCertificateRequest:
+      type: object
+      required: [attemptId]
+      properties:
+        attemptId: { type: string, description: 已通过的考试记录 id，同一记录仅可发放一次 }
+        issuer: { type: [string, 'null'], maxLength: 128 }
+        expiresOn: { type: [string, 'null'], format: date }
+        reminderDays: { type: [integer, 'null'], minimum: 1, maximum: 365 }
+    TrainingRecord:
+      type: object
+      properties:
+        id: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: [string, 'null'] }
+        courseId: { type: string }
+        courseTitle: { type: [string, 'null'] }
+        sessionId: { type: string }
+        planId: { type: [string, 'null'] }
+        completionStatus: { type: string, enum: [COMPLETED, INCOMPLETE, ABSENT] }
+        earnedHours: { type: number }
+        finalScore: { type: [number, 'null'] }
+        passed: { type: [boolean, 'null'] }
+        certificateId: { type: [string, 'null'] }
+        completedAt: { type: [string, 'null'], format: date-time }
+    TrainingRecordPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/TrainingRecord' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    TrainingHourStat:
+      type: object
+      properties:
+        employeeId: { type: string }
+        employeeName: { type: [string, 'null'] }
+        totalHours: { type: number }
+        completedCourses: { type: integer }
+        certificates: { type: integer }
+        sessions: { type: integer }
+    TrainingHoursSummary:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/TrainingHourStat' }
+        totalHours: { type: number }
+        employeeCount: { type: integer }
+        from: { type: [string, 'null'], format: date }
+        to: { type: [string, 'null'], format: date }
+    TrainingComplianceRow:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        courseId: { type: string }
+        courseTitle: { type: [string, 'null'] }
+        targetType: { type: string, enum: [ALL, DEPARTMENT] }
+        targetId: { type: [string, 'null'] }
+        targetName: { type: [string, 'null'] }
+        requiredBy: { type: string, format: date }
+        targetCount: { type: integer }
+        completedCount: { type: integer }
+        completionRate: { type: number, description: 完成率（百分比） }
+        status: { type: string, enum: [ACTIVE, CLOSED] }
+    TrainingComplianceReport:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/TrainingComplianceRow' }
+        overallRate: { type: number, description: 整体完成率（百分比） }
+        requirementCount: { type: integer }
+    TrainingMeta:
+      type: object
+      properties:
+        categories:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        deliveryModes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        providers:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        courseStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        instructorTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        planStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        sessionStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        enrollmentStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        attendanceStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        questionTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        examTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        examStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        completionStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        certificateStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }

@@ -1,0 +1,227 @@
+package com.fenglin.cloud.grc;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.CaseStageRequest;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.CloseCaseRequest;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.ConsultationAnswerRequest;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.CreateLegalCaseRequest;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.IpAsset;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.IpAssetRequest;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LawFirm;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LawFirmRequest;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.Lawyer;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LawyerRequest;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalCase;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalCaseDetail;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalCasePage;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalConsultation;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalConsultationRequest;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalFee;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalFeeRequest;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalOverview;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalRecovery;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalRecoveryRequest;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalRisk;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalRiskRequest;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalRiskStatusRequest;
+import com.fenglin.cloud.grc.GrcLegalAuditDtos.UpdateLegalCaseRequest;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 丰麟云合同·法务与诉讼（FL-GRC-02）对外接口，契约见 ecosystem/contracts/openapi/grc.yaml。
+ * 权限点：grc:legal:read / grc:legal:write / grc:legal:close。
+ */
+@RestController
+@RequestMapping("/api/grc/legal")
+public class GrcLegalController {
+
+    private final GrcLegalService legalService;
+
+    public GrcLegalController(GrcLegalService legalService) {
+        this.legalService = legalService;
+    }
+
+    // ---------------------------------------------------------------- 案件
+
+    @GetMapping("/overview")
+    @RequirePermission({"grc:legal:read"})
+    public ApiResponse<LegalOverview> overview() {
+        return ApiResponse.ok(legalService.overview());
+    }
+
+    @GetMapping("/cases")
+    @RequirePermission({"grc:legal:read"})
+    public ApiResponse<LegalCasePage> cases(@RequestParam(required = false) String keyword,
+                                            @RequestParam(required = false) String caseType,
+                                            @RequestParam(required = false) String stage,
+                                            @RequestParam(required = false) String ownerId,
+                                            @RequestParam(required = false) String page,
+                                            @RequestParam(required = false) String size) {
+        return ApiResponse.ok(legalService.cases(keyword, caseType, stage, ownerId, page, size));
+    }
+
+    @PostMapping("/cases")
+    @RequirePermission({"grc:legal:write"})
+    public ApiResponse<LegalCase> createCase(@RequestBody CreateLegalCaseRequest request) {
+        return ApiResponse.ok(legalService.createCase(request));
+    }
+
+    @GetMapping("/cases/{caseId}")
+    @RequirePermission({"grc:legal:read"})
+    public ApiResponse<LegalCaseDetail> caseDetail(@PathVariable String caseId) {
+        return ApiResponse.ok(legalService.detail(caseId));
+    }
+
+    @PutMapping("/cases/{caseId}")
+    @RequirePermission({"grc:legal:write"})
+    public ApiResponse<LegalCase> updateCase(@PathVariable String caseId,
+                                             @RequestBody UpdateLegalCaseRequest request) {
+        return ApiResponse.ok(legalService.updateCase(caseId, request));
+    }
+
+    @PostMapping("/cases/{caseId}/stages")
+    @RequirePermission({"grc:legal:write"})
+    public ApiResponse<LegalCase> advanceStage(@PathVariable String caseId,
+                                               @RequestBody CaseStageRequest request) {
+        return ApiResponse.ok(legalService.advanceStage(caseId, request));
+    }
+
+    @PostMapping("/cases/{caseId}/close")
+    @RequirePermission({"grc:legal:close"})
+    public ApiResponse<LegalCase> closeCase(@PathVariable String caseId,
+                                            @RequestBody(required = false) CloseCaseRequest request) {
+        return ApiResponse.ok(legalService.closeCase(caseId, request));
+    }
+
+    @PostMapping("/cases/{caseId}/fees")
+    @RequirePermission({"grc:legal:write"})
+    public ApiResponse<LegalFee> addFee(@PathVariable String caseId,
+                                        @RequestBody LegalFeeRequest request) {
+        return ApiResponse.ok(legalService.addFee(caseId, request));
+    }
+
+    @PostMapping("/cases/{caseId}/recoveries")
+    @RequirePermission({"grc:legal:write"})
+    public ApiResponse<LegalRecovery> addRecovery(@PathVariable String caseId,
+                                                  @RequestBody LegalRecoveryRequest request) {
+        return ApiResponse.ok(legalService.addRecovery(caseId, request));
+    }
+
+    // ---------------------------------------------------------------- 律所与律师
+
+    @GetMapping("/law-firms")
+    @RequirePermission({"grc:legal:read"})
+    public ApiResponse<List<LawFirm>> lawFirms(@RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) String status) {
+        return ApiResponse.ok(legalService.lawFirms(keyword, status));
+    }
+
+    @PostMapping("/law-firms")
+    @RequirePermission({"grc:legal:write"})
+    public ApiResponse<LawFirm> createLawFirm(@RequestBody LawFirmRequest request) {
+        return ApiResponse.ok(legalService.createLawFirm(request));
+    }
+
+    @GetMapping("/lawyers")
+    @RequirePermission({"grc:legal:read"})
+    public ApiResponse<List<Lawyer>> lawyers(@RequestParam(required = false) String keyword,
+                                             @RequestParam(required = false) String firmId,
+                                             @RequestParam(required = false) String status) {
+        return ApiResponse.ok(legalService.lawyers(keyword, firmId, status));
+    }
+
+    @PostMapping("/lawyers")
+    @RequirePermission({"grc:legal:write"})
+    public ApiResponse<Lawyer> createLawyer(@RequestBody LawyerRequest request) {
+        return ApiResponse.ok(legalService.createLawyer(request));
+    }
+
+    // ---------------------------------------------------------------- 法律咨询工单
+
+    @GetMapping("/consultations")
+    @RequirePermission({"grc:legal:read"})
+    public ApiResponse<List<LegalConsultation>> consultations(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String priority) {
+        return ApiResponse.ok(legalService.consultations(status, category, priority));
+    }
+
+    @PostMapping("/consultations")
+    @RequirePermission({"grc:legal:write"})
+    public ApiResponse<LegalConsultation> createConsultation(
+            @RequestBody LegalConsultationRequest request) {
+        return ApiResponse.ok(legalService.createConsultation(request));
+    }
+
+    @PostMapping("/consultations/{consultationId}/answer")
+    @RequirePermission({"grc:legal:write"})
+    public ApiResponse<LegalConsultation> answerConsultation(
+            @PathVariable String consultationId,
+            @RequestBody ConsultationAnswerRequest request) {
+        return ApiResponse.ok(legalService.answerConsultation(consultationId, request));
+    }
+
+    @PostMapping("/consultations/{consultationId}/close")
+    @RequirePermission({"grc:legal:write"})
+    public ApiResponse<LegalConsultation> closeConsultation(
+            @PathVariable String consultationId) {
+        return ApiResponse.ok(legalService.closeConsultation(consultationId));
+    }
+
+    // ---------------------------------------------------------------- 知识产权台账
+
+    @GetMapping("/ip-assets")
+    @RequirePermission({"grc:legal:read"})
+    public ApiResponse<List<IpAsset>> ipAssets(@RequestParam(required = false) String ipType,
+                                               @RequestParam(required = false) String status,
+                                               @RequestParam(required = false) String keyword) {
+        return ApiResponse.ok(legalService.ipAssets(ipType, status, keyword));
+    }
+
+    @PostMapping("/ip-assets")
+    @RequirePermission({"grc:legal:write"})
+    public ApiResponse<IpAsset> createIpAsset(@RequestBody IpAssetRequest request) {
+        return ApiResponse.ok(legalService.createIpAsset(request));
+    }
+
+    @PutMapping("/ip-assets/{ipAssetId}")
+    @RequirePermission({"grc:legal:write"})
+    public ApiResponse<IpAsset> updateIpAsset(@PathVariable String ipAssetId,
+                                              @RequestBody IpAssetRequest request) {
+        return ApiResponse.ok(legalService.updateIpAsset(ipAssetId, request));
+    }
+
+    // ---------------------------------------------------------------- 法律风险台账
+
+    @GetMapping("/risks")
+    @RequirePermission({"grc:legal:read"})
+    public ApiResponse<List<LegalRisk>> risks(@RequestParam(required = false) String status,
+                                              @RequestParam(required = false) String level,
+                                              @RequestParam(required = false) String keyword) {
+        return ApiResponse.ok(legalService.risks(status, level, keyword));
+    }
+
+    @PostMapping("/risks")
+    @RequirePermission({"grc:legal:write"})
+    public ApiResponse<LegalRisk> createRisk(@RequestBody LegalRiskRequest request) {
+        return ApiResponse.ok(legalService.createRisk(request));
+    }
+
+    @PutMapping("/risks/{riskId}")
+    @RequirePermission({"grc:legal:write"})
+    public ApiResponse<LegalRisk> updateRisk(@PathVariable String riskId,
+                                             @RequestBody LegalRiskStatusRequest request) {
+        return ApiResponse.ok(legalService.updateRisk(riskId, request));
+    }
+}

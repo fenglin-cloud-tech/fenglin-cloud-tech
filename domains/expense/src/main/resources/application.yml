@@ -1,0 +1,86 @@
+server:
+  port: 8085
+  # 请求头上限：权限位图 X-FL-Perms/JWT 在 8KB 处会被 Tomcat/Netty 拒绝（400/431），统一放宽到 32KB；网关仍限流。
+  max-http-request-header-size: 32KB
+  shutdown: graceful
+  # 写链路线程池：200 VU 下线程转储显示 190/200 个 http-nio 线程阻塞在 Hikari 取连接，
+  # 说明阻塞点是连接池而不是线程数；把线程上限抬到 400 只是去掉「线程数」这个变量，
+  # 真正的改动是下面的连接池容量（见 spring.datasource.hikari 注释）。
+  tomcat:
+    threads:
+      max: ${FL_TOMCAT_MAX_THREADS:400}
+    accept-count: ${FL_TOMCAT_ACCEPT_COUNT:300}
+
+spring:
+  application:
+    name: fl-biz-expense
+  datasource:
+    url: jdbc:h2:mem:expense;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+    hikari:
+      # 连接池容量按「在途并发 × 单请求持连接时间」估算：
+      # 200 VU、单请求 DB 占用 ≈ 8~12 个语句 × ~0.15ms ≈ 1.5ms 纯执行；
+      # 改前持连接期间还要同步等下游（审计/事件投递），实测平均持连接 5~15ms、池 10 被 190 个线程抢；
+      # 改后投递移出请求线程，按 200 VU × 0.002s ÷ 目标排队 <50ms ⇒ 池 ≥ 8，取 40 是给突发与慢查询留余量。
+      # 全平台 13 个服务按需分配后仍 < max_connections(600) 的 70%。
+      maximum-pool-size: ${FL_DB_POOL_MAX:40}
+      minimum-idle: ${FL_DB_POOL_MIN:10}
+      connection-timeout: ${FL_DB_POOL_TIMEOUT_MS:5000}
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      pool-name: fl-expense
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  sql:
+    init:
+      mode: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+fl:
+  audit:
+    base-url: ${FL_AUDIT_URI:http://localhost:8084}
+  events:
+    transport: ${FL_EVENTS_TRANSPORT:logging}
+    relay:
+      source: fl-biz-expense
+    http:
+      subscribers: ${FL_EXPENSE_EVENT_SUBSCRIBERS:}
+    kafka:
+      bootstrap-servers: ${FL_KAFKA_BOOTSTRAP:localhost:9092}
+  expense:
+    hcm-base-url: ${FL_HCM_URI:http://localhost:8087}
+    iam-base-url: ${FL_IAM_URI:http://localhost:8081}
+    hcm-timeout-ms: 1500
+    iam-timeout-ms: 1200
+    hcm:
+      sync-enabled: ${FL_EXPENSE_HCM_SYNC_ENABLED:false}
+    approval:
+      # 金额阈值：0 表示不启用；启用后达到阈值的报销单升级到租户管理员/HR 管理员审批
+      amount-threshold: ${FL_EXPENSE_APPROVAL_AMOUNT_THRESHOLD:0}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${FL_DB_HOST:localhost}:${FL_DB_PORT:5432}/fl_expense
+    driver-class-name: org.postgresql.Driver
+    username: ${FL_DB_USER:fenglin}
+    password: ${FL_DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration,classpath:db/postgresql
+
+fl:
+  tenancy:
+    rls:
+      enabled: ${FL_RLS_ENABLED:true}

@@ -1,0 +1,71 @@
+[
+  {
+    "vus": 10,
+    "requests": 15986,
+    "rps": 177.6,
+    "p50": 32.3,
+    "p95": 159.8,
+    "p99": 196.4,
+    "errorRate": 0.0,
+    "endpoints": {
+      "fin:vouchers": {
+        "count": 9989,
+        "p95": 45.9
+      },
+      "fin:ledger": {
+        "count": 1983,
+        "p95": 185.6
+      },
+      "fin:balance-sheet": {
+        "count": 4014,
+        "p95": 186.5
+      }
+    }
+  },
+  {
+    "vus": 50,
+    "requests": 20940,
+    "rps": 174.5,
+    "p50": 245.4,
+    "p95": 636.6,
+    "p99": 885.0,
+    "errorRate": 0.0,
+    "endpoints": {
+      "fin:vouchers": {
+        "count": 13065,
+        "p95": 698.3
+      },
+      "fin:ledger": {
+        "count": 2605,
+        "p95": 466.3
+      },
+      "fin:balance-sheet": {
+        "count": 5270,
+        "p95": 481.6
+      }
+    }
+  },
+  {
+    "vus": 100,
+    "requests": 21545,
+    "rps": 179.5,
+    "p50": 447.7,
+    "p95": 1374.2,
+    "p99": 1968.3,
+    "errorRate": 0.0,
+    "endpoints": {
+      "fin:vouchers": {
+        "count": 13515,
+        "p95": 1521.6
+      },
+      "fin:ledger": {
+        "count": 2695,
+        "p95": 909.0
+      },
+      "fin:balance-sheet": {
+        "count": 5335,
+        "p95": 957.0
+      }
+    }
+  }
+]

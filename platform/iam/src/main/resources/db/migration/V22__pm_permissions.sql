@@ -1,0 +1,39 @@
+-- 项目（FL-PM-01）权限点：立项与计划、执行与工时、成本与收入。
+-- 与 domains/pm 中 PmController 的 @RequirePermission 一一对应。
+-- 项目经理可维护项目/任务/工时/成本/收入并审批立项与工时；项目成员可填报工时；
+-- 财务查看人只读项目与工时，用于项目损益核对。
+
+INSERT INTO role_permission (role, permission) VALUES
+ ('PLATFORM_ADMIN', 'pm:project:read'),
+ ('PLATFORM_ADMIN', 'pm:project:write'),
+ ('PLATFORM_ADMIN', 'pm:project:approve'),
+ ('PLATFORM_ADMIN', 'pm:task:write'),
+ ('PLATFORM_ADMIN', 'pm:timesheet:read'),
+ ('PLATFORM_ADMIN', 'pm:timesheet:write'),
+ ('PLATFORM_ADMIN', 'pm:timesheet:approve'),
+ ('PLATFORM_ADMIN', 'pm:cost:write'),
+ ('PLATFORM_ADMIN', 'pm:revenue:write'),
+ ('TENANT_ADMIN', 'pm:project:read'),
+ ('TENANT_ADMIN', 'pm:project:write'),
+ ('TENANT_ADMIN', 'pm:project:approve'),
+ ('TENANT_ADMIN', 'pm:task:write'),
+ ('TENANT_ADMIN', 'pm:timesheet:read'),
+ ('TENANT_ADMIN', 'pm:timesheet:write'),
+ ('TENANT_ADMIN', 'pm:timesheet:approve'),
+ ('TENANT_ADMIN', 'pm:cost:write'),
+ ('TENANT_ADMIN', 'pm:revenue:write'),
+ ('PROJECT_MANAGER', 'pm:project:read'),
+ ('PROJECT_MANAGER', 'pm:project:write'),
+ ('PROJECT_MANAGER', 'pm:project:approve'),
+ ('PROJECT_MANAGER', 'pm:task:write'),
+ ('PROJECT_MANAGER', 'pm:timesheet:read'),
+ ('PROJECT_MANAGER', 'pm:timesheet:write'),
+ ('PROJECT_MANAGER', 'pm:timesheet:approve'),
+ ('PROJECT_MANAGER', 'pm:cost:write'),
+ ('PROJECT_MANAGER', 'pm:revenue:write'),
+ ('PROJECT_MEMBER', 'pm:project:read'),
+ ('PROJECT_MEMBER', 'pm:task:write'),
+ ('PROJECT_MEMBER', 'pm:timesheet:read'),
+ ('PROJECT_MEMBER', 'pm:timesheet:write'),
+ ('FINANCE_VIEWER', 'pm:project:read'),
+ ('FINANCE_VIEWER', 'pm:timesheet:read');

@@ -1,0 +1,2 @@
+scenario,vus,requests,rps,p50,p95,p99,errorRate
+mom-mrp,6,1222,13.6,430.2,501.9,543.1,0.0

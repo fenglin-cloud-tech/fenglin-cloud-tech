@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.audit.event.v1.schema.json",
+  "title": "fl.audit.event v1",
+  "description": "审计事件负载，与审计中心 /api/audit/events 的 AuditEvent 结构一致",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "action", "result", "occurredAt"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": ["string", "null"],
+      "maxLength": 32
+    },
+    "actorId": {
+      "type": ["string", "null"],
+      "maxLength": 32
+    },
+    "actorName": {
+      "type": ["string", "null"],
+      "maxLength": 64
+    },
+    "clientId": {
+      "type": ["string", "null"],
+      "maxLength": 32
+    },
+    "action": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{2,63}$",
+      "examples": ["AUTH_LOGIN", "EXPENSE_REPORT_SUBMIT", "MFA_CHALLENGE"]
+    },
+    "objectType": {
+      "type": ["string", "null"],
+      "maxLength": 64
+    },
+    "objectId": {
+      "type": ["string", "null"],
+      "maxLength": 64
+    },
+    "result": {
+      "type": "string",
+      "enum": ["SUCCESS", "FAILURE"]
+    },
+    "detail": {
+      "type": ["string", "null"],
+      "maxLength": 1000
+    },
+    "requestId": {
+      "type": ["string", "null"],
+      "maxLength": 64
+    },
+    "ip": {
+      "type": ["string", "null"],
+      "maxLength": 64
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.ai.risk.alert.raised.v1.schema.json",
+  "title": "fl.ai.risk.alert.raised.v1",
+  "description": "风险预警生成事件：客户流失高分或经营异常高严重度离群点触发。同一租户同源预警去重后仅投递一次。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "alertId",
+    "alertNo",
+    "riskType",
+    "subjectId",
+    "level",
+    "title",
+    "detectedAt"
+  ],
+  "properties": {
+    "alertId": { "type": "string", "maxLength": 40 },
+    "alertNo": { "type": "string", "maxLength": 40, "example": "AL2026120001" },
+    "riskType": { "type": "string", "enum": ["CHURN", "ANOMALY"] },
+    "sourceId": {
+      "type": ["string", "null"],
+      "maxLength": 80,
+      "description": "去重键：CHURN 为客户 id，ANOMALY 为 序列类型:对象:期间"
+    },
+    "subjectId": { "type": "string", "maxLength": 40 },
+    "subjectName": { "type": ["string", "null"], "maxLength": 120 },
+    "level": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+    "title": { "type": "string", "maxLength": 200 },
+    "detail": { "type": ["string", "null"], "maxLength": 1000 },
+    "detectedAt": { "type": "string", "format": "date-time" }
+  }
+}

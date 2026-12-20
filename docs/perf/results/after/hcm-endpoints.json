@@ -1,0 +1,42 @@
+{
+  "http://localhost:8080/api/auth/login": {
+    "count": 1,
+    "rps": 0.0,
+    "p50": 98.7,
+    "p95": 98.7,
+    "p99": 98.7,
+    "max": 98.7,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "http://localhost:8080/api/auth/switch-tenant": {
+    "count": 1,
+    "rps": 0.0,
+    "p50": 22.1,
+    "p95": 22.1,
+    "p99": 22.1,
+    "max": 22.1,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "hcm:employees": {
+    "count": 35897,
+    "rps": 140.77,
+    "p50": 152.1,
+    "p95": 314.1,
+    "p99": 365.5,
+    "max": 550.0,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "hcm:directory": {
+    "count": 14447,
+    "rps": 56.65,
+    "p50": 124.0,
+    "p95": 301.6,
+    "p99": 350.5,
+    "max": 456.2,
+    "failures": 0,
+    "errorRate": 0.0
+  }
+}

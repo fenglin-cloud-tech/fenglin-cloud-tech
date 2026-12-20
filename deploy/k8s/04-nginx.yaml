@@ -1,0 +1,117 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fl-nginx
+  namespace: fenglin
+  labels:
+    app: fl-nginx
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: fl-nginx
+  template:
+    metadata:
+      labels:
+        app: fl-nginx
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+              name: http
+            - containerPort: 443
+              name: https
+            - containerPort: 8443
+              name: admin-https
+          env:
+            - name: FL_PUBLIC_HOST
+              value: hub.example.com
+            - name: FL_ADMIN_HOST
+              value: admin.example.com
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 443
+              scheme: HTTPS
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+              add: ["NET_BIND_SERVICE"]
+          volumeMounts:
+            - name: nginx-template
+              mountPath: /etc/nginx/templates
+              readOnly: true
+            - name: nginx-proxy-snippet
+              mountPath: /etc/nginx/snippets/fenglin-proxy.conf
+              subPath: fenglin-proxy.conf
+              readOnly: true
+            - name: tls
+              mountPath: /etc/nginx/tls
+              readOnly: true
+            - name: cache
+              mountPath: /var/cache/nginx
+            - name: run
+              mountPath: /var/run
+            - name: acme
+              mountPath: /var/www/acme
+      volumes:
+        - name: nginx-template
+          configMap:
+            name: fl-nginx-template
+            items:
+              - key: fenglin.conf.template
+                path: fenglin.conf.template
+        - name: nginx-proxy-snippet
+          configMap:
+            name: fl-nginx-template
+            items:
+              - key: fenglin-proxy.conf
+                path: fenglin-proxy.conf
+        - name: tls
+          secret:
+            secretName: fl-tls
+        - name: cache
+          emptyDir: {}
+        - name: run
+          emptyDir: {}
+        - name: acme
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fl-nginx
+  namespace: fenglin
+spec:
+  type: ClusterIP
+  selector:
+    app: fl-nginx
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+    - name: https
+      port: 443
+      targetPort: 443
+    - name: admin-https
+      port: 8443
+      targetPort: 8443

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.scm.supplier.approved.v1.schema.json",
+  "title": "fl.scm.supplier.approved.v1",
+  "description": "供应商准入审核通过事件（丰麟云供应链·供应商管理），下游可用于合格供方名录、应付主数据或风控同步",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "supplierId",
+    "supplierCode",
+    "supplierName",
+    "tenantId",
+    "level",
+    "approvedBy",
+    "approvedAt"
+  ],
+  "properties": {
+    "supplierId": { "type": "string", "maxLength": 40 },
+    "supplierCode": { "type": "string", "maxLength": 40, "example": "SUP-2026-0001" },
+    "supplierName": { "type": "string", "maxLength": 128 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "categoryCode": { "type": ["string", "null"], "maxLength": 32, "example": "SUP-RAW" },
+    "level": {
+      "type": "string",
+      "enum": ["STRATEGIC", "KEY", "GENERAL", "TEMPORARY"],
+      "description": "供应商等级：战略/重点/一般/临时"
+    },
+    "approvedBy": { "type": "string", "maxLength": 64 },
+    "approvedAt": { "type": "string", "format": "date-time" }
+  }
+}

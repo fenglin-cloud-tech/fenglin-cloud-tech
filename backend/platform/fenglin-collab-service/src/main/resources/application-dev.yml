@@ -1,8 +1,0 @@
-# 本地开发 profile：云协与平台消息服务共用同一个票据签名密钥，便于本地多服务联调。
-# 生产环境不激活 dev，必须通过 FENGLIN_WS_TICKET_SECRET 注入；缺失时服务启动失败，不会随机生成。
-fenglin:
-  collab:
-    ws-ticket-secret: ${FENGLIN_WS_TICKET_SECRET:fenglin-local-dev-ws-ticket-secret}
-    # 本地联调：collab-rt 进程需使用相同取值（见 backend/collab-rt/package.json 启动脚本）
-    rt-ticket-secret: ${FENGLIN_RT_TICKET_SECRET:fenglin-local-dev-rt-ticket-secret}
-    rt-internal-token: ${FENGLIN_RT_INTERNAL_TOKEN:fenglin-local-dev-rt-internal-token}

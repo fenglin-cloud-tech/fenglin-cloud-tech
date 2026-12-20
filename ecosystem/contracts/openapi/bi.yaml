@@ -1,0 +1,1718 @@
+openapi: 3.0.3
+info:
+  title: 丰麟云枢 · 丰麟云数据（FL-BI-01）API
+  version: 0.1.0
+  description: |
+    数据域 P1 接口：经营分析驾驶舱、自助分析与报表、指标与数据资产。
+
+    统一约定：
+    - 所有接口经用户端网关（`/api/bi/**` → 8097）访问，网关注入
+      `X-FL-User` / `X-FL-Tenant` / `X-FL-Perms` 受信头；域内按 `@RequirePermission` 二次校验。
+    - 响应体统一为 `{ code, message, requestId, data }`；成功时 `code=OK`，失败为 `FL1004xx`。
+    - 权限点：`bi:dashboard:read/write/publish`、`bi:report:read/write`、
+      `bi:metric:read/write`、`bi:asset:read`。CSV 导出为 `text/csv`，不使用统一响应体。
+    - 分析数据集为跨域业务快照（订单、收入、成本、人数、库存），由 ETL/同步任务只读写入；
+      数据域不向来源域回写，查询只在快照上完成维度分组、度量聚合、筛选与排序。
+    - 查询白名单：维度为 `DIMENSION` 字段，聚合为
+      `SUM/AVG/COUNT/COUNT_DISTINCT/MIN/MAX`；筛选操作符为
+      `EQ/NE/GT/GTE/LT/LTE/IN/NOT_IN/LIKE/BETWEEN`；`COUNT/COUNT_DISTINCT` 可作用于维度。
+    - 事件（事务性 Outbox + 消费端 eventId 幂等）：`fl.bi.dashboard.published.v1`、
+      `fl.bi.report.generated.v1`、`fl.bi.metric.changed.v1`、`fl.bi.quality.failed.v1`。
+    - 指标公式/口径变化时版本号递增并保留历史版本；已发布驾驶舱无变更时重复发布幂等返回，
+      不重复写快照与事件。
+servers:
+  - url: http://localhost:8080
+    description: 本地用户端网关
+tags:
+  - name: 数据集与语义层
+  - name: 自助分析与报表
+  - name: 经营分析驾驶舱
+  - name: 指标与数据资产
+
+paths:
+  # ---------------------------------------------------------------- 数据集与语义层
+  /api/bi/datasets:
+    get:
+      tags: [数据集与语义层]
+      summary: 数据集列表
+      operationId: listDatasets
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:read
+      parameters:
+        - name: keyword
+          in: query
+          description: 按编码/名称/来源域/描述模糊匹配
+          schema: { type: string }
+      responses:
+        '200':
+          description: 数据集列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Dataset' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/bi/datasets/{datasetId}:
+    get:
+      tags: [数据集与语义层]
+      summary: 数据集详情（字段与语义模型）
+      operationId: getDataset
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:read
+      parameters:
+        - $ref: '#/components/parameters/DatasetId'
+      responses:
+        '200':
+          description: 数据集详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Dataset' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/bi/datasets/{datasetId}/rows:
+    get:
+      tags: [数据集与语义层]
+      summary: 分析快照预览
+      operationId: previewDatasetRows
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:read
+      parameters:
+        - $ref: '#/components/parameters/DatasetId'
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+      responses:
+        '200':
+          description: 快照预览
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DatasetPreview' }
+
+  /api/bi/datasets/{datasetId}/query:
+    post:
+      tags: [数据集与语义层]
+      summary: 查询构建（维度/度量/筛选/排序）
+      operationId: queryDataset
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:read
+      parameters:
+        - $ref: '#/components/parameters/DatasetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuerySpec' }
+      responses:
+        '200':
+          description: 聚合结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/QueryResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /api/bi/datasets/{datasetId}/semantic-model:
+    get:
+      tags: [数据集与语义层]
+      summary: 获取语义模型
+      operationId: getSemanticModel
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:read
+      parameters:
+        - $ref: '#/components/parameters/DatasetId'
+      responses:
+        '200':
+          description: 语义模型
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SemanticModel' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [数据集与语义层]
+      summary: 保存语义模型（维度/度量/关系）
+      operationId: saveSemanticModel
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:write
+      parameters:
+        - $ref: '#/components/parameters/DatasetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SemanticModelRequest' }
+      responses:
+        '200':
+          description: 保存成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SemanticModel' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  # ---------------------------------------------------------------- 报表
+  /api/bi/reports:
+    get:
+      tags: [自助分析与报表]
+      summary: 报表列表
+      operationId: listReports
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:read
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [DRAFT, SAVED, ARCHIVED, ALL] }
+        - name: page
+          in: query
+          schema: { type: string, default: '1' }
+        - name: size
+          in: query
+          schema: { type: string, default: '20' }
+      responses:
+        '200':
+          description: 报表分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ReportPage' }
+    post:
+      tags: [自助分析与报表]
+      summary: 保存报表
+      description: 编码缺省自动生成；同一租户内编码唯一。查询定义在保存时完成字段白名单校验。
+      operationId: createReport
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportRequest' }
+      responses:
+        '200':
+          description: 保存成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Report' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/bi/reports/{reportId}:
+    get:
+      tags: [自助分析与报表]
+      summary: 报表详情
+      operationId: getReport
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:read
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      responses:
+        '200':
+          description: 报表详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Report' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [自助分析与报表]
+      summary: 更新报表
+      operationId: updateReport
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:write
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportRequest' }
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Report' }
+
+  /api/bi/reports/{reportId}/run:
+    post:
+      tags: [自助分析与报表]
+      summary: 执行报表
+      description: 生成运行记录并发布 `fl.bi.report.generated.v1`（format=JSON，triggerType=MANUAL）。
+      operationId: runReport
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:read
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      responses:
+        '200':
+          description: 执行结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ReportExecution' }
+
+  /api/bi/reports/{reportId}/export:
+    get:
+      tags: [自助分析与报表]
+      summary: 导出 CSV
+      description: 返回 UTF-8 BOM 的 CSV 文件，并写入运行记录与 `fl.bi.report.generated.v1`。
+      operationId: exportReportCsv
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:read
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      responses:
+        '200':
+          description: CSV 文件
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/bi/reports/{reportId}/runs:
+    get:
+      tags: [自助分析与报表]
+      summary: 报表运行记录
+      operationId: listReportRuns
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:read
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+      responses:
+        '200':
+          description: 运行记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ReportRun' }
+
+  /api/bi/reports/{reportId}/schedules:
+    get:
+      tags: [自助分析与报表]
+      summary: 报表订阅列表
+      operationId: listReportSchedules
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:read
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      responses:
+        '200':
+          description: 订阅列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Schedule' }
+    post:
+      tags: [自助分析与报表]
+      summary: 订阅报表（定时）
+      description: 频率 `DAILY/WEEKLY/MONTHLY`，当前仅支持 CSV，创建后按频率计算 nextRunAt。
+      operationId: subscribeReport
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:write
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleRequest' }
+      responses:
+        '200':
+          description: 订阅成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Schedule' }
+
+  /api/bi/schedules:
+    get:
+      tags: [自助分析与报表]
+      summary: 全部订阅
+      operationId: listSchedules
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:read
+      responses:
+        '200':
+          description: 订阅列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Schedule' }
+
+  /api/bi/schedules/{scheduleId}/run:
+    post:
+      tags: [自助分析与报表]
+      summary: 立即执行定时报表
+      description: 生成 CSV 运行记录、发布 `fl.bi.report.generated.v1` 并推进 nextRunAt。
+      operationId: runSchedule
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:write
+      parameters:
+        - $ref: '#/components/parameters/ScheduleId'
+      responses:
+        '200':
+          description: 执行结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ReportExecution' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/bi/schedules/{scheduleId}/cancel:
+    post:
+      tags: [自助分析与报表]
+      summary: 取消订阅
+      operationId: cancelSchedule
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:report:write
+      parameters:
+        - $ref: '#/components/parameters/ScheduleId'
+      responses:
+        '200':
+          description: 已取消
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Schedule' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 驾驶舱
+  /api/bi/dashboards:
+    get:
+      tags: [经营分析驾驶舱]
+      summary: 驾驶舱列表
+      operationId: listDashboards
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:dashboard:read
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [DRAFT, PUBLISHED, ARCHIVED, ALL] }
+      responses:
+        '200':
+          description: 驾驶舱列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Dashboard' }
+    post:
+      tags: [经营分析驾驶舱]
+      summary: 新建驾驶舱
+      description: 支持 KPI/LINE/BAR/PIE/TABLE 组件与布局；KPI 卡片可配置钻取链接。
+      operationId: createDashboard
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:dashboard:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DashboardRequest' }
+      responses:
+        '200':
+          description: 新建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Dashboard' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/bi/dashboards/{dashboardId}:
+    get:
+      tags: [经营分析驾驶舱]
+      summary: 驾驶舱详情
+      operationId: getDashboard
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:dashboard:read
+      parameters:
+        - $ref: '#/components/parameters/DashboardId'
+      responses:
+        '200':
+          description: 驾驶舱详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Dashboard' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [经营分析驾驶舱]
+      summary: 更新驾驶舱
+      description: 更新后状态回到 `DRAFT`，下次发布版本号递增。
+      operationId: updateDashboard
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:dashboard:write
+      parameters:
+        - $ref: '#/components/parameters/DashboardId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DashboardRequest' }
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Dashboard' }
+
+  /api/bi/dashboards/{dashboardId}/publish:
+    post:
+      tags: [经营分析驾驶舱]
+      summary: 发布驾驶舱
+      description: 发布要求至少一个组件且至少一个 KPI 卡片；固化版本快照并发布
+        `fl.bi.dashboard.published.v1`。已发布且无变更时幂等返回当前版本，不重复投递事件。
+      operationId: publishDashboard
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:dashboard:publish
+      parameters:
+        - $ref: '#/components/parameters/DashboardId'
+      responses:
+        '200':
+          description: 发布结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Dashboard' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /api/bi/dashboards/{dashboardId}/refresh:
+    post:
+      tags: [经营分析驾驶舱]
+      summary: 刷新驾驶舱
+      description: 按驾驶舱筛选条件重新计算 KPI 与图表数据，不发布事件。
+      operationId: refreshDashboard
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:dashboard:read
+      parameters:
+        - $ref: '#/components/parameters/DashboardId'
+      responses:
+        '200':
+          description: 刷新结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DashboardRefresh' }
+
+  /api/bi/dashboards/{dashboardId}/versions:
+    get:
+      tags: [经营分析驾驶舱]
+      summary: 发布版本列表
+      operationId: listDashboardVersions
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:dashboard:read
+      parameters:
+        - $ref: '#/components/parameters/DashboardId'
+      responses:
+        '200':
+          description: 版本列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/DashboardVersion' }
+
+  # ---------------------------------------------------------------- 指标
+  /api/bi/metrics:
+    get:
+      tags: [指标与数据资产]
+      summary: 指标目录
+      operationId: listMetrics
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:metric:read
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: domain
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [DRAFT, ACTIVE, DEPRECATED, ALL] }
+        - name: page
+          in: query
+          schema: { type: string, default: '1' }
+        - name: size
+          in: query
+          schema: { type: string, default: '20' }
+      responses:
+        '200':
+          description: 指标分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MetricPage' }
+    post:
+      tags: [指标与数据资产]
+      summary: 新建指标
+      description: 新建写入版本 1 并发布 `fl.bi.metric.changed.v1`（changeType=CREATED）。
+      operationId: createMetric
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:metric:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MetricRequest' }
+      responses:
+        '200':
+          description: 新建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Metric' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/bi/metrics/{metricId}:
+    get:
+      tags: [指标与数据资产]
+      summary: 指标详情（含版本与血缘）
+      operationId: getMetric
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:metric:read
+      parameters:
+        - $ref: '#/components/parameters/MetricId'
+      responses:
+        '200':
+          description: 指标详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Metric' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [指标与数据资产]
+      summary: 更新指标
+      description: 公式或口径变化时版本号递增并写入版本台账、发布
+        `fl.bi.metric.changed.v1`（changeType=UPDATED）；仅改名不升版。
+      operationId: updateMetric
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:metric:write
+      parameters:
+        - $ref: '#/components/parameters/MetricId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MetricRequest' }
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Metric' }
+
+  /api/bi/metrics/{metricId}/versions:
+    get:
+      tags: [指标与数据资产]
+      summary: 指标口径版本
+      operationId: listMetricVersions
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:metric:read
+      parameters:
+        - $ref: '#/components/parameters/MetricId'
+      responses:
+        '200':
+          description: 版本列表（版本号倒序）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/MetricVersion' }
+
+  /api/bi/metrics/{metricId}/lineage:
+    get:
+      tags: [指标与数据资产]
+      summary: 指标血缘图
+      operationId: getMetricLineage
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:metric:read
+      parameters:
+        - $ref: '#/components/parameters/MetricId'
+      responses:
+        '200':
+          description: 血缘图
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LineageGraph' }
+    post:
+      tags: [指标与数据资产]
+      summary: 新增指标血缘上游
+      description: 上游类型 `METRIC/DATASET/ASSET`，重复上游返回 409。
+      operationId: addMetricLineage
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:metric:write
+      parameters:
+        - $ref: '#/components/parameters/MetricId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LineageRequest' }
+      responses:
+        '200':
+          description: 新增成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Lineage' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 数据资产
+  /api/bi/assets:
+    get:
+      tags: [指标与数据资产]
+      summary: 数据资产列表
+      operationId: listAssets
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:asset:read
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: domain
+          in: query
+          schema: { type: string }
+        - name: assetType
+          in: query
+          schema: { type: string, enum: [TABLE, FIELD] }
+      responses:
+        '200':
+          description: 资产列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Asset' }
+
+  /api/bi/assets/{assetId}:
+    get:
+      tags: [指标与数据资产]
+      summary: 数据资产详情
+      operationId: getAsset
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:asset:read
+      parameters:
+        - $ref: '#/components/parameters/AssetId'
+      responses:
+        '200':
+          description: 资产详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Asset' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/bi/quality-rules:
+    get:
+      tags: [指标与数据资产]
+      summary: 质量规则列表
+      operationId: listQualityRules
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:asset:read
+      parameters:
+        - name: assetId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [ENABLED, DISABLED, ALL] }
+      responses:
+        '200':
+          description: 规则列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/QualityRule' }
+    post:
+      tags: [指标与数据资产]
+      summary: 新建质量规则
+      operationId: createQualityRule
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:metric:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QualityRuleRequest' }
+      responses:
+        '200':
+          description: 新建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/QualityRule' }
+
+  /api/bi/quality-rules/{ruleId}/check:
+    post:
+      tags: [指标与数据资产]
+      summary: 执行质量校验
+      description: 在关联分析快照上执行规则；失败时发布 `fl.bi.quality.failed.v1`。
+      operationId: checkQualityRule
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:metric:write
+      parameters:
+        - $ref: '#/components/parameters/RuleId'
+      responses:
+        '200':
+          description: 校验结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/QualityCheck' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/bi/quality-rules/{ruleId}/checks:
+    get:
+      tags: [指标与数据资产]
+      summary: 质量校验记录
+      operationId: listQualityChecks
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:asset:read
+      parameters:
+        - $ref: '#/components/parameters/RuleId'
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+      responses:
+        '200':
+          description: 校验记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/QualityCheck' }
+
+  /api/bi/glossary:
+    get:
+      tags: [指标与数据资产]
+      summary: 业务术语表
+      operationId: listGlossary
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:metric:read
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: domain
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: 术语列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/GlossaryTerm' }
+    post:
+      tags: [指标与数据资产]
+      summary: 新建业务术语
+      operationId: createGlossaryTerm
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:metric:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GlossaryRequest' }
+      responses:
+        '200':
+          description: 新建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/GlossaryTerm' }
+
+  /api/bi/glossary/{termId}:
+    get:
+      tags: [指标与数据资产]
+      summary: 业务术语详情
+      operationId: getGlossaryTerm
+      security: [{ bearerAuth: [] }]
+      x-permission: bi:metric:read
+      parameters:
+        - $ref: '#/components/parameters/TermId'
+      responses:
+        '200':
+          description: 术语详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/GlossaryTerm' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    DatasetId:
+      name: datasetId
+      in: path
+      required: true
+      description: 数据集 ID 或编码（如 ds_order_revenue）
+      schema: { type: string }
+    ReportId:
+      name: reportId
+      in: path
+      required: true
+      schema: { type: string }
+    ScheduleId:
+      name: scheduleId
+      in: path
+      required: true
+      schema: { type: string }
+    DashboardId:
+      name: dashboardId
+      in: path
+      required: true
+      description: 驾驶舱 ID 或编码（如 cockpit_main）
+      schema: { type: string }
+    MetricId:
+      name: metricId
+      in: path
+      required: true
+      description: 指标 ID 或编码（如 metric_revenue）
+      schema: { type: string }
+    AssetId:
+      name: assetId
+      in: path
+      required: true
+      description: 资产 ID 或编码
+      schema: { type: string }
+    RuleId:
+      name: ruleId
+      in: path
+      required: true
+      description: 质量规则 ID 或编码
+      schema: { type: string }
+    TermId:
+      name: termId
+      in: path
+      required: true
+      description: 术语 ID 或编码
+      schema: { type: string }
+
+  responses:
+    BadRequest:
+      description: 参数错误
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Unauthorized:
+      description: 未认证
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Forbidden:
+      description: 无权限
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Conflict:
+      description: 业务冲突（重复编码/已发布无变更/重复订阅）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        code: { type: string, example: OK }
+        message: { type: string, example: success }
+        requestId: { type: string }
+        data: {}
+    ErrorEnvelope:
+      type: object
+      properties:
+        code: { type: string, example: FL100400 }
+        message: { type: string }
+        requestId: { type: string }
+        data: { type: object, nullable: true }
+
+    DatasetField:
+      type: object
+      required: [fieldCode, name, role, dataType]
+      properties:
+        id: { type: string }
+        fieldCode: { type: string, example: revenue_amount }
+        name: { type: string, example: 收入金额 }
+        role: { type: string, enum: [DIMENSION, MEASURE] }
+        dataType: { type: string, enum: [STRING, NUMBER, DECIMAL, DATE, DATETIME, BOOLEAN] }
+        semanticType: { type: string, nullable: true }
+        unit: { type: string, nullable: true }
+        sortOrder: { type: integer }
+        description: { type: string, nullable: true }
+
+    SemanticModel:
+      type: object
+      properties:
+        id: { type: string }
+        datasetId: { type: string }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        status: { type: string, enum: [DRAFT, ACTIVE, ARCHIVED] }
+        dimensions: { type: array, items: { type: string } }
+        measures: { type: array, items: { type: string } }
+        relationships: { type: array, items: { type: object } }
+        version: { type: integer }
+        updatedAt: { type: string, format: date-time }
+
+    Dataset:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        sourceDomain: { type: string, description: 来源域，如 CRM/FIN/HCM/SCM }
+        description: { type: string, nullable: true }
+        syncMode: { type: string, enum: [ETL, SYNC, API], description: 快照由 ETL/同步任务写入 }
+        syncOwner: { type: string, nullable: true }
+        lastSyncedAt: { type: string, format: date-time, nullable: true }
+        rowCount: { type: integer }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        ownerId: { type: string, nullable: true }
+        ownerName: { type: string, nullable: true }
+        fields:
+          type: array
+          items: { $ref: '#/components/schemas/DatasetField' }
+        semanticModel: { $ref: '#/components/schemas/SemanticModel' }
+
+    DatasetPreview:
+      type: object
+      properties:
+        datasetId: { type: string }
+        datasetCode: { type: string }
+        fields:
+          type: array
+          items: { $ref: '#/components/schemas/DatasetField' }
+        rows:
+          type: array
+          items: { type: object, additionalProperties: true }
+        totalRows: { type: integer }
+
+    SemanticModelRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        description: { type: string, nullable: true }
+        status: { type: string, enum: [DRAFT, ACTIVE, ARCHIVED] }
+        dimensions:
+          type: array
+          items: { type: string }
+        measures:
+          type: array
+          items: { type: string }
+        relationships:
+          type: array
+          items: { type: object }
+
+    QueryMeasure:
+      type: object
+      required: [field, aggregation]
+      properties:
+        field: { type: string, example: revenue_amount }
+        aggregation: { type: string, enum: [SUM, AVG, COUNT, COUNT_DISTINCT, MIN, MAX] }
+        alias: { type: string, example: revenue_sum }
+        label: { type: string, example: 收入 }
+
+    QueryFilter:
+      type: object
+      required: [field, operator]
+      properties:
+        field: { type: string }
+        operator: { type: string, enum: [EQ, NE, GT, GTE, LT, LTE, IN, NOT_IN, LIKE, BETWEEN] }
+        values:
+          type: array
+          items: { type: string }
+
+    QuerySort:
+      type: object
+      required: [field]
+      properties:
+        field: { type: string, description: 维度字段或度量别名 }
+        direction: { type: string, enum: [ASC, DESC], default: ASC }
+
+    QuerySpec:
+      type: object
+      required: [measures]
+      properties:
+        dimensions:
+          type: array
+          items: { type: string }
+        measures:
+          type: array
+          items: { $ref: '#/components/schemas/QueryMeasure' }
+        filters:
+          type: array
+          items: { $ref: '#/components/schemas/QueryFilter' }
+        sorts:
+          type: array
+          items: { $ref: '#/components/schemas/QuerySort' }
+        limit: { type: integer, default: 100, minimum: 1, maximum: 1000 }
+
+    QueryColumn:
+      type: object
+      properties:
+        field: { type: string, description: 维度字段编码或度量别名 }
+        label: { type: string }
+        role: { type: string, enum: [DIMENSION, MEASURE] }
+        dataType: { type: string }
+
+    QueryResult:
+      type: object
+      properties:
+        datasetId: { type: string }
+        datasetCode: { type: string }
+        columns:
+          type: array
+          items: { $ref: '#/components/schemas/QueryColumn' }
+        rows:
+          type: array
+          items: { type: object, additionalProperties: true }
+        totals: { type: object, additionalProperties: true }
+        rowCount: { type: integer }
+        elapsedMs: { type: integer, format: int64 }
+
+    Report:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        datasetId: { type: string }
+        datasetCode: { type: string }
+        semanticModelId: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        definition: { $ref: '#/components/schemas/QuerySpec' }
+        status: { type: string, enum: [DRAFT, SAVED, ARCHIVED] }
+        tags:
+          type: array
+          items: { type: string }
+        version: { type: integer }
+        ownerId: { type: string }
+        ownerName: { type: string }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ReportPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Report' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+
+    ReportRequest:
+      type: object
+      required: [name, datasetId, definition]
+      properties:
+        code: { type: string, nullable: true }
+        name: { type: string }
+        datasetId: { type: string }
+        semanticModelId: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        definition: { $ref: '#/components/schemas/QuerySpec' }
+        status: { type: string, enum: [DRAFT, SAVED, ARCHIVED] }
+        tags:
+          type: array
+          items: { type: string }
+        ownerId: { type: string, nullable: true }
+        ownerName: { type: string, nullable: true }
+
+    ReportExecution:
+      type: object
+      properties:
+        reportId: { type: string }
+        reportName: { type: string }
+        runId: { type: string }
+        result: { $ref: '#/components/schemas/QueryResult' }
+        generatedAt: { type: string, format: date-time }
+
+    ReportRun:
+      type: object
+      properties:
+        id: { type: string }
+        reportId: { type: string }
+        scheduleId: { type: string, nullable: true }
+        runNo: { type: string }
+        triggerType: { type: string, enum: [MANUAL, EXPORT, SCHEDULE] }
+        format: { type: string, enum: [JSON, CSV] }
+        status: { type: string }
+        rowCount: { type: integer }
+        columnCount: { type: integer }
+        generatedBy: { type: string }
+        generatedAt: { type: string, format: date-time }
+
+    Schedule:
+      type: object
+      properties:
+        id: { type: string }
+        reportId: { type: string }
+        name: { type: string }
+        frequency: { type: string, enum: [DAILY, WEEKLY, MONTHLY] }
+        cron: { type: string, nullable: true }
+        format: { type: string, enum: [CSV] }
+        recipients:
+          type: array
+          items: { type: string }
+        status: { type: string, enum: [ACTIVE, PAUSED, CANCELLED] }
+        nextRunAt: { type: string, format: date-time, nullable: true }
+        lastRunAt: { type: string, format: date-time, nullable: true }
+        lastRunStatus: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    ScheduleRequest:
+      type: object
+      required: [frequency]
+      properties:
+        name: { type: string }
+        frequency: { type: string, enum: [DAILY, WEEKLY, MONTHLY] }
+        cron: { type: string, nullable: true }
+        format: { type: string, enum: [CSV], default: CSV }
+        recipients:
+          type: array
+          items: { type: string }
+
+    Widget:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        title: { type: string }
+        type: { type: string, enum: [KPI, LINE, BAR, PIE, TABLE] }
+        datasetId: { type: string }
+        datasetCode: { type: string }
+        dimension: { type: string, nullable: true }
+        measure: { type: string }
+        aggregation: { type: string, enum: [SUM, AVG, COUNT, COUNT_DISTINCT, MIN, MAX] }
+        unit: { type: string, nullable: true }
+        x: { type: integer }
+        y: { type: integer }
+        w: { type: integer }
+        h: { type: integer }
+        config: { type: object, nullable: true }
+        drill:
+          type: object
+          nullable: true
+          description: 'KPI 卡片钻取链接，如 {type: DRILL, target: /apps/bi?tab=analysis, field: region}'
+        sortOrder: { type: integer }
+
+    Dashboard:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        status: { type: string, enum: [DRAFT, PUBLISHED, ARCHIVED] }
+        layout: { type: object, nullable: true }
+        filters:
+          type: array
+          items: { $ref: '#/components/schemas/QueryFilter' }
+        refreshIntervalSec: { type: integer }
+        version: { type: integer }
+        ownerId: { type: string, nullable: true }
+        ownerName: { type: string, nullable: true }
+        lastRefreshedAt: { type: string, format: date-time, nullable: true }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        publishedBy: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        widgets:
+          type: array
+          items: { $ref: '#/components/schemas/Widget' }
+
+    WidgetRequest:
+      type: object
+      required: [code, title, type, datasetId, measure]
+      properties:
+        code: { type: string }
+        title: { type: string }
+        type: { type: string, enum: [KPI, LINE, BAR, PIE, TABLE] }
+        datasetId: { type: string, description: 数据集 ID 或编码 }
+        dimension: { type: string, nullable: true, description: KPI 必须为空 }
+        measure: { type: string }
+        aggregation: { type: string, enum: [SUM, AVG, COUNT, COUNT_DISTINCT, MIN, MAX] }
+        unit: { type: string, nullable: true }
+        x: { type: integer, default: 0 }
+        y: { type: integer, default: 0 }
+        w: { type: integer, default: 3 }
+        h: { type: integer, default: 1 }
+        config: { type: object, nullable: true }
+        drill: { type: object, nullable: true }
+        sortOrder: { type: integer }
+
+    DashboardRequest:
+      type: object
+      required: [name]
+      properties:
+        code: { type: string, nullable: true }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        layout: { type: object, nullable: true }
+        filters:
+          type: array
+          items: { $ref: '#/components/schemas/QueryFilter' }
+        refreshIntervalSec: { type: integer, minimum: 30, maximum: 3600, default: 300 }
+        ownerId: { type: string, nullable: true }
+        ownerName: { type: string, nullable: true }
+        widgets:
+          type: array
+          items: { $ref: '#/components/schemas/WidgetRequest' }
+
+    WidgetValue:
+      type: object
+      properties:
+        widgetId: { type: string }
+        widgetCode: { type: string }
+        title: { type: string }
+        type: { type: string }
+        value: { nullable: true, description: KPI 数值，图表为 null }
+        unit: { type: string, nullable: true }
+        drill: { type: object, nullable: true }
+        rows:
+          type: array
+          items: { type: object, additionalProperties: true }
+
+    DashboardRefresh:
+      type: object
+      properties:
+        dashboardId: { type: string }
+        refreshedAt: { type: string, format: date-time }
+        widgets:
+          type: array
+          items: { $ref: '#/components/schemas/WidgetValue' }
+
+    DashboardVersion:
+      type: object
+      properties:
+        id: { type: string }
+        dashboardId: { type: string }
+        versionNo: { type: integer }
+        snapshot: { type: object }
+        changeNote: { type: string, nullable: true }
+        publishedBy: { type: string, nullable: true }
+        publishedAt: { type: string, format: date-time }
+
+    MetricVersion:
+      type: object
+      properties:
+        id: { type: string }
+        versionNo: { type: string }
+        formula: { type: string }
+        caliber: { type: string }
+        changeNote: { type: string, nullable: true }
+        changedBy: { type: string, nullable: true }
+        changedAt: { type: string, format: date-time }
+
+    Lineage:
+      type: object
+      properties:
+        id: { type: string }
+        upstreamType: { type: string, enum: [METRIC, DATASET, ASSET] }
+        upstreamId: { type: string }
+        upstreamName: { type: string }
+        relationType: { type: string, example: DERIVES_FROM }
+
+    Metric:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string, example: metric_revenue }
+        name: { type: string, example: 营业收入 }
+        domain: { type: string, example: FIN }
+        type: { type: string, enum: [ATOMIC, DERIVED, COMPOSITE] }
+        formula: { type: string }
+        caliber: { type: string }
+        unit: { type: string, nullable: true }
+        sourceDatasetId: { type: string, nullable: true }
+        dimensions:
+          type: array
+          items: { type: string }
+        status: { type: string, enum: [DRAFT, ACTIVE, DEPRECATED] }
+        version: { type: integer }
+        ownerId: { type: string, nullable: true }
+        ownerName: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        versions:
+          type: array
+          items: { $ref: '#/components/schemas/MetricVersion' }
+        lineage:
+          type: array
+          items: { $ref: '#/components/schemas/Lineage' }
+
+    MetricPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Metric' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+
+    MetricRequest:
+      type: object
+      required: [name, domain, formula, caliber]
+      properties:
+        code: { type: string, nullable: true }
+        name: { type: string }
+        domain: { type: string, enum: [CRM, FIN, HCM, SCM, PM, GRC, OAC, OTHER] }
+        type: { type: string, enum: [ATOMIC, DERIVED, COMPOSITE] }
+        formula: { type: string }
+        caliber: { type: string, description: 业务口径说明 }
+        unit: { type: string, nullable: true }
+        sourceDatasetId: { type: string, nullable: true }
+        dimensions:
+          type: array
+          items: { type: string }
+        status: { type: string, enum: [DRAFT, ACTIVE, DEPRECATED] }
+        ownerId: { type: string, nullable: true }
+        ownerName: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        changeNote: { type: string, nullable: true }
+
+    LineageRequest:
+      type: object
+      required: [upstreamType, upstreamId, upstreamName]
+      properties:
+        upstreamType: { type: string, enum: [METRIC, DATASET, ASSET] }
+        upstreamId: { type: string }
+        upstreamName: { type: string }
+        relationType: { type: string, default: DERIVES_FROM }
+
+    LineageNode:
+      type: object
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [METRIC, DATASET, ASSET] }
+        name: { type: string }
+
+    LineageEdge:
+      type: object
+      properties:
+        from: { type: string }
+        to: { type: string }
+        relation: { type: string }
+
+    LineageGraph:
+      type: object
+      properties:
+        metricId: { type: string }
+        metricName: { type: string }
+        nodes:
+          type: array
+          items: { $ref: '#/components/schemas/LineageNode' }
+        edges:
+          type: array
+          items: { $ref: '#/components/schemas/LineageEdge' }
+
+    Asset:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        assetType: { type: string, enum: [TABLE, FIELD] }
+        domain: { type: string }
+        sourceSystem: { type: string, nullable: true }
+        tableName: { type: string, nullable: true }
+        fieldName: { type: string, nullable: true }
+        dataType: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        ownerId: { type: string, nullable: true }
+        ownerName: { type: string, nullable: true }
+        sensitivity: { type: string, enum: [PUBLIC, INTERNAL, SENSITIVE] }
+        status: { type: string }
+        rowCount: { type: integer, format: int64 }
+        lastSyncedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    QualityRule:
+      type: object
+      properties:
+        id: { type: string }
+        assetId: { type: string }
+        assetName: { type: string, nullable: true }
+        datasetId: { type: string, nullable: true }
+        datasetCode: { type: string, nullable: true }
+        code: { type: string }
+        name: { type: string }
+        ruleType: { type: string, enum: [NOT_NULL, UNIQUE, RANGE, REGEX, FRESHNESS] }
+        fieldCode: { type: string, nullable: true }
+        expression: { type: string, nullable: true }
+        threshold: { type: string, nullable: true }
+        severity: { type: string, enum: [HIGH, MEDIUM, LOW] }
+        status: { type: string, enum: [ENABLED, DISABLED] }
+        lastResult: { type: string, nullable: true, enum: [PASS, FAIL] }
+        lastCheckedAt: { type: string, format: date-time, nullable: true }
+        failCount: { type: integer }
+
+    QualityRuleRequest:
+      type: object
+      required: [assetId, name, ruleType]
+      properties:
+        assetId: { type: string }
+        datasetId: { type: string, nullable: true }
+        code: { type: string, nullable: true }
+        name: { type: string }
+        ruleType: { type: string, enum: [NOT_NULL, UNIQUE, RANGE, REGEX, FRESHNESS] }
+        fieldCode: { type: string, nullable: true }
+        expression: { type: string, nullable: true, example: '{"min":0,"max":100000000}' }
+        threshold: { type: string, nullable: true, description: FRESHNESS 为小时数 }
+        severity: { type: string, enum: [HIGH, MEDIUM, LOW] }
+
+    QualityCheck:
+      type: object
+      properties:
+        id: { type: string }
+        ruleId: { type: string }
+        result: { type: string, enum: [PASS, FAIL] }
+        totalRows: { type: integer }
+        failedRows: { type: integer }
+        message: { type: string, nullable: true }
+        checkedAt: { type: string, format: date-time }
+
+    GlossaryTerm:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        term: { type: string }
+        definition: { type: string }
+        domain: { type: string, nullable: true }
+        synonyms:
+          type: array
+          items: { type: string }
+        relatedMetricCode: { type: string, nullable: true }
+        ownerName: { type: string, nullable: true }
+        status: { type: string, enum: [DRAFT, ACTIVE, DEPRECATED] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    GlossaryRequest:
+      type: object
+      required: [term, definition]
+      properties:
+        code: { type: string, nullable: true }
+        term: { type: string }
+        definition: { type: string }
+        domain: { type: string, nullable: true }
+        synonyms:
+          type: array
+          items: { type: string }
+        relatedMetricCode: { type: string, nullable: true }
+        ownerName: { type: string, nullable: true }
+        status: { type: string, enum: [DRAFT, ACTIVE, DEPRECATED] }

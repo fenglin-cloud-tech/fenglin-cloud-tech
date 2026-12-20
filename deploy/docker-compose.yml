@@ -1,0 +1,523 @@
+name: fenglin-cloud-hub-p1
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: fenglin
+      POSTGRES_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      POSTGRES_DB: postgres
+      TZ: Asia/Shanghai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fenglin -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  # 可选：docker compose --profile kafka up 时启用，配合 FL_EVENTS_TRANSPORT=kafka
+  kafka:
+    image: apache/kafka:3.7.0
+    profiles: ["kafka"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    ports:
+      - "9092:9092"
+
+  fl-mid-audit:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: platform/audit
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+      FL_CRYPTO_SALT: ${FL_CRYPTO_SALT:?FL_CRYPTO_SALT 必须由环境变量或密钥文件注入（≥16 字符）}
+      FL_AUDIT_ANCHOR_SCHEDULED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fl-mid-iam:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: platform/iam
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_JWT_SECRET: ${FL_JWT_SECRET:?FL_JWT_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_JWT_PREVIOUS_SECRETS: ${FL_JWT_PREVIOUS_SECRETS:-}
+      FL_CRYPTO_SALT: ${FL_CRYPTO_SALT:?FL_CRYPTO_SALT 必须由环境变量或密钥文件注入（≥16 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_MFA_ENABLED: ${FL_MFA_ENABLED:-true}
+      FL_MFA_REQUIRED_FOR_ADMIN: ${FL_MFA_REQUIRED_FOR_ADMIN:-false}
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fl-mid-tenant:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: platform/tenant
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fl-mid-authz:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: platform/authz
+    depends_on:
+      - fl-mid-iam
+
+  fl-biz-workbench:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: domains/workbench
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_TENANT_URI: http://fl-mid-tenant:8082
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_WORKBENCH_EVENT_SUBSCRIBERS: http://fl-biz-expense:8085/internal/events
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fl-biz-expense:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: domains/expense
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_EXPENSE_EVENT_SUBSCRIBERS: http://fl-biz-workbench:8086/internal/events,http://fl-biz-fin:8088/internal/events
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fl-biz-fin:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: domains/fin
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_FIN_EVENT_SUBSCRIBERS: ${FL_FIN_EVENT_SUBSCRIBERS:-}
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fl-biz-hcm:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: domains/hcm
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_IAM_URI: http://fl-mid-iam:8081
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      fl-mid-iam:
+        condition: service_started
+
+  fl-biz-grc:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: domains/grc
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_GRC_EVENT_SUBSCRIBERS: ${FL_GRC_EVENT_SUBSCRIBERS:-}
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fl-biz-pay:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: domains/pay
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_PAY_EVENT_SUBSCRIBERS: http://fl-biz-fin:8088/internal/events
+      FL_PAY_HCM_URI: http://fl-biz-hcm:8087
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      fl-biz-hcm:
+        condition: service_started
+      fl-biz-fin:
+        condition: service_started
+
+  fl-biz-oac:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: domains/oac
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_OAC_EVENT_SUBSCRIBERS: ${FL_OAC_EVENT_SUBSCRIBERS:-}
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fl-biz-scm:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: domains/scm
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_SCM_EVENT_SUBSCRIBERS: ${FL_SCM_EVENT_SUBSCRIBERS:-}
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fl-biz-crm:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: domains/crm
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_CRM_EVENT_SUBSCRIBERS: ${FL_CRM_EVENT_SUBSCRIBERS:-}
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fl-biz-pm:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: domains/pm
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_PM_EVENT_SUBSCRIBERS: ${FL_PM_EVENT_SUBSCRIBERS:-}
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fl-biz-bi:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: domains/bi
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_BI_EVENT_SUBSCRIBERS: ${FL_BI_EVENT_SUBSCRIBERS:-}
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fl-biz-mom:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: domains/mom
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_MOM_EVENT_SUBSCRIBERS: ${FL_MOM_EVENT_SUBSCRIBERS:-}
+      FL_SCM_URI: http://fl-biz-scm:8094
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fl-biz-ai:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: domains/ai
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      FL_DB_HOST: postgres
+      FL_DB_USER: fenglin
+      FL_DB_PASSWORD: ${FL_DB_PASSWORD:?FL_DB_PASSWORD 必须由环境变量或密钥文件注入}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_EVENTS_TRANSPORT: ${FL_EVENTS_TRANSPORT:-logging}
+      FL_AI_EVENT_SUBSCRIBERS: ${FL_AI_EVENT_SUBSCRIBERS:-}
+      FL_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fl-gateway:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: platform/gateway
+    environment:
+      FL_JWT_SECRET: ${FL_JWT_SECRET:?FL_JWT_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_JWT_PREVIOUS_SECRETS: ${FL_JWT_PREVIOUS_SECRETS:-}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_TOKEN_STATUS_ENABLED: "true"
+      FL_TOKEN_STATUS_CACHE_MS: ${FL_TOKEN_STATUS_CACHE_MS:-0}
+      FL_TLS_ENABLED: ${FL_TLS_ENABLED:-false}
+      FL_TLS_KEY_STORE: ${FL_TLS_KEY_STORE:-}
+      FL_TLS_KEY_STORE_PASSWORD: ${FL_TLS_KEY_STORE_PASSWORD:-}
+      FL_TLS_KEY_STORE_TYPE: ${FL_TLS_KEY_STORE_TYPE:-PKCS12}
+      FL_TLS_KEY_ALIAS: ${FL_TLS_KEY_ALIAS:-}
+      FL_IAM_URI: http://fl-mid-iam:8081
+      FL_TENANT_URI: http://fl-mid-tenant:8082
+      FL_AUTHZ_URI: http://fl-mid-authz:8083
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+      FL_EXPENSE_URI: http://fl-biz-expense:8085
+      FL_WORKBENCH_URI: http://fl-biz-workbench:8086
+      FL_HCM_URI: http://fl-biz-hcm:8087
+      FL_FIN_URI: http://fl-biz-fin:8088
+      FL_GRC_URI: http://fl-biz-grc:8091
+      FL_PAY_URI: http://fl-biz-pay:8092
+      FL_OAC_URI: http://fl-biz-oac:8093
+      FL_SCM_URI: http://fl-biz-scm:8094
+      FL_CRM_URI: http://fl-biz-crm:8095
+      FL_PM_URI: http://fl-biz-pm:8096
+      FL_BI_URI: http://fl-biz-bi:8097
+      FL_MOM_URI: http://fl-biz-mom:8098
+      FL_AI_URI: http://fl-biz-ai:8099
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - fl-mid-iam
+      - fl-mid-tenant
+      - fl-mid-audit
+      - fl-biz-expense
+      - fl-biz-workbench
+      - fl-biz-hcm
+      - fl-biz-fin
+      - fl-biz-grc
+      - fl-biz-pay
+      - fl-biz-oac
+      - fl-biz-scm
+      - fl-biz-crm
+      - fl-biz-pm
+      - fl-biz-bi
+      - fl-biz-mom
+      - fl-biz-ai
+
+  fl-gateway-admin:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        MODULE: platform/gateway
+    command: ["--spring.profiles.active=admin"]
+    environment:
+      FL_JWT_SECRET: ${FL_JWT_SECRET:?FL_JWT_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_JWT_PREVIOUS_SECRETS: ${FL_JWT_PREVIOUS_SECRETS:-}
+      FL_SERVICE_AUTH_ENABLED: "true"
+      FL_SERVICE_AUTH_SECRET: ${FL_SERVICE_AUTH_SECRET:?FL_SERVICE_AUTH_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
+      FL_TOKEN_STATUS_ENABLED: "true"
+      FL_TOKEN_STATUS_CACHE_MS: ${FL_TOKEN_STATUS_CACHE_MS:-0}
+      FL_TLS_ENABLED: ${FL_TLS_ENABLED:-false}
+      FL_TLS_KEY_STORE: ${FL_TLS_KEY_STORE:-}
+      FL_TLS_KEY_STORE_PASSWORD: ${FL_TLS_KEY_STORE_PASSWORD:-}
+      FL_TLS_KEY_STORE_TYPE: ${FL_TLS_KEY_STORE_TYPE:-PKCS12}
+      FL_TLS_KEY_ALIAS: ${FL_TLS_KEY_ALIAS:-}
+      FL_IAM_URI: http://fl-mid-iam:8081
+      FL_TENANT_URI: http://fl-mid-tenant:8082
+      FL_AUTHZ_URI: http://fl-mid-authz:8083
+      FL_AUDIT_URI: http://fl-mid-audit:8084
+    ports:
+      - "127.0.0.1:8090:8090"
+    depends_on:
+      - fl-mid-iam
+      - fl-mid-tenant
+      - fl-mid-audit
+
+  fl-web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    ports:
+      - "127.0.0.1:5173:5173"
+      - "127.0.0.1:5174:5174"
+      - "127.0.0.1:5175:5175"
+    depends_on:
+      - fl-gateway
+      - fl-gateway-admin
+
+  # 生产/私有化 TLS 入口（与本地开发互斥）：docker compose --profile tls up
+  # 证书目录默认 ./nginx/tls，需包含 fullchain.pem / privkey.pem / chain.pem
+  # 以及管理端独立证书 admin-fullchain.pem / admin-privkey.pem。
+  fl-nginx:
+    image: nginx:1.27-alpine
+    profiles: ["tls"]
+    environment:
+      FL_PUBLIC_HOST: ${FL_PUBLIC_HOST:-hub.example.com}
+      FL_ADMIN_HOST: ${FL_ADMIN_HOST:-admin.example.com}
+      FL_TLS_DIR: /etc/nginx/tls
+      FL_GATEWAY_UPSTREAM: http://fl-gateway:8080
+      FL_ADMIN_GATEWAY_UPSTREAM: http://fl-gateway-admin:8090
+      FL_WEB_UPSTREAM: http://fl-web:5173
+      FL_ADMIN_WEB_UPSTREAM: http://fl-web:5174
+    volumes:
+      - ./nginx/fenglin-tls.conf.template:/etc/nginx/templates/fenglin.conf.template:ro
+      - ./nginx/fenglin-proxy.conf:/etc/nginx/snippets/fenglin-proxy.conf:ro
+      - ${FL_TLS_DIR:-./nginx/tls}:/etc/nginx/tls:ro
+      - ./nginx/acme:/var/www/acme
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8443:8443"
+    depends_on:
+      - fl-gateway
+      - fl-gateway-admin
+      - fl-web
+
+volumes:
+  pgdata:

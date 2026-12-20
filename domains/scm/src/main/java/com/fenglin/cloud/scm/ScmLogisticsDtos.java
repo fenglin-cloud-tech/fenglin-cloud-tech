@@ -1,0 +1,184 @@
+package com.fenglin.cloud.scm;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 物流与运输（SCM-04）接口数据传输对象：
+ * 字段与 ecosystem/contracts/openapi/scm.yaml 物流与运输部分一一对应。
+ */
+public final class ScmLogisticsDtos {
+
+    private ScmLogisticsDtos() {
+    }
+
+    // ---------------------------------------------------------------- 承运商与线路
+
+    public record Carrier(String id, String code, String name, String carrierType,
+                          String carrierTypeLabel, String serviceLevel, String serviceLevelLabel,
+                          String contactName, String contactPhone, String settlementCycle,
+                          String currency, String status, String statusLabel, String remark,
+                          int laneCount, String createdAt, String updatedAt) {
+    }
+
+    public record CarrierRequest(String code, String name, String carrierType, String serviceLevel,
+                                 String contactName, String contactPhone, String settlementCycle,
+                                 String status, String remark) {
+    }
+
+    public record CarrierLane(String id, String carrierId, String laneCode, String originCity,
+                              String destinationCity, String transportMode, BigDecimal distanceKm,
+                              BigDecimal transitHours, BigDecimal baseFreight,
+                              BigDecimal pricePerKg, BigDecimal pricePerKm, BigDecimal minCharge,
+                              String status, String createdAt, String updatedAt) {
+    }
+
+    public record CarrierLaneRequest(String laneCode, String originCity, String destinationCity,
+                                     String transportMode, BigDecimal distanceKm,
+                                     BigDecimal transitHours, BigDecimal baseFreight,
+                                     BigDecimal pricePerKg, BigDecimal pricePerKm,
+                                     BigDecimal minCharge, String status) {
+    }
+
+    // ---------------------------------------------------------------- 运输计划与配载
+
+    public record TransportPlanLineInput(String sourceType, String sourceRef, String materialId,
+                                         String materialCode, String materialName, String unit,
+                                         BigDecimal quantity, BigDecimal weight,
+                                         BigDecimal volume) {
+    }
+
+    public record TransportPlanRequest(String carrierId, String laneId, String originWarehouseId,
+                                       String originName, String destinationWarehouseId,
+                                       String destinationName, String planDate,
+                                       String expectedArrival, BigDecimal vehicleCapacity,
+                                       String remark,
+                                       List<TransportPlanLineInput> lines) {
+    }
+
+    public record TransportPlanLine(String id, int lineNo, String sourceType, String sourceRef,
+                                    String materialId, String materialCode, String materialName,
+                                    String unit, BigDecimal quantity, BigDecimal weight,
+                                    BigDecimal volume) {
+    }
+
+    public record TransportPlan(String id, String planNo, String carrierId, String carrierName,
+                                String laneId, String laneCode, String originWarehouseId,
+                                String originName, String destinationWarehouseId,
+                                String destinationName, String planDate, String expectedArrival,
+                                String transportMode, String status, String statusLabel,
+                                BigDecimal totalQuantity, BigDecimal totalWeight,
+                                BigDecimal totalVolume, BigDecimal vehicleCapacity,
+                                BigDecimal loadRate, BigDecimal estimatedFreight, String remark,
+                                String createdBy, String dispatchedAt, String createdAt,
+                                String updatedAt) {
+    }
+
+    public record TransportPlanDetail(TransportPlan plan, List<TransportPlanLine> lines,
+                                      Shipment shipment) {
+    }
+
+    public record TransportPlanPage(List<TransportPlan> items, int total, int page, int size,
+                                    Map<String, Integer> statusCounts) {
+    }
+
+    // ---------------------------------------------------------------- 运单与轨迹
+
+    public record ShipmentLine(String id, int lineNo, String sourceType, String sourceRef,
+                               String materialId, String materialCode, String materialName,
+                               String unit, BigDecimal quantity, BigDecimal weight,
+                               BigDecimal volume) {
+    }
+
+    public record ShipmentTrack(String id, String nodeType, String nodeTypeLabel, String location,
+                                String description, String operator, String nodeTime) {
+    }
+
+    public record Shipment(String id, String shipmentNo, String planId, String planNo,
+                           String carrierId, String carrierName, String laneId, String laneCode,
+                           String originName, String destinationName, String transportMode,
+                           String status, String statusLabel, String shipDate,
+                           String expectedArrival, String departedAt, String deliveredAt,
+                           String receiver, String driver, String vehicleNo,
+                           BigDecimal totalQuantity, BigDecimal totalWeight, BigDecimal totalVolume,
+                           BigDecimal freightAmount, BigDecimal deductionAmount,
+                           BigDecimal payableAmount, String settlementId, boolean settled,
+                           boolean onTime, String remark, String createdAt, String updatedAt) {
+    }
+
+    public record ShipmentDetail(Shipment shipment, List<ShipmentLine> lines,
+                                 List<ShipmentTrack> tracks,
+                                 List<TransportException> exceptions) {
+    }
+
+    public record ShipmentPage(List<Shipment> items, int total, int page, int size,
+                               Map<String, Integer> statusCounts) {
+    }
+
+    public record ShipmentTrackRequest(String nodeType, String location, String description,
+                                       String nodeTime) {
+    }
+
+    public record ShipmentDepartRequest(String driver, String vehicleNo, String location,
+                                        String description) {
+    }
+
+    public record ShipmentDeliverRequest(String receiver, String location, String description,
+                                         String deliveredAt) {
+    }
+
+    // ---------------------------------------------------------------- 运费结算与对账
+
+    public record FreightSettlementLine(String id, String shipmentId, String shipmentNo,
+                                        String shipDate, BigDecimal freightAmount,
+                                        BigDecimal deductionAmount, BigDecimal carrierAmount,
+                                        BigDecimal varianceAmount, boolean matched, String remark) {
+    }
+
+    public record FreightSettlement(String id, String settlementNo, String carrierId,
+                                    String carrierName, String periodNo, String status,
+                                    String statusLabel, String currency, int shipmentCount,
+                                    int matchedCount, int mismatchCount, BigDecimal totalFreight,
+                                    BigDecimal totalDeduction, BigDecimal payableAmount,
+                                    BigDecimal varianceAmount, String preparedBy,
+                                    String preparedAt, String reconciledAt, String confirmedAt,
+                                    String remark, String createdAt, String updatedAt) {
+    }
+
+    public record FreightSettlementDetail(FreightSettlement settlement,
+                                          List<FreightSettlementLine> lines) {
+    }
+
+    public record FreightSettlementRequest(String carrierId, String periodNo, String remark) {
+    }
+
+    public record FreightSettlementLineInput(String shipmentId, BigDecimal carrierAmount,
+                                             String remark) {
+    }
+
+    public record FreightReconcileRequest(List<FreightSettlementLineInput> lines,
+                                          String remark) {
+    }
+
+    // ---------------------------------------------------------------- 运输异常与赔付
+
+    public record TransportException(String id, String exceptionNo, String shipmentId,
+                                     String shipmentNo, String carrierId, String carrierName,
+                                     String exceptionType, String exceptionTypeLabel,
+                                     String severity, String status, String statusLabel,
+                                     String occurredAt, String description,
+                                     BigDecimal claimAmount, BigDecimal compensationAmount,
+                                     String claimStatus, String claimedAt, String closedAt,
+                                     String handler, String createdAt, String updatedAt) {
+    }
+
+    public record TransportExceptionRequest(String shipmentId, String exceptionType,
+                                            String severity, String occurredAt,
+                                            String description, BigDecimal claimAmount) {
+    }
+
+    public record TransportClaimRequest(BigDecimal compensationAmount, String approvedReason,
+                                        String decision) {
+    }
+}

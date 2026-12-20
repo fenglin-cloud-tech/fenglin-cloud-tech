@@ -1,0 +1,148 @@
+package com.fenglin.cloud.fin;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.fin.FinDtos.ActionRequest;
+import com.fenglin.cloud.fin.FinTaxDtos.CreateTaxInvoiceRequest;
+import com.fenglin.cloud.fin.FinTaxDtos.CreateTaxPaymentRequest;
+import com.fenglin.cloud.fin.FinTaxDtos.CreateTaxRateRequest;
+import com.fenglin.cloud.fin.FinTaxDtos.GenerateTaxSummaryRequest;
+import com.fenglin.cloud.fin.FinTaxDtos.TaxInvoice;
+import com.fenglin.cloud.fin.FinTaxDtos.TaxInvoicePage;
+import com.fenglin.cloud.fin.FinTaxDtos.TaxLedgerReport;
+import com.fenglin.cloud.fin.FinTaxDtos.TaxPayment;
+import com.fenglin.cloud.fin.FinTaxDtos.TaxPaymentPage;
+import com.fenglin.cloud.fin.FinTaxDtos.TaxRate;
+import com.fenglin.cloud.fin.FinTaxDtos.TaxSummary;
+import com.fenglin.cloud.fin.FinTaxDtos.TaxSummaryPage;
+import com.fenglin.cloud.fin.FinTaxDtos.TaxVerification;
+import com.fenglin.cloud.fin.FinTaxDtos.VerifyInvoiceRequest;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 税务与发票接口：税率税码、发票池、发票查验、增值税汇总与申报、税款缴纳与税务台账。
+ */
+@RestController
+@RequestMapping("/api/fin/tax")
+public class FinTaxController {
+
+    private final FinTaxService taxService;
+
+    public FinTaxController(FinTaxService taxService) {
+        this.taxService = taxService;
+    }
+
+    @GetMapping("/rates")
+    @RequirePermission({"fin:tax:read"})
+    public ApiResponse<List<TaxRate>> rates() {
+        return ApiResponse.ok(taxService.rates());
+    }
+
+    @PostMapping("/rates")
+    @RequirePermission({"fin:tax:write"})
+    public ApiResponse<TaxRate> createRate(@RequestBody CreateTaxRateRequest request) {
+        return ApiResponse.ok(taxService.createRate(request));
+    }
+
+    @GetMapping("/invoices")
+    @RequirePermission({"fin:tax:read"})
+    public ApiResponse<TaxInvoicePage> invoices(@RequestParam(required = false) String direction,
+                                                @RequestParam(required = false) String period,
+                                                @RequestParam(required = false) String status,
+                                                @RequestParam(required = false) String keyword,
+                                                @RequestParam(required = false) String page,
+                                                @RequestParam(required = false) String size) {
+        return ApiResponse.ok(taxService.invoices(direction, period, status, keyword, page, size));
+    }
+
+    @GetMapping("/invoices/{invoiceId}")
+    @RequirePermission({"fin:tax:read"})
+    public ApiResponse<TaxInvoice> invoice(@PathVariable String invoiceId) {
+        return ApiResponse.ok(taxService.invoice(invoiceId));
+    }
+
+    @PostMapping("/invoices")
+    @RequirePermission({"fin:tax:write"})
+    public ApiResponse<TaxInvoice> createInvoice(@RequestBody CreateTaxInvoiceRequest request) {
+        return ApiResponse.ok(taxService.createInvoice(request));
+    }
+
+    @PostMapping("/invoices/{invoiceId}/verify")
+    @RequirePermission({"fin:tax:file"})
+    public ApiResponse<TaxVerification> verify(@PathVariable String invoiceId,
+                                               @RequestBody(required = false)
+                                               VerifyInvoiceRequest request) {
+        return ApiResponse.ok(taxService.verify(invoiceId, request));
+    }
+
+    @GetMapping("/summaries")
+    @RequirePermission({"fin:tax:read"})
+    public ApiResponse<TaxSummaryPage> summaries(@RequestParam(required = false) String period,
+                                                 @RequestParam(required = false) String status) {
+        return ApiResponse.ok(taxService.summaries(period, status));
+    }
+
+    @GetMapping("/summaries/{summaryId}")
+    @RequirePermission({"fin:tax:read"})
+    public ApiResponse<TaxSummary> summary(@PathVariable String summaryId) {
+        return ApiResponse.ok(taxService.summary(summaryId));
+    }
+
+    @PostMapping("/summaries")
+    @RequirePermission({"fin:tax:write"})
+    public ApiResponse<TaxSummary> generate(@RequestBody GenerateTaxSummaryRequest request) {
+        return ApiResponse.ok(taxService.generate(request));
+    }
+
+    @PostMapping("/summaries/{summaryId}/file")
+    @RequirePermission({"fin:tax:file"})
+    public ApiResponse<TaxSummary> file(@PathVariable String summaryId,
+                                        @RequestBody(required = false) ActionRequest request) {
+        return ApiResponse.ok(taxService.file(summaryId, request));
+    }
+
+    @GetMapping("/payments")
+    @RequirePermission({"fin:tax:read"})
+    public ApiResponse<TaxPaymentPage> payments(@RequestParam(required = false) String summaryId,
+                                                @RequestParam(required = false) String period,
+                                                @RequestParam(required = false) String status,
+                                                @RequestParam(required = false) String page,
+                                                @RequestParam(required = false) String size) {
+        return ApiResponse.ok(taxService.payments(summaryId, period, status, page, size));
+    }
+
+    @GetMapping("/payments/{paymentId}")
+    @RequirePermission({"fin:tax:read"})
+    public ApiResponse<TaxPayment> payment(@PathVariable String paymentId) {
+        return ApiResponse.ok(taxService.payment(paymentId));
+    }
+
+    @PostMapping("/payments")
+    @RequirePermission({"fin:tax:write"})
+    public ApiResponse<TaxPayment> createPayment(@RequestBody CreateTaxPaymentRequest request) {
+        return ApiResponse.ok(taxService.createPayment(request));
+    }
+
+    @PostMapping("/payments/{paymentId}/confirm")
+    @RequirePermission({"fin:tax:file"})
+    public ApiResponse<TaxPayment> confirmPayment(
+            @PathVariable String paymentId,
+            @RequestBody(required = false) ActionRequest request) {
+        return ApiResponse.ok(taxService.confirmPayment(paymentId, request));
+    }
+
+    @GetMapping("/ledger")
+    @RequirePermission({"fin:tax:read"})
+    public ApiResponse<TaxLedgerReport> ledger(@RequestParam(required = false) String period,
+                                               @RequestParam(required = false) String taxType) {
+        return ApiResponse.ok(taxService.ledger(period, taxType));
+    }
+}

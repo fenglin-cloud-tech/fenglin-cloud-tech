@@ -1,0 +1,543 @@
+package com.fenglin.cloud.scm;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.scm.ScmDtos.CountRequest;
+import com.fenglin.cloud.scm.ScmDtos.Evaluation;
+import com.fenglin.cloud.scm.ScmDtos.EvaluationRequest;
+import com.fenglin.cloud.scm.ScmDtos.GoodsReceipt;
+import com.fenglin.cloud.scm.ScmDtos.IssueRequest;
+import com.fenglin.cloud.scm.ScmDtos.Location;
+import com.fenglin.cloud.scm.ScmDtos.LocationRequest;
+import com.fenglin.cloud.scm.ScmDtos.Material;
+import com.fenglin.cloud.scm.ScmDtos.MaterialRequest;
+import com.fenglin.cloud.scm.ScmDtos.PriceRecord;
+import com.fenglin.cloud.scm.ScmDtos.PurchaseOrder;
+import com.fenglin.cloud.scm.ScmDtos.PurchaseOrderPage;
+import com.fenglin.cloud.scm.ScmDtos.PurchaseOrderRequest;
+import com.fenglin.cloud.scm.ScmDtos.Qualification;
+import com.fenglin.cloud.scm.ScmDtos.QualificationRequest;
+import com.fenglin.cloud.scm.ScmDtos.Quote;
+import com.fenglin.cloud.scm.ScmDtos.QuoteRequest;
+import com.fenglin.cloud.scm.ScmDtos.ReceiptPage;
+import com.fenglin.cloud.scm.ScmDtos.ReceiptRequest;
+import com.fenglin.cloud.scm.ScmDtos.Reservation;
+import com.fenglin.cloud.scm.ScmDtos.ReserveRequest;
+import com.fenglin.cloud.scm.ScmDtos.Requisition;
+import com.fenglin.cloud.scm.ScmDtos.RequisitionPage;
+import com.fenglin.cloud.scm.ScmDtos.RequisitionRequest;
+import com.fenglin.cloud.scm.ScmDtos.Rfq;
+import com.fenglin.cloud.scm.ScmDtos.RfqDetail;
+import com.fenglin.cloud.scm.ScmDtos.RfqPage;
+import com.fenglin.cloud.scm.ScmDtos.RfqRequest;
+import com.fenglin.cloud.scm.ScmDtos.ScmActionRequest;
+import com.fenglin.cloud.scm.ScmDtos.Stock;
+import com.fenglin.cloud.scm.ScmDtos.StockAlert;
+import com.fenglin.cloud.scm.ScmDtos.StockMovement;
+import com.fenglin.cloud.scm.ScmDtos.StockPage;
+import com.fenglin.cloud.scm.ScmDtos.Stocktake;
+import com.fenglin.cloud.scm.ScmDtos.StocktakePage;
+import com.fenglin.cloud.scm.ScmDtos.StocktakeRequest;
+import com.fenglin.cloud.scm.ScmDtos.Supplier;
+import com.fenglin.cloud.scm.ScmDtos.SupplierCategory;
+import com.fenglin.cloud.scm.ScmDtos.SupplierCategoryRequest;
+import com.fenglin.cloud.scm.ScmDtos.SupplierDetail;
+import com.fenglin.cloud.scm.ScmDtos.SupplierPage;
+import com.fenglin.cloud.scm.ScmDtos.SupplierRequest;
+import com.fenglin.cloud.scm.ScmDtos.TransferRequest;
+import com.fenglin.cloud.scm.ScmDtos.Warehouse;
+import com.fenglin.cloud.scm.ScmDtos.WarehouseRequest;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 丰麟云供应链对外接口，契约见 ecosystem/contracts/openapi/scm.yaml。
+ * 权限点：scm:supplier:read/write/approve、scm:purchase:read/write/approve、
+ * scm:inventory:read/write/adjust。
+ */
+@RestController
+@RequestMapping("/api/scm")
+public class ScmController {
+
+    private final ScmSupplierService supplierService;
+    private final ScmPurchaseService purchaseService;
+    private final ScmInventoryService inventoryService;
+
+    public ScmController(ScmSupplierService supplierService, ScmPurchaseService purchaseService,
+                         ScmInventoryService inventoryService) {
+        this.supplierService = supplierService;
+        this.purchaseService = purchaseService;
+        this.inventoryService = inventoryService;
+    }
+
+    // ---------------------------------------------------------------- 供应商管理
+
+    @GetMapping("/supplier-categories")
+    @RequirePermission({"scm:supplier:read"})
+    public ApiResponse<List<SupplierCategory>> supplierCategories(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String status) {
+        return ApiResponse.ok(supplierService.categories(keyword, status));
+    }
+
+    @PostMapping("/supplier-categories")
+    @RequirePermission({"scm:supplier:write"})
+    public ApiResponse<SupplierCategory> createSupplierCategory(
+            @RequestBody SupplierCategoryRequest request) {
+        return ApiResponse.ok(supplierService.createCategory(request));
+    }
+
+    @GetMapping("/suppliers")
+    @RequirePermission({"scm:supplier:read"})
+    public ApiResponse<SupplierPage> suppliers(@RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) String categoryId,
+                                               @RequestParam(required = false) String status,
+                                               @RequestParam(required = false) String level,
+                                               @RequestParam(required = false) String page,
+                                               @RequestParam(required = false) String size) {
+        return ApiResponse.ok(supplierService.suppliers(keyword, categoryId, status, level, page,
+                size));
+    }
+
+    @GetMapping("/suppliers/{supplierId}")
+    @RequirePermission({"scm:supplier:read"})
+    public ApiResponse<SupplierDetail> supplier(@PathVariable String supplierId) {
+        return ApiResponse.ok(supplierService.detail(supplierId));
+    }
+
+    @PostMapping("/suppliers")
+    @RequirePermission({"scm:supplier:write"})
+    public ApiResponse<Supplier> createSupplier(@RequestBody SupplierRequest request) {
+        return ApiResponse.ok(supplierService.create(request));
+    }
+
+    @PutMapping("/suppliers/{supplierId}")
+    @RequirePermission({"scm:supplier:write"})
+    public ApiResponse<Supplier> updateSupplier(@PathVariable String supplierId,
+                                                @RequestBody SupplierRequest request) {
+        return ApiResponse.ok(supplierService.update(supplierId, request));
+    }
+
+    @PostMapping("/suppliers/{supplierId}/submit")
+    @RequirePermission({"scm:supplier:write"})
+    public ApiResponse<Supplier> submitSupplier(@PathVariable String supplierId,
+                                                @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(supplierService.submit(supplierId, request));
+    }
+
+    @PostMapping("/suppliers/{supplierId}/approve")
+    @RequirePermission({"scm:supplier:approve"})
+    public ApiResponse<Supplier> approveSupplier(@PathVariable String supplierId,
+                                                 @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(supplierService.approve(supplierId, request));
+    }
+
+    @PostMapping("/suppliers/{supplierId}/reject")
+    @RequirePermission({"scm:supplier:approve"})
+    public ApiResponse<Supplier> rejectSupplier(@PathVariable String supplierId,
+                                                @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(supplierService.reject(supplierId, request));
+    }
+
+    @PostMapping("/suppliers/{supplierId}/freeze")
+    @RequirePermission({"scm:supplier:approve"})
+    public ApiResponse<Supplier> freezeSupplier(@PathVariable String supplierId,
+                                                @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(supplierService.freeze(supplierId, request));
+    }
+
+    @PostMapping("/suppliers/{supplierId}/unfreeze")
+    @RequirePermission({"scm:supplier:approve"})
+    public ApiResponse<Supplier> unfreezeSupplier(@PathVariable String supplierId,
+                                                  @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(supplierService.unfreeze(supplierId, request));
+    }
+
+    @PostMapping("/suppliers/{supplierId}/blacklist")
+    @RequirePermission({"scm:supplier:approve"})
+    public ApiResponse<Supplier> blacklistSupplier(@PathVariable String supplierId,
+                                                   @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(supplierService.blacklist(supplierId, request));
+    }
+
+    @PostMapping("/suppliers/{supplierId}/reinstate")
+    @RequirePermission({"scm:supplier:approve"})
+    public ApiResponse<Supplier> reinstateSupplier(@PathVariable String supplierId,
+                                                   @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(supplierService.reinstate(supplierId, request));
+    }
+
+    @GetMapping("/suppliers/{supplierId}/qualifications")
+    @RequirePermission({"scm:supplier:read"})
+    public ApiResponse<List<Qualification>> qualifications(@PathVariable String supplierId) {
+        return ApiResponse.ok(supplierService.qualifications(supplierId));
+    }
+
+    @PostMapping("/suppliers/{supplierId}/qualifications")
+    @RequirePermission({"scm:supplier:write"})
+    public ApiResponse<Qualification> addQualification(@PathVariable String supplierId,
+                                                       @RequestBody QualificationRequest request) {
+        return ApiResponse.ok(supplierService.addQualification(supplierId, request));
+    }
+
+    @GetMapping("/suppliers/{supplierId}/evaluations")
+    @RequirePermission({"scm:supplier:read"})
+    public ApiResponse<List<Evaluation>> evaluations(@PathVariable String supplierId) {
+        return ApiResponse.ok(supplierService.evaluations(supplierId));
+    }
+
+    @PostMapping("/suppliers/{supplierId}/evaluations")
+    @RequirePermission({"scm:supplier:write"})
+    public ApiResponse<Evaluation> evaluate(@PathVariable String supplierId,
+                                            @RequestBody EvaluationRequest request) {
+        return ApiResponse.ok(supplierService.evaluate(supplierId, request));
+    }
+
+    // ---------------------------------------------------------------- 采购管理
+
+    @GetMapping("/requisitions")
+    @RequirePermission({"scm:purchase:read"})
+    public ApiResponse<RequisitionPage> requisitions(@RequestParam(required = false) String keyword,
+                                                     @RequestParam(required = false) String status,
+                                                     @RequestParam(required = false) String page,
+                                                     @RequestParam(required = false) String size) {
+        return ApiResponse.ok(purchaseService.requisitions(keyword, status, page, size));
+    }
+
+    @GetMapping("/requisitions/{requisitionId}")
+    @RequirePermission({"scm:purchase:read"})
+    public ApiResponse<Requisition> requisition(@PathVariable String requisitionId) {
+        return ApiResponse.ok(purchaseService.requisition(requisitionId));
+    }
+
+    @PostMapping("/requisitions")
+    @RequirePermission({"scm:purchase:write"})
+    public ApiResponse<Requisition> createRequisition(@RequestBody RequisitionRequest request) {
+        return ApiResponse.ok(purchaseService.createRequisition(request));
+    }
+
+    @PutMapping("/requisitions/{requisitionId}")
+    @RequirePermission({"scm:purchase:write"})
+    public ApiResponse<Requisition> updateRequisition(@PathVariable String requisitionId,
+                                                      @RequestBody RequisitionRequest request) {
+        return ApiResponse.ok(purchaseService.updateRequisition(requisitionId, request));
+    }
+
+    @PostMapping("/requisitions/{requisitionId}/submit")
+    @RequirePermission({"scm:purchase:write"})
+    public ApiResponse<Requisition> submitRequisition(@PathVariable String requisitionId,
+                                                      @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(purchaseService.submitRequisition(requisitionId, request));
+    }
+
+    @PostMapping("/requisitions/{requisitionId}/approve")
+    @RequirePermission({"scm:purchase:approve"})
+    public ApiResponse<Requisition> approveRequisition(@PathVariable String requisitionId,
+                                                       @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(purchaseService.approveRequisition(requisitionId, request));
+    }
+
+    @PostMapping("/requisitions/{requisitionId}/reject")
+    @RequirePermission({"scm:purchase:approve"})
+    public ApiResponse<Requisition> rejectRequisition(@PathVariable String requisitionId,
+                                                      @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(purchaseService.rejectRequisition(requisitionId, request));
+    }
+
+    @PostMapping("/requisitions/{requisitionId}/close")
+    @RequirePermission({"scm:purchase:approve"})
+    public ApiResponse<Requisition> closeRequisition(@PathVariable String requisitionId,
+                                                     @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(purchaseService.closeRequisition(requisitionId, request));
+    }
+
+    @GetMapping("/rfqs")
+    @RequirePermission({"scm:purchase:read"})
+    public ApiResponse<RfqPage> rfqs(@RequestParam(required = false) String keyword,
+                                     @RequestParam(required = false) String status,
+                                     @RequestParam(required = false) String page,
+                                     @RequestParam(required = false) String size) {
+        return ApiResponse.ok(purchaseService.rfqs(keyword, status, page, size));
+    }
+
+    @GetMapping("/rfqs/{rfqId}")
+    @RequirePermission({"scm:purchase:read"})
+    public ApiResponse<RfqDetail> rfq(@PathVariable String rfqId) {
+        return ApiResponse.ok(purchaseService.rfq(rfqId));
+    }
+
+    @PostMapping("/rfqs")
+    @RequirePermission({"scm:purchase:write"})
+    public ApiResponse<Rfq> createRfq(@RequestBody RfqRequest request) {
+        return ApiResponse.ok(purchaseService.createRfq(request));
+    }
+
+    @PostMapping("/rfqs/{rfqId}/quotes")
+    @RequirePermission({"scm:purchase:write"})
+    public ApiResponse<Quote> addQuote(@PathVariable String rfqId,
+                                       @RequestBody QuoteRequest request) {
+        return ApiResponse.ok(purchaseService.addQuote(rfqId, request));
+    }
+
+    @PostMapping("/rfqs/{rfqId}/award")
+    @RequirePermission({"scm:purchase:approve"})
+    public ApiResponse<PurchaseOrder> award(@PathVariable String rfqId,
+                                            @RequestBody ScmDtos.AwardRequest request) {
+        return ApiResponse.ok(purchaseService.award(rfqId, request));
+    }
+
+    @GetMapping("/orders")
+    @RequirePermission({"scm:purchase:read"})
+    public ApiResponse<PurchaseOrderPage> orders(@RequestParam(required = false) String keyword,
+                                                 @RequestParam(required = false) String status,
+                                                 @RequestParam(required = false) String supplierId,
+                                                 @RequestParam(required = false) String page,
+                                                 @RequestParam(required = false) String size) {
+        return ApiResponse.ok(purchaseService.orders(keyword, status, supplierId, page, size));
+    }
+
+    @GetMapping("/orders/{orderId}")
+    @RequirePermission({"scm:purchase:read"})
+    public ApiResponse<PurchaseOrder> order(@PathVariable String orderId) {
+        return ApiResponse.ok(purchaseService.order(orderId));
+    }
+
+    @PostMapping("/orders")
+    @RequirePermission({"scm:purchase:write"})
+    public ApiResponse<PurchaseOrder> createOrder(@RequestBody PurchaseOrderRequest request) {
+        return ApiResponse.ok(purchaseService.createOrder(request));
+    }
+
+    @PostMapping("/orders/{orderId}/submit")
+    @RequirePermission({"scm:purchase:write"})
+    public ApiResponse<PurchaseOrder> submitOrder(@PathVariable String orderId,
+                                                  @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(purchaseService.submitOrder(orderId, request));
+    }
+
+    @PostMapping("/orders/{orderId}/approve")
+    @RequirePermission({"scm:purchase:approve"})
+    public ApiResponse<PurchaseOrder> approveOrder(@PathVariable String orderId,
+                                                   @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(purchaseService.approveOrder(orderId, request));
+    }
+
+    @PostMapping("/orders/{orderId}/cancel")
+    @RequirePermission({"scm:purchase:approve"})
+    public ApiResponse<PurchaseOrder> cancelOrder(@PathVariable String orderId,
+                                                  @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(purchaseService.cancelOrder(orderId, request));
+    }
+
+    @GetMapping("/receipts")
+    @RequirePermission({"scm:purchase:read"})
+    public ApiResponse<ReceiptPage> receipts(@RequestParam(required = false) String orderId,
+                                             @RequestParam(required = false) String type,
+                                             @RequestParam(required = false) String page,
+                                             @RequestParam(required = false) String size) {
+        return ApiResponse.ok(purchaseService.receipts(orderId, type, page, size));
+    }
+
+    @GetMapping("/receipts/{receiptId}")
+    @RequirePermission({"scm:purchase:read"})
+    public ApiResponse<GoodsReceipt> receipt(@PathVariable String receiptId) {
+        return ApiResponse.ok(purchaseService.receipt(receiptId));
+    }
+
+    @PostMapping("/orders/{orderId}/receipts")
+    @RequirePermission({"scm:purchase:write"})
+    public ApiResponse<GoodsReceipt> createReceipt(@PathVariable String orderId,
+                                                   @RequestBody ReceiptRequest request) {
+        return ApiResponse.ok(purchaseService.createReceipt(orderId, request));
+    }
+
+    @PostMapping("/receipts/{receiptId}/confirm")
+    @RequirePermission({"scm:purchase:approve"})
+    public ApiResponse<GoodsReceipt> confirmReceipt(@PathVariable String receiptId) {
+        return ApiResponse.ok(purchaseService.confirmReceipt(receiptId));
+    }
+
+    @GetMapping("/prices")
+    @RequirePermission({"scm:purchase:read"})
+    public ApiResponse<List<PriceRecord>> prices(@RequestParam(required = false) String materialId,
+                                                 @RequestParam(required = false) String materialCode) {
+        return ApiResponse.ok(purchaseService.prices(materialId, materialCode));
+    }
+
+    // ---------------------------------------------------------------- 库存与仓储
+
+    @GetMapping("/warehouses")
+    @RequirePermission({"scm:inventory:read"})
+    public ApiResponse<List<Warehouse>> warehouses(@RequestParam(required = false) String keyword,
+                                                   @RequestParam(required = false) String status) {
+        return ApiResponse.ok(inventoryService.warehouses(keyword, status));
+    }
+
+    @PostMapping("/warehouses")
+    @RequirePermission({"scm:inventory:write"})
+    public ApiResponse<Warehouse> createWarehouse(@RequestBody WarehouseRequest request) {
+        return ApiResponse.ok(inventoryService.createWarehouse(request));
+    }
+
+    @PutMapping("/warehouses/{warehouseId}")
+    @RequirePermission({"scm:inventory:write"})
+    public ApiResponse<Warehouse> updateWarehouse(@PathVariable String warehouseId,
+                                                  @RequestBody WarehouseRequest request) {
+        return ApiResponse.ok(inventoryService.updateWarehouse(warehouseId, request));
+    }
+
+    @GetMapping("/warehouses/{warehouseId}/locations")
+    @RequirePermission({"scm:inventory:read"})
+    public ApiResponse<List<Location>> locations(@PathVariable String warehouseId) {
+        return ApiResponse.ok(inventoryService.locations(warehouseId));
+    }
+
+    @PostMapping("/warehouses/{warehouseId}/locations")
+    @RequirePermission({"scm:inventory:write"})
+    public ApiResponse<Location> createLocation(@PathVariable String warehouseId,
+                                                @RequestBody LocationRequest request) {
+        return ApiResponse.ok(inventoryService.createLocation(warehouseId, request));
+    }
+
+    @PutMapping("/warehouses/{warehouseId}/locations/{locationId}")
+    @RequirePermission({"scm:inventory:write"})
+    public ApiResponse<Location> updateLocation(@PathVariable String warehouseId,
+                                                @PathVariable String locationId,
+                                                @RequestBody LocationRequest request) {
+        return ApiResponse.ok(inventoryService.updateLocation(warehouseId, locationId, request));
+    }
+
+    @GetMapping("/materials")
+    @RequirePermission({"scm:inventory:read"})
+    public ApiResponse<List<Material>> materials(@RequestParam(required = false) String keyword,
+                                                 @RequestParam(required = false) String category,
+                                                 @RequestParam(required = false) String status) {
+        return ApiResponse.ok(inventoryService.materials(keyword, category, status));
+    }
+
+    @PostMapping("/materials")
+    @RequirePermission({"scm:inventory:write"})
+    public ApiResponse<Material> createMaterial(@RequestBody MaterialRequest request) {
+        return ApiResponse.ok(inventoryService.createMaterial(request));
+    }
+
+    @PutMapping("/materials/{materialId}")
+    @RequirePermission({"scm:inventory:write"})
+    public ApiResponse<Material> updateMaterial(@PathVariable String materialId,
+                                                @RequestBody MaterialRequest request) {
+        return ApiResponse.ok(inventoryService.updateMaterial(materialId, request));
+    }
+
+    @GetMapping("/stocks")
+    @RequirePermission({"scm:inventory:read"})
+    public ApiResponse<StockPage> stocks(@RequestParam(required = false) String warehouseId,
+                                         @RequestParam(required = false) String materialId,
+                                         @RequestParam(required = false) String keyword,
+                                         @RequestParam(required = false) String page,
+                                         @RequestParam(required = false) String size) {
+        return ApiResponse.ok(inventoryService.stocks(warehouseId, materialId, keyword, page, size));
+    }
+
+    @GetMapping("/stock-movements")
+    @RequirePermission({"scm:inventory:read"})
+    public ApiResponse<List<StockMovement>> movements(
+            @RequestParam(required = false) String warehouseId,
+            @RequestParam(required = false) String materialId,
+            @RequestParam(required = false) String limit) {
+        return ApiResponse.ok(inventoryService.movements(warehouseId, materialId, limit));
+    }
+
+    @PostMapping("/stocks/issue")
+    @RequirePermission({"scm:inventory:write"})
+    public ApiResponse<StockMovement> issue(@RequestBody IssueRequest request) {
+        return ApiResponse.ok(inventoryService.issue(request));
+    }
+
+    @PostMapping("/stocks/transfer")
+    @RequirePermission({"scm:inventory:write"})
+    public ApiResponse<List<StockMovement>> transfer(@RequestBody TransferRequest request) {
+        return ApiResponse.ok(inventoryService.transfer(request));
+    }
+
+    @PostMapping("/stocks/reserve")
+    @RequirePermission({"scm:inventory:write"})
+    public ApiResponse<Reservation> reserve(@RequestBody ReserveRequest request) {
+        return ApiResponse.ok(inventoryService.reserve(request));
+    }
+
+    @GetMapping("/reservations")
+    @RequirePermission({"scm:inventory:read"})
+    public ApiResponse<List<Reservation>> reservations(
+            @RequestParam(required = false) String materialId,
+            @RequestParam(required = false) String status) {
+        return ApiResponse.ok(inventoryService.reservations(materialId, status));
+    }
+
+    @PostMapping("/reservations/{reservationId}/release")
+    @RequirePermission({"scm:inventory:write"})
+    public ApiResponse<Reservation> releaseReservation(@PathVariable String reservationId,
+                                                       @RequestBody(required = false) ScmActionRequest request) {
+        return ApiResponse.ok(inventoryService.releaseReservation(reservationId, request));
+    }
+
+    @GetMapping("/stocktakes")
+    @RequirePermission({"scm:inventory:read"})
+    public ApiResponse<StocktakePage> stocktakes(@RequestParam(required = false) String status,
+                                                 @RequestParam(required = false) String keyword,
+                                                 @RequestParam(required = false) String page,
+                                                 @RequestParam(required = false) String size) {
+        return ApiResponse.ok(inventoryService.stocktakes(status, keyword, page, size));
+    }
+
+    @GetMapping("/stocktakes/{stocktakeId}")
+    @RequirePermission({"scm:inventory:read"})
+    public ApiResponse<Stocktake> stocktake(@PathVariable String stocktakeId) {
+        return ApiResponse.ok(inventoryService.stocktake(stocktakeId));
+    }
+
+    @PostMapping("/stocktakes")
+    @RequirePermission({"scm:inventory:write"})
+    public ApiResponse<Stocktake> createStocktake(@RequestBody StocktakeRequest request) {
+        return ApiResponse.ok(inventoryService.createStocktake(request));
+    }
+
+    @PostMapping("/stocktakes/{stocktakeId}/start")
+    @RequirePermission({"scm:inventory:write"})
+    public ApiResponse<Stocktake> startStocktake(@PathVariable String stocktakeId) {
+        return ApiResponse.ok(inventoryService.startStocktake(stocktakeId));
+    }
+
+    @PostMapping("/stocktakes/{stocktakeId}/lines/{lineId}/count")
+    @RequirePermission({"scm:inventory:write"})
+    public ApiResponse<Stocktake> countStocktakeLine(@PathVariable String stocktakeId,
+                                                     @PathVariable String lineId,
+                                                     @RequestBody CountRequest request) {
+        return ApiResponse.ok(inventoryService.countLine(stocktakeId, lineId, request));
+    }
+
+    @PostMapping("/stocktakes/{stocktakeId}/complete")
+    @RequirePermission({"scm:inventory:write"})
+    public ApiResponse<Stocktake> completeStocktake(@PathVariable String stocktakeId) {
+        return ApiResponse.ok(inventoryService.completeStocktake(stocktakeId));
+    }
+
+    @PostMapping("/stocktakes/{stocktakeId}/adjust")
+    @RequirePermission({"scm:inventory:adjust"})
+    public ApiResponse<Stocktake> adjustStocktake(@PathVariable String stocktakeId) {
+        return ApiResponse.ok(inventoryService.adjustStocktake(stocktakeId));
+    }
+
+    @GetMapping("/alerts")
+    @RequirePermission({"scm:inventory:read"})
+    public ApiResponse<List<StockAlert>> alerts(@RequestParam(required = false) String status) {
+        return ApiResponse.ok(inventoryService.alerts(status));
+    }
+}

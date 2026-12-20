@@ -1,0 +1,55 @@
+# 审计条数与不可篡改实测
+数据库：fl_audit @ 127.0.0.1:5432
+时间(UTC)：2026-12-19T08:26:19Z
+查询视角：平台审计管理员（app.platform_admin=true），与租户视角数据量不同属正常现象
+
+## 1. 各作用域审计条数
+    scope     | rows |          first_at          |          last_at           
+--------------+------+----------------------------+----------------------------
+ tnt_demo     |  158 | 2026-12-19 16:06:16.133974 | 2026-12-19 16:06:34.931015
+ __platform__ |  127 | 2026-12-19 16:06:15.639381 | 2026-12-19 16:25:32.917328
+ tnt_second   |    5 | 2026-12-19 16:06:22.919702 | 2026-12-19 16:06:35.060103
+（3 行）
+
+
+## 2. 链完整性（按 scope 的序号连续性）
+ chain_scope  | rows | max_seq | distinct_seq | seq_continuous 
+--------------+------+---------+--------------+----------------
+ __platform__ |  127 |     127 |          127 | t
+ tnt_demo     |  158 |     158 |          158 | t
+ tnt_second   |    5 |       5 |            5 | t
+（3 行）
+
+
+## 3. 只追加触发器
+trg_audit_archive_no_truncate on audit_event_archive
+trg_audit_archive_no_update_delete on audit_event_archive
+trg_audit_event_no_truncate on audit_event
+trg_audit_event_no_update_delete on audit_event
+
+## 4. 篡改尝试（应被拒绝）
+--- UPDATE ---
+ERROR:  audit_event 为只追加表，禁止 UPDATE 操作（等保三级审计完整性要求）
+提示:  如需归档，请使用受控维护流程并记录审批单号
+上下文:  PL/pgSQL function fl_audit_event_append_only() line 3 at RAISE
+--- DELETE ---
+ERROR:  audit_event 为只追加表，禁止 DELETE 操作（等保三级审计完整性要求）
+提示:  如需归档，请使用受控维护流程并记录审批单号
+上下文:  PL/pgSQL function fl_audit_event_append_only() line 3 at RAISE
+--- TRUNCATE（事务内回滚）---
+BEGIN
+ERROR:  audit_event 为只追加表，禁止 TRUNCATE 操作（等保三级审计完整性要求）
+提示:  如需归档，请使用受控维护流程并记录审批单号
+上下文:  PL/pgSQL function fl_audit_event_append_only() line 3 at RAISE
+
+## 5. 归档边界保护（应拒绝 180 天内）
+ERROR:  function fl_audit_archive(timestamp with time zone, unknown, unknown) does not exist
+第 1 行: select fl_audit_archive(now() - interval '30 days', 'drill',...
+                ^
+提示:  No function matches the given name and argument types. You might need to add explicit type casts.
+
+## 6. 归档登记
+ batch_id | cutoff_at | rows_moved | first_id | last_id | operator | created_at 
+----------+-----------+------------+----------+---------+----------+------------
+（0 行）
+

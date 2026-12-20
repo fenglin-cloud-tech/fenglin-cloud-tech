@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.oac.task.assigned.v1.schema.json",
+  "title": "fl.oac.task.assigned.v1",
+  "description": "任务指派事件（丰麟云协同·协同办公），工作台统一待办按 taskId + assigneeId 幂等消费",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "taskId",
+    "tenantId",
+    "title",
+    "taskType",
+    "assigneeId",
+    "assignerId",
+    "priority",
+    "occurredAt"
+  ],
+  "properties": {
+    "taskId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "taskType": {
+      "type": "string",
+      "enum": ["PERSONAL", "TEAM"]
+    },
+    "assigneeId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "assigneeName": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "assignerId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "assignerName": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "dueDate": {
+      "type": "string",
+      "format": "date",
+      "nullable": true
+    },
+    "priority": {
+      "type": "string",
+      "enum": ["LOW", "MEDIUM", "HIGH"]
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

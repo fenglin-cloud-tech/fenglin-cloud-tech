@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.order.closed.v1.schema.json",
+  "title": "fl.crm.order.closed.v1",
+  "description": "销售订单关闭事件（丰麟云客户·订单与履约）。订单签收后关闭，携带回款快照，供财务域对账参考。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "orderNo",
+    "tenantId",
+    "accountId",
+    "totalAmount",
+    "paidAmount",
+    "paymentStatus",
+    "closedAt"
+  ],
+  "properties": {
+    "orderId": { "type": "string", "maxLength": 40 },
+    "orderNo": { "type": "string", "maxLength": 40, "example": "SO-2026-0101" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "accountId": { "type": "string", "maxLength": 40 },
+    "totalAmount": { "type": "number" },
+    "paidAmount": { "type": "number" },
+    "paymentStatus": { "type": "string", "enum": ["UNPAID", "PARTIALLY_PAID", "PAID"] },
+    "closedAt": { "type": "string", "format": "date-time" }
+  }
+}

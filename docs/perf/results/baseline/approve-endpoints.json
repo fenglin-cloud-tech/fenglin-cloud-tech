@@ -1,0 +1,42 @@
+{
+  "http://localhost:8080/api/auth/login": {
+    "count": 1,
+    "rps": 0.01,
+    "p50": 88.4,
+    "p95": 88.4,
+    "p99": 88.4,
+    "max": 88.4,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "http://localhost:8080/api/auth/switch-tenant": {
+    "count": 1,
+    "rps": 0.01,
+    "p50": 10.3,
+    "p95": 10.3,
+    "p99": 10.3,
+    "max": 10.3,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "setup:todo-ids": {
+    "count": 60,
+    "rps": 0.33,
+    "p50": 95.2,
+    "p95": 153.5,
+    "p99": 161.1,
+    "max": 166.8,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "workbench:approve": {
+    "count": 174957,
+    "rps": 971.98,
+    "p50": 44.8,
+    "p95": 65.3,
+    "p99": 75.2,
+    "max": 117.7,
+    "failures": 0,
+    "errorRate": 0.0
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.quote.approved.v1.schema.json",
+  "title": "fl.crm.quote.approved.v1",
+  "description": "报价审批通过事件（丰麟云客户·报价与销售合同）。折扣率不超过 10% 时提交即自动审批，超过 10% 由具备 crm:quote:approve 的审批人批准；同一版本只发布一次。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "quoteId",
+    "quoteNo",
+    "quoteVersion",
+    "name",
+    "accountId",
+    "accountName",
+    "tenantId",
+    "totalAmount",
+    "currency",
+    "discountRate",
+    "approvedBy",
+    "approvedAt"
+  ],
+  "properties": {
+    "quoteId": { "type": "string", "maxLength": 40 },
+    "quoteNo": { "type": "string", "maxLength": 40, "example": "QT-2026-0001" },
+    "quoteVersion": { "type": "integer", "minimum": 1 },
+    "name": { "type": "string", "maxLength": 160 },
+    "accountId": { "type": "string", "maxLength": 40 },
+    "accountName": { "type": "string", "maxLength": 160 },
+    "opportunityId": { "type": ["string", "null"], "maxLength": 40 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "totalAmount": { "type": "number", "description": "含折扣后总金额，DECIMAL(20,2)" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "default": "CNY" },
+    "discountRate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "折扣率小数口径，0.10 表示 10%"
+    },
+    "approvedBy": { "type": "string", "maxLength": 64 },
+    "approvedAt": { "type": "string", "format": "date-time" }
+  }
+}

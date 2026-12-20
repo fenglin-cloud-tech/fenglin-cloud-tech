@@ -1,0 +1,86 @@
+server:
+  port: 8088
+  # 请求头上限：权限位图 X-FL-Perms/JWT 在 8KB 处会被 Tomcat/Netty 拒绝（400/431），统一放宽到 32KB；网关仍限流。
+  max-http-request-header-size: 32KB
+  shutdown: graceful
+  # 财务报表/凭证列表响应 16~24KB，服务端也开 gzip（网关已开，直连服务与内部调用同样受益）
+  compression:
+    enabled: ${FL_FIN_COMPRESSION:true}
+    mime-types: application/json,text/plain,text/csv,text/html
+    min-response-size: 1024
+
+spring:
+  application:
+    name: fl-biz-fin
+  datasource:
+    url: jdbc:h2:mem:fin;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+    hikari:
+      # 门禁 4：财务原来用默认池 10，50 VU 即有数十线程排队（docs/perf/10 §4.3）。
+      # 报表请求并发度 ≈ 50 VU × 单请求持连接 2~5ms ÷ 目标排队 <50ms ⇒ 需要 ≥20；
+      # 取 30 与工作台一致，全平台池上限合计仍低于 max_connections 的 70%。
+      maximum-pool-size: ${FL_DB_POOL_MAX:30}
+      minimum-idle: ${FL_DB_POOL_MIN:10}
+      connection-timeout: ${FL_DB_POOL_TIMEOUT_MS:5000}
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      pool-name: fl-fin
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  sql:
+    init:
+      mode: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+fl:
+  audit:
+    base-url: ${FL_AUDIT_URI:http://localhost:8084}
+  fin:
+    budget:
+      check-enabled: ${FL_FIN_BUDGET_CHECK_ENABLED:false}
+      alert-threshold: ${FL_FIN_BUDGET_ALERT_THRESHOLD:0.9}
+    tax:
+      surtax-rate: ${FL_FIN_TAX_SURTAX_RATE:0.12}
+      cit-rate: ${FL_FIN_TAX_CIT_RATE:0.25}
+    report:
+      # 期初/发生额聚合缓存：按租户+年度+期间+含结转移，凭证 updated_at 变化即失效；0=关闭
+      balance-cache-ttl-ms: ${FL_FIN_BALANCE_CACHE_MS:1000}
+    travel:
+      supplier-adapter: ${FL_FIN_TRAVEL_SUPPLIER_ADAPTER:mock}
+    treasury:
+      bank-adapter: ${FL_FIN_TREASURY_BANK_ADAPTER:mock}
+  events:
+    transport: ${FL_EVENTS_TRANSPORT:logging}
+    relay:
+      source: fl-biz-fin
+    http:
+      subscribers: ${FL_FIN_EVENT_SUBSCRIBERS:}
+    kafka:
+      bootstrap-servers: ${FL_KAFKA_BOOTSTRAP:localhost:9092}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${FL_DB_HOST:localhost}:${FL_DB_PORT:5432}/fl_fin
+    driver-class-name: org.postgresql.Driver
+    username: ${FL_DB_USER:fenglin}
+    password: ${FL_DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration,classpath:db/postgresql
+
+fl:
+  tenancy:
+    rls:
+      enabled: ${FL_RLS_ENABLED:true}

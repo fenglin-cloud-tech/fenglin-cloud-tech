@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.hcm.attendance.overtime.approved.v1.schema.json",
+  "title": "fl.hcm.attendance.overtime.approved.v1",
+  "description": "加班审批通过领域事件（丰麟云人力·考勤与排班），含调休折算天数；消费端按 eventId 幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["overtimeId", "employeeId", "employeeNo", "name", "tenantId", "overtimeDate",
+    "hours", "compTimeDays", "approvedBy", "approvedAt"],
+  "properties": {
+    "overtimeId": { "type": "string", "maxLength": 32 },
+    "employeeId": { "type": "string", "maxLength": 32 },
+    "employeeNo": { "type": "string", "maxLength": 32 },
+    "name": { "type": "string", "maxLength": 64 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "overtimeDate": { "type": "string", "format": "date" },
+    "hours": { "type": "number", "description": "加班小时数" },
+    "compTimeDays": { "type": "number", "description": "按 8 小时折算的调休天数" },
+    "approvedBy": { "type": "string", "maxLength": 64 },
+    "approvedAt": { "type": "string", "format": "date-time" }
+  }
+}

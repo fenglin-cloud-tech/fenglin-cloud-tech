@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.bi.quality.failed.v1.schema.json",
+  "title": "fl.bi.quality.failed.v1",
+  "description": "数据质量规则校验失败事件（丰麟云数据·指标与数据资产）。校验通过不投递；失败行数大于 0 时投递一次。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ruleId",
+    "ruleCode",
+    "ruleName",
+    "assetId",
+    "ruleType",
+    "severity",
+    "totalRows",
+    "failedRows",
+    "checkedAt"
+  ],
+  "properties": {
+    "ruleId": { "type": "string", "maxLength": 40 },
+    "ruleCode": { "type": "string", "maxLength": 40, "example": "qr_order_region_unique" },
+    "ruleName": { "type": "string", "maxLength": 160 },
+    "assetId": { "type": "string", "maxLength": 40 },
+    "assetName": { "type": ["string", "null"], "maxLength": 160 },
+    "datasetId": { "type": ["string", "null"], "maxLength": 40 },
+    "datasetCode": { "type": ["string", "null"], "maxLength": 40 },
+    "ruleType": { "type": "string", "enum": ["NOT_NULL", "UNIQUE", "RANGE", "REGEX", "FRESHNESS"] },
+    "fieldCode": { "type": ["string", "null"], "maxLength": 64 },
+    "severity": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+    "totalRows": { "type": "integer", "minimum": 0 },
+    "failedRows": { "type": "integer", "minimum": 1 },
+    "checkedAt": { "type": "string", "format": "date-time" }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.grc.contract.approved.v1.schema.json",
+  "title": "fl.grc.contract.approved.v1",
+  "description": "合同审批通过事件（丰麟云合同·合同全生命周期），下游可触发用印、预算冻结或签署任务",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractId", "contractNo", "contractName", "tenantId", "amount", "currency",
+    "approverId", "approverName", "approvedAt", "occurredAt"
+  ],
+  "properties": {
+    "contractId": { "type": "string", "maxLength": 40 },
+    "contractNo": { "type": "string", "maxLength": 40 },
+    "contractName": { "type": "string", "maxLength": 128 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "amount": { "type": "number" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "approverId": { "type": "string", "maxLength": 32 },
+    "approverName": { "type": "string", "maxLength": 64 },
+    "comment": { "type": ["string", "null"], "maxLength": 500 },
+    "approvedAt": { "type": "string", "format": "date-time" },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}

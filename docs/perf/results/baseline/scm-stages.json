@@ -1,0 +1,71 @@
+[
+  {
+    "vus": 10,
+    "requests": 14970,
+    "rps": 166.3,
+    "p50": 52.5,
+    "p95": 117.1,
+    "p99": 155.4,
+    "errorRate": 0.0,
+    "endpoints": {
+      "scm:stocks": {
+        "count": 8830,
+        "p95": 98.0
+      },
+      "scm:stock-movements": {
+        "count": 2599,
+        "p95": 149.5
+      },
+      "scm:materials": {
+        "count": 3541,
+        "p95": 61.2
+      }
+    }
+  },
+  {
+    "vus": 50,
+    "requests": 15519,
+    "rps": 129.3,
+    "p50": 380.9,
+    "p95": 639.3,
+    "p99": 738.6,
+    "errorRate": 0.0,
+    "endpoints": {
+      "scm:stocks": {
+        "count": 9132,
+        "p95": 662.7
+      },
+      "scm:stock-movements": {
+        "count": 2713,
+        "p95": 607.6
+      },
+      "scm:materials": {
+        "count": 3674,
+        "p95": 578.5
+      }
+    }
+  },
+  {
+    "vus": 100,
+    "requests": 12393,
+    "rps": 103.3,
+    "p50": 958.1,
+    "p95": 1605.1,
+    "p99": 1867.8,
+    "errorRate": 0.0,
+    "endpoints": {
+      "scm:stocks": {
+        "count": 7322,
+        "p95": 1660.7
+      },
+      "scm:stock-movements": {
+        "count": 2122,
+        "p95": 1501.6
+      },
+      "scm:materials": {
+        "count": 2949,
+        "p95": 1478.1
+      }
+    }
+  }
+]

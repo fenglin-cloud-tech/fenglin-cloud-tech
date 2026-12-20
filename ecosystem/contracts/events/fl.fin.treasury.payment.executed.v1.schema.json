@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.fin.treasury.payment.executed.v1.schema.json",
+  "title": "fl.fin.treasury.payment.executed.v1",
+  "description": "收付款指令经银企直联执行成功事件（丰麟云财务·资金与银企）。仅成功执行时投递；同一指令重复执行不重复投递。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "instructionId",
+    "instructionNo",
+    "tenantId",
+    "accountId",
+    "accountNo",
+    "direction",
+    "counterpartName",
+    "amount",
+    "currency",
+    "method",
+    "bankRef",
+    "executedAt"
+  ],
+  "properties": {
+    "instructionId": { "type": "string", "maxLength": 40 },
+    "instructionNo": { "type": "string", "maxLength": 40, "example": "PAY-202612-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "accountId": { "type": "string", "maxLength": 40 },
+    "accountNo": { "type": "string", "maxLength": 64 },
+    "direction": { "type": "string", "enum": ["PAYMENT", "RECEIPT"] },
+    "counterpartName": { "type": "string", "maxLength": 128 },
+    "amount": { "type": "number", "description": "执行金额，DECIMAL(20,4)" },
+    "currency": { "type": "string", "maxLength": 8, "example": "CNY" },
+    "method": { "type": "string", "enum": ["BANK_DIRECT", "TRANSFER", "CHECK"] },
+    "bankRef": { "type": "string", "maxLength": 64, "description": "银行流水号（mock 适配器生成）" },
+    "executedBy": { "type": ["string", "null"], "maxLength": 64 },
+    "executedAt": { "type": "string", "format": "date-time" }
+  }
+}

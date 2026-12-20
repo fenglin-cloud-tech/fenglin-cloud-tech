@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.scm.replenishment.suggested.v1.schema.json",
+  "title": "fl.scm.replenishment.suggested.v1",
+  "description": "补货/调拨建议生成事件（丰麟云供应链·SCM-05 需求计划与补货）。按补货策略（最小最大/再订货点）判定触发条件后生成建议；同一账期同一物料同一目标仓库只投递一次，经事务性 Outbox 投递，消费端按 eventId 幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "suggestionId",
+    "suggestionNo",
+    "tenantId",
+    "periodNo",
+    "suggestionType",
+    "materialId",
+    "materialCode",
+    "materialName",
+    "unit",
+    "warehouseId",
+    "currentQty",
+    "availableQty",
+    "safetyStock",
+    "reorderPoint",
+    "suggestedQty",
+    "suggestedDate",
+    "priority",
+    "createdAt"
+  ],
+  "properties": {
+    "suggestionId": { "type": "string", "maxLength": 40 },
+    "suggestionNo": { "type": "string", "maxLength": 40, "example": "SG-202612-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "periodNo": { "type": "string", "maxLength": 16, "example": "2026-12" },
+    "suggestionType": {
+      "type": "string",
+      "enum": ["REPLENISH", "TRANSFER"],
+      "description": "REPLENISH 补货建议（对外采购）/ TRANSFER 调拨建议（仓间调拨）"
+    },
+    "materialId": { "type": "string", "maxLength": 40 },
+    "materialCode": { "type": "string", "maxLength": 40, "example": "SKU-RAW-001" },
+    "materialName": { "type": "string", "maxLength": 128 },
+    "unit": { "type": "string", "maxLength": 16 },
+    "warehouseId": { "type": "string", "maxLength": 40, "description": "补货或调入仓库" },
+    "warehouseName": { "type": ["string", "null"], "maxLength": 64 },
+    "sourceWarehouseId": {
+      "type": ["string", "null"],
+      "maxLength": 40,
+      "description": "调拨建议的调出仓库，补货建议为空"
+    },
+    "sourceWarehouseName": { "type": ["string", "null"], "maxLength": 64 },
+    "policyId": { "type": ["string", "null"], "maxLength": 40 },
+    "policyType": {
+      "type": ["string", "null"],
+      "enum": ["MIN_MAX", "REORDER_POINT", null],
+      "description": "触发该建议的补货策略类型"
+    },
+    "forecastId": {
+      "type": ["string", "null"],
+      "maxLength": 40,
+      "description": "参与计算的已确认需求预测单"
+    },
+    "currentQty": { "type": "number", "description": "在库数量，DECIMAL(20,4)" },
+    "availableQty": { "type": "number", "description": "可用数量＝在库 − 预留，DECIMAL(20,4)" },
+    "safetyStock": { "type": "number", "description": "安全库存，DECIMAL(20,4)" },
+    "reorderPoint": { "type": "number", "description": "再订货点，DECIMAL(20,4)" },
+    "suggestedQty": { "type": "number", "description": "建议数量，DECIMAL(20,4)" },
+    "suggestedDate": { "type": "string", "format": "date", "description": "建议到货日期" },
+    "priority": {
+      "type": "string",
+      "enum": ["HIGH", "MEDIUM", "LOW"],
+      "description": "HIGH 低于安全库存 / MEDIUM 低于触发水位 / LOW 其他"
+    },
+    "reason": { "type": ["string", "null"], "maxLength": 500 },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}

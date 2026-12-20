@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.fin.voucher.posted.v1.schema.json",
+  "title": "fl.fin.voucher.posted.v1",
+  "description": "财务会计凭证记账事件（丰麟云财务·财务会计）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "voucherId",
+    "voucherNo",
+    "tenantId",
+    "periodId",
+    "periodNo",
+    "voucherDate",
+    "currency",
+    "source",
+    "sourceRef",
+    "totalDebit",
+    "totalCredit",
+    "postedBy",
+    "postedAt"
+  ],
+  "properties": {
+    "voucherId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "voucherNo": {
+      "type": "string",
+      "maxLength": 40,
+      "example": "记-202612-0001"
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "periodId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "periodNo": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}$",
+      "example": "2026-12"
+    },
+    "voucherDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "default": "CNY"
+    },
+    "source": {
+      "type": "string",
+      "enum": ["MANUAL", "EXPENSE", "PERIOD_CLOSE"]
+    },
+    "sourceRef": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "来源单据标识；费用自动凭证为报销单 ID，期末结转为期间 ID"
+    },
+    "totalDebit": {
+      "type": "number",
+      "description": "借方合计，DECIMAL(20,4)；红字凭证为负数"
+    },
+    "totalCredit": {
+      "type": "number",
+      "description": "贷方合计，DECIMAL(20,4)；红字凭证为负数"
+    },
+    "postedBy": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "postedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

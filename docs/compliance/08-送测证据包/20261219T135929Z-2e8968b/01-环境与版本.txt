@@ -1,0 +1,33 @@
+# 环境与版本
+采集时间(UTC)：2026-12-19T13:59:29Z
+采集时间(本地)：2026-12-19T21:59:29+0800
+环境标识：PostgreSQL17
+运行标识：20261219T135929Z-2e8968b
+主机名：team-10-tl59c
+内核：Linux 6.18.5 x86_64
+发行版：Debian GNU/Linux 13 (trixie)
+CPU：5 核
+内存：
+
+## 代码版本
+分支：p4-release
+提交：2e8968bfe62211122dfc945700cc9836ed8adc49
+标签：p3-hardening-7-g2e8968b
+工作区未提交改动：2 个文件
+（采集对象为工作区当前内容，与提交 2e8968b 存在差异，清单如下）
+?? "docs/compliance/08-\351\200\201\346\265\213\350\257\201\346\215\256\345\214\205/20261219T135929Z-2e8968b/"
+?? docs/perf/results/gaps-check/
+?? docs/perf/results/p53-gaps/
+
+## 工具链
+java：openjdk version "21.0.13.1" 2026-11-17
+maven：[1mApache Maven 3.9.9[m
+node：v22.23.4
+python3：Python 3.13.5
+psql：psql (PostgreSQL) 17.12 (Debian 17.12-0+deb13u1)
+openssl：OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)
+
+## 数据库
+psql: 错误: 连接到服务器 "127.0.0.1" 的端口 5432 失败: FATAL:  database "fenglin" does not exist
+psql: 错误: 连接到服务器 "127.0.0.1" 的端口 5432 失败: FATAL:  database "fenglin" does not exist
+psql: 错误: 连接到服务器 "127.0.0.1" 的端口 5432 失败: FATAL:  database "fenglin" does not exist

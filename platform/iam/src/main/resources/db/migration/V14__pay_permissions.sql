@@ -1,0 +1,36 @@
+-- 薪酬与个税（FL-HCM-03）权限点：查询、薪资维护、算薪、审批、工资条与个税明细。
+-- 与 domains/pay 的 @RequirePermission 一一对应，缺权限时域内二次校验返回 403。
+
+INSERT INTO role_permission (role, permission) VALUES
+ ('PLATFORM_ADMIN', 'pay:read'),
+ ('PLATFORM_ADMIN', 'pay:salary:write'),
+ ('PLATFORM_ADMIN', 'pay:payroll:run'),
+ ('PLATFORM_ADMIN', 'pay:payroll:approve'),
+ ('PLATFORM_ADMIN', 'pay:payslip:read'),
+ ('PLATFORM_ADMIN', 'pay:tax:read'),
+ ('TENANT_ADMIN', 'pay:read'),
+ ('TENANT_ADMIN', 'pay:salary:write'),
+ ('TENANT_ADMIN', 'pay:payroll:run'),
+ ('TENANT_ADMIN', 'pay:payroll:approve'),
+ ('TENANT_ADMIN', 'pay:payslip:read'),
+ ('TENANT_ADMIN', 'pay:tax:read'),
+ ('HR_ADMIN', 'pay:read'),
+ ('HR_ADMIN', 'pay:salary:write'),
+ ('HR_ADMIN', 'pay:payroll:run'),
+ ('HR_ADMIN', 'pay:payroll:approve'),
+ ('HR_ADMIN', 'pay:payslip:read'),
+ ('HR_ADMIN', 'pay:tax:read'),
+ ('HR_MANAGER', 'pay:read'),
+ ('HR_MANAGER', 'pay:salary:write'),
+ ('HR_MANAGER', 'pay:payroll:run'),
+ ('HR_MANAGER', 'pay:payslip:read'),
+ ('HR_MANAGER', 'pay:tax:read'),
+ ('FINANCE_MANAGER', 'pay:read'),
+ ('FINANCE_MANAGER', 'pay:payroll:approve'),
+ ('FINANCE_MANAGER', 'pay:payslip:read'),
+ ('FINANCE_MANAGER', 'pay:tax:read'),
+ ('FINANCE_ACCOUNTANT', 'pay:read'),
+ ('FINANCE_ACCOUNTANT', 'pay:payslip:read'),
+ ('FINANCE_ACCOUNTANT', 'pay:tax:read'),
+ -- 员工自助：仅工资条查询权限，域内按登录账号绑定的员工强制本人范围
+ ('EMPLOYEE', 'pay:payslip:read');

@@ -1,0 +1,48 @@
+[
+  {
+    "vus": 100,
+    "requests": 57390,
+    "rps": 478.2,
+    "p50": 74.7,
+    "p95": 1410.3,
+    "p99": 1821.0,
+    "errorRate": 0.0,
+    "endpoints": {
+      "workbench:approve": {
+        "count": 19928,
+        "p95": 95.6
+      },
+      "expense:submit": {
+        "count": 31746,
+        "p95": 145.9
+      },
+      "ai:forecast-run": {
+        "count": 5716,
+        "p95": 2526.2
+      }
+    }
+  },
+  {
+    "vus": 200,
+    "requests": 52248,
+    "rps": 435.4,
+    "p50": 92.2,
+    "p95": 3720.6,
+    "p99": 4305.6,
+    "errorRate": 0.0,
+    "endpoints": {
+      "workbench:approve": {
+        "count": 18383,
+        "p95": 109.1
+      },
+      "expense:submit": {
+        "count": 28630,
+        "p95": 170.3
+      },
+      "ai:forecast-run": {
+        "count": 5235,
+        "p95": 7103.5
+      }
+    }
+  }
+]

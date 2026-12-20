@@ -1,0 +1,48 @@
+[
+  {
+    "vus": 10,
+    "requests": 13510,
+    "rps": 150.1,
+    "p50": 51.8,
+    "p95": 152.7,
+    "p99": 190.0,
+    "errorRate": 0.0,
+    "endpoints": {
+      "fin:vouchers": {
+        "count": 8500,
+        "p95": 66.7
+      },
+      "fin:ledger": {
+        "count": 1641,
+        "p95": 177.2
+      },
+      "fin:balance-sheet": {
+        "count": 3369,
+        "p95": 176.7
+      }
+    }
+  },
+  {
+    "vus": 50,
+    "requests": 17632,
+    "rps": 146.9,
+    "p50": 346.6,
+    "p95": 580.3,
+    "p99": 658.5,
+    "errorRate": 0.0,
+    "endpoints": {
+      "fin:vouchers": {
+        "count": 11084,
+        "p95": 606.7
+      },
+      "fin:ledger": {
+        "count": 2171,
+        "p95": 290.6
+      },
+      "fin:balance-sheet": {
+        "count": 4377,
+        "p95": 294.3
+      }
+    }
+  }
+]

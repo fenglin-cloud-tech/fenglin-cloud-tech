@@ -1,0 +1,32 @@
+-- 法务与诉讼（GRC-02）、内控与审计（GRC-03）权限点：法务读/写/结案、审计读/写/执行。
+-- 与 domains/grc 的 GrcLegalController / GrcAuditController 的 @RequirePermission 一一对应。
+
+INSERT INTO role_permission (role, permission) VALUES
+ ('PLATFORM_ADMIN', 'grc:legal:read'),
+ ('PLATFORM_ADMIN', 'grc:legal:write'),
+ ('PLATFORM_ADMIN', 'grc:legal:close'),
+ ('PLATFORM_ADMIN', 'grc:audit:read'),
+ ('PLATFORM_ADMIN', 'grc:audit:write'),
+ ('PLATFORM_ADMIN', 'grc:audit:execute'),
+ ('TENANT_ADMIN', 'grc:legal:read'),
+ ('TENANT_ADMIN', 'grc:legal:write'),
+ ('TENANT_ADMIN', 'grc:legal:close'),
+ ('TENANT_ADMIN', 'grc:audit:read'),
+ ('TENANT_ADMIN', 'grc:audit:write'),
+ ('TENANT_ADMIN', 'grc:audit:execute'),
+ ('LEGAL_COUNSEL', 'grc:legal:read'),
+ ('LEGAL_COUNSEL', 'grc:legal:write'),
+ ('LEGAL_COUNSEL', 'grc:legal:close'),
+ ('LEGAL_COUNSEL', 'grc:audit:read'),
+ ('COMPLIANCE_OFFICER', 'grc:legal:read'),
+ ('COMPLIANCE_OFFICER', 'grc:audit:read'),
+ ('COMPLIANCE_OFFICER', 'grc:audit:write'),
+ ('AUDIT_MANAGER', 'grc:audit:read'),
+ ('AUDIT_MANAGER', 'grc:audit:write'),
+ ('AUDIT_MANAGER', 'grc:audit:execute'),
+ ('AUDIT_MANAGER', 'grc:legal:read'),
+ ('AUDITOR', 'grc:audit:read'),
+ ('AUDITOR', 'grc:audit:execute'),
+ ('FINANCE_MANAGER', 'grc:legal:read'),
+ ('FINANCE_MANAGER', 'grc:audit:read'),
+ ('HR_MANAGER', 'grc:legal:read');

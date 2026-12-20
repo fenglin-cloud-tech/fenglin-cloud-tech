@@ -1,0 +1,235 @@
+openapi: 3.1.0
+info:
+  title: 丰麟云枢 · 丰麟云财务·费用报销 API（P0 基线）
+  version: 0.1.0
+  description: 示例业务域契约，用于验证租户隔离、权限点与审计埋点。
+servers:
+  - url: http://localhost:8080
+    description: 用户端网关
+tags:
+  - name: expense
+security:
+  - bearerAuth: []
+paths:
+  /api/expense/meta:
+    get:
+      tags: [expense]
+      operationId: expenseMeta
+      summary: 应用元数据（品牌、版本、租户）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      appId: { type: string, example: fl-exp }
+                      name: { type: string, example: 丰麟云财务·费用报销 }
+                      brand: { type: string, example: 丰麟云财务 }
+                      domain: { type: string, example: EXP }
+                      version: { type: string, example: 0.1.0 }
+                      tenantId: { type: string }
+  /api/expense/employee/me:
+    get:
+      tags: [expense]
+      operationId: currentExpenseEmployee
+      summary: 当前登录人的员工组织信息与审批人预览（需要 expense.report.submit）
+      description: 部门、成本中心、直属上级与审批人由 HCM 员工投影自动带出，只读；离职或无审批人时 canSubmit=false。
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmployeeOrgView'
+  /api/expense/reports:
+    get:
+      tags: [expense]
+      operationId: listExpenseReports
+      summary: 当前租户报销单分页列表（需要 expense.report.read）
+      description: |
+        强制分页：`page` 默认 1、`size` 默认 20、上限 100。不传分页参数时返回首页 + 总数，
+        响应体固定为 `items/total/page/size/pages`（旧版数组响应已下线，前端同步升级）。
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [PENDING, APPROVED, REJECTED]
+        - name: keyword
+          in: query
+          required: false
+          description: 按单号/申请人/费用类型模糊匹配
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ExpenseReportPage'
+        '400':
+          description: 分页参数非法（page<1 或 size>100）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [expense]
+      operationId: submitExpenseReport
+      summary: 提交报销单（需要 expense.report.submit）
+      description: 申请人按当前登录人匹配 HCM 员工投影，部门/成本中心/直属上级/审批人自动带出且不允许客户端手工提交；员工不存在 422、已离职 409。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, category]
+              properties:
+                amount:
+                  type: number
+                  minimum: 0.01
+                  example: 88.8
+                currency:
+                  type: string
+                  default: CNY
+                category:
+                  type: string
+                  enum: [TRAVEL, MEAL, EQUIPMENT, MEETING]
+                remark: { type: string }
+      responses:
+        '200':
+          description: 已提交
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ExpenseReport'
+        '400':
+          description: 参数非法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/expense/summary:
+    get:
+      tags: [expense]
+      operationId: expenseSummary
+      summary: 当前租户费用汇总（需要 expense.report.read）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      count: { type: integer }
+                      pending: { type: integer }
+                      totalAmount: { type: number }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Forbidden:
+      description: 无权限
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      properties:
+        code: { type: string, example: FL100403 }
+        message: { type: string }
+        requestId: { type: string }
+    EmployeeOrgView:
+      type: object
+      description: 当前登录人的 HCM 员工组织投影与审批路由预览，只读
+      properties:
+        employeeId: { type: string }
+        employeeNo: { type: string }
+        name: { type: string }
+        departmentId: { type: string }
+        departmentName: { type: string }
+        costCenter: { type: string }
+        managerId: { type: string }
+        managerName: { type: string }
+        status:
+          type: string
+          enum: [PROBATION, ACTIVE, LEFT]
+        approverId: { type: string }
+        approverName: { type: string }
+        approverSource:
+          type: string
+          enum: [MANAGER, TENANT_ADMIN, HR_ADMIN]
+        canSubmit: { type: boolean }
+        blockedReason: { type: string }
+        approvalThresholdEnabled: { type: boolean }
+        approvalThreshold: { type: number }
+    ExpenseReport:
+      type: object
+      properties:
+        id: { type: string }
+        reportNo: { type: string, example: EXP202612170001 }
+        applicant: { type: string }
+        amount: { type: number }
+        currency: { type: string, example: CNY }
+        category: { type: string }
+        status:
+          type: string
+          enum: [PENDING, APPROVED, REJECTED]
+        submittedAt: { type: string, format: date-time }
+    ExpenseReportPage:
+      type: object
+      required: [items, total, page, size, pages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpenseReport'
+        total:
+          type: integer
+          description: 满足筛选条件的总行数
+          example: 50000
+        page:
+          type: integer
+          example: 1
+        size:
+          type: integer
+          example: 20
+        pages:
+          type: integer
+          description: 总页数 = ceil(total/size)
+          example: 2500

@@ -1,0 +1,2153 @@
+openapi: 3.0.3
+info:
+  title: 丰麟云枢 · 丰麟云项目（FL-PM-01）API
+  version: 0.1.0
+  description: |
+    项目域 P1 接口：立项与计划（项目立项与审批、项目章程、WBS/任务、里程碑与依赖、基线、
+    资源计划、项目预算）、执行与工时（任务状态与进度、工时填报与审批、问题/风险、变更请求）、
+    成本与收入（按工时费率归集人工成本、费用/采购成本录入、按里程碑或完工百分比确认收入、
+    开票计划、项目损益与毛利率）。
+
+    统一约定：
+    - 所有接口经用户端网关（`/api/pm/**` → 8096）访问，网关注入
+      `X-FL-User` / `X-FL-Tenant` / `X-FL-Perms` 受信头；域内按 `@RequirePermission` 二次校验。
+    - 响应体统一为 `{ code, message, requestId, data }`；成功时 `code=OK`，失败为 `FL1004xx`。
+    - 金额为 DECIMAL(20,2)，工时为 DECIMAL(10,2)，费率为 DECIMAL(12,2)；
+      比例（权重/完工百分比）为小数（0.20 = 20%），取值 0-1；日期 `yyyy-MM-dd`，时间 ISO-8601 UTC。
+    - 权限点：`pm:project:read/write/approve`、`pm:task:write`、
+      `pm:timesheet:read/write/approve`、`pm:cost:write`、`pm:revenue:write`。
+    - 状态机：
+      项目 `DRAFT → PENDING → APPROVED`（`PENDING → REJECTED`，驳回后可修改回草稿）；
+      任务 `TODO → IN_PROGRESS → DONE`，`IN_PROGRESS ↔ BLOCKED`，已完成不可回退；
+      工时 `DRAFT → SUBMITTED → APPROVED`（`SUBMITTED → REJECTED`，驳回后可重新提交）；
+      变更请求 `DRAFT → SUBMITTED → APPROVED/REJECTED`；
+      里程碑 `PLANNED → REACHED`，达成后不可重复达成。
+    - 成本与收入：工时审批通过按工时费率自动归集人工成本并回写任务实际工时；
+      手工成本仅允许 EXPENSE/PURCHASE/OTHER；按里程碑确认收入要求里程碑已达成，
+      同一里程碑只确认一次；按完工百分比确认的累计比例不得超过 100%，累计收入不得超过合同金额。
+    - 事件（事务性 Outbox + 消费端 eventId 幂等）：`fl.pm.project.approved.v1`、
+      `fl.pm.milestone.reached.v1`、`fl.pm.timesheet.approved.v1`、`fl.pm.cost.posted.v1`、
+      `fl.pm.revenue.recognized.v1`。
+    - 项目损益口径：确认收入 − （人工成本 + 费用成本 + 采购成本 + 其他成本）；
+      毛利率保留四位小数；预算偏差 = 项目预算 − 实际总成本。
+servers:
+  - url: http://localhost:8080
+    description: 本地用户端网关
+tags:
+  - name: 立项与计划
+  - name: 执行与工时
+  - name: 成本与收入
+
+paths:
+  # ---------------------------------------------------------------- 立项与计划
+  /api/pm/projects:
+    get:
+      tags: [立项与计划]
+      summary: 项目列表
+      description: 按项目编号/名称/客户名称模糊匹配，支持状态与项目经理过滤。
+      operationId: listProjects
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [DRAFT, PENDING, APPROVED, REJECTED] }
+        - name: managerId
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: string, default: '1' }
+        - name: size
+          in: query
+          description: 每页条数，1-100
+          schema: { type: string, default: '20' }
+      responses:
+        '200':
+          description: 项目分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ProjectPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [立项与计划]
+      summary: 新建项目（草稿）
+      description: 项目编号缺省按 `PRJ-{yyyy}-{0001}` 自动生成；合同金额与预算不得为负。
+      operationId: createProject
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectRequest' }
+      responses:
+        '200':
+          description: 新建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Project' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}:
+    get:
+      tags: [立项与计划]
+      summary: 项目详情
+      operationId: getProject
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 项目详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Project' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [立项与计划]
+      summary: 修改项目
+      description: 仅草稿或已驳回项目可修改，修改后状态回到草稿并清空驳回原因。
+      operationId: updateProject
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectRequest' }
+      responses:
+        '200':
+          description: 修改成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Project' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/submit:
+    post:
+      tags: [立项与计划]
+      summary: 提交立项审批
+      operationId: submitProject
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 已进入待审批
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Project' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/approve:
+    post:
+      tags: [立项与计划]
+      summary: 立项审批通过
+      description: 仅待审批项目可审批；通过后发布 `fl.pm.project.approved.v1`，重复审批返回 409 且不重复投递。
+      operationId: approveProject
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:approve
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionRequest' }
+      responses:
+        '200':
+          description: 审批通过
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Project' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/reject:
+    post:
+      tags: [立项与计划]
+      summary: 立项驳回
+      operationId: rejectProject
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:approve
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionRequest' }
+      responses:
+        '200':
+          description: 已驳回
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Project' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/charter:
+    get:
+      tags: [立项与计划]
+      summary: 项目章程详情
+      operationId: getCharter
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 项目章程
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Charter' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [立项与计划]
+      summary: 保存项目章程
+      description: 每次保存版本号递增；状态 CONFIRMED 时记录确认人与确认时间。
+      operationId: saveCharter
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CharterRequest' }
+      responses:
+        '200':
+          description: 保存成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Charter' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pm/projects/{projectId}/wbs:
+    get:
+      tags: [立项与计划]
+      summary: WBS 列表
+      operationId: listWbs
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: WBS 节点（按编码排序）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/WbsNode' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [立项与计划]
+      summary: 新增 WBS 节点
+      description: 层级由上级节点推导（根节点为 1）；同一项目内编码唯一。
+      operationId: createWbs
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WbsRequest' }
+      responses:
+        '200':
+          description: 新建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WbsNode' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/milestones:
+    get:
+      tags: [立项与计划]
+      summary: 里程碑列表
+      operationId: listMilestones
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 里程碑列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Milestone' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [立项与计划]
+      summary: 新增里程碑
+      operationId: createMilestone
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MilestoneRequest' }
+      responses:
+        '200':
+          description: 新建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Milestone' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pm/projects/{projectId}/milestones/{milestoneId}/reach:
+    post:
+      tags: [立项与计划]
+      summary: 里程碑达成
+      description: |
+        达成后状态置 REACHED 并发布 `fl.pm.milestone.reached.v1`；重复达成返回 409。
+        项目收入确认方式为 MILESTONE 且里程碑设置了收入金额时，同事务自动确认收入并发布
+        `fl.pm.revenue.recognized.v1`。
+      operationId: reachMilestone
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/MilestoneId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MilestoneReachRequest' }
+      responses:
+        '200':
+          description: 达成成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Milestone' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/dependencies:
+    get:
+      tags: [立项与计划]
+      summary: 依赖关系列表
+      operationId: listDependencies
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 依赖关系
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Dependency' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [立项与计划]
+      summary: 新增依赖关系
+      description: 前置/后置对象可为任务或里程碑，需属于同一项目；重复依赖返回 409。
+      operationId: createDependency
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DependencyRequest' }
+      responses:
+        '200':
+          description: 新建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Dependency' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/baselines:
+    get:
+      tags: [立项与计划]
+      summary: 计划基线列表
+      operationId: listBaselines
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 基线列表（版本倒序）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Baseline' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [立项与计划]
+      summary: 生成计划基线
+      description: 快照当前任务计划工时与里程碑计划日期；成本按项目默认工时费率折算。
+      operationId: createBaseline
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BaselineRequest' }
+      responses:
+        '200':
+          description: 基线已生成（草稿）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Baseline' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pm/baselines/{baselineId}/approve:
+    post:
+      tags: [立项与计划]
+      summary: 批准计划基线
+      operationId: approveBaseline
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:approve
+      parameters:
+        - $ref: '#/components/parameters/BaselineId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionRequest' }
+      responses:
+        '200':
+          description: 已批准
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Baseline' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/resources:
+    get:
+      tags: [立项与计划]
+      summary: 资源计划列表
+      operationId: listResources
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 资源计划
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ResourcePlan' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [立项与计划]
+      summary: 新增资源计划
+      description: 费率缺省取项目默认工时费率；计划成本 = 计划工时 × 费率。
+      operationId: createResource
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResourcePlanRequest' }
+      responses:
+        '200':
+          description: 新建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ResourcePlan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pm/projects/{projectId}/budgets:
+    get:
+      tags: [立项与计划]
+      summary: 项目预算列表
+      operationId: listBudgets
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 预算科目
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Budget' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [立项与计划]
+      summary: 新增预算科目
+      description: 同一项目科目唯一；金额不得为负。
+      operationId: createBudget
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BudgetRequest' }
+      responses:
+        '200':
+          description: 新建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Budget' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 执行与工时
+  /api/pm/projects/{projectId}/tasks:
+    get:
+      tags: [执行与工时]
+      summary: 任务列表
+      operationId: listTasks
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - name: status
+          in: query
+          schema: { type: string, enum: [TODO, IN_PROGRESS, BLOCKED, DONE] }
+        - name: assigneeId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: 任务列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Task' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [执行与工时]
+      summary: 新增任务
+      description: 任务编号按项目自动生成；进度 ≥100 视为完成，>0 视为进行中。
+      operationId: createTask
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:task:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskRequest' }
+      responses:
+        '200':
+          description: 新建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Task' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pm/tasks/{taskId}:
+    put:
+      tags: [执行与工时]
+      summary: 修改任务
+      description: 进度变更同步推导任务状态；进度 100 时记录实际完成日期。
+      operationId: updateTask
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:task:write
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskRequest' }
+      responses:
+        '200':
+          description: 修改成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Task' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/tasks/{taskId}/status:
+    post:
+      tags: [执行与工时]
+      summary: 任务状态与进度
+      description: 已完成任务不可回退；完成时进度固定 100 并记录实际完成日期。
+      operationId: updateTaskStatus
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:task:write
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskStatusRequest' }
+      responses:
+        '200':
+          description: 状态已更新
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Task' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/timesheets:
+    get:
+      tags: [执行与工时]
+      summary: 工时单列表
+      operationId: listTimesheets
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:timesheet:read
+      parameters:
+        - name: projectId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [DRAFT, SUBMITTED, APPROVED, REJECTED] }
+        - name: userId
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: string, default: '1' }
+        - name: size
+          in: query
+          schema: { type: string, default: '20' }
+      responses:
+        '200':
+          description: 工时单分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TimesheetPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [执行与工时]
+      summary: 填报工时（草稿）
+      description: |
+        仅已立项项目可填报；工时明细日期必须落在周区间内，单条 0.5-24 小时。
+        费率优先取明细指定值，其次取该项目下该成员的资源计划费率，最后取项目默认费率。
+      operationId: createTimesheet
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:timesheet:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TimesheetRequest' }
+      responses:
+        '200':
+          description: 新建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Timesheet' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/timesheets/{timesheetId}:
+    get:
+      tags: [执行与工时]
+      summary: 工时单详情
+      operationId: getTimesheet
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:timesheet:read
+      parameters:
+        - $ref: '#/components/parameters/TimesheetId'
+      responses:
+        '200':
+          description: 工时单详情（含明细）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Timesheet' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pm/timesheets/{timesheetId}/submit:
+    post:
+      tags: [执行与工时]
+      summary: 提交工时审批
+      operationId: submitTimesheet
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:timesheet:write
+      parameters:
+        - $ref: '#/components/parameters/TimesheetId'
+      responses:
+        '200':
+          description: 已提交
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Timesheet' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/timesheets/{timesheetId}/approve:
+    post:
+      tags: [执行与工时]
+      summary: 工时审批通过
+      description: |
+        审批通过后按费率归集人工成本（同一工时单只归集一次），回写任务实际工时，
+        并发布 `fl.pm.timesheet.approved.v1` 与 `fl.pm.cost.posted.v1`。
+      operationId: approveTimesheet
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:timesheet:approve
+      parameters:
+        - $ref: '#/components/parameters/TimesheetId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionRequest' }
+      responses:
+        '200':
+          description: 审批通过
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Timesheet' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/timesheets/{timesheetId}/reject:
+    post:
+      tags: [执行与工时]
+      summary: 工时驳回
+      operationId: rejectTimesheet
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:timesheet:approve
+      parameters:
+        - $ref: '#/components/parameters/TimesheetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionRequest' }
+      responses:
+        '200':
+          description: 已驳回
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Timesheet' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/issues:
+    get:
+      tags: [执行与工时]
+      summary: 问题/风险列表
+      operationId: listIssues
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - name: status
+          in: query
+          schema: { type: string, enum: [OPEN, IN_PROGRESS, RESOLVED, CLOSED] }
+        - name: itemType
+          in: query
+          schema: { type: string, enum: [ISSUE, RISK] }
+      responses:
+        '200':
+          description: 问题/风险列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Issue' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [执行与工时]
+      summary: 登记问题或风险
+      operationId: createIssue
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IssueRequest' }
+      responses:
+        '200':
+          description: 登记成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Issue' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pm/issues/{issueId}/status:
+    post:
+      tags: [执行与工时]
+      summary: 更新问题/风险处理状态
+      description: 已关闭登记不可变更；解决/关闭时记录解决日期。
+      operationId: updateIssueStatus
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - $ref: '#/components/parameters/IssueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IssueStatusRequest' }
+      responses:
+        '200':
+          description: 状态已更新
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Issue' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/change-requests:
+    get:
+      tags: [执行与工时]
+      summary: 变更请求列表
+      operationId: listChangeRequests
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - name: status
+          in: query
+          schema: { type: string, enum: [DRAFT, SUBMITTED, APPROVED, REJECTED] }
+      responses:
+        '200':
+          description: 变更请求列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Change' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [执行与工时]
+      summary: 新建变更请求（草稿）
+      operationId: createChangeRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeRequestInput' }
+      responses:
+        '200':
+          description: 新建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Change' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pm/change-requests/{changeId}/submit:
+    post:
+      tags: [执行与工时]
+      summary: 提交变更请求
+      operationId: submitChangeRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:write
+      parameters:
+        - $ref: '#/components/parameters/ChangeId'
+      responses:
+        '200':
+          description: 已提交
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Change' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/change-requests/{changeId}/approve:
+    post:
+      tags: [执行与工时]
+      summary: 变更审批通过
+      operationId: approveChangeRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:approve
+      parameters:
+        - $ref: '#/components/parameters/ChangeId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionRequest' }
+      responses:
+        '200':
+          description: 审批通过
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Change' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/change-requests/{changeId}/reject:
+    post:
+      tags: [执行与工时]
+      summary: 变更驳回
+      operationId: rejectChangeRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:approve
+      parameters:
+        - $ref: '#/components/parameters/ChangeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionRequest' }
+      responses:
+        '200':
+          description: 已驳回
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Change' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 成本与收入
+  /api/pm/projects/{projectId}/costs:
+    get:
+      tags: [成本与收入]
+      summary: 成本列表
+      operationId: listCosts
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - name: costType
+          in: query
+          schema: { type: string, enum: [LABOR, EXPENSE, PURCHASE, OTHER] }
+      responses:
+        '200':
+          description: 成本明细（含工时归集的人工成本）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CostEntry' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [成本与收入]
+      summary: 录入费用/采购成本
+      description: 仅已立项项目可录入；人工成本由工时审批自动归集，不允许手工录入 LABOR。
+      operationId: createCost
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:cost:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CostRequest' }
+      responses:
+        '200':
+          description: 入账成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CostEntry' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/revenues:
+    get:
+      tags: [成本与收入]
+      summary: 收入确认记录
+      operationId: listRevenues
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 收入确认记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Revenue' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [成本与收入]
+      summary: 确认收入
+      description: |
+        确认方式必须与项目约定一致。MILESTONE 要求里程碑已达成且未确认过收入，金额缺省取里程碑收入金额；
+        PERCENTAGE 要求累计比例不超过 100%，金额缺省为合同金额 × 百分比。
+        累计确认收入不得超过合同金额。
+      operationId: recognizeRevenue
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:revenue:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RevenueRequest' }
+      responses:
+        '200':
+          description: 确认成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Revenue' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/invoice-plans:
+    get:
+      tags: [成本与收入]
+      summary: 开票计划列表
+      operationId: listInvoicePlans
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 开票计划
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/InvoicePlan' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [成本与收入]
+      summary: 新增开票计划
+      description: 仅已立项项目可新增；序号按项目递增；可选关联里程碑。
+      operationId: createInvoicePlan
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:revenue:write
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvoicePlanRequest' }
+      responses:
+        '200':
+          description: 新建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/InvoicePlan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pm/invoice-plans/{planId}/issue:
+    post:
+      tags: [成本与收入]
+      summary: 开票计划开票
+      operationId: issueInvoice
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:revenue:write
+      parameters:
+        - $ref: '#/components/parameters/PlanId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvoiceIssuedRequest' }
+      responses:
+        '200':
+          description: 已开票
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/InvoicePlan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pm/projects/{projectId}/profit-loss:
+    get:
+      tags: [成本与收入]
+      summary: 项目损益与毛利率
+      description: 确认收入 − 人工/费用/采购/其他成本 = 毛利；毛利率四位小数；预算偏差 = 预算 − 实际总成本。
+      operationId: getProjectProfitLoss
+      security: [{ bearerAuth: [] }]
+      x-permission: pm:project:read
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 项目损益
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ProfitLoss' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema: { type: string, maxLength: 40 }
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      schema: { type: string, maxLength: 40 }
+    MilestoneId:
+      name: milestoneId
+      in: path
+      required: true
+      schema: { type: string, maxLength: 40 }
+    BaselineId:
+      name: baselineId
+      in: path
+      required: true
+      schema: { type: string, maxLength: 40 }
+    TimesheetId:
+      name: timesheetId
+      in: path
+      required: true
+      schema: { type: string, maxLength: 40 }
+    IssueId:
+      name: issueId
+      in: path
+      required: true
+      schema: { type: string, maxLength: 40 }
+    ChangeId:
+      name: changeId
+      in: path
+      required: true
+      schema: { type: string, maxLength: 40 }
+    PlanId:
+      name: planId
+      in: path
+      required: true
+      schema: { type: string, maxLength: 40 }
+
+  responses:
+    BadRequest:
+      description: 参数校验失败
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: 缺少身份或租户上下文
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: 缺少所需权限点
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 资源不存在或不属于当前租户
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 状态或唯一性冲突（含重复状态流转）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Envelope:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, example: OK }
+        message: { type: string, example: success }
+        requestId: { type: string, nullable: true }
+        data: { type: object, nullable: true }
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, example: FL100400 }
+        message: { type: string }
+        requestId: { type: string, nullable: true }
+
+    ActionRequest:
+      type: object
+      properties:
+        comment: { type: string, maxLength: 500, description: 审批意见 }
+        reason: { type: string, maxLength: 500, description: 驳回原因 }
+
+    ProjectRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 160 }
+        projectType: { type: string, enum: [CUSTOMER, INTERNAL, RESEARCH], default: CUSTOMER }
+        customerId: { type: string, maxLength: 40, nullable: true }
+        customerName: { type: string, maxLength: 160, nullable: true }
+        managerId: { type: string, maxLength: 64, nullable: true }
+        managerName: { type: string, maxLength: 64, nullable: true }
+        department: { type: string, maxLength: 64, nullable: true }
+        priority: { type: string, enum: [HIGH, MEDIUM, LOW], default: MEDIUM }
+        plannedStart: { type: string, format: date, nullable: true }
+        plannedEnd: { type: string, format: date, nullable: true }
+        contractAmount: { type: number, format: decimal, minimum: 0, default: 0 }
+        budgetAmount: { type: number, format: decimal, minimum: 0, default: 0 }
+        defaultHourlyRate: { type: number, format: decimal, minimum: 0, default: 200 }
+        revenueMethod: { type: string, enum: [MILESTONE, PERCENTAGE], default: MILESTONE }
+        description: { type: string, maxLength: 1000, nullable: true }
+
+    Project:
+      type: object
+      properties:
+        id: { type: string, maxLength: 40 }
+        projectNo: { type: string, maxLength: 40, example: PRJ-2026-0001 }
+        name: { type: string, maxLength: 160 }
+        projectType: { type: string }
+        projectTypeLabel: { type: string }
+        customerId: { type: string, nullable: true }
+        customerName: { type: string, nullable: true }
+        managerId: { type: string, nullable: true }
+        managerName: { type: string, nullable: true }
+        department: { type: string, nullable: true }
+        status: { type: string, enum: [DRAFT, PENDING, APPROVED, REJECTED] }
+        statusLabel: { type: string }
+        priority: { type: string }
+        priorityLabel: { type: string }
+        plannedStart: { type: string, format: date, nullable: true }
+        plannedEnd: { type: string, format: date, nullable: true }
+        contractAmount: { type: number }
+        budgetAmount: { type: number }
+        defaultHourlyRate: { type: number }
+        revenueMethod: { type: string }
+        revenueMethodLabel: { type: string }
+        currency: { type: string, example: CNY }
+        description: { type: string, nullable: true }
+        approvalNote: { type: string, nullable: true }
+        approvedBy: { type: string, nullable: true }
+        approvedAt: { type: string, format: date-time, nullable: true }
+        rejectReason: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ProjectPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Project' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+
+    CharterRequest:
+      type: object
+      properties:
+        background: { type: string, maxLength: 1000, nullable: true }
+        objectives: { type: string, maxLength: 1000, nullable: true }
+        scope: { type: string, maxLength: 1000, nullable: true }
+        deliverables: { type: string, maxLength: 1000, nullable: true }
+        successCriteria: { type: string, maxLength: 1000, nullable: true }
+        assumptions: { type: string, maxLength: 1000, nullable: true }
+        constraints: { type: string, maxLength: 1000, nullable: true }
+        status: { type: string, enum: [DRAFT, CONFIRMED], default: DRAFT }
+
+    Charter:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        version: { type: integer }
+        background: { type: string, nullable: true }
+        objectives: { type: string, nullable: true }
+        scope: { type: string, nullable: true }
+        deliverables: { type: string, nullable: true }
+        successCriteria: { type: string, nullable: true }
+        assumptions: { type: string, nullable: true }
+        constraints: { type: string, nullable: true }
+        status: { type: string }
+        statusLabel: { type: string }
+        confirmedBy: { type: string, nullable: true }
+        confirmedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    WbsRequest:
+      type: object
+      required: [code, name]
+      properties:
+        parentId: { type: string, maxLength: 40, nullable: true }
+        code: { type: string, maxLength: 40 }
+        name: { type: string, maxLength: 160 }
+        weight: { type: number, minimum: 0, maximum: 1, default: 0 }
+        description: { type: string, maxLength: 500, nullable: true }
+
+    WbsNode:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        parentId: { type: string, nullable: true }
+        code: { type: string }
+        name: { type: string }
+        level: { type: integer }
+        sortOrder: { type: integer }
+        weight: { type: number }
+        description: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    TaskRequest:
+      type: object
+      required: [name]
+      properties:
+        wbsId: { type: string, maxLength: 40, nullable: true }
+        name: { type: string, maxLength: 160 }
+        assigneeId: { type: string, maxLength: 64, nullable: true }
+        assigneeName: { type: string, maxLength: 64, nullable: true }
+        priority: { type: string, enum: [HIGH, MEDIUM, LOW], default: MEDIUM }
+        progress: { type: integer, minimum: 0, maximum: 100, default: 0 }
+        plannedStart: { type: string, format: date, nullable: true }
+        plannedEnd: { type: string, format: date, nullable: true }
+        estimatedHours: { type: number, format: decimal, minimum: 0, default: 0 }
+        description: { type: string, maxLength: 500, nullable: true }
+
+    TaskStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [TODO, IN_PROGRESS, BLOCKED, DONE] }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+        comment: { type: string, maxLength: 500, nullable: true }
+
+    Task:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        wbsId: { type: string, nullable: true }
+        taskNo: { type: string, example: T-0001 }
+        name: { type: string }
+        assigneeId: { type: string, nullable: true }
+        assigneeName: { type: string, nullable: true }
+        status: { type: string }
+        statusLabel: { type: string }
+        priority: { type: string }
+        priorityLabel: { type: string }
+        progress: { type: integer }
+        plannedStart: { type: string, format: date, nullable: true }
+        plannedEnd: { type: string, format: date, nullable: true }
+        actualStart: { type: string, format: date, nullable: true }
+        actualEnd: { type: string, format: date, nullable: true }
+        estimatedHours: { type: number }
+        actualHours: { type: number }
+        description: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    MilestoneRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 160 }
+        plannedDate: { type: string, format: date, nullable: true }
+        weight: { type: number, minimum: 0, maximum: 1, default: 0 }
+        revenueAmount: { type: number, format: decimal, minimum: 0, default: 0 }
+        description: { type: string, maxLength: 500, nullable: true }
+
+    MilestoneReachRequest:
+      type: object
+      properties:
+        actualDate: { type: string, format: date, description: 缺省为当天 }
+        comment: { type: string, maxLength: 500, nullable: true }
+
+    Milestone:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        name: { type: string }
+        plannedDate: { type: string, format: date, nullable: true }
+        actualDate: { type: string, format: date, nullable: true }
+        status: { type: string, enum: [PLANNED, REACHED, DELAYED] }
+        statusLabel: { type: string }
+        weight: { type: number }
+        revenueAmount: { type: number }
+        description: { type: string, nullable: true }
+        reachedBy: { type: string, nullable: true }
+        reachedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    DependencyRequest:
+      type: object
+      required: [predecessorType, predecessorId, successorType, successorId]
+      properties:
+        predecessorType: { type: string, enum: [TASK, MILESTONE] }
+        predecessorId: { type: string, maxLength: 40 }
+        successorType: { type: string, enum: [TASK, MILESTONE] }
+        successorId: { type: string, maxLength: 40 }
+        dependencyType: { type: string, enum: [FS, SS, FF, SF], default: FS }
+        lagDays: { type: integer, default: 0 }
+
+    Dependency:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        predecessorType: { type: string }
+        predecessorId: { type: string }
+        predecessorName: { type: string, nullable: true }
+        successorType: { type: string }
+        successorId: { type: string }
+        successorName: { type: string, nullable: true }
+        dependencyType: { type: string }
+        lagDays: { type: integer }
+        createdAt: { type: string, format: date-time }
+
+    BaselineRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 160 }
+        baselineDate: { type: string, format: date, description: 缺省为当天 }
+        description: { type: string, maxLength: 500, nullable: true }
+
+    BaselineItem:
+      type: object
+      properties:
+        id: { type: string }
+        itemType: { type: string, enum: [TASK, MILESTONE] }
+        itemId: { type: string }
+        itemName: { type: string }
+        plannedStart: { type: string, format: date, nullable: true }
+        plannedEnd: { type: string, format: date, nullable: true }
+        plannedHours: { type: number }
+        plannedCost: { type: number }
+
+    Baseline:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        version: { type: integer }
+        name: { type: string }
+        baselineDate: { type: string, format: date, nullable: true }
+        status: { type: string, enum: [DRAFT, APPROVED] }
+        statusLabel: { type: string }
+        totalHours: { type: number }
+        totalCost: { type: number }
+        description: { type: string, nullable: true }
+        approvedBy: { type: string, nullable: true }
+        approvedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/BaselineItem' }
+
+    ResourcePlanRequest:
+      type: object
+      required: [roleName, plannedHours]
+      properties:
+        roleName: { type: string, maxLength: 64 }
+        userId: { type: string, maxLength: 64, nullable: true }
+        userName: { type: string, maxLength: 64, nullable: true }
+        plannedHours: { type: number, format: decimal, description: 必须大于 0 }
+        hourlyRate: { type: number, format: decimal, minimum: 0, description: 缺省取项目默认费率 }
+        startDate: { type: string, format: date, nullable: true }
+        endDate: { type: string, format: date, nullable: true }
+        remark: { type: string, maxLength: 500, nullable: true }
+
+    ResourcePlan:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        roleName: { type: string }
+        userId: { type: string, nullable: true }
+        userName: { type: string, nullable: true }
+        plannedHours: { type: number }
+        hourlyRate: { type: number }
+        plannedCost: { type: number }
+        startDate: { type: string, format: date, nullable: true }
+        endDate: { type: string, format: date, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    BudgetRequest:
+      type: object
+      required: [category, budgetAmount]
+      properties:
+        category: { type: string, enum: [LABOR, EXPENSE, PURCHASE, OTHER] }
+        budgetAmount: { type: number, format: decimal, minimum: 0 }
+        remark: { type: string, maxLength: 500, nullable: true }
+
+    Budget:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        category: { type: string }
+        categoryLabel: { type: string }
+        budgetAmount: { type: number }
+        remark: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time }
+
+    TimesheetEntryInput:
+      type: object
+      required: [workDate, hours]
+      properties:
+        taskId: { type: string, maxLength: 40, nullable: true }
+        workDate: { type: string, format: date }
+        hours: { type: number, format: decimal, description: 0.5-24 小时 }
+        hourlyRate: { type: number, format: decimal, minimum: 0, description: 缺省按资源计划/项目费率 }
+        workContent: { type: string, maxLength: 500, nullable: true }
+        billable: { type: boolean, default: true }
+
+    TimesheetRequest:
+      type: object
+      required: [projectId, weekStart, entries]
+      properties:
+        projectId: { type: string, maxLength: 40 }
+        userId: { type: string, maxLength: 64, nullable: true }
+        userName: { type: string, maxLength: 64, nullable: true }
+        weekStart: { type: string, format: date, description: 周一日期，周区间为 7 天 }
+        remark: { type: string, maxLength: 500, nullable: true }
+        entries:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/TimesheetEntryInput' }
+
+    TimesheetEntry:
+      type: object
+      properties:
+        id: { type: string }
+        taskId: { type: string, nullable: true }
+        taskName: { type: string, nullable: true }
+        workDate: { type: string, format: date }
+        hours: { type: number }
+        hourlyRate: { type: number }
+        amount: { type: number }
+        workContent: { type: string, nullable: true }
+        billable: { type: boolean }
+
+    Timesheet:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        timesheetNo: { type: string, example: TS-2026-0001 }
+        userId: { type: string }
+        userName: { type: string }
+        weekStart: { type: string, format: date }
+        weekEnd: { type: string, format: date }
+        status: { type: string, enum: [DRAFT, SUBMITTED, APPROVED, REJECTED] }
+        statusLabel: { type: string }
+        totalHours: { type: number }
+        laborCost: { type: number }
+        approver: { type: string, nullable: true }
+        submittedAt: { type: string, format: date-time, nullable: true }
+        approvedAt: { type: string, format: date-time, nullable: true }
+        rejectReason: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+        entries:
+          type: array
+          items: { $ref: '#/components/schemas/TimesheetEntry' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    TimesheetPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Timesheet' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+
+    IssueRequest:
+      type: object
+      required: [title]
+      properties:
+        taskId: { type: string, maxLength: 40, nullable: true }
+        itemType: { type: string, enum: [ISSUE, RISK], default: ISSUE }
+        title: { type: string, maxLength: 200 }
+        description: { type: string, maxLength: 1000, nullable: true }
+        severity: { type: string, enum: [HIGH, MEDIUM, LOW], default: MEDIUM }
+        ownerId: { type: string, maxLength: 64, nullable: true }
+        ownerName: { type: string, maxLength: 64, nullable: true }
+        dueDate: { type: string, format: date, nullable: true }
+
+    IssueStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [OPEN, IN_PROGRESS, RESOLVED, CLOSED] }
+        resolution: { type: string, maxLength: 500, nullable: true }
+
+    Issue:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        taskId: { type: string, nullable: true }
+        issueNo: { type: string, example: ISS-2026-0001 }
+        itemType: { type: string }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        severity: { type: string }
+        status: { type: string }
+        statusLabel: { type: string }
+        ownerId: { type: string, nullable: true }
+        ownerName: { type: string, nullable: true }
+        dueDate: { type: string, format: date, nullable: true }
+        raisedOn: { type: string, format: date }
+        resolvedOn: { type: string, format: date, nullable: true }
+        resolution: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ChangeRequestInput:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, maxLength: 200 }
+        description: { type: string, maxLength: 1000, nullable: true }
+        impactScope: { type: string, maxLength: 500, nullable: true }
+        impactCost: { type: number, format: decimal, minimum: 0, default: 0 }
+        impactDays: { type: integer, minimum: 0, default: 0 }
+
+    Change:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        crNo: { type: string, example: CR-2026-0001 }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        impactScope: { type: string, nullable: true }
+        impactCost: { type: number }
+        impactDays: { type: integer }
+        status: { type: string, enum: [DRAFT, SUBMITTED, APPROVED, REJECTED] }
+        statusLabel: { type: string }
+        requesterId: { type: string, nullable: true }
+        requesterName: { type: string, nullable: true }
+        approver: { type: string, nullable: true }
+        decidedAt: { type: string, format: date-time, nullable: true }
+        decisionNote: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    CostRequest:
+      type: object
+      required: [costType, amount]
+      properties:
+        costType: { type: string, enum: [EXPENSE, PURCHASE, OTHER], description: 人工成本由工时审批归集 }
+        amount: { type: number, format: decimal, description: 必须大于 0 }
+        hours: { type: number, format: decimal, minimum: 0, default: 0 }
+        incurredOn: { type: string, format: date, description: 缺省为当天 }
+        vendor: { type: string, maxLength: 160, nullable: true }
+        description: { type: string, maxLength: 500, nullable: true }
+
+    CostEntry:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        costNo: { type: string, example: COST-2026-0001 }
+        costType: { type: string, enum: [LABOR, EXPENSE, PURCHASE, OTHER] }
+        costTypeLabel: { type: string }
+        sourceType: { type: string, enum: [TIMESHEET, MANUAL] }
+        sourceId: { type: string, nullable: true }
+        amount: { type: number }
+        hours: { type: number }
+        incurredOn: { type: string, format: date }
+        vendor: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    RevenueRequest:
+      type: object
+      required: [method]
+      properties:
+        method: { type: string, enum: [MILESTONE, PERCENTAGE], description: 必须与项目约定一致 }
+        milestoneId: { type: string, maxLength: 40, nullable: true, description: MILESTONE 必填 }
+        percent: { type: number, minimum: 0, maximum: 1, description: 小数口径，0.20 表示 20% }
+        amount: { type: number, format: decimal, description: 缺省按里程碑金额或合同金额×比例 }
+        recognizedOn: { type: string, format: date, description: 缺省为当天 }
+        remark: { type: string, maxLength: 500, nullable: true }
+
+    Revenue:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        revenueNo: { type: string, example: REV-2026-0001 }
+        method: { type: string }
+        methodLabel: { type: string }
+        milestoneId: { type: string, nullable: true }
+        percent: { type: number }
+        amount: { type: number }
+        recognizedOn: { type: string, format: date }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    InvoicePlanRequest:
+      type: object
+      required: [name, amount]
+      properties:
+        milestoneId: { type: string, maxLength: 40, nullable: true }
+        name: { type: string, maxLength: 160 }
+        amount: { type: number, format: decimal, description: 必须大于 0 }
+        planDate: { type: string, format: date, nullable: true }
+        remark: { type: string, maxLength: 500, nullable: true }
+
+    InvoiceIssuedRequest:
+      type: object
+      required: [invoiceNo]
+      properties:
+        invoiceNo: { type: string, maxLength: 40 }
+        invoicedAt: { type: string, format: date-time, description: 缺省为当前时间 }
+        remark: { type: string, maxLength: 500, nullable: true }
+
+    InvoicePlan:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        milestoneId: { type: string, nullable: true }
+        seqNo: { type: integer }
+        name: { type: string }
+        amount: { type: number }
+        planDate: { type: string, format: date, nullable: true }
+        status: { type: string, enum: [PLANNED, INVOICED, CANCELLED] }
+        statusLabel: { type: string }
+        invoiceNo: { type: string, nullable: true }
+        invoicedAt: { type: string, format: date-time, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ProfitLoss:
+      type: object
+      properties:
+        projectId: { type: string }
+        projectNo: { type: string }
+        name: { type: string }
+        status: { type: string }
+        currency: { type: string }
+        contractAmount: { type: number }
+        budgetAmount: { type: number }
+        recognizedRevenue: { type: number }
+        laborCost: { type: number }
+        expenseCost: { type: number }
+        purchaseCost: { type: number }
+        otherCost: { type: number }
+        totalCost: { type: number }
+        grossProfit: { type: number }
+        grossMargin: { type: number, description: 四位小数，0.8333 表示 83.33% }
+        invoicedAmount: { type: number }
+        budgetVariance: { type: number, description: 项目预算 − 实际总成本 }
+        budgets:
+          type: array
+          items: { $ref: '#/components/schemas/Budget' }

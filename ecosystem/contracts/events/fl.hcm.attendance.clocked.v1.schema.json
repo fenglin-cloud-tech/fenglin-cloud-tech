@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.hcm.attendance.clocked.v1.schema.json",
+  "title": "fl.hcm.attendance.clocked.v1",
+  "description": "员工打卡领域事件（丰麟云人力·考勤与排班）；消费端按 eventId 幂等，重复打卡不重复发布",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["clockRecordId", "employeeId", "employeeNo", "name", "tenantId", "workDate",
+    "clockType", "clockTime", "source", "status", "clockedAt"],
+  "properties": {
+    "clockRecordId": { "type": "string", "maxLength": 32 },
+    "employeeId": { "type": "string", "maxLength": 32 },
+    "employeeNo": { "type": "string", "maxLength": 32 },
+    "name": { "type": "string", "maxLength": 64 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "workDate": { "type": "string", "format": "date" },
+    "clockType": { "type": "string", "enum": ["IN", "OUT"] },
+    "clockTime": { "type": "string", "format": "date-time" },
+    "source": { "type": "string", "enum": ["WEB", "MOBILE"] },
+    "status": { "type": "string", "enum": ["NORMAL", "LATE", "EARLY_LEAVE"] },
+    "lateMinutes": { "type": "integer", "minimum": 0 },
+    "earlyMinutes": { "type": "integer", "minimum": 0 },
+    "shiftId": { "type": ["string", "null"], "maxLength": 32 },
+    "idempotencyKey": { "type": ["string", "null"], "maxLength": 64 },
+    "clockedAt": { "type": "string", "format": "date-time" }
+  }
+}

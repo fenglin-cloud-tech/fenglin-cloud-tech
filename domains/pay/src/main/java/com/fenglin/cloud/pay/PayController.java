@@ -1,0 +1,277 @@
+package com.fenglin.cloud.pay;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.pay.PayDtos.ActionRequest;
+import com.fenglin.cloud.pay.PayDtos.ApprovalRequest;
+import com.fenglin.cloud.pay.PayDtos.AttendanceSyncResult;
+import com.fenglin.cloud.pay.PayDtos.BankFile;
+import com.fenglin.cloud.pay.PayDtos.MetaOptions;
+import com.fenglin.cloud.pay.PayDtos.PayrollBatch;
+import com.fenglin.cloud.pay.PayDtos.PayrollBatchDetail;
+import com.fenglin.cloud.pay.PayDtos.PayrollBatchPage;
+import com.fenglin.cloud.pay.PayDtos.PayrollBatchRequest;
+import com.fenglin.cloud.pay.PayDtos.PayrollItem;
+import com.fenglin.cloud.pay.PayDtos.Payslip;
+import com.fenglin.cloud.pay.PayDtos.PayslipIssueResult;
+import com.fenglin.cloud.pay.PayDtos.PayslipPage;
+import com.fenglin.cloud.pay.PayDtos.SalaryItem;
+import com.fenglin.cloud.pay.PayDtos.SalaryItemRequest;
+import com.fenglin.cloud.pay.PayDtos.SalaryProfile;
+import com.fenglin.cloud.pay.PayDtos.SalaryProfilePage;
+import com.fenglin.cloud.pay.PayDtos.SalaryProfileRequest;
+import com.fenglin.cloud.pay.PayDtos.SocialConfig;
+import com.fenglin.cloud.pay.PayDtos.SocialConfigRequest;
+import com.fenglin.cloud.pay.PayDtos.SpecialDeduction;
+import com.fenglin.cloud.pay.PayDtos.SpecialDeductionRequest;
+import com.fenglin.cloud.pay.PayDtos.SubmitRequest;
+import com.fenglin.cloud.pay.PayDtos.TaxRecord;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 丰麟云人力·薪酬与个税对外接口，契约见 ecosystem/contracts/openapi/pay.yaml。
+ * 权限点：pay:read / pay:salary:write / pay:payroll:run / pay:payroll:approve /
+ * pay:payslip:read / pay:tax:read。
+ */
+@RestController
+@RequestMapping("/api/pay")
+public class PayController {
+
+    private final PayMasterDataService masterDataService;
+    private final PayProfileService profileService;
+    private final PayrollService payrollService;
+    private final PayPayslipService payslipService;
+    private final PayAttendanceService attendanceService;
+
+    public PayController(PayMasterDataService masterDataService, PayProfileService profileService,
+                         PayrollService payrollService, PayPayslipService payslipService,
+                         PayAttendanceService attendanceService) {
+        this.masterDataService = masterDataService;
+        this.profileService = profileService;
+        this.payrollService = payrollService;
+        this.payslipService = payslipService;
+        this.attendanceService = attendanceService;
+    }
+
+    // ---------------------------------------------------------------- 元数据
+
+    @GetMapping("/meta/options")
+    @RequirePermission({"pay:read"})
+    public ApiResponse<MetaOptions> metaOptions() {
+        return ApiResponse.ok(masterDataService.metaOptions());
+    }
+
+    // ---------------------------------------------------------------- 薪资项目
+
+    @GetMapping("/salary-items")
+    @RequirePermission({"pay:read"})
+    public ApiResponse<List<SalaryItem>> salaryItems(@RequestParam(required = false) String keyword,
+                                                     @RequestParam(required = false) String status) {
+        return ApiResponse.ok(masterDataService.salaryItems(keyword, status));
+    }
+
+    @PostMapping("/salary-items")
+    @RequirePermission({"pay:salary:write"})
+    public ApiResponse<SalaryItem> createSalaryItem(@RequestBody SalaryItemRequest request) {
+        return ApiResponse.ok(masterDataService.createSalaryItem(request));
+    }
+
+    @PutMapping("/salary-items/{itemId}")
+    @RequirePermission({"pay:salary:write"})
+    public ApiResponse<SalaryItem> updateSalaryItem(@PathVariable String itemId,
+                                                    @RequestBody SalaryItemRequest request) {
+        return ApiResponse.ok(masterDataService.updateSalaryItem(itemId, request));
+    }
+
+    // ---------------------------------------------------------------- 薪资档案
+
+    @GetMapping("/profiles")
+    @RequirePermission({"pay:read"})
+    public ApiResponse<SalaryProfilePage> profiles(@RequestParam(required = false) String keyword,
+                                                   @RequestParam(required = false) String departmentId,
+                                                   @RequestParam(required = false) String status,
+                                                   @RequestParam(required = false) String page,
+                                                   @RequestParam(required = false) String size) {
+        return ApiResponse.ok(profileService.profiles(keyword, departmentId, status, page, size));
+    }
+
+    @GetMapping("/profiles/{profileId}")
+    @RequirePermission({"pay:read"})
+    public ApiResponse<SalaryProfile> profile(@PathVariable String profileId) {
+        return ApiResponse.ok(profileService.profile(profileId));
+    }
+
+    @PostMapping("/profiles")
+    @RequirePermission({"pay:salary:write"})
+    public ApiResponse<SalaryProfile> createProfile(@RequestBody SalaryProfileRequest request) {
+        return ApiResponse.ok(profileService.create(request));
+    }
+
+    @PutMapping("/profiles/{profileId}")
+    @RequirePermission({"pay:salary:write"})
+    public ApiResponse<SalaryProfile> updateProfile(@PathVariable String profileId,
+                                                    @RequestBody SalaryProfileRequest request) {
+        return ApiResponse.ok(profileService.update(profileId, request));
+    }
+
+    // ---------------------------------------------------------------- 社保公积金配置
+
+    @GetMapping("/social-configs")
+    @RequirePermission({"pay:read"})
+    public ApiResponse<List<SocialConfig>> socialConfigs(
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) String status) {
+        return ApiResponse.ok(masterDataService.socialConfigs(city, status));
+    }
+
+    @PostMapping("/social-configs")
+    @RequirePermission({"pay:salary:write"})
+    public ApiResponse<SocialConfig> createSocialConfig(@RequestBody SocialConfigRequest request) {
+        return ApiResponse.ok(masterDataService.createSocialConfig(request));
+    }
+
+    @PutMapping("/social-configs/{configId}")
+    @RequirePermission({"pay:salary:write"})
+    public ApiResponse<SocialConfig> updateSocialConfig(@PathVariable String configId,
+                                                        @RequestBody SocialConfigRequest request) {
+        return ApiResponse.ok(masterDataService.updateSocialConfig(configId, request));
+    }
+
+    // ---------------------------------------------------------------- 专项附加扣除
+
+    @GetMapping("/special-deductions")
+    @RequirePermission({"pay:read"})
+    public ApiResponse<List<SpecialDeduction>> specialDeductions(
+            @RequestParam(required = false) String employeeId,
+            @RequestParam(required = false) String period) {
+        return ApiResponse.ok(masterDataService.specialDeductions(employeeId, period));
+    }
+
+    @PostMapping("/special-deductions")
+    @RequirePermission({"pay:salary:write"})
+    public ApiResponse<SpecialDeduction> createSpecialDeduction(
+            @RequestBody SpecialDeductionRequest request) {
+        return ApiResponse.ok(masterDataService.createSpecialDeduction(request));
+    }
+
+    @PutMapping("/special-deductions/{deductionId}")
+    @RequirePermission({"pay:salary:write"})
+    public ApiResponse<SpecialDeduction> updateSpecialDeduction(
+            @PathVariable String deductionId, @RequestBody SpecialDeductionRequest request) {
+        return ApiResponse.ok(masterDataService.updateSpecialDeduction(deductionId, request));
+    }
+
+    // ---------------------------------------------------------------- 算薪批次与工资表
+
+    @GetMapping("/payroll/batches")
+    @RequirePermission({"pay:read"})
+    public ApiResponse<PayrollBatchPage> batches(@RequestParam(required = false) String period,
+                                                 @RequestParam(required = false) String status,
+                                                 @RequestParam(required = false) String page,
+                                                 @RequestParam(required = false) String size) {
+        return ApiResponse.ok(payrollService.batches(period, status, page, size));
+    }
+
+    @GetMapping("/payroll/batches/{batchId}")
+    @RequirePermission({"pay:read"})
+    public ApiResponse<PayrollBatchDetail> batch(@PathVariable String batchId) {
+        return ApiResponse.ok(payrollService.detail(batchId));
+    }
+
+    @GetMapping("/payroll/batches/{batchId}/items")
+    @RequirePermission({"pay:read"})
+    public ApiResponse<List<PayrollItem>> items(@PathVariable String batchId) {
+        return ApiResponse.ok(payrollService.items(batchId));
+    }
+
+    @PostMapping("/payroll/batches")
+    @RequirePermission({"pay:payroll:run"})
+    public ApiResponse<PayrollBatch> createBatch(@RequestBody PayrollBatchRequest request) {
+        return ApiResponse.ok(payrollService.create(request));
+    }
+
+    @PostMapping("/payroll/batches/{batchId}/calculate")
+    @RequirePermission({"pay:payroll:run"})
+    public ApiResponse<PayrollBatch> calculate(@PathVariable String batchId) {
+        return ApiResponse.ok(payrollService.calculate(batchId));
+    }
+
+    @PostMapping("/payroll/batches/{batchId}/submit")
+    @RequirePermission({"pay:payroll:approve"})
+    public ApiResponse<PayrollBatch> submit(@PathVariable String batchId,
+                                            @RequestBody(required = false) SubmitRequest request) {
+        return ApiResponse.ok(payrollService.submit(batchId, request));
+    }
+
+    @PostMapping("/payroll/batches/{batchId}/approve")
+    @RequirePermission({"pay:payroll:approve"})
+    public ApiResponse<PayrollBatch> approve(@PathVariable String batchId,
+                                             @RequestBody(required = false) ApprovalRequest request) {
+        return ApiResponse.ok(payrollService.approve(batchId, request));
+    }
+
+    @PostMapping("/payroll/batches/{batchId}/lock")
+    @RequirePermission({"pay:payroll:approve"})
+    public ApiResponse<PayrollBatch> lock(@PathVariable String batchId,
+                                          @RequestBody(required = false) ActionRequest request) {
+        return ApiResponse.ok(payrollService.lock(batchId, request));
+    }
+
+    @PostMapping("/payroll/batches/{batchId}/payslips")
+    @RequirePermission({"pay:payroll:run"})
+    public ApiResponse<PayslipIssueResult> issuePayslips(@PathVariable String batchId) {
+        return ApiResponse.ok(payslipService.issue(batchId));
+    }
+
+    @GetMapping("/payroll/batches/{batchId}/bank-file")
+    @RequirePermission({"pay:payroll:run"})
+    public ApiResponse<BankFile> bankFile(@PathVariable String batchId) {
+        return ApiResponse.ok(payslipService.bankFile(batchId));
+    }
+
+    // ---------------------------------------------------------------- 工资条与个税明细
+
+    @GetMapping("/payslips")
+    @RequirePermission({"pay:payslip:read"})
+    public ApiResponse<PayslipPage> payslips(@RequestParam(required = false) String period,
+                                             @RequestParam(required = false) String batchId,
+                                             @RequestParam(required = false) String employeeId,
+                                             @RequestParam(required = false) String page,
+                                             @RequestParam(required = false) String size) {
+        return ApiResponse.ok(payslipService.list(period, batchId, employeeId, page, size));
+    }
+
+    @GetMapping("/payslips/{payslipId}")
+    @RequirePermission({"pay:payslip:read"})
+    public ApiResponse<Payslip> payslip(@PathVariable String payslipId) {
+        return ApiResponse.ok(payslipService.detail(payslipId));
+    }
+
+    @GetMapping("/tax-details")
+    @RequirePermission({"pay:tax:read"})
+    public ApiResponse<List<TaxRecord>> taxDetails(@RequestParam(required = false) String period,
+                                                   @RequestParam(required = false) String employeeId) {
+        return ApiResponse.ok(payrollService.taxRecords(period, employeeId));
+    }
+
+    // ---------------------------------------------------------------- 考勤月结同步
+
+    @PostMapping("/attendance/sync")
+    @RequirePermission({"pay:payroll:run"})
+    public ApiResponse<AttendanceSyncResult> syncAttendance(
+            @RequestParam(required = false) String month,
+            @RequestBody(required = false) java.util.Map<String, String> body) {
+        String resolved = month != null && !month.isBlank() ? month
+                : body == null ? null : body.get("month");
+        return ApiResponse.ok(attendanceService.sync(resolved));
+    }
+}

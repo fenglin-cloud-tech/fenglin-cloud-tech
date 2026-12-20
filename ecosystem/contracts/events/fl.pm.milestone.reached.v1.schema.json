@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.pm.milestone.reached.v1.schema.json",
+  "title": "fl.pm.milestone.reached.v1",
+  "description": "项目里程碑达成事件（丰麟云项目·立项与计划）。同一里程碑只发布一次；按里程碑确认收入的项目同事务发布 fl.pm.revenue.recognized.v1。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "projectId",
+    "projectNo",
+    "milestoneId",
+    "milestoneName",
+    "tenantId",
+    "actualDate",
+    "revenueAmount",
+    "currency"
+  ],
+  "properties": {
+    "projectId": { "type": "string", "maxLength": 40 },
+    "projectNo": { "type": "string", "maxLength": 40 },
+    "milestoneId": { "type": "string", "maxLength": 40 },
+    "milestoneName": { "type": "string", "maxLength": 160 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "plannedDate": { "type": ["string", "null"], "format": "date" },
+    "actualDate": { "type": "string", "format": "date" },
+    "revenueAmount": { "type": "number", "description": "里程碑约定的收入金额，DECIMAL(20,2)" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "default": "CNY" }
+  }
+}

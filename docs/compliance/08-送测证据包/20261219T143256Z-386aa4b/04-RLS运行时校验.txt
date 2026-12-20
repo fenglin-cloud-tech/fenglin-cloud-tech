@@ -1,0 +1,59 @@
+# RLS 运行时校验（数据库实测）
+时间(UTC)：2026-12-19T14:32:58Z
+
+fl_iam 策略数=3
+fl_iam 启用RLS表=2 强制RLS表=2
+fl_tenant 策略数=1
+fl_tenant 启用RLS表=1 强制RLS表=1
+fl_audit 策略数=1
+fl_audit 启用RLS表=1 强制RLS表=1
+fl_expense 策略数=2
+fl_expense 启用RLS表=2 强制RLS表=2
+fl_workbench 策略数=5
+fl_workbench 启用RLS表=5 强制RLS表=5
+fl_hcm 策略数=42
+fl_hcm 启用RLS表=42 强制RLS表=42
+fl_fin 策略数=49
+fl_fin 启用RLS表=49 强制RLS表=49
+fl_eam 策略数=23
+fl_eam 启用RLS表=23 强制RLS表=23
+fl_grc 策略数=31
+fl_grc 启用RLS表=31 强制RLS表=31
+fl_pay 策略数=11
+fl_pay 启用RLS表=11 强制RLS表=11
+fl_oac 策略数=43
+fl_oac 启用RLS表=43 强制RLS表=43
+fl_scm 策略数=40
+fl_scm 启用RLS表=40 强制RLS表=40
+fl_crm 策略数=43
+fl_crm 启用RLS表=43 强制RLS表=43
+fl_pm 策略数=17
+fl_pm 启用RLS表=17 强制RLS表=17
+fl_bi 策略数=18
+fl_bi 启用RLS表=18 强制RLS表=18
+fl_mom 策略数=45
+fl_mom 启用RLS表=45 强制RLS表=45
+fl_ai 策略数=16
+fl_ai 启用RLS表=16 强制RLS表=16
+
+## 关键表策略明细（示例）
+crm_account | p_crm_account_tenant | ALL
+crm_account_invoice_snapshot | p_crm_account_invoice_snapshot_tenant | ALL
+crm_account_order_snapshot | p_crm_account_order_snapshot_tenant | ALL
+crm_activity | p_crm_activity_tenant | ALL
+crm_campaign | p_crm_campaign_tenant | ALL
+crm_campaign_member | p_crm_campaign_member_tenant | ALL
+crm_campaign_metric | p_crm_campaign_metric_tenant | ALL
+crm_channel_dealer | p_crm_channel_dealer_tenant | ALL
+crm_channel_inventory_report | p_crm_channel_inventory_tenant | ALL
+crm_channel_order | p_crm_channel_order_tenant | ALL
+crm_channel_policy | p_crm_channel_policy_tenant | ALL
+crm_channel_policy_price | p_crm_channel_price_tenant | ALL
+crm_channel_rebate_rule | p_crm_channel_rebate_rule_tenant | ALL
+crm_channel_rebate_settlement | p_crm_channel_settlement_tenant | ALL
+crm_contact | p_crm_contact_tenant | ALL
+crm_contract_installment | p_crm_contract_installment_tenant | ALL
+crm_contract_term | p_crm_contract_term_tenant | ALL
+crm_coupon | p_crm_coupon_tenant | ALL
+crm_lead | p_crm_lead_tenant | ALL
+crm_marketing_event | p_crm_marketing_event_tenant | ALL

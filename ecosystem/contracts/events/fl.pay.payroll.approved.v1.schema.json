@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.pay.payroll.approved.v1.schema.json",
+  "title": "fl.pay.payroll.approved.v1",
+  "description": "工资表审批通过事件（丰麟云人力·薪酬与个税），财务会计消费后按 batchId 幂等生成工资凭证",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "batchId",
+    "batchNo",
+    "periodNo",
+    "tenantId",
+    "employeeCount",
+    "grossTotal",
+    "socialEmployeeTotal",
+    "socialEmployerTotal",
+    "fundEmployeeTotal",
+    "fundEmployerTotal",
+    "taxTotal",
+    "netTotal",
+    "currency",
+    "approvedBy",
+    "approvedAt",
+    "occurredAt"
+  ],
+  "properties": {
+    "batchId": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "算薪批次 ID，财务会计凭证来源单号"
+    },
+    "batchNo": {
+      "type": "string",
+      "maxLength": 40,
+      "example": "PAY-202612-001"
+    },
+    "periodNo": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}$",
+      "example": "2026-12",
+      "description": "工资所属期间，凭证业务日期取期间最后一天"
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "employeeCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "grossTotal": {
+      "type": "number",
+      "description": "应发合计，DECIMAL(16,2)"
+    },
+    "socialEmployeeTotal": {
+      "type": "number",
+      "description": "社保个人合计"
+    },
+    "socialEmployerTotal": {
+      "type": "number",
+      "description": "社保单位合计"
+    },
+    "fundEmployeeTotal": {
+      "type": "number",
+      "description": "公积金个人合计"
+    },
+    "fundEmployerTotal": {
+      "type": "number",
+      "description": "公积金单位合计"
+    },
+    "taxTotal": {
+      "type": "number",
+      "description": "代扣个人所得税合计"
+    },
+    "netTotal": {
+      "type": "number",
+      "description": "实发合计，银行代发金额"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "default": "CNY"
+    },
+    "approvedBy": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "approvedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

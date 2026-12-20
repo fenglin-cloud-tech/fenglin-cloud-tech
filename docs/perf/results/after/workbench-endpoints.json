@@ -1,0 +1,52 @@
+{
+  "http://localhost:8080/api/auth/login": {
+    "count": 1,
+    "rps": 0.0,
+    "p50": 100.4,
+    "p95": 100.4,
+    "p99": 100.4,
+    "max": 100.4,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "http://localhost:8080/api/auth/switch-tenant": {
+    "count": 1,
+    "rps": 0.0,
+    "p50": 18.2,
+    "p95": 18.2,
+    "p99": 18.2,
+    "max": 18.2,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "workbench:summary": {
+    "count": 10812,
+    "rps": 42.4,
+    "p50": 348.3,
+    "p95": 651.9,
+    "p99": 762.0,
+    "max": 968.5,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "workbench:todos": {
+    "count": 10812,
+    "rps": 42.4,
+    "p50": 287.3,
+    "p95": 573.3,
+    "p99": 686.6,
+    "max": 957.4,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "workbench:messages": {
+    "count": 5344,
+    "rps": 20.96,
+    "p50": 198.7,
+    "p95": 415.3,
+    "p99": 513.2,
+    "max": 796.1,
+    "failures": 0,
+    "errorRate": 0.0
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.oac.archive.borrowed.v1.schema.json",
+  "title": "fl.oac.archive.borrowed.v1",
+  "description": "档案借阅审批通过事件（丰麟云协同·档案管理），借阅台账按 borrowId 幂等消费并启动到期提醒",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "borrowId",
+    "recordId",
+    "tenantId",
+    "archiveNo",
+    "title",
+    "borrowerId",
+    "approverId",
+    "dueDate",
+    "approvedAt",
+    "occurredAt"
+  ],
+  "properties": {
+    "borrowId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "recordId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "archiveNo": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "borrowerId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "borrowerName": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "approverId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "approverName": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "dueDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "approvedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

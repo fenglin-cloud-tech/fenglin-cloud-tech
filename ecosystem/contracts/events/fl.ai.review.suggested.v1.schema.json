@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.ai.review.suggested.v1.schema.json",
+  "title": "fl.ai.review.suggested.v1",
+  "description": "智能审单建议生成事件。只投递建议与风险分，autoPosted 恒为 false：任何消费方不得据此自动过账，须等待人工确认事件。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "caseId",
+    "caseNo",
+    "docType",
+    "docId",
+    "docNo",
+    "amount",
+    "riskScore",
+    "riskLevel",
+    "findingCount",
+    "ruleCodes",
+    "autoPosted",
+    "suggestedAt",
+    "operator"
+  ],
+  "properties": {
+    "caseId": { "type": "string", "maxLength": 40 },
+    "caseNo": { "type": "string", "maxLength": 40, "example": "AIC2026120001" },
+    "docType": { "type": "string", "enum": ["EXPENSE", "INVOICE", "CONTRACT"] },
+    "docId": { "type": "string", "maxLength": 40 },
+    "docNo": { "type": "string", "maxLength": 40 },
+    "amount": { "type": "number", "exclusiveMinimum": 0 },
+    "riskScore": { "type": "number", "minimum": 0, "maximum": 100 },
+    "riskLevel": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+    "recommendation": { "type": ["string", "null"], "maxLength": 500 },
+    "findingCount": { "type": "integer", "minimum": 0 },
+    "ruleCodes": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 40 }
+    },
+    "autoPosted": { "type": "boolean", "const": false },
+    "suggestedAt": { "type": "string", "format": "date-time" },
+    "operator": { "type": "string", "maxLength": 64 }
+  }
+}

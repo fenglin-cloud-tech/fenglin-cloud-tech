@@ -1,0 +1,366 @@
+package com.fenglin.cloud.eam;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.eam.EamDtos.Accessory;
+import com.fenglin.cloud.eam.EamDtos.AccessoryRequest;
+import com.fenglin.cloud.eam.EamDtos.Asset;
+import com.fenglin.cloud.eam.EamDtos.AssetDetail;
+import com.fenglin.cloud.eam.EamDtos.AssetPage;
+import com.fenglin.cloud.eam.EamDtos.AssetSource;
+import com.fenglin.cloud.eam.EamDtos.BorrowRequest;
+import com.fenglin.cloud.eam.EamDtos.Category;
+import com.fenglin.cloud.eam.EamDtos.CategoryRequest;
+import com.fenglin.cloud.eam.EamDtos.CheckTaskRequest;
+import com.fenglin.cloud.eam.EamDtos.CreateAssetRequest;
+import com.fenglin.cloud.eam.EamDtos.CreatePlanRequest;
+import com.fenglin.cloud.eam.EamDtos.DepreciationDetailPage;
+import com.fenglin.cloud.eam.EamDtos.DepreciationPreview;
+import com.fenglin.cloud.eam.EamDtos.DepreciationRun;
+import com.fenglin.cloud.eam.EamDtos.DepreciationRunPage;
+import com.fenglin.cloud.eam.EamDtos.DepreciationRunRequest;
+import com.fenglin.cloud.eam.EamDtos.DifferenceRequest;
+import com.fenglin.cloud.eam.EamDtos.DifferenceResult;
+import com.fenglin.cloud.eam.EamDtos.DisposeRequest;
+import com.fenglin.cloud.eam.EamDtos.GiveBackRequest;
+import com.fenglin.cloud.eam.EamDtos.InventoryPlanDetail;
+import com.fenglin.cloud.eam.EamDtos.InventoryPlanPage;
+import com.fenglin.cloud.eam.EamDtos.InventoryTask;
+import com.fenglin.cloud.eam.EamDtos.IssueRequest;
+import com.fenglin.cloud.eam.EamDtos.Location;
+import com.fenglin.cloud.eam.EamDtos.LocationRequest;
+import com.fenglin.cloud.eam.EamDtos.MetaOptions;
+import com.fenglin.cloud.eam.EamDtos.Overview;
+import com.fenglin.cloud.eam.EamDtos.RepairRequest;
+import com.fenglin.cloud.eam.EamDtos.ReturnRequest;
+import com.fenglin.cloud.eam.EamDtos.TimelineEvent;
+import com.fenglin.cloud.eam.EamDtos.TransferRequest;
+import com.fenglin.cloud.eam.EamDtos.UpdateAssetRequest;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 丰麟云资产·固定资产对外接口，契约见 ecosystem/contracts/openapi/eam.yaml。
+ * 权限点：eam:read / eam:asset:write / eam:asset:dispose / eam:depreciation:run /
+ * eam:inventory:write。
+ */
+@RestController
+@RequestMapping("/api/eam")
+public class EamController {
+
+    private final EamAssetService assetService;
+    private final EamDepreciationService depreciationService;
+    private final EamInventoryService inventoryService;
+    private final EamOverviewService overviewService;
+
+    public EamController(EamAssetService assetService,
+                         EamDepreciationService depreciationService,
+                         EamInventoryService inventoryService,
+                         EamOverviewService overviewService) {
+        this.assetService = assetService;
+        this.depreciationService = depreciationService;
+        this.inventoryService = inventoryService;
+        this.overviewService = overviewService;
+    }
+
+    // ---------------------------------------------------------------- 总览
+
+    @GetMapping("/overview")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<Overview> overview(@RequestParam(required = false) String period) {
+        return ApiResponse.ok(overviewService.overview(period));
+    }
+
+    // ---------------------------------------------------------------- 分类与地点
+
+    @GetMapping("/categories")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<List<Category>> categories(@RequestParam(required = false) String keyword,
+                                                  @RequestParam(required = false) String status) {
+        return ApiResponse.ok(assetService.categories(keyword, status));
+    }
+
+    @PostMapping("/categories")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<Category> createCategory(@RequestBody CategoryRequest request) {
+        return ApiResponse.ok(assetService.createCategory(request));
+    }
+
+    @PutMapping("/categories/{categoryId}")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<Category> updateCategory(@PathVariable String categoryId,
+                                                @RequestBody CategoryRequest request) {
+        return ApiResponse.ok(assetService.updateCategory(categoryId, request));
+    }
+
+    @GetMapping("/locations")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<List<Location>> locations(@RequestParam(required = false) String keyword) {
+        return ApiResponse.ok(assetService.locations(keyword));
+    }
+
+    @PostMapping("/locations")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<Location> createLocation(@RequestBody LocationRequest request) {
+        return ApiResponse.ok(assetService.createLocation(request));
+    }
+
+    @PutMapping("/locations/{locationId}")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<Location> updateLocation(@PathVariable String locationId,
+                                                @RequestBody LocationRequest request) {
+        return ApiResponse.ok(assetService.updateLocation(locationId, request));
+    }
+
+    @GetMapping("/sources")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<List<AssetSource>> sources() {
+        return ApiResponse.ok(assetService.sources());
+    }
+
+    // ---------------------------------------------------------------- 资产卡片
+
+    @GetMapping("/assets")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<AssetPage> assets(@RequestParam(required = false) String keyword,
+                                         @RequestParam(required = false) String categoryId,
+                                         @RequestParam(required = false) String status,
+                                         @RequestParam(required = false) String departmentId,
+                                         @RequestParam(required = false) String locationId,
+                                         @RequestParam(required = false) String page,
+                                         @RequestParam(required = false) String size) {
+        return ApiResponse.ok(assetService.assets(keyword, categoryId, status, departmentId,
+                locationId, page, size));
+    }
+
+    @GetMapping("/assets/{assetId}")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<AssetDetail> asset(@PathVariable String assetId) {
+        return ApiResponse.ok(assetService.detail(assetId));
+    }
+
+    @PostMapping("/assets")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<Asset> createAsset(@RequestBody CreateAssetRequest request) {
+        return ApiResponse.ok(assetService.create(request));
+    }
+
+    @PutMapping("/assets/{assetId}")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<Asset> updateAsset(@PathVariable String assetId,
+                                          @RequestBody UpdateAssetRequest request) {
+        return ApiResponse.ok(assetService.update(assetId, request));
+    }
+
+    @GetMapping("/assets/{assetId}/timeline")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<List<TimelineEvent>> timeline(@PathVariable String assetId) {
+        return ApiResponse.ok(assetService.timeline(assetId));
+    }
+
+    // ---------------------------------------------------------------- 生命周期
+
+    @PostMapping("/assets/{assetId}/issue")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<Asset> issue(@PathVariable String assetId,
+                                    @RequestBody(required = false) IssueRequest request) {
+        return ApiResponse.ok(assetService.issue(assetId, orDefault(request, new IssueRequest(
+                null, null, null, null, null, null, null))));
+    }
+
+    @PostMapping("/assets/{assetId}/return")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<Asset> returnAsset(@PathVariable String assetId,
+                                          @RequestBody(required = false) ReturnRequest request) {
+        return ApiResponse.ok(assetService.returnAsset(assetId, orDefault(request,
+                new ReturnRequest(null, null, null))));
+    }
+
+    @PostMapping("/assets/{assetId}/transfer")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<Asset> transfer(@PathVariable String assetId,
+                                       @RequestBody TransferRequest request) {
+        return ApiResponse.ok(assetService.transfer(assetId, request));
+    }
+
+    @PostMapping("/assets/{assetId}/borrow")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<Asset> borrow(@PathVariable String assetId,
+                                     @RequestBody BorrowRequest request) {
+        return ApiResponse.ok(assetService.borrow(assetId, request));
+    }
+
+    @PostMapping("/assets/{assetId}/give-back")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<Asset> giveBack(@PathVariable String assetId,
+                                       @RequestBody(required = false) GiveBackRequest request) {
+        return ApiResponse.ok(assetService.giveBack(assetId, orDefault(request,
+                new GiveBackRequest(null, null))));
+    }
+
+    @PostMapping("/assets/{assetId}/repair")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<Asset> repair(@PathVariable String assetId,
+                                     @RequestBody RepairRequest request) {
+        return ApiResponse.ok(assetService.repair(assetId, request));
+    }
+
+    @PostMapping("/assets/{assetId}/dispose")
+    @RequirePermission({"eam:asset:dispose"})
+    public ApiResponse<Asset> dispose(@PathVariable String assetId,
+                                      @RequestBody DisposeRequest request) {
+        return ApiResponse.ok(assetService.dispose(assetId, request));
+    }
+
+    // ---------------------------------------------------------------- 附属设备
+
+    @GetMapping("/assets/{assetId}/accessories")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<List<Accessory>> accessories(@PathVariable String assetId) {
+        return ApiResponse.ok(assetService.accessories(assetId));
+    }
+
+    @PostMapping("/assets/{assetId}/accessories")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<Accessory> addAccessory(@PathVariable String assetId,
+                                               @RequestBody AccessoryRequest request) {
+        return ApiResponse.ok(assetService.addAccessory(assetId, request));
+    }
+
+    @PutMapping("/assets/{assetId}/accessories/{accessoryId}")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<Accessory> updateAccessory(@PathVariable String assetId,
+                                                  @PathVariable String accessoryId,
+                                                  @RequestBody AccessoryRequest request) {
+        return ApiResponse.ok(assetService.updateAccessory(assetId, accessoryId, request));
+    }
+
+    @DeleteMapping("/assets/{assetId}/accessories/{accessoryId}")
+    @RequirePermission({"eam:asset:write"})
+    public ApiResponse<String> deleteAccessory(@PathVariable String assetId,
+                                               @PathVariable String accessoryId) {
+        assetService.deleteAccessory(assetId, accessoryId);
+        return ApiResponse.ok(accessoryId);
+    }
+
+    // ---------------------------------------------------------------- 折旧
+
+    @GetMapping("/depreciation/preview")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<DepreciationPreview> preview(@RequestParam String period) {
+        return ApiResponse.ok(depreciationService.preview(period));
+    }
+
+    @PostMapping("/depreciation/runs")
+    @RequirePermission({"eam:depreciation:run"})
+    public ApiResponse<DepreciationRun> run(@RequestBody DepreciationRunRequest request) {
+        return ApiResponse.ok(depreciationService.run(request));
+    }
+
+    @GetMapping("/depreciation/runs")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<DepreciationRunPage> runs(@RequestParam(required = false) String period,
+                                                 @RequestParam(required = false) String page,
+                                                 @RequestParam(required = false) String size) {
+        return ApiResponse.ok(depreciationService.runs(period, page, size));
+    }
+
+    @GetMapping("/depreciation/runs/{runId}")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<DepreciationRun> runDetail(@PathVariable String runId) {
+        return ApiResponse.ok(depreciationService.runDetail(runId));
+    }
+
+    @GetMapping("/depreciation/details")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<DepreciationDetailPage> details(
+            @RequestParam(required = false) String period,
+            @RequestParam(required = false) String assetId,
+            @RequestParam(required = false) String page,
+            @RequestParam(required = false) String size) {
+        return ApiResponse.ok(depreciationService.details(period, assetId, page, size));
+    }
+
+    // ---------------------------------------------------------------- 盘点
+
+    @GetMapping("/inventory/plans")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<InventoryPlanPage> plans(@RequestParam(required = false) String status,
+                                                @RequestParam(required = false) String keyword,
+                                                @RequestParam(required = false) String page,
+                                                @RequestParam(required = false) String size) {
+        return ApiResponse.ok(inventoryService.plans(status, keyword, page, size));
+    }
+
+    @PostMapping("/inventory/plans")
+    @RequirePermission({"eam:inventory:write"})
+    public ApiResponse<InventoryPlanDetail> createPlan(@RequestBody CreatePlanRequest request) {
+        return ApiResponse.ok(inventoryService.createPlan(request));
+    }
+
+    @GetMapping("/inventory/plans/{planId}")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<InventoryPlanDetail> plan(@PathVariable String planId) {
+        return ApiResponse.ok(inventoryService.detail(planId));
+    }
+
+    @GetMapping("/inventory/plans/{planId}/tasks")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<List<InventoryTask>> planTasks(@PathVariable String planId) {
+        return ApiResponse.ok(inventoryService.detail(planId).tasks());
+    }
+
+    @PostMapping("/inventory/plans/{planId}/start")
+    @RequirePermission({"eam:inventory:write"})
+    public ApiResponse<InventoryPlanDetail> startPlan(@PathVariable String planId) {
+        return ApiResponse.ok(inventoryService.start(planId));
+    }
+
+    @PostMapping("/inventory/plans/{planId}/close")
+    @RequirePermission({"eam:inventory:write"})
+    public ApiResponse<InventoryPlanDetail> closePlan(@PathVariable String planId) {
+        return ApiResponse.ok(inventoryService.close(planId));
+    }
+
+    @PostMapping("/inventory/tasks/{taskId}/check")
+    @RequirePermission({"eam:inventory:write"})
+    public ApiResponse<InventoryTask> checkTask(@PathVariable String taskId,
+                                                @RequestBody CheckTaskRequest request) {
+        return ApiResponse.ok(inventoryService.check(taskId, request));
+    }
+
+    @PostMapping("/inventory/plans/{planId}/surplus")
+    @RequirePermission({"eam:inventory:write"})
+    public ApiResponse<InventoryTask> registerSurplus(@PathVariable String planId,
+                                                      @RequestBody CheckTaskRequest request) {
+        return ApiResponse.ok(inventoryService.registerSurplus(planId, request));
+    }
+
+    @PostMapping("/inventory/plans/{planId}/differences")
+    @RequirePermission({"eam:inventory:write"})
+    public ApiResponse<DifferenceResult> handleDifferences(@PathVariable String planId,
+                                                           @RequestBody DifferenceRequest request) {
+        return ApiResponse.ok(inventoryService.handleDifferences(planId, request));
+    }
+
+    // ---------------------------------------------------------------- 元数据
+
+    @GetMapping("/meta/options")
+    @RequirePermission({"eam:read"})
+    public ApiResponse<MetaOptions> metaOptions() {
+        return ApiResponse.ok(assetService.metaOptions());
+    }
+
+    private static <T> T orDefault(T value, T fallback) {
+        return value == null ? fallback : value;
+    }
+}

@@ -1,0 +1,48 @@
+[
+  {
+    "vus": 10,
+    "requests": 29138,
+    "rps": 323.8,
+    "p50": 27.6,
+    "p95": 54.7,
+    "p99": 67.1,
+    "errorRate": 0.0,
+    "endpoints": {
+      "scm:stocks": {
+        "count": 17124,
+        "p95": 40.5
+      },
+      "scm:materials": {
+        "count": 6793,
+        "p95": 35.6
+      },
+      "scm:stock-movements": {
+        "count": 5221,
+        "p95": 67.8
+      }
+    }
+  },
+  {
+    "vus": 50,
+    "requests": 37383,
+    "rps": 311.5,
+    "p50": 155.8,
+    "p95": 253.3,
+    "p99": 301.2,
+    "errorRate": 0.0,
+    "endpoints": {
+      "scm:stocks": {
+        "count": 21831,
+        "p95": 255.3
+      },
+      "scm:materials": {
+        "count": 8874,
+        "p95": 223.0
+      },
+      "scm:stock-movements": {
+        "count": 6678,
+        "p95": 270.8
+      }
+    }
+  }
+]

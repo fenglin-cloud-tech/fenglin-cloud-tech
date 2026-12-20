@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.expense.report.submitted.v1.schema.json",
+  "title": "fl.expense.report.submitted v1",
+  "description": "费用报销单提交领域事件（丰麟云财务·费用报销）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reportId", "reportNo", "tenantId", "applicant", "amount", "currency", "status", "submittedAt"],
+  "properties": {
+    "reportId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "reportNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "applicant": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "employeeId": {
+      "type": ["string", "null"],
+      "maxLength": 32,
+      "description": "HCM 员工标识，由当前登录人的员工投影带出"
+    },
+    "departmentId": {
+      "type": ["string", "null"],
+      "maxLength": 32
+    },
+    "departmentName": {
+      "type": ["string", "null"],
+      "maxLength": 128,
+      "description": "工作台待办与消息展示的申请人部门"
+    },
+    "costCenter": {
+      "type": ["string", "null"],
+      "maxLength": 32
+    },
+    "managerId": {
+      "type": ["string", "null"],
+      "maxLength": 32
+    },
+    "managerName": {
+      "type": ["string", "null"],
+      "maxLength": 64
+    },
+    "approverId": {
+      "type": ["string", "null"],
+      "maxLength": 32,
+      "description": "审批路由结果：直属上级或回退的租户管理员/HR 管理员"
+    },
+    "approverName": {
+      "type": ["string", "null"],
+      "maxLength": 64
+    },
+    "approverSource": {
+      "type": ["string", "null"],
+      "enum": ["MANAGER", "TENANT_ADMIN", "HR_ADMIN", null],
+      "description": "MANAGER=直属上级；TENANT_ADMIN/HR_ADMIN=回退审批人"
+    },
+    "amount": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "金额，精度 4 位小数，服务端按 DECIMAL(20,4) 存储"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "default": "CNY"
+    },
+    "category": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "status": {
+      "type": "string",
+      "enum": ["PENDING", "APPROVED", "REJECTED"]
+    },
+    "submittedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

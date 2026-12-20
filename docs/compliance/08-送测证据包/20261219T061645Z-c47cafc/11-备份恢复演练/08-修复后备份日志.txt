@@ -1,0 +1,12 @@
+[pg-backup 20261219T062749Z] 开始备份，目标目录 /tmp/fl-drill/backup2/20261219T062749Z
+[pg-backup 20261219T062749Z] 跳过全局对象导出（SKIP_GLOBALS=1）
+[pg-backup 20261219T062749Z] 备份数据库 fl_iam
+[pg-backup 20261219T062749Z] 校验通过 fl_iam
+[pg-backup 20261219T062749Z] 备份数据库 fl_audit
+[pg-backup 20261219T062749Z] 校验通过 fl_audit
+[pg-backup 20261219T062749Z] 备份数据库 fl_fin
+[pg-backup 20261219T062749Z] 校验通过 fl_fin
+[pg-backup 20261219T062749Z] 使用 AES-256-CBC 加密备份文件
+[pg-backup 20261219T062749Z] 已生成 SHA256SUMS
+[pg-backup 20261219T062749Z] 清理超过 30 天的备份
+[pg-backup 20261219T062749Z] 备份完成：256K

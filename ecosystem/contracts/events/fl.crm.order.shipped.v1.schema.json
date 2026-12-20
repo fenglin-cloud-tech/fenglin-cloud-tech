@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.order.shipped.v1.schema.json",
+  "title": "fl.crm.order.shipped.v1",
+  "description": "销售订单发货事件（丰麟云客户·订单与履约）。一次发货对应一张发货单，只记录本域仓库与数量，不跨域写入 SCM。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "orderNo",
+    "tenantId",
+    "shipmentId",
+    "shipmentNo",
+    "accountId",
+    "warehouseId",
+    "status",
+    "shippedBy",
+    "shippedAt"
+  ],
+  "properties": {
+    "orderId": { "type": "string", "maxLength": 40 },
+    "orderNo": { "type": "string", "maxLength": 40, "example": "SO-2026-0101" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "shipmentId": { "type": "string", "maxLength": 40 },
+    "shipmentNo": { "type": "string", "maxLength": 40, "example": "SHP-2026-0001" },
+    "accountId": { "type": "string", "maxLength": 40 },
+    "warehouseId": { "type": "string", "maxLength": 40 },
+    "status": { "type": "string", "enum": ["SHIPPED"] },
+    "shippedBy": { "type": "string", "maxLength": 64 },
+    "shippedAt": { "type": "string", "format": "date-time" }
+  }
+}

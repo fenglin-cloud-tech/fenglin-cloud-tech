@@ -1,0 +1,5 @@
+Client|ClientRead|153
+CPU|-|3
+LWLock|WALWrite|3
+IO|DataFileRead|1
+IO|WalSync|1

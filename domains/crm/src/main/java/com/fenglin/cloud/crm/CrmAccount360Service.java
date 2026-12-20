@@ -1,0 +1,148 @@
+package com.fenglin.cloud.crm;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.crm.CrmDtos.Account360;
+import com.fenglin.cloud.crm.CrmDtos.Account360Stats;
+import com.fenglin.cloud.crm.CrmDtos.Contract;
+import com.fenglin.cloud.crm.CrmDtos.InvoiceSnapshot;
+import com.fenglin.cloud.crm.CrmDtos.Opportunity;
+import com.fenglin.cloud.crm.CrmDtos.OrderSnapshot;
+import com.fenglin.cloud.crm.CrmDtos.Quote;
+import com.fenglin.cloud.crm.CrmRepository.AccountRow;
+import com.fenglin.cloud.crm.CrmRepository.ContractRow;
+import com.fenglin.cloud.crm.CrmRepository.InvoiceSnapshotRow;
+import com.fenglin.cloud.crm.CrmRepository.OpportunityRow;
+import com.fenglin.cloud.crm.CrmRepository.OrderSnapshotRow;
+import com.fenglin.cloud.crm.CrmRepository.QuoteRow;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * 客户 360 视图：聚合本域商机、报价、销售合同与活动时间线，
+ * 只读展示由 FIN / SCM 同步到本域的应收发票与订单快照，不跨域写入来源系统。
+ */
+@Service
+public class CrmAccount360Service {
+
+    private static final Set<String> OPEN_STAGES =
+            Set.of("QUALIFICATION", "SOLUTION", "NEGOTIATION");
+    private static final Set<String> SIGNED_CONTRACT_STATUSES =
+            Set.of("SIGNED", "PERFORMING", "COMPLETED");
+
+    private final JdbcTemplate jdbc;
+    private final CrmAccountService accountService;
+    private final CrmOpportunityService opportunityService;
+    private final CrmQuoteService quoteService;
+    private final CrmContractService contractService;
+
+    public CrmAccount360Service(JdbcTemplate jdbc, CrmAccountService accountService,
+                                CrmOpportunityService opportunityService,
+                                CrmQuoteService quoteService, CrmContractService contractService) {
+        this.jdbc = jdbc;
+        this.accountService = accountService;
+        this.opportunityService = opportunityService;
+        this.quoteService = quoteService;
+        this.contractService = contractService;
+    }
+
+    public Account360 view(String accountId) {
+        String tenantId = CrmSupport.requireTenant();
+        AccountRow account = accountService.requireAccount(tenantId, accountId);
+        List<Opportunity> opportunities = opportunityRows(tenantId, accountId).stream()
+                .map(opportunityService::toOpportunity).toList();
+        List<Quote> quotes = quoteRows(tenantId, accountId).stream()
+                .map(row -> quoteService.toQuote(row, null)).toList();
+        List<Contract> contracts = contractRows(tenantId, accountId).stream()
+                .map(row -> contractService.toContract(row, null, null)).toList();
+
+        int openOpportunityCount = 0;
+        BigDecimal openAmount = CrmSupport.ZERO_AMOUNT;
+        BigDecimal wonAmount = CrmSupport.ZERO_AMOUNT;
+        for (Opportunity opportunity : opportunities) {
+            if (OPEN_STAGES.contains(opportunity.stage())) {
+                openOpportunityCount++;
+                openAmount = openAmount.add(opportunity.amount());
+            } else if ("WON".equals(opportunity.stage())) {
+                wonAmount = wonAmount.add(opportunity.amount());
+            }
+        }
+        BigDecimal approvedQuoteAmount = CrmSupport.ZERO_AMOUNT;
+        for (Quote quote : quotes) {
+            if ("APPROVED".equals(quote.status())) {
+                approvedQuoteAmount = approvedQuoteAmount.add(quote.totalAmount());
+            }
+        }
+        BigDecimal signedContractAmount = CrmSupport.ZERO_AMOUNT;
+        for (Contract contract : contracts) {
+            if (SIGNED_CONTRACT_STATUSES.contains(contract.status())) {
+                signedContractAmount = signedContractAmount.add(contract.amount());
+            }
+        }
+        Account360Stats stats = new Account360Stats(opportunities.size(), openOpportunityCount,
+                CrmSupport.amount(openAmount), CrmSupport.amount(wonAmount), quotes.size(),
+                CrmSupport.amount(approvedQuoteAmount), contracts.size(),
+                CrmSupport.amount(signedContractAmount));
+
+        return new Account360(accountService.toAccount(account),
+                accountService.contacts(accountId), accountService.activities(accountId, "50"),
+                stats, opportunities, quotes, contracts, invoiceSnapshots(tenantId, accountId),
+                orderSnapshots(tenantId, accountId));
+    }
+
+    private List<OpportunityRow> opportunityRows(String tenantId, String accountId) {
+        if (CrmSupport.trimToNull(accountId) == null) {
+            throw ApiException.badRequest("客户 ID 不能为空");
+        }
+        return jdbc.query("""
+                        SELECT * FROM crm_opportunity WHERE tenant_id = ? AND account_id = ?
+                        ORDER BY opportunity_no
+                        """, CrmRepository.OPPORTUNITY_MAPPER, tenantId, accountId);
+    }
+
+    private List<QuoteRow> quoteRows(String tenantId, String accountId) {
+        return jdbc.query("""
+                        SELECT * FROM crm_quote WHERE tenant_id = ? AND account_id = ? AND latest = TRUE
+                        ORDER BY quote_no
+                        """, CrmRepository.QUOTE_MAPPER, tenantId, accountId);
+    }
+
+    private List<ContractRow> contractRows(String tenantId, String accountId) {
+        return jdbc.query("""
+                        SELECT * FROM crm_sales_contract WHERE tenant_id = ? AND account_id = ?
+                        ORDER BY contract_no
+                        """, CrmRepository.CONTRACT_MAPPER, tenantId, accountId);
+    }
+
+    private List<InvoiceSnapshot> invoiceSnapshots(String tenantId, String accountId) {
+        return jdbc.query("""
+                        SELECT * FROM crm_account_invoice_snapshot
+                        WHERE tenant_id = ? AND account_id = ? ORDER BY invoice_date DESC
+                        """, CrmRepository.INVOICE_MAPPER, tenantId, accountId).stream()
+                .map(this::toInvoice).toList();
+    }
+
+    private List<OrderSnapshot> orderSnapshots(String tenantId, String accountId) {
+        return jdbc.query("""
+                        SELECT * FROM crm_account_order_snapshot
+                        WHERE tenant_id = ? AND account_id = ? ORDER BY order_date DESC
+                        """, CrmRepository.ORDER_MAPPER, tenantId, accountId).stream()
+                .map(this::toOrder).toList();
+    }
+
+    private InvoiceSnapshot toInvoice(InvoiceSnapshotRow row) {
+        return new InvoiceSnapshot(row.id(), row.invoiceNo(),
+                CrmSupport.dateText(row.invoiceDate()), CrmSupport.amount(row.amount()),
+                CrmSupport.amount(row.paidAmount()), row.currency(), row.status(),
+                row.sourceSystem(), CrmSupport.iso(row.syncedAt()));
+    }
+
+    private OrderSnapshot toOrder(OrderSnapshotRow row) {
+        return new OrderSnapshot(row.id(), row.orderNo(), CrmSupport.dateText(row.orderDate()),
+                CrmSupport.amount(row.amount()), row.currency(), row.status(), row.sourceSystem(),
+                CrmSupport.iso(row.syncedAt()));
+    }
+}

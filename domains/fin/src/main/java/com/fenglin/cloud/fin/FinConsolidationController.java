@@ -1,0 +1,143 @@
+package com.fenglin.cloud.fin;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.fin.FinConsolidationDtos.ConsolidationRun;
+import com.fenglin.cloud.fin.FinConsolidationDtos.ConsolidationRunPage;
+import com.fenglin.cloud.fin.FinConsolidationDtos.ConsolidationRunRequest;
+import com.fenglin.cloud.fin.FinConsolidationDtos.EntityFigure;
+import com.fenglin.cloud.fin.FinConsolidationDtos.EntityFigureRequest;
+import com.fenglin.cloud.fin.FinConsolidationDtos.GroupEntity;
+import com.fenglin.cloud.fin.FinConsolidationDtos.GroupEntityList;
+import com.fenglin.cloud.fin.FinConsolidationDtos.GroupEntityRequest;
+import com.fenglin.cloud.fin.FinConsolidationDtos.InternalTransaction;
+import com.fenglin.cloud.fin.FinConsolidationDtos.InternalTransactionCreate;
+import com.fenglin.cloud.fin.FinConsolidationDtos.InternalTransactionPage;
+import com.fenglin.cloud.fin.FinConsolidationDtos.ReconciliationReport;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 集团合并接口：合并架构与持股比例、主体报表数、内部交易与往来对账、抵消分录、
+ * 合并报表（资产负债表/利润表/现金流量表）与多口径披露。
+ *
+ * <p>权限点：{@code fin:consolidation:read/write/run}；合并批次完成发布
+ * {@code fl.fin.consolidation.completed.v1}。</p>
+ */
+@RestController
+@RequestMapping("/api/fin/consolidation")
+public class FinConsolidationController {
+
+    private final FinConsolidationService consolidationService;
+
+    public FinConsolidationController(FinConsolidationService consolidationService) {
+        this.consolidationService = consolidationService;
+    }
+
+    // ---------------------------------------------------------------- 合并架构
+
+    @GetMapping("/entities")
+    @RequirePermission({"fin:consolidation:read"})
+    public ApiResponse<GroupEntityList> entities() {
+        return ApiResponse.ok(consolidationService.entities());
+    }
+
+    @GetMapping("/entities/{entityId}")
+    @RequirePermission({"fin:consolidation:read"})
+    public ApiResponse<GroupEntity> entity(@PathVariable String entityId) {
+        return ApiResponse.ok(consolidationService.entity(entityId));
+    }
+
+    @PostMapping("/entities")
+    @RequirePermission({"fin:consolidation:write"})
+    public ApiResponse<GroupEntity> createEntity(@RequestBody GroupEntityRequest request) {
+        return ApiResponse.ok(consolidationService.createEntity(request));
+    }
+
+    @PutMapping("/entities/{entityId}")
+    @RequirePermission({"fin:consolidation:write"})
+    public ApiResponse<GroupEntity> updateEntity(@PathVariable String entityId,
+                                                 @RequestBody GroupEntityRequest request) {
+        return ApiResponse.ok(consolidationService.updateEntity(entityId, request));
+    }
+
+    // ---------------------------------------------------------------- 主体报表数
+
+    @GetMapping("/figures")
+    @RequirePermission({"fin:consolidation:read"})
+    public ApiResponse<List<EntityFigure>> figures(@RequestParam(required = false) String periodNo,
+                                                   @RequestParam(required = false) String entityId,
+                                                   @RequestParam(required = false)
+                                                   String statement,
+                                                   @RequestParam(required = false)
+                                                   String caliber) {
+        return ApiResponse.ok(consolidationService.figures(periodNo, entityId, statement,
+                caliber));
+    }
+
+    @PostMapping("/figures")
+    @RequirePermission({"fin:consolidation:write"})
+    public ApiResponse<List<EntityFigure>> importFigures(
+            @RequestBody List<EntityFigureRequest> requests) {
+        return ApiResponse.ok(consolidationService.importFigures(requests));
+    }
+
+    // ---------------------------------------------------------------- 内部交易与对账
+
+    @GetMapping("/internal-transactions")
+    @RequirePermission({"fin:consolidation:read"})
+    public ApiResponse<InternalTransactionPage> internalTransactions(
+            @RequestParam(required = false) String periodNo,
+            @RequestParam(required = false) String status) {
+        return ApiResponse.ok(consolidationService.internalTransactions(periodNo, status));
+    }
+
+    @PostMapping("/internal-transactions")
+    @RequirePermission({"fin:consolidation:write"})
+    public ApiResponse<InternalTransaction> createInternalTransaction(
+            @RequestBody InternalTransactionCreate request) {
+        return ApiResponse.ok(consolidationService.createInternalTransaction(request));
+    }
+
+    @PostMapping("/internal-transactions/reconcile")
+    @RequirePermission({"fin:consolidation:write"})
+    public ApiResponse<ReconciliationReport> reconcile(@RequestParam String periodNo) {
+        return ApiResponse.ok(consolidationService.reconcile(periodNo));
+    }
+
+    @GetMapping("/internal-transactions/reconciliation")
+    @RequirePermission({"fin:consolidation:read"})
+    public ApiResponse<ReconciliationReport> reconciliation(@RequestParam String periodNo) {
+        return ApiResponse.ok(consolidationService.reconciliation(periodNo));
+    }
+
+    // ---------------------------------------------------------------- 合并批次
+
+    @GetMapping("/runs")
+    @RequirePermission({"fin:consolidation:read"})
+    public ApiResponse<ConsolidationRunPage> runs(@RequestParam(required = false) String periodNo,
+                                                  @RequestParam(required = false) String status) {
+        return ApiResponse.ok(consolidationService.runs(periodNo, status));
+    }
+
+    @GetMapping("/runs/{runId}")
+    @RequirePermission({"fin:consolidation:read"})
+    public ApiResponse<ConsolidationRun> run(@PathVariable String runId) {
+        return ApiResponse.ok(consolidationService.run(runId));
+    }
+
+    @PostMapping("/runs")
+    @RequirePermission({"fin:consolidation:run"})
+    public ApiResponse<ConsolidationRun> runConsolidation(
+            @RequestBody ConsolidationRunRequest request) {
+        return ApiResponse.ok(consolidationService.runConsolidation(request));
+    }
+}

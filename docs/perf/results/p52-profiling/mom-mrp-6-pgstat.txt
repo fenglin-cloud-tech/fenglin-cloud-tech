@@ -1,0 +1,25 @@
+481021.1|255|1886.36|255|SELECT tenant_id FROM mom_mrp_run_lock WHERE tenant_id = $1 FOR UPDATE
+16009.1|201195|0.08|201195|UPDATE mom_code_sequence SET next_value = $1 WHERE tenant_id = $2 AND prefix = $3
+14805.3|201195|0.07|201195|SELECT next_value FROM mom_code_sequence WHERE tenant_id = $1 AND prefix = $2 FOR UPDATE
+9692.4|200940|0.05|200940|INSERT INTO mom_planned_order (id, tenant_id, run_id, order_no, material_id, material_code, material_name, unit, order_type, quantity, start_date, due_date, status, source_type, source_ref, created_at) VALUES ($1, $2, $3
+9523.8|201195|0.05|0|INSERT INTO mom_code_sequence (tenant_id, prefix, next_value) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
+7417.6|204000|0.04|204000|INSERT INTO mom_mrp_demand (id, tenant_id, run_id, level, material_id, material_code, material_name, unit, gross_requirement, on_hand_qty, in_transit_qty, safety_stock, net_requirement, planned_order_qty, planned_start_d
+716.3|63750|0.01|293250|SELECT * FROM mom_bom_line WHERE tenant_id = $1 AND bom_id = $2 ORDER BY line_no
+499.1|255|1.96|204000|SELECT * FROM mom_mrp_demand WHERE tenant_id = $1 AND run_id = $2 ORDER BY level, material_code
+438.8|255|1.72|200940|SELECT * FROM mom_planned_order WHERE tenant_id = $1 AND run_id = $2 ORDER BY due_date, material_code
+270.2|255|1.06|205530|SELECT * FROM mom_material WHERE tenant_id = $1
+205.0|255|0.80|205020|SELECT * FROM mom_inventory WHERE tenant_id = $1 AND plant_id = $2
+150.3|255|0.59|85170|SELECT * FROM mom_mps_line WHERE tenant_id = $1 AND mps_id = $2 ORDER BY line_no
+147.7|255|0.58|64260|SELECT * FROM mom_bom WHERE tenant_id = $1 AND status = 'RELEASED' ORDER BY version
+53.1|255|0.21|255|INSERT INTO outbox_event (id, topic, event_type, tenant_id, payload, status, attempts, next_attempt_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, 'PENDING', 0, $6, $7, $8)
+46.0|255|0.18|255|INSERT INTO mom_mrp_run (id, tenant_id, run_no, mps_id, plant_id, status, run_at, run_by, demand_count, planned_order_count, remark) VALUES ($1, $2, $3, $4, $5, 'COMPLETED', $6, $7, $8, $9, $10)
+35.8|257|0.14|257|INSERT INTO audit_event (id, tenant_id, actor_id, actor_name, client_id, action, object_type, object_id, result, detail, request_id, ip, occurred_at, chain_scope, chain_seq, prev_hash, record_hash) VALUES ($1, $2, $3, $4
+22.8|109|0.21|0|SELECT id, topic, event_type, tenant_id, payload, attempts, created_at FROM outbox_event WHERE status = 'PENDING' AND next_attempt_at <= $1 ORDER BY created_at, id LIMIT $2
+15.4|255|0.06|255|UPDATE outbox_event SET status = 'SENT', updated_at = $1, last_error = NULL WHERE id = $2
+9.7|255|0.04|255|SELECT id, topic, event_type, tenant_id, payload, attempts, created_at FROM outbox_event WHERE id = $1 AND status = 'PENDING'
+9.2|257|0.04|257|SELECT chain_seq, record_hash FROM audit_event WHERE chain_scope = $1 AND chain_seq IS NOT NULL ORDER BY chain_seq DESC LIMIT 1
+6.6|255|0.03|255|SELECT * FROM mom_mps WHERE tenant_id = $1 AND id = $2
+6.2|255|0.02|0|INSERT INTO mom_mrp_run_lock (tenant_id, locked_at) VALUES ($1, $2) ON CONFLICT DO NOTHING
+6.1|257|0.02|257|SELECT COUNT(*) FROM audit_event WHERE id = $1
+5.5|475|0.01|475|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+4.7|108|0.04|1|SELECT id, topic, event_type, tenant_id, payload, attempts, created_at FROM outbox_event WHERE status = 'PENDING' AND next_attempt_at <= $1 ORDER BY created_at, id LIMIT $2

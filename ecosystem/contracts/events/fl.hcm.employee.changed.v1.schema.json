@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.hcm.employee.changed.v1.schema.json",
+  "title": "fl.hcm.employee.changed.v1",
+  "description": "员工异动领域事件（丰麟云人力·组织人事），覆盖转正与调岗；消费端按 eventId 幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["employeeId", "employeeNo", "name", "tenantId", "changeType",
+    "fromDepartmentId", "toDepartmentId", "fromPositionId", "toPositionId",
+    "fromManagerId", "toManagerId", "effectiveDate", "status", "changedAt"],
+  "properties": {
+    "employeeId": { "type": "string", "maxLength": 32 },
+    "employeeNo": { "type": "string", "maxLength": 32 },
+    "name": { "type": "string", "maxLength": 64 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "changeType": { "type": "string", "enum": ["REGULARIZED", "TRANSFER"] },
+    "departmentId": { "type": ["string", "null"], "maxLength": 32, "description": "变更后部门（消费端投影取该字段）" },
+    "departmentName": { "type": ["string", "null"], "maxLength": 128 },
+    "costCenter": { "type": ["string", "null"], "maxLength": 32 },
+    "managerId": { "type": ["string", "null"], "maxLength": 32, "description": "变更后直属上级" },
+    "managerName": { "type": ["string", "null"], "maxLength": 64 },
+    "iamUserId": { "type": ["string", "null"], "maxLength": 32 },
+    "fromDepartmentId": { "type": ["string", "null"], "maxLength": 32 },
+    "toDepartmentId": { "type": ["string", "null"], "maxLength": 32 },
+    "fromPositionId": { "type": ["string", "null"], "maxLength": 32 },
+    "toPositionId": { "type": ["string", "null"], "maxLength": 32 },
+    "fromManagerId": { "type": ["string", "null"], "maxLength": 32 },
+    "toManagerId": { "type": ["string", "null"], "maxLength": 32 },
+    "effectiveDate": { "type": "string", "format": "date" },
+    "status": { "type": "string", "enum": ["PROBATION", "ACTIVE"] },
+    "changedAt": { "type": "string", "format": "date-time" }
+  }
+}

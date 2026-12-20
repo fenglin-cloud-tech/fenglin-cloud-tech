@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.grc.contract.renewal.due.v1.schema.json",
+  "title": "fl.grc.contract.renewal.due.v1",
+  "description": "合同即将到期/续签提醒事件（丰麟云合同·合同全生命周期），消费端按 reminderId 幂等提醒负责人",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractId", "contractNo", "contractName", "tenantId", "endDate", "daysRemaining",
+    "reminderId", "occurredAt"
+  ],
+  "properties": {
+    "contractId": { "type": "string", "maxLength": 40 },
+    "contractNo": { "type": "string", "maxLength": 40 },
+    "contractName": { "type": "string", "maxLength": 128 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "counterpartyName": { "type": "string", "maxLength": 128 },
+    "amount": { "type": "number" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "endDate": { "type": "string", "format": "date" },
+    "daysRemaining": { "type": "integer", "minimum": 0, "description": "距到期日剩余天数" },
+    "reminderId": { "type": "string", "maxLength": 40 },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}

@@ -1,0 +1,12 @@
+# P4 Outbox 中继排空速率实测
+# 环境：单机 5 vCPU / 13 JVM + PG；batchSize=500、relay interval=200ms、inlineFlush=false
+# 方法：先 truncate，再用 k6 expense-submit 100 VU/30s 产生积压，然后静置 60s 统计 SENT 增长
+burst=2026-12-19T19:04:06+08:00
+inserted_total=104790
+t0=2026-12-19T19:04:06+08:00 sent0=3889
+t1=2026-12-19T19:05:06+08:00 sent1=30490
+drain_events_per_sec=443.4
+PENDING=74136
+SENDING=77
+SENT=30577
+expense_report=62395

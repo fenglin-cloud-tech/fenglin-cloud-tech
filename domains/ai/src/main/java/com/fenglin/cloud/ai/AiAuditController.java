@@ -1,0 +1,78 @@
+package com.fenglin.cloud.ai;
+
+import com.fenglin.cloud.ai.AiDtos.ReviewCaseDetail;
+import com.fenglin.cloud.ai.AiDtos.ReviewCasePage;
+import com.fenglin.cloud.ai.AiDtos.ReviewCaseRequest;
+import com.fenglin.cloud.ai.AiDtos.ReviewDecisionRequest;
+import com.fenglin.cloud.ai.AiDtos.ReviewRule;
+import com.fenglin.cloud.ai.AiDtos.ReviewRuleRequest;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 智能审单接口，契约见 ecosystem/contracts/openapi/ai.yaml。
+ * 权限点：ai:audit:read（查看规则/批次/建议）、ai:audit:review（人工确认与规则调整）。
+ * 全部接口只输出建议或记录人工结论，不调用财务过账接口。
+ */
+@RestController
+@RequestMapping("/api/ai/audit")
+public class AiAuditController {
+
+    private final AiAuditService auditService;
+
+    public AiAuditController(AiAuditService auditService) {
+        this.auditService = auditService;
+    }
+
+    @GetMapping("/rules")
+    @RequirePermission({"ai:audit:read"})
+    public ApiResponse<List<ReviewRule>> rules(@RequestParam(required = false) String docType) {
+        return ApiResponse.ok(auditService.rules(docType));
+    }
+
+    @PutMapping("/rules/{ruleId}")
+    @RequirePermission({"ai:audit:review"})
+    public ApiResponse<ReviewRule> updateRule(@PathVariable String ruleId,
+                                              @RequestBody ReviewRuleRequest request) {
+        return ApiResponse.ok(auditService.updateRule(ruleId, request));
+    }
+
+    @GetMapping("/cases")
+    @RequirePermission({"ai:audit:read"})
+    public ApiResponse<ReviewCasePage> cases(@RequestParam(required = false) String docType,
+                                             @RequestParam(required = false) String status,
+                                             @RequestParam(required = false) String riskLevel,
+                                             @RequestParam(required = false) String page,
+                                             @RequestParam(required = false) String size) {
+        return ApiResponse.ok(auditService.cases(docType, status, riskLevel, page, size));
+    }
+
+    @PostMapping("/cases")
+    @RequirePermission({"ai:audit:read"})
+    public ApiResponse<ReviewCaseDetail> submit(@RequestBody ReviewCaseRequest request) {
+        return ApiResponse.ok(auditService.submit(request));
+    }
+
+    @GetMapping("/cases/{caseId}")
+    @RequirePermission({"ai:audit:read"})
+    public ApiResponse<ReviewCaseDetail> reviewCase(@PathVariable String caseId) {
+        return ApiResponse.ok(auditService.reviewCase(caseId));
+    }
+
+    @PostMapping("/cases/{caseId}/review")
+    @RequirePermission({"ai:audit:review"})
+    public ApiResponse<ReviewCaseDetail> review(@PathVariable String caseId,
+                                                @RequestBody ReviewDecisionRequest request) {
+        return ApiResponse.ok(auditService.review(caseId, request));
+    }
+}

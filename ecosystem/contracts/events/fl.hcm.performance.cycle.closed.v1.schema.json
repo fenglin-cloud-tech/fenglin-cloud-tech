@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.hcm.performance.cycle.closed.v1.schema.json",
+  "title": "fl.hcm.performance.cycle.closed.v1",
+  "description": "绩效周期关闭领域事件（丰麟云人力·绩效与目标），供薪酬与人才盘点消费；消费端按 eventId 幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "cycleId", "cycleCode", "cycleName", "periodStart", "periodEnd",
+    "employeeCount", "gradeDistribution", "closedBy", "closedAt"],
+  "properties": {
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "cycleId": { "type": "string", "maxLength": 32 },
+    "cycleCode": { "type": "string", "maxLength": 32 },
+    "cycleName": { "type": "string", "maxLength": 128 },
+    "periodStart": { "type": "string", "format": "date" },
+    "periodEnd": { "type": "string", "format": "date" },
+    "employeeCount": { "type": "integer", "minimum": 0 },
+    "gradeDistribution": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "closedBy": { "type": "string", "maxLength": 64 },
+    "closedAt": { "type": "string", "format": "date-time" }
+  }
+}

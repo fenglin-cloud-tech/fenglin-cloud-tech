@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.oac.meeting.created.v1.schema.json",
+  "title": "fl.oac.meeting.created.v1",
+  "description": "会议预约创建事件（丰麟云协同·协同办公），参会人日程与会议室看板按 meetingId 幂等消费",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "meetingId",
+    "tenantId",
+    "title",
+    "roomId",
+    "roomName",
+    "organizerId",
+    "startTime",
+    "endTime",
+    "participantIds",
+    "occurredAt"
+  ],
+  "properties": {
+    "meetingId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "roomId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "roomName": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "organizerId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "organizerName": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "startTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "endTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "participantIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 32
+      }
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

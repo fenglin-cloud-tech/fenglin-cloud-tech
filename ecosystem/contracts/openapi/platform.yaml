@@ -1,0 +1,275 @@
+openapi: 3.1.0
+info:
+  title: 丰麟云枢 · 平台服务 API（P0 基线）
+  version: 0.1.0
+  description: |
+    身份、租户、权限、审计接口基线。
+    用户端网关：http://localhost:8080；管理端网关：http://localhost:8090（/api/admin/** 仅管理端暴露）。
+servers:
+  - url: http://localhost:8080
+    description: 用户端网关
+  - url: http://localhost:8090
+    description: 管理端网关
+tags:
+  - name: auth
+  - name: tenant
+  - name: authz
+  - name: audit
+security:
+  - bearerAuth: []
+paths:
+  /api/auth/login:
+    post:
+      tags: [auth]
+      security: []
+      operationId: login
+      summary: 账号密码登录，返回登录态令牌与可访问租户
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/auth/switch-tenant:
+    post:
+      tags: [auth]
+      operationId: switchTenant
+      summary: 选择租户，签发带 tenant_id 的新令牌
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tenantId]
+              properties:
+                tenantId:
+                  type: string
+                  example: tnt_demo
+      responses:
+        '200':
+          description: 切换成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SwitchTenantResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/auth/me:
+    get:
+      tags: [auth]
+      operationId: me
+      summary: 当前登录态与权限快照
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+                  requestId: { type: string }
+                  data:
+                    $ref: '#/components/schemas/Me'
+  /api/admin/tenants:
+    get:
+      tags: [tenant]
+      operationId: listTenants
+      summary: 管理端租户清单（需要 admin.tenant.read）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Tenant'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/authz/check:
+    post:
+      tags: [authz]
+      operationId: checkPermission
+      summary: 权限判定
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [permission]
+              properties:
+                permission:
+                  type: string
+                  example: expense.report.read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      permission: { type: string }
+                      allowed: { type: boolean }
+                      tenantId: { type: string }
+                      reason: { type: string }
+  /api/audit/events:
+    get:
+      tags: [audit]
+      operationId: listAuditEvents
+      summary: 审计事件查询（需要 audit.read）
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 50, maximum: 200 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditEvent'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: 未认证或令牌失效
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: 无权限
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      properties:
+        code: { type: string, example: FL100401 }
+        message: { type: string }
+        requestId: { type: string }
+        data:
+          description: 失败时为空
+          type: [object, 'null']
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, example: zhangsan }
+        password: { type: string, example: Example#Passw0rd! }
+        clientId:
+          type: string
+          enum: [fl-work, fl-admin]
+          default: fl-work
+    LoginResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            token: { type: string }
+            expiresIn: { type: integer }
+            user:
+              type: object
+              properties:
+                id: { type: string }
+                username: { type: string }
+                displayName: { type: string }
+            tenants:
+              type: array
+              items:
+                type: object
+                properties:
+                  tenantId: { type: string }
+                  tenantName: { type: string }
+                  roles:
+                    type: array
+                    items: { type: string }
+    SwitchTenantResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            token: { type: string }
+            expiresIn: { type: integer }
+            tenantId: { type: string }
+            roles:
+              type: array
+              items: { type: string }
+            permissions:
+              type: array
+              items: { type: string }
+    Me:
+      type: object
+      properties:
+        user:
+          type: object
+          properties:
+            id: { type: string }
+            displayName: { type: string }
+        tenantId: { type: string, nullable: true }
+        clientId: { type: string }
+        roles:
+          type: array
+          items: { type: string }
+        permissions:
+          type: array
+          items: { type: string }
+    Tenant:
+      type: object
+      properties:
+        tenantId: { type: string }
+        tenantCode: { type: string }
+        tenantName: { type: string }
+        isolationLevel: { type: integer, minimum: 0, maximum: 3 }
+        planCode: { type: string }
+        status: { type: string }
+        seatQuota: { type: integer }
+        createdAt: { type: string, format: date-time }
+    AuditEvent:
+      type: object
+      properties:
+        id: { type: string }
+        tenantId: { type: string, nullable: true }
+        actorName: { type: string, nullable: true }
+        clientId: { type: string, nullable: true }
+        action: { type: string }
+        objectType: { type: string }
+        objectId: { type: string, nullable: true }
+        result: { type: string, enum: [SUCCESS, FAILURE] }
+        detail: { type: string }
+        requestId: { type: string }
+        ip: { type: string }
+        occurredAt: { type: string, format: date-time }

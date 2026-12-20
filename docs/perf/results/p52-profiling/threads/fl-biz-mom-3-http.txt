@@ -1,0 +1,40 @@
+"http-nio-8098-exec-1" #36 [546919] daemon prio=5 os_prio=0 cpu=2933.69ms elapsed=870.73s tid=0x00007ff0415460e0 nid=546919 waiting on condition  [0x00007ff008385000]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.13.1/Native Method)
+	- parking to wait for  <0x00000000ed7457f0> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.13.1/LockSupport.java:371)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@21.0.13.1/AbstractQueuedSynchronizer.java:519)
+	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@21.0.13.1/ForkJoinPool.java:3780)
+--
+"http-nio-8098-exec-2" #37 [546920] daemon prio=5 os_prio=0 cpu=3307.17ms elapsed=870.73s tid=0x00007ff0415473b0 nid=546920 waiting on condition  [0x00007ff008285000]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.13.1/Native Method)
+	- parking to wait for  <0x00000000ed7457f0> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.13.1/LockSupport.java:371)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@21.0.13.1/AbstractQueuedSynchronizer.java:519)
+	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@21.0.13.1/ForkJoinPool.java:3780)
+--
+"http-nio-8098-exec-3" #38 [546921] daemon prio=5 os_prio=0 cpu=3016.95ms elapsed=870.73s tid=0x00007ff0415485f0 nid=546921 waiting on condition  [0x00007ff008185000]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.13.1/Native Method)
+	- parking to wait for  <0x00000000ed7457f0> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.13.1/LockSupport.java:371)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@21.0.13.1/AbstractQueuedSynchronizer.java:519)
+	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@21.0.13.1/ForkJoinPool.java:3780)
+--
+"http-nio-8098-exec-4" #39 [546922] daemon prio=5 os_prio=0 cpu=2911.08ms elapsed=870.73s tid=0x00007ff041549840 nid=546922 runnable  [0x00007fef97ffb000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.Net.poll(java.base@21.0.13.1/Native Method)
+	at sun.nio.ch.NioSocketImpl.park(java.base@21.0.13.1/NioSocketImpl.java:191)
+	at sun.nio.ch.NioSocketImpl.park(java.base@21.0.13.1/NioSocketImpl.java:201)
+	at sun.nio.ch.NioSocketImpl.implRead(java.base@21.0.13.1/NioSocketImpl.java:309)
+	at sun.nio.ch.NioSocketImpl.read(java.base@21.0.13.1/NioSocketImpl.java:346)
+--
+"http-nio-8098-exec-5" #40 [546923] daemon prio=5 os_prio=0 cpu=2869.19ms elapsed=870.72s tid=0x00007ff04154aa90 nid=546923 runnable  [0x00007fef97efb000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.Net.poll(java.base@21.0.13.1/Native Method)
+	at sun.nio.ch.NioSocketImpl.park(java.base@21.0.13.1/NioSocketImpl.java:191)
+	at sun.nio.ch.NioSocketImpl.park(java.base@21.0.13.1/NioSocketImpl.java:201)
+	at sun.nio.ch.NioSocketImpl.implRead(java.base@21.0.13.1/NioSocketImpl.java:309)
+	at sun.nio.ch.NioSocketImpl.read(java.base@21.0.13.1/NioSocketImpl.java:346)
+--

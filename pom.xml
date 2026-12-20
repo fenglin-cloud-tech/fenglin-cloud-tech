@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.3.5</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.fenglin.cloud</groupId>
+  <artifactId>fenglin-cloud-hub</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>Fenglin Cloud Hub</name>
+  <description>丰麟云枢 P0 工程骨架</description>
+
+  <modules>
+    <module>platform/common</module>
+    <module>platform/rls</module>
+    <module>platform/eventbus</module>
+    <module>platform/gateway</module>
+    <module>platform/iam</module>
+    <module>platform/tenant</module>
+    <module>platform/authz</module>
+    <module>platform/audit</module>
+    <module>domains/expense</module>
+    <module>domains/workbench</module>
+    <module>domains/hcm</module>
+    <module>domains/fin</module>
+    <module>domains/eam</module>
+    <module>domains/grc</module>
+    <module>domains/pay</module>
+    <module>domains/oac</module>
+    <module>domains/scm</module>
+    <module>domains/crm</module>
+    <module>domains/pm</module>
+    <module>domains/bi</module>
+    <module>domains/mom</module>
+    <module>domains/ai</module>
+  </modules>
+
+  <properties>
+    <java.version>21</java.version>
+    <spring-cloud.version>2023.0.3</spring-cloud.version>
+    <jjwt.version>0.12.6</jjwt.version>
+    <!-- 国密 SM2/SM3 实现；MIT 风格许可证，交付需随包保留 LICENSE 与版本清单 -->
+    <bouncycastle.version>1.78</bouncycastle.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-dependencies</artifactId>
+        <version>${spring-cloud.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>com.fenglin.cloud</groupId>
+        <artifactId>fl-common</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.fenglin.cloud</groupId>
+        <artifactId>fl-rls</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.fenglin.cloud</groupId>
+        <artifactId>fl-eventbus</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <!--
+            测试专用固定凭据：仅注入单元测试 JVM，与生产默认值无关。
+            扫描脚本 allowlist 中登记为“测试固定值”，不得复制到部署配置。
+          -->
+          <systemPropertyVariables>
+            <FL_JWT_SECRET>fl-test-jwt-signing-key-7f4c2b9e1a6d8c3f5b0e</FL_JWT_SECRET>
+            <FL_CRYPTO_SALT>fl-test-crypto-salt-9a3f7c1e5b2d8a46</FL_CRYPTO_SALT>
+            <FL_DB_PASSWORD>fl-test-db-cred-3c9e7a1f5d2b8c46</FL_DB_PASSWORD>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

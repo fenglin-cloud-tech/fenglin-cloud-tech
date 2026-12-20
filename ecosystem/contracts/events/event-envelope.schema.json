@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/event-envelope.v1.schema.json",
+  "title": "Fenglin Cloud Hub Event Envelope",
+  "description": "跨服务事件公共信封（P1 基线）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "source",
+    "occurredAt",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "pattern": "^evt_[A-Za-z0-9]{8,40}$",
+      "description": "全局唯一事件 id，消费端幂等键"
+    },
+    "eventType": {
+      "type": "string",
+      "pattern": "^fl\\.[a-z0-9]+(\\.[a-z0-9]+)+$"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "生产服务名，例如 fl-biz-expense"
+    },
+    "tenantId": {
+      "type": ["string", "null"],
+      "description": "租户 id；平台级事件为 null"
+    },
+    "actorId": {
+      "type": ["string", "null"]
+    },
+    "actorName": {
+      "type": ["string", "null"]
+    },
+    "clientId": {
+      "type": ["string", "null"]
+    },
+    "requestId": {
+      "type": ["string", "null"]
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}

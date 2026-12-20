@@ -1,0 +1,87 @@
+package com.fenglin.cloud.ai;
+
+import com.fenglin.cloud.ai.AiDtos.ForecastAccuracy;
+import com.fenglin.cloud.ai.AiDtos.ForecastRunDetail;
+import com.fenglin.cloud.ai.AiDtos.ForecastRunPage;
+import com.fenglin.cloud.ai.AiDtos.ForecastRunRequest;
+import com.fenglin.cloud.ai.AiDtos.ModelProfile;
+import com.fenglin.cloud.ai.AiDtos.ModelProfileRequest;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 智能预测接口，契约见 ecosystem/contracts/openapi/ai.yaml。
+ * 权限点：ai:forecast:read（查看模型/批次/准确率）、ai:forecast:run（执行与重算、调整模型参数）。
+ */
+@RestController
+@RequestMapping("/api/ai/forecast")
+public class AiForecastController {
+
+    private final AiForecastService forecastService;
+
+    public AiForecastController(AiForecastService forecastService) {
+        this.forecastService = forecastService;
+    }
+
+    @GetMapping("/models")
+    @RequirePermission({"ai:forecast:read"})
+    public ApiResponse<List<ModelProfile>> models(@RequestParam(required = false) String targetType) {
+        return ApiResponse.ok(forecastService.models(targetType));
+    }
+
+    @GetMapping("/models/{modelId}")
+    @RequirePermission({"ai:forecast:read"})
+    public ApiResponse<ModelProfile> model(@PathVariable String modelId) {
+        return ApiResponse.ok(forecastService.model(modelId));
+    }
+
+    @PutMapping("/models/{modelId}")
+    @RequirePermission({"ai:forecast:run"})
+    public ApiResponse<ModelProfile> updateModel(@PathVariable String modelId,
+                                                 @RequestBody ModelProfileRequest request) {
+        return ApiResponse.ok(forecastService.updateModel(modelId, request));
+    }
+
+    @GetMapping("/runs")
+    @RequirePermission({"ai:forecast:read"})
+    public ApiResponse<ForecastRunPage> runs(@RequestParam(required = false) String targetType,
+                                             @RequestParam(required = false) String subjectId,
+                                             @RequestParam(required = false) String page,
+                                             @RequestParam(required = false) String size) {
+        return ApiResponse.ok(forecastService.runs(targetType, subjectId, page, size));
+    }
+
+    @PostMapping("/runs")
+    @RequirePermission({"ai:forecast:run"})
+    public ApiResponse<ForecastRunDetail> createRun(@RequestBody ForecastRunRequest request) {
+        return ApiResponse.ok(forecastService.createRun(request));
+    }
+
+    @GetMapping("/runs/{runId}")
+    @RequirePermission({"ai:forecast:read"})
+    public ApiResponse<ForecastRunDetail> run(@PathVariable String runId) {
+        return ApiResponse.ok(forecastService.run(runId));
+    }
+
+    @GetMapping("/runs/{runId}/accuracy")
+    @RequirePermission({"ai:forecast:read"})
+    public ApiResponse<ForecastAccuracy> accuracy(@PathVariable String runId) {
+        return ApiResponse.ok(forecastService.accuracy(runId));
+    }
+
+    @PostMapping("/runs/{runId}/rerun")
+    @RequirePermission({"ai:forecast:run"})
+    public ApiResponse<ForecastRunDetail> rerun(@PathVariable String runId) {
+        return ApiResponse.ok(forecastService.rerun(runId));
+    }
+}

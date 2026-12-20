@@ -1,0 +1,52 @@
+{
+  "http://localhost:8080/api/auth/login": {
+    "count": 1,
+    "rps": 0.0,
+    "p50": 78.1,
+    "p95": 78.1,
+    "p99": 78.1,
+    "max": 78.1,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "http://localhost:8080/api/auth/switch-tenant": {
+    "count": 1,
+    "rps": 0.0,
+    "p50": 7.7,
+    "p95": 7.7,
+    "p99": 7.7,
+    "max": 7.7,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "fin:vouchers": {
+    "count": 28995,
+    "rps": 74.35,
+    "p50": 514.0,
+    "p95": 1320.3,
+    "p99": 1530.1,
+    "max": 1982.8,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "fin:balance-sheet": {
+    "count": 11609,
+    "rps": 29.77,
+    "p50": 227.1,
+    "p95": 465.9,
+    "p99": 572.0,
+    "max": 766.5,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "fin:ledger": {
+    "count": 5807,
+    "rps": 14.89,
+    "p50": 228.2,
+    "p95": 465.3,
+    "p99": 582.0,
+    "max": 775.7,
+    "failures": 0,
+    "errorRate": 0.0
+  }
+}

@@ -1,0 +1,377 @@
+package com.fenglin.cloud.crm;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.crm.CrmDtos.Account;
+import com.fenglin.cloud.crm.CrmDtos.Account360;
+import com.fenglin.cloud.crm.CrmDtos.AccountPage;
+import com.fenglin.cloud.crm.CrmDtos.AccountRequest;
+import com.fenglin.cloud.crm.CrmDtos.Activity;
+import com.fenglin.cloud.crm.CrmDtos.ActivityRequest;
+import com.fenglin.cloud.crm.CrmDtos.Contact;
+import com.fenglin.cloud.crm.CrmDtos.ContactRequest;
+import com.fenglin.cloud.crm.CrmDtos.Contract;
+import com.fenglin.cloud.crm.CrmDtos.ContractPage;
+import com.fenglin.cloud.crm.CrmDtos.ContractRequest;
+import com.fenglin.cloud.crm.CrmDtos.Conversion;
+import com.fenglin.cloud.crm.CrmDtos.ConvertRequest;
+import com.fenglin.cloud.crm.CrmDtos.CrmActionRequest;
+import com.fenglin.cloud.crm.CrmDtos.Lead;
+import com.fenglin.cloud.crm.CrmDtos.LeadPage;
+import com.fenglin.cloud.crm.CrmDtos.LeadRequest;
+import com.fenglin.cloud.crm.CrmDtos.LoseRequest;
+import com.fenglin.cloud.crm.CrmDtos.Opportunity;
+import com.fenglin.cloud.crm.CrmDtos.OpportunityPage;
+import com.fenglin.cloud.crm.CrmDtos.OpportunityRequest;
+import com.fenglin.cloud.crm.CrmDtos.Pipeline;
+import com.fenglin.cloud.crm.CrmDtos.Quote;
+import com.fenglin.cloud.crm.CrmDtos.QuotePage;
+import com.fenglin.cloud.crm.CrmDtos.QuoteRequest;
+import com.fenglin.cloud.crm.CrmDtos.StageRequest;
+import com.fenglin.cloud.crm.CrmDtos.WinRequest;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 丰麟云客户域对外接口，契约见 ecosystem/contracts/openapi/crm.yaml。
+ * 权限点：crm:account:read/write、crm:lead:read/write、crm:opportunity:read/write、
+ * crm:quote:read/write/approve、crm:contract:read/write。
+ */
+@RestController
+@RequestMapping("/api/crm")
+public class CrmController {
+
+    private final CrmAccountService accountService;
+    private final CrmAccount360Service account360Service;
+    private final CrmLeadService leadService;
+    private final CrmOpportunityService opportunityService;
+    private final CrmQuoteService quoteService;
+    private final CrmContractService contractService;
+
+    public CrmController(CrmAccountService accountService, CrmAccount360Service account360Service,
+                         CrmLeadService leadService, CrmOpportunityService opportunityService,
+                         CrmQuoteService quoteService, CrmContractService contractService) {
+        this.accountService = accountService;
+        this.account360Service = account360Service;
+        this.leadService = leadService;
+        this.opportunityService = opportunityService;
+        this.quoteService = quoteService;
+        this.contractService = contractService;
+    }
+
+    // ---------------------------------------------------------------- 客户主数据与 360
+
+    @GetMapping("/accounts")
+    @RequirePermission({"crm:account:read"})
+    public ApiResponse<AccountPage> accounts(@RequestParam(required = false) String keyword,
+                                             @RequestParam(required = false) String level,
+                                             @RequestParam(required = false) String status,
+                                             @RequestParam(required = false) String industry,
+                                             @RequestParam(required = false) String page,
+                                             @RequestParam(required = false) String size) {
+        return ApiResponse.ok(accountService.accounts(keyword, level, status, industry, page, size));
+    }
+
+    @PostMapping("/accounts")
+    @RequirePermission({"crm:account:write"})
+    public ApiResponse<Account> createAccount(@RequestBody AccountRequest request) {
+        return ApiResponse.ok(accountService.create(request));
+    }
+
+    @GetMapping("/accounts/{accountId}")
+    @RequirePermission({"crm:account:read"})
+    public ApiResponse<Account> account(@PathVariable String accountId) {
+        return ApiResponse.ok(accountService.detail(accountId));
+    }
+
+    @PutMapping("/accounts/{accountId}")
+    @RequirePermission({"crm:account:write"})
+    public ApiResponse<Account> updateAccount(@PathVariable String accountId,
+                                              @RequestBody AccountRequest request) {
+        return ApiResponse.ok(accountService.update(accountId, request));
+    }
+
+    @GetMapping("/accounts/{accountId}/360")
+    @RequirePermission({"crm:account:read"})
+    public ApiResponse<Account360> account360(@PathVariable String accountId) {
+        return ApiResponse.ok(account360Service.view(accountId));
+    }
+
+    @GetMapping("/accounts/{accountId}/contacts")
+    @RequirePermission({"crm:account:read"})
+    public ApiResponse<List<Contact>> contacts(@PathVariable String accountId) {
+        return ApiResponse.ok(accountService.contacts(accountId));
+    }
+
+    @PostMapping("/accounts/{accountId}/contacts")
+    @RequirePermission({"crm:account:write"})
+    public ApiResponse<Contact> createContact(@PathVariable String accountId,
+                                              @RequestBody ContactRequest request) {
+        return ApiResponse.ok(accountService.createContact(accountId, request));
+    }
+
+    @PutMapping("/accounts/{accountId}/contacts/{contactId}")
+    @RequirePermission({"crm:account:write"})
+    public ApiResponse<Contact> updateContact(@PathVariable String accountId,
+                                              @PathVariable String contactId,
+                                              @RequestBody ContactRequest request) {
+        return ApiResponse.ok(accountService.updateContact(accountId, contactId, request));
+    }
+
+    @GetMapping("/accounts/{accountId}/activities")
+    @RequirePermission({"crm:account:read"})
+    public ApiResponse<List<Activity>> activities(@PathVariable String accountId,
+                                                  @RequestParam(required = false) String limit) {
+        return ApiResponse.ok(accountService.activities(accountId, limit));
+    }
+
+    @PostMapping("/accounts/{accountId}/activities")
+    @RequirePermission({"crm:account:write"})
+    public ApiResponse<Activity> createActivity(@PathVariable String accountId,
+                                                @RequestBody ActivityRequest request) {
+        return ApiResponse.ok(accountService.createActivity(accountId, request));
+    }
+
+    // ---------------------------------------------------------------- 线索
+
+    @GetMapping("/leads")
+    @RequirePermission({"crm:lead:read"})
+    public ApiResponse<LeadPage> leads(@RequestParam(required = false) String keyword,
+                                       @RequestParam(required = false) String status,
+                                       @RequestParam(required = false) String source,
+                                       @RequestParam(required = false) String ownerId,
+                                       @RequestParam(required = false) String page,
+                                       @RequestParam(required = false) String size) {
+        return ApiResponse.ok(leadService.leads(keyword, status, source, ownerId, page, size));
+    }
+
+    @PostMapping("/leads")
+    @RequirePermission({"crm:lead:write"})
+    public ApiResponse<Lead> createLead(@RequestBody LeadRequest request) {
+        return ApiResponse.ok(leadService.create(request));
+    }
+
+    @GetMapping("/leads/{leadId}")
+    @RequirePermission({"crm:lead:read"})
+    public ApiResponse<Lead> lead(@PathVariable String leadId) {
+        return ApiResponse.ok(leadService.detail(leadId));
+    }
+
+    @PutMapping("/leads/{leadId}")
+    @RequirePermission({"crm:lead:write"})
+    public ApiResponse<Lead> updateLead(@PathVariable String leadId,
+                                        @RequestBody LeadRequest request) {
+        return ApiResponse.ok(leadService.update(leadId, request));
+    }
+
+    @PostMapping("/leads/{leadId}/qualify")
+    @RequirePermission({"crm:lead:write"})
+    public ApiResponse<Lead> qualifyLead(@PathVariable String leadId) {
+        return ApiResponse.ok(leadService.qualify(leadId));
+    }
+
+    @PostMapping("/leads/{leadId}/invalid")
+    @RequirePermission({"crm:lead:write"})
+    public ApiResponse<Lead> invalidateLead(@PathVariable String leadId,
+                                            @RequestBody CrmActionRequest request) {
+        return ApiResponse.ok(leadService.invalidate(leadId, request));
+    }
+
+    @PostMapping("/leads/{leadId}/convert")
+    @RequirePermission({"crm:lead:write"})
+    public ApiResponse<Conversion> convertLead(@PathVariable String leadId,
+                                               @RequestBody(required = false) ConvertRequest request) {
+        return ApiResponse.ok(leadService.convert(leadId, request));
+    }
+
+    // ---------------------------------------------------------------- 商机
+
+    @GetMapping("/opportunities")
+    @RequirePermission({"crm:opportunity:read"})
+    public ApiResponse<OpportunityPage> opportunities(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String stage,
+            @RequestParam(required = false) String accountId,
+            @RequestParam(required = false) String ownerId,
+            @RequestParam(required = false) String page,
+            @RequestParam(required = false) String size) {
+        return ApiResponse.ok(opportunityService.opportunities(keyword, stage, accountId, ownerId,
+                page, size));
+    }
+
+    @GetMapping("/opportunities/pipeline")
+    @RequirePermission({"crm:opportunity:read"})
+    public ApiResponse<Pipeline> pipeline(@RequestParam(required = false) String ownerId) {
+        return ApiResponse.ok(opportunityService.pipeline(ownerId));
+    }
+
+    @PostMapping("/opportunities")
+    @RequirePermission({"crm:opportunity:write"})
+    public ApiResponse<Opportunity> createOpportunity(@RequestBody OpportunityRequest request) {
+        return ApiResponse.ok(opportunityService.create(request));
+    }
+
+    @GetMapping("/opportunities/{opportunityId}")
+    @RequirePermission({"crm:opportunity:read"})
+    public ApiResponse<Opportunity> opportunity(@PathVariable String opportunityId) {
+        return ApiResponse.ok(opportunityService.detail(opportunityId));
+    }
+
+    @PutMapping("/opportunities/{opportunityId}")
+    @RequirePermission({"crm:opportunity:write"})
+    public ApiResponse<Opportunity> updateOpportunity(@PathVariable String opportunityId,
+                                                       @RequestBody OpportunityRequest request) {
+        return ApiResponse.ok(opportunityService.update(opportunityId, request));
+    }
+
+    @PostMapping("/opportunities/{opportunityId}/advance")
+    @RequirePermission({"crm:opportunity:write"})
+    public ApiResponse<Opportunity> advanceOpportunity(@PathVariable String opportunityId,
+                                                        @RequestBody StageRequest request) {
+        return ApiResponse.ok(opportunityService.advance(opportunityId, request));
+    }
+
+    @PostMapping("/opportunities/{opportunityId}/win")
+    @RequirePermission({"crm:opportunity:write"})
+    public ApiResponse<Opportunity> winOpportunity(@PathVariable String opportunityId,
+                                                    @RequestBody WinRequest request) {
+        return ApiResponse.ok(opportunityService.win(opportunityId, request));
+    }
+
+    @PostMapping("/opportunities/{opportunityId}/lose")
+    @RequirePermission({"crm:opportunity:write"})
+    public ApiResponse<Opportunity> loseOpportunity(@PathVariable String opportunityId,
+                                                     @RequestBody LoseRequest request) {
+        return ApiResponse.ok(opportunityService.lose(opportunityId, request));
+    }
+
+    // ---------------------------------------------------------------- 报价
+
+    @GetMapping("/quotes")
+    @RequirePermission({"crm:quote:read"})
+    public ApiResponse<QuotePage> quotes(@RequestParam(required = false) String keyword,
+                                         @RequestParam(required = false) String status,
+                                         @RequestParam(required = false) String accountId,
+                                         @RequestParam(required = false) String opportunityId,
+                                         @RequestParam(required = false) String page,
+                                         @RequestParam(required = false) String size) {
+        return ApiResponse.ok(quoteService.quotes(keyword, status, accountId, opportunityId,
+                page, size));
+    }
+
+    @PostMapping("/quotes")
+    @RequirePermission({"crm:quote:write"})
+    public ApiResponse<Quote> createQuote(@RequestBody QuoteRequest request) {
+        return ApiResponse.ok(quoteService.create(request));
+    }
+
+    @GetMapping("/quotes/{quoteId}")
+    @RequirePermission({"crm:quote:read"})
+    public ApiResponse<Quote> quote(@PathVariable String quoteId) {
+        return ApiResponse.ok(quoteService.detail(quoteId));
+    }
+
+    @PostMapping("/quotes/{quoteId}/versions")
+    @RequirePermission({"crm:quote:write"})
+    public ApiResponse<Quote> newQuoteVersion(@PathVariable String quoteId) {
+        return ApiResponse.ok(quoteService.newVersion(quoteId));
+    }
+
+    @PostMapping("/quotes/{quoteId}/submit")
+    @RequirePermission({"crm:quote:write"})
+    public ApiResponse<Quote> submitQuote(@PathVariable String quoteId) {
+        return ApiResponse.ok(quoteService.submit(quoteId));
+    }
+
+    @PostMapping("/quotes/{quoteId}/approve")
+    @RequirePermission({"crm:quote:approve"})
+    public ApiResponse<Quote> approveQuote(@PathVariable String quoteId,
+                                           @RequestBody(required = false) CrmActionRequest request) {
+        return ApiResponse.ok(quoteService.approve(quoteId, request));
+    }
+
+    @PostMapping("/quotes/{quoteId}/reject")
+    @RequirePermission({"crm:quote:approve"})
+    public ApiResponse<Quote> rejectQuote(@PathVariable String quoteId,
+                                          @RequestBody CrmActionRequest request) {
+        return ApiResponse.ok(quoteService.reject(quoteId, request));
+    }
+
+    @PostMapping("/quotes/{quoteId}/convert")
+    @RequirePermission({"crm:contract:write"})
+    public ApiResponse<Contract> convertQuote(@PathVariable String quoteId,
+                                              @RequestBody(required = false) ContractRequest request) {
+        return ApiResponse.ok(contractService.createFromQuote(quoteId, request));
+    }
+
+    // ---------------------------------------------------------------- 销售合同
+
+    @GetMapping("/contracts")
+    @RequirePermission({"crm:contract:read"})
+    public ApiResponse<ContractPage> contracts(@RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) String status,
+                                               @RequestParam(required = false) String accountId,
+                                               @RequestParam(required = false) String page,
+                                               @RequestParam(required = false) String size) {
+        return ApiResponse.ok(contractService.contracts(keyword, status, accountId, page, size));
+    }
+
+    @PostMapping("/contracts")
+    @RequirePermission({"crm:contract:write"})
+    public ApiResponse<Contract> createContract(@RequestBody ContractRequest request) {
+        return ApiResponse.ok(contractService.create(request));
+    }
+
+    @GetMapping("/contracts/{contractId}")
+    @RequirePermission({"crm:contract:read"})
+    public ApiResponse<Contract> contract(@PathVariable String contractId) {
+        return ApiResponse.ok(contractService.detail(contractId));
+    }
+
+    @PutMapping("/contracts/{contractId}")
+    @RequirePermission({"crm:contract:write"})
+    public ApiResponse<Contract> updateContract(@PathVariable String contractId,
+                                                @RequestBody ContractRequest request) {
+        return ApiResponse.ok(contractService.update(contractId, request));
+    }
+
+    @PostMapping("/contracts/{contractId}/submit")
+    @RequirePermission({"crm:contract:write"})
+    public ApiResponse<Contract> submitContract(@PathVariable String contractId) {
+        return ApiResponse.ok(contractService.submit(contractId));
+    }
+
+    @PostMapping("/contracts/{contractId}/sign")
+    @RequirePermission({"crm:contract:write"})
+    public ApiResponse<Contract> signContract(@PathVariable String contractId,
+                                              @RequestBody(required = false) CrmActionRequest request) {
+        return ApiResponse.ok(contractService.sign(contractId, request));
+    }
+
+    @PostMapping("/contracts/{contractId}/perform")
+    @RequirePermission({"crm:contract:write"})
+    public ApiResponse<Contract> performContract(@PathVariable String contractId) {
+        return ApiResponse.ok(contractService.perform(contractId));
+    }
+
+    @PostMapping("/contracts/{contractId}/complete")
+    @RequirePermission({"crm:contract:write"})
+    public ApiResponse<Contract> completeContract(@PathVariable String contractId) {
+        return ApiResponse.ok(contractService.complete(contractId));
+    }
+
+    @PostMapping("/contracts/{contractId}/terminate")
+    @RequirePermission({"crm:contract:write"})
+    public ApiResponse<Contract> terminateContract(@PathVariable String contractId,
+                                                   @RequestBody CrmActionRequest request) {
+        return ApiResponse.ok(contractService.terminate(contractId, request));
+    }
+}

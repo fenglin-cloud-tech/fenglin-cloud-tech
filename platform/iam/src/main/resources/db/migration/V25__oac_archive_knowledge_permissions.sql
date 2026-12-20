@@ -1,0 +1,35 @@
+-- 协同办公（FL-OAC-01）「档案与知识」权限点：档案查询/维护/借阅、知识查询/维护/发布。
+-- 与 OacArchiveController / OacKnowledgeController 的 @RequirePermission 一一对应。
+-- 档案管理员可归档与审批借阅；知识发布由 OA 管理员与租户管理员承担；员工可查询与借阅。
+
+INSERT INTO role_permission (role, permission) VALUES
+ ('PLATFORM_ADMIN', 'oac:archive:read'),
+ ('PLATFORM_ADMIN', 'oac:archive:write'),
+ ('PLATFORM_ADMIN', 'oac:archive:borrow'),
+ ('PLATFORM_ADMIN', 'oac:knowledge:read'),
+ ('PLATFORM_ADMIN', 'oac:knowledge:write'),
+ ('PLATFORM_ADMIN', 'oac:knowledge:publish'),
+ ('TENANT_ADMIN', 'oac:archive:read'),
+ ('TENANT_ADMIN', 'oac:archive:write'),
+ ('TENANT_ADMIN', 'oac:archive:borrow'),
+ ('TENANT_ADMIN', 'oac:knowledge:read'),
+ ('TENANT_ADMIN', 'oac:knowledge:write'),
+ ('TENANT_ADMIN', 'oac:knowledge:publish'),
+ ('OA_ADMIN', 'oac:archive:read'),
+ ('OA_ADMIN', 'oac:archive:write'),
+ ('OA_ADMIN', 'oac:archive:borrow'),
+ ('OA_ADMIN', 'oac:knowledge:read'),
+ ('OA_ADMIN', 'oac:knowledge:write'),
+ ('OA_ADMIN', 'oac:knowledge:publish'),
+ ('HR_ADMIN', 'oac:archive:read'),
+ ('HR_ADMIN', 'oac:archive:borrow'),
+ ('HR_ADMIN', 'oac:knowledge:read'),
+ ('HR_ADMIN', 'oac:knowledge:write'),
+ ('HR_MANAGER', 'oac:archive:read'),
+ ('HR_MANAGER', 'oac:archive:borrow'),
+ ('HR_MANAGER', 'oac:knowledge:read'),
+ ('HR_MANAGER', 'oac:knowledge:write'),
+ ('EMPLOYEE', 'oac:archive:read'),
+ ('EMPLOYEE', 'oac:archive:borrow'),
+ ('EMPLOYEE', 'oac:knowledge:read'),
+ ('EMPLOYEE', 'oac:knowledge:write');

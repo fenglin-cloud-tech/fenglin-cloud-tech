@@ -1,0 +1,12 @@
+fl:
+  security:
+    # 测试专用固定口令：只用于 H2 内存库中的种子账号，不可用于任何部署环境。
+    # 生产/私有化不存在默认口令（种子账号默认不可登录，需部署侧注入或激活令牌）。
+    seed-credentials: >-
+      platformadmin=Local-Fixture@2026,tenantadmin=Local-Fixture@2026,
+      tenantadmin2=Local-Fixture@2026,zhangsan=Local-Fixture@2026,
+      lisi=Local-Fixture@2026,zhengshuang=Local-Fixture@2026,
+      hradmin=Local-Fixture@2026,hrmanager=Local-Fixture@2026,
+      caiwu=Local-Fixture@2026,caiwuzhuguan=Local-Fixture@2026
+    # 测试断言不依赖“首次改密”流程，置 false；该流程由 IdentityHardeningIntegrationTest 单独覆盖。
+    seed-require-change: false

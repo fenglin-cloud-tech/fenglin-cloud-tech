@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.member.level_changed.v1.schema.json",
+  "title": "fl.crm.member.level_changed.v1",
+  "description": "会员等级变更事件（丰麟云客户·会员与营销）。积分自动升级或人工调整等级时发布，同一等级不重复发布。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "memberId",
+    "memberNo",
+    "tenantId",
+    "previousLevelCode",
+    "currentLevelCode",
+    "currentLevelName",
+    "totalPoints",
+    "changedAt"
+  ],
+  "properties": {
+    "memberId": { "type": "string", "maxLength": 40 },
+    "memberNo": { "type": "string", "maxLength": 40, "example": "MB-2026-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "previousLevelCode": { "type": "string", "maxLength": 16 },
+    "currentLevelCode": { "type": "string", "maxLength": 16 },
+    "currentLevelName": { "type": "string", "maxLength": 32 },
+    "totalPoints": { "type": "integer", "minimum": 0 },
+    "reason": { "type": ["string", "null"], "maxLength": 500 },
+    "changedAt": { "type": "string", "format": "date-time" }
+  }
+}

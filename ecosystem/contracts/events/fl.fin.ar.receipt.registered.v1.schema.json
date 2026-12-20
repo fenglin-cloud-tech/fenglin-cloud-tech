@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.fin.ar.receipt.registered.v1.schema.json",
+  "title": "fl.fin.ar.receipt.registered.v1",
+  "description": "应收与收入收款登记事件（丰麟云财务·应收与收入）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "receiptId",
+    "receiptNo",
+    "tenantId",
+    "customerId",
+    "customerCode",
+    "customerName",
+    "receiptDate",
+    "currency",
+    "amount",
+    "method",
+    "voucherId",
+    "voucherNo",
+    "registeredBy",
+    "registeredAt"
+  ],
+  "properties": {
+    "receiptId": { "type": "string", "maxLength": 40 },
+    "receiptNo": { "type": "string", "maxLength": 40, "example": "SK-202612-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "customerId": { "type": "string", "maxLength": 40 },
+    "customerCode": { "type": "string", "maxLength": 32 },
+    "customerName": { "type": "string", "maxLength": 128 },
+    "receiptDate": { "type": "string", "format": "date" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "default": "CNY" },
+    "amount": { "type": "number", "description": "收款金额，DECIMAL(20,4)" },
+    "method": { "type": "string", "enum": ["BANK", "CASH", "OTHER"] },
+    "voucherId": { "type": "string", "maxLength": 40, "description": "收款凭证 ID" },
+    "voucherNo": { "type": "string", "maxLength": 40, "description": "收款凭证号" },
+    "registeredBy": { "type": "string", "maxLength": 64 },
+    "registeredAt": { "type": "string", "format": "date-time" }
+  }
+}

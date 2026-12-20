@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.oac.knowledge.published.v1.schema.json",
+  "title": "fl.oac.knowledge.published.v1",
+  "description": "知识文章发布事件（丰麟云协同·知识库），统一搜索与消息中心按 articleId + versionNo 幂等消费",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "articleId",
+    "tenantId",
+    "spaceId",
+    "title",
+    "visibility",
+    "authorId",
+    "versionNo",
+    "reviewerId",
+    "publishedAt",
+    "occurredAt"
+  ],
+  "properties": {
+    "articleId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "spaceId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "spaceName": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "categoryId": {
+      "type": "string",
+      "maxLength": 40,
+      "nullable": true
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500,
+      "nullable": true
+    },
+    "keywords": {
+      "type": "string",
+      "maxLength": 200,
+      "nullable": true
+    },
+    "visibility": {
+      "type": "string",
+      "enum": ["PUBLIC", "DEPARTMENT", "PRIVATE"]
+    },
+    "authorId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "authorName": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "versionNo": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "reviewerId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "publishedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

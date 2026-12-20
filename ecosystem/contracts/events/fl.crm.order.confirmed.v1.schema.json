@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.order.confirmed.v1.schema.json",
+  "title": "fl.crm.order.confirmed.v1",
+  "description": "销售订单确认事件（丰麟云客户·订单与履约）。同一订单只发布一次；携带来源报价/合同 ID 引用，不跨域写入来源域。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "orderNo",
+    "tenantId",
+    "accountId",
+    "accountName",
+    "sourceType",
+    "totalAmount",
+    "currency",
+    "lineCount",
+    "confirmedBy",
+    "confirmedAt"
+  ],
+  "properties": {
+    "orderId": { "type": "string", "maxLength": 40 },
+    "orderNo": { "type": "string", "maxLength": 40, "example": "SO-2026-0101" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "accountId": { "type": "string", "maxLength": 40 },
+    "accountName": { "type": "string", "maxLength": 160 },
+    "sourceType": { "type": "string", "enum": ["QUOTE", "CONTRACT", "MANUAL"] },
+    "quoteId": { "type": ["string", "null"], "maxLength": 40 },
+    "contractId": { "type": ["string", "null"], "maxLength": 40 },
+    "totalAmount": { "type": "number", "description": "订单金额，DECIMAL(20,2)" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "default": "CNY" },
+    "lineCount": { "type": "integer", "minimum": 1 },
+    "confirmedBy": { "type": "string", "maxLength": 64 },
+    "confirmedAt": { "type": "string", "format": "date-time" }
+  }
+}

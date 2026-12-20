@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>丰麟云枢 P3 性能压测报告（p2-complete / fd29ab3）</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 20px 80px; background: #f5f6f8; color: #1d2129;
+         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                      "Hiragino Sans GB", "Microsoft YaHei", sans-serif; line-height: 1.6; }
+  main { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 32px 0 12px; }
+  h3 { font-size: 16px; margin: 0 0 12px; display: flex; gap: 8px; align-items: center; }
+  .meta { color: #646a73; font-size: 13px; margin-bottom: 24px; }
+  .card { background: #fff; border: 1px solid #e5e6eb; border-radius: 10px;
+           padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+           gap: 12px; margin-bottom: 12px; }
+  .kpis div { background: #f7f8fa; border-radius: 8px; padding: 10px 12px; }
+  .kpis span { display: block; color: #646a73; font-size: 12px; }
+  .kpis strong { font-size: 17px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  th, td { border-bottom: 1px solid #eef0f3; padding: 7px 8px; text-align: left; }
+  th { color: #646a73; font-weight: 600; background: #fafbfc; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code { background: #f2f3f5; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .muted { color: #86909c; font-size: 12px; }
+  .chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px;
+           background: #f2f3f5; color: #4e5969; }
+  .chip.ok { background: #e8f7ee; color: #1a7f45; }
+  .chip.warn { background: #fff5e6; color: #b25e09; }
+  .chip.bad { background: #fdeceb; color: #c02a1b; }
+  .ok { color: #1a7f45; }
+  .bad { color: #c02a1b; }
+  .spark { width: 100%; height: 120px; margin: 10px 0 4px; background: #fbfcfd;
+            border: 1px solid #eef0f3; border-radius: 8px; }
+  .note { background: #fffbe6; border: 1px solid #ffe58f; border-radius: 8px;
+           padding: 12px 16px; font-size: 13px; }
+  ul { margin: 8px 0 0 18px; padding: 0; font-size: 13.5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>丰麟云枢 · P3 性能压测报告</h1>
+  <div class="meta">
+    基线 <code>p2-complete</code>（<code>fd29ab3</code>）· 生成时间 2026-12-19 10:21 ·
+    沙箱单机（5 vCPU / 10 GB）· PostgreSQL 16.16 · 12 个后端服务 + 网关 8080 · k6 v0.54.0
+  </div>
+
+  <div class="note">
+    <strong>结论口径</strong>：本报告区分「实测」（本环境 k6 采集）、「推算」（按单实例吞吐线性外推）
+    与「未覆盖」（生产组件与网络）。单机沙箱结果不能直接作为 50,000 QPS / 100,000 并发的平台结论，
+    仅用于单实例能力评估、优化收益验证与生产压测方案输入。
+  </div>
+
+  <h2>各场景最慢接口（基线）</h2>
+  <section class="card">
+    <table>
+      <thead><tr><th>场景</th><th>最慢接口</th><th class="num">P95</th><th class="num">P99</th>
+      <th class="num">请求数</th></tr></thead>
+      <tbody><tr><td>混读（10 类读请求按权重混合）</td><td><code>workbench:summary</code></td><td class="num">17,617.3</td><td class="num">22,530.7</td><td class="num">5,242</td></tr><tr><td>混写（报销提交 / 审批 / 预测）</td><td><code>expense:submit</code></td><td class="num">1,087.6</td><td class="num">1,395.4</td><td class="num">151,914</td></tr><tr><td>登录与切租户</td><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">1,485.4</td><td class="num">1,758.6</td><td class="num">18,515</td></tr><tr><td>工作台聚合首页 / 待办 / 消息</td><td><code>workbench:summary</code></td><td class="num">2,339.9</td><td class="num">2,799.7</td><td class="num">9,553</td></tr><tr><td>HCM 花名册检索 / 通讯录</td><td><code>hcm:employees</code></td><td class="num">800.6</td><td class="num">946.7</td><td class="num">43,548</td></tr><tr><td>FIN 凭证列表 / 试算平衡 / 明细账</td><td><code>fin:vouchers</code></td><td class="num">1,320.3</td><td class="num">1,530.1</td><td class="num">28,995</td></tr><tr><td>SCM 库存 / 物料 / 流水</td><td><code>scm:stocks</code></td><td class="num">1,370.6</td><td class="num">1,712.2</td><td class="num">28,889</td></tr><tr><td>BI 驾驶舱刷新 / 数据集查询</td><td><code>bi:dashboard-refresh</code></td><td class="num">16,999.7</td><td class="num">19,065.9</td><td class="num">2,834</td></tr><tr><td>MOM MRP 运行</td><td><code>mom:mrp-run</code></td><td class="num">22,920.9</td><td class="num">30,075.5</td><td class="num">474</td></tr></tbody>
+    </table>
+  </section>
+
+  <h2>瓶颈与优化（改前 / 改后）</h2>
+  <section class="card">
+    <table>
+      <thead><tr><th>编号</th><th>热点</th><th>证据</th><th>最小改动</th>
+      <th class="num">改前</th><th class="num">改后</th><th class="num">幅度</th></tr></thead>
+      <tbody><tr><td>H1</td><td>工作台统计：3 条全表聚合（5 万待办 / 5 万消息）</td><td>pg_stat_statements 24,542 次 × 82.0 ms（状态计数）等 5 条聚合，累计 2,013 s DB 时间；EXPLAIN 为 Seq Scan(row=50000)</td><td>V101 增 5 个索引（含 WHERE unread 部分索引）；todoCounts/messageCounts 用 COUNT(*) FILTER 合并，5 条 SQL → 3 条</td><td class="num">summary P95 254 ms</td><td class="num">summary P95 142 ms</td><td class="num">-44%</td></tr><tr><td>H2</td><td>财务报表：同一批分录被扫两遍（本期 + 本年）</td><td>pg_stat_statements 5,812 次 × 294.1 ms，累计 1,709,575 ms；两个子查询各 Seq Scan fin_voucher_line(40000)</td><td>balances() 改为单次扫描 + SUM() FILTER 区分本期/本年；增覆盖索引 (tenant_id,voucher_id) INCLUDE(account_id,debit,credit)</td><td class="num">balance-sheet P95 245 ms / SQL 294.1 ms</td><td class="num">balance-sheet P95 177 ms / SQL 34.2 ms</td><td class="num">-28% / -88%（SQL）</td></tr><tr><td>H3</td><td>HCM：每次分页全量加载员工姓名 + 4 分支 LIKE 无索引</td><td>列表 SQL 8,616 次 × 44.2 ms、计数 38.3 ms、全量姓名快照 10,058 次 × 8.4 ms；EXPLAIN 为 Seq Scan(10000)+Sort</td><td>V104 增 4 个 gin_trgm 索引 + (tenant_id,hire_date DESC,employee_no) + (tenant_id,status)；HcmLookup 按「当前页 + 直属上级」按需批量加载</td><td class="num">employees P95 90.3 ms / directory 67.7 ms</td><td class="num">employees P95 84.4 ms / directory 54.1 ms</td><td class="num">-6.5% / -20.1%（50VU：-22%）</td></tr><tr><td>H4</td><td>MOM MRP：逐物料回查主数据（N+1）</td><td>单次运行 P95 1,043 ms（1 VU 探针）；每行独立需求都执行一次 mom_material 主键查询</td><td>MomMasterDataService.materialIndex(tenantId) 一次性装载本租户物料；展开循环改为查 Map（缺失物料抛同一 notFound）</td><td class="num">mrp-run P95 1,043 ms</td><td class="num">mrp-run P95 742 ms</td><td class="num">-28.9%</td></tr><tr><td>H5</td><td>BI 驾驶舱刷新：组件数 × 全量快照（N+1）</td><td>bi_dataset_row 全量 JSON 读取 3,697 次 × 22.1 ms；4~5 个组件引用同一数据集时重复加载并重复解析 1 万行</td><td>刷新内对「被多个组件引用」的数据集缓存字段与行快照（仅引用一次的不缓存，避免峰值内存翻倍）</td><td class="num">refresh P95 1,107 ms</td><td class="num">refresh P95 867 ms</td><td class="num">-21.7%</td></tr></tbody>
+    </table>
+  </section>
+
+  
+    <section class="card">
+      <h2>优化前后对比（同档位 VU，P95 / RPS）</h2>
+      <p class="muted">两次执行使用同一数据集与同一加压台阶；只比较两边都跑过的档位。负值为改善。</p>
+      <div class="note" style="margin-bottom:12px">
+        <strong>已知异常</strong>：BI 驾驶舱刷新在 50 VU 档改后出现 OOM（<code>-Xmx320m</code> 不足，P95 60s），
+        属容量缺陷 D4；该档改前同样是不可用状态（P95 7.8s）。请以 10 VU 档与 04 章的说明为准。
+      </div>
+      <table>
+        <thead><tr><th>场景</th><th class="num">VU</th><th class="num">改前 P95</th>
+        <th class="num">改后 P95</th><th class="num">变化</th><th class="num">RPS</th></tr></thead>
+        <tbody><tr><td>approve</td><td class="num">50</td><td class="num">65.3</td><td class="num">68.4</td><td class="num muted">+4.7%</td><td class="num">1,083.7 → 1,029.1</td></tr><tr><td>bi</td><td class="num">10</td><td class="num">1,076.1</td><td class="num">842.7</td><td class="num ok">-21.7%</td><td class="num">15.4 → 19.4</td></tr><tr><td>bi</td><td class="num">50</td><td class="num">7,795.1</td><td class="num">60,000.9</td><td class="num bad">+669.7%</td><td class="num">9.8 → 0.9</td></tr><tr><td>fin</td><td class="num">10</td><td class="num">210.6</td><td class="num">152.7</td><td class="num ok">-27.5%</td><td class="num">117.0 → 150.1</td></tr><tr><td>fin</td><td class="num">50</td><td class="num">655.8</td><td class="num">580.3</td><td class="num ok">-11.5%</td><td class="num">126.4 → 146.9</td></tr><tr><td>hcm</td><td class="num">10</td><td class="num">87.5</td><td class="num">80.6</td><td class="num ok">-7.9%</td><td class="num">169.5 → 210.9</td></tr><tr><td>hcm</td><td class="num">50</td><td class="num">428.5</td><td class="num">333.4</td><td class="num ok">-22.2%</td><td class="num">163.5 → 215.8</td></tr><tr><td>mom-mrp</td><td class="num">2</td><td class="num">1,665.4</td><td class="num">1,375.5</td><td class="num ok">-17.4%</td><td class="num">1.3 → 1.5</td></tr><tr><td>read-mix</td><td class="num">10</td><td class="num">694.0</td><td class="num">184.8</td><td class="num ok">-73.4%</td><td class="num">34.9 → 109.9</td></tr><tr><td>read-mix</td><td class="num">50</td><td class="num">4,013.8</td><td class="num">1,037.9</td><td class="num ok">-74.1%</td><td class="num">38.1 → 115.6</td></tr><tr><td>workbench</td><td class="num">10</td><td class="num">238.7</td><td class="num">144.9</td><td class="num ok">-39.3%</td><td class="num">64.6 → 113.4</td></tr><tr><td>workbench</td><td class="num">50</td><td class="num">1,151.6</td><td class="num">654.3</td><td class="num ok">-43.2%</td><td class="num">64.6 → 113.3</td></tr></tbody>
+      </table>
+      <h3 style="margin-top:18px">接口级</h3>
+      <table>
+        <thead><tr><th>场景</th><th class="num">VU</th><th>接口</th>
+        <th class="num">改前 P95</th><th class="num">改后 P95</th><th class="num">变化</th></tr></thead>
+        <tbody><tr><td>approve</td><td class="num">50</td><td><code>workbench:approve</code></td><td class="num">65.3</td><td class="num">68.4</td><td class="num muted">+4.7%</td></tr><tr><td>bi</td><td class="num">10</td><td><code>bi:dashboard-refresh</code></td><td class="num">1,106.9</td><td class="num">864.1</td><td class="num ok">-21.9%</td></tr><tr><td>bi</td><td class="num">10</td><td><code>bi:dataset-query</code></td><td class="num">453.3</td><td class="num">425.9</td><td class="num ok">-6.0%</td></tr><tr><td>bi</td><td class="num">50</td><td><code>bi:dashboard-refresh</code></td><td class="num">7,991.9</td><td class="num">60,000.9</td><td class="num bad">+650.8%</td></tr><tr><td>bi</td><td class="num">50</td><td><code>bi:dataset-query</code></td><td class="num">2,896.6</td><td class="num">60,000.9</td><td class="num bad">+1971.4%</td></tr><tr><td>fin</td><td class="num">10</td><td><code>fin:ledger</code></td><td class="num">245.8</td><td class="num">177.2</td><td class="num ok">-27.9%</td></tr><tr><td>fin</td><td class="num">10</td><td><code>fin:balance-sheet</code></td><td class="num">245.2</td><td class="num">176.7</td><td class="num ok">-27.9%</td></tr><tr><td>fin</td><td class="num">10</td><td><code>fin:vouchers</code></td><td class="num">73.6</td><td class="num">66.7</td><td class="num ok">-9.4%</td></tr><tr><td>fin</td><td class="num">50</td><td><code>fin:vouchers</code></td><td class="num">683.0</td><td class="num">606.7</td><td class="num ok">-11.2%</td></tr><tr><td>fin</td><td class="num">50</td><td><code>fin:ledger</code></td><td class="num">355.1</td><td class="num">290.6</td><td class="num ok">-18.2%</td></tr><tr><td>fin</td><td class="num">50</td><td><code>fin:balance-sheet</code></td><td class="num">354.9</td><td class="num">294.3</td><td class="num ok">-17.1%</td></tr><tr><td>hcm</td><td class="num">10</td><td><code>hcm:employees</code></td><td class="num">90.3</td><td class="num">84.4</td><td class="num ok">-6.5%</td></tr><tr><td>hcm</td><td class="num">10</td><td><code>hcm:directory</code></td><td class="num">67.7</td><td class="num">54.1</td><td class="num ok">-20.1%</td></tr><tr><td>hcm</td><td class="num">50</td><td><code>hcm:employees</code></td><td class="num">434.1</td><td class="num">337.7</td><td class="num ok">-22.2%</td></tr><tr><td>hcm</td><td class="num">50</td><td><code>hcm:directory</code></td><td class="num">410.6</td><td class="num">323.5</td><td class="num ok">-21.2%</td></tr><tr><td>mom-mrp</td><td class="num">2</td><td><code>mom:mrp-run</code></td><td class="num">1,665.4</td><td class="num">1,375.5</td><td class="num ok">-17.4%</td></tr><tr><td>read-mix</td><td class="num">10</td><td><code>workbench:todos</code></td><td class="num">1,160.0</td><td class="num">247.9</td><td class="num ok">-78.6%</td></tr><tr><td>read-mix</td><td class="num">10</td><td><code>workbench:summary</code></td><td class="num">633.6</td><td class="num">193.8</td><td class="num ok">-69.4%</td></tr><tr><td>read-mix</td><td class="num">10</td><td><code>workbench:messages</code></td><td class="num">390.9</td><td class="num">132.2</td><td class="num ok">-66.2%</td></tr><tr><td>read-mix</td><td class="num">10</td><td><code>fin:balance-sheet</code></td><td class="num">369.9</td><td class="num">210.5</td><td class="num ok">-43.1%</td></tr><tr><td>read-mix</td><td class="num">10</td><td><code>bi:dataset-query</code></td><td class="num">270.9</td><td class="num">209.0</td><td class="num ok">-22.8%</td></tr><tr><td>read-mix</td><td class="num">10</td><td><code>hcm:employees</code></td><td class="num">183.7</td><td class="num">132.6</td><td class="num ok">-27.8%</td></tr><tr><td>read-mix</td><td class="num">10</td><td><code>fin:vouchers</code></td><td class="num">121.9</td><td class="num">89.5</td><td class="num ok">-26.6%</td></tr><tr><td>read-mix</td><td class="num">10</td><td><code>scm:stocks</code></td><td class="num">102.6</td><td class="num">88.7</td><td class="num ok">-13.5%</td></tr><tr><td>read-mix</td><td class="num">10</td><td><code>scm:stock-movements</code></td><td class="num">84.1</td><td class="num">72.8</td><td class="num ok">-13.4%</td></tr><tr><td>read-mix</td><td class="num">10</td><td><code>ai:churn</code></td><td class="num">50.9</td><td class="num">45.6</td><td class="num ok">-10.4%</td></tr><tr><td>read-mix</td><td class="num">50</td><td><code>workbench:summary</code></td><td class="num">4,799.3</td><td class="num">1,221.1</td><td class="num ok">-74.6%</td></tr><tr><td>read-mix</td><td class="num">50</td><td><code>workbench:todos</code></td><td class="num">4,059.8</td><td class="num">1,104.3</td><td class="num ok">-72.8%</td></tr><tr><td>read-mix</td><td class="num">50</td><td><code>workbench:messages</code></td><td class="num">2,992.3</td><td class="num">809.5</td><td class="num ok">-72.9%</td></tr><tr><td>read-mix</td><td class="num">50</td><td><code>fin:balance-sheet</code></td><td class="num">519.6</td><td class="num">573.6</td><td class="num bad">+10.4%</td></tr><tr><td>read-mix</td><td class="num">50</td><td><code>bi:dataset-query</code></td><td class="num">370.7</td><td class="num">750.3</td><td class="num bad">+102.4%</td></tr><tr><td>read-mix</td><td class="num">50</td><td><code>hcm:employees</code></td><td class="num">239.1</td><td class="num">339.2</td><td class="num bad">+41.9%</td></tr><tr><td>read-mix</td><td class="num">50</td><td><code>fin:vouchers</code></td><td class="num">183.8</td><td class="num">273.8</td><td class="num bad">+49.0%</td></tr><tr><td>read-mix</td><td class="num">50</td><td><code>scm:stocks</code></td><td class="num">139.9</td><td class="num">223.0</td><td class="num bad">+59.4%</td></tr><tr><td>read-mix</td><td class="num">50</td><td><code>scm:stock-movements</code></td><td class="num">112.6</td><td class="num">182.7</td><td class="num bad">+62.3%</td></tr><tr><td>read-mix</td><td class="num">50</td><td><code>ai:churn</code></td><td class="num">55.6</td><td class="num">82.4</td><td class="num bad">+48.2%</td></tr><tr><td>workbench</td><td class="num">10</td><td><code>workbench:summary</code></td><td class="num">254.0</td><td class="num">142.2</td><td class="num ok">-44.0%</td></tr><tr><td>workbench</td><td class="num">10</td><td><code>workbench:todos</code></td><td class="num">222.4</td><td class="num">157.8</td><td class="num ok">-29.0%</td></tr><tr><td>workbench</td><td class="num">10</td><td><code>workbench:messages</code></td><td class="num">155.0</td><td class="num">82.7</td><td class="num ok">-46.6%</td></tr><tr><td>workbench</td><td class="num">50</td><td><code>workbench:summary</code></td><td class="num">1,257.7</td><td class="num">700.2</td><td class="num ok">-44.3%</td></tr><tr><td>workbench</td><td class="num">50</td><td><code>workbench:todos</code></td><td class="num">950.6</td><td class="num">615.8</td><td class="num ok">-35.2%</td></tr><tr><td>workbench</td><td class="num">50</td><td><code>workbench:messages</code></td><td class="num">765.2</td><td class="num">462.6</td><td class="num ok">-39.5%</td></tr></tbody>
+      </table>
+    </section>
+    
+
+  <h2>基线场景明细</h2>
+  
+    <section class="card">
+      <h3>混读（10 类读请求按权重混合）
+        <span class="muted">[基线]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>29,198</strong></div>
+        <div><span>P95（窗口均值）</span><strong>7,516.7 ms</strong></div>
+        <div><span>SLO P95</span><strong>200 ms</strong></div>
+        <div><span>判定</span><span class="chip bad">显著超阈值 · 7,516.7ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="114.8" x2="520" y2="114.8" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,113.0 10.0,111.7 20.0,111.8 30.0,110.8 40.0,111.0 50.0,112.1 60.0,112.2 70.0,111.3 80.0,112.1 90.0,111.9 100.0,111.4 110.0,112.0 120.0,112.1 130.0,100.9 140.0,93.0 150.0,91.0 160.0,92.3 170.0,92.1 180.0,92.0 190.0,91.4 200.0,92.6 210.0,90.7 220.0,91.8 230.0,91.5 240.0,92.7 250.0,92.8 260.0,83.9 270.0,66.5 280.0,65.7 290.0,66.1 300.0,66.4 310.0,63.6 320.0,65.8 330.0,65.7 340.0,64.3 350.0,63.5 360.0,65.9 370.0,65.6 380.0,65.4 390.0,59.3 400.0,24.5 410.0,13.8 420.0,10.1 430.0,13.0 440.0,16.8 450.0,11.6 460.0,10.9 470.0,13.7 480.0,14.2 490.0,8.9 500.0,8.0 510.0,11.9 520.0,8.9"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>workbench:summary</code></td><td class="num">5,242</td><td class="num">6.6</td><td class="num">4,798.4</td><td class="num">17,617.3</td><td class="num">22,530.7</td><td class="num">30,442.8</td><td class="num">0.00%</td></tr><tr><td><code>workbench:todos</code></td><td class="num">4,622</td><td class="num">5.8</td><td class="num">3,784.9</td><td class="num">13,466.9</td><td class="num">17,097.5</td><td class="num">21,979.7</td><td class="num">0.00%</td></tr><tr><td><code>workbench:messages</code></td><td class="num">2,337</td><td class="num">2.9</td><td class="num">2,760.5</td><td class="num">10,777.0</td><td class="num">14,211.8</td><td class="num">20,166.0</td><td class="num">0.00%</td></tr><tr><td><code>fin:balance-sheet</code></td><td class="num">2,333</td><td class="num">2.9</td><td class="num">307.2</td><td class="num">499.5</td><td class="num">590.4</td><td class="num">687.4</td><td class="num">0.00%</td></tr><tr><td><code>bi:dataset-query</code></td><td class="num">1,469</td><td class="num">1.9</td><td class="num">217.5</td><td class="num">356.4</td><td class="num">443.0</td><td class="num">602.9</td><td class="num">0.00%</td></tr><tr><td><code>hcm:employees</code></td><td class="num">4,104</td><td class="num">5.2</td><td class="num">159.6</td><td class="num">235.0</td><td class="num">269.6</td><td class="num">349.8</td><td class="num">0.00%</td></tr><tr><td><code>fin:vouchers</code></td><td class="num">3,559</td><td class="num">4.5</td><td class="num">88.0</td><td class="num">174.2</td><td class="num">222.9</td><td class="num">296.4</td><td class="num">0.00%</td></tr><tr><td><code>scm:stocks</code></td><td class="num">2,967</td><td class="num">3.7</td><td class="num">87.8</td><td class="num">138.0</td><td class="num">164.4</td><td class="num">485.7</td><td class="num">0.00%</td></tr><tr><td><code>scm:stock-movements</code></td><td class="num">1,680</td><td class="num">2.1</td><td class="num">70.5</td><td class="num">108.4</td><td class="num">144.0</td><td class="num">185.0</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">2</td><td class="num">0.0</td><td class="num">75.0</td><td class="num">77.0</td><td class="num">77.2</td><td class="num">77.2</td><td class="num">0.00%</td></tr><tr><td><code>ai:churn</code></td><td class="num">881</td><td class="num">1.1</td><td class="num">22.1</td><td class="num">57.9</td><td class="num">73.3</td><td class="num">91.5</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">2</td><td class="num">0.0</td><td class="num">7.2</td><td class="num">7.5</td><td class="num">7.5</td><td class="num">7.5</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+    <section class="card">
+      <h3>混写（报销提交 / 审批 / 预测）
+        <span class="muted">[基线]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>275,624</strong></div>
+        <div><span>P95（窗口均值）</span><strong>539.3 ms</strong></div>
+        <div><span>SLO P95</span><strong>500 ms</strong></div>
+        <div><span>判定</span><span class="chip warn">超阈值 · 539.3ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="90.0" x2="520" y2="90.0" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,114.0 10.0,113.4 20.0,113.5 30.0,113.4 40.0,113.5 50.0,113.5 60.0,113.5 70.0,113.5 80.0,113.5 90.0,113.5 100.0,113.5 110.0,113.5 120.0,113.5 130.0,107.8 140.0,102.8 150.0,101.7 160.0,101.7 170.0,101.7 180.0,101.6 190.0,101.9 200.0,102.0 210.0,100.9 220.0,98.5 230.0,100.9 240.0,102.1 250.0,101.9 260.0,95.6 270.0,87.7 280.0,87.5 290.0,87.7 300.0,88.3 310.0,87.3 320.0,88.3 330.0,86.4 340.0,88.3 350.0,88.3 360.0,87.7 370.0,88.2 380.0,87.2 390.0,74.5 400.0,60.8 410.0,51.9 420.0,57.2 430.0,58.6 440.0,56.0 450.0,42.6 460.0,51.2 470.0,8.0 480.0,12.0 490.0,55.0 500.0,61.2 510.0,62.6 520.0,60.7"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>expense:submit</code></td><td class="num">151,914</td><td class="num">191.1</td><td class="num">287.7</td><td class="num">1,087.6</td><td class="num">1,395.4</td><td class="num">6,450.1</td><td class="num">0.00%</td></tr><tr><td><code>setup:todo-ids</code></td><td class="num">40</td><td class="num">0.1</td><td class="num">70.6</td><td class="num">90.7</td><td class="num">97.6</td><td class="num">99.8</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">2</td><td class="num">0.0</td><td class="num">75.6</td><td class="num">78.3</td><td class="num">78.5</td><td class="num">78.6</td><td class="num">0.00%</td></tr><tr><td><code>ai:forecast-run</code></td><td class="num">27,612</td><td class="num">34.7</td><td class="num">37.8</td><td class="num">59.7</td><td class="num">73.2</td><td class="num">955.5</td><td class="num">46.23%</td></tr><tr><td><code>workbench:approve</code></td><td class="num">96,054</td><td class="num">120.8</td><td class="num">6.9</td><td class="num">14.4</td><td class="num">20.0</td><td class="num">300.6</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">2</td><td class="num">0.0</td><td class="num">7.1</td><td class="num">7.3</td><td class="num">7.3</td><td class="num">7.3</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+    <section class="card">
+      <h3>登录与切租户
+        <span class="muted">[基线]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>37,030</strong></div>
+        <div><span>P95（窗口均值）</span><strong>932.2 ms</strong></div>
+        <div><span>SLO P95</span><strong>300 ms</strong></div>
+        <div><span>判定</span><span class="chip bad">显著超阈值 · 932.2ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="96.0" x2="520" y2="96.0" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,105.4 20.8,101.4 41.6,100.6 62.4,101.2 83.2,100.8 104.0,101.2 124.8,100.9 145.6,73.2 166.4,60.7 187.2,59.1 208.0,59.2 228.8,61.0 249.6,59.6 270.4,59.5 291.2,60.8 312.0,60.2 332.8,32.2 353.6,11.2 374.4,11.4 395.2,10.4 416.0,9.4 436.8,8.0 457.6,10.4 478.4,10.4 499.2,11.1 520.0,21.3"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">18,515</td><td class="num">47.5</td><td class="num">638.4</td><td class="num">1,485.4</td><td class="num">1,758.6</td><td class="num">2,511.0</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">18,515</td><td class="num">47.5</td><td class="num">363.1</td><td class="num">1,203.1</td><td class="num">1,451.7</td><td class="num">2,013.3</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+    <section class="card">
+      <h3>工作台聚合首页 / 待办 / 消息
+        <span class="muted">[基线]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>23,862</strong></div>
+        <div><span>P95（窗口均值）</span><strong>1,351.4 ms</strong></div>
+        <div><span>SLO P95</span><strong>200 ms</strong></div>
+        <div><span>判定</span><span class="chip bad">显著超阈值 · 1,351.4ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="107.4" x2="520" y2="107.4" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,107.8 20.8,105.3 41.6,105.7 62.4,105.7 83.2,105.9 104.0,105.9 124.8,105.9 145.6,79.7 166.4,66.4 187.2,66.8 208.0,65.5 228.8,67.0 249.6,68.0 270.4,66.1 291.2,65.6 312.0,66.5 332.8,34.7 353.6,12.9 374.4,8.9 395.2,8.0 416.0,9.1 436.8,12.2 457.6,9.8 478.4,17.2 499.2,12.2 520.0,25.2"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>workbench:summary</code></td><td class="num">9,553</td><td class="num">24.5</td><td class="num">958.0</td><td class="num">2,339.9</td><td class="num">2,799.7</td><td class="num">3,614.9</td><td class="num">0.00%</td></tr><tr><td><code>workbench:todos</code></td><td class="num">9,553</td><td class="num">24.5</td><td class="num">718.8</td><td class="num">1,779.5</td><td class="num">2,153.5</td><td class="num">2,847.4</td><td class="num">0.00%</td></tr><tr><td><code>workbench:messages</code></td><td class="num">4,754</td><td class="num">12.2</td><td class="num">548.6</td><td class="num">1,445.6</td><td class="num">1,787.9</td><td class="num">2,758.7</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">74.7</td><td class="num">74.7</td><td class="num">74.7</td><td class="num">74.7</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">7.4</td><td class="num">7.4</td><td class="num">7.4</td><td class="num">7.4</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+    <section class="card">
+      <h3>HCM 花名册检索 / 通讯录
+        <span class="muted">[基线]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>60,952</strong></div>
+        <div><span>P95（窗口均值）</span><strong>505.4 ms</strong></div>
+        <div><span>SLO P95</span><strong>200 ms</strong></div>
+        <div><span>判定</span><span class="chip bad">显著超阈值 · 505.4ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="92.3" x2="520" y2="92.3" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,108.7 20.8,105.6 41.6,105.6 62.4,105.8 83.2,105.5 104.0,105.6 124.8,105.7 145.6,79.5 166.4,65.0 187.2,65.1 208.0,64.7 228.8,65.6 249.6,65.0 270.4,65.1 291.2,66.5 312.0,64.7 332.8,31.7 353.6,8.1 374.4,8.0 395.2,8.4 416.0,9.1 436.8,9.9 457.6,9.5 478.4,10.1 499.2,9.2 520.0,9.0"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>hcm:employees</code></td><td class="num">43,548</td><td class="num">111.7</td><td class="num">311.6</td><td class="num">800.6</td><td class="num">946.7</td><td class="num">1,260.1</td><td class="num">0.00%</td></tr><tr><td><code>hcm:directory</code></td><td class="num">17,402</td><td class="num">44.6</td><td class="num">294.0</td><td class="num">782.9</td><td class="num">922.5</td><td class="num">1,265.5</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">75.2</td><td class="num">75.2</td><td class="num">75.2</td><td class="num">75.2</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">7.6</td><td class="num">7.6</td><td class="num">7.6</td><td class="num">7.6</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+    <section class="card">
+      <h3>FIN 凭证列表 / 试算平衡 / 明细账
+        <span class="muted">[基线]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>46,413</strong></div>
+        <div><span>P95（窗口均值）</span><strong>794.5 ms</strong></div>
+        <div><span>SLO P95</span><strong>200 ms</strong></div>
+        <div><span>判定</span><span class="chip bad">显著超阈值 · 794.5ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="101.0" x2="520" y2="101.0" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,107.7 20.8,101.5 41.6,100.1 62.4,99.8 83.2,100.0 104.0,99.3 124.8,100.4 145.6,82.2 166.4,69.5 187.2,66.5 208.0,66.8 228.8,66.5 249.6,63.9 270.4,67.4 291.2,66.6 312.0,68.4 332.8,35.4 353.6,8.1 374.4,12.1 395.2,8.0 416.0,10.1 436.8,8.7 457.6,11.0 478.4,12.3 499.2,13.2 520.0,20.6"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>fin:vouchers</code></td><td class="num">28,995</td><td class="num">74.3</td><td class="num">514.0</td><td class="num">1,320.3</td><td class="num">1,530.1</td><td class="num">1,982.8</td><td class="num">0.00%</td></tr><tr><td><code>fin:balance-sheet</code></td><td class="num">11,609</td><td class="num">29.8</td><td class="num">227.1</td><td class="num">465.9</td><td class="num">572.0</td><td class="num">766.5</td><td class="num">0.00%</td></tr><tr><td><code>fin:ledger</code></td><td class="num">5,807</td><td class="num">14.9</td><td class="num">228.2</td><td class="num">465.3</td><td class="num">582.0</td><td class="num">775.7</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">78.1</td><td class="num">78.1</td><td class="num">78.1</td><td class="num">78.1</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">7.7</td><td class="num">7.7</td><td class="num">7.7</td><td class="num">7.7</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+    <section class="card">
+      <h3>SCM 库存 / 物料 / 流水
+        <span class="muted">[基线]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>48,947</strong></div>
+        <div><span>P95（窗口均值）</span><strong>835.6 ms</strong></div>
+        <div><span>SLO P95</span><strong>200 ms</strong></div>
+        <div><span>判定</span><span class="chip bad">显著超阈值 · 835.6ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="102.8" x2="520" y2="102.8" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,110.9 20.8,107.1 41.6,108.0 62.4,108.9 83.2,108.8 104.0,108.4 124.8,108.8 145.6,87.2 166.4,73.4 187.2,73.4 208.0,74.3 228.8,74.5 249.6,74.7 270.4,74.6 291.2,73.2 312.0,73.8 332.8,39.3 353.6,14.4 374.4,10.8 395.2,10.4 416.0,8.0 436.8,9.2 457.6,10.1 478.4,10.3 499.2,9.8 520.0,24.4"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>scm:stocks</code></td><td class="num">28,889</td><td class="num">74.1</td><td class="num">345.2</td><td class="num">1,370.6</td><td class="num">1,712.2</td><td class="num">2,295.6</td><td class="num">0.00%</td></tr><tr><td><code>scm:materials</code></td><td class="num">11,580</td><td class="num">29.7</td><td class="num">252.1</td><td class="num">1,209.3</td><td class="num">1,530.9</td><td class="num">2,124.5</td><td class="num">0.00%</td></tr><tr><td><code>scm:stock-movements</code></td><td class="num">8,476</td><td class="num">21.7</td><td class="num">275.8</td><td class="num">1,174.5</td><td class="num">1,540.1</td><td class="num">2,364.4</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">77.8</td><td class="num">77.8</td><td class="num">77.8</td><td class="num">77.8</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">7.2</td><td class="num">7.2</td><td class="num">7.2</td><td class="num">7.2</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+    <section class="card">
+      <h3>BI 驾驶舱刷新 / 数据集查询
+        <span class="muted">[基线]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>4,243</strong></div>
+        <div><span>P95（窗口均值）</span><strong>9,380.2 ms</strong></div>
+        <div><span>SLO P95</span><strong>200 ms</strong></div>
+        <div><span>判定</span><span class="chip bad">显著超阈值 · 9,380.2ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="114.9" x2="520" y2="114.9" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,112.3 20.8,110.2 41.6,110.4 62.4,110.3 83.2,110.5 104.0,110.5 124.8,110.4 145.6,91.5 166.4,74.6 187.2,74.2 208.0,77.0 228.8,74.6 249.6,77.3 270.4,75.8 291.2,75.8 312.0,73.4 332.8,61.2 353.6,40.6 374.4,21.1 395.2,24.1 416.0,27.2 436.8,22.7 457.6,22.5 478.4,15.7 499.2,8.0 520.0,23.0"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>bi:dashboard-refresh</code></td><td class="num">2,834</td><td class="num">7.3</td><td class="num">6,160.1</td><td class="num">16,999.7</td><td class="num">19,065.9</td><td class="num">23,307.3</td><td class="num">0.00%</td></tr><tr><td><code>bi:dataset-query</code></td><td class="num">1,407</td><td class="num">3.6</td><td class="num">1,838.3</td><td class="num">4,861.9</td><td class="num">5,939.0</td><td class="num">7,606.3</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">77.1</td><td class="num">77.1</td><td class="num">77.1</td><td class="num">77.1</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">7.8</td><td class="num">7.8</td><td class="num">7.8</td><td class="num">7.8</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+    <section class="card">
+      <h3>MOM MRP 运行
+        <span class="muted">[基线]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>476</strong></div>
+        <div><span>P95（窗口均值）</span><strong>13,956.6 ms</strong></div>
+        <div><span>SLO P95</span><strong>500 ms</strong></div>
+        <div><span>判定</span><span class="chip bad">显著超阈值 · 13,956.6ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="114.3" x2="520" y2="114.3" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,112.8 19.3,110.4 38.5,110.1 57.8,110.2 77.0,110.3 96.3,104.7 115.6,96.0 134.8,95.5 154.1,91.6 173.3,95.4 192.6,90.7 211.9,93.0 231.1,89.3 250.4,81.9 269.6,63.2 288.9,38.8 308.1,69.9 327.4,55.1 346.7,45.4 365.9,31.8 385.2,49.1 404.4,8.4 423.7,35.8 443.0,27.7 462.2,34.3 481.5,15.2 500.7,10.2 520.0,8.0"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>mom:mrp-run</code></td><td class="num">474</td><td class="num">1.1</td><td class="num">4,948.2</td><td class="num">22,920.9</td><td class="num">30,075.5</td><td class="num">37,043.4</td><td class="num">69.41%</td></tr><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">97.3</td><td class="num">97.3</td><td class="num">97.3</td><td class="num">97.3</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">8.5</td><td class="num">8.5</td><td class="num">8.5</td><td class="num">8.5</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+
+  <h2>优化后场景明细</h2>
+    <section class="card">
+      <h3>混读（10 类读请求按权重混合）
+        <span class="muted">[优化后]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>43,153</strong></div>
+        <div><span>P95（窗口均值）</span><strong>609.4 ms</strong></div>
+        <div><span>SLO P95</span><strong>200 ms</strong></div>
+        <div><span>判定</span><span class="chip bad">显著超阈值 · 609.4ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="95.8" x2="520" y2="95.8" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,95.4 20.0,89.2 40.0,89.1 60.0,96.0 80.0,97.4 100.0,97.7 120.0,99.4 140.0,98.9 160.0,99.7 180.0,99.4 200.0,99.3 220.0,99.2 240.0,99.5 260.0,50.2 280.0,13.4 300.0,10.8 320.0,8.3 340.0,9.5 360.0,8.0 380.0,9.7 400.0,9.9 420.0,10.7 440.0,9.2 460.0,15.0 480.0,13.8 500.0,15.0 520.0,22.6"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>workbench:summary</code></td><td class="num">7,821</td><td class="num">19.3</td><td class="num">409.6</td><td class="num">1,133.8</td><td class="num">1,324.2</td><td class="num">1,747.0</td><td class="num">0.00%</td></tr><tr><td><code>workbench:todos</code></td><td class="num">6,747</td><td class="num">16.7</td><td class="num">331.0</td><td class="num">1,002.7</td><td class="num">1,211.6</td><td class="num">1,645.3</td><td class="num">0.00%</td></tr><tr><td><code>workbench:messages</code></td><td class="num">3,464</td><td class="num">8.6</td><td class="num">213.3</td><td class="num">723.0</td><td class="num">901.2</td><td class="num">1,310.8</td><td class="num">0.00%</td></tr><tr><td><code>bi:dataset-query</code></td><td class="num">2,148</td><td class="num">5.3</td><td class="num">209.1</td><td class="num">630.1</td><td class="num">895.6</td><td class="num">1,383.2</td><td class="num">0.00%</td></tr><tr><td><code>fin:balance-sheet</code></td><td class="num">3,418</td><td class="num">8.4</td><td class="num">199.4</td><td class="num">515.2</td><td class="num">612.5</td><td class="num">928.3</td><td class="num">0.00%</td></tr><tr><td><code>hcm:employees</code></td><td class="num">6,013</td><td class="num">14.8</td><td class="num">105.3</td><td class="num">306.7</td><td class="num">381.3</td><td class="num">587.6</td><td class="num">0.00%</td></tr><tr><td><code>fin:vouchers</code></td><td class="num">5,296</td><td class="num">13.1</td><td class="num">79.6</td><td class="num">232.0</td><td class="num">318.8</td><td class="num">580.8</td><td class="num">0.00%</td></tr><tr><td><code>scm:stocks</code></td><td class="num">4,303</td><td class="num">10.6</td><td class="num">84.7</td><td class="num">195.4</td><td class="num">269.6</td><td class="num">643.2</td><td class="num">0.00%</td></tr><tr><td><code>scm:stock-movements</code></td><td class="num">2,628</td><td class="num">6.5</td><td class="num">64.5</td><td class="num">158.6</td><td class="num">209.8</td><td class="num">408.1</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">2</td><td class="num">0.0</td><td class="num">100.0</td><td class="num">103.3</td><td class="num">103.6</td><td class="num">103.7</td><td class="num">0.00%</td></tr><tr><td><code>ai:churn</code></td><td class="num">1,311</td><td class="num">3.2</td><td class="num">28.8</td><td class="num">74.0</td><td class="num">91.2</td><td class="num">150.0</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">2</td><td class="num">0.0</td><td class="num">32.4</td><td class="num">34.2</td><td class="num">34.4</td><td class="num">34.4</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+    <section class="card">
+      <h3>工作台聚合首页 / 待办 / 消息
+        <span class="muted">[优化后]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>26,970</strong></div>
+        <div><span>P95（窗口均值）</span><strong>427.4 ms</strong></div>
+        <div><span>SLO P95</span><strong>200 ms</strong></div>
+        <div><span>判定</span><span class="chip bad">显著超阈值 · 427.4ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="83.8" x2="520" y2="83.8" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,99.2 32.5,93.3 65.0,91.2 97.5,93.0 130.0,93.5 162.5,93.1 195.0,92.2 227.5,42.2 260.0,12.8 292.5,13.0 325.0,10.1 357.5,10.8 390.0,9.0 422.5,9.8 455.0,12.0 487.5,8.0 520.0,18.8"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>workbench:summary</code></td><td class="num">10,812</td><td class="num">42.4</td><td class="num">348.3</td><td class="num">651.9</td><td class="num">762.0</td><td class="num">968.5</td><td class="num">0.00%</td></tr><tr><td><code>workbench:todos</code></td><td class="num">10,812</td><td class="num">42.4</td><td class="num">287.3</td><td class="num">573.3</td><td class="num">686.6</td><td class="num">957.4</td><td class="num">0.00%</td></tr><tr><td><code>workbench:messages</code></td><td class="num">5,344</td><td class="num">21.0</td><td class="num">198.7</td><td class="num">415.3</td><td class="num">513.2</td><td class="num">796.1</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">100.4</td><td class="num">100.4</td><td class="num">100.4</td><td class="num">100.4</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">18.2</td><td class="num">18.2</td><td class="num">18.2</td><td class="num">18.2</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+    <section class="card">
+      <h3>HCM 花名册检索 / 通讯录
+        <span class="muted">[优化后]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>50,346</strong></div>
+        <div><span>P95（窗口均值）</span><strong>223.5 ms</strong></div>
+        <div><span>SLO P95</span><strong>200 ms</strong></div>
+        <div><span>判定</span><span class="chip warn">超阈值 · 223.5ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="53.9" x2="520" y2="53.9" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,97.6 32.5,89.2 65.0,89.8 97.5,91.3 130.0,91.3 162.5,92.3 195.0,91.6 227.5,37.3 260.0,11.4 292.5,12.3 325.0,11.7 357.5,8.0 390.0,13.2 422.5,15.6 455.0,13.8 487.5,13.1 520.0,11.8"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>hcm:employees</code></td><td class="num">35,897</td><td class="num">140.8</td><td class="num">152.1</td><td class="num">314.1</td><td class="num">365.5</td><td class="num">550.0</td><td class="num">0.00%</td></tr><tr><td><code>hcm:directory</code></td><td class="num">14,447</td><td class="num">56.6</td><td class="num">124.0</td><td class="num">301.6</td><td class="num">350.5</td><td class="num">456.2</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">98.7</td><td class="num">98.7</td><td class="num">98.7</td><td class="num">98.7</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">22.1</td><td class="num">22.1</td><td class="num">22.1</td><td class="num">22.1</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+    <section class="card">
+      <h3>FIN 凭证列表 / 试算平衡 / 明细账
+        <span class="muted">[优化后]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>35,133</strong></div>
+        <div><span>P95（窗口均值）</span><strong>385.7 ms</strong></div>
+        <div><span>SLO P95</span><strong>200 ms</strong></div>
+        <div><span>判定</span><span class="chip bad">显著超阈值 · 385.7ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="81.1" x2="520" y2="81.1" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,96.6 32.5,86.6 65.0,88.9 97.5,90.0 130.0,89.4 162.5,90.2 195.0,90.5 227.5,47.0 260.0,11.4 292.5,19.1 325.0,8.0 357.5,17.4 390.0,15.7 422.5,15.7 455.0,18.2 487.5,14.6 520.0,27.2"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>fin:vouchers</code></td><td class="num">22,120</td><td class="num">86.8</td><td class="num">243.9</td><td class="num">567.0</td><td class="num">649.4</td><td class="num">853.0</td><td class="num">0.00%</td></tr><tr><td><code>fin:balance-sheet</code></td><td class="num">8,711</td><td class="num">34.2</td><td class="num">141.6</td><td class="num">268.3</td><td class="num">326.5</td><td class="num">457.4</td><td class="num">0.00%</td></tr><tr><td><code>fin:ledger</code></td><td class="num">4,300</td><td class="num">16.9</td><td class="num">141.1</td><td class="num">265.1</td><td class="num">320.8</td><td class="num">410.1</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">88.7</td><td class="num">88.7</td><td class="num">88.7</td><td class="num">88.7</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">20.2</td><td class="num">20.2</td><td class="num">20.2</td><td class="num">20.2</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+    <section class="card">
+      <h3>BI 驾驶舱刷新 / 数据集查询
+        <span class="muted">[优化后]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>2,369</strong></div>
+        <div><span>P95（窗口均值）</span><strong>20,880.6 ms</strong></div>
+        <div><span>SLO P95</span><strong>200 ms</strong></div>
+        <div><span>判定</span><span class="chip bad">显著超阈值 · 20,880.6ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="115.6" x2="520" y2="115.6" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,115.0 40.0,114.5 80.0,114.5 120.0,114.5 160.0,114.5 200.0,114.5 240.0,114.5 280.0,107.3 320.0,87.5 360.0,69.1 400.0,8.0 440.0,8.0 480.0,8.0 520.0,8.0"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>bi:dashboard-refresh</code></td><td class="num">1,610</td><td class="num">6.0</td><td class="num">604.9</td><td class="num">24,237.7</td><td class="num">60,000.7</td><td class="num">60,001.2</td><td class="num">5.16%</td></tr><tr><td><code>bi:dataset-query</code></td><td class="num">757</td><td class="num">2.8</td><td class="num">294.8</td><td class="num">19,959.5</td><td class="num">60,000.8</td><td class="num">60,001.1</td><td class="num">4.89%</td></tr><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">91.9</td><td class="num">91.9</td><td class="num">91.9</td><td class="num">91.9</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">14.7</td><td class="num">14.7</td><td class="num">14.7</td><td class="num">14.7</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+    <section class="card">
+      <h3>MOM MRP 运行
+        <span class="muted">[优化后]</span></h3>
+      <div class="kpis">
+        <div><span>请求总数</span><strong>320</strong></div>
+        <div><span>P95（窗口均值）</span><strong>1,041.3 ms</strong></div>
+        <div><span>SLO P95</span><strong>500 ms</strong></div>
+        <div><span>判定</span><span class="chip bad">显著超阈值 · 1,041.3ms</span></div>
+      </div>
+      <svg viewBox="0 0 520 120" class="spark" preserveAspectRatio="none"><line x1="0" y1="77.1" x2="520" y2="77.1" stroke="#e0533d" stroke-dasharray="4 3" stroke-width="1.2"/><polyline fill="none" stroke="#2f6df6" stroke-width="1.8" points="0.0,47.0 37.1,58.3 74.3,59.8 111.4,58.8 148.6,57.2 185.7,60.7 222.9,58.1 260.0,60.7 297.1,8.8 334.3,8.0 371.4,8.9 408.6,10.5 445.7,9.5 482.9,9.5 520.0,8.2"/></svg>
+      <p class="muted">时间窗 15s；红色虚线为 SLO 阈值。系统资源：</p>
+      <table>
+        <thead><tr><th>接口</th><th class="num">请求数</th><th class="num">RPS</th>
+        <th class="num">P50</th><th class="num">P95</th><th class="num">P99</th>
+        <th class="num">Max</th><th class="num">错误率</th></tr></thead>
+        <tbody><tr><td><code>mom:mrp-run</code></td><td class="num">318</td><td class="num">1.4</td><td class="num">734.1</td><td class="num">1,364.5</td><td class="num">1,389.2</td><td class="num">1,431.1</td><td class="num">22.01%</td></tr><tr><td><code>http://localhost:8080/api/auth/login</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">86.5</td><td class="num">86.5</td><td class="num">86.5</td><td class="num">86.5</td><td class="num">0.00%</td></tr><tr><td><code>http://localhost:8080/api/auth/switch-tenant</code></td><td class="num">1</td><td class="num">0.0</td><td class="num">14.7</td><td class="num">14.7</td><td class="num">14.7</td><td class="num">14.7</td><td class="num">0.00%</td></tr></tbody>
+      </table>
+    </section>
+    
+</main>
+</body>
+</html>

@@ -1,0 +1,17 @@
+[
+  {
+    "vus": 50,
+    "requests": 154364,
+    "rps": 1029.1,
+    "p50": 47.6,
+    "p95": 68.4,
+    "p99": 80.0,
+    "errorRate": 0.0,
+    "endpoints": {
+      "workbench:approve": {
+        "count": 154364,
+        "p95": 68.4
+      }
+    }
+  }
+]

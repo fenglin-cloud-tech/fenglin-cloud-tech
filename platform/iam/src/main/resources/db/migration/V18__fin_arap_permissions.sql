@@ -1,0 +1,37 @@
+-- 应收与收入（FL-FIN-01）、应付与结算（FL-FIN-02）权限点。
+-- 与 domains/fin 中 FinReceivableController / FinPayableController / FinPartyController
+-- 的 @RequirePermission 一一对应：查询、维护、开票/收入确认、收款核销、采购登记、付款核销。
+
+INSERT INTO role_permission (role, permission) VALUES
+ ('PLATFORM_ADMIN', 'fin:ar:read'),
+ ('PLATFORM_ADMIN', 'fin:ar:write'),
+ ('PLATFORM_ADMIN', 'fin:ar:issue'),
+ ('PLATFORM_ADMIN', 'fin:ar:receipt'),
+ ('PLATFORM_ADMIN', 'fin:ap:read'),
+ ('PLATFORM_ADMIN', 'fin:ap:write'),
+ ('PLATFORM_ADMIN', 'fin:ap:register'),
+ ('PLATFORM_ADMIN', 'fin:ap:payment'),
+ ('TENANT_ADMIN', 'fin:ar:read'),
+ ('TENANT_ADMIN', 'fin:ar:write'),
+ ('TENANT_ADMIN', 'fin:ar:issue'),
+ ('TENANT_ADMIN', 'fin:ar:receipt'),
+ ('TENANT_ADMIN', 'fin:ap:read'),
+ ('TENANT_ADMIN', 'fin:ap:write'),
+ ('TENANT_ADMIN', 'fin:ap:register'),
+ ('TENANT_ADMIN', 'fin:ap:payment'),
+ ('FINANCE_ACCOUNTANT', 'fin:ar:read'),
+ ('FINANCE_ACCOUNTANT', 'fin:ar:write'),
+ ('FINANCE_ACCOUNTANT', 'fin:ar:issue'),
+ ('FINANCE_ACCOUNTANT', 'fin:ar:receipt'),
+ ('FINANCE_ACCOUNTANT', 'fin:ap:read'),
+ ('FINANCE_ACCOUNTANT', 'fin:ap:write'),
+ ('FINANCE_ACCOUNTANT', 'fin:ap:register'),
+ ('FINANCE_ACCOUNTANT', 'fin:ap:payment'),
+ ('FINANCE_MANAGER', 'fin:ar:read'),
+ ('FINANCE_MANAGER', 'fin:ar:write'),
+ ('FINANCE_MANAGER', 'fin:ar:issue'),
+ ('FINANCE_MANAGER', 'fin:ar:receipt'),
+ ('FINANCE_MANAGER', 'fin:ap:read'),
+ ('FINANCE_MANAGER', 'fin:ap:write'),
+ ('FINANCE_MANAGER', 'fin:ap:register'),
+ ('FINANCE_MANAGER', 'fin:ap:payment');

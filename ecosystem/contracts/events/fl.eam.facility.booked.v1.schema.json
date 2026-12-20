@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.eam.facility.booked.v1.schema.json",
+  "title": "fl.eam.facility.booked.v1",
+  "description": "会议室预约成功事件（丰麟云资产·设施与空间 EAM-02）。预约写入后经事务性 Outbox 投递，供协同办公日程、门禁授权与访客联动消费，消费端按 eventId 幂等。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bookingId",
+    "meetingRoomId",
+    "roomCode",
+    "roomName",
+    "tenantId",
+    "buildingId",
+    "title",
+    "bookingDate",
+    "startTime",
+    "endTime",
+    "attendeeCount",
+    "bookedAt"
+  ],
+  "properties": {
+    "bookingId": { "type": "string", "maxLength": 40 },
+    "meetingRoomId": { "type": "string", "maxLength": 40 },
+    "roomCode": { "type": "string", "maxLength": 32, "example": "MR-501" },
+    "roomName": { "type": "string", "maxLength": 128, "example": "5F 大会议室" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "buildingId": { "type": "string", "maxLength": 40 },
+    "floorId": { "type": ["string", "null"], "maxLength": 40 },
+    "title": { "type": "string", "maxLength": 160 },
+    "organizerId": { "type": ["string", "null"], "maxLength": 64 },
+    "organizerName": { "type": ["string", "null"], "maxLength": 64 },
+    "departmentName": { "type": ["string", "null"], "maxLength": 64 },
+    "bookingDate": { "type": "string", "format": "date", "example": "2026-12-20" },
+    "startTime": {
+      "type": "string",
+      "pattern": "^[0-9]{2}:[0-9]{2}(:[0-9]{2})?$",
+      "example": "09:00:00"
+    },
+    "endTime": {
+      "type": "string",
+      "pattern": "^[0-9]{2}:[0-9]{2}(:[0-9]{2})?$",
+      "example": "10:30:00"
+    },
+    "attendeeCount": { "type": "integer", "minimum": 1 },
+    "bookedAt": { "type": "string", "format": "date-time" }
+  }
+}

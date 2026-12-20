@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.pm.revenue.recognized.v1.schema.json",
+  "title": "fl.pm.revenue.recognized.v1",
+  "description": "项目收入确认事件（丰麟云项目·成本与收入）。MILESTONE 方式在里程碑达成时自动确认或手工确认；PERCENTAGE 方式按完工百分比确认，累计比例不超过 100%。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "projectId",
+    "projectNo",
+    "revenueId",
+    "revenueNo",
+    "tenantId",
+    "method",
+    "percent",
+    "amount",
+    "recognizedOn",
+    "currency"
+  ],
+  "properties": {
+    "projectId": { "type": "string", "maxLength": 40 },
+    "projectNo": { "type": "string", "maxLength": 40 },
+    "revenueId": { "type": "string", "maxLength": 40 },
+    "revenueNo": { "type": "string", "maxLength": 40, "example": "REV-2026-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "method": { "type": "string", "enum": ["MILESTONE", "PERCENTAGE"] },
+    "milestoneId": { "type": ["string", "null"], "maxLength": 40 },
+    "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "比例小数口径，0.20 表示 20%"
+    },
+    "amount": { "type": "number", "description": "确认金额，DECIMAL(20,2)" },
+    "recognizedOn": { "type": "string", "format": "date" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "default": "CNY" }
+  }
+}

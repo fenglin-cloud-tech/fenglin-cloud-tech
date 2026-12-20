@@ -1,0 +1,2 @@
+scenario,requests,rps,error_rate,vus_max,read_p50,read_p95,read_p99,write_p50,write_p95,write_p99,auth_p50,auth_p95,auth_p99,all_p50,all_p95,all_p99
+bi,26160,217.37,0.0,50,,0,0,,335.5,365.9,,,,,335.5,365.9

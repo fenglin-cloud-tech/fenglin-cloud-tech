@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.hcm.org.changed.v1.schema.json",
+  "title": "fl.hcm.org.changed.v1",
+  "description": "组织变更领域事件（丰麟云人力·组织人事），覆盖法人/部门/岗位/编制的新建、更新与停用",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entityType", "entityId", "action", "tenantId", "parentId", "changedAt"],
+  "properties": {
+    "entityType": { "type": "string", "enum": ["LEGAL_ENTITY", "DEPARTMENT", "POSITION", "HEADCOUNT"] },
+    "entityId": { "type": "string", "maxLength": 64 },
+    "action": { "type": "string", "enum": ["CREATED", "UPDATED", "DISABLED"] },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "parentId": { "type": ["string", "null"], "maxLength": 64 },
+    "changedAt": { "type": "string", "format": "date-time" }
+  }
+}

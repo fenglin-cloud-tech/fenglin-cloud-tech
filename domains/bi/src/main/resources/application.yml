@@ -1,0 +1,65 @@
+server:
+  port: 8097
+  # 请求头上限：权限位图 X-FL-Perms/JWT 在 8KB 处会被 Tomcat/Netty 拒绝（400/431），统一放宽到 32KB；网关仍限流。
+  max-http-request-header-size: 32KB
+  shutdown: graceful
+
+spring:
+  application:
+    name: fl-biz-bi
+  datasource:
+    url: jdbc:h2:mem:bi;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+    hikari:
+      # 刷新聚合是纯 DB 计算（每个组件 1~2 条聚合 SQL），并发度由 fl.bi.refresh.max-concurrency 控制；
+      # 池必须 ≥ 该并发度，否则信号量放行的请求会堵在取连接上（原默认 10 vs 并发 4 尚可，
+      # 并发提到 16 后池同步提到 24，保证「放行的请求一定能立刻拿到连接」）。
+      maximum-pool-size: ${FL_DB_POOL_MAX:24}
+      minimum-idle: ${FL_DB_POOL_MIN:8}
+      connection-timeout: ${FL_DB_POOL_TIMEOUT_MS:5000}
+      pool-name: fl-bi
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  sql:
+    init:
+      mode: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+fl:
+  audit:
+    base-url: ${FL_AUDIT_URI:http://localhost:8084}
+  events:
+    transport: ${FL_EVENTS_TRANSPORT:logging}
+    relay:
+      source: fl-biz-bi
+    http:
+      subscribers: ${FL_BI_EVENT_SUBSCRIBERS:}
+    kafka:
+      bootstrap-servers: ${FL_KAFKA_BOOTSTRAP:localhost:9092}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${FL_DB_HOST:localhost}:${FL_DB_PORT:5432}/fl_bi
+    driver-class-name: org.postgresql.Driver
+    username: ${FL_DB_USER:fenglin}
+    password: ${FL_DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration,classpath:db/postgresql
+
+fl:
+  tenancy:
+    rls:
+      enabled: ${FL_RLS_ENABLED:true}

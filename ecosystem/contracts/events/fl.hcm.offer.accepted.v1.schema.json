@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.hcm.offer.accepted.v1.schema.json",
+  "title": "fl.hcm.offer.accepted.v1",
+  "description": "候选人接受 Offer 领域事件（丰麟云人力·招聘与人才），供入职与账号开通协同消费；消费端按 eventId 幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "offerId", "candidateId", "candidateName", "requisitionId",
+    "baseSalary", "currency", "acceptedBy", "acceptedAt"],
+  "properties": {
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "offerId": { "type": "string", "maxLength": 32 },
+    "candidateId": { "type": "string", "maxLength": 32 },
+    "candidateName": { "type": "string", "maxLength": 64 },
+    "requisitionId": { "type": "string", "maxLength": 32 },
+    "requisitionNo": { "type": ["string", "null"], "maxLength": 32 },
+    "departmentId": { "type": ["string", "null"], "maxLength": 32 },
+    "positionId": { "type": ["string", "null"], "maxLength": 32 },
+    "baseSalary": { "type": "number", "minimum": 0 },
+    "currency": { "type": "string", "maxLength": 8 },
+    "acceptedBy": { "type": "string", "maxLength": 64 },
+    "acceptedAt": { "type": "string", "format": "date-time" }
+  }
+}

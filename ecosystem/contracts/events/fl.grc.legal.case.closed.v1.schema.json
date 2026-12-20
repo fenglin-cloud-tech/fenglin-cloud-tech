@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.grc.legal.case.closed.v1.schema.json",
+  "title": "fl.grc.legal.case.closed.v1",
+  "description": "法务案件结案事件（丰麟云合同·GRC-02 法务与诉讼），下游可冲销预计负债、释放风险敞口、触发回款核销或更新法律风险台账；经事务性 Outbox 投递，消费端按 eventId 幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "caseId", "caseNo", "title", "tenantId", "caseType", "stage", "claimAmount",
+    "currency", "closedAt", "occurredAt"
+  ],
+  "properties": {
+    "caseId": { "type": "string", "maxLength": 40 },
+    "caseNo": { "type": "string", "maxLength": 40, "example": "LGL-2026-0005" },
+    "title": { "type": "string", "maxLength": 128 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "caseType": {
+      "type": "string",
+      "enum": ["LITIGATION", "ARBITRATION", "ENFORCEMENT", "LABOR", "OTHER"],
+      "description": "案件类型：诉讼/仲裁/强制执行/劳动争议/其他"
+    },
+    "stage": {
+      "type": "string",
+      "enum": ["CLOSED"],
+      "description": "结案事件固定为 CLOSED"
+    },
+    "claimAmount": { "type": "number", "description": "涉案金额，DECIMAL(20,2)" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "result": {
+      "type": ["string", "null"],
+      "enum": ["WIN", "LOSS", "PARTIAL", "SETTLEMENT", null],
+      "description": "案件结果：胜诉/败诉/部分支持/和解"
+    },
+    "lawFirmName": { "type": ["string", "null"], "maxLength": 128 },
+    "lawyerName": { "type": ["string", "null"], "maxLength": 64 },
+    "ownerName": { "type": ["string", "null"], "maxLength": 64 },
+    "recoveredAmount": { "type": "number", "description": "结案时累计回款金额，DECIMAL(20,2)" },
+    "closedAt": { "type": "string", "format": "date-time" },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}

@@ -1,0 +1,2561 @@
+/* 丰麟云人力·薪酬与个税：松墨绿 + 黄铜的薪酬账簿视觉体系 */
+.pay-app {
+  --pay-deep: #0a241f;
+  --pay-graphite: #123a31;
+  --pay-slate: #1c4b40;
+  --pay-brass: #ab7f30;
+  --pay-brass-bright: #cf9e4b;
+  --pay-brass-soft: #f8f0e1;
+  --pay-brass-line: #e6d2ac;
+  --pay-ink: #102a24;
+  --pay-body: #2d443d;
+  --pay-muted: #6b7f77;
+  --pay-line: #d8e1db;
+  --pay-line-soft: #e9efea;
+  --pay-bg: #f2f5f1;
+  --pay-card: #ffffff;
+  --pay-ok: #146b52;
+  --pay-ok-soft: #e3f2ea;
+  --pay-warn: #8a6210;
+  --pay-warn-soft: #fbf1dc;
+  --pay-danger: #a23f2e;
+  --pay-danger-soft: #fbe9e4;
+  --pay-info: #2a5a6b;
+  --pay-info-soft: #e7f1f4;
+  color: var(--pay-body);
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+  font-size: 13px;
+  line-height: 1.55;
+  background: var(--pay-bg);
+  min-height: 100%;
+  container-type: inline-size;
+}
+
+.pay-app *,
+.pay-app *::before,
+.pay-app *::after {
+  box-sizing: border-box;
+}
+
+.pay-app h1,
+.pay-app h2,
+.pay-app h3,
+.pay-app h4,
+.pay-app p,
+.pay-app dl,
+.pay-app dt,
+.pay-app dd,
+.pay-app ol,
+.pay-app ul {
+  margin: 0;
+  padding: 0;
+}
+
+.pay-app ul,
+.pay-app ol {
+  list-style: none;
+}
+
+.pay-app button,
+.pay-app input,
+.pay-app select,
+.pay-app textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+.pay-app button {
+  cursor: pointer;
+}
+
+.pay-app button:disabled {
+  cursor: not-allowed;
+}
+
+.pay-muted {
+  color: var(--pay-muted);
+}
+
+.pay-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  font-family: "SF Mono", "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+  letter-spacing: 0.1px;
+}
+
+.pay-ok-text {
+  color: var(--pay-ok);
+}
+
+.pay-warn-text {
+  color: var(--pay-warn);
+}
+
+.pay-danger-text {
+  color: var(--pay-danger);
+}
+
+.pay-kicker {
+  font-size: 10.5px;
+  letter-spacing: 2.4px;
+  color: var(--pay-brass);
+  text-transform: uppercase;
+}
+
+/* ---------- 顶部 ---------- */
+
+.pay-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 62px;
+  padding: 0 22px;
+  color: #eaf2ee;
+  background:
+    linear-gradient(112deg, #061713 0%, #0d2b23 44%, #17453a 100%);
+  border-bottom: 1px solid rgba(207, 158, 75, 0.34);
+  overflow: hidden;
+}
+
+.pay-top::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 74px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 62px);
+  pointer-events: none;
+}
+
+.pay-brand {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pay-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--pay-brass-bright);
+  background: rgba(171, 127, 48, 0.18);
+  color: #f3dfbe;
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: 18px;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 3px rgba(171, 127, 48, 0.14);
+}
+
+.pay-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pay-brand-title {
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+
+.pay-brand-sub {
+  font-size: 10.5px;
+  letter-spacing: 1.2px;
+  color: #8eaaa0;
+  white-space: nowrap;
+}
+
+.pay-top-right {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pay-view-label {
+  font-size: 11px;
+  color: #b9cdc6;
+  white-space: nowrap;
+}
+
+.pay-tenant {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+  max-width: 200px;
+}
+
+.pay-tenant-name {
+  font-size: 12px;
+  color: #e4ece7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pay-tenant-user {
+  font-size: 11px;
+  color: #8ba79d;
+}
+
+.pay-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #dbe8e2;
+  font-size: 12px;
+  letter-spacing: 0.4px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.pay-mode:hover {
+  background: rgba(171, 127, 48, 0.26);
+  border-color: rgba(207, 158, 75, 0.7);
+}
+
+.pay-mode-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7fc9a9;
+}
+
+.pay-mode.is-real .pay-mode-dot {
+  background: var(--pay-brass-bright);
+}
+
+.pay-persona {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e8efeb;
+  font-size: 12px;
+}
+
+.pay-persona option {
+  color: #162a24;
+}
+
+/* ---------- 布局 ---------- */
+
+.pay-shell {
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+  min-height: calc(100vh - 62px);
+  align-items: stretch;
+}
+
+.pay-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 20px 14px 28px;
+  background: linear-gradient(180deg, #edf2ed 0%, #e8eee7 100%);
+  border-right: 1px solid var(--pay-line);
+}
+
+.pay-side::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -1px;
+  width: 3px;
+  height: 100%;
+  background: linear-gradient(180deg, var(--pay-brass) 0 96px, transparent 96px);
+  opacity: 0.55;
+}
+
+.pay-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pay-nav-label {
+  padding: 0 10px 6px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #8a9a92;
+}
+
+.pay-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #3d534b;
+  text-align: left;
+  font-size: 13px;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.pay-nav-item:hover {
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--pay-ink);
+}
+
+.pay-nav-item.active {
+  background: #ffffff;
+  border-color: var(--pay-line);
+  border-left: 3px solid var(--pay-brass);
+  color: var(--pay-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 42, 36, 0.06);
+}
+
+.pay-nav-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #cfdad3;
+  background: #f8faf7;
+  color: #778a82;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.pay-nav-item.active .pay-nav-icon {
+  border-color: var(--pay-brass-line);
+  background: var(--pay-brass-soft);
+  color: var(--pay-brass);
+}
+
+.pay-side-foot {
+  margin-top: auto;
+  padding: 12px 10px 0;
+  border-top: 1px solid #d7e0d9;
+  font-size: 11px;
+  line-height: 1.7;
+  color: #84948c;
+}
+
+.pay-side-foot strong {
+  display: block;
+  color: #5b6f66;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.pay-main {
+  min-width: 0;
+  padding: 22px 26px 46px;
+}
+
+/* ---------- 页头 ---------- */
+
+.pay-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.pay-page-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.pay-page-title h1 {
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: 23px;
+  font-weight: 600;
+  color: var(--pay-ink);
+  letter-spacing: 1px;
+}
+
+.pay-page-desc {
+  margin-top: 5px;
+  max-width: 760px;
+  font-size: 12px;
+  color: var(--pay-muted);
+}
+
+.pay-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* ---------- 按钮 ---------- */
+
+.pay-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #cdd8d1;
+  background: #ffffff;
+  color: var(--pay-body);
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.pay-btn:hover:not(:disabled) {
+  border-color: var(--pay-brass);
+  color: var(--pay-brass);
+}
+
+.pay-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.pay-btn.primary {
+  border-color: var(--pay-graphite);
+  background: var(--pay-graphite);
+  color: #f2f7f4;
+}
+
+.pay-btn.primary:hover:not(:disabled) {
+  border-color: var(--pay-brass);
+  background: var(--pay-brass);
+  color: #fff;
+}
+
+.pay-btn.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--pay-muted);
+}
+
+.pay-btn.ghost:hover:not(:disabled) {
+  background: var(--pay-brass-soft);
+  color: var(--pay-brass);
+}
+
+.pay-btn.danger {
+  border-color: #d9b6ad;
+  background: #fff;
+  color: var(--pay-danger);
+}
+
+.pay-btn.danger:hover:not(:disabled) {
+  border-color: var(--pay-danger);
+  background: var(--pay-danger-soft);
+  color: var(--pay-danger);
+}
+
+.pay-btn.small {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 11px;
+}
+
+.pay-btn:disabled {
+  opacity: 0.45;
+}
+
+.pay-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pay-info);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pay-link:hover {
+  color: var(--pay-brass);
+}
+
+/* ---------- 卡片 ---------- */
+
+.pay-card {
+  background: var(--pay-card);
+  border: 1px solid var(--pay-line);
+  box-shadow: 0 1px 2px rgba(16, 42, 36, 0.04);
+  animation: pay-rise 0.28s ease both;
+}
+
+.pay-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--pay-line-soft);
+}
+
+.pay-card-head h2,
+.pay-card-head h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pay-ink);
+  letter-spacing: 0.6px;
+}
+
+.pay-head-note {
+  font-size: 11px;
+  color: var(--pay-muted);
+}
+
+.pay-card-body {
+  padding: 16px;
+}
+
+/* ---------- 指标卡 ---------- */
+
+.pay-board-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.pay-stat {
+  position: relative;
+  padding: 16px 16px 14px 18px;
+  background: #fff;
+  border: 1px solid var(--pay-line);
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.pay-stat::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--pay-brass);
+  opacity: 0.85;
+}
+
+.pay-stat::after {
+  content: "";
+  position: absolute;
+  right: -26px;
+  top: -26px;
+  width: 84px;
+  height: 84px;
+  border: 1px solid rgba(171, 127, 48, 0.14);
+  transform: rotate(45deg);
+}
+
+.pay-stat:hover {
+  transform: translateY(-2px);
+  border-color: var(--pay-brass-line);
+  box-shadow: 0 8px 20px rgba(16, 42, 36, 0.07);
+}
+
+.pay-stat.is-accent {
+  background: linear-gradient(150deg, #0d2b23 0%, #16453a 58%, #1d5547 100%);
+  border-color: #17453a;
+  color: #e9f2ee;
+}
+
+.pay-stat.is-accent::before {
+  background: var(--pay-brass-bright);
+}
+
+.pay-stat.is-accent::after {
+  background: radial-gradient(circle, rgba(207, 158, 75, 0.22) 0%, transparent 68%);
+}
+
+.pay-stat.is-accent .pay-stat-label,
+.pay-stat.is-accent .pay-stat-foot {
+  color: #9db8ae;
+}
+
+.pay-stat.is-accent .pay-stat-value {
+  color: #f3e3c6;
+}
+
+.pay-stat.is-accent .pay-stat-trend {
+  color: #d8b579;
+}
+
+.pay-stat-label {
+  font-size: 11px;
+  letter-spacing: 1.2px;
+  color: var(--pay-muted);
+}
+
+.pay-stat-value {
+  display: block;
+  margin-top: 8px;
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: 25px;
+  font-weight: 600;
+  color: var(--pay-ink);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.pay-stat-value small {
+  font-family: "PingFang SC", sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--pay-muted);
+}
+
+.pay-stat-value.is-currency {
+  font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 21px;
+  letter-spacing: -0.4px;
+}
+
+.pay-stat-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  font-size: 11px;
+  color: var(--pay-muted);
+}
+
+.pay-stat-trend {
+  color: var(--pay-ok);
+}
+
+/* ---------- 看板 ---------- */
+
+.pay-board-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.pay-board-split-3 {
+  display: grid;
+  grid-template-columns: 1.1fr 1.1fr 0.85fr;
+  gap: 14px;
+}
+
+.pay-dept-row {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr) 104px 54px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--pay-line-soft);
+  font-size: 12px;
+}
+
+.pay-dept-row:last-child {
+  border-bottom: 0;
+}
+
+.pay-dept-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pay-dept-main strong {
+  color: var(--pay-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pay-share-track {
+  position: relative;
+  display: block;
+  height: 9px;
+  background: #edf2ed;
+  overflow: hidden;
+}
+
+.pay-share-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--pay-brass) 0%, var(--pay-brass-bright) 100%);
+  transform-origin: left;
+  animation: pay-grow 0.7s ease both;
+}
+
+.pay-dept-row:nth-child(2n) .pay-share-fill {
+  background: linear-gradient(90deg, #2c5c4d 0%, #4d8170 100%);
+}
+
+.pay-dept-amount {
+  text-align: right;
+  color: var(--pay-ink);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.pay-dept-ratio {
+  text-align: right;
+  color: var(--pay-muted);
+  font-size: 11px;
+}
+
+.pay-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.pay-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.pay-check-item strong {
+  display: block;
+  color: var(--pay-ink);
+  font-weight: 600;
+}
+
+.pay-check-item p {
+  margin-top: 1px;
+  font-size: 11.5px;
+}
+
+.pay-check-dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1px solid var(--pay-line);
+  font-size: 10px;
+  color: var(--pay-muted);
+  background: #fafcf9;
+}
+
+.pay-check-dot.ok {
+  border-color: #bcdccd;
+  background: var(--pay-ok-soft);
+  color: var(--pay-ok);
+}
+
+.pay-check-dot.warn {
+  border-color: var(--pay-brass-line);
+  background: var(--pay-warn-soft);
+  color: var(--pay-warn);
+}
+
+.pay-check-dot.danger {
+  border-color: #e5bdb3;
+  background: var(--pay-danger-soft);
+  color: var(--pay-danger);
+}
+
+.pay-trend {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 168px;
+  padding-top: 12px;
+}
+
+.pay-trend-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  height: 100%;
+  min-width: 0;
+}
+
+.pay-trend-value {
+  font-size: 10px;
+  color: var(--pay-muted);
+  white-space: nowrap;
+}
+
+.pay-trend-bar {
+  width: 100%;
+  max-width: 34px;
+  background: linear-gradient(180deg, #3f7263 0%, #d9e7e0 100%);
+  border-top: 2px solid var(--pay-brass);
+  transition: height 0.4s ease;
+}
+
+.pay-trend-col.is-current .pay-trend-bar {
+  background: linear-gradient(180deg, var(--pay-brass) 0%, #f0dfc2 100%);
+}
+
+.pay-trend-col.is-current .pay-trend-label {
+  color: var(--pay-brass);
+  font-weight: 600;
+}
+
+.pay-trend-label {
+  font-size: 10.5px;
+  color: var(--pay-muted);
+  white-space: nowrap;
+}
+
+.pay-todo-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px dashed var(--pay-line-soft);
+  background: none;
+  text-align: left;
+}
+
+.pay-todo-row:last-child {
+  border-bottom: 0;
+}
+
+.pay-todo-row:hover .pay-todo-main strong {
+  color: var(--pay-brass);
+}
+
+.pay-todo-tone {
+  flex: none;
+  width: 3px;
+  height: 30px;
+  margin-top: 2px;
+  background: var(--pay-info);
+}
+
+.pay-todo-tone.warn {
+  background: var(--pay-brass);
+}
+
+.pay-todo-tone.danger {
+  background: var(--pay-danger);
+}
+
+.pay-todo-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.pay-todo-main strong {
+  color: var(--pay-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: color 0.18s ease;
+}
+
+.pay-todo-main .pay-muted {
+  font-size: 11px;
+}
+
+.pay-mini-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.pay-mini-kv > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--pay-line-soft);
+  font-size: 12px;
+}
+
+.pay-mini-kv > div:last-child {
+  border-bottom: 0;
+}
+
+.pay-mini-kv dt {
+  color: var(--pay-muted);
+}
+
+.pay-mini-kv dd {
+  color: var(--pay-ink);
+  font-weight: 500;
+  text-align: right;
+}
+
+/* ---------- 工具条与筛选 ---------- */
+
+.pay-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  background: #fff;
+  border: 1px solid var(--pay-line);
+  flex-wrap: wrap;
+}
+
+.pay-toolbar-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.pay-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pay-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.pay-field-label {
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  color: var(--pay-muted);
+}
+
+.pay-input,
+.pay-select,
+.pay-textarea {
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid #cfdad3;
+  background: #fff;
+  color: var(--pay-ink);
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.pay-input:focus,
+.pay-select:focus,
+.pay-textarea:focus {
+  border-color: var(--pay-brass);
+  box-shadow: 0 0 0 2px rgba(171, 127, 48, 0.14);
+}
+
+.pay-input::placeholder,
+.pay-textarea::placeholder {
+  color: #a6b3ac;
+}
+
+.pay-input-mini {
+  width: 76px;
+  height: 26px;
+  padding: 0 6px;
+  font-size: 11.5px;
+  text-align: right;
+}
+
+.pay-form-hint {
+  font-size: 10.5px;
+  color: var(--pay-muted);
+}
+
+.pay-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.pay-dept-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pay-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--pay-line);
+  background: #fbfcfa;
+  color: var(--pay-body);
+  font-size: 11.5px;
+}
+
+.pay-chip span {
+  font-family: "SF Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  color: var(--pay-muted);
+}
+
+.pay-chip:hover {
+  border-color: var(--pay-brass-line);
+  color: var(--pay-brass);
+}
+
+.pay-chip.active {
+  border-color: var(--pay-brass);
+  background: var(--pay-brass-soft);
+  color: var(--pay-ink);
+}
+
+.pay-chip.active span {
+  color: var(--pay-brass);
+}
+
+/* ---------- 表格 ---------- */
+
+.pay-table-wrap {
+  background: #fff;
+  border: 1px solid var(--pay-line);
+  overflow-x: auto;
+}
+
+.pay-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.pay-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 12px;
+  background: #f4f7f2;
+  border-bottom: 1px solid var(--pay-line);
+  color: #6b7e76;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.pay-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--pay-line-soft);
+  vertical-align: middle;
+}
+
+.pay-table tbody tr {
+  transition: background 0.16s ease;
+}
+
+.pay-table tbody tr:hover {
+  background: #fbf7ef;
+}
+
+.pay-table tbody tr.is-clickable {
+  cursor: pointer;
+}
+
+.pay-table tbody tr.is-selected {
+  background: #fbf5e9;
+  box-shadow: inset 3px 0 0 var(--pay-brass);
+}
+
+.pay-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pay-cell-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pay-cell-main strong {
+  color: var(--pay-ink);
+  font-weight: 600;
+}
+
+.pay-cell-sub {
+  font-size: 11px;
+  color: var(--pay-muted);
+}
+
+.pay-table .pay-cell-amount {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pay-table th.pay-cell-amount {
+  text-align: right;
+}
+
+.pay-table .pay-actions-cell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pay-amount-strong {
+  color: var(--pay-ink);
+  font-weight: 600;
+}
+
+.pay-total-row td {
+  border-top: 1px solid var(--pay-line);
+  background: #f7f9f5;
+  color: var(--pay-ink);
+  font-weight: 600;
+}
+
+.pay-table-foot {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--pay-muted);
+}
+
+.pay-mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.pay-mini-table th {
+  padding: 8px 10px;
+  background: #f6f8f4;
+  border-bottom: 1px solid var(--pay-line);
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  color: #75877f;
+}
+
+.pay-mini-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--pay-line-soft);
+}
+
+.pay-mini-table tfoot td {
+  border-top: 1px solid var(--pay-line);
+  border-bottom: 0;
+  background: #f9fbf7;
+  color: var(--pay-ink);
+  font-weight: 600;
+}
+
+/* ---------- 分页 ---------- */
+
+.pay-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--pay-line);
+  border-top: 0;
+  background: #fff;
+  font-size: 12px;
+  color: var(--pay-muted);
+  flex-wrap: wrap;
+}
+
+.pay-pager-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pay-page-btn {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid #d6dfd9;
+  background: #fff;
+  color: var(--pay-body);
+  font-size: 12px;
+}
+
+.pay-page-btn:hover:not(:disabled) {
+  border-color: var(--pay-brass);
+  color: var(--pay-brass);
+}
+
+.pay-page-btn.active {
+  border-color: var(--pay-graphite);
+  background: var(--pay-graphite);
+  color: #fff;
+}
+
+.pay-page-btn:disabled {
+  opacity: 0.4;
+}
+
+/* ---------- 徽标 ---------- */
+
+.pay-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.pay-badge::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pay-badge.ok {
+  color: var(--pay-ok);
+  background: var(--pay-ok-soft);
+  border-color: #c8e2d7;
+}
+
+.pay-badge.warn {
+  color: var(--pay-warn);
+  background: var(--pay-warn-soft);
+  border-color: #ecd9b4;
+}
+
+.pay-badge.danger {
+  color: var(--pay-danger);
+  background: var(--pay-danger-soft);
+  border-color: #eccac2;
+}
+
+.pay-badge.info {
+  color: var(--pay-info);
+  background: var(--pay-info-soft);
+  border-color: #cfe0e6;
+}
+
+.pay-badge.gray {
+  color: #667a72;
+  background: #eff2ef;
+  border-color: #dde3df;
+}
+
+.pay-badge.copper {
+  color: var(--pay-brass);
+  background: var(--pay-brass-soft);
+  border-color: var(--pay-brass-line);
+}
+
+/* ---------- 汇总 ---------- */
+
+.pay-table-summary,
+.pay-tax-summary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--pay-line);
+  background: var(--pay-line);
+  margin-bottom: 14px;
+}
+
+.pay-tax-summary {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.pay-summary-cell {
+  padding: 12px 14px;
+  background: #fff;
+}
+
+.pay-summary-cell span {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  color: var(--pay-muted);
+}
+
+.pay-summary-cell strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--pay-ink);
+}
+
+.pay-summary-cell.is-accent {
+  background: linear-gradient(140deg, #123a31 0%, #1c4b40 100%);
+}
+
+.pay-summary-cell.is-accent span {
+  color: #a9c2b8;
+}
+
+.pay-summary-cell.is-accent strong {
+  color: #f3e2c4;
+}
+
+/* ---------- 薪资档案 ---------- */
+
+.pay-profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 14px;
+  align-items: start;
+}
+
+.pay-profile-side {
+  position: sticky;
+  top: 0;
+}
+
+.pay-profile-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.pay-profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--pay-brass-line);
+  background: var(--pay-brass-soft);
+  color: var(--pay-brass);
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 20px;
+}
+
+.pay-profile-id strong {
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 16px;
+  color: var(--pay-ink);
+}
+
+.pay-profile-id p {
+  font-size: 11.5px;
+}
+
+.pay-value-panel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin-bottom: 12px;
+  background: var(--pay-line);
+  border: 1px solid var(--pay-line);
+}
+
+.pay-value-cell {
+  padding: 9px 10px;
+  background: #fbfcfa;
+}
+
+.pay-value-cell span {
+  display: block;
+  font-size: 10.5px;
+  color: var(--pay-muted);
+}
+
+.pay-value-cell strong {
+  display: block;
+  margin-top: 3px;
+  font-family: "SF Mono", ui-monospace, monospace;
+  font-size: 12.5px;
+  color: var(--pay-ink);
+}
+
+.pay-kv {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+
+.pay-kv.single {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+
+.pay-kv > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--pay-line-soft);
+}
+
+.pay-kv dt {
+  font-size: 11px;
+  color: var(--pay-muted);
+  white-space: nowrap;
+}
+
+.pay-kv dd {
+  font-size: 12px;
+  color: var(--pay-ink);
+  text-align: right;
+  word-break: break-all;
+}
+
+/* ---------- 配置 ---------- */
+
+.pay-subtabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--pay-line);
+}
+
+.pay-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--pay-muted);
+  font-size: 13px;
+  margin-bottom: -1px;
+}
+
+.pay-subtab:hover {
+  color: var(--pay-brass);
+}
+
+.pay-subtab.active {
+  border-bottom-color: var(--pay-brass);
+  color: var(--pay-ink);
+  font-weight: 600;
+}
+
+.pay-subtab-count {
+  font-family: "SF Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  color: var(--pay-muted);
+  padding: 0 5px;
+  border: 1px solid var(--pay-line);
+}
+
+.pay-subtabs-note {
+  margin-left: auto;
+  font-size: 11px;
+  padding-bottom: 6px;
+}
+
+.pay-social-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.pay-inline-note {
+  padding: 9px 11px;
+  background: var(--pay-brass-soft);
+  border: 1px solid var(--pay-brass-line);
+  font-size: 11.5px;
+  color: #74552f;
+}
+
+.pay-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 16px;
+}
+
+.pay-form-grid .span-2 {
+  grid-column: span 2;
+}
+
+/* ---------- 算薪向导 ---------- */
+
+.pay-wizard-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 16px;
+}
+
+.pay-wizard-head h2 {
+  margin-top: 2px;
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--pay-ink);
+}
+
+.pay-wizard-head p {
+  margin-top: 4px;
+  max-width: 680px;
+  font-size: 12px;
+}
+
+.pay-wizard-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.pay-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px;
+  margin-bottom: 16px;
+  background: var(--pay-line);
+  border: 1px solid var(--pay-line);
+}
+
+.pay-step {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 13px;
+  background: #fff;
+}
+
+.pay-step-index {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 1px solid var(--pay-line);
+  background: #fbfcfa;
+  color: var(--pay-muted);
+  font-family: "SF Mono", ui-monospace, monospace;
+  font-size: 11px;
+}
+
+.pay-step strong {
+  display: block;
+  color: var(--pay-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.pay-step p {
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.pay-step.active {
+  background: #fdf8ef;
+  box-shadow: inset 0 -2px 0 var(--pay-brass);
+}
+
+.pay-step.active .pay-step-index {
+  border-color: var(--pay-brass);
+  background: var(--pay-brass-soft);
+  color: var(--pay-brass);
+}
+
+.pay-step.active strong {
+  color: var(--pay-ink);
+}
+
+.pay-step.done .pay-step-index {
+  border-color: #bcdccd;
+  background: var(--pay-ok-soft);
+  color: var(--pay-ok);
+}
+
+.pay-step.done strong {
+  color: var(--pay-ok);
+}
+
+.pay-wizard-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.9fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.pay-wizard-main,
+.pay-wizard-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.pay-preview-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin-bottom: 14px;
+  background: var(--pay-line);
+  border: 1px solid var(--pay-line);
+}
+
+.pay-preview-cell {
+  padding: 10px 12px;
+  background: #fbfcfa;
+}
+
+.pay-preview-cell span {
+  display: block;
+  font-size: 10.5px;
+  color: var(--pay-muted);
+}
+
+.pay-preview-cell strong {
+  display: block;
+  margin-top: 4px;
+  font-family: "SF Mono", ui-monospace, monospace;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pay-ink);
+  white-space: nowrap;
+}
+
+.pay-approval-box {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 13px;
+  margin-bottom: 12px;
+  border: 1px solid var(--pay-brass-line);
+  background: #fdf8ef;
+}
+
+.pay-approval-box strong {
+  color: var(--pay-ink);
+  font-size: 12.5px;
+}
+
+.pay-approval-box p {
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.pay-lock-note {
+  padding: 11px 13px;
+  border: 1px solid #c8e2d7;
+  background: var(--pay-ok-soft);
+  color: var(--pay-ok);
+  font-size: 12px;
+}
+
+.pay-wizard-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--pay-line-soft);
+}
+
+/* ---------- 工资条 ---------- */
+
+.pay-payslip-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.pay-payslip-list {
+  background: #fff;
+  border: 1px solid var(--pay-line);
+  max-height: 720px;
+  overflow-y: auto;
+}
+
+.pay-payslip-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--pay-line-soft);
+  font-size: 11.5px;
+  color: var(--pay-ink);
+  font-weight: 600;
+}
+
+.pay-payslip-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--pay-line-soft);
+  border-left: 3px solid transparent;
+  background: none;
+  text-align: left;
+}
+
+.pay-payslip-item:last-child {
+  border-bottom: 0;
+}
+
+.pay-payslip-item:hover {
+  background: #fbf7ef;
+}
+
+.pay-payslip-item.active {
+  background: #fdf8ef;
+  border-left-color: var(--pay-brass);
+}
+
+.pay-payslip-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: 1px solid var(--pay-line);
+  background: #f8faf7;
+  color: var(--pay-brass);
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 14px;
+}
+
+.pay-payslip-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.pay-payslip-main strong {
+  color: var(--pay-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.pay-payslip-main .pay-muted {
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pay-payslip-amount {
+  font-size: 11.5px;
+  color: var(--pay-ink);
+  white-space: nowrap;
+}
+
+.pay-payslip-sheet {
+  position: relative;
+  padding: 20px 22px;
+  background:
+    linear-gradient(180deg, #fffefb 0%, #ffffff 22%);
+  border: 1px solid var(--pay-line);
+  border-top: 3px solid var(--pay-brass);
+  box-shadow: 0 10px 30px rgba(16, 42, 36, 0.05);
+}
+
+.pay-payslip-sheet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(0deg, rgba(18, 58, 49, 0.018) 0 1px, transparent 1px 28px);
+  pointer-events: none;
+}
+
+.pay-payslip-sheet-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--pay-line);
+}
+
+.pay-payslip-company {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.pay-sheet-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--pay-brass);
+  background: var(--pay-brass-soft);
+  color: var(--pay-brass);
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 19px;
+}
+
+.pay-payslip-company strong {
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 16px;
+  color: var(--pay-ink);
+  letter-spacing: 0.5px;
+}
+
+.pay-payslip-company p {
+  font-size: 10.5px;
+  letter-spacing: 0.6px;
+}
+
+.pay-sheet-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.pay-sheet-period {
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 14px;
+  color: var(--pay-ink);
+}
+
+.pay-sheet-employee {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 14px;
+  padding: 13px 0;
+  border-bottom: 1px dashed var(--pay-line);
+}
+
+.pay-sheet-employee span {
+  display: block;
+  font-size: 10.5px;
+  color: var(--pay-muted);
+}
+
+.pay-sheet-employee strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--pay-ink);
+}
+
+.pay-sheet-tables {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 14px 0;
+}
+
+.pay-sheet-section-title {
+  margin-bottom: 6px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--pay-muted);
+}
+
+.pay-sheet-net {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px solid var(--pay-brass-line);
+  background: linear-gradient(135deg, #fdf8ef 0%, #f8efe0 100%);
+}
+
+.pay-sheet-net > div > span {
+  display: block;
+  font-size: 11px;
+  color: var(--pay-muted);
+}
+
+.pay-sheet-net strong {
+  display: block;
+  margin-top: 2px;
+  font-family: "SF Mono", ui-monospace, monospace;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--pay-ink);
+}
+
+.pay-sheet-net p {
+  margin-top: 3px;
+  font-size: 10.5px;
+}
+
+.pay-sheet-bank {
+  text-align: right;
+}
+
+.pay-sheet-bank strong {
+  font-family: "PingFang SC", sans-serif;
+  font-size: 13px;
+}
+
+.pay-sheet-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--pay-line);
+}
+
+.pay-sheet-foot p {
+  max-width: 640px;
+  font-size: 10.5px;
+  line-height: 1.75;
+}
+
+/* ---------- 个税 ---------- */
+
+.pay-rate {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 6px;
+  border: 1px solid var(--pay-brass-line);
+  background: var(--pay-brass-soft);
+  color: var(--pay-brass);
+  font-family: "SF Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.pay-tax-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  margin-top: 14px;
+}
+
+/* ---------- 银行代发 ---------- */
+
+.pay-bank-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.9fr);
+  gap: 0;
+  margin-bottom: 14px;
+  background:
+    linear-gradient(130deg, #0c241e 0%, #123a31 52%, #1a4a3e 100%);
+  border: 1px solid #17453a;
+  color: #e9f2ee;
+  overflow: hidden;
+}
+
+.pay-bank-hero-main {
+  padding: 22px 24px;
+}
+
+.pay-bank-hero-main .pay-kicker {
+  color: var(--pay-brass-bright);
+}
+
+.pay-bank-hero-main h2 {
+  margin-top: 4px;
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 24px;
+  font-weight: 600;
+  color: #f5ead7;
+  letter-spacing: 1px;
+}
+
+.pay-bank-hero-main p {
+  margin-top: 5px;
+  max-width: 620px;
+  font-size: 11.5px;
+  color: #9fb9af;
+}
+
+.pay-bank-stats {
+  display: flex;
+  gap: 30px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.pay-bank-stats span {
+  display: block;
+  font-size: 10.5px;
+  letter-spacing: 0.8px;
+  color: #93aea4;
+}
+
+.pay-bank-stats strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 18px;
+  color: #f3e3c6;
+}
+
+.pay-bank-file {
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.055);
+  border-left: 1px solid rgba(207, 158, 75, 0.28);
+}
+
+.pay-bank-file.is-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+}
+
+.pay-bank-file-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.pay-bank-file-name {
+  display: block;
+  font-family: "SF Mono", ui-monospace, monospace;
+  font-size: 12px;
+  color: #e7d3ad;
+  word-break: break-all;
+}
+
+.pay-bank-file .pay-kv dt {
+  color: #93aea4;
+}
+
+.pay-bank-file .pay-kv dd {
+  color: #e9f2ee;
+}
+
+.pay-bank-file .pay-kv > div {
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+.pay-bank-file-empty {
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 14px;
+  color: #d8c39d;
+}
+
+/* ---------- 状态占位 ---------- */
+
+.pay-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 46px 20px;
+  border: 1px dashed var(--pay-line);
+  background: #fff;
+  text-align: center;
+}
+
+.pay-state.is-compact {
+  padding: 22px 14px;
+}
+
+.pay-state-title {
+  font-size: 13px;
+  color: var(--pay-ink);
+}
+
+.pay-state-desc {
+  max-width: 520px;
+  font-size: 12px;
+}
+
+.pay-state-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #d6dfd9;
+  color: #93a39b;
+  font-family: Georgia, serif;
+  font-size: 17px;
+}
+
+.pay-state.is-error .pay-state-icon {
+  border-color: #e2c2ba;
+  background: var(--pay-danger-soft);
+  color: var(--pay-danger);
+}
+
+.pay-spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid #e2e8e3;
+  border-top-color: var(--pay-brass);
+  border-radius: 50%;
+  animation: pay-spin 0.8s linear infinite;
+}
+
+.pay-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.pay-skeleton span {
+  display: block;
+  height: 10px;
+  background: linear-gradient(90deg, #eef2ed 0%, #f8faf6 50%, #eef2ed 100%);
+  background-size: 200% 100%;
+  animation: pay-shimmer 1.4s ease infinite;
+}
+
+.pay-skeleton span:nth-child(2n) {
+  width: 82%;
+}
+
+/* ---------- 弹窗 ---------- */
+
+.pay-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 46px 18px 30px;
+  background: rgba(8, 22, 18, 0.54);
+  backdrop-filter: blur(2px);
+  overflow-y: auto;
+}
+
+.pay-dialog {
+  width: min(680px, 100%);
+  background: #fff;
+  border: 1px solid #cfdad3;
+  border-top: 3px solid var(--pay-brass);
+  box-shadow: 0 26px 60px rgba(6, 20, 16, 0.28);
+  animation: pay-rise 0.24s ease both;
+}
+
+.pay-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px 13px;
+  border-bottom: 1px solid var(--pay-line-soft);
+}
+
+.pay-dialog-head h2 {
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 17px;
+  color: var(--pay-ink);
+  letter-spacing: 0.5px;
+}
+
+.pay-dialog-head p {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--pay-muted);
+}
+
+.pay-dialog-close {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #d6dfd9;
+  background: #fff;
+  color: #75877f;
+  line-height: 1;
+  font-size: 15px;
+}
+
+.pay-dialog-close:hover {
+  border-color: var(--pay-brass);
+  color: var(--pay-brass);
+}
+
+.pay-dialog-body {
+  padding: 16px 18px;
+  max-height: min(66vh, 620px);
+  overflow-y: auto;
+}
+
+.pay-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--pay-line-soft);
+  background: #fbfcfa;
+}
+
+.pay-dialog-error {
+  margin-bottom: 12px;
+  padding: 8px 11px;
+  border: 1px solid #eccac2;
+  background: var(--pay-danger-soft);
+  color: var(--pay-danger);
+  font-size: 12px;
+}
+
+/* ---------- 提示与无权限 ---------- */
+
+.pay-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 80;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  background: #102a24;
+  color: #ecf3ef;
+  border-left: 3px solid var(--pay-brass);
+  box-shadow: 0 12px 28px rgba(6, 20, 16, 0.26);
+  font-size: 12.5px;
+  animation: pay-rise 0.24s ease both;
+}
+
+.pay-denied {
+  max-width: 620px;
+  margin: 40px auto;
+  padding: 28px;
+  text-align: center;
+}
+
+.pay-denied h3 {
+  margin-bottom: 8px;
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 18px;
+  color: var(--pay-ink);
+}
+
+.pay-denied code {
+  padding: 1px 5px;
+  border: 1px solid var(--pay-brass-line);
+  background: var(--pay-brass-soft);
+  color: var(--pay-brass);
+  font-size: 11.5px;
+}
+
+/* ---------- 动效 ---------- */
+
+@keyframes pay-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pay-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes pay-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes pay-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- 响应式 ---------- */
+
+@container (max-width: 1320px) {
+  .pay-board-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pay-board-split-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 1180px) {
+  .pay-board-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pay-board-split,
+  .pay-board-split-3,
+  .pay-wizard-layout,
+  .pay-social-layout,
+  .pay-tax-layout,
+  .pay-profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pay-profile-side {
+    position: static;
+  }
+
+  .pay-table-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pay-bank-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pay-bank-file {
+    border-left: 0;
+    border-top: 1px solid rgba(207, 158, 75, 0.28);
+  }
+}
+
+@container (max-width: 960px) {
+  .pay-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pay-side {
+    flex-direction: row;
+    gap: 8px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--pay-line);
+  }
+
+  .pay-side::before {
+    display: none;
+  }
+
+  .pay-nav-group {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .pay-nav-label,
+  .pay-side-foot {
+    display: none;
+  }
+
+  .pay-nav-item {
+    white-space: nowrap;
+    border: 1px solid var(--pay-line);
+    background: #fff;
+  }
+
+  .pay-nav-item.active {
+    border-left-width: 1px;
+    box-shadow: inset 0 -2px 0 var(--pay-brass);
+  }
+
+  .pay-main {
+    padding: 16px 14px 40px;
+  }
+
+  .pay-top {
+    padding: 0 14px;
+    gap: 8px;
+  }
+
+  .pay-top-right {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .pay-brand-sub,
+  .pay-tenant,
+  .pay-view-label {
+    display: none;
+  }
+
+  .pay-brand-title {
+    font-size: 13px;
+    letter-spacing: 1px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pay-mode {
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+
+  .pay-mode-dot {
+    display: none;
+  }
+
+  .pay-page-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pay-page-actions {
+    justify-content: flex-start;
+  }
+
+  .pay-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pay-payslip-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pay-payslip-list {
+    display: flex;
+    max-height: none;
+    overflow-x: auto;
+  }
+
+  .pay-payslip-list-head {
+    display: none;
+  }
+
+  .pay-payslip-item {
+    min-width: 200px;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+  }
+
+  .pay-payslip-item.active {
+    border-left-color: transparent;
+    border-bottom-color: var(--pay-brass);
+  }
+}
+
+@container (max-width: 720px) {
+  .pay-persona {
+    display: none;
+  }
+
+  .pay-brand-mark {
+    width: 30px;
+    height: 30px;
+    font-size: 15px;
+  }
+
+  .pay-brand-title {
+    font-size: 12.5px;
+  }
+
+  .pay-board-stats,
+  .pay-summary-cell,
+  .pay-preview-summary,
+  .pay-form-grid,
+  .pay-value-panel,
+  .pay-kv,
+  .pay-sheet-employee,
+  .pay-sheet-tables,
+  .pay-tax-summary,
+  .pay-table-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pay-form-grid .span-2 {
+    grid-column: span 1;
+  }
+
+  .pay-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pay-page-title h1 {
+    font-size: 19px;
+  }
+
+  .pay-step p {
+    display: none;
+  }
+
+  .pay-dept-row {
+    grid-template-columns: 110px minmax(0, 1fr) 84px;
+  }
+
+  .pay-dept-ratio {
+    display: none;
+  }
+
+  .pay-payslip-sheet {
+    padding: 14px;
+  }
+
+  .pay-sheet-net strong {
+    font-size: 21px;
+  }
+
+  .pay-bank-stats {
+    gap: 18px;
+  }
+
+  .pay-toolbar {
+    padding: 12px;
+  }
+
+  .pay-filters {
+    width: 100%;
+  }
+
+  .pay-filters .pay-field {
+    flex: 1 1 44%;
+  }
+
+  .pay-filters .pay-field .pay-input,
+  .pay-filters .pay-field .pay-select {
+    width: 100%;
+  }
+
+  .pay-toolbar-right {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .pay-table {
+    min-width: 960px;
+  }
+
+  .pay-payslip-table {
+    min-width: 0;
+  }
+}

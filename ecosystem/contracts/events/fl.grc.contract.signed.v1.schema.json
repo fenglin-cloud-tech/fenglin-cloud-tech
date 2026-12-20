@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.grc.contract.signed.v1.schema.json",
+  "title": "fl.grc.contract.signed.v1",
+  "description": "合同签署完成事件（丰麟云合同·合同全生命周期），下游可启动履约、开票或收入确认",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractId", "contractNo", "contractName", "tenantId", "signType", "signerName",
+    "signedAt", "amount", "currency", "occurredAt"
+  ],
+  "properties": {
+    "contractId": { "type": "string", "maxLength": 40 },
+    "contractNo": { "type": "string", "maxLength": 40 },
+    "contractName": { "type": "string", "maxLength": 128 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "signType": { "type": "string", "enum": ["INTERNAL", "SCAN"] },
+    "signerName": { "type": "string", "maxLength": 64 },
+    "signedAt": { "type": "string", "format": "date-time" },
+    "amount": { "type": "number" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "counterpartyName": { "type": "string", "maxLength": 128 },
+    "fileName": { "type": ["string", "null"], "maxLength": 200, "description": "线下扫描件文件名" },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}

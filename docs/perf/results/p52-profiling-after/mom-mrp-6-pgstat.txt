@@ -1,0 +1,25 @@
+324669.7|943|344.29|943|SELECT tenant_id FROM mom_mrp_run_lock WHERE tenant_id = $1 FOR UPDATE
+16792.4|743084|0.02|743084|INSERT INTO mom_planned_order (id, tenant_id, run_id, order_no, material_id, material_code, material_name, unit, order_type, quantity, start_date, due_date, status, source_type, source_ref, created_at) VALUES ($1, $2, $3
+14780.5|754400|0.02|754400|INSERT INTO mom_mrp_demand (id, tenant_id, run_id, level, material_id, material_code, material_name, unit, gross_requirement, on_hand_qty, in_transit_qty, safety_stock, net_requirement, planned_order_qty, planned_start_d
+1498.7|943|1.59|754400|SELECT * FROM mom_mrp_demand WHERE tenant_id = $1 AND run_id = $2 ORDER BY level, material_code
+1299.8|943|1.38|743084|SELECT * FROM mom_planned_order WHERE tenant_id = $1 AND run_id = $2 ORDER BY due_date, material_code
+1200.4|943|1.27|1091994|SELECT * FROM mom_bom_line WHERE tenant_id = $1 ORDER BY bom_id, line_no
+1168.9|6755|0.17|0|SELECT id, tenant_id, voucher_no, voucher_date, period_id, period_no, status, source, source_ref, summary, memo, currency, total_debit, total_credit, attachment_file_name, attachment_content_type, attachment_size_bytes, 
+686.5|943|0.73|760058|SELECT * FROM mom_material WHERE tenant_id = $1
+653.4|6755|0.10|6755|INSERT INTO wb_todo (id, tenant_id, type, title, status, priority, unread, source_app_id, source_app_name, applicant, department, amount, currency, business_id, business_no, category, submitted_at, due_at, summary, resol
+623.9|13509|0.05|13509|UPDATE outbox_event SET status = 'SENT', updated_at = $1, last_error = NULL WHERE id = $2
+569.1|943|0.60|758172|SELECT * FROM mom_inventory WHERE tenant_id = $1 AND plant_id = $2
+539.4|7700|0.07|7700|INSERT INTO audit_event (id, tenant_id, actor_id, actor_name, client_id, action, object_type, object_id, result, detail, request_id, ip, occurred_at, chain_scope, chain_seq, prev_hash, record_hash) VALUES ($1, $2, $3, $4
+494.2|943|0.52|314962|SELECT * FROM mom_mps_line WHERE tenant_id = $1 AND mps_id = $2 ORDER BY line_no
+449.2|943|0.48|237636|SELECT * FROM mom_bom WHERE tenant_id = $1 AND status = $2 ORDER BY version
+390.2|6755|0.06|6755|INSERT INTO wb_message (id, tenant_id, category, title, body, level, is_read, link, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING
+348.4|68|5.12|13600|WITH candidate AS ( SELECT id FROM outbox_event WHERE status = 'PENDING' AND next_attempt_at <= $1 ORDER BY next_attempt_at, id LIMIT $2 FOR UPDATE SKIP LOCKED ) UPDATE outbox_event o SET status = 'SENDING', updated_at =
+236.7|6755|0.04|6755|INSERT INTO wb_activity (id, tenant_id, app_id, app_name, actor, action, object_id, occurred_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING
+195.0|7700|0.03|7700|SELECT chain_seq, record_hash FROM audit_event WHERE chain_scope = $1 AND chain_seq IS NOT NULL ORDER BY chain_seq DESC LIMIT 1
+168.7|6755|0.02|6755|INSERT INTO consumed_event (consumer, event_id, processed_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
+168.0|7700|0.02|7700|SELECT COUNT(*) FROM audit_event WHERE id = $1
+138.5|6755|0.02|6755|SELECT COUNT(*) FROM consumed_event WHERE consumer = $1 AND event_id = $2
+107.4|4715|0.02|4715|UPDATE mom_code_sequence SET next_value = next_value + $1 WHERE tenant_id = $2 AND prefix = $3
+90.0|4715|0.02|0|INSERT INTO mom_code_sequence (tenant_id, prefix, next_value) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
+83.0|13645|0.01|13645|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+67.6|8463|0.01|8463|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)

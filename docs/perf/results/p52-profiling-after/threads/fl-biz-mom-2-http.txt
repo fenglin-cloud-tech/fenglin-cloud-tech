@@ -1,0 +1,40 @@
+"http-nio-8098-exec-1" #36 [306654] daemon prio=5 os_prio=0 cpu=2937.17ms elapsed=1798.11s tid=0x00007fad793ac730 nid=306654 runnable  [0x00007facff632000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.Net.poll(java.base@21.0.13.1/Native Method)
+	at sun.nio.ch.NioSocketImpl.park(java.base@21.0.13.1/NioSocketImpl.java:191)
+	at sun.nio.ch.NioSocketImpl.park(java.base@21.0.13.1/NioSocketImpl.java:201)
+	at sun.nio.ch.NioSocketImpl.implRead(java.base@21.0.13.1/NioSocketImpl.java:309)
+	at sun.nio.ch.NioSocketImpl.read(java.base@21.0.13.1/NioSocketImpl.java:346)
+--
+"http-nio-8098-exec-2" #37 [306656] daemon prio=5 os_prio=0 cpu=3066.85ms elapsed=1798.10s tid=0x00007fad793ada00 nid=306656 waiting on condition  [0x00007facff535000]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.13.1/Native Method)
+	- parking to wait for  <0x00000000ed6c6d30> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.13.1/LockSupport.java:371)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@21.0.13.1/AbstractQueuedSynchronizer.java:519)
+	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@21.0.13.1/ForkJoinPool.java:3780)
+--
+"http-nio-8098-exec-3" #38 [306657] daemon prio=5 os_prio=0 cpu=2888.46ms elapsed=1798.10s tid=0x00007fad793aec50 nid=306657 runnable  [0x00007facff432000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.Net.poll(java.base@21.0.13.1/Native Method)
+	at sun.nio.ch.NioSocketImpl.park(java.base@21.0.13.1/NioSocketImpl.java:191)
+	at sun.nio.ch.NioSocketImpl.park(java.base@21.0.13.1/NioSocketImpl.java:201)
+	at sun.nio.ch.NioSocketImpl.implRead(java.base@21.0.13.1/NioSocketImpl.java:309)
+	at sun.nio.ch.NioSocketImpl.read(java.base@21.0.13.1/NioSocketImpl.java:346)
+--
+"http-nio-8098-exec-4" #39 [306658] daemon prio=5 os_prio=0 cpu=2813.85ms elapsed=1798.10s tid=0x00007fad793afea0 nid=306658 runnable  [0x00007facff332000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.Net.poll(java.base@21.0.13.1/Native Method)
+	at sun.nio.ch.NioSocketImpl.park(java.base@21.0.13.1/NioSocketImpl.java:191)
+	at sun.nio.ch.NioSocketImpl.park(java.base@21.0.13.1/NioSocketImpl.java:201)
+	at sun.nio.ch.NioSocketImpl.implRead(java.base@21.0.13.1/NioSocketImpl.java:309)
+	at sun.nio.ch.NioSocketImpl.read(java.base@21.0.13.1/NioSocketImpl.java:346)
+--
+"http-nio-8098-exec-5" #40 [306659] daemon prio=5 os_prio=0 cpu=2873.15ms elapsed=1798.10s tid=0x00007fad793b1030 nid=306659 runnable  [0x00007facff232000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.Net.poll(java.base@21.0.13.1/Native Method)
+	at sun.nio.ch.NioSocketImpl.park(java.base@21.0.13.1/NioSocketImpl.java:191)
+	at sun.nio.ch.NioSocketImpl.park(java.base@21.0.13.1/NioSocketImpl.java:201)
+	at sun.nio.ch.NioSocketImpl.implRead(java.base@21.0.13.1/NioSocketImpl.java:309)
+	at sun.nio.ch.NioSocketImpl.read(java.base@21.0.13.1/NioSocketImpl.java:346)
+--

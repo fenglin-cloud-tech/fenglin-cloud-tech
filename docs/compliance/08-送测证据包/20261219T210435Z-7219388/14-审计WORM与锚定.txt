@@ -1,0 +1,52 @@
+# 审计 WORM 与锚定实测
+时间(UTC)：2026-12-19T21:05:23Z
+环境：PostgreSQL17-身份类闭环；锚定调度：FL_AUDIT_ANCHOR_SCHEDULED=true；归档目录：/workspace/fenglin-cloud-hub-qc9l0ooy/.run/anchor
+
+## 1. 锚定表（只追加）
+    scope     | from_seq | to_seq | anchor_date |  algorithm  | key_id | sig_len |         created_at         
+--------------+----------+--------+-------------+-------------+--------+---------+----------------------------
+ tnt_second   |        1 |      5 | 2026-12-19  | HMAC-SHA256 | k1     |      64 | 2026-12-20 04:51:57.202349
+ tnt_demo     |        1 |    158 | 2026-12-19  | HMAC-SHA256 | k1     |      64 | 2026-12-20 04:51:57.199814
+ __platform__ |        1 |     68 | 2026-12-19  | HMAC-SHA256 | k1     |      64 | 2026-12-20 04:51:57.19244
+（3 行）
+
+锚定记录数：3
+
+## 2. 锚定表篡改尝试（应被拒绝）
+--- UPDATE ---
+ERROR:  审计锚定表只允许追加（UPDATE 被拒绝）
+上下文:  PL/pgSQL function audit_anchor_forbid_mutation() line 3 at RAISE
+--- DELETE ---
+ERROR:  审计锚定表只允许追加（DELETE 被拒绝）
+上下文:  PL/pgSQL function audit_anchor_forbid_mutation() line 3 at RAISE
+--- TRUNCATE（应被拒绝）---
+ERROR:  审计锚定表只允许追加（TRUNCATE 被拒绝）
+上下文:  PL/pgSQL function audit_anchor_forbid_mutation() line 3 at RAISE
+
+## 3. 审计事件哈希算法分布（支持 SHA-256/SM3 灰度）
+  algo   | count 
+---------+-------
+ SHA-256 |   419
+（1 行）
+
+
+## 4. 密钥轮换审计留痕（KMS_KEY_ROTATE）
+     action     | result  | count 
+----------------+---------+-------
+ KMS_KEY_ROTATE | SUCCESS |     1
+（1 行）
+
+
+## 5. 锚定 JSONL 归档目录
+total 4
+-rw-r--r-- 1 trae trae 1110 12月 20 04:51 audit-anchor-2026-12-19.jsonl
+归档文件：audit-anchor-2026-12-19.jsonl  行数=3  SHA256=437d294e14ca1a3050bb255dd1d0d095347e4f35c181fa75c1882959b3e952de
+首行样例：{"id":"anc_fef09484e27e465fa21a","scope":"__platform__","fromSeq":1,"toSeq":68,"lastHash":"a6c7d27caafb4590a67179c6805da5994b8fdd8bac37cd19196f38e1180401c6","anchorDate":"2026-12-19","algorithm":"HMAC-SHA256","signature":"7b6af639a83710d942
+
+## 6. 锚定区间比对（接口 /api/audit/anchor/verify）
+HTTP 200
+校验锚定条数：3
+  scope=__platform__ [1,68] chainValid=True anchorMatched=True anchorId=anc_fef09484e27e465fa21a
+  scope=tnt_demo [1,158] chainValid=True anchorMatched=True anchorId=anc_204acbc82ac946afbbdf
+  scope=tnt_second [1,5] chainValid=True anchorMatched=True anchorId=anc_fd2776d497704161a273
+区间比对结论：全部匹配

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.hcm.attendance.leave.approved.v1.schema.json",
+  "title": "fl.hcm.attendance.leave.approved.v1",
+  "description": "请假审批通过领域事件（丰麟云人力·考勤与排班），供薪酬与工作台消费；消费端按 eventId 幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["leaveRequestId", "employeeId", "employeeNo", "name", "tenantId",
+    "leaveTypeCode", "leaveTypeName", "startDate", "endDate", "days", "approvedBy", "approvedAt"],
+  "properties": {
+    "leaveRequestId": { "type": "string", "maxLength": 32 },
+    "employeeId": { "type": "string", "maxLength": 32 },
+    "employeeNo": { "type": "string", "maxLength": 32 },
+    "name": { "type": "string", "maxLength": 64 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "leaveTypeCode": { "type": "string", "maxLength": 32 },
+    "leaveTypeName": { "type": "string", "maxLength": 64 },
+    "startDate": { "type": "string", "format": "date" },
+    "endDate": { "type": "string", "format": "date" },
+    "days": { "type": "number", "description": "按工作日计算的请假天数" },
+    "approvedBy": { "type": "string", "maxLength": 64 },
+    "approvedAt": { "type": "string", "format": "date-time" }
+  }
+}

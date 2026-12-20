@@ -1,0 +1,187 @@
+package com.fenglin.cloud.crm;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.crm.CrmServiceDtos.CancelRequest;
+import com.fenglin.cloud.crm.CrmServiceDtos.CloseRequest;
+import com.fenglin.cloud.crm.CrmServiceDtos.CompleteRequest;
+import com.fenglin.cloud.crm.CrmServiceDtos.CreateRequest;
+import com.fenglin.cloud.crm.CrmServiceDtos.DispatchRequest;
+import com.fenglin.cloud.crm.CrmServiceDtos.Engineer;
+import com.fenglin.cloud.crm.CrmServiceDtos.EngineerRequest;
+import com.fenglin.cloud.crm.CrmServiceDtos.FollowUpRequest;
+import com.fenglin.cloud.crm.CrmServiceDtos.MaintenancePlan;
+import com.fenglin.cloud.crm.CrmServiceDtos.MaintenancePlanRequest;
+import com.fenglin.cloud.crm.CrmServiceDtos.PartUsageRequest;
+import com.fenglin.cloud.crm.CrmServiceDtos.ServiceContract;
+import com.fenglin.cloud.crm.CrmServiceDtos.ServiceContractRequest;
+import com.fenglin.cloud.crm.CrmServiceDtos.ServiceRequest;
+import com.fenglin.cloud.crm.CrmServiceDtos.ServiceRequestPage;
+import com.fenglin.cloud.crm.CrmServiceDtos.SlaView;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 售后服务与工单对外接口，契约见 ecosystem/contracts/openapi/crm.yaml。
+ * 权限点：crm:service:read/write/dispatch。
+ */
+@RestController
+@RequestMapping("/api/crm")
+public class CrmServiceController {
+
+    private final CrmServiceService serviceService;
+
+    public CrmServiceController(CrmServiceService serviceService) {
+        this.serviceService = serviceService;
+    }
+
+    // ---------------------------------------------------------------- 工程师
+
+    @GetMapping("/service-engineers")
+    @RequirePermission({"crm:service:read"})
+    public ApiResponse<List<Engineer>> engineers(@RequestParam(required = false) String keyword,
+                                                 @RequestParam(required = false) String status) {
+        return ApiResponse.ok(serviceService.engineers(keyword, status));
+    }
+
+    @PostMapping("/service-engineers")
+    @RequirePermission({"crm:service:write"})
+    public ApiResponse<Engineer> createEngineer(@RequestBody EngineerRequest request) {
+        return ApiResponse.ok(serviceService.createEngineer(request));
+    }
+
+    // ---------------------------------------------------------------- 服务合同与保养计划
+
+    @GetMapping("/service-contracts")
+    @RequirePermission({"crm:service:read"})
+    public ApiResponse<List<ServiceContract>> serviceContracts(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String accountId) {
+        return ApiResponse.ok(serviceService.serviceContracts(keyword, status, accountId));
+    }
+
+    @PostMapping("/service-contracts")
+    @RequirePermission({"crm:service:write"})
+    public ApiResponse<ServiceContract> createServiceContract(
+            @RequestBody ServiceContractRequest request) {
+        return ApiResponse.ok(serviceService.createServiceContract(request));
+    }
+
+    @GetMapping("/service-contracts/{contractId}")
+    @RequirePermission({"crm:service:read"})
+    public ApiResponse<ServiceContract> serviceContract(@PathVariable String contractId) {
+        return ApiResponse.ok(serviceService.serviceContract(contractId));
+    }
+
+    @GetMapping("/maintenance-plans")
+    @RequirePermission({"crm:service:read"})
+    public ApiResponse<List<MaintenancePlan>> maintenancePlans(
+            @RequestParam(required = false) String serviceContractId,
+            @RequestParam(required = false) String status) {
+        return ApiResponse.ok(serviceService.maintenancePlans(serviceContractId, status));
+    }
+
+    @PostMapping("/maintenance-plans")
+    @RequirePermission({"crm:service:write"})
+    public ApiResponse<MaintenancePlan> createMaintenancePlan(
+            @RequestBody MaintenancePlanRequest request) {
+        return ApiResponse.ok(serviceService.createMaintenancePlan(request));
+    }
+
+    // ---------------------------------------------------------------- 服务请求
+
+    @GetMapping("/service-requests")
+    @RequirePermission({"crm:service:read"})
+    public ApiResponse<ServiceRequestPage> serviceRequests(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String priority,
+            @RequestParam(required = false) String accountId,
+            @RequestParam(required = false) String engineerId,
+            @RequestParam(required = false) String page,
+            @RequestParam(required = false) String size) {
+        return ApiResponse.ok(serviceService.requests(keyword, status, priority, accountId,
+                engineerId, page, size));
+    }
+
+    @PostMapping("/service-requests")
+    @RequirePermission({"crm:service:write"})
+    public ApiResponse<ServiceRequest> createServiceRequest(@RequestBody CreateRequest request) {
+        return ApiResponse.ok(serviceService.create(request));
+    }
+
+    @GetMapping("/service-requests/{requestId}")
+    @RequirePermission({"crm:service:read"})
+    public ApiResponse<ServiceRequest> serviceRequest(@PathVariable String requestId) {
+        return ApiResponse.ok(serviceService.detail(requestId));
+    }
+
+    @GetMapping("/service-requests/{requestId}/sla")
+    @RequirePermission({"crm:service:read"})
+    public ApiResponse<SlaView> serviceRequestSla(@PathVariable String requestId) {
+        return ApiResponse.ok(serviceService.sla(requestId));
+    }
+
+    @PostMapping("/service-requests/{requestId}/dispatch")
+    @RequirePermission({"crm:service:dispatch"})
+    public ApiResponse<ServiceRequest> dispatchServiceRequest(@PathVariable String requestId,
+                                                              @RequestBody DispatchRequest request) {
+        return ApiResponse.ok(serviceService.dispatch(requestId, request));
+    }
+
+    @PostMapping("/service-requests/{requestId}/start")
+    @RequirePermission({"crm:service:write"})
+    public ApiResponse<ServiceRequest> startServiceRequest(@PathVariable String requestId) {
+        return ApiResponse.ok(serviceService.start(requestId));
+    }
+
+    @PostMapping("/service-requests/{requestId}/complete")
+    @RequirePermission({"crm:service:write"})
+    public ApiResponse<ServiceRequest> completeServiceRequest(@PathVariable String requestId,
+                                                              @RequestBody CompleteRequest request) {
+        return ApiResponse.ok(serviceService.complete(requestId, request));
+    }
+
+    @PostMapping("/service-requests/{requestId}/follow-ups")
+    @RequirePermission({"crm:service:write"})
+    public ApiResponse<ServiceRequest> followUpServiceRequest(@PathVariable String requestId,
+                                                              @RequestBody FollowUpRequest request) {
+        return ApiResponse.ok(serviceService.followUp(requestId, request));
+    }
+
+    @PostMapping("/service-requests/{requestId}/close")
+    @RequirePermission({"crm:service:write"})
+    public ApiResponse<ServiceRequest> closeServiceRequest(@PathVariable String requestId,
+                                                           @RequestBody(required = false)
+                                                           CloseRequest request) {
+        return ApiResponse.ok(serviceService.close(requestId, request));
+    }
+
+    @PostMapping("/service-requests/{requestId}/cancel")
+    @RequirePermission({"crm:service:write"})
+    public ApiResponse<ServiceRequest> cancelServiceRequest(@PathVariable String requestId,
+                                                            @RequestBody CancelRequest request) {
+        return ApiResponse.ok(serviceService.cancel(requestId, request));
+    }
+
+    @PostMapping("/service-requests/{requestId}/escalate")
+    @RequirePermission({"crm:service:dispatch"})
+    public ApiResponse<ServiceRequest> escalateServiceRequest(@PathVariable String requestId) {
+        return ApiResponse.ok(serviceService.escalate(requestId));
+    }
+
+    @PostMapping("/service-requests/{requestId}/parts")
+    @RequirePermission({"crm:service:write"})
+    public ApiResponse<ServiceRequest> usePart(@PathVariable String requestId,
+                                               @RequestBody PartUsageRequest request) {
+        return ApiResponse.ok(serviceService.usePart(requestId, request));
+    }
+}

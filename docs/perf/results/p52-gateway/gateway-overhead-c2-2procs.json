@@ -1,0 +1,26 @@
+{
+  "path": "/api/hcm/employees?size=20&page=1",
+  "mode": "keepalive",
+  "concurrency": 2,
+  "rounds": 600,
+  "measurement": "2 个独立进程各 1 并发并行（规避 Python GIL）",
+  "direct": {
+    "p50": 3.03,
+    "p95": 4.57,
+    "p99": 5.53
+  },
+  "gateway": {
+    "p50": 3.95,
+    "p95": 5.77,
+    "p99": 7.27
+  },
+  "overhead": {
+    "p50": 0.88,
+    "p95": 2.55,
+    "p99": 4.03
+  },
+  "overhead_max": 5.7,
+  "negative_ratio": 0.142,
+  "slo_p99_ms": 10.0,
+  "passed": true
+}

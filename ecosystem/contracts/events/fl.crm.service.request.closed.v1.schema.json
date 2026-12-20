@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.service.request.closed.v1.schema.json",
+  "title": "fl.crm.service.request.closed.v1",
+  "description": "服务请求关闭事件（丰麟云客户·售后服务与工单）。回访完成并关闭工单时发布，携带 SLA 与满意度快照，供服务质量分析与客户 360 参考。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "requestId",
+    "requestNo",
+    "tenantId",
+    "accountId",
+    "priority",
+    "satisfactionScore",
+    "slaStatus",
+    "closedAt"
+  ],
+  "properties": {
+    "requestId": { "type": "string", "maxLength": 40 },
+    "requestNo": { "type": "string", "maxLength": 40, "example": "SR-2026-0006" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "accountId": { "type": "string", "maxLength": 40 },
+    "accountName": { "type": "string", "maxLength": 160 },
+    "serviceType": {
+      "type": "string",
+      "enum": ["REPAIR", "INSTALL", "MAINTENANCE", "CONSULT", "OTHER"]
+    },
+    "priority": { "type": "string", "enum": ["URGENT", "HIGH", "NORMAL", "LOW"] },
+    "serviceContractId": { "type": ["string", "null"], "maxLength": 40 },
+    "maintenancePlanId": { "type": ["string", "null"], "maxLength": 40 },
+    "engineerId": { "type": ["string", "null"], "maxLength": 40 },
+    "engineerName": { "type": ["string", "null"], "maxLength": 64 },
+    "satisfactionScore": { "type": "integer", "minimum": 1, "maximum": 5 },
+    "slaStatus": { "type": "string", "enum": ["NORMAL", "WARNING", "BREACHED", "ESCALATED"] },
+    "responseBreached": { "type": "boolean" },
+    "resolveBreached": { "type": "boolean" },
+    "escalationLevel": { "type": "integer", "minimum": 0 },
+    "closedBy": { "type": "string", "maxLength": 64 },
+    "closedAt": { "type": "string", "format": "date-time" }
+  }
+}

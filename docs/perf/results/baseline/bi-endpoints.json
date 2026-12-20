@@ -1,0 +1,42 @@
+{
+  "http://localhost:8080/api/auth/login": {
+    "count": 1,
+    "rps": 0.0,
+    "p50": 77.1,
+    "p95": 77.1,
+    "p99": 77.1,
+    "max": 77.1,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "http://localhost:8080/api/auth/switch-tenant": {
+    "count": 1,
+    "rps": 0.0,
+    "p50": 7.8,
+    "p95": 7.8,
+    "p99": 7.8,
+    "max": 7.8,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "bi:dashboard-refresh": {
+    "count": 2834,
+    "rps": 7.27,
+    "p50": 6160.1,
+    "p95": 16999.7,
+    "p99": 19065.9,
+    "max": 23307.3,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "bi:dataset-query": {
+    "count": 1407,
+    "rps": 3.61,
+    "p50": 1838.3,
+    "p95": 4861.9,
+    "p99": 5939.0,
+    "max": 7606.3,
+    "failures": 0,
+    "errorRate": 0.0
+  }
+}

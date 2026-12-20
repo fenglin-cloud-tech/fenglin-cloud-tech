@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.ai.review.confirmed.v1.schema.json",
+  "title": "fl.ai.review.confirmed.v1",
+  "description": "智能审单人工确认结果事件（确认/驳回/上报）。autoPosted 恒为 false：审单结论不触发自动过账，仅作为人工决策留痕。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "caseId",
+    "caseNo",
+    "docType",
+    "docNo",
+    "decision",
+    "status",
+    "riskScore",
+    "riskLevel",
+    "reviewerId",
+    "autoPosted",
+    "reviewedAt"
+  ],
+  "properties": {
+    "caseId": { "type": "string", "maxLength": 40 },
+    "caseNo": { "type": "string", "maxLength": 40 },
+    "docType": { "type": "string", "enum": ["EXPENSE", "INVOICE", "CONTRACT"] },
+    "docNo": { "type": "string", "maxLength": 40 },
+    "decision": { "type": "string", "enum": ["CONFIRM", "REJECT", "ESCALATE"] },
+    "status": { "type": "string", "enum": ["CONFIRMED", "REJECTED", "ESCALATED"] },
+    "riskScore": { "type": "number", "minimum": 0, "maximum": 100 },
+    "riskLevel": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+    "reviewerId": { "type": "string", "maxLength": 64 },
+    "reviewerName": { "type": ["string", "null"], "maxLength": 64 },
+    "comment": { "type": ["string", "null"], "maxLength": 500 },
+    "autoPosted": { "type": "boolean", "const": false },
+    "reviewedAt": { "type": "string", "format": "date-time" }
+  }
+}

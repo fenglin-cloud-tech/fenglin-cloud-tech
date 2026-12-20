@@ -1,0 +1,18 @@
+{
+  "scenario": "ai",
+  "concurrency": 200,
+  "duration_seconds": 30,
+  "started_at": "2026-12-19T05:39:53.382041+00:00",
+  "requests": 4362,
+  "rps": 139.3,
+  "error_rate": 0.0,
+  "status_counts": {
+    "200": 4362
+  },
+  "p50_ms": 1300.6,
+  "p95_ms": 2329.4,
+  "p99_ms": 3088.7,
+  "max_ms": 5236.0,
+  "avg_ms": 1402.4,
+  "avg_response_bytes": 1750.4
+}

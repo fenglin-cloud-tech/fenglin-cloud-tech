@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.eam.visitor.checked_in.v1.schema.json",
+  "title": "fl.eam.visitor.checked_in.v1",
+  "description": "访客登记放行事件（丰麟云资产·设施与空间 EAM-02）。访客通过闸机放行时经事务性 Outbox 投递，供门禁、访客统计与安全审计消费，消费端按 eventId 幂等。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "visitorId",
+    "visitNo",
+    "tenantId",
+    "visitorName",
+    "scheduledStart",
+    "scheduledEnd",
+    "checkedInAt"
+  ],
+  "properties": {
+    "visitorId": { "type": "string", "maxLength": 40 },
+    "visitNo": { "type": "string", "maxLength": 40, "example": "VS-2026-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "visitorName": { "type": "string", "maxLength": 64 },
+    "visitorCompany": { "type": ["string", "null"], "maxLength": 128 },
+    "visitorPhone": { "type": ["string", "null"], "maxLength": 32 },
+    "hostId": { "type": ["string", "null"], "maxLength": 64 },
+    "hostName": { "type": ["string", "null"], "maxLength": 64 },
+    "hostDepartment": { "type": ["string", "null"], "maxLength": 64 },
+    "buildingId": { "type": ["string", "null"], "maxLength": 40 },
+    "floorId": { "type": ["string", "null"], "maxLength": 40 },
+    "roomId": { "type": ["string", "null"], "maxLength": 40 },
+    "purpose": { "type": ["string", "null"], "maxLength": 200 },
+    "badgeNo": { "type": ["string", "null"], "maxLength": 32, "example": "B-0001" },
+    "scheduledStart": { "type": "string", "format": "date-time" },
+    "scheduledEnd": { "type": "string", "format": "date-time" },
+    "checkedInAt": { "type": "string", "format": "date-time" },
+    "operator": { "type": "string", "maxLength": 64 }
+  }
+}

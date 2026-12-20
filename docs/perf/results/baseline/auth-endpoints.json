@@ -1,0 +1,22 @@
+{
+  "http://localhost:8080/api/auth/login": {
+    "count": 18515,
+    "rps": 47.47,
+    "p50": 638.4,
+    "p95": 1485.4,
+    "p99": 1758.6,
+    "max": 2511.0,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "http://localhost:8080/api/auth/switch-tenant": {
+    "count": 18515,
+    "rps": 47.47,
+    "p50": 363.1,
+    "p95": 1203.1,
+    "p99": 1451.7,
+    "max": 2013.3,
+    "failures": 0,
+    "errorRate": 0.0
+  }
+}

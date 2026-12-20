@@ -1,0 +1,62 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { session } from './store'
+import LoginView from './views/LoginView.vue'
+import TenantSelectView from './views/TenantSelectView.vue'
+import WorkbenchView from './views/WorkbenchView.vue'
+import TodoCenterView from './views/TodoCenterView.vue'
+import MessageCenterView from './views/MessageCenterView.vue'
+import AppCenterView from './views/AppCenterView.vue'
+import ExpenseAppView from './views/ExpenseAppView.vue'
+import HcmAppView from './views/HcmAppView.vue'
+import FinAppView from './views/FinAppView.vue'
+import EamAppView from './views/EamAppView.vue'
+import GrcAppView from './views/GrcAppView.vue'
+import PayAppView from './views/PayAppView.vue'
+import OacAppView from './views/OacAppView.vue'
+import ScmAppView from './views/ScmAppView.vue'
+import CrmAppView from './views/CrmAppView.vue'
+import PmAppView from './views/PmAppView.vue'
+import BiAppView from './views/BiAppView.vue'
+import AiAppView from './views/AiAppView.vue'
+import MomAppView from './views/MomAppView.vue'
+
+const routes = [
+  { path: '/', redirect: '/workbench' },
+  { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
+  { path: '/tenants', name: 'tenants', component: TenantSelectView },
+  { path: '/workbench', name: 'workbench', component: WorkbenchView, meta: { requiresTenant: true } },
+  { path: '/workbench/todos', name: 'todos', component: TodoCenterView, meta: { requiresTenant: true } },
+  { path: '/workbench/messages', name: 'messages', component: MessageCenterView, meta: { requiresTenant: true } },
+  { path: '/workbench/apps', name: 'apps', component: AppCenterView, meta: { requiresTenant: true } },
+  { path: '/apps/expense', name: 'expense', component: ExpenseAppView, meta: { requiresTenant: true } },
+  { path: '/apps/hcm', name: 'hcm', component: HcmAppView, meta: { requiresTenant: true } },
+  { path: '/apps/fin', name: 'fin', component: FinAppView, meta: { requiresTenant: true } },
+  { path: '/apps/eam', name: 'eam', component: EamAppView, meta: { requiresTenant: true } },
+  { path: '/apps/grc', name: 'grc', component: GrcAppView, meta: { requiresTenant: true } },
+  { path: '/apps/pay', name: 'pay', component: PayAppView, meta: { requiresTenant: true } },
+  { path: '/apps/oac', name: 'oac', component: OacAppView, meta: { requiresTenant: true } },
+  { path: '/apps/scm', name: 'scm', component: ScmAppView, meta: { requiresTenant: true } },
+  { path: '/apps/crm', name: 'crm', component: CrmAppView, meta: { requiresTenant: true } },
+  { path: '/apps/pm', name: 'pm', component: PmAppView, meta: { requiresTenant: true } },
+  { path: '/apps/bi', name: 'bi', component: BiAppView, meta: { requiresTenant: true } },
+  { path: '/apps/ai', name: 'ai', component: AiAppView, meta: { requiresTenant: true } },
+  { path: '/apps/mom', name: 'mom', component: MomAppView, meta: { requiresTenant: true } }
+]
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes
+})
+
+router.beforeEach(to => {
+  if (to.meta.public) {
+    return session.token && to.name === 'login' ? { name: 'workbench' } : true
+  }
+  if (!session.token) {
+    return { name: 'login' }
+  }
+  if (to.meta.requiresTenant && !session.tenantId) {
+    return { name: 'tenants' }
+  }
+  return true
+})

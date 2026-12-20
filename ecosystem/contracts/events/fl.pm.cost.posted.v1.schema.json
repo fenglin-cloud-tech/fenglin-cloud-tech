@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.pm.cost.posted.v1.schema.json",
+  "title": "fl.pm.cost.posted.v1",
+  "description": "项目成本入账事件（丰麟云项目·成本与收入）。人工成本由工时审批归集（sourceType=TIMESHEET），费用/采购/其他成本由手工录入（sourceType=MANUAL）。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "projectId",
+    "projectNo",
+    "costEntryId",
+    "costNo",
+    "tenantId",
+    "costType",
+    "sourceType",
+    "amount",
+    "hours",
+    "incurredOn",
+    "currency"
+  ],
+  "properties": {
+    "projectId": { "type": "string", "maxLength": 40 },
+    "projectNo": { "type": "string", "maxLength": 40 },
+    "costEntryId": { "type": "string", "maxLength": 40 },
+    "costNo": { "type": "string", "maxLength": 40, "example": "COST-2026-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "costType": { "type": "string", "enum": ["LABOR", "EXPENSE", "PURCHASE", "OTHER"] },
+    "sourceType": { "type": "string", "enum": ["TIMESHEET", "MANUAL"] },
+    "sourceId": { "type": ["string", "null"], "maxLength": 40 },
+    "amount": { "type": "number", "description": "成本金额，DECIMAL(20,2)" },
+    "hours": { "type": "number", "description": "关联工时，DECIMAL(10,2)" },
+    "incurredOn": { "type": "string", "format": "date" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "default": "CNY" }
+  }
+}

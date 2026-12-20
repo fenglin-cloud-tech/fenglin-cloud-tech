@@ -1,0 +1,47 @@
+[
+  {
+    "vus": 10,
+    "requests": 15005,
+    "rps": 250.1,
+    "p50": 31.1,
+    "p95": 84.9,
+    "p99": 106.0,
+    "errorRate": 0.0,
+    "endpoints": {
+      "expense:submit": {
+        "count": 15005,
+        "p95": 84.9
+      }
+    }
+  },
+  {
+    "vus": 100,
+    "requests": 28249,
+    "rps": 313.9,
+    "p50": 247.3,
+    "p95": 468.5,
+    "p99": 3278.6,
+    "errorRate": 0.0,
+    "endpoints": {
+      "expense:submit": {
+        "count": 28249,
+        "p95": 468.5
+      }
+    }
+  },
+  {
+    "vus": 200,
+    "requests": 61803,
+    "rps": 343.4,
+    "p50": 510.6,
+    "p95": 987.2,
+    "p99": 1917.2,
+    "errorRate": 0.0,
+    "endpoints": {
+      "expense:submit": {
+        "count": 61803,
+        "p95": 987.2
+      }
+    }
+  }
+]

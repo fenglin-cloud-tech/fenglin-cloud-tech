@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.hcm.requisition.opened.v1.schema.json",
+  "title": "fl.hcm.requisition.opened.v1",
+  "description": "招聘需求开放领域事件（丰麟云人力·招聘与人才）；消费端按 eventId 幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "requisitionId", "requisitionNo", "title", "departmentId",
+    "departmentName", "positionId", "positionName", "headcount", "employmentType", "openedAt"],
+  "properties": {
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "requisitionId": { "type": "string", "maxLength": 32 },
+    "requisitionNo": { "type": "string", "maxLength": 32 },
+    "title": { "type": "string", "maxLength": 128 },
+    "departmentId": { "type": "string", "maxLength": 32 },
+    "departmentName": { "type": ["string", "null"], "maxLength": 128 },
+    "positionId": { "type": "string", "maxLength": 32 },
+    "positionName": { "type": ["string", "null"], "maxLength": 128 },
+    "headcount": { "type": "integer", "minimum": 1 },
+    "employmentType": {
+      "type": "string",
+      "enum": ["FULL_TIME", "PART_TIME", "INTERN", "DISPATCH"]
+    },
+    "ownerEmployeeId": { "type": ["string", "null"], "maxLength": 32 },
+    "ownerName": { "type": ["string", "null"], "maxLength": 64 },
+    "openedAt": { "type": "string", "format": "date-time" }
+  }
+}

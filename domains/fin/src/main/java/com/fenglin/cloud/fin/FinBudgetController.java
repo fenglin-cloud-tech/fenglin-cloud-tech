@@ -1,0 +1,116 @@
+package com.fenglin.cloud.fin;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.fin.FinBudgetDtos.Budget;
+import com.fenglin.cloud.fin.FinBudgetDtos.BudgetAlertPage;
+import com.fenglin.cloud.fin.FinBudgetDtos.BudgetCheckRequest;
+import com.fenglin.cloud.fin.FinBudgetDtos.BudgetCheckResult;
+import com.fenglin.cloud.fin.FinBudgetDtos.BudgetExecution;
+import com.fenglin.cloud.fin.FinBudgetDtos.BudgetPage;
+import com.fenglin.cloud.fin.FinBudgetDtos.CreateBudgetRequest;
+import com.fenglin.cloud.fin.FinBudgetDtos.ExecutionRequest;
+import com.fenglin.cloud.fin.FinBudgetDtos.UpdateBudgetRequest;
+import com.fenglin.cloud.fin.FinBudgetDtos.VarianceReport;
+import com.fenglin.cloud.fin.FinDtos.ActionRequest;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 全面预算接口：预算编制与版本状态机、执行数、差异分析、预警与预算检查。
+ */
+@RestController
+@RequestMapping("/api/fin/budget")
+public class FinBudgetController {
+
+    private final FinBudgetService budgetService;
+
+    public FinBudgetController(FinBudgetService budgetService) {
+        this.budgetService = budgetService;
+    }
+
+    @GetMapping("/budgets")
+    @RequirePermission({"fin:budget:read"})
+    public ApiResponse<BudgetPage> list(@RequestParam(required = false) String fiscalYear,
+                                        @RequestParam(required = false) String periodType,
+                                        @RequestParam(required = false) String status,
+                                        @RequestParam(required = false) String keyword,
+                                        @RequestParam(required = false) String page,
+                                        @RequestParam(required = false) String size) {
+        return ApiResponse.ok(budgetService.list(fiscalYear, periodType, status, keyword, page,
+                size));
+    }
+
+    @GetMapping("/budgets/{budgetId}")
+    @RequirePermission({"fin:budget:read"})
+    public ApiResponse<Budget> budget(@PathVariable String budgetId) {
+        return ApiResponse.ok(budgetService.budget(budgetId));
+    }
+
+    @PostMapping("/budgets")
+    @RequirePermission({"fin:budget:write"})
+    public ApiResponse<Budget> create(@RequestBody CreateBudgetRequest request) {
+        return ApiResponse.ok(budgetService.create(request));
+    }
+
+    @PutMapping("/budgets/{budgetId}")
+    @RequirePermission({"fin:budget:write"})
+    public ApiResponse<Budget> update(@PathVariable String budgetId,
+                                      @RequestBody UpdateBudgetRequest request) {
+        return ApiResponse.ok(budgetService.update(budgetId, request));
+    }
+
+    @PostMapping("/budgets/{budgetId}/submit")
+    @RequirePermission({"fin:budget:write"})
+    public ApiResponse<Budget> submit(@PathVariable String budgetId,
+                                      @RequestBody(required = false) ActionRequest request) {
+        return ApiResponse.ok(budgetService.submit(budgetId, request));
+    }
+
+    @PostMapping("/budgets/{budgetId}/approve")
+    @RequirePermission({"fin:budget:approve"})
+    public ApiResponse<Budget> approve(@PathVariable String budgetId,
+                                       @RequestBody(required = false) ActionRequest request) {
+        return ApiResponse.ok(budgetService.approve(budgetId, request));
+    }
+
+    @PostMapping("/budgets/{budgetId}/lock")
+    @RequirePermission({"fin:budget:approve"})
+    public ApiResponse<Budget> lock(@PathVariable String budgetId,
+                                    @RequestBody(required = false) ActionRequest request) {
+        return ApiResponse.ok(budgetService.lock(budgetId, request));
+    }
+
+    @PostMapping("/budgets/{budgetId}/executions")
+    @RequirePermission({"fin:budget:write"})
+    public ApiResponse<BudgetExecution> recordExecution(@PathVariable String budgetId,
+                                                        @RequestBody ExecutionRequest request) {
+        return ApiResponse.ok(budgetService.recordExecution(budgetId, request));
+    }
+
+    @GetMapping("/budgets/{budgetId}/variance")
+    @RequirePermission({"fin:budget:read"})
+    public ApiResponse<VarianceReport> variance(@PathVariable String budgetId) {
+        return ApiResponse.ok(budgetService.variance(budgetId));
+    }
+
+    @GetMapping("/alerts")
+    @RequirePermission({"fin:budget:read"})
+    public ApiResponse<BudgetAlertPage> alerts(@RequestParam(required = false) String budgetId,
+                                               @RequestParam(required = false) String level,
+                                               @RequestParam(required = false) String status) {
+        return ApiResponse.ok(budgetService.alerts(budgetId, level, status));
+    }
+
+    @PostMapping("/check")
+    @RequirePermission({"fin:budget:read"})
+    public ApiResponse<BudgetCheckResult> check(@RequestBody BudgetCheckRequest request) {
+        return ApiResponse.ok(budgetService.check(request));
+    }
+}

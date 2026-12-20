@@ -1,0 +1,133 @@
+package com.fenglin.cloud.fin;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.fin.FinArapDtos.AgingReport;
+import com.fenglin.cloud.fin.FinArapDtos.AllocationRequest;
+import com.fenglin.cloud.fin.FinArapDtos.ApInvoice;
+import com.fenglin.cloud.fin.FinArapDtos.ApInvoicePage;
+import com.fenglin.cloud.fin.FinArapDtos.ApPayment;
+import com.fenglin.cloud.fin.FinArapDtos.ApPaymentPage;
+import com.fenglin.cloud.fin.FinArapDtos.CreateApInvoiceRequest;
+import com.fenglin.cloud.fin.FinArapDtos.CreateApPaymentRequest;
+import com.fenglin.cloud.fin.FinDtos.ActionRequest;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 应付与结算接口：采购发票、付款、核销、账龄与预付款。
+ */
+@RestController
+@RequestMapping("/api/fin/ap")
+public class FinPayableController {
+
+    private final FinPayableService payableService;
+
+    public FinPayableController(FinPayableService payableService) {
+        this.payableService = payableService;
+    }
+
+    // ---------------------------------------------------------------- 采购发票
+
+    @GetMapping("/invoices")
+    @RequirePermission({"fin:ap:read"})
+    public ApiResponse<ApInvoicePage> invoices(@RequestParam(required = false) String supplierId,
+                                               @RequestParam(required = false) String status,
+                                               @RequestParam(required = false) String source,
+                                               @RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) String from,
+                                               @RequestParam(required = false) String to,
+                                               @RequestParam(required = false) String page,
+                                               @RequestParam(required = false) String size) {
+        return ApiResponse.ok(payableService.invoices(supplierId, status, source, keyword, from,
+                to, page, size));
+    }
+
+    @GetMapping("/invoices/{invoiceId}")
+    @RequirePermission({"fin:ap:read"})
+    public ApiResponse<ApInvoice> invoice(@PathVariable String invoiceId) {
+        return ApiResponse.ok(payableService.invoice(invoiceId));
+    }
+
+    @PostMapping("/invoices")
+    @RequirePermission({"fin:ap:write"})
+    public ApiResponse<ApInvoice> createInvoice(@RequestBody CreateApInvoiceRequest request) {
+        return ApiResponse.ok(payableService.createInvoice(request));
+    }
+
+    @PutMapping("/invoices/{invoiceId}")
+    @RequirePermission({"fin:ap:write"})
+    public ApiResponse<ApInvoice> updateInvoice(@PathVariable String invoiceId,
+                                                @RequestBody CreateApInvoiceRequest request) {
+        return ApiResponse.ok(payableService.updateInvoice(invoiceId, request));
+    }
+
+    @PostMapping("/invoices/{invoiceId}/register")
+    @RequirePermission({"fin:ap:register"})
+    public ApiResponse<ApInvoice> register(@PathVariable String invoiceId,
+                                           @RequestBody(required = false) ActionRequest request) {
+        return ApiResponse.ok(payableService.register(invoiceId, request));
+    }
+
+    @PostMapping("/invoices/{invoiceId}/cancel")
+    @RequirePermission({"fin:ap:write"})
+    public ApiResponse<ApInvoice> cancelInvoice(
+            @PathVariable String invoiceId,
+            @RequestBody(required = false) ActionRequest request) {
+        return ApiResponse.ok(payableService.cancelInvoice(invoiceId, request));
+    }
+
+    // ---------------------------------------------------------------- 付款与核销
+
+    @GetMapping("/payments")
+    @RequirePermission({"fin:ap:read"})
+    public ApiResponse<ApPaymentPage> payments(@RequestParam(required = false) String supplierId,
+                                               @RequestParam(required = false) String status,
+                                               @RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) String page,
+                                               @RequestParam(required = false) String size) {
+        return ApiResponse.ok(payableService.payments(supplierId, status, keyword, page, size));
+    }
+
+    @GetMapping("/payments/{paymentId}")
+    @RequirePermission({"fin:ap:read"})
+    public ApiResponse<ApPayment> payment(@PathVariable String paymentId) {
+        return ApiResponse.ok(payableService.payment(paymentId));
+    }
+
+    @PostMapping("/payments")
+    @RequirePermission({"fin:ap:payment"})
+    public ApiResponse<ApPayment> createPayment(@RequestBody CreateApPaymentRequest request) {
+        return ApiResponse.ok(payableService.createPayment(request));
+    }
+
+    @PostMapping("/payments/{paymentId}/confirm")
+    @RequirePermission({"fin:ap:payment"})
+    public ApiResponse<ApPayment> confirmPayment(
+            @PathVariable String paymentId,
+            @RequestBody(required = false) ActionRequest request) {
+        return ApiResponse.ok(payableService.confirmPayment(paymentId, request));
+    }
+
+    @PostMapping("/payments/{paymentId}/allocations")
+    @RequirePermission({"fin:ap:payment"})
+    public ApiResponse<ApPayment> allocate(@PathVariable String paymentId,
+                                           @RequestBody AllocationRequest request) {
+        return ApiResponse.ok(payableService.allocate(paymentId, request));
+    }
+
+    // ---------------------------------------------------------------- 账龄
+
+    @GetMapping("/aging")
+    @RequirePermission({"fin:ap:read"})
+    public ApiResponse<AgingReport> aging(@RequestParam(required = false) String supplierId,
+                                          @RequestParam(required = false) String asOf) {
+        return ApiResponse.ok(payableService.aging(supplierId, asOf));
+    }
+}

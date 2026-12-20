@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.scm.shipment.delivered.v1.schema.json",
+  "title": "fl.scm.shipment.delivered.v1",
+  "description": "运单签收事件（丰麟云供应链·SCM-04 物流与运输）。签收时已按线路计价规则重算运费并扣减已核定赔付，运单状态置为 DELIVERED；经事务性 Outbox 投递，消费端按 eventId 幂等，重复签收不再投递",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "shipmentId",
+    "shipmentNo",
+    "tenantId",
+    "planId",
+    "planNo",
+    "carrierId",
+    "carrierName",
+    "originName",
+    "destinationName",
+    "transportMode",
+    "shipDate",
+    "deliveredAt",
+    "receiver",
+    "onTime",
+    "totalQuantity",
+    "totalWeight",
+    "freightAmount",
+    "payableAmount",
+    "lines"
+  ],
+  "properties": {
+    "shipmentId": { "type": "string", "maxLength": 40 },
+    "shipmentNo": { "type": "string", "maxLength": 40, "example": "SHP-202612-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "planId": { "type": "string", "maxLength": 40 },
+    "planNo": { "type": "string", "maxLength": 40, "example": "TP-202612-0001" },
+    "carrierId": { "type": "string", "maxLength": 40 },
+    "carrierName": { "type": "string", "maxLength": 128 },
+    "originName": { "type": "string", "maxLength": 64, "description": "起运仓或起运地" },
+    "destinationName": { "type": "string", "maxLength": 64, "description": "目的仓或收货地" },
+    "transportMode": {
+      "type": "string",
+      "enum": ["TRUCK", "RAIL", "AIR", "SEA", "MULTIMODAL"]
+    },
+    "shipDate": { "type": "string", "format": "date" },
+    "deliveredAt": { "type": "string", "format": "date-time" },
+    "receiver": { "type": "string", "maxLength": 64, "description": "签收人" },
+    "onTime": {
+      "type": "boolean",
+      "description": "是否在预计到达日期当日或之前签收（准时率口径）"
+    },
+    "totalQuantity": { "type": "number", "description": "运单总数量，DECIMAL(20,4)" },
+    "totalWeight": { "type": "number", "description": "计费总重量（kg），DECIMAL(20,4)" },
+    "freightAmount": { "type": "number", "description": "系统核定运费，DECIMAL(20,2)" },
+    "payableAmount": {
+      "type": "number",
+      "description": "应付金额＝运费 − 已核定赔付，DECIMAL(20,2)"
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["materialCode", "materialName", "unit", "quantity", "weight"],
+        "properties": {
+          "materialId": { "type": ["string", "null"], "maxLength": 40 },
+          "materialCode": { "type": "string", "maxLength": 40 },
+          "materialName": { "type": "string", "maxLength": 128 },
+          "unit": { "type": "string", "maxLength": 16 },
+          "quantity": { "type": "number", "description": "发运数量，DECIMAL(20,4)" },
+          "weight": { "type": "number", "description": "行计费重量（kg），DECIMAL(20,4)" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,211 @@
+server:
+  port: 8080
+  # 请求头上限：权限位图 X-FL-Perms/JWT 在 8KB 处会被 Tomcat/Netty 拒绝（400/431），统一放宽到 32KB；网关仍限流。
+  max-http-request-header-size: 32KB
+  shutdown: graceful
+  # 响应压缩（仅性能项，不动 TLS）：BI/工作台/库存等 JSON 响应 1KB 以上可压掉 60%~80% 字节，
+  # 50 并发下省的是网关到客户端的带宽与序列化拷贝时间；<1KB 的响应不压缩，避免无效开销。
+  compression:
+    enabled: ${FL_GW_COMPRESSION:true}
+    mime-types: application/json,text/plain,text/csv,text/html
+    min-response-size: 1024
+  # 默认 HTTP 仅用于本地开发；对外部署置 FL_TLS_ENABLED=true 并提供证书。
+  ssl:
+    enabled: ${FL_TLS_ENABLED:false}
+    key-store: ${FL_TLS_KEY_STORE:}
+    key-store-password: ${FL_TLS_KEY_STORE_PASSWORD:}
+    key-store-type: ${FL_TLS_KEY_STORE_TYPE:PKCS12}
+    key-alias: ${FL_TLS_KEY_ALIAS:}
+    enabled-protocols: TLSv1.2,TLSv1.3
+    ciphers:
+      - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+      - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+      - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+      - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+      - TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256
+      - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+
+spring:
+  application:
+    name: fl-gateway
+  cloud:
+    gateway:
+      # 上游连接池（性能项）：Reactor Netty 默认每目标主机连接数很少（≈2×核数），
+      # 200 VU 时报文需要在网关内排队等上游连接，表现为「网关自身耗时」上升。
+      # 固定池 + 空闲回收：既避免每次新建 TCP，又不会长期占用后端线程。
+      httpclient:
+        connect-timeout: ${FL_GW_CONNECT_TIMEOUT_MS:2000}
+        response-timeout: ${FL_GW_RESPONSE_TIMEOUT:30s}
+        pool:
+          type: fixed
+          max-connections: ${FL_GW_POOL_MAX_CONNECTIONS:512}
+          max-idle-time: ${FL_GW_POOL_MAX_IDLE:15s}
+          acquire-timeout: ${FL_GW_POOL_ACQUIRE_MS:5000}
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - ${FL_CORS_ORIGIN_WORKBENCH:http://localhost:5173}
+              - ${FL_CORS_ORIGIN_ADMIN:http://localhost:5174}
+              - ${FL_CORS_ORIGIN_WORKBENCH_IP:http://127.0.0.1:5173}
+              - ${FL_CORS_ORIGIN_ADMIN_IP:http://127.0.0.1:5174}
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            exposedHeaders:
+              - "X-FL-Request-Id"
+            allowCredentials: true
+      routes:
+        - id: iam
+          uri: ${FL_IAM_URI:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/**,/api/users/**
+        - id: tenant
+          uri: ${FL_TENANT_URI:http://localhost:8082}
+          predicates:
+            - Path=/api/tenants/**
+        - id: authz
+          uri: ${FL_AUTHZ_URI:http://localhost:8083}
+          predicates:
+            - Path=/api/authz/**
+        - id: expense
+          uri: ${FL_EXPENSE_URI:http://localhost:8085}
+          predicates:
+            - Path=/api/expense/**
+        - id: workbench
+          uri: ${FL_WORKBENCH_URI:http://localhost:8086}
+          predicates:
+            - Path=/api/workbench/**
+        - id: hcm
+          uri: ${FL_HCM_URI:http://localhost:8087}
+          predicates:
+            - Path=/api/hcm/**
+        - id: fin
+          uri: ${FL_FIN_URI:http://localhost:8088}
+          predicates:
+            - Path=/api/fin/**
+        - id: eam
+          uri: ${FL_EAM_URI:http://localhost:8089}
+          predicates:
+            - Path=/api/eam/**
+        - id: grc
+          uri: ${FL_GRC_URI:http://localhost:8091}
+          predicates:
+            - Path=/api/grc/**
+        - id: pay
+          uri: ${FL_PAY_URI:http://localhost:8092}
+          predicates:
+            - Path=/api/pay/**
+        - id: oac
+          uri: ${FL_OAC_URI:http://localhost:8093}
+          predicates:
+            - Path=/api/oac/**
+        - id: scm
+          uri: ${FL_SCM_URI:http://localhost:8094}
+          predicates:
+            - Path=/api/scm/**
+        - id: crm
+          uri: ${FL_CRM_URI:http://localhost:8095}
+          predicates:
+            - Path=/api/crm/**
+        - id: pm
+          uri: ${FL_PM_URI:http://localhost:8096}
+          predicates:
+            - Path=/api/pm/**
+        - id: bi
+          uri: ${FL_BI_URI:http://localhost:8097}
+          predicates:
+            - Path=/api/bi/**
+        - id: mom
+          uri: ${FL_MOM_URI:http://localhost:8098}
+          predicates:
+            - Path=/api/mom/**
+        - id: ai
+          uri: ${FL_AI_URI:http://localhost:8099}
+          predicates:
+            - Path=/api/ai/**
+        - id: deny-admin
+          uri: ${FL_DENY_URI:http://127.0.0.1:1}
+          predicates:
+            - Path=/api/admin/**
+        - id: audit
+          uri: ${FL_AUDIT_URI:http://localhost:8084}
+          predicates:
+            - Path=/api/audit/**
+            - Method=GET
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+fl:
+  gateway:
+    mode: user
+    rate-limit:
+      enabled: ${FL_RATE_LIMIT_ENABLED:false}
+      capacity: ${FL_RATE_LIMIT_CAPACITY:120}
+      refill-per-second: ${FL_RATE_LIMIT_REFILL:20}
+    # 令牌即时吊销：账号停用/改密/角色变更后，旧令牌在下一次请求即失效。
+    token-status:
+      enabled: ${FL_TOKEN_STATUS_ENABLED:true}
+      iam-uri: ${FL_IAM_URI:http://localhost:8081}
+      # 1s 缓存 + 500ms 吊销纪元轮询：生效窗口 ≤1s，且不再每请求同步调 IAM。
+      # 依据 docs/perf/10 §3.3：默认每请求校验时报销 200 VU P95 833ms，1s 缓存后 583ms。
+      cache-ttl-ms: ${FL_TOKEN_STATUS_CACHE_MS:1000}
+      # 纪元轮询周期：IAM 任何账号版本变化都会让纪元单调增大，网关据此主动清空缓存
+      epoch-poll-ms: ${FL_TOKEN_STATUS_EPOCH_POLL_MS:500}
+      timeout-ms: ${FL_TOKEN_STATUS_TIMEOUT_MS:800}
+  service-auth:
+    enabled: ${FL_SERVICE_AUTH_ENABLED:false}
+    secret: ${FL_SERVICE_AUTH_SECRET:}
+    service-id: fl-gateway
+  jwt:
+    # 禁止内置默认值：缺失或弱值启动失败（SecretPolicy 校验，≥32 字符）
+    secret: ${FL_JWT_SECRET:}
+    # 轮换过渡期历史密钥（逗号分隔），旧令牌全部过期后清空
+    previous-secrets: ${FL_JWT_PREVIOUS_SECRETS:}
+    ttl-seconds: ${FL_JWT_TTL_SECONDS:1800}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: admin
+  cloud:
+    gateway:
+      routes:
+        - id: iam
+          uri: ${FL_IAM_URI:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/**,/api/users/**
+        - id: admin-console-audit
+          uri: ${FL_AUDIT_URI:http://localhost:8084}
+          predicates:
+            - Path=/api/admin/console/audit/**
+          filters:
+            - RewritePath=/api/admin/console/audit/(?<segment>.*), /api/audit/$\{segment}
+        - id: admin-console-iam
+          uri: ${FL_IAM_URI:http://localhost:8081}
+          predicates:
+            - Path=/api/admin/console/**
+        - id: admin-tenant
+          uri: ${FL_TENANT_URI:http://localhost:8082}
+          predicates:
+            - Path=/api/admin/**
+        - id: authz
+          uri: ${FL_AUTHZ_URI:http://localhost:8083}
+          predicates:
+            - Path=/api/authz/**
+        - id: audit
+          uri: ${FL_AUDIT_URI:http://localhost:8084}
+          predicates:
+            - Path=/api/audit/**
+            - Method=GET
+
+server:
+  port: 8090
+
+fl:
+  gateway:
+    mode: admin

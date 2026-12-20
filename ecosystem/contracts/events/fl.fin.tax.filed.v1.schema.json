@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.fin.tax.filed.v1.schema.json",
+  "title": "fl.fin.tax.filed.v1",
+  "description": "税务申报完成事件（丰麟云财务·税务与发票）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "summaryId",
+    "tenantId",
+    "periodNo",
+    "outputTax",
+    "inputTax",
+    "vatPayable",
+    "surtaxAmount",
+    "citAmount",
+    "totalPayable",
+    "status",
+    "filedBy",
+    "filedAt"
+  ],
+  "properties": {
+    "summaryId": { "type": "string", "maxLength": 40 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "periodNo": { "type": "string", "maxLength": 7, "example": "2026-12" },
+    "outputTax": { "type": "number", "description": "销项税额合计，DECIMAL(20,4)" },
+    "inputTax": { "type": "number", "description": "进项税额合计，DECIMAL(20,4)" },
+    "vatPayable": { "type": "number", "description": "应纳增值税（销项-进项，负数按 0）" },
+    "surtaxAmount": { "type": "number", "description": "附加税合计" },
+    "citAmount": { "type": "number", "description": "企业所得税预缴额" },
+    "totalPayable": { "type": "number", "description": "本期应纳税费合计" },
+    "status": { "type": "string", "enum": ["FILED"] },
+    "voucherId": { "type": ["string", "null"], "maxLength": 40, "description": "附加税/所得税计提凭证 ID" },
+    "voucherNo": { "type": ["string", "null"], "maxLength": 40, "description": "计提凭证号" },
+    "filedBy": { "type": "string", "maxLength": 64 },
+    "filedAt": { "type": "string", "format": "date-time" }
+  }
+}

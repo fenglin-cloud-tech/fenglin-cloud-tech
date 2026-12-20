@@ -1,0 +1,40 @@
+[
+  {
+    "vus": 10,
+    "requests": 18984,
+    "rps": 210.9,
+    "p50": 46.7,
+    "p95": 80.6,
+    "p99": 95.0,
+    "errorRate": 0.0,
+    "endpoints": {
+      "hcm:employees": {
+        "count": 13443,
+        "p95": 84.4
+      },
+      "hcm:directory": {
+        "count": 5541,
+        "p95": 54.1
+      }
+    }
+  },
+  {
+    "vus": 50,
+    "requests": 25892,
+    "rps": 215.8,
+    "p50": 230.9,
+    "p95": 333.4,
+    "p99": 381.1,
+    "errorRate": 0.0,
+    "endpoints": {
+      "hcm:employees": {
+        "count": 18539,
+        "p95": 337.7
+      },
+      "hcm:directory": {
+        "count": 7353,
+        "p95": 323.5
+      }
+    }
+  }
+]

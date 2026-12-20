@@ -1,0 +1,41 @@
+# 密钥管理与国密支持
+
+- 时间(UTC)：2026-12-19T08:27:00Z
+- KMS provider：`local`
+
+## 1. KmsProvider 抽象与本地实现
+- ✓ `platform/common/src/main/java/com/fenglin/cloud/common/crypto/KmsProvider.java`（53 行）
+- ✓ `platform/common/src/main/java/com/fenglin/cloud/common/crypto/LocalKmsProvider.java`（373 行）
+- ✓ `platform/common/src/main/java/com/fenglin/cloud/common/crypto/KmsProviderFactory.java`（34 行）
+- ✓ `platform/common/src/main/java/com/fenglin/cloud/common/crypto/KeyRotationService.java`（40 行）
+- ✓ `platform/common/src/main/java/com/fenglin/cloud/common/crypto/SmCrypto.java`（120 行）
+
+## 2. KMS 密钥库
+```
+文件：/tmp/fl-kms/keys.properties 权限：600 属主：trae:trae
+密钥版本（仅 ID 与状态，不含密钥material）：
+active
+format
+key.k1.createdAt
+key.k1.status
+key.k202612190824236dd8.createdAt
+key.k202612190824236dd8.status
+```
+
+## 3. 国密依赖与许可证
+```
+47:      <groupId>org.bouncycastle</groupId>
+48:      <artifactId>bcprov-jdk18on</artifactId>
+49:      <version>${bouncycastle.version}</version>
+50-    </dependency>
+51-    <dependency>
+52-      <groupId>org.springframework.boot</groupId>
+53-      <artifactId>spring-boot-starter-test</artifactId>
+```
+- 许可证：BouncyCastle 采用 MIT 风格许可证，随包保留 LICENSE 即可商用；见 `docs/compliance/05-技术加固/密钥与配置项清单.md`。
+
+## 4. 审计签名/哈希算法配置
+```
+35:    hash-algorithm: ${FL_AUDIT_HASH_ALGORITHM:SHA-256}
+37:      algorithm: ${FL_AUDIT_SIGNATURE_ALGORITHM:HMAC-SHA256}
+```

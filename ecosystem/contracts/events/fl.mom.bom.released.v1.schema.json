@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.mom.bom.released.v1.schema.json",
+  "title": "fl.mom.bom.released.v1",
+  "description": "BOM 版本发布事件（丰麟云制造·MOM-05 工艺与 BOM）。下游可用于成本滚算、采购需求生成与车间执行准备；同一版本重复发布被拒绝，保证事件幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bomId",
+    "bomNo",
+    "tenantId",
+    "materialId",
+    "materialCode",
+    "materialName",
+    "version",
+    "baseQty",
+    "releasedBy",
+    "releasedAt",
+    "lines"
+  ],
+  "properties": {
+    "bomId": { "type": "string", "maxLength": 40 },
+    "bomNo": { "type": "string", "maxLength": 40, "example": "BOM-2026-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "materialId": { "type": "string", "maxLength": 40 },
+    "materialCode": { "type": "string", "maxLength": 40, "example": "FG-CTRL-CAB" },
+    "materialName": { "type": "string", "maxLength": 128 },
+    "version": { "type": "integer", "minimum": 1, "description": "BOM 版本号，同物料内唯一" },
+    "baseQty": { "type": "number", "description": "基准数量，用量按此基数折算" },
+    "effectiveFrom": { "type": ["string", "null"], "format": "date", "description": "生效日期，空表示立即生效" },
+    "effectiveTo": { "type": ["string", "null"], "format": "date", "description": "失效日期，空表示长期有效" },
+    "releasedBy": { "type": "string", "maxLength": 64 },
+    "releasedAt": { "type": "string", "format": "date-time" },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "description": "BOM 组件行；替代料以 substituteGroup + substituteRank 标识（0 为主料，>=1 为替代料）",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lineNo",
+          "componentMaterialId",
+          "componentCode",
+          "componentName",
+          "unit",
+          "quantity",
+          "lossRate",
+          "substituteRank"
+        ],
+        "properties": {
+          "lineNo": { "type": "integer", "minimum": 1 },
+          "componentMaterialId": { "type": "string", "maxLength": 40 },
+          "componentCode": { "type": "string", "maxLength": 40 },
+          "componentName": { "type": "string", "maxLength": 128 },
+          "unit": { "type": "string", "maxLength": 16 },
+          "quantity": { "type": "number", "description": "按基准数量的组件用量，DECIMAL(20,4)" },
+          "lossRate": { "type": "number", "description": "损耗率百分比，DECIMAL(6,2)" },
+          "substituteGroup": { "type": ["string", "null"], "maxLength": 40 },
+          "substituteRank": { "type": "integer", "minimum": 0, "maximum": 99 }
+        }
+      }
+    }
+  }
+}

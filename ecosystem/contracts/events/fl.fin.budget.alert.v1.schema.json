@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.fin.budget.alert.v1.schema.json",
+  "title": "fl.fin.budget.alert.v1",
+  "description": "全面预算执行预警事件（丰麟云财务·全面预算）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "alertId",
+    "budgetId",
+    "budgetNo",
+    "tenantId",
+    "itemId",
+    "accountCode",
+    "periodNo",
+    "level",
+    "budgetAmount",
+    "usedAmount",
+    "usageRate",
+    "message",
+    "createdAt"
+  ],
+  "properties": {
+    "alertId": { "type": "string", "maxLength": 40 },
+    "budgetId": { "type": "string", "maxLength": 40 },
+    "budgetNo": { "type": "string", "maxLength": 40, "example": "BG-2026-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "itemId": { "type": "string", "maxLength": 40 },
+    "accountCode": { "type": "string", "maxLength": 16, "example": "660204" },
+    "periodNo": { "type": "string", "maxLength": 16, "example": "2026-01" },
+    "level": {
+      "type": "string",
+      "enum": ["WARNING", "EXCEEDED"],
+      "description": "WARNING 为达到阈值，EXCEEDED 为预算超支"
+    },
+    "budgetAmount": { "type": "number", "description": "预算项金额，DECIMAL(20,4)" },
+    "usedAmount": { "type": "number", "description": "占用 + 实际累计执行金额" },
+    "usageRate": { "type": "number", "description": "使用率，0-1 之间，保留 6 位小数" },
+    "message": { "type": "string", "maxLength": 500 },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}

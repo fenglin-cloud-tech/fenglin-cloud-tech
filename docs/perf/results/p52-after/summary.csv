@@ -1,0 +1,3 @@
+scenario,requests,rps,error_rate,vus_max,read_p50,read_p95,read_p99,write_p50,write_p95,write_p99,auth_p50,auth_p95,auth_p99,all_p50,all_p95,all_p99
+bi,2142,2.4,0.0,50,,0,0,,187.5,512.9,,,,,188.9,527.8
+mom-mrp,1198,8.83,0.0,6,,0,0,,801.8,2663.5,,,,,801.4,2661.7

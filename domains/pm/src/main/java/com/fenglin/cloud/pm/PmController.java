@@ -1,0 +1,421 @@
+package com.fenglin.cloud.pm;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.pm.PmDtos.ActionRequest;
+import com.fenglin.cloud.pm.PmDtos.Baseline;
+import com.fenglin.cloud.pm.PmDtos.BaselineRequest;
+import com.fenglin.cloud.pm.PmDtos.Budget;
+import com.fenglin.cloud.pm.PmDtos.BudgetRequest;
+import com.fenglin.cloud.pm.PmDtos.Change;
+import com.fenglin.cloud.pm.PmDtos.ChangeRequestInput;
+import com.fenglin.cloud.pm.PmDtos.Charter;
+import com.fenglin.cloud.pm.PmDtos.CharterRequest;
+import com.fenglin.cloud.pm.PmDtos.CostEntry;
+import com.fenglin.cloud.pm.PmDtos.CostRequest;
+import com.fenglin.cloud.pm.PmDtos.Dependency;
+import com.fenglin.cloud.pm.PmDtos.DependencyRequest;
+import com.fenglin.cloud.pm.PmDtos.InvoiceIssuedRequest;
+import com.fenglin.cloud.pm.PmDtos.InvoicePlan;
+import com.fenglin.cloud.pm.PmDtos.InvoicePlanRequest;
+import com.fenglin.cloud.pm.PmDtos.Issue;
+import com.fenglin.cloud.pm.PmDtos.IssueRequest;
+import com.fenglin.cloud.pm.PmDtos.IssueStatusRequest;
+import com.fenglin.cloud.pm.PmDtos.Milestone;
+import com.fenglin.cloud.pm.PmDtos.MilestoneReachRequest;
+import com.fenglin.cloud.pm.PmDtos.MilestoneRequest;
+import com.fenglin.cloud.pm.PmDtos.ProfitLoss;
+import com.fenglin.cloud.pm.PmDtos.Project;
+import com.fenglin.cloud.pm.PmDtos.ProjectPage;
+import com.fenglin.cloud.pm.PmDtos.ProjectRequest;
+import com.fenglin.cloud.pm.PmDtos.ResourcePlan;
+import com.fenglin.cloud.pm.PmDtos.ResourcePlanRequest;
+import com.fenglin.cloud.pm.PmDtos.Revenue;
+import com.fenglin.cloud.pm.PmDtos.RevenueRequest;
+import com.fenglin.cloud.pm.PmDtos.Task;
+import com.fenglin.cloud.pm.PmDtos.TaskRequest;
+import com.fenglin.cloud.pm.PmDtos.TaskStatusRequest;
+import com.fenglin.cloud.pm.PmDtos.Timesheet;
+import com.fenglin.cloud.pm.PmDtos.TimesheetPage;
+import com.fenglin.cloud.pm.PmDtos.TimesheetRequest;
+import com.fenglin.cloud.pm.PmDtos.WbsNode;
+import com.fenglin.cloud.pm.PmDtos.WbsRequest;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 丰麟云项目域对外接口，契约见 ecosystem/contracts/openapi/pm.yaml。
+ * 权限点：pm:project:read/write/approve、pm:task:write、pm:timesheet:read/write/approve、
+ * pm:cost:write、pm:revenue:write。
+ */
+@RestController
+@RequestMapping("/api/pm")
+public class PmController {
+
+    private final PmProjectService projectService;
+    private final PmExecutionService executionService;
+    private final PmTimesheetService timesheetService;
+    private final PmFinanceService financeService;
+
+    public PmController(PmProjectService projectService, PmExecutionService executionService,
+                        PmTimesheetService timesheetService, PmFinanceService financeService) {
+        this.projectService = projectService;
+        this.executionService = executionService;
+        this.timesheetService = timesheetService;
+        this.financeService = financeService;
+    }
+
+    // ---------------------------------------------------------------- 立项与计划
+
+    @GetMapping("/projects")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<ProjectPage> projects(@RequestParam(required = false) String keyword,
+                                             @RequestParam(required = false) String status,
+                                             @RequestParam(required = false) String managerId,
+                                             @RequestParam(required = false) String page,
+                                             @RequestParam(required = false) String size) {
+        return ApiResponse.ok(projectService.projects(keyword, status, managerId, page, size));
+    }
+
+    @PostMapping("/projects")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<Project> createProject(@RequestBody ProjectRequest request) {
+        return ApiResponse.ok(projectService.create(request));
+    }
+
+    @GetMapping("/projects/{projectId}")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<Project> project(@PathVariable String projectId) {
+        return ApiResponse.ok(projectService.detail(projectId));
+    }
+
+    @PutMapping("/projects/{projectId}")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<Project> updateProject(@PathVariable String projectId,
+                                              @RequestBody ProjectRequest request) {
+        return ApiResponse.ok(projectService.update(projectId, request));
+    }
+
+    @PostMapping("/projects/{projectId}/submit")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<Project> submitProject(@PathVariable String projectId) {
+        return ApiResponse.ok(projectService.submit(projectId));
+    }
+
+    @PostMapping("/projects/{projectId}/approve")
+    @RequirePermission({"pm:project:approve"})
+    public ApiResponse<Project> approveProject(@PathVariable String projectId,
+                                               @RequestBody(required = false) ActionRequest request) {
+        return ApiResponse.ok(projectService.approve(projectId, request));
+    }
+
+    @PostMapping("/projects/{projectId}/reject")
+    @RequirePermission({"pm:project:approve"})
+    public ApiResponse<Project> rejectProject(@PathVariable String projectId,
+                                              @RequestBody ActionRequest request) {
+        return ApiResponse.ok(projectService.reject(projectId, request));
+    }
+
+    @GetMapping("/projects/{projectId}/charter")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<Charter> charter(@PathVariable String projectId) {
+        return ApiResponse.ok(projectService.charter(projectId));
+    }
+
+    @PutMapping("/projects/{projectId}/charter")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<Charter> saveCharter(@PathVariable String projectId,
+                                            @RequestBody CharterRequest request) {
+        return ApiResponse.ok(projectService.saveCharter(projectId, request));
+    }
+
+    @GetMapping("/projects/{projectId}/wbs")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<List<WbsNode>> wbs(@PathVariable String projectId) {
+        return ApiResponse.ok(projectService.wbs(projectId));
+    }
+
+    @PostMapping("/projects/{projectId}/wbs")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<WbsNode> createWbs(@PathVariable String projectId,
+                                          @RequestBody WbsRequest request) {
+        return ApiResponse.ok(projectService.createWbs(projectId, request));
+    }
+
+    @GetMapping("/projects/{projectId}/milestones")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<List<Milestone>> milestones(@PathVariable String projectId) {
+        return ApiResponse.ok(projectService.milestones(projectId));
+    }
+
+    @PostMapping("/projects/{projectId}/milestones")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<Milestone> createMilestone(@PathVariable String projectId,
+                                                  @RequestBody MilestoneRequest request) {
+        return ApiResponse.ok(projectService.createMilestone(projectId, request));
+    }
+
+    @PostMapping("/projects/{projectId}/milestones/{milestoneId}/reach")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<Milestone> reachMilestone(@PathVariable String projectId,
+                                                 @PathVariable String milestoneId,
+                                                 @RequestBody(required = false)
+                                                 MilestoneReachRequest request) {
+        return ApiResponse.ok(projectService.reachMilestone(projectId, milestoneId, request));
+    }
+
+    @GetMapping("/projects/{projectId}/dependencies")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<List<Dependency>> dependencies(@PathVariable String projectId) {
+        return ApiResponse.ok(projectService.dependencies(projectId));
+    }
+
+    @PostMapping("/projects/{projectId}/dependencies")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<Dependency> createDependency(@PathVariable String projectId,
+                                                    @RequestBody DependencyRequest request) {
+        return ApiResponse.ok(projectService.createDependency(projectId, request));
+    }
+
+    @GetMapping("/projects/{projectId}/baselines")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<List<Baseline>> baselines(@PathVariable String projectId) {
+        return ApiResponse.ok(projectService.baselines(projectId));
+    }
+
+    @PostMapping("/projects/{projectId}/baselines")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<Baseline> createBaseline(@PathVariable String projectId,
+                                                @RequestBody BaselineRequest request) {
+        return ApiResponse.ok(projectService.createBaseline(projectId, request));
+    }
+
+    @PostMapping("/baselines/{baselineId}/approve")
+    @RequirePermission({"pm:project:approve"})
+    public ApiResponse<Baseline> approveBaseline(@PathVariable String baselineId,
+                                                 @RequestBody(required = false)
+                                                 ActionRequest request) {
+        return ApiResponse.ok(projectService.approveBaseline(baselineId, request));
+    }
+
+    @GetMapping("/projects/{projectId}/resources")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<List<ResourcePlan>> resources(@PathVariable String projectId) {
+        return ApiResponse.ok(projectService.resources(projectId));
+    }
+
+    @PostMapping("/projects/{projectId}/resources")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<ResourcePlan> createResource(@PathVariable String projectId,
+                                                    @RequestBody ResourcePlanRequest request) {
+        return ApiResponse.ok(projectService.createResource(projectId, request));
+    }
+
+    @GetMapping("/projects/{projectId}/budgets")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<List<Budget>> budgets(@PathVariable String projectId) {
+        return ApiResponse.ok(projectService.budgets(projectId));
+    }
+
+    @PostMapping("/projects/{projectId}/budgets")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<Budget> createBudget(@PathVariable String projectId,
+                                            @RequestBody BudgetRequest request) {
+        return ApiResponse.ok(projectService.createBudget(projectId, request));
+    }
+
+    // ---------------------------------------------------------------- 执行与工时
+
+    @GetMapping("/projects/{projectId}/tasks")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<List<Task>> tasks(@PathVariable String projectId,
+                                         @RequestParam(required = false) String status,
+                                         @RequestParam(required = false) String assigneeId) {
+        return ApiResponse.ok(executionService.tasks(projectId, status, assigneeId));
+    }
+
+    @PostMapping("/projects/{projectId}/tasks")
+    @RequirePermission({"pm:task:write"})
+    public ApiResponse<Task> createTask(@PathVariable String projectId,
+                                        @RequestBody TaskRequest request) {
+        return ApiResponse.ok(executionService.createTask(projectId, request));
+    }
+
+    @PutMapping("/tasks/{taskId}")
+    @RequirePermission({"pm:task:write"})
+    public ApiResponse<Task> updateTask(@PathVariable String taskId,
+                                        @RequestBody TaskRequest request) {
+        return ApiResponse.ok(executionService.updateTask(taskId, request));
+    }
+
+    @PostMapping("/tasks/{taskId}/status")
+    @RequirePermission({"pm:task:write"})
+    public ApiResponse<Task> updateTaskStatus(@PathVariable String taskId,
+                                              @RequestBody TaskStatusRequest request) {
+        return ApiResponse.ok(executionService.updateTaskStatus(taskId, request));
+    }
+
+    @GetMapping("/timesheets")
+    @RequirePermission({"pm:timesheet:read"})
+    public ApiResponse<TimesheetPage> timesheets(@RequestParam(required = false) String projectId,
+                                                 @RequestParam(required = false) String status,
+                                                 @RequestParam(required = false) String userId,
+                                                 @RequestParam(required = false) String page,
+                                                 @RequestParam(required = false) String size) {
+        return ApiResponse.ok(timesheetService.timesheets(projectId, status, userId, page, size));
+    }
+
+    @PostMapping("/timesheets")
+    @RequirePermission({"pm:timesheet:write"})
+    public ApiResponse<Timesheet> createTimesheet(@RequestBody TimesheetRequest request) {
+        return ApiResponse.ok(timesheetService.create(request));
+    }
+
+    @GetMapping("/timesheets/{timesheetId}")
+    @RequirePermission({"pm:timesheet:read"})
+    public ApiResponse<Timesheet> timesheet(@PathVariable String timesheetId) {
+        return ApiResponse.ok(timesheetService.detail(timesheetId));
+    }
+
+    @PostMapping("/timesheets/{timesheetId}/submit")
+    @RequirePermission({"pm:timesheet:write"})
+    public ApiResponse<Timesheet> submitTimesheet(@PathVariable String timesheetId) {
+        return ApiResponse.ok(timesheetService.submit(timesheetId));
+    }
+
+    @PostMapping("/timesheets/{timesheetId}/approve")
+    @RequirePermission({"pm:timesheet:approve"})
+    public ApiResponse<Timesheet> approveTimesheet(@PathVariable String timesheetId,
+                                                   @RequestBody(required = false)
+                                                   ActionRequest request) {
+        return ApiResponse.ok(timesheetService.approve(timesheetId, request));
+    }
+
+    @PostMapping("/timesheets/{timesheetId}/reject")
+    @RequirePermission({"pm:timesheet:approve"})
+    public ApiResponse<Timesheet> rejectTimesheet(@PathVariable String timesheetId,
+                                                  @RequestBody ActionRequest request) {
+        return ApiResponse.ok(timesheetService.reject(timesheetId, request));
+    }
+
+    @GetMapping("/projects/{projectId}/issues")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<List<Issue>> issues(@PathVariable String projectId,
+                                           @RequestParam(required = false) String status,
+                                           @RequestParam(required = false) String itemType) {
+        return ApiResponse.ok(executionService.issues(projectId, status, itemType));
+    }
+
+    @PostMapping("/projects/{projectId}/issues")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<Issue> createIssue(@PathVariable String projectId,
+                                          @RequestBody IssueRequest request) {
+        return ApiResponse.ok(executionService.createIssue(projectId, request));
+    }
+
+    @PostMapping("/issues/{issueId}/status")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<Issue> updateIssueStatus(@PathVariable String issueId,
+                                                @RequestBody IssueStatusRequest request) {
+        return ApiResponse.ok(executionService.updateIssueStatus(issueId, request));
+    }
+
+    @GetMapping("/projects/{projectId}/change-requests")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<List<Change>> changes(@PathVariable String projectId,
+                                             @RequestParam(required = false) String status) {
+        return ApiResponse.ok(executionService.changes(projectId, status));
+    }
+
+    @PostMapping("/projects/{projectId}/change-requests")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<Change> createChange(@PathVariable String projectId,
+                                            @RequestBody ChangeRequestInput request) {
+        return ApiResponse.ok(executionService.createChange(projectId, request));
+    }
+
+    @PostMapping("/change-requests/{changeId}/submit")
+    @RequirePermission({"pm:project:write"})
+    public ApiResponse<Change> submitChange(@PathVariable String changeId,
+                                            @RequestBody(required = false) ActionRequest request) {
+        return ApiResponse.ok(executionService.submitChange(changeId, request));
+    }
+
+    @PostMapping("/change-requests/{changeId}/approve")
+    @RequirePermission({"pm:project:approve"})
+    public ApiResponse<Change> approveChange(@PathVariable String changeId,
+                                             @RequestBody(required = false) ActionRequest request) {
+        return ApiResponse.ok(executionService.decideChange(changeId, true, request));
+    }
+
+    @PostMapping("/change-requests/{changeId}/reject")
+    @RequirePermission({"pm:project:approve"})
+    public ApiResponse<Change> rejectChange(@PathVariable String changeId,
+                                            @RequestBody ActionRequest request) {
+        return ApiResponse.ok(executionService.decideChange(changeId, false, request));
+    }
+
+    // ---------------------------------------------------------------- 成本与收入
+
+    @GetMapping("/projects/{projectId}/costs")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<List<CostEntry>> costs(@PathVariable String projectId,
+                                              @RequestParam(required = false) String costType) {
+        return ApiResponse.ok(financeService.costs(projectId, costType));
+    }
+
+    @PostMapping("/projects/{projectId}/costs")
+    @RequirePermission({"pm:cost:write"})
+    public ApiResponse<CostEntry> createCost(@PathVariable String projectId,
+                                             @RequestBody CostRequest request) {
+        return ApiResponse.ok(financeService.createCost(projectId, request));
+    }
+
+    @GetMapping("/projects/{projectId}/revenues")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<List<Revenue>> revenues(@PathVariable String projectId) {
+        return ApiResponse.ok(financeService.revenues(projectId));
+    }
+
+    @PostMapping("/projects/{projectId}/revenues")
+    @RequirePermission({"pm:revenue:write"})
+    public ApiResponse<Revenue> recognizeRevenue(@PathVariable String projectId,
+                                                 @RequestBody RevenueRequest request) {
+        return ApiResponse.ok(financeService.recognizeRevenue(projectId, request));
+    }
+
+    @GetMapping("/projects/{projectId}/invoice-plans")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<List<InvoicePlan>> invoicePlans(@PathVariable String projectId) {
+        return ApiResponse.ok(financeService.invoicePlans(projectId));
+    }
+
+    @PostMapping("/projects/{projectId}/invoice-plans")
+    @RequirePermission({"pm:revenue:write"})
+    public ApiResponse<InvoicePlan> createInvoicePlan(@PathVariable String projectId,
+                                                      @RequestBody InvoicePlanRequest request) {
+        return ApiResponse.ok(financeService.createInvoicePlan(projectId, request));
+    }
+
+    @PostMapping("/invoice-plans/{planId}/issue")
+    @RequirePermission({"pm:revenue:write"})
+    public ApiResponse<InvoicePlan> issueInvoice(@PathVariable String planId,
+                                                 @RequestBody(required = false)
+                                                 InvoiceIssuedRequest request) {
+        return ApiResponse.ok(financeService.markInvoiceIssued(planId, request));
+    }
+
+    @GetMapping("/projects/{projectId}/profit-loss")
+    @RequirePermission({"pm:project:read"})
+    public ApiResponse<ProfitLoss> profitLoss(@PathVariable String projectId) {
+        return ApiResponse.ok(financeService.profitLoss(projectId));
+    }
+}

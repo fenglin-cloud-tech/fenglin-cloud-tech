@@ -1,0 +1,18 @@
+{
+  "scenario": "scm",
+  "concurrency": 50,
+  "duration_seconds": 20,
+  "started_at": "2026-12-19T05:40:24.692418+00:00",
+  "requests": 7590,
+  "rps": 377.9,
+  "error_rate": 0.0,
+  "status_counts": {
+    "200": 7590
+  },
+  "p50_ms": 125.1,
+  "p95_ms": 230.4,
+  "p99_ms": 319.1,
+  "max_ms": 641.4,
+  "avg_ms": 132.0,
+  "avg_response_bytes": 8427.8
+}

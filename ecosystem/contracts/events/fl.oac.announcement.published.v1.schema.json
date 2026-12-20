@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.oac.announcement.published.v1.schema.json",
+  "title": "fl.oac.announcement.published.v1",
+  "description": "公告首次发布事件（丰麟云协同·协同办公），工作台与消息中心按 announcementId 幂等消费",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "announcementId",
+    "tenantId",
+    "categoryId",
+    "title",
+    "pinned",
+    "publisherId",
+    "publishedAt",
+    "occurredAt"
+  ],
+  "properties": {
+    "announcementId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "categoryId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "categoryName": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "pinned": {
+      "type": "boolean"
+    },
+    "publisherId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "publisherName": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "publishedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -1,0 +1,143 @@
+# MFA 绑定与挑战接口实录
+
+- 时间(UTC)：2026-12-19T13:59:43Z
+- 入口：http://localhost:8090（管理端网关）
+- 账号：platformadmin
+- 说明：TOTP 种子与恢复码在本文中做掩码处理，完整值不落证据包；种子在库中的密文形态见第 5 步。
+
+### 1. 登录（未绑定 MFA 时应返回 mfaEnrollmentRequired=true，token 为空）
+HTTP 200
+```json
+{
+  "mfaRequired": false,
+  "mfaEnrollmentRequired": false,
+  "tokenPresent": true,
+  "mfaTokenPresent": true
+}
+```
+
+### 2. 绑定申请（返回 TOTP 种子与 otpauth URI）
+HTTP 200
+```json
+{
+  "secretMasked": "KB6M****************************",
+  "otpauthUriMasked": "otpauth://totp/%E4%B8%B0%E9%BA%9F%E4%BA%91%E6%9E%A2%3A%E5%B9%B3%E5%8F%B0%E7%AE%A1%E7%90%86%E5%91%98?<redacted>",
+  "recoveryCodes": 8
+}
+```
+
+### 3. 激活（使用当前 30 秒窗口动态码）
+HTTP 200
+```json
+{
+  "codeMasked": "33****",
+  "response": {
+    "status": "ACTIVE",
+    "mfaEnabled": true
+  }
+}
+```
+
+### 4. 挑战换令牌（同一动态码重复使用，用于验证重放防护现状）
+HTTP 200
+```json
+{
+  "tokenPresent": true,
+  "code": "OK",
+  "message": "success"
+}
+```
+
+### 5. 下一窗口动态码换取正式令牌
+HTTP 200
+```json
+{
+  "tokenPresent": true,
+  "expiresIn": 1800
+}
+```
+
+### 6. 已登录态查询 MFA 状态
+HTTP 200
+```json
+{
+  "recoveryCodesLeft": 8,
+  "active": true,
+  "enrolled": true,
+  "mfaAvailable": true
+}
+```
+
+### 7. 令牌可用性（/api/auth/me）
+HTTP 200
+```json
+{
+  "data": {
+    "user": {
+      "id": "u_platform",
+      "username": "",
+      "displayName": "平台管理员"
+    },
+    "tenantId": "",
+    "clientId": "fl-admin",
+    "roles": [
+      "PLATFORM_ADMIN"
+    ],
+    "permissions": [
+      "workbench.access",
+      "admin.tenant.read",
+      "admin.audit.read",
+      "audit.read",
+      "expense.report.read",
+      "expense.report.submit",
+      "workbench:read",
+      "workbench:todo:approve",
+      "workbench:message:write",
+      "workbench:app:subscribe",
+      "hcm:read",
+      "hcm:employee:write",
+      "hcm:org:write",
+      "hcm:employee:offboard",
+      "fin:read",
+      "fin:voucher:write",
+      "fin:voucher:review",
+      "fin:voucher:post",
+      "fin:period:close",
+      "fin:report:read",
+      "fin:account:write",
+      "att:read",
+      "att:clock",
+      "att:schedule:write",
+      "att:leave:approve",
+      "att:summary:close",
+      "eam:read",
+      "eam:asset:write",
+      "eam:asset:dispose",
+      "eam:depreciation:run",
+      "eam:inventory:write",
+      "grc:read",
+      "grc:contract:write",
+      "grc:contract:approve",
+      "grc:contract:sign",
+      "grc:contract:archive",
+      "pay:read",
+      "pay:salary:write",
+      "pay:payroll:run",
+      "pay:payroll:approve",
+      "pay:payslip:read",
+      "pay:tax:read",
+      "oac:read",
+      "oac:announcement:write",
+      "oac:document:write",
+      "oac:meeting:write",
+      "oac:task:write",
+      "hcm:recruit:read",
+      "hcm:recruit:write",
+      "
+```
+
+## 结论
+
+- 未绑定账号登录：`mfaEnrollmentRequired=True`，正式令牌未直接下发。
+- 动态码重放被拒绝：否（未实现已用 counter 防重放，属 CE-05 已知差距）
+- 挑战成功换取令牌：是

@@ -1,0 +1,103 @@
+server:
+  port: 8081
+  # 请求头上限：权限位图 X-FL-Perms/JWT 在 8KB 处会被 Tomcat/Netty 拒绝（400/431），统一放宽到 32KB；网关仍限流。
+  max-http-request-header-size: 32KB
+  shutdown: graceful
+
+spring:
+  application:
+    name: fl-mid-iam
+  datasource:
+    url: jdbc:h2:mem:iam;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  sql:
+    init:
+      mode: never
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+fl:
+  jwt:
+    # 禁止内置默认值：缺失或弱值启动失败（SecretPolicy 校验，≥32 字符）
+    secret: ${FL_JWT_SECRET:}
+    # 轮换过渡期历史密钥（逗号分隔），旧令牌全部过期后清空
+    previous-secrets: ${FL_JWT_PREVIOUS_SECRETS:}
+    ttl-seconds: ${FL_JWT_TTL_SECONDS:1800}
+  security:
+    # 字段级加密盐（MFA 动态口令种子等），缺失启动失败；轮换需重加密存量数据
+    crypto-salt: ${FL_CRYPTO_SALT:}
+    # 演示/种子账号初始口令：仓库内不保存口令，只能由部署侧注入；
+    # 未注入的账号保持不可登录，需管理员签发一次性激活令牌。格式 user=pass,user=pass
+    seed-credentials: ${FL_SEED_CREDENTIALS:}
+    # 注入后是否强制首次改密（生产默认 true；本地联调脚本显式置 false）
+    seed-require-change: ${FL_SEED_REQUIRE_CHANGE:true}
+  # 身份类安全参数（《安全配置基线》第 4 章），可按环境覆盖
+  identity:
+    login:
+      max-failures: ${FL_LOGIN_MAX_FAILURES:5}
+      lock-minutes: ${FL_LOGIN_LOCK_MINUTES:15}
+    password:
+      history-size: ${FL_PASSWORD_HISTORY:5}
+      max-age-days: ${FL_PASSWORD_MAX_AGE_DAYS:90}
+  audit:
+    base-url: ${FL_AUDIT_URI:http://localhost:8084}
+  mfa:
+    enabled: ${FL_MFA_ENABLED:false}
+    required-for-admin: ${FL_MFA_REQUIRED_FOR_ADMIN:false}
+    # 平台三员（系统/安全/审计管理员）强制 MFA，默认开启
+    required-for-platform-roles: ${FL_MFA_REQUIRED_FOR_PLATFORM_ROLES:true}
+    issuer: 丰麟云枢
+    challenge-ttl-seconds: 300
+    window: 1
+  kms:
+    provider: ${FL_KMS_PROVIDER:local}
+    key-file: ${FL_KMS_KEY_FILE:}
+    key: ${FL_KMS_KEY:}
+  service-auth:
+    enabled: ${FL_SERVICE_AUTH_ENABLED:false}
+    secret: ${FL_SERVICE_AUTH_SECRET:}
+    service-id: fl-mid-iam
+    allowed-callers: ${FL_SERVICE_AUTH_ALLOWED_CALLERS:*}
+  events:
+    transport: ${FL_EVENTS_TRANSPORT:logging}
+    relay:
+      source: fl-mid-iam
+    kafka:
+      bootstrap-servers: ${FL_KAFKA_BOOTSTRAP:localhost:9092}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${FL_DB_HOST:localhost}:${FL_DB_PORT:5432}/fl_iam
+    driver-class-name: org.postgresql.Driver
+    username: ${FL_DB_USER:fenglin}
+    password: ${FL_DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration,classpath:db/postgresql
+
+fl:
+  tenancy:
+    rls:
+      enabled: ${FL_RLS_ENABLED:true}
+  mfa:
+    enabled: ${FL_MFA_ENABLED:true}
+  # 生产/私有化：内部接口必须携带服务令牌（缺密钥启动失败）
+  service-auth:
+    enabled: ${FL_SERVICE_AUTH_ENABLED:true}
+    secret: ${FL_SERVICE_AUTH_SECRET:}

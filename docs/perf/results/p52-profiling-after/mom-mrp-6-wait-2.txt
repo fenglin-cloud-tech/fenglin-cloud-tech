@@ -1,0 +1,5 @@
+Client|ClientRead|122
+Lock|tuple|4
+CPU|-|1
+IO|WalWrite|1
+Lock|transactionid|1

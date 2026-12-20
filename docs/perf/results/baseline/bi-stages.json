@@ -1,0 +1,59 @@
+[
+  {
+    "vus": 10,
+    "requests": 1387,
+    "rps": 15.4,
+    "p50": 689.8,
+    "p95": 1076.1,
+    "p99": 1189.4,
+    "errorRate": 0.0,
+    "endpoints": {
+      "bi:dashboard-refresh": {
+        "count": 930,
+        "p95": 1106.9
+      },
+      "bi:dataset-query": {
+        "count": 457,
+        "p95": 453.3
+      }
+    }
+  },
+  {
+    "vus": 50,
+    "requests": 1173,
+    "rps": 9.8,
+    "p50": 6095.5,
+    "p95": 7795.1,
+    "p99": 8307.4,
+    "errorRate": 0.0,
+    "endpoints": {
+      "bi:dashboard-refresh": {
+        "count": 774,
+        "p95": 7991.9
+      },
+      "bi:dataset-query": {
+        "count": 399,
+        "p95": 2896.6
+      }
+    }
+  },
+  {
+    "vus": 100,
+    "requests": 1036,
+    "rps": 8.6,
+    "p50": 13649.2,
+    "p95": 18244.8,
+    "p99": 20548.5,
+    "errorRate": 0.0,
+    "endpoints": {
+      "bi:dashboard-refresh": {
+        "count": 692,
+        "p95": 18728.7
+      },
+      "bi:dataset-query": {
+        "count": 344,
+        "p95": 5727.3
+      }
+    }
+  }
+]

@@ -1,0 +1,238 @@
+package com.fenglin.cloud.pm;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 项目域接口数据传输对象：字段与 ecosystem/contracts/openapi/pm.yaml 一一对应。
+ * 金额为 BigDecimal（DECIMAL(20,2)），工时为 DECIMAL(10,2)，比例为小数（0.20 = 20%）。
+ */
+public final class PmDtos {
+
+    private PmDtos() {
+    }
+
+    /** 通用动作请求：审批意见 / 驳回、终止原因。 */
+    public record ActionRequest(String comment, String reason) {
+    }
+
+    // ---------------------------------------------------------------- 立项与计划
+
+    public record Project(String id, String projectNo, String name, String projectType,
+                          String projectTypeLabel, String customerId, String customerName,
+                          String managerId, String managerName, String department, String status,
+                          String statusLabel, String priority, String priorityLabel,
+                          String plannedStart, String plannedEnd, BigDecimal contractAmount,
+                          BigDecimal budgetAmount, BigDecimal defaultHourlyRate,
+                          String revenueMethod, String revenueMethodLabel, String currency,
+                          String description, String approvalNote, String approvedBy,
+                          String approvedAt, String rejectReason, String createdAt,
+                          String updatedAt) {
+    }
+
+    public record ProjectRequest(String name, String projectType, String customerId,
+                                 String customerName, String managerId, String managerName,
+                                 String department, String priority, String plannedStart,
+                                 String plannedEnd, BigDecimal contractAmount,
+                                 BigDecimal budgetAmount, BigDecimal defaultHourlyRate,
+                                 String revenueMethod, String description) {
+    }
+
+    public record ProjectPage(List<Project> items, int total, int page, int size,
+                              Map<String, Integer> statusCounts) {
+    }
+
+    public record Charter(String id, String projectId, int version, String background,
+                          String objectives, String scope, String deliverables,
+                          String successCriteria, String assumptions, String constraints,
+                          String status, String statusLabel, String confirmedBy,
+                          String confirmedAt, String createdAt, String updatedAt) {
+    }
+
+    public record CharterRequest(String background, String objectives, String scope,
+                                 String deliverables, String successCriteria, String assumptions,
+                                 String constraints, String status) {
+    }
+
+    public record WbsNode(String id, String projectId, String parentId, String code, String name,
+                          int level, int sortOrder, BigDecimal weight, String description,
+                          String createdAt) {
+    }
+
+    public record WbsRequest(String parentId, String code, String name, BigDecimal weight,
+                             String description) {
+    }
+
+    public record Task(String id, String projectId, String wbsId, String taskNo, String name,
+                       String assigneeId, String assigneeName, String status, String statusLabel,
+                       String priority, String priorityLabel, int progress, String plannedStart,
+                       String plannedEnd, String actualStart, String actualEnd,
+                       BigDecimal estimatedHours, BigDecimal actualHours, String description,
+                       String createdAt, String updatedAt) {
+    }
+
+    public record TaskRequest(String wbsId, String name, String assigneeId, String assigneeName,
+                              String priority, Integer progress, String plannedStart,
+                              String plannedEnd, BigDecimal estimatedHours, String description) {
+    }
+
+    public record TaskStatusRequest(String status, Integer progress, String comment) {
+    }
+
+    public record Milestone(String id, String projectId, String name, String plannedDate,
+                            String actualDate, String status, String statusLabel,
+                            BigDecimal weight, BigDecimal revenueAmount, String description,
+                            String reachedBy, String reachedAt, String createdAt,
+                            String updatedAt) {
+    }
+
+    public record MilestoneRequest(String name, String plannedDate, BigDecimal weight,
+                                   BigDecimal revenueAmount, String description) {
+    }
+
+    public record MilestoneReachRequest(String actualDate, String comment) {
+    }
+
+    public record Dependency(String id, String projectId, String predecessorType,
+                             String predecessorId, String predecessorName, String successorType,
+                             String successorId, String successorName, String dependencyType,
+                             int lagDays, String createdAt) {
+    }
+
+    public record DependencyRequest(String predecessorType, String predecessorId,
+                                    String successorType, String successorId,
+                                    String dependencyType, Integer lagDays) {
+    }
+
+    public record BaselineItem(String id, String itemType, String itemId, String itemName,
+                               String plannedStart, String plannedEnd, BigDecimal plannedHours,
+                               BigDecimal plannedCost) {
+    }
+
+    public record Baseline(String id, String projectId, int version, String name,
+                           String baselineDate, String status, String statusLabel,
+                           BigDecimal totalHours, BigDecimal totalCost, String description,
+                           String approvedBy, String approvedAt, String createdAt,
+                           List<BaselineItem> items) {
+    }
+
+    public record BaselineRequest(String name, String baselineDate, String description) {
+    }
+
+    public record ResourcePlan(String id, String projectId, String roleName, String userId,
+                               String userName, BigDecimal plannedHours, BigDecimal hourlyRate,
+                               BigDecimal plannedCost, String startDate, String endDate,
+                               String remark, String createdAt) {
+    }
+
+    public record ResourcePlanRequest(String roleName, String userId, String userName,
+                                      BigDecimal plannedHours, BigDecimal hourlyRate,
+                                      String startDate, String endDate, String remark) {
+    }
+
+    public record Budget(String id, String projectId, String category, String categoryLabel,
+                         BigDecimal budgetAmount, String remark, String updatedAt) {
+    }
+
+    public record BudgetRequest(String category, BigDecimal budgetAmount, String remark) {
+    }
+
+    // ---------------------------------------------------------------- 执行与工时
+
+    public record TimesheetEntryInput(String taskId, String workDate, BigDecimal hours,
+                                      BigDecimal hourlyRate, String workContent,
+                                      Boolean billable) {
+    }
+
+    public record TimesheetEntry(String id, String taskId, String taskName, String workDate,
+                                 BigDecimal hours, BigDecimal hourlyRate, BigDecimal amount,
+                                 String workContent, boolean billable) {
+    }
+
+    public record TimesheetRequest(String projectId, String userId, String userName,
+                                   String weekStart, String remark,
+                                   List<TimesheetEntryInput> entries) {
+    }
+
+    public record Timesheet(String id, String projectId, String timesheetNo, String userId,
+                            String userName, String weekStart, String weekEnd, String status,
+                            String statusLabel, BigDecimal totalHours, BigDecimal laborCost,
+                            String approver, String submittedAt, String approvedAt,
+                            String rejectReason, String remark, List<TimesheetEntry> entries,
+                            String createdAt, String updatedAt) {
+    }
+
+    public record TimesheetPage(List<Timesheet> items, int total, int page, int size,
+                                Map<String, Integer> statusCounts) {
+    }
+
+    public record Issue(String id, String projectId, String taskId, String issueNo,
+                        String itemType, String title, String description, String severity,
+                        String status, String statusLabel, String ownerId, String ownerName,
+                        String dueDate, String raisedOn, String resolvedOn, String resolution,
+                        String createdAt, String updatedAt) {
+    }
+
+    public record IssueRequest(String taskId, String itemType, String title, String description,
+                               String severity, String ownerId, String ownerName, String dueDate) {
+    }
+
+    public record IssueStatusRequest(String status, String resolution) {
+    }
+
+    public record Change(String id, String projectId, String crNo, String title,
+                         String description, String impactScope, BigDecimal impactCost,
+                         int impactDays, String status, String statusLabel, String requesterId,
+                         String requesterName, String approver, String decidedAt,
+                         String decisionNote, String createdAt, String updatedAt) {
+    }
+
+    public record ChangeRequestInput(String title, String description, String impactScope,
+                                     BigDecimal impactCost, Integer impactDays) {
+    }
+
+    // ---------------------------------------------------------------- 成本与收入
+
+    public record CostEntry(String id, String projectId, String costNo, String costType,
+                            String costTypeLabel, String sourceType, String sourceId,
+                            BigDecimal amount, BigDecimal hours, String incurredOn, String vendor,
+                            String description, String createdAt) {
+    }
+
+    public record CostRequest(String costType, BigDecimal amount, BigDecimal hours,
+                              String incurredOn, String vendor, String description) {
+    }
+
+    public record Revenue(String id, String projectId, String revenueNo, String method,
+                          String methodLabel, String milestoneId, BigDecimal percent,
+                          BigDecimal amount, String recognizedOn, String remark,
+                          String createdAt) {
+    }
+
+    public record RevenueRequest(String method, String milestoneId, BigDecimal percent,
+                                 BigDecimal amount, String recognizedOn, String remark) {
+    }
+
+    public record InvoicePlan(String id, String projectId, String milestoneId, int seqNo,
+                              String name, BigDecimal amount, String planDate, String status,
+                              String statusLabel, String invoiceNo, String invoicedAt,
+                              String remark, String createdAt, String updatedAt) {
+    }
+
+    public record InvoicePlanRequest(String milestoneId, String name, BigDecimal amount,
+                                     String planDate, String remark) {
+    }
+
+    public record InvoiceIssuedRequest(String invoiceNo, String invoicedAt, String remark) {
+    }
+
+    public record ProfitLoss(String projectId, String projectNo, String name, String status,
+                             String currency, BigDecimal contractAmount, BigDecimal budgetAmount,
+                             BigDecimal recognizedRevenue, BigDecimal laborCost,
+                             BigDecimal expenseCost, BigDecimal purchaseCost, BigDecimal otherCost,
+                             BigDecimal totalCost, BigDecimal grossProfit, BigDecimal grossMargin,
+                             BigDecimal invoicedAmount, BigDecimal budgetVariance,
+                             List<Budget> budgets) {
+    }
+}

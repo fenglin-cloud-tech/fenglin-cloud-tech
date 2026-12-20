@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.mom.workorder.released.v1.schema.json",
+  "title": "fl.mom.workorder.released.v1",
+  "description": "生产工单下达事件（丰麟云制造·MOM-01 生产计划与排程）。供 MOM-02 车间执行、领料投料与设备报工使用；重复下达被拒绝，保证事件幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "orderNo",
+    "tenantId",
+    "materialId",
+    "materialCode",
+    "materialName",
+    "unit",
+    "plantId",
+    "quantity",
+    "sourceType",
+    "releasedBy",
+    "releasedAt",
+    "components"
+  ],
+  "properties": {
+    "orderId": { "type": "string", "maxLength": 40 },
+    "orderNo": { "type": "string", "maxLength": 40, "example": "WO-2026-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "materialId": { "type": "string", "maxLength": 40 },
+    "materialCode": { "type": "string", "maxLength": 40, "example": "FG-CTRL-CAB" },
+    "materialName": { "type": "string", "maxLength": 128 },
+    "unit": { "type": "string", "maxLength": 16 },
+    "plantId": { "type": "string", "maxLength": 40 },
+    "quantity": { "type": "number", "description": "工单计划数量，DECIMAL(20,4)" },
+    "plannedStartDate": { "type": ["string", "null"], "format": "date" },
+    "plannedEndDate": { "type": ["string", "null"], "format": "date" },
+    "sourceType": {
+      "type": "string",
+      "enum": ["MRP", "MANUAL"],
+      "description": "工单来源：计划订单转入或手工创建"
+    },
+    "sourceRef": {
+      "type": ["string", "null"],
+      "maxLength": 40,
+      "description": "来源单据 ID，MRP 来源时为 MRP 运行 ID"
+    },
+    "mpsId": { "type": ["string", "null"], "maxLength": 40 },
+    "mrpRunId": { "type": ["string", "null"], "maxLength": 40 },
+    "releasedBy": { "type": "string", "maxLength": 64 },
+    "releasedAt": { "type": "string", "format": "date-time" },
+    "components": {
+      "type": "array",
+      "description": "按生效 BOM 展开的组件需求（仅主料，替代料在 BOM 侧维护）",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lineNo",
+          "materialId",
+          "materialCode",
+          "materialName",
+          "unit",
+          "requiredQty"
+        ],
+        "properties": {
+          "lineNo": { "type": "integer", "minimum": 1 },
+          "materialId": { "type": "string", "maxLength": 40 },
+          "materialCode": { "type": "string", "maxLength": 40 },
+          "materialName": { "type": "string", "maxLength": 128 },
+          "unit": { "type": "string", "maxLength": 16 },
+          "requiredQty": { "type": "number", "description": "组件需求量，DECIMAL(20,4)" }
+        }
+      }
+    }
+  }
+}

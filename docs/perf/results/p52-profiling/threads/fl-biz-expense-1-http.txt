@@ -1,0 +1,40 @@
+"http-nio-8085-Poller" #47 [546806] daemon prio=5 os_prio=0 cpu=4996.70ms elapsed=978.77s tid=0x00007fe83d3c06b0 nid=546806 runnable  [0x00007fe7936fe000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.13.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.13.1/EPollSelectorImpl.java:121)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.13.1/SelectorImpl.java:130)
+	- locked <0x00000000ed60a5b8> (a sun.nio.ch.Util$2)
+	- locked <0x00000000ed608308> (a sun.nio.ch.EPollSelectorImpl)
+--
+"http-nio-8085-Acceptor" #48 [546807] daemon prio=5 os_prio=0 cpu=186.66ms elapsed=978.77s tid=0x00007fe83d3c7a60 nid=546807 runnable  [0x00007fe7935fe000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.Net.accept(java.base@21.0.13.1/Native Method)
+	at sun.nio.ch.ServerSocketChannelImpl.implAccept(java.base@21.0.13.1/ServerSocketChannelImpl.java:433)
+	at sun.nio.ch.ServerSocketChannelImpl.accept(java.base@21.0.13.1/ServerSocketChannelImpl.java:399)
+	at org.apache.tomcat.util.net.NioEndpoint.serverSocketAccept(NioEndpoint.java:518)
+	at org.apache.tomcat.util.net.NioEndpoint.serverSocketAccept(NioEndpoint.java:71)
+--
+"http-nio-8085-exec-27" #43231 [592371] daemon prio=5 os_prio=0 cpu=1168.99ms elapsed=445.80s tid=0x00007fe77c032080 nid=592371 waiting on condition  [0x00007fe7904fd000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.13.1/Native Method)
+	- parking to wait for  <0x00000000ecd837c0> (a java.util.concurrent.SynchronousQueue$Transferer)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.13.1/LockSupport.java:410)
+	at java.util.concurrent.LinkedTransferQueue$DualNode.await(java.base@21.0.13.1/LinkedTransferQueue.java:452)
+	at java.util.concurrent.LinkedTransferQueue.xfer(java.base@21.0.13.1/LinkedTransferQueue.java:613)
+--
+"http-nio-8085-exec-57" #48822 [597981] daemon prio=5 os_prio=0 cpu=1097.66ms elapsed=440.80s tid=0x00007fe77c04fbf0 nid=597981 waiting on condition  [0x00007fe77a5fd000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.13.1/Native Method)
+	- parking to wait for  <0x00000000ecd837c0> (a java.util.concurrent.SynchronousQueue$Transferer)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.13.1/LockSupport.java:410)
+	at java.util.concurrent.LinkedTransferQueue$DualNode.await(java.base@21.0.13.1/LinkedTransferQueue.java:452)
+	at java.util.concurrent.LinkedTransferQueue.xfer(java.base@21.0.13.1/LinkedTransferQueue.java:613)
+--
+"http-nio-8085-exec-59" #49124 [598283] daemon prio=5 os_prio=0 cpu=1098.79ms elapsed=440.47s tid=0x00007fe77c051d00 nid=598283 waiting on condition  [0x00007fe791efd000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.13.1/Native Method)
+	- parking to wait for  <0x00000000ecd837c0> (a java.util.concurrent.SynchronousQueue$Transferer)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.13.1/LockSupport.java:410)
+	at java.util.concurrent.LinkedTransferQueue$DualNode.await(java.base@21.0.13.1/LinkedTransferQueue.java:452)
+	at java.util.concurrent.LinkedTransferQueue.xfer(java.base@21.0.13.1/LinkedTransferQueue.java:613)
+--

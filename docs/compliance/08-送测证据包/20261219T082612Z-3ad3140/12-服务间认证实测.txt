@@ -1,0 +1,21 @@
+# 服务间认证实测（服务令牌）
+
+- 时间(UTC)：2026-12-19T08:27:00Z
+- 令牌格式：`FLS1.<caller>.<exp>.<nonce>.<base64url(HMAC-SHA256)>`，TTL 60s
+- 调用方：`fl-evidence`（白名单 `*`，用于演练）
+
+- ✓ IAM 内部接口无令牌：HTTP 401（期望 401）
+  - 响应：`{"code":"FL100401","message":"内部接口需有效服务凭据：缺少服务令牌","requestId":null,"data":null}
+`
+- ✓ IAM 内部接口带有效服务令牌：HTTP 200（期望 200）
+  - 响应：`{"code":"OK","message":"success","requestId":"c604d84f-77f2-414f-803d-b8d9804f5d82","data":{"active":false,"tokenVersion":-1,"passwordChangeRequired":false,"reason":"账号不存在"}}`
+- ✓ 工作台事件通道无令牌：HTTP 401（期望 401）
+  - 响应：`{"code":"FL100401","message":"内部接口需有效服务凭据：缺少服务令牌","requestId":null,"data":null}
+`
+- ✓ 服务令牌重放被拒：HTTP 401（期望 401）
+  - 响应：`{"code":"FL100401","message":"内部接口需有效服务凭据：服务令牌重复使用（疑似重放）","requestId":null,"data":null}
+`
+
+## 结论
+
+服务间认证已开启：缺失/伪造/重放令牌一律 401，有效令牌放行。

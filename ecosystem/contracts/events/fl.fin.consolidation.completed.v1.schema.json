@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.fin.consolidation.completed.v1.schema.json",
+  "title": "fl.fin.consolidation.completed.v1",
+  "description": "集团合并批次完成事件（丰麟云财务·集团合并）。携带法定口径合并汇总数，下游可据此刷新集团分析看板；每批次投递一次。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "runId",
+    "runNo",
+    "tenantId",
+    "periodNo",
+    "calibers",
+    "entityCount",
+    "eliminationCount",
+    "totalAssets",
+    "totalLiabilities",
+    "totalEquity",
+    "revenue",
+    "profit",
+    "completedAt"
+  ],
+  "properties": {
+    "runId": { "type": "string", "maxLength": 40 },
+    "runNo": { "type": "string", "maxLength": 40, "example": "CR-202611-001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "periodNo": { "type": "string", "maxLength": 7, "example": "2026-11" },
+    "calibers": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["STATUTORY", "MANAGEMENT"] },
+      "description": "本批次输出的披露口径"
+    },
+    "entityCount": { "type": "integer", "minimum": 1, "description": "纳入合并的 FULL 方法主体数" },
+    "eliminationCount": { "type": "integer", "minimum": 0, "description": "抵消分录笔数" },
+    "totalAssets": { "type": "number", "description": "合并资产总计" },
+    "totalLiabilities": { "type": "number", "description": "合并负债合计" },
+    "totalEquity": { "type": "number", "description": "合并所有者权益合计（含少数股东权益）" },
+    "revenue": { "type": "number", "description": "合并营业收入" },
+    "profit": { "type": "number", "description": "合并净利润" },
+    "completedBy": { "type": ["string", "null"], "maxLength": 64 },
+    "completedAt": { "type": "string", "format": "date-time" }
+  }
+}

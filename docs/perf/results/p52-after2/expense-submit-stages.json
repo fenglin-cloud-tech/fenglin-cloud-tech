@@ -1,0 +1,32 @@
+[
+  {
+    "vus": 100,
+    "requests": 54498,
+    "rps": 908.3,
+    "p50": 102.2,
+    "p95": 192.5,
+    "p99": 242.0,
+    "errorRate": 0.0,
+    "endpoints": {
+      "expense:submit": {
+        "count": 54498,
+        "p95": 192.5
+      }
+    }
+  },
+  {
+    "vus": 200,
+    "requests": 172326,
+    "rps": 1436.0,
+    "p50": 132.7,
+    "p95": 231.7,
+    "p99": 288.0,
+    "errorRate": 0.0,
+    "endpoints": {
+      "expense:submit": {
+        "count": 172326,
+        "p95": 231.7
+      }
+    }
+  }
+]

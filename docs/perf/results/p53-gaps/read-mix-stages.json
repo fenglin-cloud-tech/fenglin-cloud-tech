@@ -1,0 +1,206 @@
+[
+  {
+    "vus": 10,
+    "requests": 16333,
+    "rps": 136.1,
+    "p50": 68.9,
+    "p95": 140.3,
+    "p99": 180.3,
+    "errorRate": 0.0,
+    "endpoints": {
+      "scm:stocks": {
+        "count": 1537,
+        "p95": 54.2
+      },
+      "workbench:todos": {
+        "count": 2622,
+        "p95": 147.6
+      },
+      "fin:vouchers": {
+        "count": 2015,
+        "p95": 76.1
+      },
+      "scm:stock-movements": {
+        "count": 1001,
+        "p95": 103.1
+      },
+      "workbench:summary": {
+        "count": 2871,
+        "p95": 133.3
+      },
+      "hcm:employees": {
+        "count": 2297,
+        "p95": 120.7
+      },
+      "workbench:messages": {
+        "count": 1342,
+        "p95": 88.1
+      },
+      "fin:balance-sheet": {
+        "count": 1333,
+        "p95": 189.9
+      },
+      "ai:churn": {
+        "count": 520,
+        "p95": 44.4
+      },
+      "bi:dataset-query": {
+        "count": 795,
+        "p95": 176.7
+      }
+    }
+  },
+  {
+    "vus": 50,
+    "requests": 16064,
+    "rps": 133.9,
+    "p50": 315.4,
+    "p95": 693.7,
+    "p99": 1892.3,
+    "errorRate": 0.0,
+    "endpoints": {
+      "scm:stocks": {
+        "count": 1558,
+        "p95": 285.8
+      },
+      "workbench:todos": {
+        "count": 2550,
+        "p95": 691.8
+      },
+      "fin:vouchers": {
+        "count": 1934,
+        "p95": 402.0
+      },
+      "scm:stock-movements": {
+        "count": 945,
+        "p95": 414.4
+      },
+      "workbench:summary": {
+        "count": 2924,
+        "p95": 721.1
+      },
+      "hcm:employees": {
+        "count": 2267,
+        "p95": 444.4
+      },
+      "workbench:messages": {
+        "count": 1256,
+        "p95": 495.1
+      },
+      "fin:balance-sheet": {
+        "count": 1297,
+        "p95": 656.1
+      },
+      "ai:churn": {
+        "count": 500,
+        "p95": 266.4
+      },
+      "bi:dataset-query": {
+        "count": 833,
+        "p95": 3560.9
+      }
+    }
+  },
+  {
+    "vus": 100,
+    "requests": 14468,
+    "rps": 120.6,
+    "p50": 499.6,
+    "p95": 1591.9,
+    "p99": 3868.7,
+    "errorRate": 0.26,
+    "endpoints": {
+      "scm:stocks": {
+        "count": 1437,
+        "p95": 641.2
+      },
+      "workbench:todos": {
+        "count": 2324,
+        "p95": 1580.2
+      },
+      "fin:vouchers": {
+        "count": 1768,
+        "p95": 760.6
+      },
+      "scm:stock-movements": {
+        "count": 891,
+        "p95": 722.6
+      },
+      "workbench:summary": {
+        "count": 2534,
+        "p95": 1726.4
+      },
+      "hcm:employees": {
+        "count": 2033,
+        "p95": 740.2
+      },
+      "workbench:messages": {
+        "count": 1214,
+        "p95": 1244.1
+      },
+      "fin:balance-sheet": {
+        "count": 1208,
+        "p95": 919.0
+      },
+      "ai:churn": {
+        "count": 420,
+        "p95": 526.4
+      },
+      "bi:dataset-query": {
+        "count": 639,
+        "p95": 19625.2
+      }
+    }
+  },
+  {
+    "vus": 200,
+    "requests": 9865,
+    "rps": 82.2,
+    "p50": 87.1,
+    "p95": 863.7,
+    "p99": 60000.3,
+    "errorRate": 1.63,
+    "endpoints": {
+      "scm:stocks": {
+        "count": 974,
+        "p95": 175.3
+      },
+      "workbench:todos": {
+        "count": 1671,
+        "p95": 596.1
+      },
+      "fin:vouchers": {
+        "count": 1153,
+        "p95": 224.1
+      },
+      "scm:stock-movements": {
+        "count": 585,
+        "p95": 276.8
+      },
+      "workbench:summary": {
+        "count": 1754,
+        "p95": 589.0
+      },
+      "hcm:employees": {
+        "count": 1388,
+        "p95": 288.0
+      },
+      "workbench:messages": {
+        "count": 812,
+        "p95": 421.3
+      },
+      "fin:balance-sheet": {
+        "count": 758,
+        "p95": 427.9
+      },
+      "ai:churn": {
+        "count": 325,
+        "p95": 115.1
+      },
+      "bi:dataset-query": {
+        "count": 445,
+        "p95": 60001.1
+      }
+    }
+  }
+]

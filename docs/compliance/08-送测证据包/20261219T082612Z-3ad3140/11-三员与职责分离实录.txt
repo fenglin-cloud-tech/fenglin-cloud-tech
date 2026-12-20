@@ -1,0 +1,49 @@
+已写入 3 个三员账号 + 1 个职责分离冲突账号（初始口令 Init@Passw0rd-2026，仅用于本次实录）
+== p4sysadmin（SYSTEM_ADMIN）
+  ✓ 首次登录要求改密
+  ✓ 首次改密成功
+  ✓ 三员强制绑定 MFA
+  ✓ 绑定返回一次性密钥
+  ✓ 动态码激活成功
+  ✓ 再次登录进入 MFA 挑战
+  ✓ 动态码换取正式令牌
+  ✓ 控制台入口仅 users
+  ✓ 职责分离自检通过
+  ✓ 本职责入口 /api/admin/console/users 可访问（200）
+  ✓ 越权访问 /api/admin/console/security/policies 被拒（403）
+== p4secadmin（SECURITY_ADMIN）
+  ✓ 首次登录要求改密
+  ✓ 首次改密成功
+  ✓ 三员强制绑定 MFA
+  ✓ 绑定返回一次性密钥
+  ✓ 动态码激活成功
+  ✓ 再次登录进入 MFA 挑战
+  ✓ 动态码换取正式令牌
+  ✓ 控制台入口仅 security
+  ✓ 职责分离自检通过
+  ✓ 本职责入口 /api/admin/console/security/policies 可访问（200）
+  ✓ 越权访问 /api/admin/console/users 被拒（403）
+== p4auditor（SECURITY_AUDITOR）
+  ✓ 首次登录要求改密
+  ✓ 首次改密成功
+  ✓ 三员强制绑定 MFA
+  ✓ 绑定返回一次性密钥
+  ✓ 动态码激活成功
+  ✓ 再次登录进入 MFA 挑战
+  ✓ 动态码换取正式令牌
+  ✓ 控制台入口仅 audit
+  ✓ 职责分离自检通过
+  ✓ 本职责入口 /api/admin/console/audit/anchors 可访问（200）
+  ✓ 越权访问 /api/admin/console/users 被拒（403）
+== 职责分离硬性用例
+  ✓ 单一账号同时持授权与审计权限时登录被拒
+== KMS 密钥轮换（SECURITY_ADMIN）
+  ✓ 安全管理员可读取密钥清单
+  ✓ 密钥轮换成功并返回新版本
+  ✓ 轮换后保留历史版本（可解密旧密文）
+== 审计锚定与校验（SECURITY_AUDITOR）
+  ✓ 日终锚定写入只追加锚定表
+  ✓ 锚定比对全部匹配（链尾哈希 + 签名 + 锚定链）
+  ✓ 按区间校验并与锚定比对一致
+
+PASS：三员在 PostgreSQL + RLS 下完成改密、MFA 绑定、挑战与分离控制台校验。

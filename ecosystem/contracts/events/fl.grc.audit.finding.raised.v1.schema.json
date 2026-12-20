@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.grc.audit.finding.raised.v1.schema.json",
+  "title": "fl.grc.audit.finding.raised.v1",
+  "description": "审计问题提出事件（丰麟云合同·GRC-03 内控与审计），下游可创建整改待办、通知责任部门、纳入考核或联动风险矩阵；经事务性 Outbox 投递，消费端按 eventId 幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "findingId", "findingNo", "tenantId", "projectId", "projectNo", "title", "severity",
+    "category", "status", "raisedBy", "raisedAt"
+  ],
+  "properties": {
+    "findingId": { "type": "string", "maxLength": 40 },
+    "findingNo": { "type": "string", "maxLength": 40, "example": "AF-2026-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "projectId": { "type": "string", "maxLength": 40 },
+    "projectNo": { "type": "string", "maxLength": 40, "example": "AP-2026-0001" },
+    "title": { "type": "string", "maxLength": 128 },
+    "severity": {
+      "type": "string",
+      "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+      "description": "问题严重度：一般/中等/重要/重大"
+    },
+    "category": {
+      "type": "string",
+      "enum": ["CONTROL_DESIGN", "CONTROL_OPERATION", "COMPLIANCE", "FRAUD", "OTHER"],
+      "description": "问题分类：控制设计/控制执行/合规/舞弊/其他"
+    },
+    "responsibleDept": { "type": ["string", "null"], "maxLength": 64 },
+    "responsiblePerson": { "type": ["string", "null"], "maxLength": 64 },
+    "dueDate": { "type": ["string", "null"], "format": "date" },
+    "status": {
+      "type": "string",
+      "enum": ["OPEN", "RECTIFYING", "VERIFIED", "CLOSED"],
+      "description": "问题状态，提出事件固定为 OPEN"
+    },
+    "raisedBy": { "type": "string", "maxLength": 64 },
+    "raisedAt": { "type": "string", "format": "date-time" },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}

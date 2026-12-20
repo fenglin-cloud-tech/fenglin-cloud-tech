@@ -1,0 +1,15 @@
+server:
+  port: 8083
+  # 请求头上限：权限位图 X-FL-Perms/JWT 在 8KB 处会被 Tomcat/Netty 拒绝（400/431），统一放宽到 32KB；网关仍限流。
+  max-http-request-header-size: 32KB
+  shutdown: graceful
+
+spring:
+  application:
+    name: fl-mid-authz
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

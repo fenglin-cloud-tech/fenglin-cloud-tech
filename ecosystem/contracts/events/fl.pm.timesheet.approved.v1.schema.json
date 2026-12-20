@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.pm.timesheet.approved.v1.schema.json",
+  "title": "fl.pm.timesheet.approved.v1",
+  "description": "工时审批通过事件（丰麟云项目·执行与工时）。审批同事务按工时费率归集人工成本并发布 fl.pm.cost.posted.v1；同一工时单只发布一次。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "timesheetId",
+    "timesheetNo",
+    "projectId",
+    "projectNo",
+    "tenantId",
+    "userId",
+    "userName",
+    "weekStart",
+    "weekEnd",
+    "totalHours",
+    "laborCost",
+    "currency",
+    "approvedBy",
+    "approvedAt"
+  ],
+  "properties": {
+    "timesheetId": { "type": "string", "maxLength": 40 },
+    "timesheetNo": { "type": "string", "maxLength": 40, "example": "TS-2026-0001" },
+    "projectId": { "type": "string", "maxLength": 40 },
+    "projectNo": { "type": "string", "maxLength": 40 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "userId": { "type": "string", "maxLength": 64 },
+    "userName": { "type": "string", "maxLength": 64 },
+    "weekStart": { "type": "string", "format": "date" },
+    "weekEnd": { "type": "string", "format": "date" },
+    "totalHours": { "type": "number", "description": "合计工时，DECIMAL(10,2)" },
+    "laborCost": { "type": "number", "description": "按费率归集的人工成本，DECIMAL(20,2)" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "default": "CNY" },
+    "approvedBy": { "type": "string", "maxLength": 64 },
+    "approvedAt": { "type": "string", "format": "date-time" }
+  }
+}

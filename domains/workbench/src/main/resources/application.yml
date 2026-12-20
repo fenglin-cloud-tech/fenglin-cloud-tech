@@ -1,0 +1,75 @@
+server:
+  port: 8086
+  # 请求头上限：权限位图 X-FL-Perms/JWT 在 8KB 处会被 Tomcat/Netty 拒绝（400/431），统一放宽到 32KB；网关仍限流。
+  max-http-request-header-size: 32KB
+  shutdown: graceful
+  # 工作台 summary/待办列表响应 P95 16.4KB，服务端开 gzip 与网关一致（直连服务时同样生效）
+  compression:
+    enabled: ${FL_WORKBENCH_COMPRESSION:true}
+    mime-types: application/json,text/plain,text/csv,text/html
+    min-response-size: 1024
+
+spring:
+  application:
+    name: fl-biz-workbench
+  datasource:
+    url: jdbc:h2:mem:workbench;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+    hikari:
+      # 工作台是写事件的下游消费者（wb_todo/wb_message/wb_activity 三张表 × 每条报销事件），
+      # 200 VU 写压测里它的消费事务与查询共用连接池；原默认 10 条会与读请求互相排队。
+      maximum-pool-size: ${FL_DB_POOL_MAX:30}
+      minimum-idle: ${FL_DB_POOL_MIN:8}
+      connection-timeout: ${FL_DB_POOL_TIMEOUT_MS:5000}
+      pool-name: fl-workbench
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  sql:
+    init:
+      mode: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+fl:
+  audit:
+    base-url: ${FL_AUDIT_URI:http://localhost:8084}
+  events:
+    transport: ${FL_EVENTS_TRANSPORT:logging}
+    relay:
+      source: fl-biz-workbench
+    http:
+      subscribers: ${FL_WORKBENCH_EVENT_SUBSCRIBERS:}
+    kafka:
+      bootstrap-servers: ${FL_KAFKA_BOOTSTRAP:localhost:9092}
+  workbench:
+    tenant-base-url: ${FL_TENANT_URI:http://localhost:8082}
+    tenant-lookup-timeout-ms: 800
+    # 首页统计/列表计数的版本化读缓存（毫秒，0=关闭）。
+    # 命中条件：未过期 且 数据版本一致；写入后版本变化立即回源，TTL 只限制无写入时的驻留时间。
+    read-cache-ttl-ms: ${FL_WORKBENCH_READ_CACHE_MS:10000}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${FL_DB_HOST:localhost}:${FL_DB_PORT:5432}/fl_workbench
+    driver-class-name: org.postgresql.Driver
+    username: ${FL_DB_USER:fenglin}
+    password: ${FL_DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration,classpath:db/postgresql
+
+fl:
+  tenancy:
+    rls:
+      enabled: ${FL_RLS_ENABLED:true}

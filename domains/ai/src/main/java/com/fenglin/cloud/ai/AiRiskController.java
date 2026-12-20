@@ -1,0 +1,84 @@
+package com.fenglin.cloud.ai;
+
+import com.fenglin.cloud.ai.AiDtos.AnomalyDetectRequest;
+import com.fenglin.cloud.ai.AiDtos.AnomalyDetection;
+import com.fenglin.cloud.ai.AiDtos.AnomalyPoint;
+import com.fenglin.cloud.ai.AiDtos.ChurnEvaluateRequest;
+import com.fenglin.cloud.ai.AiDtos.ChurnEvaluation;
+import com.fenglin.cloud.ai.AiDtos.ChurnScore;
+import com.fenglin.cloud.ai.AiDtos.RiskAlert;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 风险预警接口，契约见 ecosystem/contracts/openapi/ai.yaml。
+ * 权限点：ai:risk:read（客户流失分层、经营异常、预警确认）。
+ * 风险评分与异常检测只读业务序列并回写本域结果，不修改来源域数据。
+ */
+@RestController
+@RequestMapping("/api/ai/risk")
+public class AiRiskController {
+
+    private final AiRiskService riskService;
+
+    public AiRiskController(AiRiskService riskService) {
+        this.riskService = riskService;
+    }
+
+    @GetMapping("/churn")
+    @RequirePermission({"ai:risk:read"})
+    public ApiResponse<List<ChurnScore>> churn(@RequestParam(required = false) String level,
+                                                @RequestParam(required = false) String keyword) {
+        return ApiResponse.ok(riskService.churnScores(level, keyword));
+    }
+
+    @GetMapping("/churn/{customerId}")
+    @RequirePermission({"ai:risk:read"})
+    public ApiResponse<ChurnScore> churnScore(@PathVariable String customerId) {
+        return ApiResponse.ok(riskService.churnScore(customerId));
+    }
+
+    @PostMapping("/churn/evaluate")
+    @RequirePermission({"ai:risk:read"})
+    public ApiResponse<ChurnEvaluation> evaluateChurn(
+            @RequestBody(required = false) ChurnEvaluateRequest request) {
+        return ApiResponse.ok(riskService.evaluateChurn(request));
+    }
+
+    @GetMapping("/anomalies")
+    @RequirePermission({"ai:risk:read"})
+    public ApiResponse<List<AnomalyPoint>> anomalies(
+            @RequestParam(required = false) String seriesType,
+            @RequestParam(required = false) String severity) {
+        return ApiResponse.ok(riskService.anomalies(seriesType, severity));
+    }
+
+    @PostMapping("/anomalies/detect")
+    @RequirePermission({"ai:risk:read"})
+    public ApiResponse<AnomalyDetection> detect(
+            @RequestBody(required = false) AnomalyDetectRequest request) {
+        return ApiResponse.ok(riskService.detectAnomalies(request));
+    }
+
+    @GetMapping("/alerts")
+    @RequirePermission({"ai:risk:read"})
+    public ApiResponse<List<RiskAlert>> alerts(@RequestParam(required = false) String status,
+                                               @RequestParam(required = false) String riskType) {
+        return ApiResponse.ok(riskService.alerts(status, riskType));
+    }
+
+    @PostMapping("/alerts/{alertId}/ack")
+    @RequirePermission({"ai:risk:read"})
+    public ApiResponse<RiskAlert> ack(@PathVariable String alertId) {
+        return ApiResponse.ok(riskService.ackAlert(alertId));
+    }
+}

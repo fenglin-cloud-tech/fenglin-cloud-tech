@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.oac.archive.archived.v1.schema.json",
+  "title": "fl.oac.archive.archived.v1",
+  "description": "档案归档事件（丰麟云协同·档案管理），档案台账与合规审计按 recordId + archivedAt 幂等消费",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "recordId",
+    "tenantId",
+    "archiveNo",
+    "title",
+    "categoryId",
+    "archiveLevel",
+    "retentionYears",
+    "retentionUntil",
+    "custodianId",
+    "archivedAt",
+    "occurredAt"
+  ],
+  "properties": {
+    "recordId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "archiveNo": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "categoryId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "categoryName": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "archiveLevel": {
+      "type": "string",
+      "enum": ["CASE_FILE", "DOCUMENT"]
+    },
+    "retentionYears": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "retentionUntil": {
+      "type": "string",
+      "format": "date"
+    },
+    "custodianId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "archivedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

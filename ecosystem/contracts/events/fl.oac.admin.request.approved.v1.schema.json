@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.oac.admin.request.approved.v1.schema.json",
+  "title": "fl.oac.admin.request.approved.v1",
+  "description": "行政服务申请审批通过事件（丰麟云协同·行政服务），行政台账、费用归集与统一待办按 requestId 幂等消费",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "requestId",
+    "requestNo",
+    "requestType",
+    "tenantId",
+    "title",
+    "applicantId",
+    "approverId",
+    "approvedAt",
+    "occurredAt"
+  ],
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "requestNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "requestType": {
+      "type": "string",
+      "enum": ["VEHICLE", "VISITOR", "SUPPLY", "EXPENSE"]
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "applicantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "applicantName": {
+      "type": "string",
+      "maxLength": 64,
+      "nullable": true
+    },
+    "approverId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "approverName": {
+      "type": "string",
+      "maxLength": 64,
+      "nullable": true
+    },
+    "amount": {
+      "type": "number",
+      "minimum": 0,
+      "description": "费用类申请金额；用车与访客类申请无此字段"
+    },
+    "approvedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

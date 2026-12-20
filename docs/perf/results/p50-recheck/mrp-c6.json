@@ -1,0 +1,18 @@
+{
+  "scenario": "mrp",
+  "concurrency": 6,
+  "duration_seconds": 20,
+  "started_at": "2026-12-19T05:41:16.132744+00:00",
+  "requests": 36,
+  "rps": 1.5,
+  "error_rate": 0.0,
+  "status_counts": {
+    "200": 36
+  },
+  "p50_ms": 3818.9,
+  "p95_ms": 4238.9,
+  "p99_ms": 4463.6,
+  "max_ms": 4463.6,
+  "avg_ms": 3705.2,
+  "avg_response_bytes": 632226.4
+}

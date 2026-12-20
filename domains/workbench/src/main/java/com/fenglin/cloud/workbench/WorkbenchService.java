@@ -1,0 +1,550 @@
+package com.fenglin.cloud.workbench;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.event.DomainEventPublisher;
+import com.fenglin.cloud.workbench.WorkbenchDtos.Activity;
+import com.fenglin.cloud.workbench.WorkbenchDtos.ActivityFeed;
+import com.fenglin.cloud.workbench.WorkbenchDtos.App;
+import com.fenglin.cloud.workbench.WorkbenchDtos.AppCatalog;
+import com.fenglin.cloud.workbench.WorkbenchDtos.Approver;
+import com.fenglin.cloud.workbench.WorkbenchDtos.Attachment;
+import com.fenglin.cloud.workbench.WorkbenchDtos.DetailField;
+import com.fenglin.cloud.workbench.WorkbenchDtos.LaunchResult;
+import com.fenglin.cloud.workbench.WorkbenchDtos.Message;
+import com.fenglin.cloud.workbench.WorkbenchDtos.MessageCounts;
+import com.fenglin.cloud.workbench.WorkbenchDtos.MessagePage;
+import com.fenglin.cloud.workbench.WorkbenchDtos.MessageReadResult;
+import com.fenglin.cloud.workbench.WorkbenchDtos.ReadAllResult;
+import com.fenglin.cloud.workbench.WorkbenchDtos.Resolution;
+import com.fenglin.cloud.workbench.WorkbenchDtos.SourceApp;
+import com.fenglin.cloud.workbench.WorkbenchDtos.Summary;
+import com.fenglin.cloud.workbench.WorkbenchDtos.TimelineNode;
+import com.fenglin.cloud.workbench.WorkbenchDtos.Todo;
+import com.fenglin.cloud.workbench.WorkbenchDtos.TodoCounts;
+import com.fenglin.cloud.workbench.WorkbenchDtos.TodoDetail;
+import com.fenglin.cloud.workbench.WorkbenchDtos.TodoPage;
+import com.fenglin.cloud.workbench.WorkbenchDtos.TodoReadResult;
+import com.fenglin.cloud.workbench.WorkbenchRepository.ActivityRow;
+import com.fenglin.cloud.workbench.WorkbenchRepository.AppRow;
+import com.fenglin.cloud.workbench.WorkbenchRepository.MessageRow;
+import com.fenglin.cloud.workbench.WorkbenchRepository.TodoRow;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * 工作台聚合服务：统一待办、消息中心、应用中心与首页统计。
+ * 待办为费用域事件驱动的本地投影，费用报销单仍是审批状态的唯一事实来源。
+ */
+@Service
+public class WorkbenchService {
+
+    private static final Logger log = LoggerFactory.getLogger(WorkbenchService.class);
+
+    static final String TODO_RESOLVED_TOPIC = "fl.workbench.todo.resolved";
+
+    private static final Set<String> TODO_TYPES =
+            Set.of("ALL", "EXPENSE_APPROVAL", "SYSTEM_TASK");
+    private static final Set<String> TODO_STATUSES =
+            Set.of("ALL", "PENDING", "APPROVED", "REJECTED");
+    private static final Set<String> TODO_PRIORITIES = Set.of("ALL", "HIGH", "MEDIUM", "LOW");
+    private static final Set<String> MESSAGE_CATEGORIES =
+            Set.of("ALL", "APPROVAL", "SYSTEM", "ANNOUNCEMENT", "SECURITY");
+    private static final Set<String> MESSAGE_STATUSES = Set.of("ALL", "UNREAD", "READ");
+
+    private static final Map<String, String> CATEGORY_LABELS = Map.of(
+            "TRAVEL", "差旅费",
+            "MEAL", "业务招待费",
+            "EQUIPMENT", "设备采购",
+            "MEETING", "会议费",
+            "PROFILE", "员工资料",
+            "SECURITY", "信息安全",
+            "TRAINING", "培训计划");
+
+    private final WorkbenchRepository repository;
+    private final TenantDirectoryClient tenantDirectoryClient;
+    private final AuditClient auditClient;
+    private final DomainEventPublisher eventPublisher;
+    /**
+     * 首页统计与列表计数的读缓存 TTL（毫秒，默认 2s，0=关闭）。
+     * 缓存以 {@link WorkbenchRepository#dataVersion} 为版本键：任何待办/消息写入或订阅变化
+     * 都会让版本变化，下一次读取立即回源，因此只对「持续高频读、低频写」的计数生效。
+     */
+    private final long readCacheTtlMillis;
+    private static final int READ_CACHE_MAX_ENTRIES = 512;
+    private final Map<String, Versioned<WorkbenchRepository.SummaryCounts>> summaryCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Versioned<TodoCounts>> todoCountsCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Versioned<Integer>> todoTotalCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Versioned<Integer>> messageTotalCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Versioned<MessageCounts>> messageCountsCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    /** 单飞锁：同一 key 在 TTL 到期瞬间只允许一个请求回源，避免缓存击穿。 */
+    private final Map<String, Object> readLocks = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public WorkbenchService(WorkbenchRepository repository, TenantDirectoryClient tenantDirectoryClient,
+                            AuditClient auditClient, DomainEventPublisher eventPublisher) {
+        this(repository, tenantDirectoryClient, auditClient, eventPublisher, 10_000);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public WorkbenchService(WorkbenchRepository repository,
+                            TenantDirectoryClient tenantDirectoryClient,
+                            AuditClient auditClient, DomainEventPublisher eventPublisher,
+                            @org.springframework.beans.factory.annotation.Value(
+                                    "${fl.workbench.read-cache-ttl-ms:10000}")
+                            long readCacheTtlMillis) {
+        this.repository = repository;
+        this.tenantDirectoryClient = tenantDirectoryClient;
+        this.auditClient = auditClient;
+        this.eventPublisher = eventPublisher;
+        this.readCacheTtlMillis = Math.max(0, readCacheTtlMillis);
+    }
+
+    // ---------------------------------------------------------------- 首页
+
+    public Summary summary() {
+        String tenantId = requireTenant();
+        WorkbenchRepository.DataVersion version = repository.dataVersion(tenantId);
+        WorkbenchRepository.SummaryCounts counts = cached(summaryCache, "summary:" + tenantId,
+                version, () -> repository.summaryCounts(tenantId));
+        TodoCounts todoCounts = counts.todo();
+        MessageCounts messageCounts = counts.message();
+        int subscribed = counts.subscribedApps();
+        int available = Math.max(0, counts.apps() - subscribed);
+        return new Summary(tenantId, tenantDirectoryClient.tenantName(tenantId),
+                todoCounts.pending(), todoCounts.unread(), messageCounts.unread(),
+                subscribed, available, todoCounts.byType(), messageCounts.byCategory());
+    }
+
+    /**
+     * 版本化读缓存：命中要求「未过期 + 数据版本一致」，因此写入后不会返回旧计数。
+     * TTL 只用于限制无写入场景下的驻留时间，不承担正确性。
+     */
+    private <T> T cached(Map<String, Versioned<T>> cache, String key,
+                         WorkbenchRepository.DataVersion version,
+                         java.util.function.Supplier<T> loader) {
+        if (readCacheTtlMillis <= 0) {
+            return loader.get();
+        }
+        long now = System.currentTimeMillis();
+        Versioned<T> hit = cache.get(key);
+        if (hit != null && hit.expiresAt() > now && hit.version().equals(version)) {
+            return hit.value();
+        }
+        if (readLocks.size() >= READ_CACHE_MAX_ENTRIES) {
+            readLocks.clear();
+        }
+        Object lock = readLocks.computeIfAbsent(key, ignored -> new Object());
+        synchronized (lock) {
+            long lockedAt = System.currentTimeMillis();
+            Versioned<T> again = cache.get(key);
+            if (again != null && again.expiresAt() > lockedAt && again.version().equals(version)) {
+                return again.value();
+            }
+            T value = loader.get();
+            if (cache.size() >= READ_CACHE_MAX_ENTRIES) {
+                cache.clear();
+            }
+            cache.put(key, new Versioned<>(version, lockedAt + readCacheTtlMillis, value));
+            return value;
+        }
+    }
+
+    private record Versioned<T>(WorkbenchRepository.DataVersion version, long expiresAt, T value) {
+    }
+
+    public ActivityFeed activities(String limit) {
+        String tenantId = requireTenant();
+        int size = parseInt(limit, 6);
+        if (size < 1 || size > 20) {
+            throw ApiException.badRequest("limit 取值范围为 1-20");
+        }
+        List<Activity> items = repository.findActivities(tenantId, size).stream()
+                .map(this::toActivity)
+                .toList();
+        return new ActivityFeed(items);
+    }
+
+    // ---------------------------------------------------------------- 待办
+
+    public TodoPage listTodos(String type, String status, String priority, String keyword,
+                              String page, String size) {
+        String tenantId = requireTenant();
+        String resolvedType = validate(type, TODO_TYPES, "type", "ALL");
+        String resolvedStatus = validate(status, TODO_STATUSES, "status", "ALL");
+        String resolvedPriority = validate(priority, TODO_PRIORITIES, "priority", "ALL");
+        int currentPage = page(page);
+        int pageSize = size(size);
+        int offset = (currentPage - 1) * pageSize;
+
+        List<Todo> items = repository.findTodos(tenantId, resolvedType, resolvedStatus,
+                        resolvedPriority, keyword, pageSize, offset).stream()
+                .map(this::toTodo)
+                .toList();
+        WorkbenchRepository.DataVersion version = repository.dataVersion(tenantId);
+        int total = cached(todoTotalCache,
+                "todos:" + tenantId + '|' + resolvedType + '|' + resolvedStatus + '|'
+                        + resolvedPriority + '|' + (keyword == null ? "" : keyword),
+                version, () -> repository.countTodos(tenantId, resolvedType, resolvedStatus,
+                        resolvedPriority, keyword));
+        TodoCounts counts = cached(todoCountsCache, "todoCounts:" + tenantId, version,
+                () -> repository.todoCounts(tenantId));
+        return new TodoPage(items, total, currentPage, pageSize, counts);
+    }
+
+    public Todo todo(String todoId) {
+        return toTodo(requireTodo(requireTenant(), todoId));
+    }
+
+    public TodoReadResult readTodo(String todoId) {
+        String tenantId = requireTenant();
+        requireTodo(tenantId, todoId);
+        repository.markTodoRead(tenantId, todoId);
+        return new TodoReadResult(todoId, false, repository.countUnreadTodos(tenantId));
+    }
+
+    @Transactional
+    public Todo approveTodo(String todoId, String comment) {
+        return resolveTodo(todoId, "APPROVED", comment == null ? "" : comment.trim(), true);
+    }
+
+    @Transactional
+    public Todo rejectTodo(String todoId, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw ApiException.badRequest("驳回原因不能为空");
+        }
+        return resolveTodo(todoId, "REJECTED", reason.trim(), false);
+    }
+
+    private Todo resolveTodo(String todoId, String action, String comment, boolean approve) {
+        String tenantId = requireTenant();
+        TodoRow row = requireTodo(tenantId, todoId);
+        if (!"PENDING".equals(row.status())) {
+            throw conflict("该待办已处理，请刷新后重试");
+        }
+        String operator = TenantContext.userName() == null
+                ? TenantContext.userId() : TenantContext.userName();
+        String currentUserId = TenantContext.userId();
+        if (row.approverId() != null && !row.approverId().isBlank()
+                && !row.approverId().equals(currentUserId)) {
+            throw ApiException.forbidden("该待办当前审批人为 "
+                    + (row.approverName() == null ? row.approverId() : row.approverName())
+                    + "，无权处理");
+        }
+        Instant now = Instant.now();
+        if (!repository.resolveTodo(tenantId, todoId, action, operator, comment, now)) {
+            throw conflict("该待办已处理，请刷新后重试");
+        }
+
+        String actionLabel = approve ? "通过" : "驳回";
+        repository.insertMessageIfAbsent(new MessageRow(
+                clip("msg_todo_" + todoId, 64), tenantId, "APPROVAL",
+                "待办「" + row.title() + "」已" + actionLabel,
+                operator + " 已" + actionLabel + "待办「" + row.title() + "」"
+                        + (comment.isBlank() ? "。" : "，意见：" + comment + "。"),
+                approve ? "NORMAL" : "HIGH", false, "/workbench/todos", now));
+        repository.insertActivityIfAbsent(new ActivityRow(
+                clip("act_todo_" + todoId, 64), tenantId, row.sourceAppId(), row.sourceAppName(),
+                operator, actionLabel + "待办 " + row.title(),
+                row.businessNo() == null ? todoId : row.businessNo(), now));
+
+        if ("EXPENSE_APPROVAL".equals(row.type()) && row.businessId() != null) {
+            publishExpenseResolution(tenantId, row, action, operator, comment, now);
+        }
+
+        auditClient.record(new AuditEvent(null, tenantId, TenantContext.userId(), operator,
+                TenantContext.clientId(), approve ? "WORKBENCH_TODO_APPROVE" : "WORKBENCH_TODO_REJECT",
+                "wb_todo", todoId, "SUCCESS",
+                actionLabel + "待办 " + row.title() + (comment.isBlank() ? "" : "，意见：" + comment),
+                null, null, now));
+
+        return toTodo(new TodoRow(row.id(), row.tenantId(), row.type(), row.title(), action,
+                row.priority(), false, row.sourceAppId(), row.sourceAppName(), row.applicant(),
+                row.department(), row.amount(), row.currency(), row.businessId(), row.businessNo(),
+                row.category(), row.submittedAt(), row.dueAt(), row.summary(), now, action,
+                operator, comment, row.approverId(), row.approverName(), row.approverSource()));
+    }
+
+    private void publishExpenseResolution(String tenantId, TodoRow row, String action,
+                                          String operator, String comment, Instant now) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("todoId", row.id());
+        payload.put("reportId", row.businessId());
+        payload.put("reportNo", row.businessNo());
+        payload.put("tenantId", tenantId);
+        payload.put("action", action);
+        payload.put("operator", operator);
+        payload.put("comment", comment);
+        payload.put("resolvedAt", now.toString());
+        eventPublisher.publish(TODO_RESOLVED_TOPIC, TODO_RESOLVED_TOPIC, payload);
+    }
+
+    // ---------------------------------------------------------------- 消息
+
+    public MessagePage listMessages(String category, String status, String keyword,
+                                    String page, String size) {
+        String tenantId = requireTenant();
+        String resolvedCategory = validate(category, MESSAGE_CATEGORIES, "category", "ALL");
+        String resolvedStatus = validate(status, MESSAGE_STATUSES, "status", "ALL");
+        int currentPage = page(page);
+        int pageSize = size(size);
+        int offset = (currentPage - 1) * pageSize;
+
+        List<Message> items = repository.findMessages(tenantId, resolvedCategory, resolvedStatus,
+                        keyword, pageSize, offset).stream()
+                .map(this::toMessage)
+                .toList();
+        // 总数同样按版本缓存；列表本身始终实时（走索引 + 分页）
+        WorkbenchRepository.DataVersion version = repository.dataVersion(tenantId);
+        int total = cached(messageTotalCache,
+                "messages:" + tenantId + '|' + resolvedCategory + '|' + resolvedStatus
+                        + '|' + (keyword == null ? "" : keyword),
+                version, () -> repository.countMessages(tenantId, resolvedCategory, resolvedStatus,
+                        keyword));
+        return new MessagePage(items, total, currentPage, pageSize,
+                cached(messageCountsCache, "messageCounts:" + tenantId, version,
+                        () -> repository.messageCounts(tenantId)));
+    }
+
+    public MessageReadResult readMessage(String messageId) {
+        String tenantId = requireTenant();
+        repository.findMessage(tenantId, messageId)
+                .orElseThrow(() -> ApiException.notFound("消息不存在：" + messageId));
+        repository.markMessageRead(tenantId, messageId);
+        return new MessageReadResult(messageId, true, repository.countUnreadMessages(tenantId));
+    }
+
+    public ReadAllResult readAllMessages(String category) {
+        String tenantId = requireTenant();
+        String resolvedCategory = validate(category, MESSAGE_CATEGORIES, "category", "ALL");
+        int updated = repository.markAllMessagesRead(tenantId, resolvedCategory);
+        auditClient.record(new AuditEvent(null, tenantId, TenantContext.userId(),
+                TenantContext.userName(), TenantContext.clientId(), "WORKBENCH_MESSAGE_READ_ALL",
+                "wb_message", null, "SUCCESS",
+                "消息全部已读，分类=" + resolvedCategory + "，影响 " + updated + " 条",
+                null, null, Instant.now()));
+        return new ReadAllResult(repository.countUnreadMessages(tenantId));
+    }
+
+    // ---------------------------------------------------------------- 应用
+
+    public AppCatalog apps(String keyword) {
+        String tenantId = requireTenant();
+        List<App> items = repository.findApps(tenantId, keyword).stream()
+                .map(this::toApp)
+                .toList();
+        List<App> subscribed = items.stream()
+                .filter(app -> "SUBSCRIBED".equals(app.subscription()))
+                .toList();
+        List<App> available = items.stream()
+                .filter(app -> !"SUBSCRIBED".equals(app.subscription()))
+                .toList();
+        List<App> recent = subscribed.stream()
+                .filter(app -> app.lastUsedAt() != null)
+                .sorted((a, b) -> b.lastUsedAt().compareTo(a.lastUsedAt()))
+                .limit(3)
+                .toList();
+        return new AppCatalog(items, subscribed, available, recent,
+                subscribed.size(), available.size());
+    }
+
+    public App subscribe(String appId) {
+        String tenantId = requireTenant();
+        AppRow app = requireApp(tenantId, appId);
+        if (app.subscribed()) {
+            throw conflict("该应用已订阅");
+        }
+        try {
+            repository.insertSubscription(tenantId, appId, true);
+        } catch (DuplicateKeyException ex) {
+            throw conflict("该应用已订阅");
+        }
+        auditClient.record(new AuditEvent(null, tenantId, TenantContext.userId(),
+                TenantContext.userName(), TenantContext.clientId(), "WORKBENCH_APP_SUBSCRIBE",
+                "wb_app_subscription", appId, "SUCCESS",
+                "订阅开通应用「" + app.name() + "」（P1 mock 开通记录）", null, null, Instant.now()));
+        return toApp(requireApp(tenantId, appId));
+    }
+
+    public LaunchResult launch(String appId) {
+        String tenantId = requireTenant();
+        AppRow app = requireApp(tenantId, appId);
+        if (!app.subscribed()) {
+            throw ApiException.forbidden("应用尚未订阅，请先订阅");
+        }
+        if (!"READY".equals(app.availability())
+                || app.entryPath() == null || app.entryPath().isBlank()) {
+            throw ApiException.forbidden("应用即将上线，当前版本暂不支持启动");
+        }
+        repository.touchAppUsage(tenantId, appId);
+        return new LaunchResult(appId, app.entryPath());
+    }
+
+    // ---------------------------------------------------------------- 内部
+
+    private TodoRow requireTodo(String tenantId, String todoId) {
+        return repository.findTodo(tenantId, todoId)
+                .orElseThrow(() -> ApiException.notFound("待办不存在或已被撤回：" + todoId));
+    }
+
+    private AppRow requireApp(String tenantId, String appId) {
+        return repository.findApp(tenantId, appId)
+                .orElseThrow(() -> ApiException.notFound("应用不存在：" + appId));
+    }
+
+    private static String requireTenant() {
+        String tenantId = TenantContext.tenantId();
+        if (tenantId == null || tenantId.isBlank()) {
+            throw ApiException.unauthorized("尚未选择租户，请先完成租户选择");
+        }
+        return tenantId;
+    }
+
+    private static String validate(String value, Set<String> allowed, String field, String fallback) {
+        if (value == null || value.isBlank()) {
+            return fallback;
+        }
+        String resolved = value.trim().toUpperCase();
+        if (!allowed.contains(resolved)) {
+            throw ApiException.badRequest(field + " 取值非法：" + value);
+        }
+        return resolved;
+    }
+
+    private static int page(String value) {
+        int page = parseInt(value, 1);
+        if (page < 1) {
+            throw ApiException.badRequest("page 必须大于等于 1");
+        }
+        return page;
+    }
+
+    private static int size(String value) {
+        int size = parseInt(value, 20);
+        if (size < 1 || size > 100) {
+            throw ApiException.badRequest("size 取值范围为 1-100");
+        }
+        return size;
+    }
+
+    private static int parseInt(String value, int fallback) {
+        if (value == null || value.isBlank()) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException ex) {
+            throw ApiException.badRequest("分页参数必须为整数：" + value);
+        }
+    }
+
+    private static ApiException conflict(String message) {
+        return new ApiException("FL100409", message, HttpStatus.CONFLICT);
+    }
+
+    private static String clip(String value, int max) {
+        return value.length() <= max ? value : value.substring(0, max);
+    }
+
+    private Todo toTodo(TodoRow row) {
+        return new Todo(row.id(), row.title(), row.type(), row.status(), row.priority(),
+                row.unread(), new SourceApp(row.sourceAppId(), row.sourceAppName()),
+                row.applicant(), row.department(), row.amount(), row.currency(),
+                iso(row.submittedAt()), iso(row.dueAt()), row.summary(), iso(row.resolvedAt()),
+                detail(row),
+                row.resolutionAction() == null ? null
+                        : new Resolution(row.resolutionAction(), row.resolutionOperator(),
+                        row.resolutionComment(), iso(row.resolvedAt())),
+                approver(row));
+    }
+
+    private static Approver approver(TodoRow row) {
+        if ((row.approverId() == null || row.approverId().isBlank())
+                && (row.approverName() == null || row.approverName().isBlank())) {
+            return null;
+        }
+        return new Approver(row.approverId(), row.approverName(), row.approverSource());
+    }
+
+    private TodoDetail detail(TodoRow row) {
+        List<DetailField> fields = new ArrayList<>();
+        if (row.businessNo() != null) {
+            fields.add(new DetailField("报销单号", row.businessNo()));
+        }
+        if (row.category() != null) {
+            fields.add(new DetailField("业务类型",
+                    CATEGORY_LABELS.getOrDefault(row.category(), row.category())));
+        }
+        fields.add(new DetailField("申请人", row.applicant()));
+        if (row.department() != null && !row.department().isBlank()) {
+            fields.add(new DetailField("部门", row.department()));
+        }
+        fields.add(new DetailField("来源应用", row.sourceAppName()));
+        if (row.approverName() != null && !row.approverName().isBlank()) {
+            fields.add(new DetailField("审批人", row.approverName()));
+        }
+        if (row.dueAt() != null) {
+            fields.add(new DetailField("处理时限", iso(row.dueAt())));
+        }
+
+        List<TimelineNode> timeline = new ArrayList<>();
+        timeline.add(new TimelineNode(iso(row.submittedAt()),
+                row.applicant() + " 提交" + (row.businessNo() == null ? "事项" : "报销单")
+                        + (row.businessNo() == null ? "" : " " + row.businessNo())));
+        if (row.resolvedAt() != null) {
+            String action = "APPROVED".equals(row.resolutionAction()) ? "通过" : "驳回";
+            timeline.add(new TimelineNode(iso(row.resolvedAt()),
+                    (row.resolutionOperator() == null ? "审批人" : row.resolutionOperator())
+                            + " " + action + "该事项"));
+        }
+        return new TodoDetail(fields, List.<Attachment>of(), timeline);
+    }
+
+    private Message toMessage(MessageRow row) {
+        return new Message(row.id(), row.category(), row.title(), row.body(), row.level(),
+                row.read(), iso(row.createdAt()), row.link());
+    }
+
+    private App toApp(AppRow row) {
+        boolean subscribed = row.subscribed();
+        return new App(row.appId(), row.name(), row.brand(), row.domain(), row.description(),
+                subscribed ? "SUBSCRIBED" : "NOT_SUBSCRIBED", row.availability(),
+                subscribed ? row.entryPath() : null,
+                subscribed ? iso(row.lastUsedAt()) : null);
+    }
+
+    private Activity toActivity(ActivityRow row) {
+        return new Activity(row.id(), row.appId(), row.appName(), row.actor(), row.action(),
+                row.objectId(), iso(row.occurredAt()));
+    }
+
+    private static String iso(Instant instant) {
+        return instant == null ? null : instant.toString();
+    }
+
+    /**
+     * 首页“待办处理时限”默认按提交后 48 小时计算，供事件驱动生成的待办使用。
+     */
+    static Instant defaultDueAt(Instant submittedAt) {
+        return submittedAt == null ? null : submittedAt.plus(Duration.ofHours(48));
+    }
+}

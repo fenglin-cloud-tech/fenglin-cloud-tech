@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.fin.travel.approved.v1.schema.json",
+  "title": "fl.fin.travel.approved.v1",
+  "description": "出差申请审批通过事件（丰麟云财务·商旅与差旅）。下游可据此推进预订或生成差旅费用预算占用；Outbox 事务性投递，消费端按 eventId 幂等。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "requestId",
+    "requestNo",
+    "tenantId",
+    "applicantId",
+    "destinationCity",
+    "cityTier",
+    "startDate",
+    "endDate",
+    "days",
+    "grade",
+    "estimatedAmount",
+    "currency",
+    "approvedAt"
+  ],
+  "properties": {
+    "requestId": { "type": "string", "maxLength": 40 },
+    "requestNo": { "type": "string", "maxLength": 40, "example": "TR-202612-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "applicantId": { "type": "string", "maxLength": 64 },
+    "applicantName": { "type": ["string", "null"], "maxLength": 64 },
+    "department": { "type": ["string", "null"], "maxLength": 64 },
+    "destinationCity": { "type": "string", "maxLength": 64 },
+    "cityTier": { "type": "string", "enum": ["T1", "T2", "T3"] },
+    "startDate": { "type": "string", "format": "date" },
+    "endDate": { "type": "string", "format": "date" },
+    "days": { "type": "integer", "minimum": 1 },
+    "grade": { "type": "string", "maxLength": 16, "description": "出差人职级，对应差旅标准" },
+    "estimatedAmount": { "type": "number", "description": "预估金额，DECIMAL(20,4)" },
+    "currency": { "type": "string", "maxLength": 8, "example": "CNY" },
+    "approvedBy": { "type": ["string", "null"], "maxLength": 64 },
+    "approvedAt": { "type": "string", "format": "date-time" }
+  }
+}

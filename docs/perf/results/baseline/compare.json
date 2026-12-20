@@ -1,0 +1,326 @@
+[
+  {
+    "scenario": "approve",
+    "vus": 50,
+    "before_p95": 65.3,
+    "after_p95": 68.4,
+    "delta_pct": 4.7,
+    "before_rps": 1083.7,
+    "after_rps": 1029.1,
+    "before_p50": 45.1,
+    "after_p50": 47.6,
+    "endpoints": {
+      "workbench:approve": {
+        "before": 65.3,
+        "after": 68.4
+      }
+    }
+  },
+  {
+    "scenario": "bi",
+    "vus": 10,
+    "before_p95": 1076.1,
+    "after_p95": 842.7,
+    "delta_pct": -21.7,
+    "before_rps": 15.4,
+    "after_rps": 19.4,
+    "before_p50": 689.8,
+    "after_p50": 515.9,
+    "endpoints": {
+      "bi:dashboard-refresh": {
+        "before": 1106.9,
+        "after": 864.1
+      },
+      "bi:dataset-query": {
+        "before": 453.3,
+        "after": 425.9
+      }
+    }
+  },
+  {
+    "scenario": "bi",
+    "vus": 50,
+    "before_p95": 7795.1,
+    "after_p95": 60000.9,
+    "delta_pct": 669.7,
+    "before_rps": 9.8,
+    "after_rps": 0.9,
+    "before_p50": 6095.5,
+    "after_p50": 25981.0,
+    "endpoints": {
+      "bi:dashboard-refresh": {
+        "before": 7991.9,
+        "after": 60000.9
+      },
+      "bi:dataset-query": {
+        "before": 2896.6,
+        "after": 60000.9
+      }
+    }
+  },
+  {
+    "scenario": "fin",
+    "vus": 10,
+    "before_p95": 210.6,
+    "after_p95": 152.7,
+    "delta_pct": -27.5,
+    "before_rps": 117.0,
+    "after_rps": 150.1,
+    "before_p50": 58.1,
+    "after_p50": 51.8,
+    "endpoints": {
+      "fin:vouchers": {
+        "before": 73.6,
+        "after": 66.7
+      },
+      "fin:ledger": {
+        "before": 245.8,
+        "after": 177.2
+      },
+      "fin:balance-sheet": {
+        "before": 245.2,
+        "after": 176.7
+      }
+    }
+  },
+  {
+    "scenario": "fin",
+    "vus": 50,
+    "before_p95": 655.8,
+    "after_p95": 580.3,
+    "delta_pct": -11.5,
+    "before_rps": 126.4,
+    "after_rps": 146.9,
+    "before_p50": 400.7,
+    "after_p50": 346.6,
+    "endpoints": {
+      "fin:vouchers": {
+        "before": 683.0,
+        "after": 606.7
+      },
+      "fin:ledger": {
+        "before": 355.1,
+        "after": 290.6
+      },
+      "fin:balance-sheet": {
+        "before": 354.9,
+        "after": 294.3
+      }
+    }
+  },
+  {
+    "scenario": "hcm",
+    "vus": 10,
+    "before_p95": 87.5,
+    "after_p95": 80.6,
+    "delta_pct": -7.9,
+    "before_rps": 169.5,
+    "after_rps": 210.9,
+    "before_p50": 57.9,
+    "after_p50": 46.7,
+    "endpoints": {
+      "hcm:employees": {
+        "before": 90.3,
+        "after": 84.4
+      },
+      "hcm:directory": {
+        "before": 67.7,
+        "after": 54.1
+      }
+    }
+  },
+  {
+    "scenario": "hcm",
+    "vus": 50,
+    "before_p95": 428.5,
+    "after_p95": 333.4,
+    "delta_pct": -22.2,
+    "before_rps": 163.5,
+    "after_rps": 215.8,
+    "before_p50": 304.0,
+    "after_p50": 230.9,
+    "endpoints": {
+      "hcm:employees": {
+        "before": 434.1,
+        "after": 337.7
+      },
+      "hcm:directory": {
+        "before": 410.6,
+        "after": 323.5
+      }
+    }
+  },
+  {
+    "scenario": "mom-mrp",
+    "vus": 2,
+    "before_p95": 1665.4,
+    "after_p95": 1375.5,
+    "delta_pct": -17.4,
+    "before_rps": 1.3,
+    "after_rps": 1.5,
+    "before_p50": 1530.9,
+    "after_p50": 1294.9,
+    "endpoints": {
+      "mom:mrp-run": {
+        "before": 1665.4,
+        "after": 1375.5
+      }
+    }
+  },
+  {
+    "scenario": "read-mix",
+    "vus": 10,
+    "before_p95": 694.0,
+    "after_p95": 184.8,
+    "delta_pct": -73.4,
+    "before_rps": 34.9,
+    "after_rps": 109.9,
+    "before_p50": 190.5,
+    "after_p50": 82.1,
+    "endpoints": {
+      "scm:stocks": {
+        "before": 102.6,
+        "after": 88.7
+      },
+      "workbench:messages": {
+        "before": 390.9,
+        "after": 132.2
+      },
+      "workbench:todos": {
+        "before": 1160.0,
+        "after": 247.9
+      },
+      "fin:balance-sheet": {
+        "before": 369.9,
+        "after": 210.5
+      },
+      "fin:vouchers": {
+        "before": 121.9,
+        "after": 89.5
+      },
+      "workbench:summary": {
+        "before": 633.6,
+        "after": 193.8
+      },
+      "hcm:employees": {
+        "before": 183.7,
+        "after": 132.6
+      },
+      "ai:churn": {
+        "before": 50.9,
+        "after": 45.6
+      },
+      "scm:stock-movements": {
+        "before": 84.1,
+        "after": 72.8
+      },
+      "bi:dataset-query": {
+        "before": 270.9,
+        "after": 209.0
+      }
+    }
+  },
+  {
+    "scenario": "read-mix",
+    "vus": 50,
+    "before_p95": 4013.8,
+    "after_p95": 1037.9,
+    "delta_pct": -74.1,
+    "before_rps": 38.1,
+    "after_rps": 115.6,
+    "before_p50": 254.2,
+    "after_p50": 321.4,
+    "endpoints": {
+      "scm:stocks": {
+        "before": 139.9,
+        "after": 223.0
+      },
+      "workbench:messages": {
+        "before": 2992.3,
+        "after": 809.5
+      },
+      "workbench:todos": {
+        "before": 4059.8,
+        "after": 1104.3
+      },
+      "fin:balance-sheet": {
+        "before": 519.6,
+        "after": 573.6
+      },
+      "fin:vouchers": {
+        "before": 183.8,
+        "after": 273.8
+      },
+      "workbench:summary": {
+        "before": 4799.3,
+        "after": 1221.1
+      },
+      "hcm:employees": {
+        "before": 239.1,
+        "after": 339.2
+      },
+      "ai:churn": {
+        "before": 55.6,
+        "after": 82.4
+      },
+      "scm:stock-movements": {
+        "before": 112.6,
+        "after": 182.7
+      },
+      "bi:dataset-query": {
+        "before": 370.7,
+        "after": 750.3
+      }
+    }
+  },
+  {
+    "scenario": "workbench",
+    "vus": 10,
+    "before_p95": 238.7,
+    "after_p95": 144.9,
+    "delta_pct": -39.3,
+    "before_rps": 64.6,
+    "after_rps": 113.4,
+    "before_p50": 155.1,
+    "after_p50": 86.3,
+    "endpoints": {
+      "workbench:todos": {
+        "before": 222.4,
+        "after": 157.8
+      },
+      "workbench:messages": {
+        "before": 155.0,
+        "after": 82.7
+      },
+      "workbench:summary": {
+        "before": 254.0,
+        "after": 142.2
+      }
+    }
+  },
+  {
+    "scenario": "workbench",
+    "vus": 50,
+    "before_p95": 1151.6,
+    "after_p95": 654.3,
+    "delta_pct": -43.2,
+    "before_rps": 64.6,
+    "after_rps": 113.3,
+    "before_p50": 759.2,
+    "after_p50": 436.4,
+    "endpoints": {
+      "workbench:todos": {
+        "before": 950.6,
+        "after": 615.8
+      },
+      "workbench:messages": {
+        "before": 765.2,
+        "after": 462.6
+      },
+      "workbench:summary": {
+        "before": 1257.7,
+        "after": 700.2
+      }
+    }
+  }
+]

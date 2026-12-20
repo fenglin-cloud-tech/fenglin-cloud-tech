@@ -1,0 +1,8 @@
+.git
+.run
+.tools
+**/target
+**/node_modules
+**/dist
+docs/screenshots
+*.log

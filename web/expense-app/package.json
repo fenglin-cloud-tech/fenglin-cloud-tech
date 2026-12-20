@@ -1,0 +1,13 @@
+{
+  "name": "@fl/expense-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5175",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "vue": "^3.5.12"
+  }
+}

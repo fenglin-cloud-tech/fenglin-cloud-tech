@@ -1,0 +1,1269 @@
+openapi: 3.0.3
+info:
+  title: 丰麟云枢 · 丰麟云人力·薪酬与个税（FL-HCM-03）API
+  version: 0.1.0
+  description: |
+    薪酬与个税 P0 接口：薪资项目、员工薪资档案、社保公积金配置（城市/基数/比例）、
+    专项附加扣除、月度算薪批次与工资表、个税明细、工资条、银行代发文件与元数据。
+
+    统一约定：
+    - 所有接口经用户端网关访问，网关注入 `X-FL-User` / `X-FL-Tenant` / `X-FL-Perms` 受信头；
+      域内按 `@RequirePermission` 二次校验（纵深防御）。
+    - 响应体统一为 `{ code, message, requestId, data }`；成功时 `code=OK`。
+    - 金额为 DECIMAL(14/16,2)，JSON 中为数字；比例为 0-1 的小数（0.08 表示 8%）；
+      期间为 `yyyy-MM`，日期为 `yyyy-MM-dd`，时间为 ISO-8601 UTC 字符串。
+    - 算薪期间状态机：`DRAFT`（草稿）→ `PENDING_APPROVAL`（待审批）→ `APPROVED`（审批通过）
+      → `LOCKED`（已锁定）。审批驳回回到 `DRAFT`；只有 `DRAFT` 可重新算薪与修改。
+    - 算薪规则：应发 = 基本工资 + 津贴 + 奖金 + 加班费 − 考勤扣减 − 其他扣款；
+      社保/公积金基数按城市上下限封顶；个税按中国累计预扣法（起征点 5000 元/月，
+      七级超额累进税率，累计减除费用 = 5000 × 本年度已算薪月数）；
+      实发 = 应发 − 社保个人 − 公积金个人 − 个税。
+    - 考勤月结结果由 HCM 内部接口拉取并落到本域快照；未同步时按零口径计算，
+      批次 `attendanceClosed=false`，不阻断算薪。
+    - 关键事件：`fl.pay.payroll.approved.v1`、`fl.pay.payslip.issued.v1`，
+      经事务性 Outbox 投递，消费端按 `eventId` 幂等。
+    - 权限点：`pay:read`、`pay:salary:write`、`pay:payroll:run`、`pay:payroll:approve`、
+      `pay:payslip:read`、`pay:tax:read`。
+servers:
+  - url: http://localhost:8080
+    description: 本地用户端网关
+tags:
+  - name: 元数据
+  - name: 薪资项目
+  - name: 薪资档案
+  - name: 社保公积金
+  - name: 专项附加扣除
+  - name: 算薪批次
+  - name: 工资条
+  - name: 个税明细
+  - name: 银行代发
+  - name: 考勤同步
+
+paths:
+  /api/pay/meta/options:
+    get:
+      tags: [元数据]
+      summary: 薪酬元数据字典
+      description: 返回薪资项目类型/分类、专项附加扣除类型、批次状态、可缴纳城市、银行与个税税率表。
+      operationId: getPayMetaOptions
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:read
+      responses:
+        '200':
+          description: 元数据字典
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MetaOptions' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/pay/salary-items:
+    get:
+      tags: [薪资项目]
+      summary: 薪资项目列表
+      operationId: listSalaryItems
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:read
+      parameters:
+        - { name: keyword, in: query, schema: { type: string }, description: 编码或名称模糊匹配 }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ActiveStatus' } }
+      responses:
+        '200':
+          description: 薪资项目列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/SalaryItem' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [薪资项目]
+      summary: 新增薪资项目
+      operationId: createSalaryItem
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:salary:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SalaryItemRequest' }
+      responses:
+        '200':
+          description: 创建结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SalaryItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pay/salary-items/{itemId}:
+    put:
+      tags: [薪资项目]
+      summary: 修改薪资项目
+      operationId: updateSalaryItem
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:salary:write
+      parameters:
+        - { name: itemId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SalaryItemRequest' }
+      responses:
+        '200':
+          description: 更新结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SalaryItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pay/profiles:
+    get:
+      tags: [薪资档案]
+      summary: 员工薪资档案分页
+      operationId: listSalaryProfiles
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:read
+      parameters:
+        - { name: keyword, in: query, schema: { type: string }, description: 工号/姓名/员工 ID 模糊匹配 }
+        - { name: departmentId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ActiveStatus' } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 薪资档案分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SalaryProfilePage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [薪资档案]
+      summary: 新增员工薪资档案
+      description: 同一租户每名员工只允许一份档案；重复创建返回 409。
+      operationId: createSalaryProfile
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:salary:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SalaryProfileRequest' }
+      responses:
+        '200':
+          description: 创建结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SalaryProfile' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pay/profiles/{profileId}:
+    get:
+      tags: [薪资档案]
+      summary: 薪资档案详情
+      operationId: getSalaryProfile
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:read
+      parameters:
+        - { name: profileId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 档案详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SalaryProfile' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [薪资档案]
+      summary: 修改薪资档案
+      operationId: updateSalaryProfile
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:salary:write
+      parameters:
+        - { name: profileId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SalaryProfileRequest' }
+      responses:
+        '200':
+          description: 更新结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SalaryProfile' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pay/social-configs:
+    get:
+      tags: [社保公积金]
+      summary: 社保公积金配置列表
+      operationId: listSocialConfigs
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:read
+      parameters:
+        - { name: city, in: query, schema: { type: string }, description: 城市编码，如 SHANGHAI }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ActiveStatus' } }
+      responses:
+        '200':
+          description: 配置列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/SocialConfig' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [社保公积金]
+      summary: 新增城市社保公积金配置
+      operationId: createSocialConfig
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:salary:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SocialConfigRequest' }
+      responses:
+        '200':
+          description: 创建结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SocialConfig' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pay/social-configs/{configId}:
+    put:
+      tags: [社保公积金]
+      summary: 修改社保公积金配置
+      operationId: updateSocialConfig
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:salary:write
+      parameters:
+        - { name: configId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SocialConfigRequest' }
+      responses:
+        '200':
+          description: 更新结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SocialConfig' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pay/special-deductions:
+    get:
+      tags: [专项附加扣除]
+      summary: 专项附加扣除列表
+      operationId: listSpecialDeductions
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:read
+      parameters:
+        - { name: employeeId, in: query, schema: { type: string } }
+        - { name: period, in: query, schema: { type: string, example: "2026-12" },
+            description: 仅返回该期间有效的扣除项 }
+      responses:
+        '200':
+          description: 扣除项列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/SpecialDeduction' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [专项附加扣除]
+      summary: 新增专项附加扣除
+      operationId: createSpecialDeduction
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:salary:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpecialDeductionRequest' }
+      responses:
+        '200':
+          description: 创建结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SpecialDeduction' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/pay/special-deductions/{deductionId}:
+    put:
+      tags: [专项附加扣除]
+      summary: 修改专项附加扣除
+      operationId: updateSpecialDeduction
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:salary:write
+      parameters:
+        - { name: deductionId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpecialDeductionRequest' }
+      responses:
+        '200':
+          description: 更新结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SpecialDeduction' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pay/payroll/batches:
+    get:
+      tags: [算薪批次]
+      summary: 算薪批次分页
+      operationId: listPayrollBatches
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:read
+      parameters:
+        - { name: period, in: query, schema: { type: string, example: "2026-12" } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/PayrollStatus' } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 批次分页，附各状态数量
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PayrollBatchPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [算薪批次]
+      summary: 创建算薪批次
+      description: 同一租户同一期间只允许一个批次；重复创建返回 409。
+      operationId: createPayrollBatch
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:payroll:run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PayrollBatchRequest' }
+      responses:
+        '200':
+          description: 创建结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PayrollBatch' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pay/payroll/batches/{batchId}:
+    get:
+      tags: [算薪批次]
+      summary: 算薪批次详情
+      description: 返回批次头、工资表行、审批痕迹与该期间个税明细。
+      operationId: getPayrollBatch
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:read
+      parameters:
+        - { name: batchId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 批次详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PayrollBatchDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pay/payroll/batches/{batchId}/items:
+    get:
+      tags: [算薪批次]
+      summary: 工资表明细
+      operationId: listPayrollItems
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:read
+      parameters:
+        - { name: batchId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 工资表行
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/PayrollItem' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pay/payroll/batches/{batchId}/calculate:
+    post:
+      tags: [算薪批次]
+      summary: 执行月度算薪
+      description: |
+        仅在 `DRAFT` 状态可用，可重复执行（覆盖当批次工资表与个税明细）。
+        拉取全部启用薪资档案与考勤月结快照，按应发/社保/公积金/累计预扣个税/实发计算。
+      operationId: calculatePayroll
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:payroll:run
+      parameters:
+        - { name: batchId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 算薪后的批次
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PayrollBatch' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/pay/payroll/batches/{batchId}/submit:
+    post:
+      tags: [算薪批次]
+      summary: 提交工资表审批
+      operationId: submitPayroll
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:payroll:approve
+      parameters:
+        - { name: batchId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubmitRequest' }
+      responses:
+        '200':
+          description: 提交后的批次
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PayrollBatch' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/pay/payroll/batches/{batchId}/approve:
+    post:
+      tags: [算薪批次]
+      summary: 审批工资表
+      description: |
+        `APPROVE` 后批次进入 `APPROVED` 并发布 `fl.pay.payroll.approved.v1`；
+        `REJECT` 回到 `DRAFT`。重复审批返回 409，事件不重复发布。
+      operationId: approvePayroll
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:payroll:approve
+      parameters:
+        - { name: batchId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalRequest' }
+      responses:
+        '200':
+          description: 审批后的批次
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PayrollBatch' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pay/payroll/batches/{batchId}/lock:
+    post:
+      tags: [算薪批次]
+      summary: 锁定工资表
+      description: 审批通过后可锁定；锁定后禁止任何修改与重新算薪。
+      operationId: lockPayroll
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:payroll:approve
+      parameters:
+        - { name: batchId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionRequest' }
+      responses:
+        '200':
+          description: 锁定后的批次
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PayrollBatch' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pay/payroll/batches/{batchId}/payslips:
+    post:
+      tags: [工资条]
+      summary: 发放工资条
+      description: |
+        仅 `APPROVED` 或 `LOCKED` 可用；逐人生成工资条并发布 `fl.pay.payslip.issued.v1`。
+        重复调用只补发缺失工资条，已发放的不会重复发布事件。
+      operationId: issuePayslips
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:payroll:run
+      parameters:
+        - { name: batchId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 发放结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PayslipIssueResult' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pay/payroll/batches/{batchId}/bank-file:
+    get:
+      tags: [银行代发]
+      summary: 获取银行代发文件
+      description: 按批次幂等生成 CSV（表头：工号,姓名,开户银行,银行账号,实发金额,摘要）。
+      operationId: getBankFile
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:payroll:run
+      parameters:
+        - { name: batchId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 代发文件
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BankFile' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/pay/payslips:
+    get:
+      tags: [工资条]
+      summary: 工资条分页
+      operationId: listPayslips
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:payslip:read
+      parameters:
+        - { name: period, in: query, schema: { type: string, example: "2026-12" } }
+        - { name: batchId, in: query, schema: { type: string } }
+        - { name: employeeId, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 工资条分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PayslipPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/pay/payslips/{payslipId}:
+    get:
+      tags: [工资条]
+      summary: 工资条详情
+      operationId: getPayslip
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:payslip:read
+      parameters:
+        - { name: payslipId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 工资条详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Payslip' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/pay/tax-details:
+    get:
+      tags: [个税明细]
+      summary: 个税明细
+      description: 返回累计预扣计算过程：累计收入、累计减除费用、累计应纳税所得额、税率、速算扣除数与本期间税额。
+      operationId: listTaxDetails
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:tax:read
+      parameters:
+        - { name: period, in: query, schema: { type: string, example: "2026-12" } }
+        - { name: employeeId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 个税明细
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/TaxRecord' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/pay/attendance/sync:
+    post:
+      tags: [考勤同步]
+      summary: 同步 HCM 考勤月结结果
+      description: |
+        拉取 HCM 内部接口当月缺勤/请假/无薪假/加班口径并落本域快照，供算薪使用。
+        同一期间重复同步覆盖旧快照；HCM 不可用时返回 422。
+      operationId: syncPayrollAttendance
+      security: [{ bearerAuth: [] }]
+      x-permission: pay:payroll:run
+      parameters:
+        - { name: month, in: query, schema: { type: string, example: "2026-12" } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                month: { type: string, example: "2026-12" }
+      responses:
+        '200':
+          description: 同步结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AttendanceSyncResult' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    BadRequest:
+      description: 参数校验失败
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: 缺少权限点或租户不匹配
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 资源不存在或跨租户不可见
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 状态机冲突或唯一键冲突
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unprocessable:
+      description: 业务前置条件不满足（如未配置社保、无可算薪档案）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Envelope:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, example: OK }
+        message: { type: string, example: success }
+        requestId: { type: string }
+        data: {}
+
+    Error:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, example: FL100403 }
+        message: { type: string }
+        requestId: { type: string }
+
+    Option:
+      type: object
+      required: [code, label]
+      properties:
+        code: { type: string }
+        label: { type: string }
+
+    ActiveStatus:
+      type: string
+      enum: [ACTIVE, DISABLED]
+
+    PayrollStatus:
+      type: string
+      enum: [DRAFT, PENDING_APPROVAL, APPROVED, LOCKED]
+
+    MetaOptions:
+      type: object
+      properties:
+        salaryItemTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        salaryItemCategories:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        deductionTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        batchStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        socialCities:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        bankCodes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        defaultCity: { type: string, nullable: true, example: SHANGHAI }
+        taxBrackets:
+          type: array
+          items: { type: string }
+
+    SalaryItem:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string, example: BASIC }
+        name: { type: string, example: 基本工资 }
+        itemType: { type: string, enum: [EARNING, DEDUCTION] }
+        itemTypeLabel: { type: string, example: 收入项 }
+        category:
+          type: string
+          enum: [BASIC, ALLOWANCE, BONUS, OVERTIME, ATTENDANCE, OTHER]
+        categoryLabel: { type: string, example: 基本工资 }
+        taxable: { type: boolean }
+        affectsSocialBase: { type: boolean }
+        defaultAmount: { type: number, example: 0.00 }
+        status: { $ref: '#/components/schemas/ActiveStatus' }
+        sortOrder: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    SalaryItemRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string, maxLength: 32, example: BASIC }
+        name: { type: string, maxLength: 64, example: 基本工资 }
+        itemType: { type: string, enum: [EARNING, DEDUCTION], default: EARNING }
+        category:
+          type: string
+          enum: [BASIC, ALLOWANCE, BONUS, OVERTIME, ATTENDANCE, OTHER]
+          default: OTHER
+        taxable: { type: boolean, default: true }
+        affectsSocialBase: { type: boolean, default: false }
+        defaultAmount: { type: number, default: 0.00 }
+        status: { $ref: '#/components/schemas/ActiveStatus' }
+        sortOrder: { type: integer, minimum: 0, maximum: 9999, default: 100 }
+
+    SalaryProfile:
+      type: object
+      properties:
+        id: { type: string }
+        employeeId: { type: string, example: emp_demo_001 }
+        employeeNo: { type: string, example: EMP-2024-001 }
+        employeeName: { type: string, example: 张三 }
+        departmentId: { type: string, nullable: true }
+        departmentName: { type: string, nullable: true }
+        legalEntityId: { type: string, nullable: true }
+        baseSalary: { type: number, example: 28000.00 }
+        allowanceAmount: { type: number, example: 2000.00 }
+        bonusAmount: { type: number, example: 3000.00 }
+        otherDeduction: { type: number, example: 0.00 }
+        socialCity: { type: string, example: SHANGHAI }
+        socialCityName: { type: string, nullable: true, example: 上海 }
+        socialBase: { type: number, nullable: true, description: 为空时按基本工资并以城市上下限封顶 }
+        housingFundBase: { type: number, nullable: true }
+        bankName: { type: string, nullable: true }
+        bankAccountName: { type: string, nullable: true }
+        bankAccountNo: { type: string, nullable: true }
+        effectiveDate: { type: string, format: date }
+        status: { $ref: '#/components/schemas/ActiveStatus' }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    SalaryProfileRequest:
+      type: object
+      required: [employeeId, employeeNo, employeeName, baseSalary, socialCity]
+      properties:
+        employeeId: { type: string }
+        employeeNo: { type: string }
+        employeeName: { type: string }
+        departmentId: { type: string }
+        departmentName: { type: string }
+        legalEntityId: { type: string }
+        baseSalary: { type: number, minimum: 0 }
+        allowanceAmount: { type: number, minimum: 0, default: 0 }
+        bonusAmount: { type: number, minimum: 0, default: 0 }
+        otherDeduction: { type: number, minimum: 0, default: 0 }
+        socialCity: { type: string, example: SHANGHAI }
+        socialBase: { type: number, minimum: 0, nullable: true }
+        housingFundBase: { type: number, minimum: 0, nullable: true }
+        bankName: { type: string }
+        bankAccountName: { type: string }
+        bankAccountNo: { type: string }
+        effectiveDate: { type: string, format: date }
+        status: { $ref: '#/components/schemas/ActiveStatus' }
+        remark: { type: string, maxLength: 500 }
+
+    SalaryProfilePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SalaryProfile' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+
+    SocialConfig:
+      type: object
+      properties:
+        id: { type: string }
+        city: { type: string, example: SHANGHAI }
+        cityName: { type: string, example: 上海 }
+        socialBaseMin: { type: number }
+        socialBaseMax: { type: number }
+        pensionEmployeeRate: { type: number, example: 0.08 }
+        pensionEmployerRate: { type: number, example: 0.16 }
+        medicalEmployeeRate: { type: number, example: 0.02 }
+        medicalEmployerRate: { type: number, example: 0.095 }
+        unemploymentEmployeeRate: { type: number, example: 0.005 }
+        unemploymentEmployerRate: { type: number, example: 0.005 }
+        injuryEmployerRate: { type: number, example: 0.002 }
+        maternityEmployerRate: { type: number, example: 0.01 }
+        housingFundBaseMin: { type: number }
+        housingFundBaseMax: { type: number }
+        housingFundEmployeeRate: { type: number, example: 0.07 }
+        housingFundEmployerRate: { type: number, example: 0.07 }
+        effectiveDate: { type: string, format: date }
+        status: { $ref: '#/components/schemas/ActiveStatus' }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    SocialConfigRequest:
+      type: object
+      required: [city, cityName, socialBaseMin, socialBaseMax]
+      properties:
+        city: { type: string, example: SHANGHAI }
+        cityName: { type: string, example: 上海 }
+        socialBaseMin: { type: number, minimum: 0 }
+        socialBaseMax: { type: number, minimum: 0 }
+        pensionEmployeeRate: { type: number, minimum: 0, maximum: 1 }
+        pensionEmployerRate: { type: number, minimum: 0, maximum: 1 }
+        medicalEmployeeRate: { type: number, minimum: 0, maximum: 1 }
+        medicalEmployerRate: { type: number, minimum: 0, maximum: 1 }
+        unemploymentEmployeeRate: { type: number, minimum: 0, maximum: 1 }
+        unemploymentEmployerRate: { type: number, minimum: 0, maximum: 1 }
+        injuryEmployerRate: { type: number, minimum: 0, maximum: 1 }
+        maternityEmployerRate: { type: number, minimum: 0, maximum: 1 }
+        housingFundBaseMin: { type: number, minimum: 0 }
+        housingFundBaseMax: { type: number, minimum: 0 }
+        housingFundEmployeeRate: { type: number, minimum: 0, maximum: 1 }
+        housingFundEmployerRate: { type: number, minimum: 0, maximum: 1 }
+        effectiveDate: { type: string, format: date }
+        status: { $ref: '#/components/schemas/ActiveStatus' }
+        remark: { type: string, maxLength: 500 }
+
+    SpecialDeduction:
+      type: object
+      properties:
+        id: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: string }
+        deductionType:
+          type: string
+          enum: [CHILDREN_EDUCATION, CONTINUING_EDUCATION, HOUSING_LOAN, HOUSING_RENT,
+                 ELDERLY_CARE, INFANT_CARE]
+        deductionTypeLabel: { type: string, example: 子女教育 }
+        monthlyAmount: { type: number, example: 2000.00 }
+        startMonth: { type: string, example: "2026-01" }
+        endMonth: { type: string, nullable: true, example: "2026-12" }
+        status: { $ref: '#/components/schemas/ActiveStatus' }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    SpecialDeductionRequest:
+      type: object
+      required: [employeeId, employeeName, deductionType, monthlyAmount, startMonth]
+      properties:
+        employeeId: { type: string }
+        employeeName: { type: string }
+        deductionType:
+          type: string
+          enum: [CHILDREN_EDUCATION, CONTINUING_EDUCATION, HOUSING_LOAN, HOUSING_RENT,
+                 ELDERLY_CARE, INFANT_CARE]
+        monthlyAmount: { type: number, minimum: 0 }
+        startMonth: { type: string, example: "2026-01" }
+        endMonth: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/ActiveStatus' }
+        remark: { type: string, maxLength: 500 }
+
+    PayrollBatch:
+      type: object
+      properties:
+        id: { type: string }
+        batchNo: { type: string, example: PAY-202612-001 }
+        periodNo: { type: string, example: "2026-12" }
+        status: { $ref: '#/components/schemas/PayrollStatus' }
+        statusLabel: { type: string, example: 草稿 }
+        employeeCount: { type: integer }
+        grossTotal: { type: number }
+        socialEmployeeTotal: { type: number }
+        socialEmployerTotal: { type: number }
+        fundEmployeeTotal: { type: number }
+        fundEmployerTotal: { type: number }
+        taxTotal: { type: number }
+        netTotal: { type: number }
+        attendanceClosed: { type: boolean, description: 是否已同步 HCM 考勤月结 }
+        calculatedAt: { type: string, format: date-time, nullable: true }
+        submittedAt: { type: string, format: date-time, nullable: true }
+        approvedAt: { type: string, format: date-time, nullable: true }
+        approvedBy: { type: string, nullable: true }
+        lockedAt: { type: string, format: date-time, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    PayrollBatchRequest:
+      type: object
+      required: [periodNo]
+      properties:
+        periodNo: { type: string, example: "2026-12" }
+        remark: { type: string, maxLength: 500 }
+
+    PayrollBatchPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PayrollBatch' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+
+    PayrollItem:
+      type: object
+      properties:
+        id: { type: string }
+        batchId: { type: string }
+        employeeId: { type: string }
+        employeeNo: { type: string }
+        employeeName: { type: string }
+        departmentId: { type: string, nullable: true }
+        departmentName: { type: string, nullable: true }
+        baseSalary: { type: number }
+        allowanceAmount: { type: number }
+        bonusAmount: { type: number }
+        overtimePay: { type: number }
+        attendanceDeduction: { type: number }
+        otherDeduction: { type: number }
+        grossAmount: { type: number, description: 应发合计 }
+        socialEmployee: { type: number }
+        socialEmployer: { type: number }
+        fundEmployee: { type: number }
+        fundEmployer: { type: number }
+        specialDeduction: { type: number }
+        taxableIncome: { type: number, description: 本月应纳税所得额 }
+        taxAmount: { type: number, description: 本月预扣个税 }
+        netAmount: { type: number, description: 实发合计 }
+        absentDays: { type: number }
+        unpaidLeaveDays: { type: number }
+        leaveDays: { type: number }
+        overtimeHours: { type: number }
+        cumulativeIncome: { type: number }
+        cumulativeTax: { type: number }
+        remark: { type: string, nullable: true }
+
+    ApprovalRecord:
+      type: object
+      properties:
+        id: { type: string }
+        action: { type: string, enum: [SUBMIT, APPROVE, REJECT, LOCK] }
+        decision: { type: string, nullable: true, example: APPROVE }
+        operatorId: { type: string }
+        operatorName: { type: string }
+        comment: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    TaxRecord:
+      type: object
+      properties:
+        id: { type: string }
+        periodNo: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: string }
+        grossAmount: { type: number }
+        socialEmployee: { type: number }
+        fundEmployee: { type: number }
+        specialDeduction: { type: number }
+        basicDeduction: { type: number, description: 累计减除费用 = 5000 × 已算薪月数 }
+        taxableIncome: { type: number, description: 本月应纳税所得额 }
+        cumulativeIncome: { type: number }
+        cumulativeTaxable: { type: number }
+        taxRate: { type: number, example: 0.03 }
+        quickDeduction: { type: number }
+        cumulativeTax: { type: number }
+        periodTax: { type: number }
+
+    PayrollBatchDetail:
+      type: object
+      properties:
+        batch: { $ref: '#/components/schemas/PayrollBatch' }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PayrollItem' }
+        approvals:
+          type: array
+          items: { $ref: '#/components/schemas/ApprovalRecord' }
+        taxRecords:
+          type: array
+          items: { $ref: '#/components/schemas/TaxRecord' }
+
+    SubmitRequest:
+      type: object
+      properties:
+        comment: { type: string, maxLength: 500 }
+
+    ApprovalRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [APPROVE, REJECT] }
+        comment: { type: string, maxLength: 500 }
+
+    ActionRequest:
+      type: object
+      properties:
+        comment: { type: string, maxLength: 500 }
+
+    Payslip:
+      type: object
+      properties:
+        id: { type: string }
+        batchId: { type: string }
+        periodNo: { type: string }
+        employeeId: { type: string }
+        employeeNo: { type: string }
+        employeeName: { type: string }
+        departmentName: { type: string, nullable: true }
+        baseSalary: { type: number }
+        allowanceAmount: { type: number }
+        bonusAmount: { type: number }
+        overtimePay: { type: number }
+        attendanceDeduction: { type: number }
+        otherDeduction: { type: number }
+        grossAmount: { type: number }
+        socialInsurance: { type: number }
+        housingFund: { type: number }
+        taxAmount: { type: number }
+        netAmount: { type: number }
+        status: { type: string, example: ISSUED }
+        issuedAt: { type: string, format: date-time }
+        issuedBy: { type: string, nullable: true }
+
+    PayslipPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Payslip' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+
+    PayslipIssueResult:
+      type: object
+      properties:
+        batchId: { type: string }
+        periodNo: { type: string }
+        issuedCount: { type: integer, description: 本次新发放数量 }
+        existingCount: { type: integer, description: 已发放跳过数量 }
+        payslips:
+          type: array
+          items: { $ref: '#/components/schemas/Payslip' }
+
+    BankFile:
+      type: object
+      properties:
+        id: { type: string }
+        batchId: { type: string }
+        fileNo: { type: string, example: BANK-202612-001 }
+        bankCode: { type: string, example: ICBC }
+        fileName: { type: string, example: 代发工资-2026-12.csv }
+        totalAmount: { type: number }
+        recordCount: { type: integer }
+        status: { type: string, example: GENERATED }
+        generatedAt: { type: string, format: date-time }
+        generatedBy: { type: string, nullable: true }
+        content: { type: string, description: CSV 文本，表头 工号,姓名,开户银行,银行账号,实发金额,摘要 }
+
+    AttendanceSyncResult:
+      type: object
+      properties:
+        month: { type: string, example: "2026-12" }
+        employeeCount: { type: integer }
+        monthClosed: { type: boolean }
+        syncedAt: { type: string, format: date-time }

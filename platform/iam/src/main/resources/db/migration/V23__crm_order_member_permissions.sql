@@ -1,0 +1,38 @@
+-- 客户（FL-CRM-01）P1 扩展权限点：订单与履约、会员与营销。
+-- 与 domains/crm 中 CrmOrderController / CrmMarketingController 的 @RequirePermission 一一对应。
+-- 销售经理可确认订单与安排发货；财务只读订单用于回款与开票核对。
+
+INSERT INTO role_permission (role, permission) VALUES
+ ('PLATFORM_ADMIN', 'crm:order:read'),
+ ('PLATFORM_ADMIN', 'crm:order:write'),
+ ('PLATFORM_ADMIN', 'crm:order:confirm'),
+ ('PLATFORM_ADMIN', 'crm:order:ship'),
+ ('PLATFORM_ADMIN', 'crm:member:read'),
+ ('PLATFORM_ADMIN', 'crm:member:write'),
+ ('PLATFORM_ADMIN', 'crm:campaign:read'),
+ ('PLATFORM_ADMIN', 'crm:campaign:write'),
+ ('TENANT_ADMIN', 'crm:order:read'),
+ ('TENANT_ADMIN', 'crm:order:write'),
+ ('TENANT_ADMIN', 'crm:order:confirm'),
+ ('TENANT_ADMIN', 'crm:order:ship'),
+ ('TENANT_ADMIN', 'crm:member:read'),
+ ('TENANT_ADMIN', 'crm:member:write'),
+ ('TENANT_ADMIN', 'crm:campaign:read'),
+ ('TENANT_ADMIN', 'crm:campaign:write'),
+ ('SALES_MANAGER', 'crm:order:read'),
+ ('SALES_MANAGER', 'crm:order:write'),
+ ('SALES_MANAGER', 'crm:order:confirm'),
+ ('SALES_MANAGER', 'crm:order:ship'),
+ ('SALES_MANAGER', 'crm:member:read'),
+ ('SALES_MANAGER', 'crm:member:write'),
+ ('SALES_MANAGER', 'crm:campaign:read'),
+ ('SALES_MANAGER', 'crm:campaign:write'),
+ ('SALES_REP', 'crm:order:read'),
+ ('SALES_REP', 'crm:order:write'),
+ ('SALES_REP', 'crm:order:confirm'),
+ ('SALES_REP', 'crm:order:ship'),
+ ('SALES_REP', 'crm:member:read'),
+ ('SALES_REP', 'crm:member:write'),
+ ('SALES_REP', 'crm:campaign:read'),
+ ('SALES_REP', 'crm:campaign:write'),
+ ('FINANCE_VIEWER', 'crm:order:read');

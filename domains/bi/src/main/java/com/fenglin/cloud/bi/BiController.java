@@ -1,0 +1,371 @@
+package com.fenglin.cloud.bi;
+
+import com.fenglin.cloud.bi.BiDtos.Asset;
+import com.fenglin.cloud.bi.BiDtos.CsvExport;
+import com.fenglin.cloud.bi.BiDtos.Dashboard;
+import com.fenglin.cloud.bi.BiDtos.DashboardRefresh;
+import com.fenglin.cloud.bi.BiDtos.DashboardRequest;
+import com.fenglin.cloud.bi.BiDtos.DashboardVersion;
+import com.fenglin.cloud.bi.BiDtos.Dataset;
+import com.fenglin.cloud.bi.BiDtos.DatasetPreview;
+import com.fenglin.cloud.bi.BiDtos.GlossaryRequest;
+import com.fenglin.cloud.bi.BiDtos.GlossaryTerm;
+import com.fenglin.cloud.bi.BiDtos.Lineage;
+import com.fenglin.cloud.bi.BiDtos.LineageGraph;
+import com.fenglin.cloud.bi.BiDtos.LineageRequest;
+import com.fenglin.cloud.bi.BiDtos.Metric;
+import com.fenglin.cloud.bi.BiDtos.MetricPage;
+import com.fenglin.cloud.bi.BiDtos.MetricRequest;
+import com.fenglin.cloud.bi.BiDtos.MetricVersion;
+import com.fenglin.cloud.bi.BiDtos.QualityCheck;
+import com.fenglin.cloud.bi.BiDtos.QualityRule;
+import com.fenglin.cloud.bi.BiDtos.QualityRuleRequest;
+import com.fenglin.cloud.bi.BiDtos.QueryResult;
+import com.fenglin.cloud.bi.BiDtos.QuerySpec;
+import com.fenglin.cloud.bi.BiDtos.Report;
+import com.fenglin.cloud.bi.BiDtos.ReportExecution;
+import com.fenglin.cloud.bi.BiDtos.ReportPage;
+import com.fenglin.cloud.bi.BiDtos.ReportRequest;
+import com.fenglin.cloud.bi.BiDtos.ReportRun;
+import com.fenglin.cloud.bi.BiDtos.Schedule;
+import com.fenglin.cloud.bi.BiDtos.ScheduleRequest;
+import com.fenglin.cloud.bi.BiDtos.SemanticModel;
+import com.fenglin.cloud.bi.BiDtos.SemanticModelRequest;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+/**
+ * 数据域对外接口，契约见 ecosystem/contracts/openapi/bi.yaml。
+ * 权限点：bi:dashboard:read/write/publish、bi:report:read/write、bi:metric:read/write、
+ * bi:asset:read。
+ */
+@RestController
+@RequestMapping("/api/bi")
+public class BiController {
+
+    private final BiDashboardService dashboardService;
+    private final BiAnalysisService analysisService;
+    private final BiMetricService metricService;
+    private final com.fenglin.cloud.common.audit.AuditClient auditClient;
+
+    public BiController(BiDashboardService dashboardService, BiAnalysisService analysisService,
+                        BiMetricService metricService,
+                        com.fenglin.cloud.common.audit.AuditClient auditClient) {
+        this.dashboardService = dashboardService;
+        this.analysisService = analysisService;
+        this.metricService = metricService;
+        this.auditClient = auditClient;
+    }
+
+    // ---------------------------------------------------------------- 数据集与语义层
+
+    @GetMapping("/datasets")
+    @RequirePermission({"bi:report:read"})
+    public ApiResponse<List<Dataset>> datasets(@RequestParam(required = false) String keyword) {
+        return ApiResponse.ok(analysisService.datasets(keyword));
+    }
+
+    @GetMapping("/datasets/{datasetId}")
+    @RequirePermission({"bi:report:read"})
+    public ApiResponse<Dataset> dataset(@PathVariable String datasetId) {
+        return ApiResponse.ok(analysisService.dataset(datasetId));
+    }
+
+    @GetMapping("/datasets/{datasetId}/rows")
+    @RequirePermission({"bi:report:read"})
+    public ApiResponse<DatasetPreview> datasetRows(@PathVariable String datasetId,
+                                                   @RequestParam(required = false) Integer limit) {
+        return ApiResponse.ok(analysisService.preview(datasetId, limit));
+    }
+
+    @PostMapping("/datasets/{datasetId}/query")
+    @RequirePermission({"bi:report:read"})
+    public ApiResponse<QueryResult> query(@PathVariable String datasetId,
+                                          @RequestBody QuerySpec request) {
+        return ApiResponse.ok(analysisService.query(datasetId, request));
+    }
+
+    @GetMapping("/datasets/{datasetId}/semantic-model")
+    @RequirePermission({"bi:report:read"})
+    public ApiResponse<SemanticModel> semanticModel(@PathVariable String datasetId) {
+        return ApiResponse.ok(analysisService.semanticModel(datasetId));
+    }
+
+    @PutMapping("/datasets/{datasetId}/semantic-model")
+    @RequirePermission({"bi:report:write"})
+    public ApiResponse<SemanticModel> saveSemanticModel(@PathVariable String datasetId,
+                                                        @RequestBody SemanticModelRequest request) {
+        return ApiResponse.ok(analysisService.saveSemanticModel(datasetId, request));
+    }
+
+    // ---------------------------------------------------------------- 报表
+
+    @GetMapping("/reports")
+    @RequirePermission({"bi:report:read"})
+    public ApiResponse<ReportPage> reports(@RequestParam(required = false) String keyword,
+                                           @RequestParam(required = false) String status,
+                                           @RequestParam(required = false) String page,
+                                           @RequestParam(required = false) String size) {
+        return ApiResponse.ok(analysisService.reports(keyword, status, page, size));
+    }
+
+    @PostMapping("/reports")
+    @RequirePermission({"bi:report:write"})
+    public ApiResponse<Report> createReport(@RequestBody ReportRequest request) {
+        return ApiResponse.ok(analysisService.createReport(request));
+    }
+
+    @GetMapping("/reports/{reportId}")
+    @RequirePermission({"bi:report:read"})
+    public ApiResponse<Report> report(@PathVariable String reportId) {
+        return ApiResponse.ok(analysisService.report(reportId));
+    }
+
+    @PutMapping("/reports/{reportId}")
+    @RequirePermission({"bi:report:write"})
+    public ApiResponse<Report> updateReport(@PathVariable String reportId,
+                                            @RequestBody ReportRequest request) {
+        return ApiResponse.ok(analysisService.updateReport(reportId, request));
+    }
+
+    @PostMapping("/reports/{reportId}/run")
+    @RequirePermission({"bi:report:read"})
+    public ApiResponse<ReportExecution> runReport(@PathVariable String reportId) {
+        return ApiResponse.ok(analysisService.runReport(reportId));
+    }
+
+    @GetMapping(value = "/reports/{reportId}/export", produces = "text/csv")
+    @RequirePermission({"bi:report:read"})
+    public ResponseEntity<byte[]> exportReport(@PathVariable String reportId) {
+        CsvExport export = analysisService.exportCsv(reportId);
+        // 报表导出属于数据出境类操作，必须留痕（BI 查询实现不改动，仅在控制层记录）
+        auditClient.record(new com.fenglin.cloud.common.audit.AuditEvent(null,
+                com.fenglin.cloud.common.tenant.TenantContext.tenantId(),
+                com.fenglin.cloud.common.tenant.TenantContext.userId(),
+                com.fenglin.cloud.common.tenant.TenantContext.userName(),
+                com.fenglin.cloud.common.tenant.TenantContext.clientId(),
+                "BI_REPORT_EXPORT", "bi_report", reportId, "SUCCESS",
+                "导出报表 CSV：" + export.fileName() + "，字节数="
+                        + export.content().getBytes(StandardCharsets.UTF_8).length,
+                null, null, java.time.Instant.now()));
+        String encoded = URLEncoder.encode(export.fileName(), StandardCharsets.UTF_8)
+                .replace("+", "%20");
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"report.csv\"; filename*=UTF-8''" + encoded)
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(export.content().getBytes(StandardCharsets.UTF_8));
+    }
+
+    @GetMapping("/reports/{reportId}/runs")
+    @RequirePermission({"bi:report:read"})
+    public ApiResponse<List<ReportRun>> reportRuns(@PathVariable String reportId,
+                                                   @RequestParam(required = false) Integer limit) {
+        return ApiResponse.ok(analysisService.runs(reportId, limit));
+    }
+
+    @PostMapping("/reports/{reportId}/schedules")
+    @RequirePermission({"bi:report:write"})
+    public ApiResponse<Schedule> subscribe(@PathVariable String reportId,
+                                           @RequestBody ScheduleRequest request) {
+        return ApiResponse.ok(analysisService.subscribe(reportId, request));
+    }
+
+    @GetMapping("/reports/{reportId}/schedules")
+    @RequirePermission({"bi:report:read"})
+    public ApiResponse<List<Schedule>> reportSchedules(@PathVariable String reportId) {
+        return ApiResponse.ok(analysisService.schedules(reportId));
+    }
+
+    @GetMapping("/schedules")
+    @RequirePermission({"bi:report:read"})
+    public ApiResponse<List<Schedule>> schedules() {
+        return ApiResponse.ok(analysisService.schedules(null));
+    }
+
+    @PostMapping("/schedules/{scheduleId}/run")
+    @RequirePermission({"bi:report:write"})
+    public ApiResponse<ReportExecution> runSchedule(@PathVariable String scheduleId) {
+        return ApiResponse.ok(analysisService.runSchedule(scheduleId));
+    }
+
+    @PostMapping("/schedules/{scheduleId}/cancel")
+    @RequirePermission({"bi:report:write"})
+    public ApiResponse<Schedule> cancelSchedule(@PathVariable String scheduleId) {
+        return ApiResponse.ok(analysisService.cancelSchedule(scheduleId));
+    }
+
+    // ---------------------------------------------------------------- 驾驶舱
+
+    @GetMapping("/dashboards")
+    @RequirePermission({"bi:dashboard:read"})
+    public ApiResponse<List<Dashboard>> dashboards(@RequestParam(required = false) String keyword,
+                                                   @RequestParam(required = false) String status) {
+        return ApiResponse.ok(dashboardService.dashboards(keyword, status));
+    }
+
+    @PostMapping("/dashboards")
+    @RequirePermission({"bi:dashboard:write"})
+    public ApiResponse<Dashboard> createDashboard(@RequestBody DashboardRequest request) {
+        return ApiResponse.ok(dashboardService.create(request));
+    }
+
+    @GetMapping("/dashboards/{dashboardId}")
+    @RequirePermission({"bi:dashboard:read"})
+    public ApiResponse<Dashboard> dashboard(@PathVariable String dashboardId) {
+        return ApiResponse.ok(dashboardService.dashboard(dashboardId));
+    }
+
+    @PutMapping("/dashboards/{dashboardId}")
+    @RequirePermission({"bi:dashboard:write"})
+    public ApiResponse<Dashboard> updateDashboard(@PathVariable String dashboardId,
+                                                  @RequestBody DashboardRequest request) {
+        return ApiResponse.ok(dashboardService.update(dashboardId, request));
+    }
+
+    @PostMapping("/dashboards/{dashboardId}/publish")
+    @RequirePermission({"bi:dashboard:publish"})
+    public ApiResponse<Dashboard> publishDashboard(@PathVariable String dashboardId) {
+        return ApiResponse.ok(dashboardService.publish(dashboardId));
+    }
+
+    @PostMapping("/dashboards/{dashboardId}/refresh")
+    @RequirePermission({"bi:dashboard:read"})
+    public ApiResponse<DashboardRefresh> refreshDashboard(@PathVariable String dashboardId) {
+        return ApiResponse.ok(dashboardService.refresh(dashboardId));
+    }
+
+    @GetMapping("/dashboards/{dashboardId}/versions")
+    @RequirePermission({"bi:dashboard:read"})
+    public ApiResponse<List<DashboardVersion>> dashboardVersions(@PathVariable String dashboardId) {
+        return ApiResponse.ok(dashboardService.versions(dashboardId));
+    }
+
+    // ---------------------------------------------------------------- 指标
+
+    @GetMapping("/metrics")
+    @RequirePermission({"bi:metric:read"})
+    public ApiResponse<MetricPage> metrics(@RequestParam(required = false) String keyword,
+                                           @RequestParam(required = false) String domain,
+                                           @RequestParam(required = false) String status,
+                                           @RequestParam(required = false) String page,
+                                           @RequestParam(required = false) String size) {
+        return ApiResponse.ok(metricService.metrics(keyword, domain, status, page, size));
+    }
+
+    @PostMapping("/metrics")
+    @RequirePermission({"bi:metric:write"})
+    public ApiResponse<Metric> createMetric(@RequestBody MetricRequest request) {
+        return ApiResponse.ok(metricService.createMetric(request));
+    }
+
+    @GetMapping("/metrics/{metricId}")
+    @RequirePermission({"bi:metric:read"})
+    public ApiResponse<Metric> metric(@PathVariable String metricId) {
+        return ApiResponse.ok(metricService.metric(metricId));
+    }
+
+    @PutMapping("/metrics/{metricId}")
+    @RequirePermission({"bi:metric:write"})
+    public ApiResponse<Metric> updateMetric(@PathVariable String metricId,
+                                            @RequestBody MetricRequest request) {
+        return ApiResponse.ok(metricService.updateMetric(metricId, request));
+    }
+
+    @GetMapping("/metrics/{metricId}/versions")
+    @RequirePermission({"bi:metric:read"})
+    public ApiResponse<List<MetricVersion>> metricVersions(@PathVariable String metricId) {
+        return ApiResponse.ok(metricService.metricVersions(metricId));
+    }
+
+    @PostMapping("/metrics/{metricId}/lineage")
+    @RequirePermission({"bi:metric:write"})
+    public ApiResponse<Lineage> addLineage(@PathVariable String metricId,
+                                           @RequestBody LineageRequest request) {
+        return ApiResponse.ok(metricService.addLineage(metricId, request));
+    }
+
+    @GetMapping("/metrics/{metricId}/lineage")
+    @RequirePermission({"bi:metric:read"})
+    public ApiResponse<LineageGraph> lineage(@PathVariable String metricId) {
+        return ApiResponse.ok(metricService.lineageGraph(metricId));
+    }
+
+    // ---------------------------------------------------------------- 数据资产与质量
+
+    @GetMapping("/assets")
+    @RequirePermission({"bi:asset:read"})
+    public ApiResponse<List<Asset>> assets(@RequestParam(required = false) String keyword,
+                                           @RequestParam(required = false) String domain,
+                                           @RequestParam(required = false) String assetType) {
+        return ApiResponse.ok(metricService.assets(keyword, domain, assetType));
+    }
+
+    @GetMapping("/assets/{assetId}")
+    @RequirePermission({"bi:asset:read"})
+    public ApiResponse<Asset> asset(@PathVariable String assetId) {
+        return ApiResponse.ok(metricService.asset(assetId));
+    }
+
+    @GetMapping("/quality-rules")
+    @RequirePermission({"bi:asset:read"})
+    public ApiResponse<List<QualityRule>> qualityRules(
+            @RequestParam(required = false) String assetId,
+            @RequestParam(required = false) String status) {
+        return ApiResponse.ok(metricService.qualityRules(assetId, status));
+    }
+
+    @PostMapping("/quality-rules")
+    @RequirePermission({"bi:metric:write"})
+    public ApiResponse<QualityRule> createQualityRule(@RequestBody QualityRuleRequest request) {
+        return ApiResponse.ok(metricService.createQualityRule(request));
+    }
+
+    @PostMapping("/quality-rules/{ruleId}/check")
+    @RequirePermission({"bi:metric:write"})
+    public ApiResponse<QualityCheck> checkQualityRule(@PathVariable String ruleId) {
+        return ApiResponse.ok(metricService.checkQualityRule(ruleId));
+    }
+
+    @GetMapping("/quality-rules/{ruleId}/checks")
+    @RequirePermission({"bi:asset:read"})
+    public ApiResponse<List<QualityCheck>> qualityChecks(@PathVariable String ruleId,
+                                                         @RequestParam(required = false)
+                                                         Integer limit) {
+        return ApiResponse.ok(metricService.qualityChecks(ruleId, limit));
+    }
+
+    @GetMapping("/glossary")
+    @RequirePermission({"bi:metric:read"})
+    public ApiResponse<List<GlossaryTerm>> glossary(@RequestParam(required = false) String keyword,
+                                                    @RequestParam(required = false) String domain) {
+        return ApiResponse.ok(metricService.glossary(keyword, domain));
+    }
+
+    @PostMapping("/glossary")
+    @RequirePermission({"bi:metric:write"})
+    public ApiResponse<GlossaryTerm> createGlossaryTerm(@RequestBody GlossaryRequest request) {
+        return ApiResponse.ok(metricService.createGlossaryTerm(request));
+    }
+
+    @GetMapping("/glossary/{termId}")
+    @RequirePermission({"bi:metric:read"})
+    public ApiResponse<GlossaryTerm> glossaryTerm(@PathVariable String termId) {
+        return ApiResponse.ok(metricService.glossaryTerm(termId));
+    }
+}

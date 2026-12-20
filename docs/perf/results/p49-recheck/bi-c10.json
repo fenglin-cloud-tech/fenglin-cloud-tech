@@ -1,0 +1,18 @@
+{
+  "scenario": "bi",
+  "concurrency": 10,
+  "duration_seconds": 20,
+  "started_at": "2026-12-19T04:12:43.025040+00:00",
+  "requests": 488,
+  "rps": 24.0,
+  "error_rate": 0.0,
+  "status_counts": {
+    "200": 488
+  },
+  "p50_ms": 406.0,
+  "p95_ms": 496.0,
+  "p99_ms": 556.1,
+  "max_ms": 710.3,
+  "avg_ms": 412.9,
+  "avg_response_bytes": 1522.0
+}

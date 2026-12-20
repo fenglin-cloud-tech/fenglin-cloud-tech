@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.pm.project.approved.v1.schema.json",
+  "title": "fl.pm.project.approved.v1",
+  "description": "项目立项审批通过事件（丰麟云项目·立项与计划）。同一项目只发布一次；重复审批由状态守卫阻断。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "projectId",
+    "projectNo",
+    "name",
+    "projectType",
+    "tenantId",
+    "contractAmount",
+    "budgetAmount",
+    "revenueMethod",
+    "currency",
+    "approvedBy",
+    "approvedAt"
+  ],
+  "properties": {
+    "projectId": { "type": "string", "maxLength": 40 },
+    "projectNo": { "type": "string", "maxLength": 40, "example": "PRJ-2026-0001" },
+    "name": { "type": "string", "maxLength": 160 },
+    "projectType": { "type": "string", "enum": ["CUSTOMER", "INTERNAL", "RESEARCH"] },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "managerId": { "type": ["string", "null"], "maxLength": 64 },
+    "contractAmount": { "type": "number", "description": "合同金额，DECIMAL(20,2)" },
+    "budgetAmount": { "type": "number", "description": "项目预算，DECIMAL(20,2)" },
+    "revenueMethod": { "type": "string", "enum": ["MILESTONE", "PERCENTAGE"] },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "default": "CNY" },
+    "approvedBy": { "type": "string", "maxLength": 64 },
+    "approvedAt": { "type": "string", "format": "date-time" }
+  }
+}

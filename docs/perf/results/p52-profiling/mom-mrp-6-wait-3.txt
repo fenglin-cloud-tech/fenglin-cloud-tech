@@ -1,0 +1,3 @@
+Client|ClientRead|105
+Lock|tuple|4
+Lock|transactionid|1

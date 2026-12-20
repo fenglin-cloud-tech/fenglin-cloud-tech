@@ -1,0 +1,7 @@
+scenario,vus,requests,rps,p50,p95,p99,errorRate,config
+read-mix,10,14316,159.1,55.3,142.9,189.7,0.0,token-cache-1s
+read-mix,50,14596,162.2,290.3,692.0,878.9,0.0,token-cache-1s
+read-mix,100,14340,159.3,434.1,1890.0,3891.1,0.01,token-cache-1s
+read-mix,200,14326,159.2,460.0,5955.0,11614.9,0.01,token-cache-1s
+expense-submit,100,93930,782.8,118.8,217.9,288.2,0.0,token-cache-1s
+expense-submit,200,132648,736.9,261.4,582.6,757.9,0.0,token-cache-1s

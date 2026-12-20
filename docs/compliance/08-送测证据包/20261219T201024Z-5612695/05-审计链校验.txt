@@ -1,0 +1,3 @@
+[OK] scope=__platform__ checked=50 legacy=0 lastHash=c7c4a2b12a2ac818e0e22881ba56ab5d184d2123588d494f7d3b6a4989797043
+[OK] scope=tnt_demo checked=158 legacy=0 lastHash=c0a22f4adb37b01dded7ebcbf53184710fffc9ea4b8a28f5fcc481477d06f5a0
+[OK] scope=tnt_second checked=5 legacy=0 lastHash=f5ca0c20314aec7243a9ec76d988b5470ae304f32bd83c89ec2f85acda84b6b2

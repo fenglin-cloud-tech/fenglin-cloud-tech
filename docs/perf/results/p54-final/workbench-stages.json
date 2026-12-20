@@ -1,0 +1,71 @@
+[
+  {
+    "vus": 10,
+    "requests": 11742,
+    "rps": 130.5,
+    "p50": 72.0,
+    "p95": 129.6,
+    "p99": 212.0,
+    "errorRate": 0.0,
+    "endpoints": {
+      "workbench:todos": {
+        "count": 4705,
+        "p95": 156.4
+      },
+      "workbench:messages": {
+        "count": 2330,
+        "p95": 83.5
+      },
+      "workbench:summary": {
+        "count": 4707,
+        "p95": 121.0
+      }
+    }
+  },
+  {
+    "vus": 50,
+    "requests": 15969,
+    "rps": 133.1,
+    "p50": 353.8,
+    "p95": 625.8,
+    "p99": 819.2,
+    "errorRate": 0.0,
+    "endpoints": {
+      "workbench:todos": {
+        "count": 6383,
+        "p95": 699.0
+      },
+      "workbench:messages": {
+        "count": 3194,
+        "p95": 504.5
+      },
+      "workbench:summary": {
+        "count": 6392,
+        "p95": 573.5
+      }
+    }
+  },
+  {
+    "vus": 100,
+    "requests": 16160,
+    "rps": 134.7,
+    "p50": 633.6,
+    "p95": 1604.1,
+    "p99": 2232.4,
+    "errorRate": 0.0,
+    "endpoints": {
+      "workbench:todos": {
+        "count": 6483,
+        "p95": 1782.9
+      },
+      "workbench:messages": {
+        "count": 3204,
+        "p95": 1510.1
+      },
+      "workbench:summary": {
+        "count": 6473,
+        "p95": 1445.4
+      }
+    }
+  }
+]

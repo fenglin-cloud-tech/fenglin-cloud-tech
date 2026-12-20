@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.hcm.employee.onboarded.v1.schema.json",
+  "title": "fl.hcm.employee.onboarded.v1",
+  "description": "员工入职领域事件（丰麟云人力·组织人事），入职同时已开通 IAM 账号并绑定 employee_id",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["employeeId", "employeeNo", "name", "tenantId", "legalEntityId", "departmentId",
+    "positionId", "managerId", "hireDate", "status", "iamUserId", "onboardedAt"],
+  "properties": {
+    "employeeId": { "type": "string", "maxLength": 32 },
+    "employeeNo": { "type": "string", "maxLength": 32 },
+    "name": { "type": "string", "maxLength": 64 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "legalEntityId": { "type": "string", "maxLength": 32 },
+    "departmentId": { "type": "string", "maxLength": 32 },
+    "departmentName": { "type": "string", "maxLength": 128, "description": "费用域投影直接展示的部门名称" },
+    "costCenter": { "type": ["string", "null"], "maxLength": 32, "description": "部门成本中心编码，组织维护、业务域只读" },
+    "positionId": { "type": "string", "maxLength": 32 },
+    "managerId": { "type": ["string", "null"], "maxLength": 32 },
+    "managerName": { "type": ["string", "null"], "maxLength": 64 },
+    "hireDate": { "type": "string", "format": "date" },
+    "status": { "type": "string", "enum": ["PROBATION", "ACTIVE"] },
+    "iamUserId": { "type": "string", "maxLength": 32 },
+    "onboardedAt": { "type": "string", "format": "date-time" }
+  }
+}

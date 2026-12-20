@@ -1,0 +1,30 @@
+
+     ✓ mom:mrp-run 2xx
+
+     █ setup
+
+       ✓ 登录成功
+       ✓ 切换租户成功
+
+     checks.........................: 100.00% 945 out of 945
+     data_received..................: 599 MB  7.9 MB/s
+     data_sent......................: 4.8 MB  63 kB/s
+     http_req_blocked...............: avg=9.03µs   min=4.2µs    med=5.63µs   p(90)=7.58µs   p(95)=9.68µs   p(99)=149.49µs max=413.34µs
+     http_req_connecting............: avg=984ns    min=0s       med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=236.57µs
+     http_req_duration..............: avg=429.77ms min=4.45ms   med=444.81ms p(90)=496.17ms p(95)=526.16ms p(99)=834.29ms max=2.29s   
+       { expected_response:true }...: avg=429.77ms min=4.45ms   med=444.81ms p(90)=496.17ms p(95)=526.16ms p(99)=834.29ms max=2.29s   
+     ✓ { flow:read }................: avg=0s       min=0s       med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+     ✗ { flow:write }...............: avg=430.58ms min=91.95ms  med=444.87ms p(90)=496.21ms p(95)=526.16ms p(99)=834.43ms max=2.29s   
+   ✓ http_req_failed................: 0.00%   0 out of 945
+     ✓ { flow:write }...............: 0.00%   0 out of 943
+     http_req_receiving.............: avg=2.34ms   min=102.33µs med=2.04ms   p(90)=4.02ms   p(95)=4.7ms    p(99)=6.5ms    max=17.57ms 
+     http_req_sending...............: avg=85.78µs  min=36.44µs  med=51.05µs  p(90)=80.53µs  p(95)=135.77µs p(99)=891.79µs max=3.37ms  
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+     http_req_waiting...............: avg=427.34ms min=3.95ms   med=442.61ms p(90)=493.27ms p(95)=523.46ms p(99)=831.91ms max=2.29s   
+     http_reqs......................: 945     12.514237/s
+     iteration_duration.............: avg=430.91ms min=92.16ms  med=445.28ms p(90)=496.54ms p(95)=526.39ms p(99)=834.67ms max=2.3s    
+     iterations.....................: 943     12.487752/s
+     vus............................: 6       min=1          max=6
+     vus_max........................: 6       min=6          max=6
+
+time="2026-12-19T17:36:36+08:00" level=error msg="thresholds on metrics 'http_req_duration{flow:write}' have been crossed"

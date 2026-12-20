@@ -1,0 +1,52 @@
+{
+  "http://localhost:8080/api/auth/login": {
+    "count": 1,
+    "rps": 0.0,
+    "p50": 77.8,
+    "p95": 77.8,
+    "p99": 77.8,
+    "max": 77.8,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "http://localhost:8080/api/auth/switch-tenant": {
+    "count": 1,
+    "rps": 0.0,
+    "p50": 7.2,
+    "p95": 7.2,
+    "p99": 7.2,
+    "max": 7.2,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "scm:stocks": {
+    "count": 28889,
+    "rps": 74.07,
+    "p50": 345.2,
+    "p95": 1370.6,
+    "p99": 1712.2,
+    "max": 2295.6,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "scm:materials": {
+    "count": 11580,
+    "rps": 29.69,
+    "p50": 252.1,
+    "p95": 1209.3,
+    "p99": 1530.9,
+    "max": 2124.5,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "scm:stock-movements": {
+    "count": 8476,
+    "rps": 21.73,
+    "p50": 275.8,
+    "p95": 1174.5,
+    "p99": 1540.1,
+    "max": 2364.4,
+    "failures": 0,
+    "errorRate": 0.0
+  }
+}

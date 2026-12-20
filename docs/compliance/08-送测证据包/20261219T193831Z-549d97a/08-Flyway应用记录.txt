@@ -1,0 +1,275 @@
+# Flyway 实际应用记录（flyway_schema_history）
+时间(UTC)：2026-12-19T19:38:48Z
+
+## fl_iam
+ installed_rank | version |                  description                  | success |        installed_on        | execution_time 
+----------------+---------+-----------------------------------------------+---------+----------------------------+----------------
+              1 | 1       | init                                          | t       | 2026-12-19 15:36:47.297039 |            148
+              2 | 2       | seed                                          | t       | 2026-12-19 15:36:47.517879 |             34
+              3 | 3       | outbox                                        | t       | 2026-12-19 15:36:47.5791   |             70
+              4 | 4       | mfa                                           | t       | 2026-12-19 15:36:47.665342 |             28
+              5 | 5       | workbench permissions                         | t       | 2026-12-19 15:36:47.703022 |              8
+              6 | 6       | employee account                              | t       | 2026-12-19 15:36:47.720272 |             46
+              7 | 7       | hcm permissions                               | t       | 2026-12-19 15:36:47.787506 |             17
+              8 | 8       | second tenant admin                           | t       | 2026-12-19 15:36:47.813768 |              7
+              9 | 9       | fin permissions                               | t       | 2026-12-19 15:36:47.829872 |             13
+             10 | 10      | fin account permission                        | t       | 2026-12-19 15:36:47.854897 |             13
+             11 | 11      | attendance permissions                        | t       | 2026-12-19 15:36:47.878284 |              2
+             12 | 12      | eam permissions                               | t       | 2026-12-19 15:36:47.887638 |              6
+             13 | 13      | grc permissions                               | t       | 2026-12-19 15:36:47.902903 |              2
+             14 | 14      | pay permissions                               | t       | 2026-12-19 15:36:47.910505 |             19
+             15 | 15      | oac permissions                               | t       | 2026-12-19 15:36:47.934999 |              4
+             16 | 16      | talent permissions                            | t       | 2026-12-19 15:36:47.949117 |              9
+             17 | 17      | talent self account                           | t       | 2026-12-19 15:36:47.963327 |              1
+             18 | 18      | fin arap permissions                          | t       | 2026-12-19 15:36:47.969535 |             21
+             19 | 19      | fin budget tax permissions                    | t       | 2026-12-19 15:36:48.018015 |             10
+             20 | 20      | scm permissions                               | t       | 2026-12-19 15:36:48.033499 |              5
+             21 | 21      | crm permissions                               | t       | 2026-12-19 15:36:48.05111  |             11
+             22 | 22      | pm permissions                                | t       | 2026-12-19 15:36:48.067402 |             27
+             23 | 23      | crm order member permissions                  | t       | 2026-12-19 15:36:48.103266 |              3
+             24 | 24      | bi permissions                                | t       | 2026-12-19 15:36:48.124482 |             11
+             25 | 25      | oac archive knowledge permissions             | t       | 2026-12-19 15:36:48.153855 |             31
+             26 | 26      | mom permissions                               | t       | 2026-12-19 15:36:48.204834 |              4
+             27 | 27      | mom execution quality equipment permissions   | t       | 2026-12-19 15:36:48.218631 |             10
+             28 | 28      | fin travel treasury consolidation permissions | t       | 2026-12-19 15:36:48.248499 |              4
+             29 | 29      | grc legal audit permissions                   | t       | 2026-12-19 15:36:48.261525 |             34
+             30 | 30      | scm logistics replenishment permissions       | t       | 2026-12-19 15:36:48.300601 |             14
+             31 | 31      | crm service channel permissions               | t       | 2026-12-19 15:36:48.323925 |              8
+             32 | 32      | training permissions                          | t       | 2026-12-19 15:36:48.33869  |              9
+             33 | 33      | eam facility permissions                      | t       | 2026-12-19 15:36:48.359227 |             28
+             34 | 34      | oac admin permissions                         | t       | 2026-12-19 15:36:48.393356 |              6
+             35 | 35      | ai permissions                                | t       | 2026-12-19 15:36:48.407716 |              8
+             36 | 102     | mfa secret ciphertext                         | t       | 2026-12-19 15:36:48.420282 |             12
+             37 | 100     | rls                                           | t       | 2026-12-19 15:36:48.438225 |             29
+             38 | 101     | rls employee account                          | t       | 2026-12-19 15:36:48.498882 |             20
+失败迁移数=0
+
+## fl_tenant
+ installed_rank | version | description | success |        installed_on        | execution_time 
+----------------+---------+-------------+---------+----------------------------+----------------
+              1 | 1       | init        | t       | 2026-12-19 15:36:47.61459  |             71
+              2 | 2       | seed        | t       | 2026-12-19 15:36:47.747168 |             17
+              3 | 3       | outbox      | t       | 2026-12-19 15:36:47.782759 |             74
+              4 | 100     | rls         | t       | 2026-12-19 15:36:47.876269 |             30
+（4 行）
+
+失败迁移数=0
+
+## fl_audit
+ installed_rank | version |      description       | success |        installed_on        | execution_time 
+----------------+---------+------------------------+---------+----------------------------+----------------
+              1 | 1       | init                   | t       | 2026-12-19 15:36:47.14961  |             80
+              2 | 2       | outbox                 | t       | 2026-12-19 15:36:47.284127 |             69
+              3 | 100     | rls                    | t       | 2026-12-19 15:36:47.393608 |             43
+              4 | 101     | audit immutable        | t       | 2026-12-19 15:36:47.45299  |             76
+              5 | 102     | audit hash chain       | t       | 2026-12-19 15:36:47.539868 |             74
+              6 | 103     | audit retention        | t       | 2026-12-19 15:36:47.623599 |            149
+              7 | 104     | audit anchor           | t       | 2026-12-20 01:04:23.935115 |           1233
+              8 | 105     | audit anchor immutable | t       | 2026-12-20 01:04:25.320085 |            145
+（8 行）
+
+失败迁移数=0
+
+## fl_expense
+ installed_rank | version |    description     | success |        installed_on        | execution_time 
+----------------+---------+--------------------+---------+----------------------------+----------------
+              1 | 1       | init               | t       | 2026-12-19 15:37:17.195259 |             75
+              2 | 2       | seed               | t       | 2026-12-19 15:37:17.325053 |             18
+              3 | 3       | outbox             | t       | 2026-12-19 15:37:17.356724 |             70
+              4 | 4       | hcm projection     | t       | 2026-12-19 15:37:17.476887 |            123
+              5 | 100     | rls                | t       | 2026-12-19 15:37:17.614331 |             65
+              6 | 101     | perf report paging | t       | 2026-12-20 01:13:59.46929  |            557
+（6 行）
+
+失败迁移数=0
+
+## fl_workbench
+ installed_rank | version |              description               | success |        installed_on        | execution_time 
+----------------+---------+----------------------------------------+---------+----------------------------+----------------
+              1 | 1       | init                                   | t       | 2026-12-19 15:36:55.946852 |            223
+              2 | 2       | eventbus                               | t       | 2026-12-19 15:36:56.227117 |             57
+              3 | 3       | seed                                   | t       | 2026-12-19 15:36:56.297324 |             59
+              4 | 4       | hcm app                                | t       | 2026-12-19 15:36:56.368625 |              6
+              5 | 5       | hcm expense linkage                    | t       | 2026-12-19 15:36:56.381569 |             22
+              6 | 6       | fin app                                | t       | 2026-12-19 15:36:56.410965 |              1
+              7 | 7       | hcm attendance app                     | t       | 2026-12-19 15:36:56.417225 |              8
+              8 | 8       | eam app                                | t       | 2026-12-19 15:36:56.430044 |              5
+              9 | 9       | grc app                                | t       | 2026-12-19 15:36:56.440097 |              1
+             10 | 10      | pay app                                | t       | 2026-12-19 15:36:56.445637 |              1
+             11 | 11      | oac app                                | t       | 2026-12-19 15:36:56.451536 |              4
+             12 | 12      | hcm talent apps                        | t       | 2026-12-19 15:36:56.460427 |             11
+             13 | 13      | fin arap apps                          | t       | 2026-12-19 15:36:56.476329 |              1
+             14 | 14      | fin budget tax apps                    | t       | 2026-12-19 15:36:56.482338 |              9
+             15 | 15      | scm apps                               | t       | 2026-12-19 15:36:56.497504 |             11
+             16 | 16      | crm apps                               | t       | 2026-12-19 15:36:56.514103 |              2
+             17 | 17      | pm apps                                | t       | 2026-12-19 15:36:56.521101 |              5
+             18 | 18      | crm order member apps                  | t       | 2026-12-19 15:36:56.53241  |              7
+             19 | 19      | bi apps                                | t       | 2026-12-19 15:36:56.544789 |              4
+             20 | 20      | oac archive knowledge apps             | t       | 2026-12-19 15:36:56.555108 |              7
+             21 | 21      | mom apps                               | t       | 2026-12-19 15:36:56.567152 |              1
+             22 | 22      | mom execution quality equipment apps   | t       | 2026-12-19 15:36:56.57341  |              5
+             23 | 23      | fin travel treasury consolidation apps | t       | 2026-12-19 15:36:56.583351 |              4
+             24 | 24      | grc legal audit apps                   | t       | 2026-12-19 15:36:56.595061 |              2
+             25 | 25      | scm logistics replenishment apps       | t       | 2026-12-19 15:36:56.607068 |              4
+             26 | 26      | crm service channel apps               | t       | 2026-12-19 15:36:56.615918 |              3
+             27 | 27      | hcm training app                       | t       | 2026-12-19 15:36:56.624017 |              9
+             28 | 28      | eam facility app                       | t       | 2026-12-19 15:36:56.63756  |              7
+             29 | 29      | oac admin app                          | t       | 2026-12-19 15:36:56.649285 |              3
+             30 | 30      | ai apps                                | t       | 2026-12-19 15:36:56.65749  |              6
+             31 | 100     | rls                                    | t       | 2026-12-19 15:36:56.668429 |             87
+             32 | 101     | perf indexes                           | t       | 2026-12-19 15:36:56.760453 |             61
+             33 | 102     | perf summary trgm                      | t       | 2026-12-20 01:13:40.411923 |           6376
+             34 | 103     | perf version indexes                   | t       | 2026-12-20 01:28:42.530712 |            462
+（34 行）
+
+失败迁移数=0
+
+## fl_hcm
+ installed_rank | version |        description        | success |        installed_on        | execution_time 
+----------------+---------+---------------------------+---------+----------------------------+----------------
+              1 | 1       | init                      | t       | 2026-12-19 15:36:56.183859 |            335
+              2 | 2       | outbox                    | t       | 2026-12-19 15:36:56.58028  |             61
+              3 | 3       | seed                      | t       | 2026-12-19 15:36:56.660966 |            100
+              4 | 4       | department cost center    | t       | 2026-12-19 15:36:56.778723 |             29
+              5 | 5       | attendance                | t       | 2026-12-19 15:36:56.814993 |            394
+              6 | 6       | attendance seed           | t       | 2026-12-19 15:36:57.22482  |            142
+              7 | 7       | attendance clock location | t       | 2026-12-19 15:36:57.384864 |             10
+              8 | 8       | talent                    | t       | 2026-12-19 15:36:57.401644 |            455
+              9 | 9       | talent seed               | t       | 2026-12-19 15:36:57.874738 |            134
+             10 | 10      | training                  | t       | 2026-12-19 15:36:58.020978 |            586
+             11 | 11      | training seed             | t       | 2026-12-19 15:36:58.618479 |            202
+             12 | 100     | rls                       | t       | 2026-12-19 15:36:58.828996 |            116
+             13 | 101     | attendance rls            | t       | 2026-12-19 15:36:58.952762 |            148
+             14 | 102     | talent rls                | t       | 2026-12-19 15:36:59.110596 |            140
+             15 | 103     | training rls              | t       | 2026-12-19 15:36:59.257849 |            182
+             16 | 104     | perf indexes              | t       | 2026-12-19 15:36:59.448168 |            457
+（16 行）
+
+失败迁移数=0
+
+## fl_fin
+ installed_rank | version |            description             | success |        installed_on        | execution_time 
+----------------+---------+------------------------------------+---------+----------------------------+----------------
+              1 | 1       | init                               | t       | 2026-12-19 15:37:15.143547 |            675
+              2 | 2       | outbox                             | t       | 2026-12-19 15:37:16.019336 |            126
+              3 | 3       | seed                               | t       | 2026-12-19 15:37:16.226345 |            185
+              4 | 4       | payroll accounts                   | t       | 2026-12-19 15:37:16.531893 |             27
+              5 | 5       | arap                               | t       | 2026-12-19 15:37:16.594134 |            626
+              6 | 6       | arap seed                          | t       | 2026-12-19 15:37:17.254547 |            160
+              7 | 7       | budget tax                         | t       | 2026-12-19 15:37:17.474879 |            598
+              8 | 8       | budget tax seed                    | t       | 2026-12-19 15:37:18.087164 |            212
+              9 | 9       | travel treasury consolidation      | t       | 2026-12-19 15:37:18.406865 |           1380
+             10 | 10      | travel treasury consolidation seed | t       | 2026-12-19 15:37:19.840136 |            403
+             11 | 100     | rls                                | t       | 2026-12-19 15:37:20.296625 |            243
+             12 | 101     | rls arap                           | t       | 2026-12-19 15:37:20.552562 |            249
+             13 | 102     | rls budget tax                     | t       | 2026-12-19 15:37:20.810627 |            249
+             14 | 103     | rls travel treasury consolidation  | t       | 2026-12-19 15:37:21.071657 |            552
+             15 | 104     | perf indexes                       | t       | 2026-12-19 15:37:21.632587 |             41
+             16 | 105     | perf report indexes                | t       | 2026-12-20 01:13:57.617538 |           1008
+（16 行）
+
+失败迁移数=0
+
+## fl_eam
+ERROR:  relation "flyway_schema_history" does not exist
+第 1 行: ...ption, success, installed_on, execution_time from flyway_sch...
+                                                              ^
+ERROR:  relation "flyway_schema_history" does not exist
+第 1 行: select '失败迁移数=' || count(*) from flyway_schema_history ...
+                                               ^
+
+## fl_grc
+ERROR:  relation "flyway_schema_history" does not exist
+第 1 行: ...ption, success, installed_on, execution_time from flyway_sch...
+                                                              ^
+ERROR:  relation "flyway_schema_history" does not exist
+第 1 行: select '失败迁移数=' || count(*) from flyway_schema_history ...
+                                               ^
+
+## fl_pay
+ERROR:  relation "flyway_schema_history" does not exist
+第 1 行: ...ption, success, installed_on, execution_time from flyway_sch...
+                                                              ^
+ERROR:  relation "flyway_schema_history" does not exist
+第 1 行: select '失败迁移数=' || count(*) from flyway_schema_history ...
+                                               ^
+
+## fl_oac
+ERROR:  relation "flyway_schema_history" does not exist
+第 1 行: ...ption, success, installed_on, execution_time from flyway_sch...
+                                                              ^
+ERROR:  relation "flyway_schema_history" does not exist
+第 1 行: select '失败迁移数=' || count(*) from flyway_schema_history ...
+                                               ^
+
+## fl_scm
+ installed_rank | version |           description           | success |        installed_on        | execution_time 
+----------------+---------+---------------------------------+---------+----------------------------+----------------
+              1 | 1       | init                            | t       | 2026-12-19 15:37:16.697441 |           1411
+              2 | 2       | outbox                          | t       | 2026-12-19 15:37:18.304129 |            102
+              3 | 3       | seed                            | t       | 2026-12-19 15:37:18.451387 |            566
+              4 | 4       | logistics                       | t       | 2026-12-19 15:37:19.108179 |            709
+              5 | 5       | replenishment                   | t       | 2026-12-19 15:37:19.865879 |            492
+              6 | 6       | seed logistics replenishment    | t       | 2026-12-19 15:37:20.401506 |            444
+              7 | 100     | scm rls                         | t       | 2026-12-19 15:37:20.86918  |            614
+              8 | 101     | scm logistics replenishment rls | t       | 2026-12-19 15:37:21.519217 |            461
+（8 行）
+
+失败迁移数=0
+
+## fl_crm
+ERROR:  relation "flyway_schema_history" does not exist
+第 1 行: ...ption, success, installed_on, execution_time from flyway_sch...
+                                                              ^
+ERROR:  relation "flyway_schema_history" does not exist
+第 1 行: select '失败迁移数=' || count(*) from flyway_schema_history ...
+                                               ^
+
+## fl_pm
+ERROR:  relation "flyway_schema_history" does not exist
+第 1 行: ...ption, success, installed_on, execution_time from flyway_sch...
+                                                              ^
+ERROR:  relation "flyway_schema_history" does not exist
+第 1 行: select '失败迁移数=' || count(*) from flyway_schema_history ...
+                                               ^
+
+## fl_bi
+ installed_rank | version |    description    | success |        installed_on        | execution_time 
+----------------+---------+-------------------+---------+----------------------------+----------------
+              1 | 1       | init              | t       | 2026-12-19 15:37:16.11479  |           1313
+              2 | 2       | outbox            | t       | 2026-12-19 15:37:17.656302 |             79
+              3 | 3       | seed              | t       | 2026-12-19 15:37:17.755784 |            363
+              4 | 100     | bi rls            | t       | 2026-12-19 15:37:18.190165 |            683
+              5 | 110     | perf bi row jsonb | t       | 2026-12-19 16:01:28.13762  |           1353
+（5 行）
+
+失败迁移数=0
+
+## fl_mom
+ installed_rank | version |           description            | success |        installed_on        | execution_time 
+----------------+---------+----------------------------------+---------+----------------------------+----------------
+              1 | 1       | init                             | t       | 2026-12-19 15:37:16.863131 |           1319
+              2 | 2       | outbox                           | t       | 2026-12-19 15:37:18.39439  |            109
+              3 | 3       | seed                             | t       | 2026-12-19 15:37:18.522662 |            535
+              4 | 4       | execution quality equipment      | t       | 2026-12-19 15:37:19.104782 |           1636
+              5 | 5       | seed execution quality equipment | t       | 2026-12-19 15:37:20.812195 |            420
+              6 | 103     | mom mrp run lock                 | t       | 2026-12-19 15:37:21.253757 |             21
+              7 | 100     | mom rls                          | t       | 2026-12-19 15:37:21.283929 |            602
+              8 | 101     | mom exec quality equipment rls   | t       | 2026-12-19 15:37:21.899267 |            546
+              9 | 104     | mom mrp run lock rls             | t       | 2026-12-19 15:37:22.456793 |             38
+（9 行）
+
+失败迁移数=0
+
+## fl_ai
+ installed_rank | version |     description     | success |        installed_on        | execution_time 
+----------------+---------+---------------------+---------+----------------------------+----------------
+              1 | 1       | init                | t       | 2026-12-19 15:37:17.329036 |            839
+              2 | 2       | outbox              | t       | 2026-12-19 15:37:18.236404 |             80
+              3 | 3       | seed                | t       | 2026-12-19 15:37:18.346588 |            363
+              4 | 103     | ai run sequence     | t       | 2026-12-19 15:37:18.802172 |             22
+              5 | 100     | ai rls              | t       | 2026-12-19 15:37:18.837594 |            467
+              6 | 104     | ai run sequence rls | t       | 2026-12-19 15:37:19.319384 |             25
+（6 行）
+
+失败迁移数=0

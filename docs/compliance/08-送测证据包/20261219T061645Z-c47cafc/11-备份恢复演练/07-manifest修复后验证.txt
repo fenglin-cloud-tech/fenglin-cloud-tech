@@ -1,0 +1,10 @@
+stamp=20261219T062749Z
+host=127.0.0.1
+port=5432
+databases=fl_iam fl_audit fl_fin
+retention_days=30
+PostgreSQL 17.12 (Debian 17.12-0+deb13u1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+--- database sizes ---
+fl_audit 8134 kB
+fl_fin 11 MB
+fl_iam 8190 kB

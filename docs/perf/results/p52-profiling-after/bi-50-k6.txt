@@ -1,0 +1,30 @@
+
+     ✓ bi:dashboard-refresh 2xx
+     ✓ bi:dataset-query 2xx
+
+     █ setup
+
+       ✓ 登录成功
+       ✓ 切换租户成功
+
+     checks.........................: 100.00% 15913 out of 15913
+     data_received..................: 25 MB   330 kB/s
+     data_sent......................: 81 MB   1.1 MB/s
+     http_req_blocked...............: avg=7.25µs      min=1.35µs  med=3.63µs   p(90)=5.39µs   p(95)=6.54µs   p(99)=67.35µs  max=5.43ms  
+     http_req_connecting............: avg=1.05µs      min=0s      med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=5.36ms  
+     http_req_duration..............: avg=212.19ms    min=5.52ms  med=276.64ms p(90)=345.25ms p(95)=362.5ms  p(99)=399.53ms max=487.2ms 
+       { expected_response:true }...: avg=212.19ms    min=5.52ms  med=276.64ms p(90)=345.25ms p(95)=362.5ms  p(99)=399.53ms max=487.2ms 
+     ✓ { flow:read }................: avg=0s          min=0s      med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+     ✓ { flow:write }...............: avg=212.21ms    min=5.87ms  med=276.64ms p(90)=345.25ms p(95)=362.51ms p(99)=399.53ms max=487.2ms 
+   ✓ http_req_failed................: 0.00%   0 out of 15913
+     http_req_receiving.............: avg=3.2ms       min=19.86µs med=1.58ms   p(90)=8.3ms    p(95)=9.93ms   p(99)=14.01ms  max=47.27ms 
+     http_req_sending...............: avg=61.2µs      min=15.12µs med=35.76µs  p(90)=66.64µs  p(95)=137.88µs p(99)=562.31µs max=7.45ms  
+     http_req_tls_handshaking.......: avg=0s          min=0s      med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+     http_req_waiting...............: avg=208.93ms    min=4.63ms  med=273.89ms p(90)=341.76ms p(95)=358.6ms  p(99)=396.38ms max=487.06ms
+     http_reqs......................: 15913   211.276689/s
+     iteration_duration.............: avg=316.95ms    min=24.83ms med=325.29ms p(90)=391.58ms p(95)=412.64ms p(99)=450.07ms max=566.42ms
+     iterations.....................: 10668   141.638894/s
+     response_bytes.................: avg=1179.585821 min=617     med=1456     p(90)=1456     p(95)=1456     p(99)=1456     max=1456    
+     vus............................: 50      min=3              max=50
+     vus_max........................: 50      min=50             max=50
+

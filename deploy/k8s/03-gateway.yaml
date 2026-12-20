@@ -1,0 +1,192 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fl-gateway
+  namespace: fenglin
+  labels:
+    app: fl-gateway
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: fl-gateway
+  template:
+    metadata:
+      labels:
+        app: fl-gateway
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: fenglin/fl-gateway:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          envFrom:
+            - secretRef:
+                name: fl-security
+          env:
+            - name: FL_IAM_URI
+              value: http://fl-mid-iam:8081
+            - name: FL_TENANT_URI
+              value: http://fl-mid-tenant:8082
+            - name: FL_AUTHZ_URI
+              value: http://fl-mid-authz:8083
+            - name: FL_AUDIT_URI
+              value: http://fl-mid-audit:8084
+            # 网关直连 TLS（可选）：启用时把 PKCS12 挂载到 /etc/fenglin/tls 并设置以下变量
+            - name: FL_TLS_ENABLED
+              value: "false"
+            - name: FL_TLS_KEY_STORE
+              value: ""
+            - name: FL_TLS_KEY_STORE_TYPE
+              value: PKCS12
+            - name: FL_CORS_ORIGIN_WORKBENCH
+              value: https://hub.example.com
+            - name: FL_CORS_ORIGIN_ADMIN
+              value: https://admin.example.com
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fl-gateway
+  namespace: fenglin
+spec:
+  type: ClusterIP
+  selector:
+    app: fl-gateway
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fl-gateway-admin
+  namespace: fenglin
+  labels:
+    app: fl-gateway-admin
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: fl-gateway-admin
+  template:
+    metadata:
+      labels:
+        app: fl-gateway-admin
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway-admin
+          image: fenglin/fl-gateway:0.1.0
+          args: ["--spring.profiles.active=admin"]
+          ports:
+            - containerPort: 8090
+              name: http
+          envFrom:
+            - secretRef:
+                name: fl-security
+          env:
+            - name: FL_IAM_URI
+              value: http://fl-mid-iam:8081
+            - name: FL_TENANT_URI
+              value: http://fl-mid-tenant:8082
+            - name: FL_AUTHZ_URI
+              value: http://fl-mid-authz:8083
+            - name: FL_AUDIT_URI
+              value: http://fl-mid-audit:8084
+            - name: FL_TLS_ENABLED
+              value: "false"
+            - name: FL_TLS_KEY_STORE
+              value: ""
+            - name: FL_TLS_KEY_STORE_TYPE
+              value: PKCS12
+            - name: FL_CORS_ORIGIN_ADMIN
+              value: https://admin.example.com
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8090
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8090
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fl-gateway-admin
+  namespace: fenglin
+spec:
+  type: ClusterIP
+  selector:
+    app: fl-gateway-admin
+  ports:
+    - name: http
+      port: 8090
+      targetPort: 8090

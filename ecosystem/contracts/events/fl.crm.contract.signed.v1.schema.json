@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.contract.signed.v1.schema.json",
+  "title": "fl.crm.contract.signed.v1",
+  "description": "销售合同签署事件（丰麟云客户·报价与销售合同）。可选携带 GRC 合同 ID 引用，本域只存 ID 不跨域写入；同一合同只发布一次。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractId",
+    "contractNo",
+    "name",
+    "accountId",
+    "accountName",
+    "tenantId",
+    "amount",
+    "currency",
+    "signedBy",
+    "signedAt"
+  ],
+  "properties": {
+    "contractId": { "type": "string", "maxLength": 40 },
+    "contractNo": { "type": "string", "maxLength": 40, "example": "CT-2026-0001" },
+    "name": { "type": "string", "maxLength": 160 },
+    "accountId": { "type": "string", "maxLength": 40 },
+    "accountName": { "type": "string", "maxLength": 160 },
+    "opportunityId": { "type": ["string", "null"], "maxLength": 40 },
+    "grcContractId": {
+      "type": ["string", "null"],
+      "maxLength": 40,
+      "description": "可选关联 GRC 合同 ID，仅保存引用，不跨域写入合同数据"
+    },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "amount": { "type": "number", "description": "合同金额，DECIMAL(20,2)" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "default": "CNY" },
+    "signedBy": { "type": "string", "maxLength": 64 },
+    "signedAt": { "type": "string", "format": "date-time" }
+  }
+}

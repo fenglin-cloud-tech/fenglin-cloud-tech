@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.mom.equipment.downtime.v1.schema.json",
+  "title": "fl.mom.equipment.downtime.v1",
+  "description": "设备停机事件（丰麟云制造·MOM-04 设备与 TPM）。记录设备非计划/计划停机，供 OEE、维修排程与 APS 调整消费；经事务性 Outbox 投递，消费端按 eventId 幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "downtimeId",
+    "tenantId",
+    "equipmentId",
+    "equipmentNo",
+    "downtimeType",
+    "reasonCode",
+    "startAt",
+    "endAt",
+    "minutes",
+    "recordedBy",
+    "recordedAt"
+  ],
+  "properties": {
+    "downtimeId": { "type": "string", "maxLength": 40 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "equipmentId": { "type": "string", "maxLength": 40 },
+    "equipmentNo": { "type": "string", "maxLength": 40, "example": "EQ-CUT-01" },
+    "eamAssetId": {
+      "type": ["string", "null"],
+      "maxLength": 40,
+      "description": "关联 EAM 资产 id，资产主数据仍归 EAM"
+    },
+    "maintenanceOrderId": { "type": ["string", "null"], "maxLength": 40 },
+    "orderId": { "type": ["string", "null"], "maxLength": 40, "description": "受影响的生产工单" },
+    "downtimeType": {
+      "type": "string",
+      "enum": ["UNPLANNED", "PLANNED", "SETUP", "IDLE"],
+      "description": "停机类型：非计划/计划/换型/待机"
+    },
+    "reasonCode": { "type": "string", "maxLength": 32, "example": "BEARING" },
+    "reason": { "type": ["string", "null"], "maxLength": 200 },
+    "startAt": { "type": "string", "format": "date-time" },
+    "endAt": { "type": "string", "format": "date-time" },
+    "minutes": { "type": "number", "description": "停机分钟数，DECIMAL(12,2)" },
+    "recordedBy": { "type": "string", "maxLength": 64 },
+    "recordedAt": { "type": "string", "format": "date-time" }
+  }
+}

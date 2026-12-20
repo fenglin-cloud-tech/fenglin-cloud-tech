@@ -1,0 +1,3946 @@
+openapi: 3.0.3
+info:
+  title: 丰麟云枢 · 丰麟云合同（FL-GRC-01）API
+  version: 0.1.0
+  description: |
+    合同全生命周期 P0 接口：合同类型、合同模板/条款库、相对方（客户/供应商/其他）、合同主档、
+    起草→审批→签署→履约→变更/补充→续签/终止→归档状态机、审批与签署记录、
+    履约里程碑、到期/续签提醒与元数据。
+
+    统一约定：
+    - 所有接口经用户端网关访问，网关注入 `X-FL-User` / `X-FL-Tenant` / `X-FL-Perms` 受信头；
+      域内按 `@RequirePermission` 二次校验（纵深防御）。
+    - 响应体统一为 `{ code, message, requestId, data }`；成功时 `code=OK`。
+    - 金额为 DECIMAL(20,2)，JSON 中为数字；日期为 `yyyy-MM-dd`，时间为 ISO-8601 UTC 字符串。
+    - 合同状态机：`DRAFT`（起草中）→ `PENDING_APPROVAL`（审批中）→ `APPROVED`（审批通过）
+      → `SIGNED`（已签署）→ `PERFORMING`（履约中）；履约中可变更/补充、续签或终止，
+      结束后进入 `RENEWED`（已续签）/ `TERMINATED`（已终止），最终 `ARCHIVED`（已归档）。
+      审批驳回回到 `DRAFT`；只有 `DRAFT` 可修改，非法跳转返回 `409`。
+    - 关键事件：`fl.grc.contract.created.v1`、`approved.v1`、`signed.v1`、
+      `renewal.due.v1`、`terminated.v1`，经事务性 Outbox 投递，消费端按 `eventId` 幂等。
+    - 权限点：`grc:read`、`grc:contract:write`、`grc:contract:approve`、
+      `grc:contract:sign`、`grc:contract:archive`。
+
+    P2 批次一扩展（GRC-02 法务与诉讼、GRC-03 内控与审计）：
+    - 法务：案件登记与阶段（`FILED` 立案 → `TRIAL` 审理 → `JUDGMENT` 判决 →
+      `ENFORCEMENT` 执行 → `CLOSED` 关闭，只允许向前推进；`JUDGMENT`/`ENFORCEMENT`
+      可结案）、外聘律所与律师、法律咨询工单、知识产权（商标/专利/软著）台账、
+      法律风险台账、案件费用与回款，结案发布 `fl.grc.legal.case.closed.v1`。
+    - 审计：风险矩阵（可能性 × 影响自动定级）、内控流程与关键控制点、审计计划与项目、
+      审计底稿（编制 → 提交 → 复核）、问题与整改跟踪（整改全部验证通过后问题关闭）、
+      举报与调查（访客仅见匿名编号 `reporterCode`），问题提出发布
+      `fl.grc.audit.finding.raised.v1`。
+    - 新增权限点：`grc:legal:read`、`grc:legal:write`、`grc:legal:close`、
+      `grc:audit:read`、`grc:audit:write`、`grc:audit:execute`。
+servers:
+  - url: http://localhost:8080
+    description: 本地用户端网关
+tags:
+  - name: 合同主档
+  - name: 生命周期
+  - name: 履约里程碑
+  - name: 到期提醒
+  - name: 合同类型
+  - name: 条款库
+  - name: 合同模板
+  - name: 相对方
+  - name: 法务案件
+  - name: 律所与律师
+  - name: 法律咨询
+  - name: 知识产权
+  - name: 法律风险
+  - name: 风险矩阵
+  - name: 内控流程
+  - name: 审计计划
+  - name: 审计项目
+  - name: 审计底稿
+  - name: 问题整改
+  - name: 举报调查
+  - name: 元数据
+
+paths:
+  /api/grc/overview:
+    get:
+      tags: [合同主档]
+      summary: 合同看板聚合
+      description: 汇总合同总数、执行中、待审批、待签署、即将到期与归档数量，并按类型/状态分组。
+      operationId: getGrcOverview
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:read
+      responses:
+        '200':
+          description: 合同看板数据
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/GrcOverview' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/grc/contracts:
+    get:
+      tags: [合同主档]
+      summary: 合同列表
+      operationId: listContracts
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:read
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+          description: 按合同编号或名称模糊匹配
+        - name: typeId
+          in: query
+          schema: { type: string }
+        - name: counterpartyId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/ContractStatus' }
+        - name: ownerId
+          in: query
+          schema: { type: string }
+        - name: departmentId
+          in: query
+          schema: { type: string }
+        - name: expiringInDays
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 365 }
+          description: 仅返回指定天数内到期且处于已签署/履约中的合同
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: 合同分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ContractPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [合同主档]
+      summary: 新增合同（起草）
+      description: 未传 contractNo 时按年度与序号自动生成；创建后状态为 DRAFT 并发布 created.v1。
+      operationId: createContract
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateContractRequest' }
+      responses:
+        '200':
+          description: 新增的合同
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Contract' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/contracts/{contractId}:
+    get:
+      tags: [合同主档]
+      summary: 合同详情
+      description: 返回合同主档、审批记录、签署记录、变更/补充、续签、履约里程碑与提醒。
+      operationId: getContract
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:read
+      parameters:
+        - $ref: '#/components/parameters/ContractId'
+      responses:
+        '200':
+          description: 合同详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ContractDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [合同主档]
+      summary: 修改合同
+      description: 仅 DRAFT 状态可修改；未传字段保持原值。
+      operationId: updateContract
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      parameters:
+        - $ref: '#/components/parameters/ContractId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateContractRequest' }
+      responses:
+        '200':
+          description: 修改后的合同
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Contract' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/contracts/{contractId}/submit:
+    post:
+      tags: [生命周期]
+      summary: 提交审批
+      description: DRAFT → PENDING_APPROVAL，并写入提交审批记录。
+      operationId: submitContract
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      parameters:
+        - $ref: '#/components/parameters/ContractId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubmitRequest' }
+      responses:
+        '200':
+          description: 提交后的合同
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Contract' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/contracts/{contractId}/approve:
+    post:
+      tags: [生命周期]
+      summary: 审批合同
+      description: PENDING_APPROVAL → APPROVED（同意）或 DRAFT（驳回）；同意时发布 approved.v1。
+      operationId: approveContract
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:approve
+      parameters:
+        - $ref: '#/components/parameters/ContractId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalRequest' }
+      responses:
+        '200':
+          description: 审批后的合同
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Contract' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/contracts/{contractId}/sign:
+    post:
+      tags: [生命周期]
+      summary: 签署合同
+      description: APPROVED → SIGNED；支持内部电子签署与线下扫描件元数据，发布 signed.v1。
+      operationId: signContract
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:sign
+      parameters:
+        - $ref: '#/components/parameters/ContractId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SignRequest' }
+      responses:
+        '200':
+          description: 签署后的合同
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Contract' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/contracts/{contractId}/perform:
+    post:
+      tags: [生命周期]
+      summary: 开始履约
+      description: SIGNED → PERFORMING。
+      operationId: performContract
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      parameters:
+        - $ref: '#/components/parameters/ContractId'
+      responses:
+        '200':
+          description: 履约中的合同
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Contract' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/contracts/{contractId}/changes:
+    post:
+      tags: [生命周期]
+      summary: 合同变更/补充
+      description: 仅已签署或履约中的合同可变更；amountDelta 计入合同金额，返回更新后的合同。
+      operationId: changeContract
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      parameters:
+        - $ref: '#/components/parameters/ContractId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeRequest' }
+      responses:
+        '200':
+          description: 变更后的合同
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Contract' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/contracts/{contractId}/renew:
+    post:
+      tags: [生命周期]
+      summary: 合同续签
+      description: 仅已签署或履约中的合同可续签；原合同置为 RENEWED，生成 DRAFT 新合同并继承相对方与负责人。
+      operationId: renewContract
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      parameters:
+        - $ref: '#/components/parameters/ContractId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RenewRequest' }
+      responses:
+        '200':
+          description: 续签生成的新合同
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Contract' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/contracts/{contractId}/terminate:
+    post:
+      tags: [生命周期]
+      summary: 终止合同
+      description: APPROVED/SIGNED/PERFORMING → TERMINATED，发布 terminated.v1。
+      operationId: terminateContract
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      parameters:
+        - $ref: '#/components/parameters/ContractId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TerminateRequest' }
+      responses:
+        '200':
+          description: 终止后的合同
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Contract' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/contracts/{contractId}/archive:
+    post:
+      tags: [生命周期]
+      summary: 归档合同
+      description: SIGNED/PERFORMING/RENEWED/TERMINATED → ARCHIVED。
+      operationId: archiveContract
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:archive
+      parameters:
+        - $ref: '#/components/parameters/ContractId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ArchiveRequest' }
+      responses:
+        '200':
+          description: 归档后的合同
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Contract' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/contracts/{contractId}/milestones:
+    get:
+      tags: [履约里程碑]
+      summary: 履约里程碑列表
+      operationId: listMilestones
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:read
+      parameters:
+        - $ref: '#/components/parameters/ContractId'
+      responses:
+        '200':
+          description: 里程碑列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Milestone' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [履约里程碑]
+      summary: 新增履约里程碑
+      operationId: createMilestone
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      parameters:
+        - $ref: '#/components/parameters/ContractId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MilestoneRequest' }
+      responses:
+        '200':
+          description: 新增的里程碑
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Milestone' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/contracts/{contractId}/milestones/{milestoneId}:
+    put:
+      tags: [履约里程碑]
+      summary: 修改履约里程碑
+      operationId: updateMilestone
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      parameters:
+        - $ref: '#/components/parameters/ContractId'
+        - $ref: '#/components/parameters/MilestoneId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MilestoneRequest' }
+      responses:
+        '200':
+          description: 修改后的里程碑
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Milestone' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/grc/contracts/{contractId}/milestones/{milestoneId}/complete:
+    post:
+      tags: [履约里程碑]
+      summary: 完成履约里程碑
+      operationId: completeMilestone
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      parameters:
+        - $ref: '#/components/parameters/ContractId'
+        - $ref: '#/components/parameters/MilestoneId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MilestoneCompleteRequest' }
+      responses:
+        '200':
+          description: 已完成的里程碑
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Milestone' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/reminders:
+    get:
+      tags: [到期提醒]
+      summary: 提醒列表
+      operationId: listReminders
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:read
+      parameters:
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/ReminderType' }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/ReminderStatus' }
+        - name: contractId
+          in: query
+          schema: { type: string }
+        - name: days
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 365 }
+          description: 提醒窗口天数；含近 30 天已到期提醒
+      responses:
+        '200':
+          description: 提醒列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Reminder' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/grc/reminders/scan:
+    post:
+      tags: [到期提醒]
+      summary: 扫描到期与续签提醒
+      description: |
+        扫描指定天数内到期的已签署/履约中合同，按合同与到期日幂等生成续签提醒，
+        并发布 `fl.grc.contract.renewal.due.v1`；同时生成临近到期的履约里程碑提醒。
+      operationId: scanReminders
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReminderScanRequest' }
+      responses:
+        '200':
+          description: 扫描结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ReminderScanResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/grc/reminders/{reminderId}/read:
+    post:
+      tags: [到期提醒]
+      summary: 标记提醒已读
+      operationId: readReminder
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      parameters:
+        - $ref: '#/components/parameters/ReminderId'
+      responses:
+        '200':
+          description: 已读提醒
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Reminder' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/grc/types:
+    get:
+      tags: [合同类型]
+      summary: 合同类型列表
+      operationId: listContractTypes
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:read
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: 类型列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ContractType' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [合同类型]
+      summary: 新增合同类型
+      operationId: createContractType
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContractTypeRequest' }
+      responses:
+        '200':
+          description: 新增的类型
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ContractType' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/types/{typeId}:
+    put:
+      tags: [合同类型]
+      summary: 修改合同类型
+      operationId: updateContractType
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      parameters:
+        - $ref: '#/components/parameters/TypeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContractTypeRequest' }
+      responses:
+        '200':
+          description: 修改后的类型
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ContractType' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/clauses:
+    get:
+      tags: [条款库]
+      summary: 条款库列表
+      operationId: listClauses
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:read
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: 条款列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Clause' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [条款库]
+      summary: 新增条款
+      operationId: createClause
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClauseRequest' }
+      responses:
+        '200':
+          description: 新增的条款
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Clause' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/clauses/{clauseId}:
+    put:
+      tags: [条款库]
+      summary: 修改条款
+      operationId: updateClause
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      parameters:
+        - $ref: '#/components/parameters/ClauseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClauseRequest' }
+      responses:
+        '200':
+          description: 修改后的条款
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Clause' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/templates:
+    get:
+      tags: [合同模板]
+      summary: 合同模板列表
+      operationId: listTemplates
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:read
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: typeId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: 模板列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Template' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [合同模板]
+      summary: 新增合同模板
+      operationId: createTemplate
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TemplateRequest' }
+      responses:
+        '200':
+          description: 新增的模板
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Template' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/templates/{templateId}:
+    get:
+      tags: [合同模板]
+      summary: 合同模板详情
+      operationId: getTemplate
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:read
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      responses:
+        '200':
+          description: 模板详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Template' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [合同模板]
+      summary: 修改合同模板
+      description: 传入 clauseIds 时整组替换模板条款。
+      operationId: updateTemplate
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TemplateRequest' }
+      responses:
+        '200':
+          description: 修改后的模板
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Template' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/counterparties:
+    get:
+      tags: [相对方]
+      summary: 相对方列表
+      operationId: listCounterparties
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:read
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/CounterpartyType' }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: 相对方列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Counterparty' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [相对方]
+      summary: 新增相对方
+      operationId: createCounterparty
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CounterpartyRequest' }
+      responses:
+        '200':
+          description: 新增的相对方
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Counterparty' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/counterparties/{counterpartyId}:
+    put:
+      tags: [相对方]
+      summary: 修改相对方
+      operationId: updateCounterparty
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:contract:write
+      parameters:
+        - $ref: '#/components/parameters/CounterpartyId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CounterpartyRequest' }
+      responses:
+        '200':
+          description: 修改后的相对方
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Counterparty' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/meta/options:
+    get:
+      tags: [元数据]
+      summary: 合同元数据
+      description: 返回类型、相对方、状态、枚举字典与币种，供前端表单下拉使用。
+      operationId: getGrcMetaOptions
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:read
+      responses:
+        '200':
+          description: 元数据
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MetaOptions' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ---------------------------------------------------------------- GRC-02 法务与诉讼
+
+  /api/grc/legal/overview:
+    get:
+      tags: [法务案件]
+      summary: 法务看板聚合
+      description: 案件总数、在办/结案、涉案金额、费用与回款、高风险与待受理咨询、临期知识产权。
+      operationId: getLegalOverview
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:read
+      responses:
+        '200':
+          description: 法务看板
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LegalOverview' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/grc/legal/cases:
+    get:
+      tags: [法务案件]
+      summary: 案件列表
+      operationId: listLegalCases
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:read
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+          description: 按案件编号、标题或对方当事人模糊匹配
+        - name: caseType
+          in: query
+          schema: { $ref: '#/components/schemas/LegalCaseType' }
+        - name: stage
+          in: query
+          schema: { $ref: '#/components/schemas/LegalCaseStage' }
+        - name: ownerId
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: 案件分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LegalCasePage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [法务案件]
+      summary: 登记案件（立案）
+      description: 未传 caseNo 时按 `LGL-{年}-{序号}` 生成；登记即写入 FILED 阶段流水。
+      operationId: createLegalCase
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateLegalCaseRequest' }
+      responses:
+        '200':
+          description: 已登记案件
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LegalCase' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/legal/cases/{caseId}:
+    get:
+      tags: [法务案件]
+      summary: 案件详情
+      description: 含案件主档、阶段流水、费用与回款。
+      operationId: getLegalCase
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:read
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 案件详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LegalCaseDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [法务案件]
+      summary: 修改案件
+      description: 已关闭案件不允许修改。
+      operationId: updateLegalCase
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:write
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateLegalCaseRequest' }
+      responses:
+        '200':
+          description: 修改后案件
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LegalCase' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/legal/cases/{caseId}/stages:
+    post:
+      tags: [法务案件]
+      summary: 推进案件阶段
+      description: |
+        阶段只能向前推进：`FILED` → `TRIAL` → `JUDGMENT` → `ENFORCEMENT`，允许跳阶但不可回退；
+        进入 `JUDGMENT`/`ENFORCEMENT` 时回填判决/执行日期；关闭请调用结案接口。
+      operationId: advanceLegalCaseStage
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:write
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaseStageRequest' }
+      responses:
+        '200':
+          description: 阶段推进后案件
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LegalCase' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/legal/cases/{caseId}/close:
+    post:
+      tags: [法务案件]
+      summary: 案件结案
+      description: 仅 `JUDGMENT`/`ENFORCEMENT` 阶段可结案；结案写阶段流水并发布 `fl.grc.legal.case.closed.v1`，重复结案返回 409。
+      operationId: closeLegalCase
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:close
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CloseCaseRequest' }
+      responses:
+        '200':
+          description: 已结案案件
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LegalCase' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/legal/cases/{caseId}/fees:
+    post:
+      tags: [法务案件]
+      summary: 登记案件费用
+      description: 费用类型为代理费/风险代理费/咨询费/诉讼费/保全费/其他；已支付时回填支付时间。
+      operationId: createLegalFee
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:write
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LegalFeeRequest' }
+      responses:
+        '200':
+          description: 费用记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LegalFee' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/grc/legal/cases/{caseId}/recoveries:
+    post:
+      tags: [法务案件]
+      summary: 登记案件回款
+      operationId: createLegalRecovery
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:write
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LegalRecoveryRequest' }
+      responses:
+        '200':
+          description: 回款记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LegalRecovery' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/grc/legal/law-firms:
+    get:
+      tags: [律所与律师]
+      summary: 外聘律所列表
+      operationId: listLawFirms
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:read
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [ACTIVE, DISABLED] }
+      responses:
+        '200':
+          description: 律所列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/LawFirm' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [律所与律师]
+      summary: 登记外聘律所
+      operationId: createLawFirm
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LawFirmRequest' }
+      responses:
+        '200':
+          description: 律所
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LawFirm' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/legal/lawyers:
+    get:
+      tags: [律所与律师]
+      summary: 外聘律师列表
+      operationId: listLawyers
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:read
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: firmId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [ACTIVE, DISABLED] }
+      responses:
+        '200':
+          description: 律师列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Lawyer' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [律所与律师]
+      summary: 登记外聘律师
+      operationId: createLawyer
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LawyerRequest' }
+      responses:
+        '200':
+          description: 律师
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Lawyer' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/legal/consultations:
+    get:
+      tags: [法律咨询]
+      summary: 法律咨询工单列表
+      operationId: listLegalConsultations
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:read
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [OPEN, ANSWERED, CLOSED] }
+        - name: category
+          in: query
+          schema: { type: string, enum: [CONTRACT, LABOR, COMPLIANCE, IP, OTHER] }
+        - name: priority
+          in: query
+          schema: { type: string, enum: [LOW, MEDIUM, HIGH] }
+      responses:
+        '200':
+          description: 工单列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/LegalConsultation' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [法律咨询]
+      summary: 创建法律咨询工单
+      operationId: createLegalConsultation
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LegalConsultationRequest' }
+      responses:
+        '200':
+          description: 工单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LegalConsultation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/grc/legal/consultations/{consultationId}/answer:
+    post:
+      tags: [法律咨询]
+      summary: 答复咨询工单
+      operationId: answerLegalConsultation
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:write
+      parameters:
+        - name: consultationId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConsultationAnswerRequest' }
+      responses:
+        '200':
+          description: 工单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LegalConsultation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/legal/consultations/{consultationId}/close:
+    post:
+      tags: [法律咨询]
+      summary: 关闭咨询工单
+      operationId: closeLegalConsultation
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:write
+      parameters:
+        - name: consultationId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 工单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LegalConsultation' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/legal/ip-assets:
+    get:
+      tags: [知识产权]
+      summary: 知识产权台账
+      operationId: listIpAssets
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:read
+      parameters:
+        - name: ipType
+          in: query
+          schema: { type: string, enum: [TRADEMARK, PATENT, SOFTWARE_COPYRIGHT] }
+        - name: status
+          in: query
+          schema: { type: string, enum: [APPLYING, REGISTERED, EXPIRING, EXPIRED, INVALID] }
+        - name: keyword
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: 知识产权列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/IpAsset' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [知识产权]
+      summary: 登记知识产权
+      operationId: createIpAsset
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IpAssetRequest' }
+      responses:
+        '200':
+          description: 知识产权
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/IpAsset' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/legal/ip-assets/{ipAssetId}:
+    put:
+      tags: [知识产权]
+      summary: 更新知识产权状态与期限
+      operationId: updateIpAsset
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:write
+      parameters:
+        - name: ipAssetId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IpAssetRequest' }
+      responses:
+        '200':
+          description: 知识产权
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/IpAsset' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/grc/legal/risks:
+    get:
+      tags: [法律风险]
+      summary: 法律风险台账
+      operationId: listLegalRisks
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:read
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [OPEN, MITIGATING, CLOSED] }
+        - name: level
+          in: query
+          schema: { $ref: '#/components/schemas/RiskLevel' }
+        - name: keyword
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: 风险列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/LegalRisk' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [法律风险]
+      summary: 登记法律风险
+      operationId: createLegalRisk
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LegalRiskRequest' }
+      responses:
+        '200':
+          description: 风险
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LegalRisk' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/grc/legal/risks/{riskId}:
+    put:
+      tags: [法律风险]
+      summary: 更新风险状态与缓释措施
+      operationId: updateLegalRisk
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:legal:write
+      parameters:
+        - name: riskId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LegalRiskStatusRequest' }
+      responses:
+        '200':
+          description: 风险
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LegalRisk' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ---------------------------------------------------------------- GRC-03 内控与审计
+
+  /api/grc/audit/overview:
+    get:
+      tags: [审计项目]
+      summary: 审计看板聚合
+      description: 计划/项目/问题/整改闭环率、风险矩阵与举报受理统计。
+      operationId: getAuditOverview
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:read
+      responses:
+        '200':
+          description: 审计看板
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuditOverview' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/grc/audit/risk-matrix:
+    get:
+      tags: [风险矩阵]
+      summary: 风险矩阵列表
+      operationId: listAuditRisks
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:read
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string, enum: [STRATEGIC, OPERATIONAL, FINANCIAL, COMPLIANCE, IT] }
+        - name: level
+          in: query
+          schema: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+        - name: status
+          in: query
+          schema: { type: string, enum: [OPEN, MONITORING, CLOSED] }
+      responses:
+        '200':
+          description: 风险列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AuditRisk' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [风险矩阵]
+      summary: 登记风险矩阵
+      description: 分值 = 可能性 × 影响；≤4 低、≤9 中、≤15 高、其余重大，服务端自动计算。
+      operationId: createAuditRisk
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuditRiskRequest' }
+      responses:
+        '200':
+          description: 风险项
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuditRisk' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/grc/audit/processes:
+    get:
+      tags: [内控流程]
+      summary: 内控流程及关键控制点
+      operationId: listControlProcesses
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:read
+      parameters:
+        - name: domain
+          in: query
+          schema: { type: string, enum: [PROCUREMENT, SALES, FINANCE, HR, IT, PRODUCTION, OTHER] }
+        - name: keyword
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: 流程列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ControlProcess' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [内控流程]
+      summary: 登记内控流程
+      operationId: createControlProcess
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ControlProcessRequest' }
+      responses:
+        '200':
+          description: 流程
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ControlProcess' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/audit/processes/{processId}/control-points:
+    post:
+      tags: [内控流程]
+      summary: 新增关键控制点
+      operationId: createControlPoint
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:write
+      parameters:
+        - name: processId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ControlPointRequest' }
+      responses:
+        '200':
+          description: 控制点
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ControlPoint' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/audit/plans:
+    get:
+      tags: [审计计划]
+      summary: 审计计划列表
+      operationId: listAuditPlans
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:read
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [DRAFT, APPROVED, IN_PROGRESS, COMPLETED] }
+        - name: year
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: 计划列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AuditPlan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [审计计划]
+      summary: 创建审计计划
+      operationId: createAuditPlan
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuditPlanRequest' }
+      responses:
+        '200':
+          description: 计划
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuditPlan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/grc/audit/plans/{planId}/approve:
+    post:
+      tags: [审计计划]
+      summary: 批准审计计划
+      description: 仅 DRAFT 可批准；批准后可立项并启动项目。
+      operationId: approveAuditPlan
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:execute
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 计划
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuditPlan' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/audit/projects:
+    get:
+      tags: [审计项目]
+      summary: 审计项目列表
+      operationId: listAuditProjects
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:read
+      parameters:
+        - name: planId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [PLANNED, IN_PROGRESS, FIELDWORK, REPORTING, CLOSED] }
+      responses:
+        '200':
+          description: 项目列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AuditProject' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [审计项目]
+      summary: 立项审计项目
+      operationId: createAuditProject
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuditProjectRequest' }
+      responses:
+        '200':
+          description: 项目
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuditProject' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/grc/audit/projects/{projectId}/start:
+    post:
+      tags: [审计项目]
+      summary: 启动审计项目
+      description: 仅 PLANNED 可启动；所属计划同步进入 IN_PROGRESS。
+      operationId: startAuditProject
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:execute
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 项目
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuditProject' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/audit/projects/{projectId}/close:
+    post:
+      tags: [审计项目]
+      summary: 审计项目结项
+      description: 存在未关闭问题时返回 409；项目全部结项后所属计划自动完成。
+      operationId: closeAuditProject
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:execute
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 项目
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuditProject' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/audit/projects/{projectId}/workpapers:
+    get:
+      tags: [审计底稿]
+      summary: 审计底稿列表
+      operationId: listAuditWorkpapers
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:read
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 底稿列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AuditWorkpaper' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [审计底稿]
+      summary: 编制审计底稿
+      operationId: createAuditWorkpaper
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:write
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuditWorkpaperRequest' }
+      responses:
+        '200':
+          description: 底稿
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuditWorkpaper' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/audit/workpapers/{workpaperId}/submit:
+    post:
+      tags: [审计底稿]
+      summary: 提交底稿复核
+      operationId: submitAuditWorkpaper
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:execute
+      parameters:
+        - name: workpaperId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 底稿
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuditWorkpaper' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/audit/workpapers/{workpaperId}/review:
+    post:
+      tags: [审计底稿]
+      summary: 复核底稿
+      operationId: reviewAuditWorkpaper
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:execute
+      parameters:
+        - name: workpaperId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkpaperReviewRequest' }
+      responses:
+        '200':
+          description: 底稿
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuditWorkpaper' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/audit/findings:
+    get:
+      tags: [问题整改]
+      summary: 审计问题列表
+      operationId: listAuditFindings
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:read
+      parameters:
+        - name: projectId
+          in: query
+          schema: { type: string }
+        - name: severity
+          in: query
+          schema: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+        - name: status
+          in: query
+          schema: { type: string, enum: [OPEN, RECTIFYING, VERIFIED, CLOSED] }
+      responses:
+        '200':
+          description: 问题列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AuditFinding' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [问题整改]
+      summary: 提出审计问题
+      description: 问题编号 `AF-{年}-{序号}`，状态 OPEN，并发布 `fl.grc.audit.finding.raised.v1`。
+      operationId: raiseAuditFinding
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:execute
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuditFindingRequest' }
+      responses:
+        '200':
+          description: 问题
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuditFinding' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/audit/findings/{findingId}/rectifications:
+    get:
+      tags: [问题整改]
+      summary: 问题整改列表
+      operationId: listRectifications
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:read
+      parameters:
+        - name: findingId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 整改列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Rectification' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [问题整改]
+      summary: 新增整改计划
+      description: 新增整改后问题状态置为 RECTIFYING。
+      operationId: createRectification
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:write
+      parameters:
+        - name: findingId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RectificationRequest' }
+      responses:
+        '200':
+          description: 整改记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Rectification' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/audit/rectifications/{rectificationId}/submit:
+    post:
+      tags: [问题整改]
+      summary: 提交整改验证
+      operationId: submitRectification
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:execute
+      parameters:
+        - name: rectificationId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RectificationSubmitRequest' }
+      responses:
+        '200':
+          description: 整改记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Rectification' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/audit/rectifications/{rectificationId}/verify:
+    post:
+      tags: [问题整改]
+      summary: 整改验证
+      description: "`VERIFY` 通过后若问题下全部整改均已验证，则问题自动关闭。"
+      operationId: verifyRectification
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:execute
+      parameters:
+        - name: rectificationId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RectificationVerifyRequest' }
+      responses:
+        '200':
+          description: 整改记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Rectification' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/audit/reports:
+    get:
+      tags: [举报调查]
+      summary: 举报列表
+      description: 仅返回举报编号与匿名编号，不返回举报人身份信息。
+      operationId: listMisconductReports
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:read
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [RECEIVED, INVESTIGATING, CLOSED] }
+        - name: category
+          in: query
+          schema: { type: string, enum: [FRAUD, BRIBERY, CONFLICT_OF_INTEREST, SAFETY, OTHER] }
+      responses:
+        '200':
+          description: 举报列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/MisconductReport' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [举报调查]
+      summary: 受理举报
+      description: 举报编号 `WB-{年}-{序号}`，匿名编号 `ANON-{年}-{序号}` 自动生成，用于匿名跟踪。
+      operationId: createMisconductReport
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MisconductReportRequest' }
+      responses:
+        '200':
+          description: 举报
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MisconductReport' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/grc/audit/reports/{reportId}/investigate:
+    post:
+      tags: [举报调查]
+      summary: 发起调查
+      description: 仅 RECEIVED 举报可发起；调查编号 `IV-{年}-{序号}`，举报同步进入 INVESTIGATING。
+      operationId: startInvestigation
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:execute
+      parameters:
+        - name: reportId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvestigationRequest' }
+      responses:
+        '200':
+          description: 调查
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Investigation' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/grc/audit/investigations:
+    get:
+      tags: [举报调查]
+      summary: 调查列表
+      operationId: listInvestigations
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:read
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [OPEN, ONGOING, CLOSED] }
+      responses:
+        '200':
+          description: 调查列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Investigation' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/grc/audit/investigations/{investigationId}/close:
+    post:
+      tags: [举报调查]
+      summary: 调查结案
+      description: 结案需填写调查结论，关联举报同步关闭。
+      operationId: closeInvestigation
+      security: [{ bearerAuth: [] }]
+      x-permission: grc:audit:execute
+      parameters:
+        - name: investigationId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvestigationCloseRequest' }
+      responses:
+        '200':
+          description: 调查
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Investigation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    ContractId:
+      name: contractId
+      in: path
+      required: true
+      schema: { type: string }
+    MilestoneId:
+      name: milestoneId
+      in: path
+      required: true
+      schema: { type: string }
+    ReminderId:
+      name: reminderId
+      in: path
+      required: true
+      schema: { type: string }
+    TypeId:
+      name: typeId
+      in: path
+      required: true
+      schema: { type: string }
+    ClauseId:
+      name: clauseId
+      in: path
+      required: true
+      schema: { type: string }
+    TemplateId:
+      name: templateId
+      in: path
+      required: true
+      schema: { type: string }
+    CounterpartyId:
+      name: counterpartyId
+      in: path
+      required: true
+      schema: { type: string }
+
+  responses:
+    Unauthorized:
+      description: 未认证
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Envelope' }
+    Forbidden:
+      description: 无权限
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Envelope' }
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Envelope' }
+    BadRequest:
+      description: 参数非法
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Envelope' }
+    Conflict:
+      description: 状态机或唯一性冲突
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Envelope' }
+
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        code: { type: string, example: OK }
+        message: { type: string, example: success }
+        requestId: { type: string }
+        data: { nullable: true }
+
+    Option:
+      type: object
+      properties:
+        code: { type: string }
+        name: { type: string }
+
+    NamedRef:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+
+    ContractStatus:
+      type: string
+      enum: [DRAFT, PENDING_APPROVAL, APPROVED, SIGNED, PERFORMING, RENEWED, TERMINATED, ARCHIVED]
+
+    CounterpartyType:
+      type: string
+      enum: [CUSTOMER, SUPPLIER, OTHER]
+
+    ReminderType:
+      type: string
+      enum: [EXPIRY, RENEWAL, MILESTONE]
+
+    ReminderStatus:
+      type: string
+      enum: [PENDING, READ, DISMISSED]
+
+    ContractType:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string, example: CTR-SALES }
+        name: { type: string, example: 销售合同 }
+        category: { type: string, enum: [SALES, PURCHASE, SERVICE, LEASE, OTHER] }
+        categoryLabel: { type: string }
+        defaultTermMonths: { type: integer }
+        description: { type: string }
+        status: { type: string }
+        sortOrder: { type: integer }
+
+    ContractTypeRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 64 }
+        category: { type: string, enum: [SALES, PURCHASE, SERVICE, LEASE, OTHER] }
+        defaultTermMonths: { type: integer, minimum: 1, maximum: 120 }
+        description: { type: string, maxLength: 500 }
+        status: { type: string, enum: [DRAFT, ACTIVE, DISABLED] }
+        sortOrder: { type: integer, minimum: 0, maximum: 9999 }
+
+    Clause:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string, example: CLA-PAYMENT }
+        name: { type: string }
+        category: { type: string }
+        riskLevel: { type: string, enum: [LOW, MEDIUM, HIGH] }
+        riskLevelLabel: { type: string }
+        content: { type: string }
+        status: { type: string }
+
+    ClauseRequest:
+      type: object
+      required: [code, name, content]
+      properties:
+        code: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 128 }
+        category:
+          type: string
+          enum: [PAYMENT, DELIVERY, LIABILITY, CONFIDENTIALITY, INTELLECTUAL_PROPERTY,
+                 TERMINATION, OTHER]
+        riskLevel: { type: string, enum: [LOW, MEDIUM, HIGH] }
+        content: { type: string, maxLength: 2000 }
+        status: { type: string, enum: [DRAFT, ACTIVE, DISABLED] }
+
+    Template:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        typeId: { type: string }
+        typeCode: { type: string }
+        typeName: { type: string }
+        version: { type: string }
+        status: { type: string }
+        content: { type: string }
+        remark: { type: string }
+        clauses:
+          type: array
+          items: { $ref: '#/components/schemas/Clause' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    TemplateRequest:
+      type: object
+      required: [code, name, typeId]
+      properties:
+        code: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 128 }
+        typeId: { type: string }
+        version: { type: string, maxLength: 16 }
+        status: { type: string, enum: [DRAFT, ACTIVE, DISABLED] }
+        content: { type: string, maxLength: 4000 }
+        remark: { type: string, maxLength: 500 }
+        clauseIds:
+          type: array
+          items: { type: string }
+
+    Counterparty:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string, example: CP-CUST-001 }
+        name: { type: string }
+        type: { type: string, enum: [CUSTOMER, SUPPLIER, OTHER] }
+        typeLabel: { type: string }
+        creditCode: { type: string }
+        contact: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        address: { type: string }
+        status: { type: string }
+        remark: { type: string }
+        contractCount: { type: integer }
+
+    CounterpartyRequest:
+      type: object
+      required: [code, name, type]
+      properties:
+        code: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 128 }
+        type: { type: string, enum: [CUSTOMER, SUPPLIER, OTHER] }
+        creditCode: { type: string, maxLength: 32 }
+        contact: { type: string, maxLength: 64 }
+        phone: { type: string, maxLength: 32 }
+        email: { type: string, maxLength: 128 }
+        address: { type: string, maxLength: 200 }
+        status: { type: string, enum: [DRAFT, ACTIVE, DISABLED] }
+        remark: { type: string, maxLength: 500 }
+
+    Contract:
+      type: object
+      properties:
+        id: { type: string }
+        contractNo: { type: string, example: FL-CT-2026-0001 }
+        name: { type: string }
+        typeId: { type: string }
+        typeCode: { type: string }
+        typeName: { type: string }
+        counterpartyId: { type: string }
+        counterpartyName: { type: string }
+        counterpartyType: { type: string }
+        counterpartyTypeLabel: { type: string }
+        amount: { type: number }
+        currency: { type: string, example: CNY }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        ownerId: { type: string }
+        ownerName: { type: string }
+        departmentId: { type: string }
+        departmentName: { type: string }
+        status: { $ref: '#/components/schemas/ContractStatus' }
+        statusLabel: { type: string }
+        previousContractId: { type: string, nullable: true }
+        signedAt: { type: string, format: date-time, nullable: true }
+        terminatedAt: { type: string, format: date-time, nullable: true }
+        archivedAt: { type: string, format: date-time, nullable: true }
+        remark: { type: string }
+        milestoneCount: { type: integer }
+        pendingMilestoneCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ContractPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Contract' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+
+    CreateContractRequest:
+      type: object
+      required: [name, typeId, counterpartyId, startDate, endDate]
+      properties:
+        contractNo: { type: string, description: 留空自动生成 }
+        name: { type: string, maxLength: 128 }
+        typeId: { type: string, description: 合同类型 ID；兼容类型编码（CTR-SALES）与分类（SALES） }
+        counterpartyId: { type: string }
+        amount: { type: number, minimum: 0 }
+        currency: { type: string, default: CNY }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        ownerId: { type: string }
+        ownerName: { type: string }
+        departmentId: { type: string }
+        departmentName: { type: string }
+        remark: { type: string, maxLength: 500 }
+
+    UpdateContractRequest:
+      type: object
+      properties:
+        name: { type: string }
+        typeId: { type: string }
+        counterpartyId: { type: string }
+        amount: { type: number, minimum: 0 }
+        currency: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        ownerId: { type: string }
+        ownerName: { type: string }
+        departmentId: { type: string }
+        departmentName: { type: string }
+        remark: { type: string }
+
+    SubmitRequest:
+      type: object
+      properties:
+        comment: { type: string, maxLength: 500 }
+
+    ApprovalRequest:
+      type: object
+      properties:
+        decision: { type: string, enum: [APPROVE, REJECT], default: APPROVE }
+        comment: { type: string, maxLength: 500 }
+
+    ApprovalRecord:
+      type: object
+      properties:
+        id: { type: string }
+        contractId: { type: string }
+        action: { type: string }
+        decision: { type: string, nullable: true }
+        approverId: { type: string }
+        approverName: { type: string }
+        comment: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    SignRequest:
+      type: object
+      properties:
+        signType: { type: string, enum: [INTERNAL, SCAN], default: INTERNAL }
+        signerId: { type: string }
+        signerName: { type: string }
+        signedAt: { type: string, format: date-time, description: 留空取当前时间 }
+        fileName: { type: string, description: 线下扫描件文件名，SCAN 时至少提供 fileName 或 fileRef }
+        fileRef: { type: string }
+        fileHash: { type: string }
+        remark: { type: string }
+
+    SignatureRecord:
+      type: object
+      properties:
+        id: { type: string }
+        contractId: { type: string }
+        signType: { type: string, enum: [INTERNAL, SCAN] }
+        signTypeLabel: { type: string }
+        signerId: { type: string }
+        signerName: { type: string }
+        signedAt: { type: string, format: date-time }
+        fileName: { type: string }
+        fileRef: { type: string }
+        fileHash: { type: string }
+        remark: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    ChangeRequest:
+      type: object
+      required: [title]
+      properties:
+        changeType: { type: string, enum: [CHANGE, SUPPLEMENT], default: CHANGE }
+        title: { type: string, maxLength: 128 }
+        description: { type: string, maxLength: 1000 }
+        amountDelta: { type: number }
+        effectiveDate: { type: string, format: date }
+        endDate: { type: string, format: date, description: 变更后合同到期日，留空保持原值 }
+        remark: { type: string }
+
+    ChangeRecord:
+      type: object
+      properties:
+        id: { type: string }
+        contractId: { type: string }
+        changeNo: { type: string, example: BG-2026-001 }
+        changeType: { type: string }
+        changeTypeLabel: { type: string }
+        title: { type: string }
+        description: { type: string }
+        amountDelta: { type: number }
+        effectiveDate: { type: string, format: date }
+        status: { type: string }
+        operator: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    RenewRequest:
+      type: object
+      properties:
+        newStartDate: { type: string, format: date, description: 默认原合同结束日次日 }
+        newEndDate: { type: string, format: date, description: 默认按类型默认期限推算 }
+        amount: { type: number, minimum: 0 }
+        remark: { type: string, maxLength: 500 }
+
+    RenewalRecord:
+      type: object
+      properties:
+        id: { type: string }
+        contractId: { type: string }
+        newContractId: { type: string }
+        renewalNo: { type: string, example: XQ-2026-001 }
+        oldEndDate: { type: string, format: date }
+        newStartDate: { type: string, format: date }
+        newEndDate: { type: string, format: date }
+        amount: { type: number }
+        remark: { type: string }
+        operator: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    TerminateRequest:
+      type: object
+      properties:
+        reason: { type: string, maxLength: 500 }
+        terminatedAt: { type: string, format: date-time, description: 留空取当前时间 }
+
+    ArchiveRequest:
+      type: object
+      properties:
+        remark: { type: string, maxLength: 500 }
+
+    ContractDetail:
+      type: object
+      properties:
+        contract: { $ref: '#/components/schemas/Contract' }
+        approvals:
+          type: array
+          items: { $ref: '#/components/schemas/ApprovalRecord' }
+        signatures:
+          type: array
+          items: { $ref: '#/components/schemas/SignatureRecord' }
+        changes:
+          type: array
+          items: { $ref: '#/components/schemas/ChangeRecord' }
+        renewals:
+          type: array
+          items: { $ref: '#/components/schemas/RenewalRecord' }
+        milestones:
+          type: array
+          items: { $ref: '#/components/schemas/Milestone' }
+        reminders:
+          type: array
+          items: { $ref: '#/components/schemas/Reminder' }
+        timeline:
+          type: array
+          description: 全生命周期时间线，按发生时间倒序
+          items: { $ref: '#/components/schemas/TimelineItem' }
+
+    TimelineItem:
+      type: object
+      properties:
+        id: { type: string }
+        at: { type: string, format: date-time }
+        type:
+          type: string
+          enum: [CREATE, SUBMIT, APPROVE, REJECT, SIGN, CHANGE, RENEW, TERMINATE, ARCHIVE]
+        title: { type: string }
+        operator: { type: string }
+        detail: { type: string }
+
+    Milestone:
+      type: object
+      properties:
+        id: { type: string }
+        contractId: { type: string }
+        name: { type: string }
+        sequence: { type: integer }
+        dueDate: { type: string, format: date }
+        status: { type: string, enum: [PENDING, DONE, OVERDUE] }
+        statusLabel: { type: string }
+        owner: { type: string }
+        amount: { type: number }
+        completedAt: { type: string, format: date-time, nullable: true }
+        remark: { type: string }
+
+    MilestoneRequest:
+      type: object
+      required: [name, dueDate]
+      properties:
+        name: { type: string, maxLength: 128 }
+        sequence: { type: integer, minimum: 1, maximum: 9999 }
+        dueDate: { type: string, format: date }
+        owner: { type: string, maxLength: 64 }
+        amount: { type: number }
+        remark: { type: string, maxLength: 500 }
+
+    MilestoneCompleteRequest:
+      type: object
+      properties:
+        completedAt: { type: string, format: date-time }
+        remark: { type: string, maxLength: 500 }
+
+    Reminder:
+      type: object
+      properties:
+        id: { type: string }
+        contractId: { type: string }
+        contractNo: { type: string }
+        contractName: { type: string }
+        counterpartyName: { type: string }
+        ownerName: { type: string }
+        amount: { type: number }
+        reminderType: { $ref: '#/components/schemas/ReminderType' }
+        reminderTypeLabel: { type: string }
+        dueDate: { type: string, format: date }
+        remindAt: { type: string, format: date }
+        status: { $ref: '#/components/schemas/ReminderStatus' }
+        statusLabel: { type: string }
+        message: { type: string }
+        eventId: { type: string, nullable: true, description: renewal.due 事件 ID }
+        createdAt: { type: string, format: date-time }
+
+    ReminderScanRequest:
+      type: object
+      properties:
+        withinDays: { type: integer, minimum: 1, maximum: 365, default: 30 }
+
+    ReminderScanResult:
+      type: object
+      properties:
+        withinDays: { type: integer }
+        contractCount: { type: integer, description: 扫描范围内到期合同数 }
+        generated: { type: integer, description: 本次新生成提醒数 }
+        reminders:
+          type: array
+          items: { $ref: '#/components/schemas/Reminder' }
+
+    GrcOverview:
+      type: object
+      properties:
+        totals: { $ref: '#/components/schemas/OverviewTotals' }
+        byType:
+          type: array
+          items: { $ref: '#/components/schemas/OverviewType' }
+        byStatus:
+          type: array
+          items: { $ref: '#/components/schemas/OverviewStatus' }
+        expiringContracts:
+          type: array
+          items: { $ref: '#/components/schemas/Contract' }
+        recentActivities:
+          type: array
+          items: { $ref: '#/components/schemas/OverviewActivity' }
+
+    OverviewTotals:
+      type: object
+      properties:
+        count: { type: integer }
+        activeCount: { type: integer, description: 已签署 + 履约中 }
+        pendingApprovalCount: { type: integer }
+        expiringCount: { type: integer, description: 30 天内到期 }
+        amount: { type: number }
+        signPendingCount: { type: integer }
+        archivedCount: { type: integer }
+
+    OverviewType:
+      type: object
+      properties:
+        type: { type: string }
+        name: { type: string }
+        count: { type: integer }
+        amount: { type: number }
+        ratio: { type: number }
+
+    OverviewStatus:
+      type: object
+      properties:
+        status: { $ref: '#/components/schemas/ContractStatus' }
+        name: { type: string }
+        count: { type: integer }
+        ratio: { type: number }
+
+    OverviewActivity:
+      type: object
+      properties:
+        contractId: { type: string }
+        contractNo: { type: string }
+        contractName: { type: string }
+        at: { type: string, format: date-time }
+        type: { type: string }
+        title: { type: string }
+        operator: { type: string }
+        detail: { type: string }
+
+    MetaOptions:
+      type: object
+      properties:
+        types:
+          type: array
+          items: { $ref: '#/components/schemas/ContractType' }
+        counterparties:
+          type: array
+          items: { $ref: '#/components/schemas/Counterparty' }
+        contractStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        typeCategories:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        counterpartyTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        changeTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        signTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        milestoneStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        reminderTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        reminderStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        riskLevels:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        currencies:
+          type: array
+          items: { type: string }
+
+    # ---------------------------------------------------------------- GRC-02 法务与诉讼
+
+    RiskLevel:
+      type: string
+      enum: [LOW, MEDIUM, HIGH]
+
+    LegalCaseType:
+      type: string
+      enum: [LITIGATION, ARBITRATION, ENFORCEMENT, LABOR, OTHER]
+
+    LegalCaseStage:
+      type: string
+      enum: [FILED, TRIAL, JUDGMENT, ENFORCEMENT, CLOSED]
+
+    LegalCaseResult:
+      type: string
+      enum: [WIN, LOSS, PARTIAL, SETTLEMENT]
+
+    LawFirm:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string, example: FIRM-JC }
+        name: { type: string }
+        grade: { type: string, enum: [A, B, C] }
+        contact: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        address: { type: string }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        remark: { type: string }
+        lawyerCount: { type: integer }
+
+    LawFirmRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        grade: { type: string, enum: [A, B, C] }
+        contact: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        address: { type: string }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        remark: { type: string }
+
+    Lawyer:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string, example: LW-001 }
+        firmId: { type: string }
+        firmName: { type: string }
+        name: { type: string }
+        licenseNo: { type: string }
+        specialty: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        hourlyRate: { type: number }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        remark: { type: string }
+        caseCount: { type: integer }
+
+    LawyerRequest:
+      type: object
+      required: [code, firmId, name, licenseNo]
+      properties:
+        code: { type: string }
+        firmId: { type: string }
+        name: { type: string }
+        licenseNo: { type: string }
+        specialty: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        hourlyRate: { type: number }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        remark: { type: string }
+
+    LegalCase:
+      type: object
+      properties:
+        id: { type: string }
+        caseNo: { type: string, example: LGL-2026-0001 }
+        title: { type: string }
+        caseType: { $ref: '#/components/schemas/LegalCaseType' }
+        caseTypeLabel: { type: string }
+        stage: { $ref: '#/components/schemas/LegalCaseStage' }
+        stageLabel: { type: string }
+        court: { type: string }
+        cause: { type: string }
+        opposingParty: { type: string }
+        claimAmount: { type: number }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        departmentId: { type: string }
+        departmentName: { type: string }
+        ownerId: { type: string }
+        ownerName: { type: string }
+        lawFirmId: { type: string }
+        lawFirmName: { type: string }
+        lawyerId: { type: string }
+        lawyerName: { type: string }
+        filingDate: { type: string, format: date }
+        judgmentDate: { type: string, format: date }
+        enforcementDate: { type: string, format: date }
+        closedAt: { type: string, format: date-time }
+        result: { $ref: '#/components/schemas/LegalCaseResult' }
+        resultLabel: { type: string }
+        remark: { type: string }
+        feeTotal: { type: number }
+        paidFeeTotal: { type: number }
+        recoveryTotal: { type: number }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    LegalCasePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/LegalCase' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        stageCounts:
+          type: object
+          additionalProperties: { type: integer }
+
+    CreateLegalCaseRequest:
+      type: object
+      required: [title]
+      properties:
+        caseNo: { type: string, description: "留空自动生成 LGL-{年}-{序号}" }
+        title: { type: string }
+        caseType: { $ref: '#/components/schemas/LegalCaseType' }
+        court: { type: string }
+        cause: { type: string }
+        opposingParty: { type: string }
+        claimAmount: { type: number }
+        currency: { type: string }
+        departmentId: { type: string }
+        departmentName: { type: string }
+        ownerId: { type: string }
+        ownerName: { type: string }
+        lawFirmId: { type: string }
+        lawyerId: { type: string }
+        filingDate: { type: string, format: date }
+        remark: { type: string }
+
+    UpdateLegalCaseRequest:
+      type: object
+      properties:
+        title: { type: string }
+        court: { type: string }
+        cause: { type: string }
+        opposingParty: { type: string }
+        claimAmount: { type: number }
+        currency: { type: string }
+        departmentId: { type: string }
+        departmentName: { type: string }
+        ownerId: { type: string }
+        ownerName: { type: string }
+        lawFirmId: { type: string }
+        lawyerId: { type: string }
+        result: { $ref: '#/components/schemas/LegalCaseResult' }
+        remark: { type: string }
+
+    CaseStage:
+      type: object
+      properties:
+        id: { type: string }
+        caseId: { type: string }
+        stage: { $ref: '#/components/schemas/LegalCaseStage' }
+        stageLabel: { type: string }
+        occurredAt: { type: string, format: date-time }
+        operator: { type: string }
+        summary: { type: string }
+
+    CaseStageRequest:
+      type: object
+      required: [stage]
+      properties:
+        stage: { $ref: '#/components/schemas/LegalCaseStage' }
+        occurredAt: { type: string, format: date-time }
+        summary: { type: string }
+
+    CloseCaseRequest:
+      type: object
+      properties:
+        result: { $ref: '#/components/schemas/LegalCaseResult' }
+        closedAt: { type: string, format: date-time }
+        summary: { type: string }
+
+    LegalFee:
+      type: object
+      properties:
+        id: { type: string }
+        caseId: { type: string }
+        feeNo: { type: string, example: LF-2026-0001 }
+        feeType: { type: string, enum: [AGENCY, SUCCESS, CONSULTING, COURT, PRESERVATION, OTHER] }
+        feeTypeLabel: { type: string }
+        amount: { type: number }
+        currency: { type: string }
+        incurredDate: { type: string, format: date }
+        payee: { type: string }
+        status: { type: string, enum: [PENDING, PAID] }
+        statusLabel: { type: string }
+        paidAt: { type: string, format: date-time }
+        invoiceNo: { type: string }
+        remark: { type: string }
+
+    LegalFeeRequest:
+      type: object
+      required: [feeType, amount]
+      properties:
+        feeType: { type: string, enum: [AGENCY, SUCCESS, CONSULTING, COURT, PRESERVATION, OTHER] }
+        amount: { type: number }
+        currency: { type: string }
+        incurredDate: { type: string, format: date }
+        payee: { type: string }
+        status: { type: string, enum: [PENDING, PAID] }
+        invoiceNo: { type: string }
+        remark: { type: string }
+
+    LegalRecovery:
+      type: object
+      properties:
+        id: { type: string }
+        caseId: { type: string }
+        recoveryNo: { type: string, example: LR-2026-0001 }
+        amount: { type: number }
+        currency: { type: string }
+        receivedDate: { type: string, format: date }
+        payer: { type: string }
+        method: { type: string, enum: [BANK, OTHER] }
+        remark: { type: string }
+
+    LegalRecoveryRequest:
+      type: object
+      required: [amount]
+      properties:
+        amount: { type: number }
+        currency: { type: string }
+        receivedDate: { type: string, format: date }
+        payer: { type: string }
+        method: { type: string, enum: [BANK, OTHER] }
+        remark: { type: string }
+
+    LegalCaseDetail:
+      type: object
+      properties:
+        legalCase: { $ref: '#/components/schemas/LegalCase' }
+        stages:
+          type: array
+          items: { $ref: '#/components/schemas/CaseStage' }
+        fees:
+          type: array
+          items: { $ref: '#/components/schemas/LegalFee' }
+        recoveries:
+          type: array
+          items: { $ref: '#/components/schemas/LegalRecovery' }
+
+    LegalConsultation:
+      type: object
+      properties:
+        id: { type: string }
+        ticketNo: { type: string, example: LC-2026-0001 }
+        subject: { type: string }
+        category: { type: string, enum: [CONTRACT, LABOR, COMPLIANCE, IP, OTHER] }
+        priority: { type: string, enum: [LOW, MEDIUM, HIGH] }
+        priorityLabel: { type: string }
+        status: { type: string, enum: [OPEN, ANSWERED, CLOSED] }
+        statusLabel: { type: string }
+        requesterId: { type: string }
+        requesterName: { type: string }
+        departmentName: { type: string }
+        question: { type: string }
+        assigneeId: { type: string }
+        assigneeName: { type: string }
+        answer: { type: string }
+        answeredAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    LegalConsultationRequest:
+      type: object
+      required: [subject, question]
+      properties:
+        subject: { type: string }
+        category: { type: string, enum: [CONTRACT, LABOR, COMPLIANCE, IP, OTHER] }
+        priority: { type: string, enum: [LOW, MEDIUM, HIGH] }
+        requesterId: { type: string }
+        requesterName: { type: string }
+        departmentName: { type: string }
+        question: { type: string }
+        assigneeId: { type: string }
+        assigneeName: { type: string }
+
+    ConsultationAnswerRequest:
+      type: object
+      required: [answer]
+      properties:
+        answer: { type: string }
+
+    IpAsset:
+      type: object
+      properties:
+        id: { type: string }
+        ipNo: { type: string, example: TM-2026-0001 }
+        ipType: { type: string, enum: [TRADEMARK, PATENT, SOFTWARE_COPYRIGHT] }
+        ipTypeLabel: { type: string }
+        name: { type: string }
+        applicant: { type: string }
+        ownerDept: { type: string }
+        status: { type: string, enum: [APPLYING, REGISTERED, EXPIRING, EXPIRED, INVALID] }
+        statusLabel: { type: string }
+        applyDate: { type: string, format: date }
+        grantDate: { type: string, format: date }
+        expiryDate: { type: string, format: date }
+        remark: { type: string }
+
+    IpAssetRequest:
+      type: object
+      required: [ipType, name, applicant]
+      properties:
+        ipNo: { type: string, description: "留空自动生成 IP-{年}-{序号}" }
+        ipType: { type: string, enum: [TRADEMARK, PATENT, SOFTWARE_COPYRIGHT] }
+        name: { type: string }
+        applicant: { type: string }
+        ownerDept: { type: string }
+        status: { type: string, enum: [APPLYING, REGISTERED, EXPIRING, EXPIRED, INVALID] }
+        applyDate: { type: string, format: date }
+        grantDate: { type: string, format: date }
+        expiryDate: { type: string, format: date }
+        remark: { type: string }
+
+    LegalRisk:
+      type: object
+      properties:
+        id: { type: string }
+        riskNo: { type: string, example: LRK-2026-0001 }
+        title: { type: string }
+        category: { type: string, enum: [CONTRACT, LITIGATION, COMPLIANCE, IP, LABOR, OTHER] }
+        level: { $ref: '#/components/schemas/RiskLevel' }
+        levelLabel: { type: string }
+        probability: { $ref: '#/components/schemas/RiskLevel' }
+        impact: { $ref: '#/components/schemas/RiskLevel' }
+        status: { type: string, enum: [OPEN, MITIGATING, CLOSED] }
+        statusLabel: { type: string }
+        ownerId: { type: string }
+        ownerName: { type: string }
+        departmentName: { type: string }
+        dueDate: { type: string, format: date }
+        mitigation: { type: string }
+        source: { type: string, enum: [CASE, CONTRACT, OTHER] }
+        relatedCaseId: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    LegalRiskRequest:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string }
+        category: { type: string, enum: [CONTRACT, LITIGATION, COMPLIANCE, IP, LABOR, OTHER] }
+        level: { $ref: '#/components/schemas/RiskLevel' }
+        probability: { $ref: '#/components/schemas/RiskLevel' }
+        impact: { $ref: '#/components/schemas/RiskLevel' }
+        status: { type: string, enum: [OPEN, MITIGATING, CLOSED] }
+        ownerId: { type: string }
+        ownerName: { type: string }
+        departmentName: { type: string }
+        dueDate: { type: string, format: date }
+        mitigation: { type: string }
+        source: { type: string, enum: [CASE, CONTRACT, OTHER] }
+        relatedCaseId: { type: string }
+
+    LegalRiskStatusRequest:
+      type: object
+      properties:
+        status: { type: string, enum: [OPEN, MITIGATING, CLOSED] }
+        mitigation: { type: string }
+
+    LegalOverviewTotals:
+      type: object
+      properties:
+        caseCount: { type: integer }
+        openCaseCount: { type: integer }
+        closedCaseCount: { type: integer }
+        claimAmount: { type: number }
+        feeAmount: { type: number }
+        paidFeeAmount: { type: number }
+        recoveryAmount: { type: number }
+        highRiskCount: { type: integer }
+        openConsultationCount: { type: integer }
+        expiringIpCount: { type: integer }
+
+    LegalStageCount:
+      type: object
+      properties:
+        stage: { $ref: '#/components/schemas/LegalCaseStage' }
+        name: { type: string }
+        count: { type: integer }
+
+    LegalTypeCount:
+      type: object
+      properties:
+        caseType: { $ref: '#/components/schemas/LegalCaseType' }
+        name: { type: string }
+        count: { type: integer }
+        claimAmount: { type: number }
+
+    LegalOverview:
+      type: object
+      properties:
+        totals: { $ref: '#/components/schemas/LegalOverviewTotals' }
+        byStage:
+          type: array
+          items: { $ref: '#/components/schemas/LegalStageCount' }
+        byType:
+          type: array
+          items: { $ref: '#/components/schemas/LegalTypeCount' }
+        highRisks:
+          type: array
+          items: { $ref: '#/components/schemas/LegalRisk' }
+
+    # ---------------------------------------------------------------- GRC-03 内控与审计
+
+    AuditRisk:
+      type: object
+      properties:
+        id: { type: string }
+        riskNo: { type: string, example: AR-2026-0001 }
+        name: { type: string }
+        category: { type: string, enum: [STRATEGIC, OPERATIONAL, FINANCIAL, COMPLIANCE, IT] }
+        categoryLabel: { type: string }
+        likelihood: { type: integer, minimum: 1, maximum: 5 }
+        impact: { type: integer, minimum: 1, maximum: 5 }
+        score: { type: integer }
+        level: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+        levelLabel: { type: string }
+        response: { type: string, enum: [AVOID, MITIGATE, TRANSFER, ACCEPT] }
+        ownerName: { type: string }
+        departmentName: { type: string }
+        status: { type: string, enum: [OPEN, MONITORING, CLOSED] }
+        statusLabel: { type: string }
+        remark: { type: string }
+
+    AuditRiskRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        category: { type: string, enum: [STRATEGIC, OPERATIONAL, FINANCIAL, COMPLIANCE, IT] }
+        likelihood: { type: integer, minimum: 1, maximum: 5 }
+        impact: { type: integer, minimum: 1, maximum: 5 }
+        response: { type: string, enum: [AVOID, MITIGATE, TRANSFER, ACCEPT] }
+        ownerName: { type: string }
+        departmentName: { type: string }
+        status: { type: string, enum: [OPEN, MONITORING, CLOSED] }
+        remark: { type: string }
+
+    ControlPoint:
+      type: object
+      properties:
+        id: { type: string }
+        processId: { type: string }
+        code: { type: string, example: P2P-01 }
+        name: { type: string }
+        controlType: { type: string, enum: [PREVENTIVE, DETECTIVE] }
+        controlTypeLabel: { type: string }
+        frequency: { type: string, enum: [PER_TRANSACTION, DAILY, WEEKLY, MONTHLY, QUARTERLY, ANNUAL] }
+        keyControl: { type: boolean }
+        testMethod: { type: string }
+        ownerName: { type: string }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+
+    ControlPointRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        controlType: { type: string, enum: [PREVENTIVE, DETECTIVE] }
+        frequency: { type: string, enum: [PER_TRANSACTION, DAILY, WEEKLY, MONTHLY, QUARTERLY, ANNUAL] }
+        keyControl: { type: boolean }
+        testMethod: { type: string }
+        ownerName: { type: string }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+
+    ControlProcess:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string, example: P2P }
+        name: { type: string }
+        domain: { type: string, enum: [PROCUREMENT, SALES, FINANCE, HR, IT, PRODUCTION, OTHER] }
+        ownerName: { type: string }
+        departmentName: { type: string }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        description: { type: string }
+        keyControlCount: { type: integer }
+        controlPoints:
+          type: array
+          items: { $ref: '#/components/schemas/ControlPoint' }
+
+    ControlProcessRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        domain: { type: string, enum: [PROCUREMENT, SALES, FINANCE, HR, IT, PRODUCTION, OTHER] }
+        ownerName: { type: string }
+        departmentName: { type: string }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        description: { type: string }
+
+    AuditPlan:
+      type: object
+      properties:
+        id: { type: string }
+        planNo: { type: string, example: APL-2026-0001 }
+        name: { type: string }
+        planYear: { type: integer }
+        planType: { type: string, enum: [ANNUAL, SPECIAL, FOLLOW_UP] }
+        planTypeLabel: { type: string }
+        scope: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        status: { type: string, enum: [DRAFT, APPROVED, IN_PROGRESS, COMPLETED] }
+        statusLabel: { type: string }
+        ownerName: { type: string }
+        approvedAt: { type: string, format: date-time }
+        remark: { type: string }
+        projectCount: { type: integer }
+
+    AuditPlanRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        planYear: { type: integer }
+        planType: { type: string, enum: [ANNUAL, SPECIAL, FOLLOW_UP] }
+        scope: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        ownerName: { type: string }
+        remark: { type: string }
+
+    AuditProject:
+      type: object
+      properties:
+        id: { type: string }
+        projectNo: { type: string, example: AP-2026-0001 }
+        planId: { type: string }
+        planNo: { type: string }
+        name: { type: string }
+        auditType: { type: string, enum: [COMPLIANCE, FINANCIAL, OPERATIONAL, IT, SPECIAL] }
+        objective: { type: string }
+        riskLevel: { $ref: '#/components/schemas/RiskLevel' }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        leadAuditor: { type: string }
+        departmentName: { type: string }
+        status: { type: string, enum: [PLANNED, IN_PROGRESS, FIELDWORK, REPORTING, CLOSED] }
+        statusLabel: { type: string }
+        closedAt: { type: string, format: date-time }
+        workpaperCount: { type: integer }
+        findingCount: { type: integer }
+        openFindingCount: { type: integer }
+
+    AuditProjectRequest:
+      type: object
+      required: [planId, name]
+      properties:
+        planId: { type: string }
+        name: { type: string }
+        auditType: { type: string, enum: [COMPLIANCE, FINANCIAL, OPERATIONAL, IT, SPECIAL] }
+        objective: { type: string }
+        riskLevel: { $ref: '#/components/schemas/RiskLevel' }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        leadAuditor: { type: string }
+        departmentName: { type: string }
+
+    AuditWorkpaper:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        workpaperNo: { type: string, example: WP-2026-0001 }
+        title: { type: string }
+        procedureDesc: { type: string }
+        sampleSize: { type: integer }
+        conclusion: { type: string }
+        status: { type: string, enum: [DRAFT, SUBMITTED, REVIEWED] }
+        statusLabel: { type: string }
+        preparedBy: { type: string }
+        reviewedBy: { type: string }
+        submittedAt: { type: string, format: date-time }
+        reviewedAt: { type: string, format: date-time }
+
+    AuditWorkpaperRequest:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string }
+        procedureDesc: { type: string }
+        sampleSize: { type: integer, minimum: 1, maximum: 10000 }
+        conclusion: { type: string }
+        preparedBy: { type: string }
+
+    WorkpaperReviewRequest:
+      type: object
+      properties:
+        conclusion: { type: string }
+
+    AuditFinding:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        projectNo: { type: string }
+        findingNo: { type: string, example: AF-2026-0001 }
+        title: { type: string }
+        description: { type: string }
+        severity: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+        severityLabel: { type: string }
+        category: { type: string, enum: [CONTROL_DESIGN, CONTROL_OPERATION, COMPLIANCE, FRAUD, OTHER] }
+        categoryLabel: { type: string }
+        responsibleDept: { type: string }
+        responsiblePerson: { type: string }
+        status: { type: string, enum: [OPEN, RECTIFYING, VERIFIED, CLOSED] }
+        statusLabel: { type: string }
+        dueDate: { type: string, format: date }
+        raisedBy: { type: string }
+        raisedAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time }
+        rectificationCount: { type: integer }
+        verifiedRectificationCount: { type: integer }
+
+    AuditFindingRequest:
+      type: object
+      required: [projectId, title, dueDate]
+      properties:
+        projectId: { type: string }
+        title: { type: string }
+        description: { type: string }
+        severity: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+        category: { type: string, enum: [CONTROL_DESIGN, CONTROL_OPERATION, COMPLIANCE, FRAUD, OTHER] }
+        responsibleDept: { type: string }
+        responsiblePerson: { type: string }
+        dueDate: { type: string, format: date }
+
+    Rectification:
+      type: object
+      properties:
+        id: { type: string }
+        findingId: { type: string }
+        action: { type: string }
+        ownerName: { type: string }
+        dueDate: { type: string, format: date }
+        status: { type: string, enum: [PENDING, IN_PROGRESS, SUBMITTED, VERIFIED, REJECTED] }
+        statusLabel: { type: string }
+        evidence: { type: string }
+        submittedAt: { type: string, format: date-time }
+        verifiedAt: { type: string, format: date-time }
+        verifiedBy: { type: string }
+        remark: { type: string }
+
+    RectificationRequest:
+      type: object
+      required: [action, dueDate]
+      properties:
+        action: { type: string }
+        ownerName: { type: string }
+        dueDate: { type: string, format: date }
+        remark: { type: string }
+
+    RectificationSubmitRequest:
+      type: object
+      properties:
+        evidence: { type: string }
+
+    RectificationVerifyRequest:
+      type: object
+      properties:
+        result: { type: string, enum: [VERIFY, REJECT], default: VERIFY }
+        remark: { type: string }
+
+    MisconductReport:
+      type: object
+      properties:
+        id: { type: string }
+        reportNo: { type: string, example: WB-2026-0001 }
+        channel: { type: string, enum: [HOTLINE, EMAIL, LETTER, ONLINE] }
+        category: { type: string, enum: [FRAUD, BRIBERY, CONFLICT_OF_INTEREST, SAFETY, OTHER] }
+        categoryLabel: { type: string }
+        anonymous: { type: boolean }
+        reporterCode: { type: string, example: ANON-2026-0001, description: 匿名编号，用于匿名跟踪 }
+        content: { type: string }
+        status: { type: string, enum: [RECEIVED, INVESTIGATING, CLOSED] }
+        statusLabel: { type: string }
+        receivedAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time }
+        investigationNo: { type: string }
+
+    MisconductReportRequest:
+      type: object
+      required: [content]
+      properties:
+        channel: { type: string, enum: [HOTLINE, EMAIL, LETTER, ONLINE] }
+        category: { type: string, enum: [FRAUD, BRIBERY, CONFLICT_OF_INTEREST, SAFETY, OTHER] }
+        anonymous: { type: boolean }
+        content: { type: string }
+        receivedAt: { type: string, format: date-time }
+
+    Investigation:
+      type: object
+      properties:
+        id: { type: string }
+        reportId: { type: string }
+        reportNo: { type: string }
+        investigationNo: { type: string, example: IV-2026-0001 }
+        leadInvestigator: { type: string }
+        teamMembers: { type: string }
+        startDate: { type: string, format: date }
+        conclusion: { type: string }
+        status: { type: string, enum: [OPEN, ONGOING, CLOSED] }
+        statusLabel: { type: string }
+        closedAt: { type: string, format: date-time }
+
+    InvestigationRequest:
+      type: object
+      properties:
+        leadInvestigator: { type: string }
+        teamMembers: { type: string }
+        startDate: { type: string, format: date }
+
+    InvestigationCloseRequest:
+      type: object
+      required: [conclusion]
+      properties:
+        conclusion: { type: string }
+
+    AuditOverviewTotals:
+      type: object
+      properties:
+        planCount: { type: integer }
+        projectCount: { type: integer }
+        openProjectCount: { type: integer }
+        findingCount: { type: integer }
+        openFindingCount: { type: integer }
+        rectificationCount: { type: integer }
+        verifiedRectificationCount: { type: integer }
+        rectificationRate: { type: number, description: 整改验证通过率（百分比，1 位小数） }
+        riskCount: { type: integer }
+        criticalRiskCount: { type: integer }
+        reportCount: { type: integer }
+        investigatingReportCount: { type: integer }
+
+    AuditSeverityCount:
+      type: object
+      properties:
+        severity: { type: string }
+        name: { type: string }
+        count: { type: integer }
+
+    AuditOverview:
+      type: object
+      properties:
+        totals: { $ref: '#/components/schemas/AuditOverviewTotals' }
+        bySeverity:
+          type: array
+          items: { $ref: '#/components/schemas/AuditSeverityCount' }
+        byProjectStatus:
+          type: array
+          items: { $ref: '#/components/schemas/AuditSeverityCount' }
+        openFindings:
+          type: array
+          items: { $ref: '#/components/schemas/AuditFinding' }
+

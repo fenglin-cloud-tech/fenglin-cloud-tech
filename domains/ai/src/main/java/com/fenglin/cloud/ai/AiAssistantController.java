@@ -1,0 +1,59 @@
+package com.fenglin.cloud.ai;
+
+import com.fenglin.cloud.ai.AiDtos.AskRequest;
+import com.fenglin.cloud.ai.AiDtos.AssistantAnswer;
+import com.fenglin.cloud.ai.AiDtos.CatalogEntry;
+import com.fenglin.cloud.ai.AiDtos.QuestionPage;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 智能问答接口，契约见 ecosystem/contracts/openapi/ai.yaml。
+ * 权限点：ai:assistant:ask（检索口径、提问与查看本人可见的问答记录）。
+ * 答案只基于租户内数据与口径，检索不到时返回 NO_DATA。
+ */
+@RestController
+@RequestMapping("/api/ai/assistant")
+public class AiAssistantController {
+
+    private final AiAssistantService assistantService;
+
+    public AiAssistantController(AiAssistantService assistantService) {
+        this.assistantService = assistantService;
+    }
+
+    @GetMapping("/catalog")
+    @RequirePermission({"ai:assistant:ask"})
+    public ApiResponse<List<CatalogEntry>> catalog(@RequestParam(required = false) String category,
+                                                   @RequestParam(required = false) String keyword) {
+        return ApiResponse.ok(assistantService.catalog(category, keyword));
+    }
+
+    @PostMapping("/questions")
+    @RequirePermission({"ai:assistant:ask"})
+    public ApiResponse<AssistantAnswer> ask(@RequestBody AskRequest request) {
+        return ApiResponse.ok(assistantService.ask(request));
+    }
+
+    @GetMapping("/questions")
+    @RequirePermission({"ai:assistant:ask"})
+    public ApiResponse<QuestionPage> questions(@RequestParam(required = false) String page,
+                                               @RequestParam(required = false) String size) {
+        return ApiResponse.ok(assistantService.questions(page, size));
+    }
+
+    @GetMapping("/questions/{questionId}")
+    @RequirePermission({"ai:assistant:ask"})
+    public ApiResponse<AssistantAnswer> question(@PathVariable String questionId) {
+        return ApiResponse.ok(assistantService.question(questionId));
+    }
+}

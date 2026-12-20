@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.fin.period.closed.v1.schema.json",
+  "title": "fl.fin.period.closed.v1",
+  "description": "财务会计期间关账事件（丰麟云财务·财务会计）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "periodId",
+    "periodNo",
+    "year",
+    "month",
+    "tenantId",
+    "closedBy",
+    "closedAt",
+    "periodProfit"
+  ],
+  "properties": {
+    "periodId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "periodNo": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}$",
+      "example": "2026-12"
+    },
+    "year": {
+      "type": "integer",
+      "minimum": 2000,
+      "maximum": 2200
+    },
+    "month": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "closedBy": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "closedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "closingVoucherId": {
+      "type": ["string", "null"],
+      "maxLength": 40,
+      "description": "结转损益凭证 ID；本期无损益时为空"
+    },
+    "closingVoucherNo": {
+      "type": ["string", "null"],
+      "maxLength": 40
+    },
+    "periodProfit": {
+      "type": "number",
+      "description": "本期净利润（收入－成本费用），DECIMAL(20,4)"
+    }
+  }
+}

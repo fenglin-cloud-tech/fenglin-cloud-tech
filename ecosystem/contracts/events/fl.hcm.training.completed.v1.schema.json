@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.hcm.training.completed.v1.schema.json",
+  "title": "fl.hcm.training.completed.v1",
+  "description": "培训班次完成领域事件（丰麟云人力·培训与学习），供绩效、人才盘点与合规报表消费；消费端按 eventId 幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "sessionId", "sessionNo", "courseId", "courseTitle", "participantCount",
+    "completedCount", "totalEarnedHours", "completedAt", "participants"],
+  "properties": {
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "sessionId": { "type": "string", "maxLength": 32 },
+    "sessionNo": { "type": "string", "maxLength": 32 },
+    "courseId": { "type": "string", "maxLength": 32 },
+    "courseTitle": { "type": "string", "maxLength": 128 },
+    "planId": { "type": ["string", "null"], "maxLength": 32 },
+    "instructorId": { "type": ["string", "null"], "maxLength": 32 },
+    "instructorName": { "type": ["string", "null"], "maxLength": 64 },
+    "participantCount": { "type": "integer", "minimum": 0 },
+    "completedCount": { "type": "integer", "minimum": 0 },
+    "totalEarnedHours": { "type": "number", "minimum": 0 },
+    "completedAt": { "type": "string", "format": "date-time" },
+    "participants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["employeeId", "completionStatus", "earnedHours"],
+        "properties": {
+          "employeeId": { "type": "string", "maxLength": 32 },
+          "employeeName": { "type": ["string", "null"], "maxLength": 64 },
+          "completionStatus": {
+            "type": "string",
+            "enum": ["COMPLETED", "INCOMPLETE", "ABSENT"]
+          },
+          "earnedHours": { "type": "number", "minimum": 0 },
+          "finalScore": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+          "passed": { "type": ["boolean", "null"] }
+        }
+      }
+    }
+  }
+}

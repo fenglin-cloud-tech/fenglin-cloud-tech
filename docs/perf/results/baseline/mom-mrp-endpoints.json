@@ -1,0 +1,32 @@
+{
+  "http://localhost:8080/api/auth/login": {
+    "count": 1,
+    "rps": 0.0,
+    "p50": 97.3,
+    "p95": 97.3,
+    "p99": 97.3,
+    "max": 97.3,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "http://localhost:8080/api/auth/switch-tenant": {
+    "count": 1,
+    "rps": 0.0,
+    "p50": 8.5,
+    "p95": 8.5,
+    "p99": 8.5,
+    "max": 8.5,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "mom:mrp-run": {
+    "count": 474,
+    "rps": 1.13,
+    "p50": 4948.2,
+    "p95": 22920.9,
+    "p99": 30075.5,
+    "max": 37043.4,
+    "failures": 329,
+    "errorRate": 69.409
+  }
+}

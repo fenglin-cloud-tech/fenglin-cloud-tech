@@ -1,0 +1,59 @@
+[
+  {
+    "vus": 10,
+    "requests": 27524,
+    "rps": 305.8,
+    "p50": 31.0,
+    "p95": 55.5,
+    "p99": 66.3,
+    "errorRate": 0.0,
+    "endpoints": {
+      "hcm:employees": {
+        "count": 19673,
+        "p95": 57.4
+      },
+      "hcm:directory": {
+        "count": 7851,
+        "p95": 48.4
+      }
+    }
+  },
+  {
+    "vus": 50,
+    "requests": 47493,
+    "rps": 395.8,
+    "p50": 110.0,
+    "p95": 263.7,
+    "p99": 357.4,
+    "errorRate": 0.0,
+    "endpoints": {
+      "hcm:employees": {
+        "count": 33939,
+        "p95": 264.9
+      },
+      "hcm:directory": {
+        "count": 13554,
+        "p95": 259.4
+      }
+    }
+  },
+  {
+    "vus": 100,
+    "requests": 47616,
+    "rps": 396.8,
+    "p50": 212.6,
+    "p95": 585.1,
+    "p99": 810.6,
+    "errorRate": 0.0,
+    "endpoints": {
+      "hcm:employees": {
+        "count": 34037,
+        "p95": 582.4
+      },
+      "hcm:directory": {
+        "count": 13579,
+        "p95": 591.9
+      }
+    }
+  }
+]

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.scm.goods.receipt.v1.schema.json",
+  "title": "fl.scm.goods.receipt.v1",
+  "description": "采购收货/退货确认事件（丰麟云供应链·采购与库存），库存已在同事务完成扣减或增加",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "receiptId",
+    "receiptNo",
+    "type",
+    "tenantId",
+    "orderId",
+    "orderNo",
+    "supplierId",
+    "supplierName",
+    "warehouseId",
+    "receiptDate",
+    "totalAmount",
+    "operator",
+    "confirmedAt",
+    "lines"
+  ],
+  "properties": {
+    "receiptId": { "type": "string", "maxLength": 40 },
+    "receiptNo": { "type": "string", "maxLength": 40, "example": "GR-202612-0001" },
+    "type": {
+      "type": "string",
+      "enum": ["RECEIPT", "RETURN"],
+      "description": "RECEIPT 收货入库 / RETURN 退货出库"
+    },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "orderId": { "type": "string", "maxLength": 40 },
+    "orderNo": { "type": "string", "maxLength": 40, "example": "PO-202612-0001" },
+    "supplierId": { "type": "string", "maxLength": 40 },
+    "supplierName": { "type": "string", "maxLength": 128 },
+    "warehouseId": { "type": "string", "maxLength": 40 },
+    "receiptDate": { "type": "string", "format": "date" },
+    "totalAmount": { "type": "number", "description": "本次收货/退货金额，DECIMAL(20,2)" },
+    "operator": { "type": "string", "maxLength": 64 },
+    "confirmedAt": { "type": "string", "format": "date-time" },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["materialCode", "materialName", "unit", "quantity", "unitPrice", "amount",
+                     "batchNo"],
+        "properties": {
+          "materialId": { "type": ["string", "null"], "maxLength": 40 },
+          "materialCode": { "type": "string", "maxLength": 40 },
+          "materialName": { "type": "string", "maxLength": 128 },
+          "unit": { "type": "string", "maxLength": 16 },
+          "quantity": { "type": "number", "description": "收货/退货数量，DECIMAL(20,4)" },
+          "unitPrice": { "type": "number", "description": "订单单价，DECIMAL(20,4)" },
+          "amount": { "type": "number", "description": "行金额，DECIMAL(20,2)" },
+          "batchNo": { "type": "string", "maxLength": 64, "description": "批次号，无批次管理时为空串" },
+          "locationId": { "type": ["string", "null"], "maxLength": 40 }
+        }
+      }
+    }
+  }
+}

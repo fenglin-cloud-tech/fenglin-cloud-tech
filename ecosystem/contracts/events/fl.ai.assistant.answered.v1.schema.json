@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.ai.assistant.answered.v1.schema.json",
+  "title": "fl.ai.assistant.answered.v1",
+  "description": "受限问答作答事件。status=NO_DATA 表示未检索到租户内数据，事件中不携带任何推测数值；sourceCount 为数据来源条数。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "questionId",
+    "questionNo",
+    "intent",
+    "status",
+    "confidence",
+    "sourceCount",
+    "askedBy",
+    "askedAt"
+  ],
+  "properties": {
+    "questionId": { "type": "string", "maxLength": 40 },
+    "questionNo": { "type": "string", "maxLength": 40, "example": "QA2026120001" },
+    "intent": { "type": "string", "enum": ["METRIC", "FORECAST", "CHURN", "ANOMALY", "REVIEW", "UNKNOWN"] },
+    "status": { "type": "string", "enum": ["ANSWERED", "NO_DATA"] },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "sourceCount": { "type": "integer", "minimum": 0 },
+    "askedBy": { "type": "string", "maxLength": 64 },
+    "askedAt": { "type": "string", "format": "date-time" }
+  }
+}

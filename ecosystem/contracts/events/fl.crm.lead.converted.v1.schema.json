@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.lead.converted.v1.schema.json",
+  "title": "fl.crm.lead.converted.v1",
+  "description": "线索转化事件（丰麟云客户·线索与商机）。线索转化为客户与资格阶段商机时发布一次；下游可用于营销 ROI、销售漏斗与客户归属同步。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "leadId",
+    "leadNo",
+    "leadName",
+    "tenantId",
+    "accountId",
+    "accountName",
+    "opportunityId",
+    "opportunityNo",
+    "convertedBy",
+    "convertedAt"
+  ],
+  "properties": {
+    "leadId": { "type": "string", "maxLength": 40 },
+    "leadNo": { "type": "string", "maxLength": 40, "example": "LEAD-2026-0003" },
+    "leadName": { "type": "string", "maxLength": 160 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "accountId": { "type": "string", "maxLength": 40 },
+    "accountName": { "type": "string", "maxLength": 160 },
+    "opportunityId": { "type": "string", "maxLength": 40 },
+    "opportunityNo": { "type": "string", "maxLength": 40, "example": "OPP-2026-0003" },
+    "convertedBy": { "type": "string", "maxLength": 64 },
+    "convertedAt": { "type": "string", "format": "date-time" }
+  }
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "vus": 10,
+    "requests": 6600,
+    "rps": 220.0,
+    "p50": 46.8,
+    "p95": 77.6,
+    "p99": 93.7,
+    "errorRate": 0.0,
+    "endpoints": {
+      "bi:dashboard-refresh": {
+        "count": 4391,
+        "p95": 80.8
+      },
+      "bi:dataset-query": {
+        "count": 2209,
+        "p95": 38.7
+      }
+    }
+  },
+  {
+    "vus": 50,
+    "requests": 13902,
+    "rps": 231.7,
+    "p50": 279.2,
+    "p95": 347.7,
+    "p99": 376.7,
+    "errorRate": 0.0,
+    "endpoints": {
+      "bi:dashboard-refresh": {
+        "count": 9225,
+        "p95": 354.9
+      },
+      "bi:dataset-query": {
+        "count": 4677,
+        "p95": 71.4
+      }
+    }
+  }
+]

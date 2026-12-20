@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.crm.account.created.v1.schema.json",
+  "title": "fl.crm.account.created.v1",
+  "description": "客户主数据新建事件（丰麟云客户·客户 360）。线索转化自动建档与手工建档均发布；下游可用于客户主数据同步、营销归因与数据平台客户维表更新。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "accountId",
+    "accountCode",
+    "accountName",
+    "tenantId",
+    "level",
+    "ownerName",
+    "createdBy",
+    "createdAt"
+  ],
+  "properties": {
+    "accountId": { "type": "string", "maxLength": 40 },
+    "accountCode": { "type": "string", "maxLength": 40, "example": "ACC-2026-0001" },
+    "accountName": { "type": "string", "maxLength": 160 },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "level": {
+      "type": "string",
+      "enum": ["KA", "A", "B", "C"],
+      "description": "客户等级：KA 战略客户、A 重点客户、B 普通客户、C 潜在客户"
+    },
+    "ownerName": { "type": ["string", "null"], "maxLength": 64 },
+    "createdBy": { "type": "string", "maxLength": 64 },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}

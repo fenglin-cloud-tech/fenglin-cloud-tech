@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.oac.admin.supply.issued.v1.schema.json",
+  "title": "fl.oac.admin.supply.issued.v1",
+  "description": "行政办公用品出库事件（丰麟云协同·行政服务），SCM 库存台账与费用归集按 issueId 幂等消费，仅引用 SCM 库存不写 SCM 表",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "issueId",
+    "issueNo",
+    "requestId",
+    "requestNo",
+    "tenantId",
+    "requesterId",
+    "totalQuantity",
+    "amount",
+    "issuedAt",
+    "occurredAt"
+  ],
+  "properties": {
+    "issueId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "issueNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "requestId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "requestNo": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "requesterId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "requesterName": {
+      "type": "string",
+      "maxLength": 64,
+      "nullable": true
+    },
+    "totalQuantity": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "amount": {
+      "type": "number",
+      "minimum": 0
+    },
+    "warehouseId": {
+      "type": "string",
+      "maxLength": 64,
+      "nullable": true,
+      "description": "SCM 仓库 id 引用"
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

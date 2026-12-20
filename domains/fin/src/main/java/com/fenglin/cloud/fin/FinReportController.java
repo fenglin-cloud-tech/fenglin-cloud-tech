@@ -1,0 +1,59 @@
+package com.fenglin.cloud.fin;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.fin.FinDtos.BalanceSheet;
+import com.fenglin.cloud.fin.FinDtos.CashFlow;
+import com.fenglin.cloud.fin.FinDtos.Ledger;
+import com.fenglin.cloud.fin.FinDtos.ProfitLoss;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 财务报表接口：资产负债表、利润表、现金流量表与科目余额表/明细账。
+ */
+@RestController
+@RequestMapping("/api/fin/reports")
+public class FinReportController {
+
+    private final FinReportService reportService;
+
+    public FinReportController(FinReportService reportService) {
+        this.reportService = reportService;
+    }
+
+    @GetMapping("/balance-sheet")
+    @RequirePermission({"fin:report:read"})
+    public ApiResponse<BalanceSheet> balanceSheet(
+            @RequestParam(required = false) String periodId,
+            @RequestParam(required = false) String period) {
+        return ApiResponse.ok(reportService.balanceSheet(periodId, period));
+    }
+
+    @GetMapping("/profit-loss")
+    @RequirePermission({"fin:report:read"})
+    public ApiResponse<ProfitLoss> profitLoss(
+            @RequestParam(required = false) String periodId,
+            @RequestParam(required = false) String period) {
+        return ApiResponse.ok(reportService.profitLoss(periodId, period));
+    }
+
+    @GetMapping("/cash-flow")
+    @RequirePermission({"fin:report:read"})
+    public ApiResponse<CashFlow> cashFlow(
+            @RequestParam(required = false) String periodId,
+            @RequestParam(required = false) String period) {
+        return ApiResponse.ok(reportService.cashFlow(periodId, period));
+    }
+
+    @GetMapping("/ledger")
+    @RequirePermission({"fin:report:read"})
+    public ApiResponse<Ledger> ledger(
+            @RequestParam(required = false) String periodId,
+            @RequestParam(required = false) String period,
+            @RequestParam(required = false) String accountId) {
+        return ApiResponse.ok(reportService.ledger(periodId, period, accountId));
+    }
+}

@@ -1,0 +1,25 @@
+91249.5|208544|0.44|208544|INSERT INTO outbox_event (id, topic, event_type, tenant_id, payload, status, attempts, next_attempt_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $9, $10, $6, $7, $8)
+33254.0|104272|0.32|104272|INSERT INTO expense_report (id, tenant_id, report_no, applicant, amount, currency, category, status, submitted_at, employee_id, department_id, department_name, cost_center, manager_id, manager_name, approver_id, approver
+12793.0|104272|0.12|208544|SELECT u.id, u.display_name, m.roles FROM app_user u JOIN tenant_membership m ON m.user_id = u.id WHERE m.tenant_id = $1 AND u.status = $3 AND (m.roles LIKE $4 OR m.roles LIKE $5) AND u.id <> $2 ORDER BY CASE WHEN m.role
+6359.7|898|7.08|0|SELECT id, tenant_id, voucher_no, voucher_date, period_id, period_no, status, source, source_ref, summary, memo, currency, total_debit, total_credit, attachment_file_name, attachment_content_type, attachment_size_bytes, 
+2515.9|104272|0.02|104272|SELECT tenant_id, employee_id, employee_no, name, iam_user_id, department_id, department_name, cost_center, manager_id, manager_name, status FROM expense_employee_projection WHERE tenant_id = $1 AND iam_user_id = $2
+2361.5|104272|0.02|104272|SELECT tenant_id, employee_id, employee_no, name, iam_user_id, department_id, department_name, cost_center, manager_id, manager_name, status FROM expense_employee_projection WHERE tenant_id = $1 AND employee_id = $2
+1149.2|105018|0.01|105018|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+1112.1|106085|0.01|106085|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+550.6|9|61.18|1800|WITH candidate AS ( SELECT id FROM outbox_event WHERE status = $4 AND next_attempt_at <= $1 ORDER BY next_attempt_at, id LIMIT $2 FOR UPDATE SKIP LOCKED ) UPDATE outbox_event o SET status = $5, updated_at = $3 FROM candi
+417.1|899|0.46|899|INSERT INTO wb_todo (id, tenant_id, type, title, status, priority, unread, source_app_id, source_app_name, applicant, department, amount, currency, business_id, business_no, category, submitted_at, due_at, summary, resol
+306.1|1795|0.17|1795|UPDATE outbox_event SET status = 'SENT', updated_at = $1, last_error = NULL WHERE id = $2
+286.9|899|0.32|899|INSERT INTO wb_message (id, tenant_id, category, title, body, level, is_read, link, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING
+255.6|899|0.28|899|INSERT INTO audit_event (id, tenant_id, actor_id, actor_name, client_id, action, object_type, object_id, result, detail, request_id, ip, occurred_at, chain_scope, chain_seq, prev_hash, record_hash) VALUES ($1, $2, $3, $4
+167.2|899|0.19|899|INSERT INTO wb_activity (id, tenant_id, app_id, app_name, actor, action, object_id, occurred_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING
+115.7|899|0.13|899|SELECT COUNT(*) FROM audit_event WHERE id = $1
+88.2|899|0.10|899|INSERT INTO consumed_event (consumer, event_id, processed_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
+81.6|899|0.09|899|SELECT COUNT(*) FROM consumed_event WHERE consumer = $1 AND event_id = $2
+65.1|899|0.07|899|SELECT chain_seq, record_hash FROM audit_event WHERE chain_scope = $1 AND chain_seq IS NOT NULL ORDER BY chain_seq DESC LIMIT 1
+33.9|372|0.09|0|WITH candidate AS ( SELECT id FROM outbox_event WHERE status = 'PENDING' AND next_attempt_at <= $1 ORDER BY next_attempt_at, id LIMIT $2 FOR UPDATE SKIP LOCKED ) UPDATE outbox_event o SET status = 'SENDING', updated_at =
+29.0|371|0.08|0|UPDATE outbox_event SET status = 'PENDING', updated_at = $1 WHERE status = 'SENDING' AND updated_at < $2
+22.3|1645|0.01|1645|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+22.0|1639|0.01|1639|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+19.2|1642|0.01|1642|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+17.0|369|0.05|2|WITH candidate AS ( SELECT id FROM outbox_event WHERE status = 'PENDING' AND next_attempt_at <= $1 ORDER BY next_attempt_at, id LIMIT $2 FOR UPDATE SKIP LOCKED ) UPDATE outbox_event o SET status = 'SENDING', updated_at =
+14.7|370|0.04|0|WITH candidate AS ( SELECT id FROM outbox_event WHERE status = 'PENDING' AND next_attempt_at <= $1 ORDER BY next_attempt_at, id LIMIT $2 FOR UPDATE SKIP LOCKED ) UPDATE outbox_event o SET status = 'SENDING', updated_at =

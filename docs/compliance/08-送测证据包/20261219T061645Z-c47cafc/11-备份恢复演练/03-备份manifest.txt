@@ -1,0 +1,6 @@
+stamp=20261219T062519Z
+host=127.0.0.1
+port=5432
+databases=fl_iam fl_tenant fl_audit fl_expense fl_workbench fl_hcm fl_fin fl_eam fl_grc fl_pay fl_oac fl_scm fl_crm fl_pm fl_bi fl_mom fl_ai
+retention_days=30
+--- database sizes ---

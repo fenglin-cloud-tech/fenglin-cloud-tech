@@ -1,0 +1,25 @@
+96950.9|42672|2.27|42672|SELECT SUM(CAST((row_jsonb ->> $4) AS NUMERIC)) AS value FROM bi_dataset_row WHERE tenant_id = $1 AND dataset_id = $2 AND row_no <= $5 AND (row_jsonb ->> $6) = $3
+56275.7|10668|5.28|64008|SELECT (row_jsonb ->> $5) AS dim_value, SUM(CAST((row_jsonb ->> $6) AS NUMERIC)) AS value, GROUPING((row_jsonb ->> 'region')) AS is_total, MIN(row_no) AS first_row FROM bi_dataset_row WHERE tenant_id = $1 AND dataset_id 
+3397.1|10668|0.32|10668|UPDATE bi_dashboard SET last_refreshed_at = $1, updated_at = $2 WHERE tenant_id = $3 AND id = $4
+1652.7|187160|0.01|187160|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+1579.9|37247|0.04|292551|SELECT * FROM bi_dataset_field WHERE tenant_id = $1 AND dataset_id = $2 ORDER BY sort_order, field_code
+1342.1|58583|0.02|53340|SELECT * FROM bi_dataset WHERE tenant_id = $1 AND id = $2
+734.1|10668|0.07|53340|SELECT w.*, d.code AS dataset_code FROM bi_dashboard_widget w LEFT JOIN bi_dataset d ON d.tenant_id = w.tenant_id AND d.id = w.dataset_id WHERE w.tenant_id = $1 AND w.dashboard_id = $2 ORDER BY w.sort_order, w.widget_cod
+698.5|3754|0.19|3754|INSERT INTO wb_todo (id, tenant_id, type, title, status, priority, unread, source_app_id, source_app_name, applicant, department, amount, currency, business_id, business_no, category, submitted_at, due_at, summary, resol
+609.9|7510|0.08|7510|UPDATE outbox_event SET status = 'SENT', updated_at = $1, last_error = NULL WHERE id = $2
+450.1|3754|0.12|3754|INSERT INTO wb_message (id, tenant_id, category, title, body, level, is_read, link, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING
+438.3|3757|0.12|3757|INSERT INTO audit_event (id, tenant_id, actor_id, actor_name, client_id, action, object_type, object_id, result, detail, request_id, ip, occurred_at, chain_scope, chain_seq, prev_hash, record_hash) VALUES ($1, $2, $3, $4
+374.8|10668|0.04|10668|SELECT * FROM bi_dashboard WHERE tenant_id = $1 AND id = $2
+286.6|38|7.54|7600|WITH candidate AS ( SELECT id FROM outbox_event WHERE status = 'PENDING' AND next_attempt_at <= $1 ORDER BY next_attempt_at, id LIMIT $2 FOR UPDATE SKIP LOCKED ) UPDATE outbox_event o SET status = 'SENDING', updated_at =
+282.4|3754|0.08|3754|INSERT INTO wb_activity (id, tenant_id, app_id, app_name, actor, action, object_id, occurred_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING
+155.8|3754|0.04|3754|INSERT INTO consumed_event (consumer, event_id, processed_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
+154.7|3757|0.04|3757|SELECT chain_seq, record_hash FROM audit_event WHERE chain_scope = $1 AND chain_seq IS NOT NULL ORDER BY chain_seq DESC LIMIT 1
+142.1|15|9.47|150000|SELECT row_json FROM bi_dataset_row WHERE tenant_id = $1 AND dataset_id = $2 ORDER BY row_no LIMIT $3
+117.3|3754|0.03|3754|SELECT COUNT(*) FROM consumed_event WHERE consumer = $1 AND event_id = $2
+110.8|5243|0.02|5243|SELECT * FROM bi_dataset WHERE tenant_id = $1 AND code = $2
+94.3|3758|0.03|3758|SELECT COUNT(*) FROM audit_event WHERE id = $1
+81.1|7585|0.01|7585|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+76.8|3754|0.02|0|SELECT id, tenant_id, voucher_no, voucher_date, period_id, period_no, status, source, source_ref, summary, memo, currency, total_debit, total_credit, attachment_file_name, attachment_content_type, attachment_size_bytes, 
+62.2|4528|0.01|4528|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+44.6|4528|0.01|4528|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)
+43.7|4532|0.01|4532|select set_config('app.tenant_id', $1, false), set_config('app.user_id', $2, false), set_config('app.platform_admin', $3, false)

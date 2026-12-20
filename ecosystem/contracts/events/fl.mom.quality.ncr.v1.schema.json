@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.mom.quality.ncr.v1.schema.json",
+  "title": "fl.mom.quality.ncr.v1",
+  "description": "不良处理 NCR 事件（丰麟云制造·MOM-03 质量管理）。检验判定不合格转 NCR 时投递，供质量追溯、供应商绩效、返工任务与 8D 流程消费；经事务性 Outbox 投递，消费端按 eventId 幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ncrId",
+    "ncrNo",
+    "tenantId",
+    "materialId",
+    "materialCode",
+    "defectQty",
+    "defectType",
+    "severity",
+    "defectDesc",
+    "status",
+    "raisedBy",
+    "raisedAt"
+  ],
+  "properties": {
+    "ncrId": { "type": "string", "maxLength": 40 },
+    "ncrNo": { "type": "string", "maxLength": 40, "example": "NCR-2026-0001" },
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "inspectionId": { "type": ["string", "null"], "maxLength": 40 },
+    "inspectionNo": { "type": ["string", "null"], "maxLength": 40, "example": "QC-2026-0002" },
+    "orderId": { "type": ["string", "null"], "maxLength": 40 },
+    "orderNo": { "type": ["string", "null"], "maxLength": 40, "example": "WO-2026-0001" },
+    "materialId": { "type": "string", "maxLength": 40 },
+    "materialCode": { "type": "string", "maxLength": 40, "example": "FG-CTRL-CAB" },
+    "batchNo": { "type": ["string", "null"], "maxLength": 40 },
+    "defectQty": { "type": "number", "description": "不良数量，DECIMAL(20,4)" },
+    "defectType": {
+      "type": "string",
+      "enum": ["MATERIAL", "PROCESS", "FUNCTION", "APPEARANCE"],
+      "description": "不良类型：来料/过程/功能/外观"
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["MINOR", "MAJOR", "CRITICAL"],
+      "description": "严重度：轻微/严重/致命"
+    },
+    "defectDesc": { "type": "string", "maxLength": 500 },
+    "status": {
+      "type": "string",
+      "enum": ["OPEN", "DISPOSED", "CLOSED"],
+      "description": "NCR 状态，创建事件固定为 OPEN"
+    },
+    "raisedBy": { "type": "string", "maxLength": 64 },
+    "raisedAt": { "type": "string", "format": "date-time" }
+  }
+}

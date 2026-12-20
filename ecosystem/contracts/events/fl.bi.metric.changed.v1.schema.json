@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.bi.metric.changed.v1.schema.json",
+  "title": "fl.bi.metric.changed.v1",
+  "description": "指标口径变更事件（丰麟云数据·指标与数据资产）。公式或口径变化时版本号递增并投递一次；仅名称等元数据变化不投递。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "metricId",
+    "metricCode",
+    "metricName",
+    "domain",
+    "version",
+    "changeType",
+    "formula",
+    "caliber",
+    "changedBy",
+    "changedAt"
+  ],
+  "properties": {
+    "metricId": { "type": "string", "maxLength": 40 },
+    "metricCode": { "type": "string", "maxLength": 40, "example": "metric_revenue" },
+    "metricName": { "type": "string", "maxLength": 160, "example": "营业收入" },
+    "domain": { "type": "string", "maxLength": 32 },
+    "version": { "type": "integer", "minimum": 1 },
+    "changeType": { "type": "string", "enum": ["CREATED", "UPDATED"] },
+    "formula": { "type": "string", "maxLength": 1000 },
+    "caliber": { "type": "string", "maxLength": 1000 },
+    "ownerId": { "type": ["string", "null"], "maxLength": 64 },
+    "ownerName": { "type": ["string", "null"], "maxLength": 64 },
+    "sourceDatasetId": { "type": ["string", "null"], "maxLength": 40 },
+    "dimensions": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 64 }
+    },
+    "lineageCount": { "type": "integer", "minimum": 0 },
+    "changedBy": { "type": "string", "maxLength": 64 },
+    "changedAt": { "type": "string", "format": "date-time" }
+  }
+}

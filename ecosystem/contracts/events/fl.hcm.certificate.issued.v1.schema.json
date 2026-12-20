@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.hcm.certificate.issued.v1.schema.json",
+  "title": "fl.hcm.certificate.issued.v1",
+  "description": "培训证书发放领域事件（丰麟云人力·培训与学习），供员工档案、合规与消息提醒消费；消费端按 eventId 幂等",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "certificateId", "certificateNo", "employeeId", "courseId",
+    "courseTitle", "issuer", "issuedAt", "expiresOn"],
+  "properties": {
+    "tenantId": { "type": "string", "maxLength": 32 },
+    "certificateId": { "type": "string", "maxLength": 32 },
+    "certificateNo": { "type": "string", "maxLength": 32 },
+    "employeeId": { "type": "string", "maxLength": 32 },
+    "employeeName": { "type": ["string", "null"], "maxLength": 64 },
+    "courseId": { "type": "string", "maxLength": 32 },
+    "courseTitle": { "type": "string", "maxLength": 128 },
+    "sessionId": { "type": ["string", "null"], "maxLength": 32 },
+    "issuer": { "type": "string", "maxLength": 128 },
+    "issuedAt": { "type": "string", "format": "date-time" },
+    "expiresOn": { "type": "string", "format": "date" }
+  }
+}

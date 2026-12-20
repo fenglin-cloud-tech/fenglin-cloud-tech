@@ -1,0 +1,122 @@
+{
+  "http://localhost:8080/api/auth/login": {
+    "count": 2,
+    "rps": 0.0,
+    "p50": 75.0,
+    "p95": 77.0,
+    "p99": 77.2,
+    "max": 77.2,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "http://localhost:8080/api/auth/switch-tenant": {
+    "count": 2,
+    "rps": 0.0,
+    "p50": 7.2,
+    "p95": 7.5,
+    "p99": 7.5,
+    "max": 7.5,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "fin:vouchers": {
+    "count": 3559,
+    "rps": 4.48,
+    "p50": 88.0,
+    "p95": 174.2,
+    "p99": 222.9,
+    "max": 296.4,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "fin:balance-sheet": {
+    "count": 2333,
+    "rps": 2.93,
+    "p50": 307.2,
+    "p95": 499.5,
+    "p99": 590.4,
+    "max": 687.4,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "workbench:todos": {
+    "count": 4622,
+    "rps": 5.81,
+    "p50": 3784.9,
+    "p95": 13466.9,
+    "p99": 17097.5,
+    "max": 21979.7,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "hcm:employees": {
+    "count": 4104,
+    "rps": 5.16,
+    "p50": 159.6,
+    "p95": 235.0,
+    "p99": 269.6,
+    "max": 349.8,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "workbench:summary": {
+    "count": 5242,
+    "rps": 6.59,
+    "p50": 4798.4,
+    "p95": 17617.3,
+    "p99": 22530.7,
+    "max": 30442.8,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "bi:dataset-query": {
+    "count": 1469,
+    "rps": 1.85,
+    "p50": 217.5,
+    "p95": 356.4,
+    "p99": 443.0,
+    "max": 602.9,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "scm:stocks": {
+    "count": 2967,
+    "rps": 3.73,
+    "p50": 87.8,
+    "p95": 138.0,
+    "p99": 164.4,
+    "max": 485.7,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "workbench:messages": {
+    "count": 2337,
+    "rps": 2.94,
+    "p50": 2760.5,
+    "p95": 10777.0,
+    "p99": 14211.8,
+    "max": 20166.0,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "scm:stock-movements": {
+    "count": 1680,
+    "rps": 2.11,
+    "p50": 70.5,
+    "p95": 108.4,
+    "p99": 144.0,
+    "max": 185.0,
+    "failures": 0,
+    "errorRate": 0.0
+  },
+  "ai:churn": {
+    "count": 881,
+    "rps": 1.11,
+    "p50": 22.1,
+    "p95": 57.9,
+    "p99": 73.3,
+    "max": 91.5,
+    "failures": 0,
+    "errorRate": 0.0
+  }
+}

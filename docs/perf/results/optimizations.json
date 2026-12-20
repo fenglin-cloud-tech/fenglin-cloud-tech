@@ -1,0 +1,47 @@
+[
+  {
+    "id": "H1",
+    "hotspot": "工作台统计：3 条全表聚合（5 万待办 / 5 万消息）",
+    "evidence": "pg_stat_statements 24,542 次 × 82.0 ms（状态计数）等 5 条聚合，累计 2,013 s DB 时间；EXPLAIN 为 Seq Scan(row=50000)",
+    "change": "V101 增 5 个索引（含 WHERE unread 部分索引）；todoCounts/messageCounts 用 COUNT(*) FILTER 合并，5 条 SQL → 3 条",
+    "before": "summary P95 254 ms",
+    "after": "summary P95 142 ms",
+    "gain": "-44%"
+  },
+  {
+    "id": "H2",
+    "hotspot": "财务报表：同一批分录被扫两遍（本期 + 本年）",
+    "evidence": "pg_stat_statements 5,812 次 × 294.1 ms，累计 1,709,575 ms；两个子查询各 Seq Scan fin_voucher_line(40000)",
+    "change": "balances() 改为单次扫描 + SUM() FILTER 区分本期/本年；增覆盖索引 (tenant_id,voucher_id) INCLUDE(account_id,debit,credit)",
+    "before": "balance-sheet P95 245 ms / SQL 294.1 ms",
+    "after": "balance-sheet P95 177 ms / SQL 34.2 ms",
+    "gain": "-28% / -88%（SQL）"
+  },
+  {
+    "id": "H3",
+    "hotspot": "HCM：每次分页全量加载员工姓名 + 4 分支 LIKE 无索引",
+    "evidence": "列表 SQL 8,616 次 × 44.2 ms、计数 38.3 ms、全量姓名快照 10,058 次 × 8.4 ms；EXPLAIN 为 Seq Scan(10000)+Sort",
+    "change": "V104 增 4 个 gin_trgm 索引 + (tenant_id,hire_date DESC,employee_no) + (tenant_id,status)；HcmLookup 按「当前页 + 直属上级」按需批量加载",
+    "before": "employees P95 90.3 ms / directory 67.7 ms",
+    "after": "employees P95 84.4 ms / directory 54.1 ms",
+    "gain": "-6.5% / -20.1%（50VU：-22%）"
+  },
+  {
+    "id": "H4",
+    "hotspot": "MOM MRP：逐物料回查主数据（N+1）",
+    "evidence": "单次运行 P95 1,043 ms（1 VU 探针）；每行独立需求都执行一次 mom_material 主键查询",
+    "change": "MomMasterDataService.materialIndex(tenantId) 一次性装载本租户物料；展开循环改为查 Map（缺失物料抛同一 notFound）",
+    "before": "mrp-run P95 1,043 ms",
+    "after": "mrp-run P95 742 ms",
+    "gain": "-28.9%"
+  },
+  {
+    "id": "H5",
+    "hotspot": "BI 驾驶舱刷新：组件数 × 全量快照（N+1）",
+    "evidence": "bi_dataset_row 全量 JSON 读取 3,697 次 × 22.1 ms；4~5 个组件引用同一数据集时重复加载并重复解析 1 万行",
+    "change": "刷新内对「被多个组件引用」的数据集缓存字段与行快照（仅引用一次的不缓存，避免峰值内存翻倍）",
+    "before": "refresh P95 1,107 ms",
+    "after": "refresh P95 867 ms",
+    "gain": "-21.7%"
+  }
+]

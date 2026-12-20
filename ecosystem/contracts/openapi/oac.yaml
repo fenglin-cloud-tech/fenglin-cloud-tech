@@ -1,0 +1,5222 @@
+openapi: 3.0.3
+info:
+  title: 丰麟云枢 · 丰麟云协同·协同办公（FL-OAC-01）API
+  version: 0.1.0
+  description: |
+    协同办公 P0 接口：公告（分类、发布/编辑/撤回、置顶、附件元数据、已读回执）、
+    文档与知识库（文件夹、文档、版本、公开/部门/私有可见性、搜索）、
+    会议（会议室、预约、参会人、纪要、提醒与冲突检测）、日程（个人/团队）、
+    任务（个人/团队、负责人、截止日期、状态流转、评论）与元数据；
+    P1 收尾单元新增档案管理（档案分类、案卷与文件元数据、保管期限与到期提醒、
+    借阅申请/审批/归还、版本、访问日志、检索）与知识库（知识空间、分类、文章与版本、
+    评论、审核发布、全文检索、公开/部门/私有权限）。
+
+    统一约定：
+    - 所有接口经用户端网关访问，网关注入 `X-FL-User` / `X-FL-Tenant` / `X-FL-Perms` 受信头；
+      域内按 `@RequirePermission` 二次校验（纵深防御）。
+    - 响应体统一为 `{ code, message, requestId, data }`；成功时 `code=OK`。
+    - 日期时间为 ISO-8601 UTC 字符串；截止日期为 `yyyy-MM-dd`；分页 `page` 从 1 开始，`size` 取值 1-100。
+    - 公告状态机：`DRAFT`（草稿）→ `PUBLISHED`（已发布）→ `WITHDRAWN`（已撤回）；
+      已发布不可重复发布，已撤回不可再次发布或编辑。
+    - 文档可见性：`PUBLIC`（全员）、`DEPARTMENT`（需 `oac:document:write` 或所有者）、
+      `PRIVATE`（仅所有者）；列表与搜索均在持久层按可见性过滤。
+    - 会议冲突：同一会议室时间区间重叠（边界相接不算）返回 409；取消后释放时段。
+    - 任务状态机：`TODO` → `IN_PROGRESS` → `DONE`；`TODO`/`IN_PROGRESS` 可转 `CANCELLED`，
+      `DONE`/`CANCELLED` 不可回退。
+    - 档案状态机：`DRAFT`（待归档）→ `ARCHIVED`（已归档）→ `DESTROYED`（已销毁）；
+      只有已归档档案可借阅，同一档案同时只允许一条待审批/借阅中记录；借阅状态
+      `PENDING` → `APPROVED` → `RETURNED`，`PENDING` 可 `REJECTED`；到期日早于当天标记逾期。
+    - 保管期：归档时按 `retentionYears` 计算 `retentionUntil`；`/archives/retention-reminders`
+      返回到期日落在预警窗口内的档案，`retentionState` 为 `ACTIVE`/`EXPIRING`/`EXPIRED`。
+    - 知识文章状态机：`DRAFT` → `IN_REVIEW` → `PUBLISHED`，`IN_REVIEW` 可 `REJECTED`；
+      已驳回文章修改后回到 `DRAFT`；已发布不可重复发布。文章可见性 `PUBLIC`/`DEPARTMENT`/
+      `PRIVATE` 同时受所属知识空间可见性约束，私有仅作者可见，部门需 `oac:knowledge:write`。
+    - 关键事件：`fl.oac.announcement.published.v1`、`fl.oac.meeting.created.v1`、
+      `fl.oac.task.assigned.v1`、`fl.oac.archive.archived.v1`、
+      `fl.oac.archive.borrowed.v1`、`fl.oac.knowledge.published.v1`，
+      经事务性 Outbox 投递，消费端按 `eventId` 幂等。
+    - 权限点：`oac:read`、`oac:announcement:write`、`oac:document:write`、`oac:meeting:write`、
+      `oac:task:write`、`oac:archive:read`、`oac:archive:write`、`oac:archive:borrow`、
+      `oac:knowledge:read`、`oac:knowledge:write`、`oac:knowledge:publish`、
+      `oac:admin:read`、`oac:admin:write`、`oac:admin:approve`。
+    - 行政服务（OAC-03）：用车申请→审批→派车→归还（车辆/司机/里程核算）、
+      访客与门禁（只引用 EAM-02 访客/门禁 id，不复制设施台账）、
+      办公用品领用与出库（只引用 SCM 库存与物料，不写 SCM 表）、食堂订餐与餐补、宿舍分配、
+      行政费用申请与报销归集（只引用 expense 域报销单）、行政服务台（服务目录与工单）；
+      工单状态机 `SUBMITTED`→`ACCEPTED`→`PROCESSING`→`COMPLETED`，`SUBMITTED`/`ACCEPTED` 可取消。
+    - 行政服务事件：`fl.oac.admin.request.approved.v1`、`fl.oac.admin.supply.issued.v1`，
+      经事务性 Outbox 投递，消费端按 `eventId` 幂等（业务侧按 requestId / issueId 幂等）。
+servers:
+  - url: http://localhost:8080
+    description: 本地用户端网关
+tags:
+  - name: 元数据
+  - name: 公告
+  - name: 文档与知识库
+  - name: 会议
+  - name: 日程
+  - name: 任务
+  - name: 附件
+  - name: 档案管理
+  - name: 知识库
+  - name: 行政服务
+
+paths:
+  /api/oac/meta/options:
+    get:
+      tags: [元数据]
+      summary: 协同办公元数据字典
+      description: 返回公告分类与状态、文档可见性、任务状态/类型/优先级、会议状态、参会状态与附件业务类型。
+      operationId: getOacMetaOptions
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      responses:
+        '200':
+          $ref: '#/components/responses/MetaOptionsResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/announcement-categories:
+    get:
+      tags: [公告]
+      summary: 公告分类列表
+      operationId: listAnnouncementCategories
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      responses:
+        '200':
+          description: 公告分类
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AnnouncementCategory' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/announcements:
+    get:
+      tags: [公告]
+      summary: 公告分页列表
+      description: 默认置顶优先，其次按发布时间倒序；返回状态计数。
+      operationId: listAnnouncements
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: categoryId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/AnnouncementStatus' } }
+        - { name: keyword, in: query, schema: { type: string }, description: 标题或摘要模糊匹配 }
+        - { name: pinnedFirst, in: query, schema: { type: boolean, default: true } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 公告分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AnnouncementPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [公告]
+      summary: 新增公告草稿
+      operationId: createAnnouncement
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:announcement:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnnouncementRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/AnnouncementDetailResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/announcements/{announcementId}:
+    get:
+      tags: [公告]
+      summary: 公告详情
+      description: 返回正文、附件元数据与当前用户已读状态，并累计阅读量。
+      operationId: getAnnouncement
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: announcementId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          $ref: '#/components/responses/AnnouncementDetailResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [公告]
+      summary: 编辑公告
+      description: 已撤回公告不可编辑；字段为空表示保持原值。
+      operationId: updateAnnouncement
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:announcement:write
+      parameters:
+        - { name: announcementId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnnouncementRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/AnnouncementDetailResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/announcements/{announcementId}/publish:
+    post:
+      tags: [公告]
+      summary: 发布公告
+      description: 仅草稿可发布；发布成功写入 Outbox 事件 `fl.oac.announcement.published.v1`，重复发布返回 409。
+      operationId: publishAnnouncement
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:announcement:write
+      parameters:
+        - { name: announcementId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          $ref: '#/components/responses/AnnouncementDetailResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/announcements/{announcementId}/withdraw:
+    post:
+      tags: [公告]
+      summary: 撤回公告
+      description: 仅已发布公告可撤回。
+      operationId: withdrawAnnouncement
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:announcement:write
+      parameters:
+        - { name: announcementId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WithdrawRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/AnnouncementDetailResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/announcements/{announcementId}/pin:
+    post:
+      tags: [公告]
+      summary: 公告置顶/取消置顶
+      operationId: pinAnnouncement
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:announcement:write
+      parameters:
+        - { name: announcementId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PinRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/AnnouncementDetailResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/announcements/{announcementId}/read:
+    post:
+      tags: [公告]
+      summary: 公告已读回执
+      description: 幂等写入；重复调用返回 `alreadyRead=true`，已读人数不重复累计。
+      operationId: readAnnouncement
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: announcementId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 已读回执
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ReadReceipt' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/announcements/{announcementId}/receipts:
+    get:
+      tags: [公告]
+      summary: 公告已读回执列表
+      operationId: listAnnouncementReceipts
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:announcement:write
+      parameters:
+        - { name: announcementId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 已读回执
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ReadReceiptRecord' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/document-folders:
+    get:
+      tags: [文档与知识库]
+      summary: 知识库文件夹列表
+      description: 返回扁平文件夹列表，含目录路径与文档数量。
+      operationId: listDocumentFolders
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      responses:
+        '200':
+          description: 文件夹列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Folder' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [文档与知识库]
+      summary: 新建文件夹
+      operationId: createDocumentFolder
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:document:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FolderRequest' }
+      responses:
+        '200':
+          description: 新建结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Folder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/documents:
+    get:
+      tags: [文档与知识库]
+      summary: 文档分页列表
+      description: 仅返回当前用户可见的文档：公开、部门（需维护权限）与本人私有。
+      operationId: listDocuments
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: folderId, in: query, schema: { type: string } }
+        - { name: visibility, in: query, schema: { $ref: '#/components/schemas/Visibility' } }
+        - { name: keyword, in: query, schema: { type: string }, description: 标题、摘要或当前版本正文模糊匹配 }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 文档分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DocumentPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [文档与知识库]
+      summary: 新建文档
+      description: 创建时自动生成版本 1。
+      operationId: createDocument
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:document:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/DocumentDetailResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/documents/search:
+    get:
+      tags: [文档与知识库]
+      summary: 文档搜索
+      description: 标题、摘要与当前版本正文全文检索，结果受文档可见性约束。
+      operationId: searchDocuments
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 搜索结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DocumentPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/documents/{documentId}:
+    get:
+      tags: [文档与知识库]
+      summary: 文档详情
+      description: 返回当前版本正文、附件元数据；不可见文档返回 403。
+      operationId: getDocument
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: documentId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          $ref: '#/components/responses/DocumentDetailResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [文档与知识库]
+      summary: 编辑文档
+      description: 仅所有者、平台管理员或部门文档维护者；提交 content 时自动递增版本。
+      operationId: updateDocument
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:document:write
+      parameters:
+        - { name: documentId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/DocumentDetailResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/documents/{documentId}/versions:
+    get:
+      tags: [文档与知识库]
+      summary: 文档版本列表
+      description: 按版本号倒序返回全部版本。
+      operationId: listDocumentVersions
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: documentId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 版本列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/DocumentVersion' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/documents/{documentId}/versions/{versionNo}:
+    get:
+      tags: [文档与知识库]
+      summary: 文档指定版本
+      operationId: getDocumentVersion
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: documentId, in: path, required: true, schema: { type: string } }
+        - { name: versionNo, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: 版本详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DocumentVersion' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/meeting-rooms:
+    get:
+      tags: [会议]
+      summary: 会议室列表
+      operationId: listMeetingRooms
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      responses:
+        '200':
+          description: 会议室列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/MeetingRoom' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [会议]
+      summary: 新增会议室
+      operationId: createMeetingRoom
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:meeting:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MeetingRoomRequest' }
+      responses:
+        '200':
+          description: 新建结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MeetingRoom' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/meetings:
+    get:
+      tags: [会议]
+      summary: 会议分页列表
+      operationId: listMeetings
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: roomId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/MeetingStatus' } }
+        - { name: dateFrom, in: query, schema: { type: string, format: date } }
+        - { name: dateTo, in: query, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 会议分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MeetingPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [会议]
+      summary: 预约会议
+      description: 自动加入组织者；同一会议室时间区间重叠返回 409；成功后发布 `fl.oac.meeting.created.v1`。
+      operationId: createMeeting
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:meeting:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MeetingRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/MeetingResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/meetings/reminders:
+    get:
+      tags: [会议]
+      summary: 会议提醒
+      description: 返回窗口内即将开始的已预约会议，按开始时间升序。
+      operationId: listMeetingReminders
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: withinMinutes, in: query, schema: { type: integer, minimum: 0, maximum: 10080, default: 1440 } }
+      responses:
+        '200':
+          description: 即将开始的会议
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Meeting' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/meetings/{meetingId}:
+    get:
+      tags: [会议]
+      summary: 会议详情
+      operationId: getMeeting
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: meetingId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          $ref: '#/components/responses/MeetingResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [会议]
+      summary: 修改会议
+      description: 改期或更换会议室时重新做冲突检测，冲突返回 409。
+      operationId: updateMeeting
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:meeting:write
+      parameters:
+        - { name: meetingId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MeetingRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/MeetingResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/meetings/{meetingId}/cancel:
+    post:
+      tags: [会议]
+      summary: 取消会议
+      description: 仅已预约会议可取消，取消后释放会议室时段。
+      operationId: cancelMeeting
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:meeting:write
+      parameters:
+        - { name: meetingId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          $ref: '#/components/responses/MeetingResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/meetings/{meetingId}/minutes:
+    get:
+      tags: [会议]
+      summary: 会议纪要
+      operationId: getMeetingMinutes
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: meetingId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 会议纪要
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Minutes' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [会议]
+      summary: 保存会议纪要
+      description: 每场会议一份纪要，重复保存为更新。
+      operationId: saveMeetingMinutes
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:meeting:write
+      parameters:
+        - { name: meetingId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MinutesRequest' }
+      responses:
+        '200':
+          description: 会议纪要
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Minutes' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/schedules:
+    get:
+      tags: [日程]
+      summary: 日程列表
+      description: 不传 scope 时返回团队日程与本人个人日程；scope=PERSONAL 仅本人。
+      operationId: listSchedules
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: scope, in: query, schema: { type: string, enum: [PERSONAL, TEAM] } }
+        - { name: dateFrom, in: query, schema: { type: string, format: date } }
+        - { name: dateTo, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: 日程列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Schedule' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [日程]
+      summary: 新建日程
+      operationId: createSchedule
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleRequest' }
+      responses:
+        '200':
+          description: 新建结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Schedule' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/schedules/{scheduleId}:
+    put:
+      tags: [日程]
+      summary: 修改日程
+      description: 个人日程仅本人（或有会议维护权限者）可修改。
+      operationId: updateSchedule
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: scheduleId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleRequest' }
+      responses:
+        '200':
+          description: 更新结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Schedule' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/tasks:
+    get:
+      tags: [任务]
+      summary: 任务分页列表
+      description: 个人任务仅创建人与负责人可见；团队任务全租户可见。
+      operationId: listTasks
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/TaskStatus' } }
+        - { name: assigneeId, in: query, schema: { type: string } }
+        - { name: taskType, in: query, schema: { type: string, enum: [PERSONAL, TEAM] } }
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 任务分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TaskPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [任务]
+      summary: 新建任务
+      description: 创建即指派，发布 `fl.oac.task.assigned.v1`。
+      operationId: createTask
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:task:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/TaskDetailResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/tasks/{taskId}:
+    get:
+      tags: [任务]
+      summary: 任务详情
+      description: 含评论列表。
+      operationId: getTask
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: taskId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          $ref: '#/components/responses/TaskDetailResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [任务]
+      summary: 更新任务
+      description: 状态流转仅允许 待处理→进行中/已取消、进行中→待验收/已完成/已取消、待验收→已完成/进行中/已取消，已完成与已取消为终态；非法流转返回 409；改派负责人时再次发布指派事件。
+      operationId: updateTask
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:task:write
+      parameters:
+        - { name: taskId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/TaskDetailResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/tasks/{taskId}/comments:
+    get:
+      tags: [任务]
+      summary: 任务评论列表
+      operationId: listTaskComments
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: taskId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 评论列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/TaskComment' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [任务]
+      summary: 新增任务评论
+      operationId: commentTask
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:task:write
+      parameters:
+        - { name: taskId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CommentRequest' }
+      responses:
+        '200':
+          description: 新增评论
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TaskComment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/attachments:
+    get:
+      tags: [附件]
+      summary: 附件元数据列表
+      operationId: listAttachments
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:read
+      parameters:
+        - { name: bizType, in: query, required: true, schema: { $ref: '#/components/schemas/AttachmentBizType' } }
+        - { name: bizId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 附件元数据
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Attachment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [附件]
+      summary: 登记附件元数据
+      description: 文件本体由对象存储承载，此处仅登记元数据并校验业务对象存在。
+      operationId: createAttachment
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:announcement:write,oac:document:write,oac:meeting:write,oac:task:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttachmentRequest' }
+      responses:
+        '200':
+          description: 附件元数据
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Attachment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ---------------------------------------------------------------- 档案管理
+
+  /api/oac/archive-meta/options:
+    get:
+      tags: [档案管理]
+      summary: 档案元数据字典
+      description: 返回档案层级（案卷/文件）、密级、档案状态与借阅状态。
+      operationId: getArchiveMetaOptions
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:read
+      responses:
+        '200':
+          description: 档案元数据
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ArchiveMetaOptions' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/archive-categories:
+    get:
+      tags: [档案管理]
+      summary: 档案分类列表
+      operationId: listArchiveCategories
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:read
+      responses:
+        '200':
+          description: 档案分类
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ArchiveCategory' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [档案管理]
+      summary: 新增档案分类
+      operationId: createArchiveCategory
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ArchiveCategoryRequest' }
+      responses:
+        '200':
+          description: 档案分类
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ArchiveCategory' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/archives:
+    get:
+      tags: [档案管理]
+      summary: 档案分页列表
+      operationId: listArchives
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:read
+      parameters:
+        - { name: categoryId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ArchiveStatus' } }
+        - { name: archiveLevel, in: query, schema: { $ref: '#/components/schemas/ArchiveLevel' } }
+        - { name: securityLevel, in: query, schema: { $ref: '#/components/schemas/SecurityLevel' } }
+        - { name: keyword, in: query, schema: { type: string }, description: 题名/档案号/说明模糊匹配 }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 档案分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ArchivePage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [档案管理]
+      summary: 新建档案
+      operationId: createArchive
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ArchiveRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/ArchiveDetailResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/archives/search:
+    get:
+      tags: [档案管理]
+      summary: 档案检索
+      description: 按题名、档案号与说明全文模糊检索，结果仍受租户隔离约束。
+      operationId: searchArchives
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:read
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 档案分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ArchivePage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/archives/retention-reminders:
+    get:
+      tags: [档案管理]
+      summary: 保管期到期提醒
+      description: 返回已归档且到期日落在预警窗口内（含已到期）的档案，按到期日升序。
+      operationId: listArchiveRetentionReminders
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:read
+      parameters:
+        - { name: withinDays, in: query, schema: { type: integer, minimum: 1, maximum: 3650, default: 90 } }
+      responses:
+        '200':
+          description: 到期提醒
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/RetentionReminder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/archives/{recordId}:
+    get:
+      tags: [档案管理]
+      summary: 档案详情
+      description: 返回元数据、版本、附件数量与当前借阅；读取写入访问日志。
+      operationId: getArchive
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:read
+      parameters:
+        - { name: recordId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          $ref: '#/components/responses/ArchiveDetailResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [档案管理]
+      summary: 更新档案元数据
+      description: 题名或说明变化时自动升版；已销毁档案不可编辑。
+      operationId: updateArchive
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:write
+      parameters:
+        - { name: recordId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ArchiveRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/ArchiveDetailResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/archives/{recordId}/archive:
+    post:
+      tags: [档案管理]
+      summary: 归档
+      description: 仅待归档档案可归档；按保管年限计算到期日并发布 `fl.oac.archive.archived.v1`。
+      operationId: archiveRecord
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:write
+      parameters:
+        - { name: recordId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          $ref: '#/components/responses/ArchiveDetailResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/archives/{recordId}/retention/renew:
+    post:
+      tags: [档案管理]
+      summary: 保管期续期
+      operationId: renewArchiveRetention
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:write
+      parameters:
+        - { name: recordId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RetentionRenewRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/ArchiveDetailResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/archives/{recordId}/versions:
+    get:
+      tags: [档案管理]
+      summary: 档案版本列表
+      operationId: listArchiveVersions
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:read
+      parameters:
+        - { name: recordId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 档案版本
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ArchiveVersion' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/archives/{recordId}/access-logs:
+    get:
+      tags: [档案管理]
+      summary: 档案访问日志
+      operationId: listArchiveAccessLogs
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:read
+      parameters:
+        - { name: recordId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 访问日志
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ArchiveAccessLog' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/archive-borrows:
+    get:
+      tags: [档案管理]
+      summary: 借阅记录分页列表
+      description: 无档案维护权限的用户仅能看到本人借阅记录。
+      operationId: listArchiveBorrows
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:read
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/BorrowStatus' } }
+        - { name: recordId, in: query, schema: { type: string } }
+        - { name: borrowerId, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 借阅分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BorrowPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [档案管理]
+      summary: 提交借阅申请
+      operationId: requestArchiveBorrow
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:borrow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BorrowRequest' }
+      responses:
+        '200':
+          description: 借阅记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ArchiveBorrow' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/archive-borrows/{borrowId}/approve:
+    post:
+      tags: [档案管理]
+      summary: 审批通过借阅
+      description: 仅待审批记录可审批；发布 `fl.oac.archive.borrowed.v1`。
+      operationId: approveArchiveBorrow
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:borrow
+      parameters:
+        - { name: borrowId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 借阅记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ArchiveBorrow' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/archive-borrows/{borrowId}/reject:
+    post:
+      tags: [档案管理]
+      summary: 驳回借阅
+      operationId: rejectArchiveBorrow
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:borrow
+      parameters:
+        - { name: borrowId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BorrowRejectRequest' }
+      responses:
+        '200':
+          description: 借阅记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ArchiveBorrow' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/archive-borrows/{borrowId}/return:
+    post:
+      tags: [档案管理]
+      summary: 归还档案
+      operationId: returnArchiveBorrow
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:archive:borrow
+      parameters:
+        - { name: borrowId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 借阅记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ArchiveBorrow' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- 知识库
+
+  /api/oac/knowledge-meta/options:
+    get:
+      tags: [知识库]
+      summary: 知识库元数据字典
+      operationId: getKnowledgeMetaOptions
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:read
+      responses:
+        '200':
+          description: 知识库元数据
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/KnowledgeMetaOptions' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/knowledge-spaces:
+    get:
+      tags: [知识库]
+      summary: 知识空间列表
+      operationId: listKnowledgeSpaces
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:read
+      responses:
+        '200':
+          description: 知识空间
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/KnowledgeSpace' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [知识库]
+      summary: 新建知识空间
+      operationId: createKnowledgeSpace
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KnowledgeSpaceRequest' }
+      responses:
+        '200':
+          description: 知识空间
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/KnowledgeSpace' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/knowledge-spaces/{spaceId}/categories:
+    get:
+      tags: [知识库]
+      summary: 知识分类列表
+      operationId: listKnowledgeCategories
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:read
+      parameters:
+        - { name: spaceId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 知识分类
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/KnowledgeCategory' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [知识库]
+      summary: 新增知识分类
+      operationId: createKnowledgeCategory
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:write
+      parameters:
+        - { name: spaceId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KnowledgeCategoryRequest' }
+      responses:
+        '200':
+          description: 知识分类
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/KnowledgeCategory' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/knowledge/articles:
+    get:
+      tags: [知识库]
+      summary: 知识文章分页列表
+      description: 按可见性过滤；非作者仅能看到已发布且可见性允许的文章。
+      operationId: listKnowledgeArticles
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:read
+      parameters:
+        - { name: spaceId, in: query, schema: { type: string } }
+        - { name: categoryId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/KnowledgeStatus' } }
+        - { name: visibility, in: query, schema: { $ref: '#/components/schemas/KnowledgeVisibility' } }
+        - { name: keyword, in: query, schema: { type: string }, description: 标题/摘要/关键词/正文模糊匹配 }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 知识文章分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ArticlePage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [知识库]
+      summary: 新建知识文章
+      operationId: createKnowledgeArticle
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ArticleRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/ArticleDetailResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/knowledge/articles/search:
+    get:
+      tags: [知识库]
+      summary: 知识全文检索
+      operationId: searchKnowledgeArticles
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:read
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 知识文章分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ArticlePage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/knowledge/articles/{articleId}:
+    get:
+      tags: [知识库]
+      summary: 知识文章详情
+      description: 返回正文、版本号、附件与评论，并累加阅读数；可见性不允许时返回 403。
+      operationId: getKnowledgeArticle
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:read
+      parameters:
+        - { name: articleId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          $ref: '#/components/responses/ArticleDetailResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [知识库]
+      summary: 更新知识文章
+      description: 标题或正文变化时自动升版；已驳回文章修改后回到草稿。
+      operationId: updateKnowledgeArticle
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:write
+      parameters:
+        - { name: articleId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ArticleRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/ArticleDetailResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/knowledge/articles/{articleId}/submit:
+    post:
+      tags: [知识库]
+      summary: 提交审核
+      operationId: submitKnowledgeArticle
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:write
+      parameters:
+        - { name: articleId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          $ref: '#/components/responses/ArticleDetailResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/knowledge/articles/{articleId}/publish:
+    post:
+      tags: [知识库]
+      summary: 发布知识文章
+      description: 重复发布返回 409；首次发布写入 `fl.oac.knowledge.published.v1`。
+      operationId: publishKnowledgeArticle
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:publish
+      parameters:
+        - { name: articleId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          $ref: '#/components/responses/ArticleDetailResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/knowledge/articles/{articleId}/reject:
+    post:
+      tags: [知识库]
+      summary: 驳回知识文章
+      operationId: rejectKnowledgeArticle
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:publish
+      parameters:
+        - { name: articleId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RejectRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/ArticleDetailResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/knowledge/articles/{articleId}/versions:
+    get:
+      tags: [知识库]
+      summary: 知识文章版本列表
+      operationId: listKnowledgeArticleVersions
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:read
+      parameters:
+        - { name: articleId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 文章版本
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ArticleVersion' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/knowledge/articles/{articleId}/versions/{versionNo}:
+    get:
+      tags: [知识库]
+      summary: 知识文章指定版本
+      operationId: getKnowledgeArticleVersion
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:read
+      parameters:
+        - { name: articleId, in: path, required: true, schema: { type: string } }
+        - { name: versionNo, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: 文章版本
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ArticleVersion' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/knowledge/articles/{articleId}/comments:
+    get:
+      tags: [知识库]
+      summary: 知识文章评论列表
+      operationId: listKnowledgeComments
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:read
+      parameters:
+        - { name: articleId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 评论
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/KnowledgeComment' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [知识库]
+      summary: 新增知识文章评论
+      operationId: createKnowledgeComment
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:knowledge:write
+      parameters:
+        - { name: articleId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KnowledgeCommentRequest' }
+      responses:
+        '200':
+          description: 评论
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/KnowledgeComment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/meta/options:
+    get:
+      tags: [行政服务]
+      summary: 行政服务元数据字典
+      operationId: getOacAdminMetaOptions
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      responses:
+        '200':
+          description: 行政服务元数据字典
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminMetaOptions' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/admin/vehicles:
+    get:
+      tags: [行政服务]
+      summary: 车辆列表
+      operationId: listAdminVehicles
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: keyword, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 车辆列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AdminVehicle' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/vehicles:
+    post:
+      tags: [行政服务]
+      summary: 新增车辆
+      operationId: createAdminVehicle
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminVehicleSaveRequest' }
+      responses:
+        '200':
+          description: 新增车辆
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVehicle' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/drivers:
+    get:
+      tags: [行政服务]
+      summary: 司机列表
+      operationId: listAdminDrivers
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: keyword, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 司机列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AdminDriver' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/drivers:
+    post:
+      tags: [行政服务]
+      summary: 新增司机
+      operationId: createAdminDriver
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminDriverSaveRequest' }
+      responses:
+        '200':
+          description: 新增司机
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminDriver' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/vehicle-requests:
+    get:
+      tags: [行政服务]
+      summary: 用车申请分页
+      operationId: listAdminVehicleRequests
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: applicantId, in: query, schema: { type: string } }
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: string } }
+        - { name: size, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 用车申请分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVehicleTripPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/vehicle-requests:
+    post:
+      tags: [行政服务]
+      summary: 提交用车申请
+      operationId: createAdminVehicleRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminVehicleTripRequest' }
+      responses:
+        '200':
+          description: 提交用车申请
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVehicleTrip' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/admin/vehicle-requests/{requestId}:
+    get:
+      tags: [行政服务]
+      summary: 用车申请详情
+      operationId: getAdminVehicleRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 用车申请详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVehicleTrip' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/vehicle-requests/{requestId}/approve:
+    post:
+      tags: [行政服务]
+      summary: 审批用车申请
+      operationId: approveAdminVehicleRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 审批用车申请
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVehicleTrip' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/vehicle-requests/{requestId}/reject:
+    post:
+      tags: [行政服务]
+      summary: 驳回用车申请
+      operationId: rejectAdminVehicleRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RejectRequest' }
+      responses:
+        '200':
+          description: 驳回用车申请
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVehicleTrip' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/vehicle-requests/{requestId}/dispatch:
+    post:
+      tags: [行政服务]
+      summary: 派车
+      operationId: dispatchAdminVehicleRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminVehicleDispatchRequest' }
+      responses:
+        '200':
+          description: 派车
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVehicleTrip' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/vehicle-requests/{requestId}/return:
+    post:
+      tags: [行政服务]
+      summary: 归还车辆与里程核算
+      operationId: returnAdminVehicleRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminVehicleReturnRequest' }
+      responses:
+        '200':
+          description: 归还车辆与里程核算
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVehicleTrip' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/vehicle-requests/{requestId}/cancel:
+    post:
+      tags: [行政服务]
+      summary: 取消用车申请
+      operationId: cancelAdminVehicleRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 取消用车申请
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVehicleTrip' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/visitors:
+    get:
+      tags: [行政服务]
+      summary: 访客申请分页
+      operationId: listAdminVisitors
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: string } }
+        - { name: size, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 访客申请分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVisitorPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/visitors:
+    post:
+      tags: [行政服务]
+      summary: 提交访客申请
+      operationId: createAdminVisitor
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminVisitorRequest' }
+      responses:
+        '200':
+          description: 提交访客申请
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVisitor' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/visitors/{visitorId}:
+    get:
+      tags: [行政服务]
+      summary: 访客详情
+      operationId: getAdminVisitor
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: visitorId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 访客详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVisitor' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/visitors/{visitorId}/approve:
+    post:
+      tags: [行政服务]
+      summary: 审批访客申请
+      operationId: approveAdminVisitor
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      parameters:
+        - { name: visitorId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 审批访客申请
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVisitor' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/visitors/{visitorId}/reject:
+    post:
+      tags: [行政服务]
+      summary: 驳回访客申请
+      operationId: rejectAdminVisitor
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      parameters:
+        - { name: visitorId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RejectRequest' }
+      responses:
+        '200':
+          description: 驳回访客申请
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVisitor' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/visitors/{visitorId}/check-in:
+    post:
+      tags: [行政服务]
+      summary: 访客入访登记
+      operationId: checkInAdminVisitor
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      parameters:
+        - { name: visitorId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminVisitorCheckInRequest' }
+      responses:
+        '200':
+          description: 访客入访登记
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVisitor' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/visitors/{visitorId}/check-out:
+    post:
+      tags: [行政服务]
+      summary: 访客离访登记
+      operationId: checkOutAdminVisitor
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      parameters:
+        - { name: visitorId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 访客离访登记
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVisitor' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/visitors/{visitorId}/cancel:
+    post:
+      tags: [行政服务]
+      summary: 取消访客申请
+      operationId: cancelAdminVisitor
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      parameters:
+        - { name: visitorId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 取消访客申请
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminVisitor' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/access-passes:
+    get:
+      tags: [行政服务]
+      summary: 门禁通行证列表
+      operationId: listAdminAccessPasses
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: visitorId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 门禁通行证列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AdminAccessPass' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/access-passes:
+    post:
+      tags: [行政服务]
+      summary: 签发门禁通行证
+      operationId: createAdminAccessPass
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminAccessPassRequest' }
+      responses:
+        '200':
+          description: 签发门禁通行证
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminAccessPass' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/access-passes/{passId}/revoke:
+    post:
+      tags: [行政服务]
+      summary: 撤销门禁通行证
+      operationId: revokeAdminAccessPass
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      parameters:
+        - { name: passId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 撤销门禁通行证
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminAccessPass' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/supply-items:
+    get:
+      tags: [行政服务]
+      summary: 办公用品目录
+      operationId: listAdminSupplyItems
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: keyword, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 办公用品目录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AdminSupplyItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/supply-items:
+    post:
+      tags: [行政服务]
+      summary: 新增办公用品
+      operationId: createAdminSupplyItem
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminSupplyItemRequest' }
+      responses:
+        '200':
+          description: 新增办公用品
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminSupplyItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/supply-requests:
+    get:
+      tags: [行政服务]
+      summary: 用品领用分页
+      operationId: listAdminSupplyRequests
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: requesterId, in: query, schema: { type: string } }
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: string } }
+        - { name: size, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 用品领用分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminSupplyRequestPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/supply-requests:
+    post:
+      tags: [行政服务]
+      summary: 提交用品领用申请
+      operationId: createAdminSupplyRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminSupplyRequestCreateRequest' }
+      responses:
+        '200':
+          description: 提交用品领用申请
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminSupplyRequest' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/supply-requests/{requestId}:
+    get:
+      tags: [行政服务]
+      summary: 用品领用详情
+      operationId: getAdminSupplyRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 用品领用详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminSupplyRequest' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/supply-requests/{requestId}/approve:
+    post:
+      tags: [行政服务]
+      summary: 审批用品领用
+      operationId: approveAdminSupplyRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 审批用品领用
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminSupplyRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/supply-requests/{requestId}/reject:
+    post:
+      tags: [行政服务]
+      summary: 驳用品领用
+      operationId: rejectAdminSupplyRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RejectRequest' }
+      responses:
+        '200':
+          description: 驳用品领用
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminSupplyRequest' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/supply-requests/{requestId}/issue:
+    post:
+      tags: [行政服务]
+      summary: 用品出库
+      operationId: issueAdminSupplyRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminSupplyIssueRequest' }
+      responses:
+        '200':
+          description: 用品出库
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminSupplyRequest' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/supply-requests/{requestId}/cancel:
+    post:
+      tags: [行政服务]
+      summary: 取消用品领用
+      operationId: cancelAdminSupplyRequest
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 取消用品领用
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminSupplyRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/supply-issues:
+    get:
+      tags: [行政服务]
+      summary: 用品出库记录
+      operationId: listAdminSupplyIssues
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: requestId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 用品出库记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AdminSupplyIssue' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/meal-menus:
+    get:
+      tags: [行政服务]
+      summary: 食堂菜单
+      operationId: listAdminMealMenus
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: date, in: query, schema: { type: string } }
+        - { name: mealType, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 食堂菜单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AdminMealMenu' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/meal-menus:
+    post:
+      tags: [行政服务]
+      summary: 发布食堂菜单
+      operationId: createAdminMealMenu
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminMealMenuRequest' }
+      responses:
+        '200':
+          description: 发布食堂菜单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminMealMenu' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/meal-orders:
+    get:
+      tags: [行政服务]
+      summary: 订餐分页
+      operationId: listAdminMealOrders
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: date, in: query, schema: { type: string } }
+        - { name: mealType, in: query, schema: { type: string } }
+        - { name: userId, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: string } }
+        - { name: size, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 订餐分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminMealOrderPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/meal-orders:
+    post:
+      tags: [行政服务]
+      summary: 员工订餐
+      operationId: createAdminMealOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminMealOrderRequest' }
+      responses:
+        '200':
+          description: 员工订餐
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminMealOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/meal-orders/{orderId}:
+    get:
+      tags: [行政服务]
+      summary: 订餐详情
+      operationId: getAdminMealOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 订餐详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminMealOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/meal-orders/{orderId}/cancel:
+    post:
+      tags: [行政服务]
+      summary: 取消订餐
+      operationId: cancelAdminMealOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 取消订餐
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminMealOrder' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/meal-subsidies:
+    get:
+      tags: [行政服务]
+      summary: 餐补列表
+      operationId: listAdminMealSubsidies
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: period, in: query, schema: { type: string } }
+        - { name: userId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 餐补列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AdminMealSubsidy' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/meal-subsidies/generate:
+    post:
+      tags: [行政服务]
+      summary: 按月归集餐补
+      operationId: generateAdminMealSubsidies
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminSubsidyGenerateRequest' }
+      responses:
+        '200':
+          description: 按月归集餐补
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminSubsidyGenerateResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/admin/meal-subsidies/{subsidyId}/issue:
+    post:
+      tags: [行政服务]
+      summary: 发放餐补
+      operationId: issueAdminMealSubsidy
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      parameters:
+        - { name: subsidyId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 发放餐补
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminMealSubsidy' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/dorm-rooms:
+    get:
+      tags: [行政服务]
+      summary: 宿舍房间列表
+      operationId: listAdminDormRooms
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: keyword, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 宿舍房间列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AdminDormRoom' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/dorm-rooms:
+    post:
+      tags: [行政服务]
+      summary: 新增宿舍房间
+      operationId: createAdminDormRoom
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminDormRoomRequest' }
+      responses:
+        '200':
+          description: 新增宿舍房间
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminDormRoom' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/dorm-assignments:
+    get:
+      tags: [行政服务]
+      summary: 宿舍分配分页
+      operationId: listAdminDormAssignments
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: employeeId, in: query, schema: { type: string } }
+        - { name: roomId, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: string } }
+        - { name: size, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 宿舍分配分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminDormAssignmentPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/dorm-assignments:
+    post:
+      tags: [行政服务]
+      summary: 办理宿舍入住
+      operationId: createAdminDormAssignment
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminDormAssignmentRequest' }
+      responses:
+        '200':
+          description: 办理宿舍入住
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminDormAssignment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/dorm-assignments/{assignmentId}/check-out:
+    post:
+      tags: [行政服务]
+      summary: 办理宿舍退宿
+      operationId: checkOutAdminDormAssignment
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      parameters:
+        - { name: assignmentId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCheckOutRequest' }
+      responses:
+        '200':
+          description: 办理宿舍退宿
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminDormAssignment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/expenses:
+    get:
+      tags: [行政服务]
+      summary: 行政费用分页
+      operationId: listAdminExpenses
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: string } }
+        - { name: size, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 行政费用分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminExpensePage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/expenses:
+    post:
+      tags: [行政服务]
+      summary: 新增行政费用
+      operationId: createAdminExpense
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminExpenseRequest' }
+      responses:
+        '200':
+          description: 新增行政费用
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminExpense' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/oac/admin/expenses/{expenseId}:
+    get:
+      tags: [行政服务]
+      summary: 行政费用详情
+      operationId: getAdminExpense
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: expenseId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 行政费用详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminExpense' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/expenses/{expenseId}/submit:
+    post:
+      tags: [行政服务]
+      summary: 提交行政费用审批
+      operationId: submitAdminExpense
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      parameters:
+        - { name: expenseId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 提交行政费用审批
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminExpense' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/expenses/{expenseId}/approve:
+    post:
+      tags: [行政服务]
+      summary: 审批行政费用
+      operationId: approveAdminExpense
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      parameters:
+        - { name: expenseId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 审批行政费用
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminExpense' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/expenses/{expenseId}/reject:
+    post:
+      tags: [行政服务]
+      summary: 驳回行政费用
+      operationId: rejectAdminExpense
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      parameters:
+        - { name: expenseId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RejectRequest' }
+      responses:
+        '200':
+          description: 驳回行政费用
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminExpense' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/expense-claims:
+    get:
+      tags: [行政服务]
+      summary: 报销归集批次列表
+      operationId: listAdminExpenseClaims
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: period, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 报销归集批次列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AdminExpenseClaim' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/expense-claims/{claimId}:
+    get:
+      tags: [行政服务]
+      summary: 报销归集批次详情
+      operationId: getAdminExpenseClaim
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: claimId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 报销归集批次详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminExpenseClaim' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/expense-claims:
+    post:
+      tags: [行政服务]
+      summary: 按期间归集行政费用
+      operationId: createAdminExpenseClaim
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminClaimCreateRequest' }
+      responses:
+        '200':
+          description: 按期间归集行政费用
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminExpenseClaim' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/expense-claims/{claimId}/submit:
+    post:
+      tags: [行政服务]
+      summary: 提交报销单引用
+      operationId: submitAdminExpenseClaim
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:approve
+      parameters:
+        - { name: claimId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminClaimSubmitRequest' }
+      responses:
+        '200':
+          description: 提交报销单引用
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminExpenseClaim' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/service-catalogs:
+    get:
+      tags: [行政服务]
+      summary: 行政服务目录
+      operationId: listAdminServiceCatalogs
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: category, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 行政服务目录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AdminServiceCatalog' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/service-catalogs:
+    post:
+      tags: [行政服务]
+      summary: 新增行政服务目录
+      operationId: createAdminServiceCatalog
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminServiceCatalogRequest' }
+      responses:
+        '200':
+          description: 新增行政服务目录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminServiceCatalog' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/tickets:
+    get:
+      tags: [行政服务]
+      summary: 行政工单分页
+      operationId: listAdminTickets
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: priority, in: query, schema: { type: string } }
+        - { name: assigneeId, in: query, schema: { type: string } }
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: string } }
+        - { name: size, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 行政工单分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminTicketPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/tickets:
+    post:
+      tags: [行政服务]
+      summary: 提交行政工单
+      operationId: createAdminTicket
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminTicketCreateRequest' }
+      responses:
+        '200':
+          description: 提交行政工单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminTicket' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/tickets/{ticketId}:
+    get:
+      tags: [行政服务]
+      summary: 行政工单详情
+      operationId: getAdminTicket
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: ticketId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 行政工单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminTicketDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/tickets/{ticketId}/logs:
+    get:
+      tags: [行政服务]
+      summary: 行政工单处理记录
+      operationId: listAdminTicketLogs
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:read
+      parameters:
+        - { name: ticketId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 行政工单处理记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AdminTicketLog' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/oac/admin/tickets/{ticketId}/accept:
+    post:
+      tags: [行政服务]
+      summary: 受理行政工单
+      operationId: acceptAdminTicket
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      parameters:
+        - { name: ticketId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminTicketAcceptRequest' }
+      responses:
+        '200':
+          description: 受理行政工单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminTicket' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/tickets/{ticketId}/process:
+    post:
+      tags: [行政服务]
+      summary: 行政工单进入处理中
+      operationId: processAdminTicket
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      parameters:
+        - { name: ticketId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminTicketProcessRequest' }
+      responses:
+        '200':
+          description: 行政工单进入处理中
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminTicket' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/tickets/{ticketId}/complete:
+    post:
+      tags: [行政服务]
+      summary: 完成行政工单
+      operationId: completeAdminTicket
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      parameters:
+        - { name: ticketId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminTicketCompleteRequest' }
+      responses:
+        '200':
+          description: 完成行政工单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminTicket' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/oac/admin/tickets/{ticketId}/cancel:
+    post:
+      tags: [行政服务]
+      summary: 取消行政工单
+      operationId: cancelAdminTicket
+      security: [{ bearerAuth: [] }]
+      x-permission: oac:admin:write
+      parameters:
+        - { name: ticketId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminTicketProcessRequest' }
+      responses:
+        '200':
+          description: 取消行政工单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminTicket' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    MetaOptionsResponse:
+      description: 元数据字典
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MetaOptions' }
+    AnnouncementDetailResponse:
+      description: 公告详情
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/AnnouncementDetail' }
+    DocumentDetailResponse:
+      description: 文档详情
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/DocumentDetail' }
+    MeetingResponse:
+      description: 会议详情
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Meeting' }
+    TaskDetailResponse:
+      description: 任务详情
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TaskDetail' }
+    ArchiveDetailResponse:
+      description: 档案详情
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/ArchiveRecordDetail' }
+    ArticleDetailResponse:
+      description: 知识文章详情
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/ArticleDetail' }
+    Unauthorized:
+      description: 缺少身份上下文
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    BadRequest:
+      description: 参数校验失败
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: 缺少权限或越过数据可见性
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 资源不存在或不属于当前租户
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 状态机冲突或会议室时段冲突
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Envelope:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, example: OK }
+        message: { type: string }
+        requestId: { type: string }
+        data: { nullable: true }
+    Error:
+      type: object
+      properties:
+        code: { type: string, example: FL100403 }
+        message: { type: string }
+        requestId: { type: string }
+        data: { nullable: true }
+    Option:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+    MetaOptions:
+      type: object
+      properties:
+        announcementCategories:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        visibilities:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        announcementStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        taskStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        taskTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        priorities:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        meetingStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        attendanceStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        attachmentBizTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+
+    AnnouncementStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, WITHDRAWN]
+    Visibility:
+      type: string
+      enum: [PUBLIC, DEPARTMENT, PRIVATE]
+    TaskStatus:
+      type: string
+      enum: [TODO, IN_PROGRESS, REVIEW, DONE, CANCELLED]
+    MeetingStatus:
+      type: string
+      enum: [BOOKED, CANCELLED, FINISHED]
+    AttachmentBizType:
+      type: string
+      enum: [ANNOUNCEMENT, DOCUMENT, MEETING, TASK, ARCHIVE_RECORD, KNOWLEDGE_ARTICLE]
+
+    AnnouncementCategory:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        sortOrder: { type: integer }
+    AnnouncementSummary:
+      type: object
+      properties:
+        id: { type: string }
+        categoryId: { type: string }
+        categoryName: { type: string }
+        title: { type: string }
+        summary: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/AnnouncementStatus' }
+        statusLabel: { type: string }
+        pinned: { type: boolean }
+        publisherName: { type: string, nullable: true }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        viewCount: { type: integer }
+        readCount: { type: integer }
+        readByCurrentUser: { type: boolean }
+    AnnouncementDetail:
+      allOf:
+        - $ref: '#/components/schemas/AnnouncementSummary'
+        - type: object
+          properties:
+            content: { type: string }
+            publisherId: { type: string, nullable: true }
+            withdrawnAt: { type: string, format: date-time, nullable: true }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+            attachments:
+              type: array
+              items: { $ref: '#/components/schemas/Attachment' }
+    AnnouncementPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AnnouncementSummary' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+    AnnouncementRequest:
+      type: object
+      required: [title, content]
+      properties:
+        categoryId: { type: string, description: 新建时必填，编辑时为空表示不变 }
+        title: { type: string, maxLength: 200 }
+        summary: { type: string, maxLength: 500, nullable: true }
+        content: { type: string, maxLength: 8000 }
+        pinned: { type: boolean, default: false }
+    PinRequest:
+      type: object
+      properties:
+        pinned: { type: boolean, default: true }
+    WithdrawRequest:
+      type: object
+      properties:
+        reason: { type: string, maxLength: 500 }
+    ReadReceipt:
+      type: object
+      properties:
+        announcementId: { type: string }
+        userId: { type: string }
+        userName: { type: string, nullable: true }
+        readAt: { type: string, format: date-time }
+        alreadyRead: { type: boolean }
+        readCount: { type: integer }
+    ReadReceiptRecord:
+      type: object
+      properties:
+        userId: { type: string }
+        userName: { type: string, nullable: true }
+        readAt: { type: string, format: date-time }
+
+    Folder:
+      type: object
+      properties:
+        id: { type: string }
+        parentId: { type: string, nullable: true }
+        name: { type: string }
+        path: { type: string }
+        sortOrder: { type: integer }
+        documentCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+    FolderRequest:
+      type: object
+      required: [name]
+      properties:
+        parentId: { type: string, nullable: true }
+        name: { type: string, maxLength: 128 }
+        sortOrder: { type: integer, minimum: 0, maximum: 9999, default: 100 }
+    DocumentSummary:
+      type: object
+      properties:
+        id: { type: string }
+        folderId: { type: string, nullable: true }
+        folderName: { type: string, nullable: true }
+        title: { type: string }
+        summary: { type: string, nullable: true }
+        visibility: { $ref: '#/components/schemas/Visibility' }
+        visibilityLabel: { type: string }
+        ownerId: { type: string }
+        ownerName: { type: string, nullable: true }
+        currentVersion: { type: integer }
+        status: { type: string }
+        updatedAt: { type: string, format: date-time }
+    DocumentDetail:
+      allOf:
+        - $ref: '#/components/schemas/DocumentSummary'
+        - type: object
+          properties:
+            departmentId: { type: string, nullable: true }
+            content: { type: string, nullable: true, description: 当前版本正文 }
+            changeNote: { type: string, nullable: true }
+            createdAt: { type: string, format: date-time }
+            attachments:
+              type: array
+              items: { $ref: '#/components/schemas/Attachment' }
+    DocumentPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/DocumentSummary' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    DocumentRequest:
+      type: object
+      required: [title, content]
+      properties:
+        folderId: { type: string, nullable: true }
+        title: { type: string, maxLength: 200 }
+        summary: { type: string, maxLength: 500, nullable: true }
+        visibility: { $ref: '#/components/schemas/Visibility' }
+        departmentId: { type: string, nullable: true }
+        content: { type: string, maxLength: 8000, description: 编辑时提交则生成新版本 }
+        changeNote: { type: string, maxLength: 500, nullable: true }
+    DocumentVersion:
+      type: object
+      properties:
+        versionNo: { type: integer }
+        content: { type: string }
+        changeNote: { type: string, nullable: true }
+        createdBy: { type: string, nullable: true }
+        createdByName: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    MeetingRoom:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        location: { type: string, nullable: true }
+        capacity: { type: integer }
+        equipment: { type: string, nullable: true }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+    MeetingRoomRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 128 }
+        location: { type: string, maxLength: 200, nullable: true }
+        capacity: { type: integer, minimum: 1, maximum: 1000, default: 10 }
+        equipment: { type: string, maxLength: 200, nullable: true }
+        status: { type: string, enum: [ACTIVE, INACTIVE], default: ACTIVE }
+    Participant:
+      type: object
+      properties:
+        userId: { type: string }
+        userName: { type: string, nullable: true }
+        role: { type: string, enum: [ORGANIZER, ATTENDEE] }
+        attendanceStatus: { type: string, enum: [INVITED, ACCEPTED, DECLINED] }
+    ParticipantRequest:
+      type: object
+      required: [userId]
+      properties:
+        userId: { type: string }
+        userName: { type: string, nullable: true }
+    Meeting:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        roomId: { type: string }
+        roomName: { type: string }
+        organizerId: { type: string }
+        organizerName: { type: string, nullable: true }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/MeetingStatus' }
+        statusLabel: { type: string }
+        agenda: { type: string, nullable: true }
+        reminderMinutes: { type: integer }
+        hasMinutes: { type: boolean }
+        participants:
+          type: array
+          items: { $ref: '#/components/schemas/Participant' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    MeetingPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Meeting' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    MeetingRequest:
+      type: object
+      required: [title, roomId, startTime, endTime]
+      properties:
+        title: { type: string, maxLength: 200 }
+        roomId: { type: string }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        agenda: { type: string, maxLength: 2000, nullable: true }
+        reminderMinutes: { type: integer, minimum: 0, maximum: 1440, default: 15 }
+        participants:
+          type: array
+          items: { $ref: '#/components/schemas/ParticipantRequest' }
+    Minutes:
+      type: object
+      properties:
+        id: { type: string }
+        meetingId: { type: string }
+        content: { type: string }
+        recorderId: { type: string, nullable: true }
+        recorderName: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    MinutesRequest:
+      type: object
+      required: [content]
+      properties:
+        content: { type: string, maxLength: 8000 }
+
+    Schedule:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        scheduleType: { type: string, enum: [PERSONAL, TEAM] }
+        ownerId: { type: string }
+        ownerName: { type: string, nullable: true }
+        departmentId: { type: string, nullable: true }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        location: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ScheduleRequest:
+      type: object
+      required: [title, startTime, endTime]
+      properties:
+        title: { type: string, maxLength: 200 }
+        scheduleType: { type: string, enum: [PERSONAL, TEAM], default: PERSONAL }
+        ownerId: { type: string, description: 默认当前用户 }
+        ownerName: { type: string, nullable: true }
+        departmentId: { type: string, nullable: true }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        location: { type: string, maxLength: 200, nullable: true }
+        description: { type: string, maxLength: 1000, nullable: true }
+
+    TaskSummary:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        taskType: { type: string, enum: [PERSONAL, TEAM] }
+        creatorId: { type: string }
+        creatorName: { type: string, nullable: true }
+        assigneeId: { type: string }
+        assigneeName: { type: string, nullable: true }
+        priority: { type: string, enum: [LOW, MEDIUM, HIGH] }
+        status: { $ref: '#/components/schemas/TaskStatus' }
+        statusLabel: { type: string }
+        dueDate: { type: string, format: date, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+        commentCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    TaskDetail:
+      allOf:
+        - $ref: '#/components/schemas/TaskSummary'
+        - type: object
+          properties:
+            description: { type: string, nullable: true }
+            departmentId: { type: string, nullable: true }
+            comments:
+              type: array
+              items: { $ref: '#/components/schemas/TaskComment' }
+    TaskPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/TaskSummary' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+    TaskRequest:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, maxLength: 200 }
+        description: { type: string, maxLength: 2000, nullable: true }
+        taskType: { type: string, enum: [PERSONAL, TEAM], default: PERSONAL }
+        assigneeId: { type: string, description: 默认当前用户 }
+        assigneeName: { type: string, nullable: true }
+        departmentId: { type: string, nullable: true }
+        priority: { type: string, enum: [LOW, MEDIUM, HIGH], default: MEDIUM }
+        dueDate: { type: string, format: date, nullable: true }
+        status: { $ref: '#/components/schemas/TaskStatus' }
+    TaskComment:
+      type: object
+      properties:
+        id: { type: string }
+        taskId: { type: string }
+        authorId: { type: string }
+        authorName: { type: string, nullable: true }
+        content: { type: string }
+        createdAt: { type: string, format: date-time }
+    CommentRequest:
+      type: object
+      required: [content]
+      properties:
+        content: { type: string, maxLength: 1000 }
+
+    Attachment:
+      type: object
+      properties:
+        id: { type: string }
+        bizType: { $ref: '#/components/schemas/AttachmentBizType' }
+        bizId: { type: string }
+        fileName: { type: string }
+        fileUrl: { type: string }
+        fileSize: { type: integer, format: int64 }
+        contentType: { type: string, nullable: true }
+        uploadedBy: { type: string, nullable: true }
+        uploadedAt: { type: string, format: date-time }
+    AttachmentRequest:
+      type: object
+      required: [bizType, bizId, fileName, fileUrl]
+      properties:
+        bizType: { $ref: '#/components/schemas/AttachmentBizType' }
+        bizId: { type: string }
+        fileName: { type: string, maxLength: 200 }
+        fileUrl: { type: string, maxLength: 500 }
+        fileSize: { type: integer, format: int64, minimum: 0, default: 0 }
+        contentType: { type: string, maxLength: 100, nullable: true }
+
+    # ---------------------------------------------------------------- 档案管理
+
+    ArchiveLevel:
+      type: string
+      enum: [CASE_FILE, DOCUMENT]
+      description: CASE_FILE 案卷、DOCUMENT 文件
+    SecurityLevel:
+      type: string
+      enum: [PUBLIC, INTERNAL, CONFIDENTIAL]
+    ArchiveStatus:
+      type: string
+      enum: [DRAFT, ARCHIVED, DESTROYED]
+    RetentionState:
+      type: string
+      enum: [ACTIVE, EXPIRING, EXPIRED]
+    BorrowStatus:
+      type: string
+      enum: [PENDING, APPROVED, REJECTED, RETURNED]
+    ArchiveOption:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+    ArchiveMetaOptions:
+      type: object
+      properties:
+        levels:
+          type: array
+          items: { $ref: '#/components/schemas/ArchiveOption' }
+        securityLevels:
+          type: array
+          items: { $ref: '#/components/schemas/ArchiveOption' }
+        statuses:
+          type: array
+          items: { $ref: '#/components/schemas/ArchiveOption' }
+        borrowStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/ArchiveOption' }
+    ArchiveCategory:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        retentionYears: { type: integer }
+        sortOrder: { type: integer }
+    ArchiveCategoryRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 64 }
+        retentionYears: { type: integer, minimum: 1, maximum: 100, default: 10 }
+        sortOrder: { type: integer, minimum: 0, maximum: 9999, default: 100 }
+    ArchiveRecordSummary:
+      type: object
+      properties:
+        id: { type: string }
+        categoryId: { type: string }
+        categoryName: { type: string, nullable: true }
+        parentId: { type: string, nullable: true }
+        archiveNo: { type: string }
+        title: { type: string }
+        archiveLevel: { $ref: '#/components/schemas/ArchiveLevel' }
+        archiveLevelLabel: { type: string }
+        securityLevel: { $ref: '#/components/schemas/SecurityLevel' }
+        securityLevelLabel: { type: string }
+        custodianId: { type: string }
+        custodianName: { type: string, nullable: true }
+        retentionYears: { type: integer }
+        retentionUntil: { type: string, format: date, nullable: true }
+        retentionState: { allOf: [{ $ref: '#/components/schemas/RetentionState' }], nullable: true }
+        retentionStateLabel: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/ArchiveStatus' }
+        statusLabel: { type: string }
+        currentVersion: { type: integer }
+        archivedAt: { type: string, format: date-time, nullable: true }
+        updatedAt: { type: string, format: date-time }
+    ArchiveRecordDetail:
+      allOf:
+        - $ref: '#/components/schemas/ArchiveRecordSummary'
+        - type: object
+          properties:
+            description: { type: string, nullable: true }
+            departmentId: { type: string, nullable: true }
+            storageLocation: { type: string, nullable: true }
+            createdAt: { type: string, format: date-time }
+            attachmentCount: { type: integer, format: int64 }
+            activeBorrow:
+              allOf: [{ $ref: '#/components/schemas/ArchiveBorrow' }]
+              nullable: true
+            versions:
+              type: array
+              items: { $ref: '#/components/schemas/ArchiveVersion' }
+    ArchivePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ArchiveRecordSummary' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    ArchiveRequest:
+      type: object
+      required: [title]
+      properties:
+        categoryId: { type: string, description: 新建时必填 }
+        parentId: { type: string, nullable: true, description: 上级案卷，仅案卷可作为上级 }
+        archiveNo: { type: string, maxLength: 64, description: 新建时必填且租户内唯一 }
+        title: { type: string, maxLength: 200 }
+        description: { type: string, maxLength: 4000, nullable: true }
+        archiveLevel: { $ref: '#/components/schemas/ArchiveLevel' }
+        securityLevel: { $ref: '#/components/schemas/SecurityLevel' }
+        departmentId: { type: string, nullable: true }
+        custodianId: { type: string, nullable: true, description: 默认当前用户 }
+        custodianName: { type: string, nullable: true }
+        storageLocation: { type: string, maxLength: 200, nullable: true }
+        retentionYears: { type: integer, minimum: 1, maximum: 100, description: 默认取分类保管年限 }
+        changeNote: { type: string, maxLength: 500, nullable: true }
+    ArchiveVersion:
+      type: object
+      properties:
+        versionNo: { type: integer }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        changeNote: { type: string, nullable: true }
+        createdBy: { type: string, nullable: true }
+        createdByName: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    ArchiveBorrow:
+      type: object
+      properties:
+        id: { type: string }
+        recordId: { type: string }
+        recordTitle: { type: string, nullable: true }
+        archiveNo: { type: string, nullable: true }
+        borrowerId: { type: string }
+        borrowerName: { type: string, nullable: true }
+        departmentId: { type: string, nullable: true }
+        reason: { type: string }
+        status: { $ref: '#/components/schemas/BorrowStatus' }
+        statusLabel: { type: string }
+        requestedAt: { type: string, format: date-time }
+        approverId: { type: string, nullable: true }
+        approverName: { type: string, nullable: true }
+        approvedAt: { type: string, format: date-time, nullable: true }
+        dueDate: { type: string, format: date, nullable: true }
+        returnedAt: { type: string, format: date-time, nullable: true }
+        rejectReason: { type: string, nullable: true }
+        overdue: { type: boolean }
+    BorrowPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ArchiveBorrow' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    BorrowRequest:
+      type: object
+      required: [recordId, reason]
+      properties:
+        recordId: { type: string }
+        departmentId: { type: string, nullable: true }
+        reason: { type: string, maxLength: 500 }
+        dueDate: { type: string, format: date, nullable: true, description: 审批时未指定则默认 30 天 }
+    BorrowRejectRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 500 }
+    RetentionRenewRequest:
+      type: object
+      properties:
+        additionalYears: { type: integer, minimum: 1, maximum: 50, default: 1 }
+        reason: { type: string, maxLength: 500, nullable: true }
+    RetentionReminder:
+      type: object
+      properties:
+        recordId: { type: string }
+        archiveNo: { type: string }
+        title: { type: string }
+        categoryName: { type: string, nullable: true }
+        retentionUntil: { type: string, format: date }
+        retentionState: { $ref: '#/components/schemas/RetentionState' }
+        retentionStateLabel: { type: string }
+        daysRemaining: { type: integer, format: int64, description: 负数表示已超期天数 }
+    ArchiveAccessLog:
+      type: object
+      properties:
+        id: { type: string }
+        recordId: { type: string }
+        userId: { type: string }
+        userName: { type: string, nullable: true }
+        action:
+          type: string
+          enum: [VIEW, CREATE, UPDATE, ARCHIVE, BORROW_REQUEST, BORROW_APPROVE,
+                 BORROW_REJECT, RETURN, RENEW]
+        actionLabel: { type: string }
+        detail: { type: string, nullable: true }
+        occurredAt: { type: string, format: date-time }
+
+    # ---------------------------------------------------------------- 知识库
+
+    KnowledgeVisibility:
+      type: string
+      enum: [PUBLIC, DEPARTMENT, PRIVATE]
+    KnowledgeStatus:
+      type: string
+      enum: [DRAFT, IN_REVIEW, PUBLISHED, REJECTED]
+    KnowledgeOption:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+    KnowledgeMetaOptions:
+      type: object
+      properties:
+        visibilities:
+          type: array
+          items: { $ref: '#/components/schemas/KnowledgeOption' }
+        statuses:
+          type: array
+          items: { $ref: '#/components/schemas/KnowledgeOption' }
+        spaceVisibilities:
+          type: array
+          items: { $ref: '#/components/schemas/KnowledgeOption' }
+    KnowledgeSpace:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        visibility: { $ref: '#/components/schemas/KnowledgeVisibility' }
+        visibilityLabel: { type: string }
+        departmentId: { type: string, nullable: true }
+        ownerId: { type: string }
+        ownerName: { type: string, nullable: true }
+        status: { type: string }
+        articleCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    KnowledgeSpaceRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 128 }
+        description: { type: string, maxLength: 500, nullable: true }
+        visibility: { $ref: '#/components/schemas/KnowledgeVisibility' }
+        departmentId: { type: string, nullable: true, description: 部门可见时必填 }
+    KnowledgeCategory:
+      type: object
+      properties:
+        id: { type: string }
+        spaceId: { type: string }
+        name: { type: string }
+        sortOrder: { type: integer }
+    KnowledgeCategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 64 }
+        sortOrder: { type: integer, minimum: 0, maximum: 9999, default: 100 }
+    ArticleSummary:
+      type: object
+      properties:
+        id: { type: string }
+        spaceId: { type: string }
+        spaceName: { type: string, nullable: true }
+        categoryId: { type: string, nullable: true }
+        categoryName: { type: string, nullable: true }
+        title: { type: string }
+        summary: { type: string, nullable: true }
+        keywords: { type: string, nullable: true }
+        visibility: { $ref: '#/components/schemas/KnowledgeVisibility' }
+        visibilityLabel: { type: string }
+        authorId: { type: string }
+        authorName: { type: string, nullable: true }
+        currentVersion: { type: integer }
+        status: { $ref: '#/components/schemas/KnowledgeStatus' }
+        statusLabel: { type: string }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        viewCount: { type: integer }
+        updatedAt: { type: string, format: date-time }
+    ArticleDetail:
+      allOf:
+        - $ref: '#/components/schemas/ArticleSummary'
+        - type: object
+          properties:
+            content: { type: string }
+            departmentId: { type: string, nullable: true }
+            reviewerId: { type: string, nullable: true }
+            reviewerName: { type: string, nullable: true }
+            reviewedAt: { type: string, format: date-time, nullable: true }
+            rejectReason: { type: string, nullable: true }
+            createdAt: { type: string, format: date-time }
+            versions:
+              type: array
+              items: { $ref: '#/components/schemas/ArticleVersion' }
+            attachments:
+              type: array
+              items: { $ref: '#/components/schemas/Attachment' }
+            comments:
+              type: array
+              items: { $ref: '#/components/schemas/KnowledgeComment' }
+    ArticlePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ArticleSummary' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+    ArticleRequest:
+      type: object
+      properties:
+        spaceId: { type: string, description: 新建时必填 }
+        categoryId: { type: string, nullable: true }
+        title: { type: string, maxLength: 200 }
+        summary: { type: string, maxLength: 500, nullable: true }
+        content: { type: string, maxLength: 8000 }
+        keywords: { type: string, maxLength: 200, nullable: true }
+        visibility: { $ref: '#/components/schemas/KnowledgeVisibility' }
+        departmentId: { type: string, nullable: true }
+        changeNote: { type: string, maxLength: 500, nullable: true }
+    ArticleVersion:
+      type: object
+      properties:
+        versionNo: { type: integer }
+        title: { type: string }
+        content: { type: string }
+        changeNote: { type: string, nullable: true }
+        createdBy: { type: string, nullable: true }
+        createdByName: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    KnowledgeComment:
+      type: object
+      properties:
+        id: { type: string }
+        articleId: { type: string }
+        authorId: { type: string }
+        authorName: { type: string, nullable: true }
+        content: { type: string }
+        createdAt: { type: string, format: date-time }
+    KnowledgeCommentRequest:
+      type: object
+      required: [content]
+      properties:
+        content: { type: string, maxLength: 1000 }
+    RejectRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 500 }
+    AdminMetaOptions:
+      type: object
+      properties:
+        vehicleStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        driverStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        vehicleRequestStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        visitorStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        accessPassStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        supplyRequestStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        mealTypes:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        mealOrderStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        subsidyStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        dormRoomStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        dormGenders:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        dormAssignmentStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        expenseCategories:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        expenseStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        claimStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        catalogCategories:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        ticketStatuses:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+        ticketPriorities:
+          type: array
+          items: { $ref: '#/components/schemas/Option' }
+    AdminVehicle:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        plateNo: { type: string, nullable: true }
+        model: { type: string, nullable: true }
+        seats: { type: integer, nullable: true }
+        status: { type: string, nullable: true }
+        statusLabel: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+    AdminVehicleSaveRequest:
+      type: object
+      required: [plateNo]
+      properties:
+        plateNo: { type: string }
+        model: { type: string }
+        seats: { type: integer }
+        status: { type: string }
+        remark: { type: string }
+    AdminDriver:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        name: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+        licenseNo: { type: string, nullable: true }
+        licenseType: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        statusLabel: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+    AdminDriverSaveRequest:
+      type: object
+      required: [name, licenseNo]
+      properties:
+        name: { type: string }
+        phone: { type: string }
+        licenseNo: { type: string }
+        licenseType: { type: string }
+        status: { type: string }
+    AdminVehicleTrip:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        requestNo: { type: string, nullable: true }
+        applicantId: { type: string, nullable: true }
+        applicantName: { type: string, nullable: true }
+        departmentId: { type: string, nullable: true }
+        purpose: { type: string, nullable: true }
+        origin: { type: string, nullable: true }
+        destination: { type: string, nullable: true }
+        passengerCount: { type: integer, nullable: true }
+        startTime: { type: string, nullable: true }
+        endTime: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        statusLabel: { type: string, nullable: true }
+        approverId: { type: string, nullable: true }
+        approverName: { type: string, nullable: true }
+        approvedAt: { type: string, nullable: true }
+        rejectReason: { type: string, nullable: true }
+        vehicleId: { type: string, nullable: true }
+        vehiclePlate: { type: string, nullable: true }
+        driverId: { type: string, nullable: true }
+        driverName: { type: string, nullable: true }
+        startMileage: { type: number, nullable: true }
+        endMileage: { type: number, nullable: true }
+        distance: { type: number, nullable: true }
+        dispatchedAt: { type: string, nullable: true }
+        returnedAt: { type: string, nullable: true }
+        createdAt: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+    AdminVehicleTripRequest:
+      type: object
+      required: [purpose, destination, passengerCount, startTime, endTime]
+      properties:
+        purpose: { type: string }
+        origin: { type: string }
+        destination: { type: string }
+        passengerCount: { type: integer }
+        startTime: { type: string }
+        endTime: { type: string }
+        departmentId: { type: string }
+    AdminVehicleDispatchRequest:
+      type: object
+      required: [vehicleId, driverId]
+      properties:
+        vehicleId: { type: string }
+        driverId: { type: string }
+        startMileage: { type: number }
+    AdminVehicleReturnRequest:
+      type: object
+      required: [endMileage]
+      properties:
+        endMileage: { type: number }
+        remark: { type: string }
+    AdminVehicleTripPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminVehicleTrip' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+    AdminVisitor:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        visitNo: { type: string, nullable: true }
+        visitorName: { type: string, nullable: true }
+        company: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+        hostId: { type: string, nullable: true }
+        hostName: { type: string, nullable: true }
+        purpose: { type: string, nullable: true }
+        visitStart: { type: string, nullable: true }
+        visitEnd: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        statusLabel: { type: string, nullable: true }
+        eamVisitId: { type: string, nullable: true }
+        approverId: { type: string, nullable: true }
+        approverName: { type: string, nullable: true }
+        approvedAt: { type: string, nullable: true }
+        rejectReason: { type: string, nullable: true }
+        checkedInAt: { type: string, nullable: true }
+        checkedOutAt: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+    AdminVisitorRequest:
+      type: object
+      required: [visitorName, hostId, visitStart, visitEnd]
+      properties:
+        visitorName: { type: string }
+        company: { type: string }
+        phone: { type: string }
+        hostId: { type: string }
+        hostName: { type: string }
+        purpose: { type: string }
+        visitStart: { type: string }
+        visitEnd: { type: string }
+        eamVisitId: { type: string }
+        remark: { type: string }
+    AdminVisitorCheckInRequest:
+      type: object
+      properties:
+        eamAccessId: { type: string }
+        gateId: { type: string }
+        remark: { type: string }
+    AdminVisitorPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminVisitor' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+    AdminAccessPass:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        visitorId: { type: string, nullable: true }
+        visitorName: { type: string, nullable: true }
+        passNo: { type: string, nullable: true }
+        gateId: { type: string, nullable: true }
+        area: { type: string, nullable: true }
+        validFrom: { type: string, nullable: true }
+        validTo: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        statusLabel: { type: string, nullable: true }
+        eamAccessId: { type: string, nullable: true }
+        issuedBy: { type: string, nullable: true }
+        issuedByName: { type: string, nullable: true }
+        issuedAt: { type: string, nullable: true }
+        revokedBy: { type: string, nullable: true }
+        revokedAt: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+    AdminAccessPassRequest:
+      type: object
+      required: [visitorId, gateId, validFrom, validTo]
+      properties:
+        visitorId: { type: string }
+        gateId: { type: string }
+        area: { type: string }
+        validFrom: { type: string }
+        validTo: { type: string }
+        eamAccessId: { type: string }
+        remark: { type: string }
+    AdminSupplyItem:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        code: { type: string, nullable: true }
+        name: { type: string, nullable: true }
+        category: { type: string, nullable: true }
+        unit: { type: string, nullable: true }
+        unitPrice: { type: number, nullable: true }
+        scmMaterialCode: { type: string, nullable: true }
+        safetyStock: { type: integer, nullable: true }
+        status: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+    AdminSupplyItemRequest:
+      type: object
+      required: [code, name, unit, unitPrice]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        category: { type: string }
+        unit: { type: string }
+        unitPrice: { type: number }
+        scmMaterialCode: { type: string }
+        safetyStock: { type: integer }
+        status: { type: string }
+    AdminSupplyLine:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        itemId: { type: string, nullable: true }
+        itemCode: { type: string, nullable: true }
+        itemName: { type: string, nullable: true }
+        unit: { type: string, nullable: true }
+        quantity: { type: integer, nullable: true }
+        issuedQuantity: { type: integer, nullable: true }
+        unitPrice: { type: number, nullable: true }
+        amount: { type: number, nullable: true }
+        warehouseId: { type: string, nullable: true }
+        scmStockRef: { type: string, nullable: true }
+    AdminSupplyLineRequest:
+      type: object
+      required: [itemId, quantity]
+      properties:
+        itemId: { type: string }
+        quantity: { type: integer }
+        warehouseId: { type: string }
+        scmStockRef: { type: string }
+    AdminSupplyRequestCreateRequest:
+      type: object
+      required: [lines]
+      properties:
+        departmentId: { type: string }
+        purpose: { type: string }
+        warehouseId: { type: string }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/AdminSupplyLineRequest' }
+    AdminSupplyIssue:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        issueNo: { type: string, nullable: true }
+        requestId: { type: string, nullable: true }
+        requestNo: { type: string, nullable: true }
+        warehouseId: { type: string, nullable: true }
+        totalQuantity: { type: integer, nullable: true }
+        amount: { type: number, nullable: true }
+        status: { type: string, nullable: true }
+        issuedBy: { type: string, nullable: true }
+        issuedByName: { type: string, nullable: true }
+        issuedAt: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+    AdminSupplyIssueRequest:
+      type: object
+      properties:
+        warehouseId: { type: string }
+        remark: { type: string }
+    AdminSupplyRequest:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        requestNo: { type: string, nullable: true }
+        requesterId: { type: string, nullable: true }
+        requesterName: { type: string, nullable: true }
+        departmentId: { type: string, nullable: true }
+        purpose: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        statusLabel: { type: string, nullable: true }
+        totalQuantity: { type: integer, nullable: true }
+        totalAmount: { type: number, nullable: true }
+        approverId: { type: string, nullable: true }
+        approverName: { type: string, nullable: true }
+        approvedAt: { type: string, nullable: true }
+        rejectReason: { type: string, nullable: true }
+        issuedAt: { type: string, nullable: true }
+        warehouseId: { type: string, nullable: true }
+        createdAt: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/AdminSupplyLine' }
+        issue: { $ref: '#/components/schemas/AdminSupplyIssue' }
+    AdminSupplyRequestPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminSupplyRequest' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+    AdminMealMenu:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        menuDate: { type: string, nullable: true }
+        mealType: { type: string, nullable: true }
+        mealTypeLabel: { type: string, nullable: true }
+        items: { type: string, nullable: true }
+        price: { type: number, nullable: true }
+        cutoffTime: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+    AdminMealMenuRequest:
+      type: object
+      required: [menuDate, mealType, items, price, cutoffTime]
+      properties:
+        menuDate: { type: string }
+        mealType: { type: string }
+        items: { type: string }
+        price: { type: number }
+        cutoffTime: { type: string }
+        status: { type: string }
+    AdminMealOrder:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        orderNo: { type: string, nullable: true }
+        menuId: { type: string, nullable: true }
+        menuDate: { type: string, nullable: true }
+        mealType: { type: string, nullable: true }
+        mealTypeLabel: { type: string, nullable: true }
+        userId: { type: string, nullable: true }
+        userName: { type: string, nullable: true }
+        departmentId: { type: string, nullable: true }
+        quantity: { type: integer, nullable: true }
+        unitPrice: { type: number, nullable: true }
+        amount: { type: number, nullable: true }
+        subsidyAmount: { type: number, nullable: true }
+        status: { type: string, nullable: true }
+        statusLabel: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+    AdminMealOrderRequest:
+      type: object
+      required: [menuId, quantity]
+      properties:
+        menuId: { type: string }
+        quantity: { type: integer }
+        remark: { type: string }
+    AdminMealOrderPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminMealOrder' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+    AdminMealSubsidy:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        period: { type: string, nullable: true }
+        userId: { type: string, nullable: true }
+        userName: { type: string, nullable: true }
+        departmentId: { type: string, nullable: true }
+        orderCount: { type: integer, nullable: true }
+        mealCount: { type: integer, nullable: true }
+        amount: { type: number, nullable: true }
+        status: { type: string, nullable: true }
+        statusLabel: { type: string, nullable: true }
+        generatedAt: { type: string, nullable: true }
+        issuedAt: { type: string, nullable: true }
+    AdminSubsidyGenerateRequest:
+      type: object
+      required: [period]
+      properties:
+        period: { type: string, example: '2026-11' }
+    AdminSubsidyGenerateResult:
+      type: object
+      properties:
+        period: { type: string }
+        generated: { type: integer }
+        totalAmount: { type: number }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminMealSubsidy' }
+    AdminDormRoom:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        building: { type: string, nullable: true }
+        roomNo: { type: string, nullable: true }
+        capacity: { type: integer, nullable: true }
+        occupied: { type: integer, nullable: true }
+        gender: { type: string, nullable: true }
+        genderLabel: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        statusLabel: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+    AdminDormRoomRequest:
+      type: object
+      required: [building, roomNo]
+      properties:
+        building: { type: string }
+        roomNo: { type: string }
+        capacity: { type: integer }
+        gender: { type: string }
+        status: { type: string }
+        remark: { type: string }
+    AdminDormAssignment:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        roomId: { type: string, nullable: true }
+        building: { type: string, nullable: true }
+        roomNo: { type: string, nullable: true }
+        bedNo: { type: string, nullable: true }
+        employeeId: { type: string, nullable: true }
+        employeeName: { type: string, nullable: true }
+        departmentId: { type: string, nullable: true }
+        checkInDate: { type: string, nullable: true }
+        checkOutDate: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        statusLabel: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+    AdminDormAssignmentRequest:
+      type: object
+      required: [roomId, employeeId, checkInDate]
+      properties:
+        roomId: { type: string }
+        employeeId: { type: string }
+        employeeName: { type: string }
+        departmentId: { type: string }
+        bedNo: { type: string }
+        checkInDate: { type: string }
+        remark: { type: string }
+    AdminCheckOutRequest:
+      type: object
+      properties:
+        checkOutDate: { type: string }
+        remark: { type: string }
+    AdminDormAssignmentPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminDormAssignment' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+    AdminExpense:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        expenseNo: { type: string, nullable: true }
+        category: { type: string, nullable: true }
+        categoryLabel: { type: string, nullable: true }
+        title: { type: string, nullable: true }
+        amount: { type: number, nullable: true }
+        occurredOn: { type: string, nullable: true }
+        departmentId: { type: string, nullable: true }
+        applicantId: { type: string, nullable: true }
+        applicantName: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        statusLabel: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        approverId: { type: string, nullable: true }
+        approverName: { type: string, nullable: true }
+        approvedAt: { type: string, nullable: true }
+        rejectReason: { type: string, nullable: true }
+        claimId: { type: string, nullable: true }
+        submittedAt: { type: string, nullable: true }
+        createdAt: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+    AdminExpenseRequest:
+      type: object
+      required: [category, title, amount, occurredOn]
+      properties:
+        category: { type: string }
+        title: { type: string }
+        amount: { type: number }
+        occurredOn: { type: string }
+        departmentId: { type: string }
+        description: { type: string }
+    AdminExpensePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminExpense' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+    AdminExpenseClaim:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        claimNo: { type: string, nullable: true }
+        period: { type: string, nullable: true }
+        expenseCount: { type: integer, nullable: true }
+        totalAmount: { type: number, nullable: true }
+        status: { type: string, nullable: true }
+        statusLabel: { type: string, nullable: true }
+        expenseReportId: { type: string, nullable: true }
+        submittedAt: { type: string, nullable: true }
+        reimbursedAt: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+        expenses:
+          type: array
+          items: { $ref: '#/components/schemas/AdminExpense' }
+    AdminClaimCreateRequest:
+      type: object
+      required: [period]
+      properties:
+        period: { type: string, example: '2026-12' }
+        remark: { type: string }
+    AdminClaimSubmitRequest:
+      type: object
+      required: [expenseReportId]
+      properties:
+        expenseReportId: { type: string, description: 'expense 域报销单 id 引用，不写入报销域表' }
+    AdminServiceCatalog:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        code: { type: string, nullable: true }
+        name: { type: string, nullable: true }
+        category: { type: string, nullable: true }
+        categoryLabel: { type: string, nullable: true }
+        slaHours: { type: integer, nullable: true }
+        description: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+    AdminServiceCatalogRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        category: { type: string }
+        slaHours: { type: integer }
+        description: { type: string }
+        status: { type: string }
+    AdminTicket:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        ticketNo: { type: string, nullable: true }
+        catalogId: { type: string, nullable: true }
+        catalogName: { type: string, nullable: true }
+        title: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        priority: { type: string, nullable: true }
+        priorityLabel: { type: string, nullable: true }
+        requesterId: { type: string, nullable: true }
+        requesterName: { type: string, nullable: true }
+        departmentId: { type: string, nullable: true }
+        location: { type: string, nullable: true }
+        assigneeId: { type: string, nullable: true }
+        assigneeName: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        statusLabel: { type: string, nullable: true }
+        submittedAt: { type: string, nullable: true }
+        acceptedAt: { type: string, nullable: true }
+        completedAt: { type: string, nullable: true }
+        closedAt: { type: string, nullable: true }
+        solution: { type: string, nullable: true }
+        rating: { type: integer, nullable: true }
+        remark: { type: string, nullable: true }
+        createdAt: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+    AdminTicketCreateRequest:
+      type: object
+      required: [catalogId, title]
+      properties:
+        catalogId: { type: string }
+        title: { type: string }
+        description: { type: string }
+        priority: { type: string }
+        departmentId: { type: string }
+        location: { type: string }
+        remark: { type: string }
+    AdminTicketAcceptRequest:
+      type: object
+      properties:
+        assigneeId: { type: string }
+        assigneeName: { type: string }
+        remark: { type: string }
+    AdminTicketProcessRequest:
+      type: object
+      properties:
+        remark: { type: string }
+    AdminTicketCompleteRequest:
+      type: object
+      required: [solution]
+      properties:
+        solution: { type: string }
+        rating: { type: integer }
+        remark: { type: string }
+    AdminTicketLog:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        ticketId: { type: string, nullable: true }
+        action: { type: string, nullable: true }
+        actionLabel: { type: string, nullable: true }
+        operatorId: { type: string, nullable: true }
+        operatorName: { type: string, nullable: true }
+        detail: { type: string, nullable: true }
+        occurredAt: { type: string, nullable: true }
+    AdminTicketDetail:
+      type: object
+      properties:
+        ticket: { $ref: '#/components/schemas/AdminTicket' }
+        logs:
+          type: array
+          items: { $ref: '#/components/schemas/AdminTicketLog' }
+    AdminTicketPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminTicket' }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }

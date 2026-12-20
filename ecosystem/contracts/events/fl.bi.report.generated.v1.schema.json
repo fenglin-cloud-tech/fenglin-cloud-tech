@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.bi.report.generated.v1.schema.json",
+  "title": "fl.bi.report.generated.v1",
+  "description": "报表生成事件（丰麟云数据·自助分析与报表）。手工执行、CSV 导出与定时订阅共用同一事件，通过 triggerType/format 区分。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reportId",
+    "reportCode",
+    "reportName",
+    "runId",
+    "runNo",
+    "triggerType",
+    "format",
+    "rowCount",
+    "columnCount",
+    "generatedBy",
+    "generatedAt"
+  ],
+  "properties": {
+    "reportId": { "type": "string", "maxLength": 40 },
+    "reportCode": { "type": "string", "maxLength": 40, "example": "rpt_region_revenue" },
+    "reportName": { "type": "string", "maxLength": 160 },
+    "runId": { "type": "string", "maxLength": 40 },
+    "runNo": { "type": "string", "maxLength": 40 },
+    "datasetId": { "type": ["string", "null"], "maxLength": 40 },
+    "datasetCode": { "type": ["string", "null"], "maxLength": 40 },
+    "triggerType": { "type": "string", "enum": ["MANUAL", "EXPORT", "SCHEDULE"] },
+    "format": { "type": "string", "enum": ["JSON", "CSV"] },
+    "rowCount": { "type": "integer", "minimum": 0 },
+    "columnCount": { "type": "integer", "minimum": 1 },
+    "generatedBy": { "type": "string", "maxLength": 64 },
+    "generatedAt": { "type": "string", "format": "date-time" }
+  }
+}

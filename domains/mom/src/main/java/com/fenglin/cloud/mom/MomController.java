@@ -1,0 +1,887 @@
+package com.fenglin.cloud.mom;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.mom.MomDtos.AndonCall;
+import com.fenglin.cloud.mom.MomDtos.AndonCallRequest;
+import com.fenglin.cloud.mom.MomDtos.Barcode;
+import com.fenglin.cloud.mom.MomDtos.BarcodeRequest;
+import com.fenglin.cloud.mom.MomDtos.Bom;
+import com.fenglin.cloud.mom.MomDtos.BomLine;
+import com.fenglin.cloud.mom.MomDtos.BomRequest;
+import com.fenglin.cloud.mom.MomDtos.BomTree;
+import com.fenglin.cloud.mom.MomDtos.CalendarDay;
+import com.fenglin.cloud.mom.MomDtos.CalendarDayRequest;
+import com.fenglin.cloud.mom.MomDtos.CapacityLoad;
+import com.fenglin.cloud.mom.MomDtos.CapacityLoadRequest;
+import com.fenglin.cloud.mom.MomDtos.Ecn;
+import com.fenglin.cloud.mom.MomDtos.EcnRequest;
+import com.fenglin.cloud.mom.MomDtos.Inventory;
+import com.fenglin.cloud.mom.MomDtos.InventorySyncResult;
+import com.fenglin.cloud.mom.MomDtos.Material;
+import com.fenglin.cloud.mom.MomDtos.MaterialRequest;
+import com.fenglin.cloud.mom.MomDtos.MomActionRequest;
+import com.fenglin.cloud.mom.MomDtos.Mps;
+import com.fenglin.cloud.mom.MomDtos.MpsLineInput;
+import com.fenglin.cloud.mom.MomDtos.MpsRequest;
+import com.fenglin.cloud.mom.MomDtos.MrpRun;
+import com.fenglin.cloud.mom.MomDtos.MrpRunDetail;
+import com.fenglin.cloud.mom.MomDtos.MrpRunRequest;
+import com.fenglin.cloud.mom.MomDtos.Plant;
+import com.fenglin.cloud.mom.MomDtos.PlantRequest;
+import com.fenglin.cloud.mom.MomDtos.ProductionOrder;
+import com.fenglin.cloud.mom.MomDtos.ProductionOrderRequest;
+import com.fenglin.cloud.mom.MomDtos.Routing;
+import com.fenglin.cloud.mom.MomDtos.RoutingRequest;
+import com.fenglin.cloud.mom.MomDtos.Schedule;
+import com.fenglin.cloud.mom.MomDtos.ScheduleRequest;
+import com.fenglin.cloud.mom.MomDtos.ScheduleResult;
+import com.fenglin.cloud.mom.MomDtos.WorkCenter;
+import com.fenglin.cloud.mom.MomDtos.WorkCenterRequest;
+import com.fenglin.cloud.mom.MomDtos.Workshop;
+import com.fenglin.cloud.mom.MomDtos.WorkshopRequest;
+import com.fenglin.cloud.mom.MomDtos.CheckPlan;
+import com.fenglin.cloud.mom.MomDtos.CheckPlanRequest;
+import com.fenglin.cloud.mom.MomDtos.CheckTask;
+import com.fenglin.cloud.mom.MomDtos.CheckTaskRequest;
+import com.fenglin.cloud.mom.MomDtos.CheckTaskResultRequest;
+import com.fenglin.cloud.mom.MomDtos.Dispatch;
+import com.fenglin.cloud.mom.MomDtos.DispatchRequest;
+import com.fenglin.cloud.mom.MomDtos.EightDReport;
+import com.fenglin.cloud.mom.MomDtos.EightDRequest;
+import com.fenglin.cloud.mom.MomDtos.Equipment;
+import com.fenglin.cloud.mom.MomDtos.EquipmentDowntime;
+import com.fenglin.cloud.mom.MomDtos.EquipmentDowntimeRequest;
+import com.fenglin.cloud.mom.MomDtos.EquipmentOee;
+import com.fenglin.cloud.mom.MomDtos.EquipmentRequest;
+import com.fenglin.cloud.mom.MomDtos.ExecutionDashboard;
+import com.fenglin.cloud.mom.MomDtos.Inspection;
+import com.fenglin.cloud.mom.MomDtos.InspectionRequest;
+import com.fenglin.cloud.mom.MomDtos.IotReading;
+import com.fenglin.cloud.mom.MomDtos.IotReadingRequest;
+import com.fenglin.cloud.mom.MomDtos.MaintenanceCompleteRequest;
+import com.fenglin.cloud.mom.MomDtos.MaintenanceOrder;
+import com.fenglin.cloud.mom.MomDtos.MaintenanceOrderRequest;
+import com.fenglin.cloud.mom.MomDtos.Ncr;
+import com.fenglin.cloud.mom.MomDtos.NcrActionRequest;
+import com.fenglin.cloud.mom.MomDtos.NcrRequest;
+import com.fenglin.cloud.mom.MomDtos.ProductionReport;
+import com.fenglin.cloud.mom.MomDtos.ProductionReportRequest;
+import com.fenglin.cloud.mom.MomDtos.SamplingPlan;
+import com.fenglin.cloud.mom.MomDtos.SamplingPlanRequest;
+import com.fenglin.cloud.mom.MomDtos.SparePartIssue;
+import com.fenglin.cloud.mom.MomDtos.SparePartIssueRequest;
+import com.fenglin.cloud.mom.MomDtos.SpcSample;
+import com.fenglin.cloud.mom.MomDtos.SpcSampleRequest;
+import com.fenglin.cloud.mom.MomDtos.Team;
+import com.fenglin.cloud.mom.MomDtos.TeamRequest;
+import com.fenglin.cloud.mom.MomDtos.TraceabilityRecord;
+import com.fenglin.cloud.mom.MomDtos.Wip;
+import com.fenglin.cloud.mom.MomDtos.Workstation;
+import com.fenglin.cloud.mom.MomDtos.WorkstationRequest;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 丰麟云制造对外接口，契约见 ecosystem/contracts/openapi/mom.yaml。
+ * 权限点：mom:bom:read/write/release（工艺与 BOM，含主数据与 ECN）、
+ * mom:plan:read/write/run（主生产计划、MRP、产能与 APS、工单）、
+ * mom:execution:read/write/report（派工、报工、条码、WIP、安灯与看板）、
+ * mom:quality:read/write/inspect（检验、NCR、8D、追溯与 SPC）、
+ * mom:equipment:read/write/maintain（设备台账、点检保养、维修、备件、停机与 OEE）。
+ */
+@RestController
+@RequestMapping("/api/mom")
+public class MomController {
+
+    private final MomMasterDataService masterDataService;
+    private final MomBomService bomService;
+    private final MomRoutingService routingService;
+    private final MomEcnService ecnService;
+    private final MomPlanningService planningService;
+    private final MomMrpService mrpService;
+    private final MomCapacityService capacityService;
+    private final MomWorkOrderService workOrderService;
+    private final MomExecutionService executionService;
+    private final MomQualityService qualityService;
+    private final MomEquipmentService equipmentService;
+    private final ScmSnapshotClient scmSnapshotClient;
+
+    public MomController(MomMasterDataService masterDataService, MomBomService bomService,
+                         MomRoutingService routingService, MomEcnService ecnService,
+                         MomPlanningService planningService, MomMrpService mrpService,
+                         MomCapacityService capacityService, MomWorkOrderService workOrderService,
+                         MomExecutionService executionService, MomQualityService qualityService,
+                         MomEquipmentService equipmentService,
+                         ScmSnapshotClient scmSnapshotClient) {
+        this.masterDataService = masterDataService;
+        this.bomService = bomService;
+        this.routingService = routingService;
+        this.ecnService = ecnService;
+        this.planningService = planningService;
+        this.mrpService = mrpService;
+        this.capacityService = capacityService;
+        this.workOrderService = workOrderService;
+        this.executionService = executionService;
+        this.qualityService = qualityService;
+        this.equipmentService = equipmentService;
+        this.scmSnapshotClient = scmSnapshotClient;
+    }
+
+    // ---------------------------------------------------------------- 主数据
+
+    @GetMapping("/materials")
+    @RequirePermission({"mom:bom:read"})
+    public ApiResponse<List<Material>> materials(@RequestParam(required = false) String keyword,
+                                                 @RequestParam(required = false) String category,
+                                                 @RequestParam(required = false) String materialType,
+                                                 @RequestParam(required = false) String status) {
+        return ApiResponse.ok(masterDataService.materials(keyword, category, materialType, status));
+    }
+
+    @GetMapping("/materials/{materialId}")
+    @RequirePermission({"mom:bom:read"})
+    public ApiResponse<Material> material(@PathVariable String materialId) {
+        return ApiResponse.ok(masterDataService.material(materialId));
+    }
+
+    @PostMapping("/materials")
+    @RequirePermission({"mom:bom:write"})
+    public ApiResponse<Material> createMaterial(@RequestBody MaterialRequest request) {
+        return ApiResponse.ok(masterDataService.createMaterial(request));
+    }
+
+    @PutMapping("/materials/{materialId}")
+    @RequirePermission({"mom:bom:write"})
+    public ApiResponse<Material> updateMaterial(@PathVariable String materialId,
+                                                @RequestBody MaterialRequest request) {
+        return ApiResponse.ok(masterDataService.updateMaterial(materialId, request));
+    }
+
+    @GetMapping("/plants")
+    @RequirePermission({"mom:bom:read"})
+    public ApiResponse<List<Plant>> plants(@RequestParam(required = false) String keyword,
+                                           @RequestParam(required = false) String status) {
+        return ApiResponse.ok(masterDataService.plants(keyword, status));
+    }
+
+    @PostMapping("/plants")
+    @RequirePermission({"mom:bom:write"})
+    public ApiResponse<Plant> createPlant(@RequestBody PlantRequest request) {
+        return ApiResponse.ok(masterDataService.createPlant(request));
+    }
+
+    @GetMapping("/workshops")
+    @RequirePermission({"mom:bom:read"})
+    public ApiResponse<List<Workshop>> workshops(@RequestParam(required = false) String plantId,
+                                                 @RequestParam(required = false) String keyword) {
+        return ApiResponse.ok(masterDataService.workshops(plantId, keyword));
+    }
+
+    @PostMapping("/workshops")
+    @RequirePermission({"mom:bom:write"})
+    public ApiResponse<Workshop> createWorkshop(@RequestBody WorkshopRequest request) {
+        return ApiResponse.ok(masterDataService.createWorkshop(request));
+    }
+
+    @GetMapping("/work-centers")
+    @RequirePermission({"mom:bom:read"})
+    public ApiResponse<List<WorkCenter>> workCenters(
+            @RequestParam(required = false) String workshopId,
+            @RequestParam(required = false) String plantId,
+            @RequestParam(required = false) String keyword) {
+        return ApiResponse.ok(masterDataService.workCenters(workshopId, plantId, keyword));
+    }
+
+    @PostMapping("/work-centers")
+    @RequirePermission({"mom:bom:write"})
+    public ApiResponse<WorkCenter> createWorkCenter(@RequestBody WorkCenterRequest request) {
+        return ApiResponse.ok(masterDataService.createWorkCenter(request));
+    }
+
+    @GetMapping("/work-centers/{workCenterId}/calendar")
+    @RequirePermission({"mom:bom:read"})
+    public ApiResponse<List<CalendarDay>> calendar(@PathVariable String workCenterId,
+                                                   @RequestParam(required = false) String from,
+                                                   @RequestParam(required = false) String to) {
+        return ApiResponse.ok(masterDataService.calendar(workCenterId, from, to));
+    }
+
+    @PostMapping("/work-centers/{workCenterId}/calendar")
+    @RequirePermission({"mom:bom:write"})
+    public ApiResponse<CalendarDay> upsertCalendarDay(@PathVariable String workCenterId,
+                                                      @RequestBody CalendarDayRequest request) {
+        return ApiResponse.ok(masterDataService.upsertCalendarDay(workCenterId, request));
+    }
+
+    @GetMapping("/inventory")
+    @RequirePermission({"mom:plan:read"})
+    public ApiResponse<List<Inventory>> inventory(@RequestParam(required = false) String plantId,
+                                                  @RequestParam(required = false) String materialId) {
+        return ApiResponse.ok(masterDataService.inventory(plantId, materialId));
+    }
+
+    /**
+     * 从 SCM 只读内部接口同步库存/在途快照（未配置 SCM 地址时返回本地模式）。
+     */
+    @PostMapping("/inventory/sync")
+    @RequirePermission({"mom:plan:write"})
+    public ApiResponse<InventorySyncResult> syncInventory(@RequestBody(required = false) String body) {
+        return ApiResponse.ok(scmSnapshotClient.sync());
+    }
+
+    // ---------------------------------------------------------------- BOM
+
+    @GetMapping("/boms")
+    @RequirePermission({"mom:bom:read"})
+    public ApiResponse<List<Bom>> boms(@RequestParam(required = false) String keyword,
+                                       @RequestParam(required = false) String materialId,
+                                       @RequestParam(required = false) String status) {
+        return ApiResponse.ok(bomService.boms(keyword, materialId, status));
+    }
+
+    @GetMapping("/boms/{bomId}")
+    @RequirePermission({"mom:bom:read"})
+    public ApiResponse<Bom> bom(@PathVariable String bomId) {
+        return ApiResponse.ok(bomService.bom(bomId));
+    }
+
+    @GetMapping("/boms/{bomId}/lines")
+    @RequirePermission({"mom:bom:read"})
+    public ApiResponse<List<BomLine>> bomLines(@PathVariable String bomId) {
+        return ApiResponse.ok(bomService.lines(bomId));
+    }
+
+    @GetMapping("/boms/{bomId}/tree")
+    @RequirePermission({"mom:bom:read"})
+    public ApiResponse<BomTree> bomTree(@PathVariable String bomId,
+                                        @RequestParam(required = false) String maxLevel) {
+        Integer level = maxLevel == null || maxLevel.isBlank() ? null : Integer.valueOf(maxLevel);
+        return ApiResponse.ok(bomService.tree(bomId, level));
+    }
+
+    @PostMapping("/boms")
+    @RequirePermission({"mom:bom:write"})
+    public ApiResponse<Bom> createBom(@RequestBody BomRequest request) {
+        return ApiResponse.ok(bomService.create(request));
+    }
+
+    @PutMapping("/boms/{bomId}")
+    @RequirePermission({"mom:bom:write"})
+    public ApiResponse<Bom> updateBom(@PathVariable String bomId, @RequestBody BomRequest request) {
+        return ApiResponse.ok(bomService.update(bomId, request));
+    }
+
+    @PostMapping("/boms/{bomId}/release")
+    @RequirePermission({"mom:bom:release"})
+    public ApiResponse<Bom> releaseBom(@PathVariable String bomId) {
+        return ApiResponse.ok(bomService.release(bomId));
+    }
+
+    @PostMapping("/boms/{bomId}/obsolete")
+    @RequirePermission({"mom:bom:release"})
+    public ApiResponse<Bom> obsoleteBom(@PathVariable String bomId) {
+        return ApiResponse.ok(bomService.obsolete(bomId));
+    }
+
+    // ---------------------------------------------------------------- 工艺路线
+
+    @GetMapping("/routings")
+    @RequirePermission({"mom:bom:read"})
+    public ApiResponse<List<Routing>> routings(@RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) String materialId,
+                                               @RequestParam(required = false) String status) {
+        return ApiResponse.ok(routingService.routings(keyword, materialId, status));
+    }
+
+    @GetMapping("/routings/{routingId}")
+    @RequirePermission({"mom:bom:read"})
+    public ApiResponse<Routing> routing(@PathVariable String routingId) {
+        return ApiResponse.ok(routingService.routing(routingId));
+    }
+
+    @PostMapping("/routings")
+    @RequirePermission({"mom:bom:write"})
+    public ApiResponse<Routing> createRouting(@RequestBody RoutingRequest request) {
+        return ApiResponse.ok(routingService.create(request));
+    }
+
+    @PutMapping("/routings/{routingId}")
+    @RequirePermission({"mom:bom:write"})
+    public ApiResponse<Routing> updateRouting(@PathVariable String routingId,
+                                              @RequestBody RoutingRequest request) {
+        return ApiResponse.ok(routingService.update(routingId, request));
+    }
+
+    @PostMapping("/routings/{routingId}/release")
+    @RequirePermission({"mom:bom:release"})
+    public ApiResponse<Routing> releaseRouting(@PathVariable String routingId) {
+        return ApiResponse.ok(routingService.release(routingId));
+    }
+
+    // ---------------------------------------------------------------- 设计变更 ECN
+
+    @GetMapping("/ecns")
+    @RequirePermission({"mom:bom:read"})
+    public ApiResponse<List<Ecn>> ecns(@RequestParam(required = false) String keyword,
+                                       @RequestParam(required = false) String status) {
+        return ApiResponse.ok(ecnService.ecns(keyword, status));
+    }
+
+    @GetMapping("/ecns/{ecnId}")
+    @RequirePermission({"mom:bom:read"})
+    public ApiResponse<Ecn> ecn(@PathVariable String ecnId) {
+        return ApiResponse.ok(ecnService.ecn(ecnId));
+    }
+
+    @PostMapping("/ecns")
+    @RequirePermission({"mom:bom:write"})
+    public ApiResponse<Ecn> createEcn(@RequestBody EcnRequest request) {
+        return ApiResponse.ok(ecnService.create(request));
+    }
+
+    @PostMapping("/ecns/{ecnId}/submit")
+    @RequirePermission({"mom:bom:write"})
+    public ApiResponse<Ecn> submitEcn(@PathVariable String ecnId,
+                                      @RequestBody(required = false) MomActionRequest request) {
+        return ApiResponse.ok(ecnService.submit(ecnId, request));
+    }
+
+    @PostMapping("/ecns/{ecnId}/approve")
+    @RequirePermission({"mom:bom:release"})
+    public ApiResponse<Ecn> approveEcn(@PathVariable String ecnId,
+                                       @RequestBody(required = false) MomActionRequest request) {
+        return ApiResponse.ok(ecnService.approve(ecnId, request));
+    }
+
+    @PostMapping("/ecns/{ecnId}/reject")
+    @RequirePermission({"mom:bom:release"})
+    public ApiResponse<Ecn> rejectEcn(@PathVariable String ecnId,
+                                      @RequestBody(required = false) MomActionRequest request) {
+        return ApiResponse.ok(ecnService.reject(ecnId, request));
+    }
+
+    @PostMapping("/ecns/{ecnId}/apply")
+    @RequirePermission({"mom:bom:release"})
+    public ApiResponse<Ecn> applyEcn(@PathVariable String ecnId) {
+        return ApiResponse.ok(ecnService.apply(ecnId));
+    }
+
+    // ---------------------------------------------------------------- 主生产计划 MPS
+
+    @GetMapping("/mps")
+    @RequirePermission({"mom:plan:read"})
+    public ApiResponse<List<Mps>> mpsList(@RequestParam(required = false) String keyword,
+                                          @RequestParam(required = false) String status,
+                                          @RequestParam(required = false) String plantId) {
+        return ApiResponse.ok(planningService.mpsList(keyword, status, plantId));
+    }
+
+    @GetMapping("/mps/{mpsId}")
+    @RequirePermission({"mom:plan:read"})
+    public ApiResponse<Mps> mps(@PathVariable String mpsId) {
+        return ApiResponse.ok(planningService.mps(mpsId));
+    }
+
+    @PostMapping("/mps")
+    @RequirePermission({"mom:plan:write"})
+    public ApiResponse<Mps> createMps(@RequestBody MpsRequest request) {
+        return ApiResponse.ok(planningService.create(request));
+    }
+
+    @PostMapping("/mps/{mpsId}/lines")
+    @RequirePermission({"mom:plan:write"})
+    public ApiResponse<Mps> addMpsLines(@PathVariable String mpsId,
+                                        @RequestBody List<MpsLineInput> lines) {
+        return ApiResponse.ok(planningService.addLines(mpsId, lines));
+    }
+
+    @PostMapping("/mps/{mpsId}/release")
+    @RequirePermission({"mom:plan:write"})
+    public ApiResponse<Mps> releaseMps(@PathVariable String mpsId) {
+        return ApiResponse.ok(planningService.release(mpsId));
+    }
+
+    @PostMapping("/mps/{mpsId}/close")
+    @RequirePermission({"mom:plan:write"})
+    public ApiResponse<Mps> closeMps(@PathVariable String mpsId) {
+        return ApiResponse.ok(planningService.close(mpsId));
+    }
+
+    // ---------------------------------------------------------------- MRP / 产能 / APS
+
+    @GetMapping("/mrp/runs")
+    @RequirePermission({"mom:plan:read"})
+    public ApiResponse<List<MrpRun>> mrpRuns(@RequestParam(required = false) String mpsId) {
+        return ApiResponse.ok(mrpService.runs(mpsId));
+    }
+
+    @GetMapping("/mrp/runs/{runId}")
+    @RequirePermission({"mom:plan:read"})
+    public ApiResponse<MrpRunDetail> mrpRun(@PathVariable String runId) {
+        return ApiResponse.ok(mrpService.runDetail(runId));
+    }
+
+    @PostMapping("/mrp/runs")
+    @RequirePermission({"mom:plan:run"})
+    public ApiResponse<MrpRunDetail> runMrp(@RequestBody MrpRunRequest request) {
+        return ApiResponse.ok(mrpService.run(request));
+    }
+
+    @GetMapping("/capacity/loads")
+    @RequirePermission({"mom:plan:read"})
+    public ApiResponse<List<CapacityLoad>> capacityLoads(
+            @RequestParam(required = false) String runId,
+            @RequestParam(required = false) String plantId) {
+        return ApiResponse.ok(capacityService.loads(runId, plantId));
+    }
+
+    @PostMapping("/capacity/loads")
+    @RequirePermission({"mom:plan:run"})
+    public ApiResponse<List<CapacityLoad>> computeCapacityLoads(
+            @RequestBody CapacityLoadRequest request) {
+        return ApiResponse.ok(capacityService.computeLoads(request));
+    }
+
+    @GetMapping("/schedules")
+    @RequirePermission({"mom:plan:read"})
+    public ApiResponse<List<Schedule>> schedules(@RequestParam(required = false) String runId,
+                                                 @RequestParam(required = false) String scheduleNo) {
+        return ApiResponse.ok(capacityService.schedules(runId, scheduleNo));
+    }
+
+    @PostMapping("/schedules")
+    @RequirePermission({"mom:plan:run"})
+    public ApiResponse<ScheduleResult> schedule(@RequestBody ScheduleRequest request) {
+        return ApiResponse.ok(capacityService.schedule(request));
+    }
+
+    // ---------------------------------------------------------------- 生产工单
+
+    @GetMapping("/production-orders")
+    @RequirePermission({"mom:plan:read"})
+    public ApiResponse<List<ProductionOrder>> productionOrders(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String plantId) {
+        return ApiResponse.ok(workOrderService.orders(keyword, status, plantId));
+    }
+
+    @GetMapping("/production-orders/{orderId}")
+    @RequirePermission({"mom:plan:read"})
+    public ApiResponse<ProductionOrder> productionOrder(@PathVariable String orderId) {
+        return ApiResponse.ok(workOrderService.order(orderId));
+    }
+
+    @PostMapping("/production-orders")
+    @RequirePermission({"mom:plan:write"})
+    public ApiResponse<ProductionOrder> createProductionOrder(
+            @RequestBody ProductionOrderRequest request) {
+        return ApiResponse.ok(workOrderService.create(request));
+    }
+
+    @PostMapping("/production-orders/{orderId}/release")
+    @RequirePermission({"mom:plan:write"})
+    public ApiResponse<ProductionOrder> releaseProductionOrder(@PathVariable String orderId) {
+        return ApiResponse.ok(workOrderService.release(orderId));
+    }
+
+    @PostMapping("/production-orders/{orderId}/cancel")
+    @RequirePermission({"mom:plan:write"})
+    public ApiResponse<ProductionOrder> cancelProductionOrder(
+            @PathVariable String orderId,
+            @RequestBody(required = false) MomActionRequest request) {
+        return ApiResponse.ok(workOrderService.cancel(orderId, request));
+    }
+
+    // ---------------------------------------------------------------- MOM-02 车间执行
+
+    @GetMapping("/teams")
+    @RequirePermission({"mom:execution:read"})
+    public ApiResponse<List<Team>> teams(@RequestParam(required = false) String plantId,
+                                         @RequestParam(required = false) String keyword) {
+        return ApiResponse.ok(executionService.teams(plantId, keyword));
+    }
+
+    @PostMapping("/teams")
+    @RequirePermission({"mom:execution:write"})
+    public ApiResponse<Team> createTeam(@RequestBody TeamRequest request) {
+        return ApiResponse.ok(executionService.createTeam(request));
+    }
+
+    @GetMapping("/workstations")
+    @RequirePermission({"mom:execution:read"})
+    public ApiResponse<List<Workstation>> workstations(
+            @RequestParam(required = false) String workCenterId,
+            @RequestParam(required = false) String teamId,
+            @RequestParam(required = false) String keyword) {
+        return ApiResponse.ok(executionService.workstations(workCenterId, teamId, keyword));
+    }
+
+    @PostMapping("/workstations")
+    @RequirePermission({"mom:execution:write"})
+    public ApiResponse<Workstation> createWorkstation(@RequestBody WorkstationRequest request) {
+        return ApiResponse.ok(executionService.createWorkstation(request));
+    }
+
+    @GetMapping("/dispatches")
+    @RequirePermission({"mom:execution:read"})
+    public ApiResponse<List<Dispatch>> dispatches(@RequestParam(required = false) String orderId,
+                                                  @RequestParam(required = false) String status,
+                                                  @RequestParam(required = false) String teamId,
+                                                  @RequestParam(required = false)
+                                                  String workstationId) {
+        return ApiResponse.ok(executionService.dispatches(orderId, status, teamId, workstationId));
+    }
+
+    @PostMapping("/dispatches")
+    @RequirePermission({"mom:execution:write"})
+    public ApiResponse<Dispatch> dispatch(@RequestBody DispatchRequest request) {
+        return ApiResponse.ok(executionService.dispatch(request));
+    }
+
+    @PostMapping("/dispatches/{dispatchId}/start")
+    @RequirePermission({"mom:execution:write"})
+    public ApiResponse<Dispatch> startDispatch(@PathVariable String dispatchId) {
+        return ApiResponse.ok(executionService.startDispatch(dispatchId));
+    }
+
+    @PostMapping("/dispatches/{dispatchId}/complete")
+    @RequirePermission({"mom:execution:write"})
+    public ApiResponse<Dispatch> completeDispatch(@PathVariable String dispatchId) {
+        return ApiResponse.ok(executionService.completeDispatch(dispatchId));
+    }
+
+    @GetMapping("/production-reports")
+    @RequirePermission({"mom:execution:read"})
+    public ApiResponse<List<ProductionReport>> productionReports(
+            @RequestParam(required = false) String orderId,
+            @RequestParam(required = false) String dispatchId) {
+        return ApiResponse.ok(executionService.reports(orderId, dispatchId));
+    }
+
+    @PostMapping("/production-reports")
+    @RequirePermission({"mom:execution:report"})
+    public ApiResponse<ProductionReport> reportProduction(
+            @RequestBody ProductionReportRequest request) {
+        return ApiResponse.ok(executionService.report(request));
+    }
+
+    @GetMapping("/barcodes")
+    @RequirePermission({"mom:execution:read"})
+    public ApiResponse<List<Barcode>> barcodes(@RequestParam(required = false) String orderId,
+                                               @RequestParam(required = false)
+                                               String barcodeType) {
+        return ApiResponse.ok(executionService.barcodes(orderId, barcodeType));
+    }
+
+    @PostMapping("/barcodes")
+    @RequirePermission({"mom:execution:write"})
+    public ApiResponse<Barcode> createBarcode(@RequestBody BarcodeRequest request) {
+        return ApiResponse.ok(executionService.createBarcode(request));
+    }
+
+    @GetMapping("/wip")
+    @RequirePermission({"mom:execution:read"})
+    public ApiResponse<List<Wip>> wip(@RequestParam(required = false) String orderId) {
+        return ApiResponse.ok(executionService.wip(orderId));
+    }
+
+    @GetMapping("/andon-calls")
+    @RequirePermission({"mom:execution:read"})
+    public ApiResponse<List<AndonCall>> andonCalls(@RequestParam(required = false) String status,
+                                                    @RequestParam(required = false) String orderId) {
+        return ApiResponse.ok(executionService.andonCalls(status, orderId));
+    }
+
+    @PostMapping("/andon-calls")
+    @RequirePermission({"mom:execution:write"})
+    public ApiResponse<AndonCall> createAndonCall(@RequestBody AndonCallRequest request) {
+        return ApiResponse.ok(executionService.createAndonCall(request));
+    }
+
+    @PostMapping("/andon-calls/{callId}/respond")
+    @RequirePermission({"mom:execution:write"})
+    public ApiResponse<AndonCall> respondAndon(@PathVariable String callId) {
+        return ApiResponse.ok(executionService.respondAndon(callId));
+    }
+
+    @PostMapping("/andon-calls/{callId}/resolve")
+    @RequirePermission({"mom:execution:write"})
+    public ApiResponse<AndonCall> resolveAndon(
+            @PathVariable String callId,
+            @RequestBody(required = false) MomActionRequest request) {
+        return ApiResponse.ok(executionService.resolveAndon(callId, request));
+    }
+
+    @GetMapping("/execution/dashboard")
+    @RequirePermission({"mom:execution:read"})
+    public ApiResponse<ExecutionDashboard> executionDashboard(
+            @RequestParam(required = false) String plantId) {
+        return ApiResponse.ok(executionService.dashboard(plantId));
+    }
+
+    // ---------------------------------------------------------------- MOM-03 质量管理
+
+    @GetMapping("/sampling-plans")
+    @RequirePermission({"mom:quality:read"})
+    public ApiResponse<List<SamplingPlan>> samplingPlans(
+            @RequestParam(required = false) String inspectionType,
+            @RequestParam(required = false) String status) {
+        return ApiResponse.ok(qualityService.samplingPlans(inspectionType, status));
+    }
+
+    @PostMapping("/sampling-plans")
+    @RequirePermission({"mom:quality:write"})
+    public ApiResponse<SamplingPlan> createSamplingPlan(
+            @RequestBody SamplingPlanRequest request) {
+        return ApiResponse.ok(qualityService.createSamplingPlan(request));
+    }
+
+    @GetMapping("/inspections")
+    @RequirePermission({"mom:quality:read"})
+    public ApiResponse<List<Inspection>> inspections(
+            @RequestParam(required = false) String inspectionType,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String orderId,
+            @RequestParam(required = false) String batchNo) {
+        return ApiResponse.ok(qualityService.inspections(inspectionType, status, orderId, batchNo));
+    }
+
+    @GetMapping("/inspections/{inspectionId}")
+    @RequirePermission({"mom:quality:read"})
+    public ApiResponse<Inspection> inspection(@PathVariable String inspectionId) {
+        return ApiResponse.ok(qualityService.inspection(inspectionId));
+    }
+
+    @PostMapping("/inspections")
+    @RequirePermission({"mom:quality:inspect"})
+    public ApiResponse<Inspection> createInspection(@RequestBody InspectionRequest request) {
+        return ApiResponse.ok(qualityService.createInspection(request));
+    }
+
+    @GetMapping("/ncrs")
+    @RequirePermission({"mom:quality:read"})
+    public ApiResponse<List<Ncr>> ncrs(@RequestParam(required = false) String status,
+                                       @RequestParam(required = false) String orderId) {
+        return ApiResponse.ok(qualityService.ncrs(status, orderId));
+    }
+
+    @PostMapping("/ncrs")
+    @RequirePermission({"mom:quality:write"})
+    public ApiResponse<Ncr> createNcr(@RequestBody NcrRequest request) {
+        return ApiResponse.ok(qualityService.createNcr(request));
+    }
+
+    @PostMapping("/ncrs/{ncrId}/dispose")
+    @RequirePermission({"mom:quality:write"})
+    public ApiResponse<Ncr> disposeNcr(@PathVariable String ncrId,
+                                       @RequestBody NcrActionRequest request) {
+        return ApiResponse.ok(qualityService.disposeNcr(ncrId, request));
+    }
+
+    @PostMapping("/ncrs/{ncrId}/close")
+    @RequirePermission({"mom:quality:write"})
+    public ApiResponse<Ncr> closeNcr(@PathVariable String ncrId) {
+        return ApiResponse.ok(qualityService.closeNcr(ncrId));
+    }
+
+    @GetMapping("/8d-reports")
+    @RequirePermission({"mom:quality:read"})
+    public ApiResponse<List<EightDReport>> eightDReports(
+            @RequestParam(required = false) String ncrId,
+            @RequestParam(required = false) String status) {
+        return ApiResponse.ok(qualityService.eightDReports(ncrId, status));
+    }
+
+    @PostMapping("/8d-reports")
+    @RequirePermission({"mom:quality:write"})
+    public ApiResponse<EightDReport> createEightD(@RequestBody EightDRequest request) {
+        return ApiResponse.ok(qualityService.createEightD(request));
+    }
+
+    @PostMapping("/8d-reports/{reportId}/close")
+    @RequirePermission({"mom:quality:write"})
+    public ApiResponse<EightDReport> closeEightD(@PathVariable String reportId) {
+        return ApiResponse.ok(qualityService.closeEightD(reportId));
+    }
+
+    @GetMapping("/traceability")
+    @RequirePermission({"mom:quality:read"})
+    public ApiResponse<List<TraceabilityRecord>> traceability(
+            @RequestParam(required = false) String traceType,
+            @RequestParam(required = false) String batchNo,
+            @RequestParam(required = false) String serialNo,
+            @RequestParam(required = false) String orderId) {
+        return ApiResponse.ok(qualityService.traceability(traceType, batchNo, serialNo, orderId));
+    }
+
+    @GetMapping("/spc/samples")
+    @RequirePermission({"mom:quality:read"})
+    public ApiResponse<List<SpcSample>> spcSamples(@RequestParam(required = false) String itemName,
+                                                    @RequestParam(required = false)
+                                                    String chartType) {
+        return ApiResponse.ok(qualityService.spcSamples(itemName, chartType));
+    }
+
+    @PostMapping("/spc/samples")
+    @RequirePermission({"mom:quality:inspect"})
+    public ApiResponse<SpcSample> recordSpc(@RequestBody SpcSampleRequest request) {
+        return ApiResponse.ok(qualityService.recordSpc(request));
+    }
+
+    // ---------------------------------------------------------------- MOM-04 设备与 TPM
+
+    @GetMapping("/equipment")
+    @RequirePermission({"mom:equipment:read"})
+    public ApiResponse<List<Equipment>> equipmentList(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String plantId,
+            @RequestParam(required = false) String workCenterId) {
+        return ApiResponse.ok(equipmentService.equipmentList(keyword, status, plantId,
+                workCenterId));
+    }
+
+    @GetMapping("/equipment/{equipmentId}")
+    @RequirePermission({"mom:equipment:read"})
+    public ApiResponse<Equipment> equipment(@PathVariable String equipmentId) {
+        return ApiResponse.ok(equipmentService.equipment(equipmentId));
+    }
+
+    @PostMapping("/equipment")
+    @RequirePermission({"mom:equipment:write"})
+    public ApiResponse<Equipment> createEquipment(@RequestBody EquipmentRequest request) {
+        return ApiResponse.ok(equipmentService.createEquipment(request));
+    }
+
+    @GetMapping("/equipment-check-plans")
+    @RequirePermission({"mom:equipment:read"})
+    public ApiResponse<List<CheckPlan>> checkPlans(
+            @RequestParam(required = false) String equipmentId,
+            @RequestParam(required = false) String planType,
+            @RequestParam(required = false) String status) {
+        return ApiResponse.ok(equipmentService.checkPlans(equipmentId, planType, status));
+    }
+
+    @PostMapping("/equipment-check-plans")
+    @RequirePermission({"mom:equipment:write"})
+    public ApiResponse<CheckPlan> createCheckPlan(@RequestBody CheckPlanRequest request) {
+        return ApiResponse.ok(equipmentService.createCheckPlan(request));
+    }
+
+    @GetMapping("/equipment-check-tasks")
+    @RequirePermission({"mom:equipment:read"})
+    public ApiResponse<List<CheckTask>> checkTasks(
+            @RequestParam(required = false) String equipmentId,
+            @RequestParam(required = false) String planId,
+            @RequestParam(required = false) String status) {
+        return ApiResponse.ok(equipmentService.checkTasks(equipmentId, planId, status));
+    }
+
+    @PostMapping("/equipment-check-tasks")
+    @RequirePermission({"mom:equipment:maintain"})
+    public ApiResponse<CheckTask> createCheckTask(@RequestBody CheckTaskRequest request) {
+        return ApiResponse.ok(equipmentService.createCheckTask(request));
+    }
+
+    @PostMapping("/equipment-check-tasks/{taskId}/execute")
+    @RequirePermission({"mom:equipment:maintain"})
+    public ApiResponse<CheckTask> executeCheckTask(
+            @PathVariable String taskId,
+            @RequestBody CheckTaskResultRequest request) {
+        return ApiResponse.ok(equipmentService.executeCheckTask(taskId, request));
+    }
+
+    @GetMapping("/maintenance-orders")
+    @RequirePermission({"mom:equipment:read"})
+    public ApiResponse<List<MaintenanceOrder>> maintenanceOrders(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String equipmentId) {
+        return ApiResponse.ok(equipmentService.maintenanceOrders(status, equipmentId));
+    }
+
+    @PostMapping("/maintenance-orders")
+    @RequirePermission({"mom:equipment:write"})
+    public ApiResponse<MaintenanceOrder> createMaintenanceOrder(
+            @RequestBody MaintenanceOrderRequest request) {
+        return ApiResponse.ok(equipmentService.createMaintenanceOrder(request));
+    }
+
+    @PostMapping("/maintenance-orders/{orderId}/start")
+    @RequirePermission({"mom:equipment:maintain"})
+    public ApiResponse<MaintenanceOrder> startMaintenance(@PathVariable String orderId) {
+        return ApiResponse.ok(equipmentService.startMaintenance(orderId));
+    }
+
+    @PostMapping("/maintenance-orders/{orderId}/complete")
+    @RequirePermission({"mom:equipment:maintain"})
+    public ApiResponse<MaintenanceOrder> completeMaintenance(
+            @PathVariable String orderId,
+            @RequestBody(required = false) MaintenanceCompleteRequest request) {
+        return ApiResponse.ok(equipmentService.completeMaintenance(orderId, request));
+    }
+
+    @GetMapping("/spare-part-issues")
+    @RequirePermission({"mom:equipment:read"})
+    public ApiResponse<List<SparePartIssue>> sparePartIssues(
+            @RequestParam(required = false) String equipmentId,
+            @RequestParam(required = false) String maintenanceOrderId) {
+        return ApiResponse.ok(equipmentService.sparePartIssues(equipmentId, maintenanceOrderId));
+    }
+
+    @PostMapping("/spare-part-issues")
+    @RequirePermission({"mom:equipment:maintain"})
+    public ApiResponse<SparePartIssue> createSparePartIssue(
+            @RequestBody SparePartIssueRequest request) {
+        return ApiResponse.ok(equipmentService.createSparePartIssue(request));
+    }
+
+    @GetMapping("/equipment-downtimes")
+    @RequirePermission({"mom:equipment:read"})
+    public ApiResponse<List<EquipmentDowntime>> equipmentDowntimes(
+            @RequestParam(required = false) String equipmentId,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to) {
+        return ApiResponse.ok(equipmentService.downtimes(equipmentId, from, to));
+    }
+
+    @PostMapping("/equipment-downtimes")
+    @RequirePermission({"mom:equipment:maintain"})
+    public ApiResponse<EquipmentDowntime> createEquipmentDowntime(
+            @RequestBody EquipmentDowntimeRequest request) {
+        return ApiResponse.ok(equipmentService.createDowntime(request));
+    }
+
+    @GetMapping("/equipment/oee")
+    @RequirePermission({"mom:equipment:read"})
+    public ApiResponse<EquipmentOee> equipmentOee(@RequestParam String equipmentId,
+                                                   @RequestParam(required = false) String from,
+                                                   @RequestParam(required = false) String to) {
+        return ApiResponse.ok(equipmentService.oee(equipmentId, from, to));
+    }
+
+    @GetMapping("/iot/readings")
+    @RequirePermission({"mom:equipment:read"})
+    public ApiResponse<List<IotReading>> iotReadings(
+            @RequestParam(required = false) String equipmentId,
+            @RequestParam(required = false) String metric,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to) {
+        return ApiResponse.ok(equipmentService.iotReadings(equipmentId, metric, from, to));
+    }
+
+    @PostMapping("/iot/readings")
+    @RequirePermission({"mom:equipment:write"})
+    public ApiResponse<IotReading> ingestIotReading(@RequestBody IotReadingRequest request) {
+        return ApiResponse.ok(equipmentService.ingestIot(request));
+    }
+}

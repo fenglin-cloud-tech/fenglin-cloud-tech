@@ -1,0 +1,47 @@
+[
+  {
+    "vus": 2,
+    "requests": 903,
+    "rps": 15.1,
+    "p50": 127.4,
+    "p95": 148.6,
+    "p99": 280.8,
+    "errorRate": 0.0,
+    "endpoints": {
+      "mom:mrp-run": {
+        "count": 903,
+        "p95": 148.6
+      }
+    }
+  },
+  {
+    "vus": 5,
+    "requests": 1237,
+    "rps": 13.7,
+    "p50": 334.8,
+    "p95": 409.6,
+    "p99": 1232.0,
+    "errorRate": 0.0,
+    "endpoints": {
+      "mom:mrp-run": {
+        "count": 1237,
+        "p95": 409.6
+      }
+    }
+  },
+  {
+    "vus": 6,
+    "requests": 1595,
+    "rps": 13.3,
+    "p50": 407.0,
+    "p95": 598.5,
+    "p99": 1542.2,
+    "errorRate": 0.0,
+    "endpoints": {
+      "mom:mrp-run": {
+        "count": 1595,
+        "p95": 598.5
+      }
+    }
+  }
+]

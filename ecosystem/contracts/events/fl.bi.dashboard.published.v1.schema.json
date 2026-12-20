@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.bi.dashboard.published.v1.schema.json",
+  "title": "fl.bi.dashboard.published.v1",
+  "description": "驾驶舱发布事件（丰麟云数据·经营分析驾驶舱）。每次有效发布固化一个版本快照；已发布且无变更的重复发布不重复投递。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dashboardId",
+    "code",
+    "name",
+    "version",
+    "widgetCount",
+    "kpiCount",
+    "publishedBy",
+    "publishedAt"
+  ],
+  "properties": {
+    "dashboardId": { "type": "string", "maxLength": 40 },
+    "code": { "type": "string", "maxLength": 40, "example": "cockpit_main" },
+    "name": { "type": "string", "maxLength": 160, "example": "经营分析驾驶舱" },
+    "version": { "type": "integer", "minimum": 1 },
+    "widgetCount": { "type": "integer", "minimum": 1 },
+    "kpiCount": { "type": "integer", "minimum": 0 },
+    "publishedBy": { "type": "string", "maxLength": 64 },
+    "publishedAt": { "type": "string", "format": "date-time" },
+    "datasets": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 40 },
+      "description": "驾驶舱组件引用的数据集编码集合"
+    }
+  }
+}
