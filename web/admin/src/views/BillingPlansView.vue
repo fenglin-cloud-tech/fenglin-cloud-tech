@@ -52,10 +52,15 @@ const versionForm = ref({
 })
 
 const sortedVersions = computed(() => {
-  // 后端详情契约（04 §2.2.1）：单个 version + meters/units；兼容历史上的 versions 数组。
-  const versions = detail.value?.versions
+  // 后端详情契约（04 §2.2.1）：单个 version + 平级 meters/units；
+  // 兼容历史上的 versions 数组（数组元素自带 meters/units）。
+  const raw = detail.value?.versions
     || (detail.value?.version ? [detail.value.version] : [])
-  return [...versions].sort((a, b) => b.version - a.version)
+  return raw.map(version => ({
+    ...version,
+    meters: version.meters || detail.value?.meters || [],
+    units: version.units || detail.value?.units || []
+  })).sort((a, b) => b.version - a.version)
 })
 
 function normalizeError(e) {

@@ -4,8 +4,15 @@ const BASE = import.meta.env.VITE_API_BASE || ''
 
 export const USING_MOCK = isMockEnabled()
 
-function queryString(params = {}) {
-  const query = new URLSearchParams()
+// 连接器控制台等平台级页面没有租户归属：平台管理员选定租户后经 X-FL-Active-Tenant 传入，
+// 网关仅对 PLATFORM_ADMIN 生效（其他角色忽略），服务端仍按租户隔离校验。
+let activeTenantId = ''
+
+export function setActiveTenant(tenantId) {
+  activeTenantId = tenantId || ''
+}
+
+function queryString(params = {}) {  const query = new URLSearchParams()
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null && String(value).trim() !== '') {
       query.set(key, value)
@@ -30,6 +37,9 @@ async function request(path, { method = 'GET', body, token, headers = {}, idempo
   }
   if (idempotencyKey) {
     finalHeaders['Idempotency-Key'] = idempotencyKey
+  }
+  if (activeTenantId && /^\/api\/(admin\/connectors|internal\/integration)\//.test(path)) {
+    finalHeaders['X-FL-Active-Tenant'] = activeTenantId
   }
 
   if (USING_MOCK) {

@@ -7,8 +7,10 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -130,10 +132,28 @@ public class IamRepository {
             params.add(like);
         }
         sql.append(" ORDER BY u.username, m.tenant_id");
-        return jdbc.query(sql.toString(), (rs, i) -> new PlatformUserRow(rs.getString("id"),
-                rs.getString("username"), rs.getString("display_name"), rs.getString("status"),
-                rs.getInt("token_version"), rs.getString("tenant_id"),
+        List<PlatformUserRow> rows = jdbc.query(sql.toString(), (rs, i) -> new PlatformUserRow(
+                rs.getString("id"), rs.getString("username"), rs.getString("display_name"),
+                rs.getString("status"), rs.getInt("token_version"), rs.getString("tenant_id"),
                 splitRoles(rs.getString("roles"))), params.toArray());
+        // 同一账号可能属于多个租户（如平台账号同时挂在平台租户与演示租户），
+        // 控制台按账号维度展示，角色取并集，避免同一账号重复出现多行。
+        Map<String, PlatformUserRow> merged = new LinkedHashMap<>();
+        for (PlatformUserRow row : rows) {
+            PlatformUserRow existing = merged.get(row.userId());
+            if (existing == null) {
+                merged.put(row.userId(), row);
+                continue;
+            }
+            Set<String> roles = new LinkedHashSet<>(existing.roles());
+            roles.addAll(row.roles());
+            String tenantId = "tnt_platform".equals(row.tenantId()) ? row.tenantId()
+                    : existing.tenantId();
+            merged.put(row.userId(), new PlatformUserRow(existing.userId(), existing.username(),
+                    existing.displayName(), existing.status(), existing.tokenVersion(),
+                    tenantId, List.copyOf(roles)));
+        }
+        return List.copyOf(merged.values());
     }
 
     public void insertUser(String id, String username, String passwordHash, String displayName,
