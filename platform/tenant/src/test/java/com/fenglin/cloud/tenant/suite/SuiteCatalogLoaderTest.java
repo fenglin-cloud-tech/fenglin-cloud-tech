@@ -22,11 +22,12 @@ class SuiteCatalogLoaderTest {
         SuiteCatalogLoader loader = new SuiteCatalogLoader(dir.toString(), catalog,
                 mock(SuiteRegistryRepository.class));
 
-        assertThat(loader.reload()).isEqualTo(7);
-        // 内容包 v3：首发 7 套（教育/医疗/物流移入 _candidates，不参与加载）
+        assertThat(loader.reload()).isEqualTo(10);
+        // 内容包 v3 后补充医疗/教育/物流三个 MVP 已交付行业套件，共 10 个可安装套件
         assertThat(catalog.suiteCodes()).containsExactlyInAnyOrder("construction", "distribution",
                 "holding-group", "manufacturing", "process-manufacturing",
-                "professional-services", "retail-chain");
+                "professional-services", "retail-chain",
+                "education", "healthcare", "logistics");
 
         SuiteDefinition manufacturing = catalog.latest("manufacturing").orElseThrow();
         assertThat(manufacturing.version()).isEqualTo("1.0.0");
@@ -52,6 +53,13 @@ class SuiteCatalogLoaderTest {
         assertThat(optional.required()).isFalse();
         assertThat(optional.defaultEnabled()).isFalse();
         assertThat(optional.appIds()).containsExactly("fl-crm-account");
+
+        SuiteDefinition healthcare = catalog.latest("healthcare").orElseThrow();
+        assertThat(healthcare.unitCodes()).contains("CLN-V01", "CLN-V02a", "CLN-V02b",
+                "CLN-V03", "FIN-V01a", "FIN-V01b");
+        assertThat(healthcare.unit("CLN-V03")).isNotNull();
+        assertThat(healthcare.unit("CLN-V03").required()).isTrue();
+        assertThat(healthcare.requiredUnitCodes()).contains("CLN-V01", "FIN-V01b");
 
         SuiteCatalog.UnitMatrix matrix = catalog.matrix(List.of("manufacturing",
                 "retail-chain"));
