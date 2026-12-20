@@ -83,6 +83,9 @@ public class FinEventConsumer {
         } else if (FinTopics.PM_COST_POSTED.equals(eventType)) {
             handled = idempotentEventHandler.handle(CROSS_CONSUMER, envelope, Map.class,
                     payload -> generated.set(crossDomainService.applyProjectCost(tenantId, payload)));
+        } else if (FinTopics.MOM_COST_SETTLED.equals(eventType)) {
+            handled = idempotentEventHandler.handle(CROSS_CONSUMER, envelope, Map.class,
+                    payload -> generated.set(applyMomCostSettled(tenantId, envelope, payload)));
         } else if (FinTopics.PM_REVENUE_RECOGNIZED.equals(eventType)) {
             handled = idempotentEventHandler.handle(CROSS_CONSUMER, envelope, Map.class,
                     payload -> generated.set(
@@ -109,6 +112,13 @@ public class FinEventConsumer {
             Object runId = envelope.payload() == null ? null : envelope.payload().get("runId");
             if (runId != null && !String.valueOf(runId).isBlank()) {
                 voucher = voucherService.findBySource(tenantId, "EAM_DEPRECIATION",
+                        String.valueOf(runId)).orElse(null);
+            }
+        }
+        if (voucher == null && FinTopics.MOM_COST_SETTLED.equals(eventType)) {
+            Object runId = envelope.payload() == null ? null : envelope.payload().get("runId");
+            if (runId != null && !String.valueOf(runId).isBlank()) {
+                voucher = voucherService.findBySource(tenantId, "MOM_COST",
                         String.valueOf(runId)).orElse(null);
             }
         }
@@ -230,6 +240,77 @@ public class FinEventConsumer {
                 FinSupport.decimal(payload.get("netTotal"), "实发合计"));
         return voucherService.createPayrollVoucher(tenantId, batchId, batchNo, period, amounts,
                 businessDate);
+    }
+
+    /**
+     * 制造成本结算事件：完工结转时借生产成本、贷原材料/应付职工薪酬/其他应付款。
+     *
+     * <p>按结算批次幂等（source=MOM_COST, source_ref=runId）；金额按料/工/费拆分，
+     * 差额回填到制造费用，保证借贷平衡。</p>
+     */
+    private Voucher applyMomCostSettled(String tenantId, EventEnvelope envelope,
+                                        Map<String, Object> payload) {
+        String runId = FinSupport.text(payload == null ? null : payload.get("runId"));
+        if (runId.isBlank()) {
+            throw new IllegalArgumentException("制造成本结算事件缺少 runId");
+        }
+        String payloadTenant = FinSupport.nullableText(payload.get("tenantId"));
+        if (payloadTenant != null && !payloadTenant.equals(tenantId)) {
+            throw ApiException.badRequest("制造成本结算事件租户与投递租户不一致，已拒绝消费");
+        }
+        String period = FinSupport.nullableText(payload.get("period"));
+        if (period == null) {
+            throw new IllegalArgumentException("制造成本结算事件缺少 period");
+        }
+        LocalDate businessDate;
+        try {
+            businessDate = YearMonth.parse(period).atEndOfMonth();
+        } catch (DateTimeParseException ex) {
+            throw ApiException.badRequest("制造成本结算事件的期间格式非 yyyy-MM：" + period);
+        }
+        BigDecimal total = FinSupport.money(FinSupport.decimal(payload.get("totalTransferred"),
+                "结转成本"));
+        if (total.signum() <= 0) {
+            throw ApiException.unprocessable("制造成本结转金额必须大于 0");
+        }
+        BigDecimal material = decimalOrZero(payload.get("transferredMaterialTotal"), "材料结转");
+        BigDecimal labor = decimalOrZero(payload.get("transferredLaborTotal"), "人工结转");
+        BigDecimal overhead = decimalOrZero(payload.get("transferredOverheadTotal"), "制造费用结转");
+        BigDecimal elements = material.add(labor).add(overhead);
+        if (elements.signum() == 0) {
+            material = total;
+        } else if (elements.compareTo(total) != 0) {
+            overhead = overhead.add(total.subtract(elements));
+            if (overhead.signum() < 0) {
+                material = material.add(overhead);
+                overhead = FinSupport.ZERO;
+            }
+        }
+        String runNo = FinSupport.text(payload.get("runNo"));
+        String summary = "制造完工成本结转 " + (runNo.isBlank() ? runId : runNo);
+        String memo = "来源制造域成本结算批次 " + (runNo.isBlank() ? runId : runNo)
+                + "，期间 " + period;
+        List<FinVoucherService.SubledgerLine> lines = new ArrayList<>();
+        lines.add(new FinVoucherService.SubledgerLine("5001", summary, total, FinSupport.ZERO,
+                null));
+        if (material.signum() > 0) {
+            lines.add(new FinVoucherService.SubledgerLine("1403", summary, FinSupport.ZERO,
+                    material, null));
+        }
+        if (labor.signum() > 0) {
+            lines.add(new FinVoucherService.SubledgerLine("2211", summary, FinSupport.ZERO,
+                    labor, null));
+        }
+        if (overhead.signum() > 0) {
+            lines.add(new FinVoucherService.SubledgerLine("224101", summary, FinSupport.ZERO,
+                    overhead, null));
+        }
+        return voucherService.createSubledgerVoucher(tenantId, "MOM_COST", runId, summary, memo,
+                FinSupport.nullableText(payload.get("currency")), businessDate, lines);
+    }
+
+    private static BigDecimal decimalOrZero(Object value, String field) {
+        return value == null ? FinSupport.ZERO : FinSupport.money(FinSupport.decimal(value, field));
     }
 
     private void applyCrossDomain(String tenantId, String eventType, String eventId,

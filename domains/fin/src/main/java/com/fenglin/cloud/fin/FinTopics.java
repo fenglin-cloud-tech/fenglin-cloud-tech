@@ -22,6 +22,7 @@ final class FinTopics {
     static final String GRC_CONTRACT_EFFECTIVE = "fl.grc.contract.effective.v1";
     static final String PM_COST_POSTED = "fl.pm.cost.posted.v1";
     static final String PM_REVENUE_RECOGNIZED = "fl.pm.revenue.recognized.v1";
+    static final String MOM_COST_SETTLED = "fl.mom.cost.settled.v1";
     static final String SCM_GOODS_RECEIPT = "fl.scm.goods.receipt.v1";
     static final String CRM_ACCOUNT_CHANGED = "fl.crm.account.changed.v1";
     static final String SCM_SUPPLIER_CHANGED = "fl.scm.supplier.changed.v1";

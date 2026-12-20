@@ -13,7 +13,8 @@ final class MomTestSupport {
             + "mom:plan:read,mom:plan:write,mom:plan:run,"
             + "mom:execution:read,mom:execution:write,mom:execution:report,"
             + "mom:quality:read,mom:quality:write,mom:quality:inspect,"
-            + "mom:equipment:read,mom:equipment:write,mom:equipment:maintain";
+            + "mom:equipment:read,mom:equipment:write,mom:equipment:maintain,"
+            + "mom:cost:read,mom:cost:run";
 
     private MomTestSupport() {
     }

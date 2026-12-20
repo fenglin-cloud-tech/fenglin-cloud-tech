@@ -2,6 +2,16 @@ package com.fenglin.cloud.mom;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.mom.MomCostDtos.CostCollection;
+import com.fenglin.cloud.mom.MomCostDtos.CostCollectRequest;
+import com.fenglin.cloud.mom.MomCostDtos.CostRestoration;
+import com.fenglin.cloud.mom.MomCostDtos.CostRollupRequest;
+import com.fenglin.cloud.mom.MomCostDtos.CostRun;
+import com.fenglin.cloud.mom.MomCostDtos.CostRunRequest;
+import com.fenglin.cloud.mom.MomCostDtos.CostStandard;
+import com.fenglin.cloud.mom.MomCostDtos.CostStandardRequest;
+import com.fenglin.cloud.mom.MomCostDtos.CostVarianceReport;
+import com.fenglin.cloud.mom.MomCostDtos.WipBalance;
 import com.fenglin.cloud.mom.MomDtos.AndonCall;
 import com.fenglin.cloud.mom.MomDtos.AndonCallRequest;
 import com.fenglin.cloud.mom.MomDtos.Barcode;
@@ -88,6 +98,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -113,6 +124,8 @@ public class MomController {
     private final MomExecutionService executionService;
     private final MomQualityService qualityService;
     private final MomEquipmentService equipmentService;
+    private final MomCostStandardService costStandardService;
+    private final MomCostService costService;
     private final ScmSnapshotClient scmSnapshotClient;
 
     public MomController(MomMasterDataService masterDataService, MomBomService bomService,
@@ -121,6 +134,7 @@ public class MomController {
                          MomCapacityService capacityService, MomWorkOrderService workOrderService,
                          MomExecutionService executionService, MomQualityService qualityService,
                          MomEquipmentService equipmentService,
+                         MomCostStandardService costStandardService, MomCostService costService,
                          ScmSnapshotClient scmSnapshotClient) {
         this.masterDataService = masterDataService;
         this.bomService = bomService;
@@ -133,6 +147,8 @@ public class MomController {
         this.executionService = executionService;
         this.qualityService = qualityService;
         this.equipmentService = equipmentService;
+        this.costStandardService = costStandardService;
+        this.costService = costService;
         this.scmSnapshotClient = scmSnapshotClient;
     }
 
@@ -883,5 +899,102 @@ public class MomController {
     @RequirePermission({"mom:equipment:write"})
     public ApiResponse<IotReading> ingestIotReading(@RequestBody IotReadingRequest request) {
         return ApiResponse.ok(equipmentService.ingestIot(request));
+    }
+
+    // ---------------------------------------------------------------- MOM-V01 制造成本核算
+
+    @GetMapping("/cost/standards")
+    @RequirePermission({"mom:cost:read"})
+    public ApiResponse<List<CostStandard>> costStandards(
+            @RequestParam(required = false) String materialId,
+            @RequestParam(required = false) String plantId,
+            @RequestParam(required = false) String period,
+            @RequestParam(required = false) String status) {
+        return ApiResponse.ok(costStandardService.standards(materialId, plantId, period, status));
+    }
+
+    @GetMapping("/cost/standards/{standardId}")
+    @RequirePermission({"mom:cost:read"})
+    public ApiResponse<CostStandard> costStandard(@PathVariable String standardId) {
+        return ApiResponse.ok(costStandardService.standard(standardId));
+    }
+
+    @PostMapping("/cost/standards")
+    @RequirePermission({"mom:cost:run"})
+    public ApiResponse<CostStandard> createCostStandard(@RequestBody CostStandardRequest request) {
+        return ApiResponse.ok(costStandardService.create(request));
+    }
+
+    /**
+     * 成本卷积：按生效 BOM 与已发布工艺路线逐层滚算单件标准成本。
+     */
+    @PostMapping("/cost/standards/rollup")
+    @RequirePermission({"mom:cost:run"})
+    public ApiResponse<CostStandard> rollupCostStandard(@RequestBody CostRollupRequest request) {
+        return ApiResponse.ok(costStandardService.rollup(request));
+    }
+
+    @PostMapping("/cost/standards/{standardId}/release")
+    @RequirePermission({"mom:cost:run"})
+    public ApiResponse<CostStandard> releaseCostStandard(@PathVariable String standardId) {
+        return ApiResponse.ok(costStandardService.release(standardId));
+    }
+
+    @GetMapping("/cost/collections")
+    @RequirePermission({"mom:cost:read"})
+    public ApiResponse<List<CostCollection>> costCollections(
+            @RequestParam(required = false) String orderId,
+            @RequestParam(required = false) String period) {
+        return ApiResponse.ok(costService.collections(orderId, period));
+    }
+
+    @PostMapping("/cost/collect")
+    @RequirePermission({"mom:cost:run"})
+    public ApiResponse<CostCollection> collectCost(@RequestBody CostCollectRequest request) {
+        return ApiResponse.ok(costService.collect(request));
+    }
+
+    @GetMapping("/cost/runs")
+    @RequirePermission({"mom:cost:read"})
+    public ApiResponse<List<CostRun>> costRuns(@RequestParam(required = false) String period) {
+        return ApiResponse.ok(costService.runs(period));
+    }
+
+    @GetMapping("/cost/runs/{runId}")
+    @RequirePermission({"mom:cost:read"})
+    public ApiResponse<CostRun> costRun(@PathVariable String runId) {
+        return ApiResponse.ok(costService.run(runId));
+    }
+
+    @PostMapping("/cost/run")
+    @RequirePermission({"mom:cost:run"})
+    public ApiResponse<CostRun> runCostSettlement(@RequestBody CostRunRequest request) {
+        return ApiResponse.ok(costService.settle(request));
+    }
+
+    @GetMapping("/cost/orders/{orderId}/variance")
+    @RequirePermission({"mom:cost:read"})
+    public ApiResponse<CostVarianceReport> costVariance(
+            @PathVariable String orderId,
+            @RequestParam(required = false) String period) {
+        return ApiResponse.ok(costService.varianceReport(orderId, period));
+    }
+
+    @GetMapping("/cost/orders/{orderId}/restoration")
+    @RequirePermission({"mom:cost:read"})
+    public ApiResponse<CostRestoration> costRestoration(
+            @PathVariable String orderId,
+            @RequestParam(required = false) String period,
+            @RequestParam(required = false) BigDecimal quantity) {
+        return ApiResponse.ok(costStandardService.restoration(orderId, period, quantity));
+    }
+
+    @GetMapping("/cost/wip-balances")
+    @RequirePermission({"mom:cost:read"})
+    public ApiResponse<List<WipBalance>> wipBalances(
+            @RequestParam(required = false) String period,
+            @RequestParam(required = false) String plantId,
+            @RequestParam(required = false) String orderId) {
+        return ApiResponse.ok(costService.wipBalances(period, plantId, orderId));
     }
 }
