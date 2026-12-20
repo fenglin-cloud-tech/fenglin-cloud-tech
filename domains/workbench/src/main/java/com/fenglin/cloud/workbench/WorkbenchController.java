@@ -29,9 +29,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class WorkbenchController {
 
     private final WorkbenchService service;
+    private final MessageCenterService messageService;
+    private final TodoStateMachineService todoStateMachine;
 
-    public WorkbenchController(WorkbenchService service) {
+    public WorkbenchController(WorkbenchService service, MessageCenterService messageService,
+                               TodoStateMachineService todoStateMachine) {
         this.service = service;
+        this.messageService = messageService;
+        this.todoStateMachine = todoStateMachine;
     }
 
     // ---------------------------------------------------------------- 首页
@@ -53,14 +58,43 @@ public class WorkbenchController {
 
     @GetMapping("/todos")
     @RequirePermission({"workbench:read"})
-    public ApiResponse<TodoPage> todos(
+    public ApiResponse<?> todos(
             @RequestParam(required = false) String type,
-            @RequestParam(required = false) String status,
+            @RequestParam(required = false) java.util.List<String> status,
             @RequestParam(required = false) String priority,
+            @RequestParam(required = false) String sourceAppId,
+            @RequestParam(required = false) String dueBefore,
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String sort,
             @RequestParam(required = false) String page,
-            @RequestParam(required = false) String size) {
-        return ApiResponse.ok(service.listTodos(type, status, priority, keyword, page, size));
+            @RequestParam(required = false) String size,
+            jakarta.servlet.http.HttpServletRequest request) {
+        // 网关注入数据范围时启用「指派人/组织」可见性（契约路径）；历史调用无该头时保持原视图
+        if (request.getHeader("X-FL-Data-Scope") != null) {
+            int currentPage = Math.max(1, parseInt(page, 1));
+            int pageSize = Math.min(100, Math.max(1, parseInt(size, 20)));
+            java.time.Instant due = null;
+            if (dueBefore != null && !dueBefore.isBlank()) {
+                try {
+                    due = java.time.Instant.parse(dueBefore);
+                } catch (RuntimeException ex) {
+                    throw com.fenglin.cloud.common.api.ApiException.badRequest(
+                            "dueBefore 必须为 ISO-8601 时间");
+                }
+            }
+            return ApiResponse.ok(todoStateMachine.list(type, status, priority, sourceAppId, due,
+                    keyword, sort, currentPage, pageSize));
+        }
+        return ApiResponse.ok(service.listTodos(type, status, priority, sourceAppId, dueBefore,
+                keyword, sort, page, size));
+    }
+
+    private static int parseInt(String value, int fallback) {
+        try {
+            return value == null ? fallback : Integer.parseInt(value);
+        } catch (NumberFormatException ex) {
+            return fallback;
+        }
     }
 
     @GetMapping("/todos/{todoId}")
@@ -94,25 +128,30 @@ public class WorkbenchController {
     @GetMapping("/messages")
     @RequirePermission({"workbench:read"})
     public ApiResponse<MessagePage> messages(
-            @RequestParam(required = false) String category,
+            @RequestParam(required = false) java.util.List<String> category,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String level,
+            @RequestParam(required = false) Boolean unreadOnly,
+            @RequestParam(required = false) Boolean archived,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String page,
             @RequestParam(required = false) String size) {
-        return ApiResponse.ok(service.listMessages(category, status, keyword, page, size));
+        return ApiResponse.ok(messageService.list(category, status, level, unreadOnly, archived,
+                keyword, page, size));
     }
 
     @PostMapping("/messages/{messageId}/read")
     @RequirePermission({"workbench:message:write"})
     public ApiResponse<MessageReadResult> readMessage(@PathVariable String messageId) {
-        return ApiResponse.ok(service.readMessage(messageId));
+        return ApiResponse.ok(messageService.read(messageId));
     }
 
     @PostMapping("/messages/read-all")
     @RequirePermission({"workbench:message:write"})
     public ApiResponse<ReadAllResult> readAllMessages(
             @RequestBody(required = false) ReadAllRequest body) {
-        return ApiResponse.ok(service.readAllMessages(body == null ? null : body.category()));
+        var result = messageService.readAll(body == null ? null : body.category());
+        return ApiResponse.ok(new ReadAllResult(result.unreadCount()));
     }
 
     // ---------------------------------------------------------------- 应用

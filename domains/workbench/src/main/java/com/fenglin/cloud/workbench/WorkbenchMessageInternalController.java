@@ -1,0 +1,27 @@
+package com.fenglin.cloud.workbench;
+
+import com.fenglin.cloud.common.api.ApiResponse;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 内部消息投递：由各业务域在事务提交后调用，dedupeKey 24 小时内幂等。
+ */
+@RestController
+@RequestMapping("/api/internal/workbench/messages")
+public class WorkbenchMessageInternalController {
+
+    private final MessageCenterService messageService;
+
+    public WorkbenchMessageInternalController(MessageCenterService messageService) {
+        this.messageService = messageService;
+    }
+
+    @PostMapping
+    public ApiResponse<MessageCenterService.MessageCreateResult> create(
+            @RequestBody(required = false) MessageCenterService.MessageCreate request) {
+        return ApiResponse.ok(messageService.create(request));
+    }
+}

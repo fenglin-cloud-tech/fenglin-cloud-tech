@@ -26,7 +26,8 @@ public class WorkbenchRepository {
             id, tenant_id, type, title, status, priority, unread, source_app_id, source_app_name,
             applicant, department, amount, currency, business_id, business_no, category, submitted_at,
             due_at, summary, resolved_at, resolution_action, resolution_operator, resolution_comment,
-            approver_id, approver_name, approver_source
+            approver_id, approver_name, approver_source, source_key, assignee_type, assignee_id,
+            org_id, org_path, link, actions_json, version, claimed_by
             """;
 
     private static final String TYPES = "EXPENSE_APPROVAL,SYSTEM_TASK";
@@ -39,41 +40,54 @@ public class WorkbenchRepository {
 
     // ---------------------------------------------------------------- 待办
 
-    public List<TodoRow> findTodos(String tenantId, String type, String status, String priority,
-                                   String keyword, int limit, int offset) {
+    public List<TodoRow> findTodos(String tenantId, String type, List<String> statuses,
+                                   String priority, String sourceAppId, java.time.Instant dueBefore,
+                                   String keyword, String sort, int limit, int offset) {
         List<Object> params = new ArrayList<>();
-        String where = todoWhere(tenantId, type, status, priority, keyword, params);
+        String where = todoWhere(tenantId, type, statuses, priority, sourceAppId, dueBefore,
+                keyword, params);
         params.add(limit);
         params.add(offset);
         return jdbc.query("SELECT " + TODO_COLUMNS + " FROM wb_todo " + where
-                        + " ORDER BY submitted_at DESC, id DESC LIMIT ? OFFSET ?",
+                        + " ORDER BY " + todoOrder(sort) + " LIMIT ? OFFSET ?",
                 (rs, i) -> mapTodo(rs), params.toArray());
     }
 
-    public int countTodos(String tenantId, String type, String status, String priority,
-                          String keyword) {
+    public int countTodos(String tenantId, String type, List<String> statuses, String priority,
+                          String sourceAppId, java.time.Instant dueBefore, String keyword) {
         List<Object> params = new ArrayList<>();
-        String where = todoWhere(tenantId, type, status, priority, keyword, params);
+        String where = todoWhere(tenantId, type, statuses, priority, sourceAppId, dueBefore,
+                keyword, params);
         Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM wb_todo " + where,
                 Integer.class, params.toArray());
         return count == null ? 0 : count;
     }
 
-    private String todoWhere(String tenantId, String type, String status, String priority,
-                             String keyword, List<Object> params) {
+    private String todoWhere(String tenantId, String type, List<String> statuses, String priority,
+                             String sourceAppId, java.time.Instant dueBefore, String keyword,
+                             List<Object> params) {
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
         params.add(tenantId);
         if (type != null && !"ALL".equals(type)) {
             where.append(" AND type = ?");
             params.add(type);
         }
-        if (status != null && !"ALL".equals(status)) {
-            where.append(" AND status = ?");
-            params.add(status);
+        if (statuses != null && !statuses.isEmpty()) {
+            where.append(" AND status IN (").append(String.join(",", statuses.stream()
+                    .map(item -> "?").toList())).append(')');
+            params.addAll(statuses);
         }
         if (priority != null && !"ALL".equals(priority)) {
             where.append(" AND priority = ?");
             params.add(priority);
+        }
+        if (sourceAppId != null && !sourceAppId.isBlank()) {
+            where.append(" AND source_app_id = ?");
+            params.add(sourceAppId);
+        }
+        if (dueBefore != null) {
+            where.append(" AND due_at IS NOT NULL AND due_at <= ?");
+            params.add(Timestamp.from(dueBefore));
         }
         if (keyword != null && !keyword.isBlank()) {
             String like = "%" + keyword.trim().toLowerCase() + "%";
@@ -85,6 +99,15 @@ public class WorkbenchRepository {
             params.add(like);
         }
         return where.toString();
+    }
+
+    private static String todoOrder(String sort) {
+        return switch (sort == null ? "" : sort) {
+            case "DUE_ASC" -> "due_at ASC NULLS LAST, submitted_at DESC, id DESC";
+            case "PRIORITY_DESC" -> "CASE priority WHEN 'URGENT' THEN 4 WHEN 'HIGH' THEN 3"
+                    + " WHEN 'MEDIUM' THEN 2 ELSE 1 END DESC, submitted_at DESC, id DESC";
+            default -> "submitted_at DESC, id DESC";
+        };
     }
 
     public Optional<TodoRow> findTodo(String tenantId, String id) {
@@ -497,7 +520,11 @@ public class WorkbenchRepository {
                 rs.getString("summary"), instant(rs.getTimestamp("resolved_at")),
                 rs.getString("resolution_action"), rs.getString("resolution_operator"),
                 rs.getString("resolution_comment"), rs.getString("approver_id"),
-                rs.getString("approver_name"), rs.getString("approver_source"));
+                rs.getString("approver_name"), rs.getString("approver_source"),
+                rs.getString("source_key"), rs.getString("assignee_type"),
+                rs.getString("assignee_id"), rs.getString("org_id"), rs.getString("org_path"),
+                rs.getString("link"), rs.getString("actions_json"), rs.getInt("version"),
+                rs.getString("claimed_by"));
     }
 
     private MessageRow mapMessage(ResultSet rs) throws SQLException {
@@ -546,7 +573,9 @@ public class WorkbenchRepository {
                           String businessId, String businessNo, String category, Instant submittedAt,
                           Instant dueAt, String summary, Instant resolvedAt, String resolutionAction,
                           String resolutionOperator, String resolutionComment, String approverId,
-                          String approverName, String approverSource) {
+                          String approverName, String approverSource, String sourceKey,
+                          String assigneeType, String assigneeId, String orgId, String orgPath,
+                          String link, String actionsJson, int version, String claimedBy) {
     }
 
     public record MessageRow(String id, String tenantId, String category, String title, String body,

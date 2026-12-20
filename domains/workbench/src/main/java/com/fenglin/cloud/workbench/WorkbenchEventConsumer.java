@@ -109,7 +109,8 @@ public class WorkbenchEventConsumer {
                 applicant + departmentText + " 提交的" + categoryLabel(category)
                         + "报销，等待审批",
                 null, null, null, null, text(payload.get("approverId")),
-                text(payload.get("approverName")), text(payload.get("approverSource"))));
+                text(payload.get("approverName")), text(payload.get("approverSource")),
+                reportId, "USER", null, null, null, "/workbench/todos", null, 1, null));
 
         repository.insertMessageIfAbsent(new MessageRow(clip("msg_exp_submitted_" + reportId), tenantId,
                 "APPROVAL", "新的费用报销待审批",

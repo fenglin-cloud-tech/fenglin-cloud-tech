@@ -60,9 +60,12 @@ public class WorkbenchService {
 
     private static final Set<String> TODO_TYPES =
             Set.of("ALL", "EXPENSE_APPROVAL", "SYSTEM_TASK");
-    private static final Set<String> TODO_STATUSES =
-            Set.of("ALL", "PENDING", "APPROVED", "REJECTED");
-    private static final Set<String> TODO_PRIORITIES = Set.of("ALL", "HIGH", "MEDIUM", "LOW");
+    private static final Set<String> TODO_STATUSES = Set.of("ALL", "PENDING", "CLAIMED", "DONE",
+            "CANCELLED", "EXPIRED", "APPROVED", "REJECTED");
+    private static final Set<String> TODO_PRIORITIES =
+            Set.of("ALL", "URGENT", "HIGH", "MEDIUM", "NORMAL", "LOW");
+    private static final Set<String> TODO_SORTS = Set.of("DUE_ASC", "SUBMITTED_DESC",
+            "PRIORITY_DESC");
     private static final Set<String> MESSAGE_CATEGORIES =
             Set.of("ALL", "APPROVAL", "SYSTEM", "ANNOUNCEMENT", "SECURITY");
     private static final Set<String> MESSAGE_STATUSES = Set.of("ALL", "UNREAD", "READ");
@@ -190,29 +193,36 @@ public class WorkbenchService {
 
     // ---------------------------------------------------------------- 待办
 
-    public TodoPage listTodos(String type, String status, String priority, String keyword,
+    public TodoPage listTodos(String type, List<String> statuses, String priority,
+                              String sourceAppId, String dueBefore, String keyword, String sort,
                               String page, String size) {
         String tenantId = requireTenant();
         String resolvedType = validate(type, TODO_TYPES, "type", "ALL");
-        String resolvedStatus = validate(status, TODO_STATUSES, "status", "ALL");
+        List<String> resolvedStatuses = statuses(statuses);
         String resolvedPriority = validate(priority, TODO_PRIORITIES, "priority", "ALL");
+        String resolvedSort = validate(sort, TODO_SORTS, "sort", "SUBMITTED_DESC");
+        java.time.Instant due = parseInstant(dueBefore, "dueBefore");
         int currentPage = page(page);
         int pageSize = size(size);
         int offset = (currentPage - 1) * pageSize;
 
-        List<Todo> items = repository.findTodos(tenantId, resolvedType, resolvedStatus,
-                        resolvedPriority, keyword, pageSize, offset).stream()
+        List<Todo> items = repository.findTodos(tenantId, resolvedType, resolvedStatuses,
+                        resolvedPriority, sourceAppId, due, keyword, resolvedSort, pageSize, offset)
+                .stream()
                 .map(this::toTodo)
                 .toList();
         WorkbenchRepository.DataVersion version = repository.dataVersion(tenantId);
+        String statusKey = String.join(",", resolvedStatuses);
         int total = cached(todoTotalCache,
-                "todos:" + tenantId + '|' + resolvedType + '|' + resolvedStatus + '|'
-                        + resolvedPriority + '|' + (keyword == null ? "" : keyword),
-                version, () -> repository.countTodos(tenantId, resolvedType, resolvedStatus,
-                        resolvedPriority, keyword));
+                "todos:" + tenantId + '|' + resolvedType + '|' + statusKey + '|'
+                        + resolvedPriority + '|' + (sourceAppId == null ? "" : sourceAppId)
+                        + '|' + (keyword == null ? "" : keyword),
+                version, () -> repository.countTodos(tenantId, resolvedType, resolvedStatuses,
+                        resolvedPriority, sourceAppId, due, keyword));
         TodoCounts counts = cached(todoCountsCache, "todoCounts:" + tenantId, version,
                 () -> repository.todoCounts(tenantId));
-        return new TodoPage(items, total, currentPage, pageSize, counts);
+        return new TodoPage(items, total,
+                new WorkbenchDtos.PageInfo(currentPage, pageSize, total), pageSize, counts);
     }
 
     public Todo todo(String todoId) {
@@ -285,7 +295,9 @@ public class WorkbenchService {
                 row.priority(), false, row.sourceAppId(), row.sourceAppName(), row.applicant(),
                 row.department(), row.amount(), row.currency(), row.businessId(), row.businessNo(),
                 row.category(), row.submittedAt(), row.dueAt(), row.summary(), now, action,
-                operator, comment, row.approverId(), row.approverName(), row.approverSource()));
+                operator, comment, row.approverId(), row.approverName(), row.approverSource(),
+                row.sourceKey(), row.assigneeType(), row.assigneeId(), row.orgId(), row.orgPath(),
+                row.link(), row.actionsJson(), row.version(), row.claimedBy()));
     }
 
     private void publishExpenseResolution(String tenantId, TodoRow row, String action,
@@ -324,9 +336,10 @@ public class WorkbenchService {
                         + '|' + (keyword == null ? "" : keyword),
                 version, () -> repository.countMessages(tenantId, resolvedCategory, resolvedStatus,
                         keyword));
-        return new MessagePage(items, total, currentPage, pageSize,
-                cached(messageCountsCache, "messageCounts:" + tenantId, version,
-                        () -> repository.messageCounts(tenantId)));
+        MessageCounts counts = cached(messageCountsCache, "messageCounts:" + tenantId, version,
+                () -> repository.messageCounts(tenantId));
+        return new MessagePage(items, total, new WorkbenchDtos.PageInfo(currentPage, pageSize, total),
+                pageSize, counts, counts.unread());
     }
 
     public MessageReadResult readMessage(String messageId) {
@@ -334,7 +347,8 @@ public class WorkbenchService {
         repository.findMessage(tenantId, messageId)
                 .orElseThrow(() -> ApiException.notFound("消息不存在：" + messageId));
         repository.markMessageRead(tenantId, messageId);
-        return new MessageReadResult(messageId, true, repository.countUnreadMessages(tenantId));
+        return new MessageReadResult(messageId, messageId, true, Instant.now().toString(),
+                repository.countUnreadMessages(tenantId));
     }
 
     public ReadAllResult readAllMessages(String category) {
@@ -449,6 +463,52 @@ public class WorkbenchService {
         return resolved;
     }
 
+    /**
+     * 状态过滤：ALL/空=不过滤；DONE 同时包含历史 APPROVED/REJECTED，保证新旧数据在契约视图一致。
+     */
+    private static List<String> statuses(List<String> values) {
+        if (values == null || values.isEmpty()) {
+            return List.of();
+        }
+        List<String> resolved = new ArrayList<>();
+        for (String value : values) {
+            if (value == null || value.isBlank()) {
+                continue;
+            }
+            for (String part : value.split(",")) {
+                String item = part.trim().toUpperCase();
+                if (item.isEmpty()) {
+                    continue;
+                }
+                if (!TODO_STATUSES.contains(item)) {
+                    throw ApiException.badRequest("status 取值非法：" + part);
+                }
+                if ("ALL".equals(item)) {
+                    return List.of();
+                }
+                if ("DONE".equals(item)) {
+                    resolved.add("DONE");
+                    resolved.add("APPROVED");
+                    resolved.add("REJECTED");
+                } else {
+                    resolved.add(item);
+                }
+            }
+        }
+        return resolved.stream().distinct().toList();
+    }
+
+    private static java.time.Instant parseInstant(String value, String field) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return java.time.Instant.parse(value.trim());
+        } catch (RuntimeException ex) {
+            throw ApiException.badRequest(field + " 必须为 ISO-8601 时间：" + value);
+        }
+    }
+
     private static int page(String value) {
         int page = parseInt(value, 1);
         if (page < 1) {
@@ -493,7 +553,8 @@ public class WorkbenchService {
                 row.resolutionAction() == null ? null
                         : new Resolution(row.resolutionAction(), row.resolutionOperator(),
                         row.resolutionComment(), iso(row.resolvedAt())),
-                approver(row));
+                approver(row), row.id(), row.sourceAppId(), row.sourceAppName(),
+                actions(row), row.version(), row.link());
     }
 
     private static Approver approver(TodoRow row) {
@@ -540,7 +601,19 @@ public class WorkbenchService {
 
     private Message toMessage(MessageRow row) {
         return new Message(row.id(), row.category(), row.title(), row.body(), row.level(),
-                row.read(), iso(row.createdAt()), row.link());
+                row.read(), iso(row.createdAt()), row.link(), row.id(), null, false);
+    }
+
+    /** actions_json 由源域下发；历史数据按状态给出默认动作，前端只做渲染与透传。 */
+    private static List<String> actions(TodoRow row) {
+        if (row.actionsJson() != null && !row.actionsJson().isBlank()) {
+            return List.of(row.actionsJson().split(","));
+        }
+        return switch (row.status() == null ? "" : row.status()) {
+            case "PENDING" -> List.of("CLAIM", "TRANSFER", "COMPLETE", "CANCEL", "URGE");
+            case "CLAIMED" -> List.of("RELEASE", "TRANSFER", "COMPLETE", "CANCEL", "URGE");
+            default -> List.of();
+        };
     }
 
     private App toApp(AppRow row) {
