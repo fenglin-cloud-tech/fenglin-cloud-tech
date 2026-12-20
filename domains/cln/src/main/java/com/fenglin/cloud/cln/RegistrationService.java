@@ -44,6 +44,22 @@ public class RegistrationService {
     private final ClnSequence sequence;
     private final DomainEventPublisher eventPublisher;
 
+    /**
+     * 列表/详情统一查询：患者姓名、科室名称、医生姓名在查询侧 join 带回，
+     * 避免前端只拿到 patientId 与「 / 」占位；字典缺失时回退显示原始 ID。
+     */
+    private static final String VIEW_SELECT = """
+            SELECT r.*, p.name AS patient_name,
+                   COALESCE(d.name, dc.name, r.department_id) AS department_name,
+                   COALESCE(s.doctor_name, r.doctor_id) AS doctor_name
+              FROM cln_registration r
+              LEFT JOIN cln_patient p ON p.tenant_id = r.tenant_id AND p.id = r.patient_id
+              LEFT JOIN cln_department d ON d.tenant_id = r.tenant_id AND d.id = r.department_id
+              LEFT JOIN cln_department dc ON dc.tenant_id = r.tenant_id AND d.id IS NULL
+                    AND UPPER(dc.code) = UPPER(r.department_id)
+              LEFT JOIN cln_schedule_slot s ON s.tenant_id = r.tenant_id AND s.id = r.slot_id
+            """;
+
     RegistrationService(JdbcTemplate jdbc, PatientService patientService,
                         ScheduleService scheduleService, ChargeService chargeService,
                         ClnSequence sequence, DomainEventPublisher eventPublisher) {
@@ -77,7 +93,7 @@ public class RegistrationService {
         RegistrationRow existing = findActive(tenantId, slot.id(), patient.id());
         if (existing != null) {
             // 重复挂号：返回原挂号单，不重复占号与收费
-            return toView(existing, patient.name());
+            return viewWithNames(tenantId, existing.id(), patient.name());
         }
         if ("DRAFT".equals(slot.status()) || "CLOSED".equals(slot.status())) {
             throw ClnErrors.slotNotOpen();
@@ -129,7 +145,7 @@ public class RegistrationService {
             RegistrationRow duplicated = findActive(tenantId, slot.id(), patient.id());
             if (duplicated != null) {
                 release(tenantId, slot.id());
-                return toView(duplicated, patient.name());
+                return viewWithNames(tenantId, duplicated.id(), patient.name());
             }
             throw ClnErrors.registrationConflict("并发挂号冲突，请重试");
         }
@@ -144,7 +160,18 @@ public class RegistrationService {
         }
         RegistrationRow created = require(tenantId, registrationId);
         indexRegistration(created, patient.name());
-        return toView(created, patient.name());
+        return viewWithNames(tenantId, created.id(), patient.name());
+    }
+
+    /** 单条挂号按联表口径返回，保证建单/改约响应与列表一致地带回患者、科室、医生姓名。 */
+    private RegistrationView viewWithNames(String tenantId, String registrationId,
+                                           String fallbackPatientName) {
+        List<RegistrationView> rows = jdbc.query(VIEW_SELECT + " WHERE r.tenant_id = ? AND r.id = ?",
+                this::toViewFromJoin, tenantId, registrationId);
+        if (!rows.isEmpty()) {
+            return rows.get(0);
+        }
+        return toView(require(tenantId, registrationId), fallbackPatientName);
     }
 
     public RegistrationPage list(String patientId, String visitDate, String status, String channel,
@@ -152,34 +179,34 @@ public class RegistrationService {
         String tenantId = ClnSupport.requireTenant();
         int currentPage = ClnSupport.page(page);
         int pageSize = ClnSupport.size(size);
-        StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
+        StringBuilder where = new StringBuilder(" WHERE r.tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (patientId != null && !patientId.isBlank()) {
-            where.append(" AND patient_id = ?");
+            where.append(" AND r.patient_id = ?");
             args.add(patientId.trim());
         }
         if (visitDate != null && !visitDate.isBlank()) {
-            where.append(" AND visit_date = ?");
+            where.append(" AND r.visit_date = ?");
             args.add(java.sql.Date.valueOf(ClnSupport.date(visitDate, "visitDate", null)));
         }
         if (status != null && !status.isBlank()) {
-            where.append(" AND status = ?");
+            where.append(" AND r.status = ?");
             args.add(status.trim().toUpperCase());
         }
         if (channel != null && !channel.isBlank()) {
-            where.append(" AND channel = ?");
+            where.append(" AND r.channel = ?");
             args.add(channel.trim().toUpperCase());
         }
-        appendCampusScope(where, args);
-        Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM cln_registration" + where,
+        appendCampusScope(where, args, "r.");
+        Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM cln_registration r" + where,
                 Integer.class, args.toArray());
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<RegistrationView> items = jdbc.query("SELECT * FROM cln_registration" + where
-                        + " ORDER BY created_at DESC LIMIT ? OFFSET ?", ClnRows::registration,
-                pageArgs.toArray()).stream().map(row -> toView(row, null)).toList();
+        List<RegistrationView> items = jdbc.query(VIEW_SELECT + where
+                        + " ORDER BY r.created_at DESC LIMIT ? OFFSET ?", this::toViewFromJoin,
+                pageArgs.toArray());
         int totalValue = total == null ? 0 : total;
         return new RegistrationPage(items, totalValue, currentPage, pageSize,
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
@@ -187,9 +214,14 @@ public class RegistrationService {
 
     public RegistrationView detail(String registrationId) {
         String tenantId = ClnSupport.requireTenant();
-        RegistrationRow row = require(tenantId, registrationId);
-        ClnSupport.assertCampus(row.campusId(), "FL210411");
-        return toView(row, null);
+        List<RegistrationView> rows = jdbc.query(VIEW_SELECT + " WHERE r.tenant_id = ? AND r.id = ?",
+                this::toViewFromJoin, tenantId, registrationId);
+        if (rows.isEmpty()) {
+            throw ClnErrors.registrationNotFound();
+        }
+        RegistrationView view = rows.get(0);
+        ClnSupport.assertCampus(view.campusId(), "FL210411");
+        return view;
     }
 
     // ---------------------------------------------------------------- 退号
@@ -290,7 +322,7 @@ public class RegistrationService {
         }
         log(tenantId, registrationId, "REASSIGN", row.status(), row.status(),
                 ClnSupport.trimToNull(request.reason()));
-        return toView(require(tenantId, registrationId), null);
+        return viewWithNames(tenantId, registrationId, null);
     }
 
     /** 线上待支付超时取消（定时任务调用）：释放号源并发布取消事件。 */
@@ -356,12 +388,25 @@ public class RegistrationService {
     }
 
     RegistrationView toView(RegistrationRow row, String patientName) {
+        return toView(row, patientName, null, null);
+    }
+
+    RegistrationView toView(RegistrationRow row, String patientName, String departmentName,
+                            String doctorName) {
         return new RegistrationView(row.id(), row.registrationNo(), row.patientId(), patientName,
-                row.slotId(), row.campusId(), row.departmentId(), null, row.doctorId(), null,
+                row.slotId(), row.campusId(), row.departmentId(),
+                departmentName == null ? row.departmentId() : departmentName, row.doctorId(),
+                doctorName == null ? row.doctorId() : doctorName,
                 ClnSupport.isoDate(row.visitDate()), row.period(), row.regType(), row.channel(),
                 row.queueNo(), row.feeAmount(), row.chargeId(), row.insuranceType(), row.status(),
                 row.paymentStatus(), ClnSupport.iso(row.holdExpiresAt()), row.cancelReason(),
                 row.version());
+    }
+
+    private RegistrationView toViewFromJoin(java.sql.ResultSet rs, int index)
+            throws java.sql.SQLException {
+        return toView(ClnRows.registration(rs, index), rs.getString("patient_name"),
+                rs.getString("department_name"), rs.getString("doctor_name"));
     }
 
     // ---------------------------------------------------------------- 私有
@@ -481,7 +526,7 @@ public class RegistrationService {
         eventPublisher.publish(SearchIndexEvents.TOPIC, SearchIndexEvents.UPDATED, doc);
     }
 
-    private void appendCampusScope(StringBuilder where, List<Object> args) {
+    private void appendCampusScope(StringBuilder where, List<Object> args, String prefix) {
         if (PatientService.TenantContextRoles.allCampus()) {
             return;
         }
@@ -490,7 +535,7 @@ public class RegistrationService {
             where.append(" AND 1 = 0");
             return;
         }
-        where.append(" AND campus_id IN (")
+        where.append(" AND ").append(prefix).append("campus_id IN (")
                 .append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")))
                 .append(")");
         args.addAll(campuses);

@@ -39,4 +39,21 @@ public final class EduMasterDtos {
 
     public record Page<T>(List<T> items, int total, int page, int size, int pages) {
     }
+
+    /**
+     * 统一主数据选项：同时给出 id/code/name 与前端字典键（campusId/departmentId/majorCode/
+     * grade/term），使 /api/edu/meta/options 可直接驱动下拉与联动，不必按类型分支解析。
+     */
+    public record MetaOption(String id, String code, String name, String label, String campusId,
+                             String departmentId, String majorCode, String grade, String term,
+                             boolean current) {
+    }
+
+    /** 主数据聚合：校区、院系、专业、年级、学期；教师/教室暂未建模，返回空列表保持契约稳定。 */
+    public record MetaOptions(List<MetaOption> campuses, List<MetaOption> departments,
+                              List<MetaOption> majors, List<MetaOption> grades,
+                              List<MetaOption> terms, List<MetaOption> teachers,
+                              List<MetaOption> rooms, List<String> schoolYears,
+                              String currentTerm) {
+    }
 }

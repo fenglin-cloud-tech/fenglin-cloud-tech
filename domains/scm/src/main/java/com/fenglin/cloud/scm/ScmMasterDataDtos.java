@@ -2,7 +2,6 @@ package com.fenglin.cloud.scm;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 物流运输与零售 POS 依赖的 SCM 主数据接口对象：
@@ -36,7 +35,23 @@ public final class ScmMasterDataDtos {
                                  int pages) {
     }
 
-    /** 主数据聚合：TMS 页面一次取齐承运商与司机，减少首屏串行请求。 */
-    public record TmsMeta(Map<String, Object> carriers, List<TmsDriver> drivers) {
+    /** 网点主数据：TMS 派车与运单按网点归属，前端读取 id/code/name/city/address。 */
+    public record TmsSite(String id, String code, String name, String city, String address) {
+    }
+
+    /** 客户主数据：运单当前按 customer_id + 客户名称快照落库，这里聚合成可选项。 */
+    public record TmsCustomer(String id, String code, String name, String contactName,
+                              String contactPhone, String city) {
+    }
+
+    /**
+     * TMS 主数据聚合：一次返回网点、客户、承运商、车辆、司机、线路、班次，
+     * 供 web/tms 首屏与建单/派车表单联动；原有 /meta/drivers、/meta/carriers 保持不变。
+     */
+    public record TmsMeta(List<TmsSite> sites, List<TmsCustomer> customers,
+                          List<ScmLogisticsDtos.Carrier> carriers,
+                          List<ScmLogisticsDtos.CarrierLane> lanes,
+                          List<ScmTmsDtos.TmsVehicle> vehicles, List<TmsDriver> drivers,
+                          List<ScmTmsDtos.TmsDriverShift> shifts) {
     }
 }

@@ -156,10 +156,26 @@ function changeMajor() {
   }
 }
 
+const REQUIRED_LABELS = {
+  schoolYear: '学年',
+  batchCode: '招生批次',
+  campusId: '校区',
+  departmentId: '院系',
+  majorCode: '专业',
+  majorName: '专业名称',
+  level: '培养层次',
+  planCount: '计划人数',
+  feeStandardItemId: '收费项目',
+  applicationStartAt: '报名开始时间',
+  applicationEndAt: '报名截止时间'
+}
+
 async function submit() {
   const required = ['schoolYear', 'batchCode', 'campusId', 'departmentId', 'majorCode',
     'majorName', 'level', 'planCount', 'feeStandardItemId', 'applicationStartAt', 'applicationEndAt']
-  const missing = required.filter(key => form[key] === '' || form[key] === null || form[key] === undefined)
+  const missing = required
+    .filter(key => form[key] === '' || form[key] === null || form[key] === undefined)
+    .map(key => REQUIRED_LABELS[key] || key)
   if (missing.length) {
     dialog.error = `请填写：${missing.join('、')}`
     return
@@ -478,7 +494,12 @@ onMounted(async () => {
               {{ item.name }} · {{ money(item.amount, 2) }}
             </option>
           </select>
-          <span class="edu-hint">来源于 FIN 教育收费项目，学期切换后需重新选择。</span>
+          <span class="edu-hint">
+            来源于 FIN 教育收费项目，学期切换后需重新选择。
+            <template v-if="!feeItems.length">
+              当前学期暂无收费项目，请先到「收费项目」新建（含生效日期）后再建计划。
+            </template>
+          </span>
         </div>
         <div class="edu-field">
           <label>录取定金</label>

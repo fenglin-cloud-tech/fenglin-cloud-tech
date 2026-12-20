@@ -90,20 +90,20 @@ roles:
     role_name: 调度员
     role_type: TENANT
     industry_titles: [调度员, 单证员]
-    permission_count: 5
-    permissions: [scm:tms:dispatch:write, scm:tms:order:write, scm:tms:read, scm:tms:track:read, workbench:read]
+    permission_count: 13
+    permissions: [scm:freight:calc:read, scm:freight:recon:read, scm:tms:alert:read, scm:tms:dispatch:read, scm:tms:dispatch:write, scm:tms:geofence:read, scm:tms:order:read, scm:tms:order:write, scm:tms:read, scm:tms:shift:read, scm:tms:track:read, scm:tms:vehicle:read, workbench:read]
   - role_code: FLEET_MANAGER
     role_name: 车队主管
     role_type: TENANT
     industry_titles: [车队主管]
-    permission_count: 6
-    permissions: [scm:tms:dispatch:reassign, scm:tms:dispatch:write, scm:tms:geofence:write, scm:tms:read, scm:tms:track:read, workbench:read]
+    permission_count: 13
+    permissions: [scm:freight:calc:read, scm:freight:recon:read, scm:tms:alert:read, scm:tms:dispatch:read, scm:tms:dispatch:reassign, scm:tms:dispatch:write, scm:tms:geofence:write, scm:tms:order:read, scm:tms:read, scm:tms:shift:read, scm:tms:track:read, scm:tms:vehicle:read, workbench:read]
   - role_code: DRIVER
     role_name: 司机
     role_type: TENANT
     industry_titles: [司机（司机端）]
-    permission_count: 3
-    permissions: [scm:tms:dispatch:write, scm:tms:track:read, workbench:read]
+    permission_count: 5
+    permissions: [scm:tms:dispatch:read, scm:tms:dispatch:write, scm:tms:order:read, scm:tms:track:read, workbench:read]
   - role_code: FREIGHT_AUDITOR
     role_name: 运费审核
     role_type: TENANT

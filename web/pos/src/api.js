@@ -114,7 +114,8 @@ export function createApi({
   userName = '',
   apiBase = BASE,
   mock = isMockEnabled(),
-  transport
+  transport,
+  onAuthError
 } = {}) {
   const mockTransport = mock ? (transport || createMockTransport()) : null
 
@@ -142,6 +143,10 @@ export function createApi({
       payload = null
     }
     if (!response.ok) {
+      if (response.status === 401 || payload?.code === 'FL100401') {
+        // 令牌过期或 token_version 失效：通知壳层清理会话并收起收银台操作入口
+        onAuthError?.()
+      }
       const error = new Error(payload?.message || `请求失败（HTTP ${response.status}）`)
       error.code = payload?.code
       error.status = response.status

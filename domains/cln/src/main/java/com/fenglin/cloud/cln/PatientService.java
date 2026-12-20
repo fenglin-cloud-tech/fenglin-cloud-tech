@@ -709,6 +709,31 @@ public class PatientService {
         eventPublisher.publish(SearchIndexEvents.TOPIC, SearchIndexEvents.UPDATED, doc);
     }
 
+    /**
+     * 启动回填/管理端重建：按租户重放全部患者索引投影，补齐历史上未投递到搜索中台的文档。
+     * 逐租户设置上下文后发布，事件仍走 Outbox → 搜索服务 /internal/events，索引侧按 docId+version 幂等。
+     */
+    public int reindexAll() {
+        List<String> tenants = jdbc.queryForList("SELECT DISTINCT tenant_id FROM cln_patient",
+                String.class);
+        int count = 0;
+        for (String tenant : tenants) {
+            com.fenglin.cloud.common.tenant.TenantContext.set("search-backfill", tenant,
+                    "search-backfill", "搜索索引回填", java.util.Set.of("PLATFORM_ADMIN"),
+                    java.util.Set.of(), "fl-biz-cln");
+            try {
+                for (PatientRow row : jdbc.query(SELECT + "WHERE tenant_id = ?", ClnRows::patient,
+                        tenant)) {
+                    indexPatient(row);
+                    count++;
+                }
+            } finally {
+                com.fenglin.cloud.common.tenant.TenantContext.clear();
+            }
+        }
+        return count;
+    }
+
     private void audit(String action, String type, String id, String result, String detail) {
         auditClient.record(AuditEvent.of(action, type, id, result, detail));
     }
