@@ -11,6 +11,9 @@ export function personaByPermissions(permissions = []) {
   if (all.every(item => values.has(item))) {
     return 'manager'
   }
+  if (values.has(MOM_PERMISSIONS.COST_RUN)) {
+    return 'cost'
+  }
   if (values.has(MOM_PERMISSIONS.QUALITY_WRITE)) {
     return 'quality'
   }
@@ -31,7 +34,7 @@ export function personaByPermissions(permissions = []) {
   }
   if ([MOM_PERMISSIONS.BOM_READ, MOM_PERMISSIONS.PLAN_READ,
     MOM_PERMISSIONS.EXEC_READ, MOM_PERMISSIONS.QUALITY_READ,
-    MOM_PERMISSIONS.EQUIPMENT_READ].some(item => values.has(item))) {
+    MOM_PERMISSIONS.EQUIPMENT_READ, MOM_PERMISSIONS.COST_READ].some(item => values.has(item))) {
     return 'viewer'
   }
   return 'denied'

@@ -33,7 +33,8 @@ describe('制造域权限与控制视图', () => {
     expect(all.has(MOM_PERMISSIONS.EXEC_WRITE)).toBe(true)
     expect(all.has(MOM_PERMISSIONS.QUALITY_WRITE)).toBe(true)
     expect(all.has(MOM_PERMISSIONS.EQUIPMENT_WRITE)).toBe(true)
-    expect(all.readCount()).toBe(5)
+    expect(all.has(MOM_PERMISSIONS.COST_RUN)).toBe(true)
+    expect(all.readCount()).toBe(6)
 
     const executionOnly = createPermissionSet(['mom:execution:*'])
     expect(executionOnly.has(MOM_PERMISSIONS.EXEC_READ)).toBe(true)
@@ -57,7 +58,9 @@ describe('制造域权限与控制视图', () => {
       'mom:quality:read',
       'mom:quality:write',
       'mom:equipment:read',
-      'mom:equipment:write'
+      'mom:equipment:write',
+      'mom:cost:read',
+      'mom:cost:run'
     ])).toBe('full')
     expect(resolveViewMode(['mom:execution:read', 'mom:execution:write'])).toBe('operator')
   })

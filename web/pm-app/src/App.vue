@@ -4,6 +4,7 @@ import AppHeader from './components/AppHeader.vue'
 import ProjectModule from './components/project/ProjectModule.vue'
 import ExecutionModule from './components/execution/ExecutionModule.vue'
 import FinanceModule from './components/finance/FinanceModule.vue'
+import ConstructionModule from './components/construction/ConstructionModule.vue'
 import { createApi, isMockEnabled, persistMockEnabled } from './api'
 import { MODULES, MODULE_MAP, PERSONAS } from './constants'
 import { createPermissionSet, findPersona, personaByPermissions, resolveViewMode } from './permissions'
@@ -95,7 +96,8 @@ const activeModule = ref(
 const activeSubs = reactive({
   project: 'list',
   execution: 'board',
-  finance: 'cost'
+  finance: 'cost',
+  construction: 'wbs'
 })
 
 const requestedSub = (props.initialSub || readParam('sub') || '').trim()
@@ -303,7 +305,7 @@ onMounted(() => {
       <div class="pm-card pm-denied">
         <h3>无项目域微应用访问权限</h3>
         <p class="pm-muted">
-          当前账号缺少项目域读取权限，无法查看立项与计划、执行与工时、成本与收入。
+          当前账号缺少项目域读取权限，无法查看立项与计划、执行与工时、成本与收入、施工计量。
           请联系租户管理员在角色中授予
           <code>pm:project:read</code>、<code>pm:task:read</code>、
           <code>pm:timesheet:read</code>、<code>pm:cost:read</code>
@@ -347,7 +349,7 @@ onMounted(() => {
           <strong>项目域 · 微应用</strong>
           租户 {{ tenantName || '—' }}<br />
           权限 {{ effectivePermissions.length }} 项 · {{ today() }}<br />
-          立项 / 计划 / 执行 / 工时 / 成本 / 收入统一工作台
+          立项 / 计划 / 执行 / 工时 / 成本 / 收入 / 施工计量统一工作台
         </div>
       </aside>
 
@@ -395,10 +397,20 @@ onMounted(() => {
         />
 
         <FinanceModule
-          v-else
+          v-else-if="activeModule === 'finance'"
           :key="`finance-${refreshKey}`"
           :sub="activeSub"
           :meta="meta"
+          :permission-set="permissionSet"
+          :project-options="projectOptions"
+          :initial-project-id="selectedProjectId"
+          @select-project="selectProject"
+        />
+
+        <ConstructionModule
+          v-else
+          :key="`construction-${refreshKey}`"
+          :sub="activeSub"
           :permission-set="permissionSet"
           :project-options="projectOptions"
           :initial-project-id="selectedProjectId"

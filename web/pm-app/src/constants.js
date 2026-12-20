@@ -77,6 +77,20 @@ export const MODULES = [
       { key: 'billing', label: '开票计划', permission: PM_PERMISSIONS.REVENUE_READ },
       { key: 'profit', label: '项目损益', permission: PM_PERMISSIONS.COST_READ }
     ]
+  },
+  {
+    key: 'construction',
+    label: '施工计量',
+    icon: '计',
+    permission: PM_PERMISSIONS.PROJECT_READ,
+    kicker: 'PM-V01 · CONSTRUCTION MEASUREMENT',
+    desc: 'WBS 与形象进度填报审批、工程量清单与变更签证、月度计量与产值确认、分包计量与结算。',
+    tabs: [
+      { key: 'wbs', label: 'WBS 与形象进度', permission: PM_PERMISSIONS.TASK_READ },
+      { key: 'boq', label: 'BOQ 与变更签证', permission: PM_PERMISSIONS.PROJECT_READ },
+      { key: 'measure', label: '月度计量与产值', permission: PM_PERMISSIONS.REVENUE_READ },
+      { key: 'subcontract', label: '分包计量与结算', permission: PM_PERMISSIONS.COST_READ }
+    ]
   }
 ]
 
@@ -207,6 +221,53 @@ export const BILLING_STATUSES = [
 
 export const EXPENSE_CATEGORIES = ['差旅费', '会议费', '培训费', '外包服务', '办公费']
 export const PROCUREMENT_CATEGORIES = ['服务器硬件', '第三方许可', '云资源', '实施外采', '测试设备']
+
+// ---------- 施工进度计量
+export const BOQ_STATUSES = [
+  { value: 'ACTIVE', label: '计量中', tone: 'ok' },
+  { value: 'CLOSED', label: '已关闭', tone: 'gray' }
+]
+
+export const PROGRESS_REPORT_STATUSES = [
+  { value: 'DRAFT', label: '草稿', tone: 'gray' },
+  { value: 'SUBMITTED', label: '待审批', tone: 'warn' },
+  { value: 'APPROVED', label: '已审批', tone: 'ok' },
+  { value: 'REJECTED', label: '已驳回', tone: 'danger' }
+]
+
+export const VISUAL_PROGRESS_STATUSES = [
+  { value: 'DRAFT', label: '草稿', tone: 'gray' },
+  { value: 'CONFIRMED', label: '已确认', tone: 'ok' }
+]
+
+export const CHANGE_ORDER_TYPES = [
+  { value: 'CHANGE', label: '设计变更' },
+  { value: 'VISA', label: '现场签证' }
+]
+
+export const CHANGE_ORDER_STATUSES = [
+  { value: 'DRAFT', label: '草稿', tone: 'gray' },
+  { value: 'SUBMITTED', label: '待审批', tone: 'warn' },
+  { value: 'APPROVED', label: '已批准', tone: 'ok' },
+  { value: 'REJECTED', label: '已驳回', tone: 'danger' }
+]
+
+export const MEASUREMENT_STATUSES = [
+  { value: 'DRAFT', label: '草稿', tone: 'gray' },
+  { value: 'SUBMITTED', label: '待审批', tone: 'warn' },
+  { value: 'APPROVED', label: '已批准', tone: 'ok' },
+  { value: 'REJECTED', label: '已驳回', tone: 'danger' }
+]
+
+export const SUBCONTRACT_STATUSES = [
+  { value: 'ACTIVE', label: '履约中', tone: 'ok' },
+  { value: 'CLOSED', label: '已关闭', tone: 'gray' }
+]
+
+export const CONFIRM_STATUSES = [
+  { value: 'DRAFT', label: '草稿', tone: 'gray' },
+  { value: 'CONFIRMED', label: '已确认', tone: 'ok' }
+]
 
 export function metaOf(list, value) {
   return list.find(item => item.value === value) || { label: value || '—', tone: 'gray' }

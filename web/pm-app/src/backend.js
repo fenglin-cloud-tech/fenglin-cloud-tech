@@ -714,3 +714,339 @@ export function toApprovalRequest(body = {}) {
 }
 
 export { BUDGET_KEY_TO_CATEGORY }
+
+// ---------------------------------------------------------------- PM-V01 施工进度计量
+// 契约：PmConstructionDtos，字段已为 camelCase；适配层做数值归一与视图辅助字段。
+
+export function toWbsNode(payload = {}) {
+  return {
+    id: text(pick(payload, ['id', 'wbsId'], '')),
+    projectId: text(pick(payload, ['projectId'], '')),
+    parentId: text(pick(payload, ['parentId'], '')),
+    code: text(pick(payload, ['wbsCode', 'code', 'taskNo'], '')),
+    name: text(pick(payload, ['name'], '')),
+    level: num(pick(payload, ['level'], 1)),
+    status: text(pick(payload, ['status'], ''))
+  }
+}
+
+export function toBoqItem(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    projectId: text(pick(payload, ['projectId'], '')),
+    wbsId: text(pick(payload, ['wbsId'], '')),
+    itemCode: text(pick(payload, ['itemCode'], '')),
+    name: text(pick(payload, ['name'], '')),
+    unit: text(pick(payload, ['unit'], '')),
+    contractQuantity: num(pick(payload, ['contractQuantity'], 0)),
+    unitPrice: num(pick(payload, ['unitPrice'], 0)),
+    amount: num(pick(payload, ['amount'], 0)),
+    changeQuantity: num(pick(payload, ['changeQuantity'], 0)),
+    measuredQuantity: num(pick(payload, ['measuredQuantity'], 0)),
+    remainingQuantity: num(pick(payload, ['remainingQuantity'], 0)),
+    measuredPercent: ratioOf(pick(payload, ['measuredPercent'], 0)),
+    status: text(pick(payload, ['status'], 'ACTIVE')),
+    remark: text(pick(payload, ['remark'], '')),
+    createdAt: text(pick(payload, ['createdAt'], '')),
+    updatedAt: text(pick(payload, ['updatedAt'], ''))
+  }
+}
+
+export function toBoqItemRequest(body = {}) {
+  return {
+    wbsId: body.wbsId || null,
+    itemCode: body.itemCode,
+    name: body.name,
+    unit: body.unit,
+    quantity: Number(body.quantity || 0),
+    unitPrice: Number(body.unitPrice || 0),
+    remark: body.remark || null
+  }
+}
+
+export function toWbsProgress(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    projectId: text(pick(payload, ['projectId'], '')),
+    wbsId: text(pick(payload, ['wbsId'], '')),
+    wbsCode: text(pick(payload, ['wbsCode'], '')),
+    wbsName: text(pick(payload, ['wbsName'], '')),
+    period: text(pick(payload, ['period'], '')),
+    reportedPercent: ratioOf(pick(payload, ['reportedPercent'], 0)),
+    cumulativePercent: ratioOf(pick(payload, ['cumulativePercent'], 0)),
+    description: text(pick(payload, ['description'], '')),
+    status: text(pick(payload, ['status'], 'DRAFT')),
+    statusLabel: text(pick(payload, ['statusLabel'], '')),
+    reporterId: text(pick(payload, ['reporterId'], '')),
+    reporterName: text(pick(payload, ['reporterName'], '')),
+    approver: text(pick(payload, ['approver'], '')),
+    submittedAt: text(pick(payload, ['submittedAt'], '')),
+    approvedAt: text(pick(payload, ['approvedAt'], '')),
+    rejectReason: text(pick(payload, ['rejectReason'], '')),
+    createdAt: text(pick(payload, ['createdAt'], '')),
+    updatedAt: text(pick(payload, ['updatedAt'], ''))
+  }
+}
+
+export function toWbsProgressRequest(body = {}) {
+  return {
+    wbsId: body.wbsId,
+    period: body.period,
+    reportedPercent: Number(body.reportedPercent || 0),
+    description: body.description || null
+  }
+}
+
+export function toVisualProgress(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    projectId: text(pick(payload, ['projectId'], '')),
+    period: text(pick(payload, ['period'], '')),
+    milestoneId: text(pick(payload, ['milestoneId'], '')),
+    nodeName: text(pick(payload, ['nodeName'], '')),
+    plannedPercent: ratioOf(pick(payload, ['plannedPercent'], 0)),
+    actualPercent: ratioOf(pick(payload, ['actualPercent'], 0)),
+    description: text(pick(payload, ['description'], '')),
+    status: text(pick(payload, ['status'], 'DRAFT')),
+    statusLabel: text(pick(payload, ['statusLabel'], '')),
+    reporterName: text(pick(payload, ['reporterName'], '')),
+    confirmedBy: text(pick(payload, ['confirmedBy'], '')),
+    confirmedAt: text(pick(payload, ['confirmedAt'], '')),
+    createdAt: text(pick(payload, ['createdAt'], '')),
+    updatedAt: text(pick(payload, ['updatedAt'], ''))
+  }
+}
+
+export function toVisualProgressRequest(body = {}) {
+  return {
+    period: body.period,
+    milestoneId: body.milestoneId || null,
+    nodeName: body.nodeName,
+    plannedPercent: Number(body.plannedPercent || 0),
+    actualPercent: Number(body.actualPercent || 0),
+    description: body.description || null
+  }
+}
+
+export function toChangeOrder(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    projectId: text(pick(payload, ['projectId'], '')),
+    changeNo: text(pick(payload, ['changeNo'], '')),
+    changeType: text(pick(payload, ['changeType'], 'CHANGE')),
+    changeTypeLabel: text(pick(payload, ['changeTypeLabel'], '')),
+    title: text(pick(payload, ['title'], '')),
+    reason: text(pick(payload, ['reason'], '')),
+    boqItemId: text(pick(payload, ['boqItemId'], '')),
+    boqItemName: text(pick(payload, ['boqItemName'], '')),
+    quantityDelta: num(pick(payload, ['quantityDelta'], 0)),
+    amount: num(pick(payload, ['amount'], 0)),
+    measuredQuantity: num(pick(payload, ['measuredQuantity'], 0)),
+    status: text(pick(payload, ['status'], 'DRAFT')),
+    statusLabel: text(pick(payload, ['statusLabel'], '')),
+    requesterId: text(pick(payload, ['requesterId'], '')),
+    requesterName: text(pick(payload, ['requesterName'], '')),
+    approver: text(pick(payload, ['approver'], '')),
+    decidedAt: text(pick(payload, ['decidedAt'], '')),
+    decisionNote: text(pick(payload, ['decisionNote'], '')),
+    createdAt: text(pick(payload, ['createdAt'], '')),
+    updatedAt: text(pick(payload, ['updatedAt'], ''))
+  }
+}
+
+export function toChangeOrderRequest(body = {}) {
+  return {
+    changeType: body.changeType || 'CHANGE',
+    title: body.title,
+    reason: body.reason || null,
+    boqItemId: body.boqItemId || null,
+    quantityDelta: Number(body.quantityDelta || 0),
+    amount: Number(body.amount || 0)
+  }
+}
+
+function toMeasurementLine(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    boqItemId: text(pick(payload, ['boqItemId'], '')),
+    boqItemCode: text(pick(payload, ['boqItemCode'], '')),
+    boqItemName: text(pick(payload, ['boqItemName'], '')),
+    changeOrderId: text(pick(payload, ['changeOrderId'], '')),
+    sourceType: text(pick(payload, ['sourceType'], 'BOQ')),
+    currentQuantity: num(pick(payload, ['currentQuantity'], 0)),
+    cumulativeQuantity: num(pick(payload, ['cumulativeQuantity'], 0)),
+    unitPrice: num(pick(payload, ['unitPrice'], 0)),
+    amount: num(pick(payload, ['amount'], 0)),
+    remark: text(pick(payload, ['remark'], ''))
+  }
+}
+
+export function toMeasurementSheet(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    projectId: text(pick(payload, ['projectId'], '')),
+    projectNo: text(pick(payload, ['projectNo'], '')),
+    contractId: text(pick(payload, ['contractId'], '')),
+    sheetNo: text(pick(payload, ['sheetNo'], '')),
+    period: text(pick(payload, ['period'], '')),
+    measurementDate: text(pick(payload, ['measurementDate'], '')),
+    boqAmount: num(pick(payload, ['boqAmount'], 0)),
+    changeAmount: num(pick(payload, ['changeAmount'], 0)),
+    grossAmount: num(pick(payload, ['grossAmount'], 0)),
+    retentionRate: ratioOf(pick(payload, ['retentionRate'], 0)),
+    retentionAmount: num(pick(payload, ['retentionAmount'], 0)),
+    payableAmount: num(pick(payload, ['payableAmount'], 0)),
+    status: text(pick(payload, ['status'], 'DRAFT')),
+    statusLabel: text(pick(payload, ['statusLabel'], '')),
+    submittedBy: text(pick(payload, ['submittedBy'], '')),
+    submittedAt: text(pick(payload, ['submittedAt'], '')),
+    approvedBy: text(pick(payload, ['approvedBy'], '')),
+    approvedAt: text(pick(payload, ['approvedAt'], '')),
+    rejectReason: text(pick(payload, ['rejectReason'], '')),
+    remark: text(pick(payload, ['remark'], '')),
+    lines: listOf(payload.lines).map(toMeasurementLine),
+    createdAt: text(pick(payload, ['createdAt'], '')),
+    updatedAt: text(pick(payload, ['updatedAt'], ''))
+  }
+}
+
+export function toMeasurementSheetRequest(body = {}) {
+  return {
+    projectId: body.projectId,
+    contractId: body.contractId || null,
+    period: body.period,
+    measurementDate: body.measurementDate || null,
+    retentionRate: Number(body.retentionRate || 0),
+    remark: body.remark || null,
+    lines: (body.lines || []).map(line => ({
+      boqItemId: line.boqItemId || null,
+      changeOrderId: line.changeOrderId || null,
+      currentQuantity: Number(line.currentQuantity || 0),
+      remark: line.remark || null
+    }))
+  }
+}
+
+export function toOutputValue(payload = {}) {
+  return {
+    projectId: text(pick(payload, ['projectId'], '')),
+    projectNo: text(pick(payload, ['projectNo'], '')),
+    contractId: text(pick(payload, ['contractId'], '')),
+    contractAmount: num(pick(payload, ['contractAmount'], 0)),
+    budgetAmount: num(pick(payload, ['budgetAmount'], 0)),
+    approvedChangeAmount: num(pick(payload, ['approvedChangeAmount'], 0)),
+    boqAmount: num(pick(payload, ['boqAmount'], 0)),
+    measuredBoqAmount: num(pick(payload, ['measuredBoqAmount'], 0)),
+    measuredChangeAmount: num(pick(payload, ['measuredChangeAmount'], 0)),
+    cumulativeMeasuredAmount: num(pick(payload, ['cumulativeMeasuredAmount'], 0)),
+    retentionAmount: num(pick(payload, ['retentionAmount'], 0)),
+    payableAmount: num(pick(payload, ['payableAmount'], 0)),
+    measuredPercent: ratioOf(pick(payload, ['measuredPercent'], 0)),
+    wbsProgress: ratioOf(pick(payload, ['wbsProgress'], 0)),
+    visualProgress: ratioOf(pick(payload, ['visualProgress'], 0)),
+    subcontractAmount: num(pick(payload, ['subcontractAmount'], 0)),
+    subcontractMeasuredAmount: num(pick(payload, ['subcontractMeasuredAmount'], 0)),
+    subcontractSettledAmount: num(pick(payload, ['subcontractSettledAmount'], 0)),
+    subcontractPayableAmount: num(pick(payload, ['subcontractPayableAmount'], 0)),
+    boqItems: listOf(payload.boqItems).map(toBoqItem)
+  }
+}
+
+export function toSubcontract(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    projectId: text(pick(payload, ['projectId'], '')),
+    subcontractNo: text(pick(payload, ['subcontractNo'], '')),
+    contractId: text(pick(payload, ['contractId'], '')),
+    supplierId: text(pick(payload, ['supplierId'], '')),
+    supplierName: text(pick(payload, ['supplierName'], '')),
+    name: text(pick(payload, ['name'], '')),
+    contractAmount: num(pick(payload, ['contractAmount'], 0)),
+    retentionRate: ratioOf(pick(payload, ['retentionRate'], 0)),
+    measuredAmount: num(pick(payload, ['measuredAmount'], 0)),
+    settledAmount: num(pick(payload, ['settledAmount'], 0)),
+    remainingAmount: num(pick(payload, ['remainingAmount'], 0)),
+    signedOn: text(pick(payload, ['signedOn'], '')),
+    status: text(pick(payload, ['status'], 'ACTIVE')),
+    statusLabel: text(pick(payload, ['statusLabel'], '')),
+    remark: text(pick(payload, ['remark'], '')),
+    createdAt: text(pick(payload, ['createdAt'], '')),
+    updatedAt: text(pick(payload, ['updatedAt'], ''))
+  }
+}
+
+export function toSubcontractRequest(body = {}) {
+  return {
+    subcontractNo: body.subcontractNo,
+    contractId: body.contractId || null,
+    supplierId: body.supplierId || null,
+    supplierName: body.supplierName,
+    name: body.name,
+    contractAmount: Number(body.contractAmount || 0),
+    retentionRate: Number(body.retentionRate || 0),
+    signedOn: body.signedOn || null,
+    remark: body.remark || null
+  }
+}
+
+export function toSubcontractMeasurement(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    projectId: text(pick(payload, ['projectId'], '')),
+    subcontractId: text(pick(payload, ['subcontractId'], '')),
+    measureNo: text(pick(payload, ['measureNo'], '')),
+    period: text(pick(payload, ['period'], '')),
+    quantity: num(pick(payload, ['quantity'], 0)),
+    amount: num(pick(payload, ['amount'], 0)),
+    retentionAmount: num(pick(payload, ['retentionAmount'], 0)),
+    payableAmount: num(pick(payload, ['payableAmount'], 0)),
+    status: text(pick(payload, ['status'], 'DRAFT')),
+    statusLabel: text(pick(payload, ['statusLabel'], '')),
+    measuredOn: text(pick(payload, ['measuredOn'], '')),
+    remark: text(pick(payload, ['remark'], '')),
+    createdAt: text(pick(payload, ['createdAt'], '')),
+    updatedAt: text(pick(payload, ['updatedAt'], ''))
+  }
+}
+
+export function toSubcontractMeasurementRequest(body = {}) {
+  return {
+    period: body.period,
+    quantity: Number(body.quantity || 0),
+    amount: Number(body.amount || 0),
+    measuredOn: body.measuredOn || null,
+    remark: body.remark || null
+  }
+}
+
+export function toSubcontractSettlement(payload = {}) {
+  return {
+    id: text(pick(payload, ['id'], '')),
+    projectId: text(pick(payload, ['projectId'], '')),
+    subcontractId: text(pick(payload, ['subcontractId'], '')),
+    settlementNo: text(pick(payload, ['settlementNo'], '')),
+    period: text(pick(payload, ['period'], '')),
+    amount: num(pick(payload, ['amount'], 0)),
+    deductionAmount: num(pick(payload, ['deductionAmount'], 0)),
+    retentionAmount: num(pick(payload, ['retentionAmount'], 0)),
+    payableAmount: num(pick(payload, ['payableAmount'], 0)),
+    status: text(pick(payload, ['status'], 'DRAFT')),
+    statusLabel: text(pick(payload, ['statusLabel'], '')),
+    confirmedBy: text(pick(payload, ['confirmedBy'], '')),
+    confirmedAt: text(pick(payload, ['confirmedAt'], '')),
+    remark: text(pick(payload, ['remark'], '')),
+    createdAt: text(pick(payload, ['createdAt'], '')),
+    updatedAt: text(pick(payload, ['updatedAt'], ''))
+  }
+}
+
+export function toSubcontractSettlementRequest(body = {}) {
+  return {
+    subcontractId: body.subcontractId || null,
+    period: body.period,
+    amount: Number(body.amount || 0),
+    deductionAmount: Number(body.deductionAmount || 0),
+    retentionRate: Number(body.retentionRate || 0),
+    remark: body.remark || null
+  }
+}
