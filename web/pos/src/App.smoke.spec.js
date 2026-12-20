@@ -71,6 +71,21 @@ describe('App · 演示数据烟囱', () => {
     expect(wrapper.text()).toContain('待确认')
   })
 
+  it('套件深链 tab=pos 归一化为收银台模块', async () => {
+    wrapper = mount(App, {
+      props: {
+        permissions: Object.values(POS_PERMISSIONS),
+        mock: true,
+        initialTab: 'pos'
+      },
+      attachTo: document.body
+    })
+    await tick(400)
+    const cashier = navModule(wrapper, '收银台')
+    expect(cashier.classes()).toContain('active')
+    expect(wrapper.text()).toContain('扫码开单')
+  })
+
   it('只读视角隐藏开班并禁用收款', async () => {
     wrapper = mount(App, {
       props: {

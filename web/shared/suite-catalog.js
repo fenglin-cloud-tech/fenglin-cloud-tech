@@ -87,9 +87,9 @@ export const UNITS = [
   { unitCode: 'SCM-TMS-04', name: '运费计费与对账', domain: 'TMS', appIds: ['fl-scm-freight'], entryPath: '/apps/scm?tab=freight' },
 
   // ---------------------------------------------------------------- 行业 P0 垂直扩展单元（MVP 已交付）
-  { unitCode: 'CRM-V01', name: 'POS 收银与门店日结', domain: 'CRM', appIds: ['fl-crm-pos'], entryPath: '/apps/crm?tab=pos' },
-  { unitCode: 'CRM-V02', name: '全渠道订单中心', domain: 'CRM', appIds: ['fl-crm-omni'], entryPath: '/apps/crm?tab=omni' },
-  { unitCode: 'CRM-V03', name: '促销与价格引擎', domain: 'CRM', appIds: ['fl-crm-promo'], entryPath: '/apps/crm?tab=promo' },
+  { unitCode: 'CRM-V01', name: 'POS 收银与门店日结', domain: 'CRM', appIds: ['fl-crm-pos'], entryPath: '/apps/pos?tab=pos' },
+  { unitCode: 'CRM-V02', name: '全渠道订单中心', domain: 'CRM', appIds: ['fl-crm-omni'], entryPath: '/apps/pos?tab=omni' },
+  { unitCode: 'CRM-V03', name: '促销与价格引擎', domain: 'CRM', appIds: ['fl-crm-promo'], entryPath: '/apps/pos?tab=promo' },
   { unitCode: 'MOM-V01', name: '制造成本核算', domain: 'MOM', appIds: ['fl-mom-cost'], entryPath: '/apps/mom?tab=cost' },
   { unitCode: 'PM-V01', name: '工程进度计量与产值结算', domain: 'PM', appIds: ['fl-pm-measurement'], entryPath: '/apps/pm?tab=measurement' }
 ]

@@ -99,6 +99,14 @@ export const MODULE_MAP = MODULES.reduce((result, item) => {
   return result
 }, {})
 
+// 套件单元（CRM-V01）深链统一使用 tab=pos 指向收银台，映射到模块键 cashier
+export const TAB_ALIASES = { pos: 'cashier' }
+
+export function normalizeTabKey(key = '') {
+  const value = String(key || '').trim()
+  return TAB_ALIASES[value] || value
+}
+
 export const STORE_STATUSES = [
   { value: 'ACTIVE', label: '营业中', tone: 'ok' },
   { value: 'INACTIVE', label: '已停业', tone: 'gray' }

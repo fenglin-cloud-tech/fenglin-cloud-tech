@@ -785,8 +785,22 @@ describe('工作台应用清单接管', () => {
       entryPath: null
     })
     expect(app.name).toBe('丰麟云零售·门店收银')
-    expect(app.entryPath).toBe('/apps/pos?tab=cashier')
+    expect(app.entryPath).toBe('/apps/pos?tab=pos')
     expect(app.subscription).toBe('SUBSCRIBED')
     expect(app.availability).toBe('READY')
+
+    const posUnit = normalizeAppManifest({
+      appId: 'fl-crm-pos', name: 'POS 收银与门店日结', availability: 'PLANNED', entryPath: null
+    })
+    const omniUnit = normalizeAppManifest({
+      appId: 'fl-crm-omni', name: '全渠道订单中心', availability: 'PLANNED', entryPath: null
+    })
+    const promoUnit = normalizeAppManifest({
+      appId: 'fl-crm-promo', name: '促销与价格引擎', availability: 'PLANNED', entryPath: null
+    })
+    expect(posUnit.entryPath).toBe('/apps/pos?tab=pos')
+    expect(omniUnit.entryPath).toBe('/apps/pos?tab=omni')
+    expect(promoUnit.entryPath).toBe('/apps/pos?tab=promo')
+    expect([posUnit, omniUnit, promoUnit].every(item => item.availability === 'READY')).toBe(true)
   })
 })

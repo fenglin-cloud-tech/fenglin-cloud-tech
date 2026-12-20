@@ -364,11 +364,26 @@ const APP_MANIFEST_OVERRIDES = {
     entryPath: '/apps/cln?tab=insurance'
   },
   // 零售 POS 套件（CRM-V01/V02/V03）由独立微应用 web/pos 承载：收银台、促销分摊、
-  // 全渠道履约与门店库存按页签深链，入口统一 /apps/pos
+  // 全渠道履约与门店库存按页签深链，入口统一 /apps/pos，收银台页签为 tab=pos
   'fl-pos': {
     name: '丰麟云零售·门店收银',
     description: '门店与收银台开班交班、扫码开单与聚合支付、退货冲正与日结、促销叠加与分摊、全渠道订单接入与门店库存对账',
-    entryPath: '/apps/pos?tab=cashier'
+    entryPath: '/apps/pos?tab=pos'
+  },
+  'fl-crm-pos': {
+    name: '丰麟云零售·POS 收银与门店日结',
+    description: '门店与收银台开班交班、扫码开单、促销试算、聚合支付、退货冲正与日结',
+    entryPath: '/apps/pos?tab=pos'
+  },
+  'fl-crm-omni': {
+    name: '丰麟云零售·全渠道订单中心',
+    description: '第三方渠道订单接入、门店路由锁库、多门店拆单、发货与自提备货核销',
+    entryPath: '/apps/pos?tab=omni'
+  },
+  'fl-crm-promo': {
+    name: '丰麟云零售·促销与价格引擎',
+    description: '满减折扣与门槛促销、优惠分摊与价格试算、促销优先级与叠加控制',
+    entryPath: '/apps/pos?tab=promo'
   }
 }
 
@@ -847,7 +862,7 @@ export function normalizeAppManifest(app) {
     return app
   }
   // 固定资产、合同全生命周期、法务与诉讼、内控与审计、薪酬与个税、协同办公、应收应付、全面预算、税务与发票、供应链、客户域为前端接管的可启动入口，不受后端 PLANNED / 未订阅占位限制
-  if (['fl-asset', 'fl-asset-facility', 'fl-eam-facility', 'fl-ctr', 'fl-grc-legal', 'fl-grc-audit', 'fl-pay', 'fl-oa', 'fl-fin-ar', 'fl-fin-ap', 'fl-fin-budget', 'fl-fin-tax', 'fl-fin-travel', 'fl-fin-treasury', 'fl-fin-consolidation', 'fl-scm', 'fl-scm-purchase', 'fl-scm-inventory', 'fl-scm-logistics', 'fl-scm-replenishment', 'fl-crm', 'fl-prj', 'fl-bi', 'fl-ai', 'fl-mom', 'fl-edu', 'fl-edu-admission', 'fl-edu-student', 'fl-edu-academic', 'fl-tms', 'fl-scm-tms-order', 'fl-scm-tms-dispatch', 'fl-scm-tms-tracking', 'fl-scm-freight', 'fl-cln', 'fl-cln-web', 'fl-cln-patient', 'fl-cln-registration', 'fl-cln-visit', 'fl-cln-emr', 'fl-fin-medical', 'fl-fin-insurance', 'fl-pos'].includes(app.appId)) {
+  if (['fl-asset', 'fl-asset-facility', 'fl-eam-facility', 'fl-ctr', 'fl-grc-legal', 'fl-grc-audit', 'fl-pay', 'fl-oa', 'fl-fin-ar', 'fl-fin-ap', 'fl-fin-budget', 'fl-fin-tax', 'fl-fin-travel', 'fl-fin-treasury', 'fl-fin-consolidation', 'fl-scm', 'fl-scm-purchase', 'fl-scm-inventory', 'fl-scm-logistics', 'fl-scm-replenishment', 'fl-crm', 'fl-prj', 'fl-bi', 'fl-ai', 'fl-mom', 'fl-edu', 'fl-edu-admission', 'fl-edu-student', 'fl-edu-academic', 'fl-tms', 'fl-scm-tms-order', 'fl-scm-tms-dispatch', 'fl-scm-tms-tracking', 'fl-scm-freight', 'fl-cln', 'fl-cln-web', 'fl-cln-patient', 'fl-cln-registration', 'fl-cln-visit', 'fl-cln-emr', 'fl-fin-medical', 'fl-fin-insurance', 'fl-pos', 'fl-crm-pos', 'fl-crm-omni', 'fl-crm-promo'].includes(app.appId)) {
     return { ...app, ...override, subscription: 'SUBSCRIBED', availability: 'READY' }
   }
   if (app.subscription !== 'SUBSCRIBED') {

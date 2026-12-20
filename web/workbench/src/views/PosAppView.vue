@@ -89,7 +89,7 @@ onBeforeUnmount(() => {
           <h1>丰麟云零售 · 门店收银与全渠道履约</h1>
           <p class="muted" style="margin-top: 8px;">
             收银台、促销与分摊、全渠道履约、门店库存共用同一登录态、租户上下文与 crm:* 权限点，
-            由工作台按应用清单装载；入口页签通过 ?tab=cashier|promo|omni|stock 直达。
+            由工作台按应用清单装载；入口页签通过 ?tab=pos|promo|omni|stock 直达（pos 为收银台别名）。
           </p>
         </div>
         <span class="pill">微前端 · ESM 装载</span>

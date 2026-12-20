@@ -39,7 +39,7 @@ suite:
     assumptions:
       - 首发口径按《01-行业套件设计》§3.3 的 7 个首发套件定义确定：本套件对应「连锁零售」，面向多门店、直营与加盟并存的零售连锁企业。
       - 本组合按现有单元真实能力收敛，未新增通用单元；零售前台能力由 CRM-V01/V02/V03 三个垂直单元补充。
-      - POS/全渠道/促销三单元共用 crm 微应用入口（fl-crm），按 tab=pos/omni/promo 区分页签。
+      - POS/全渠道/促销三单元共用零售 POS 微应用入口（fl-pos，/apps/pos），按 tab=pos/omni/promo 区分页签。
       - 「门店」在现有模型中用 `crm_retail_store`（零售门店）+ `scm_warehouse`（门店仓）组合表达，门店维度行级数据范围仍为平台缺口（G-07 同源）。
 
   target:
@@ -73,9 +73,9 @@ suite:
     basis: 现有通用单元真实能力 + 零售前台 3 个垂直单元；商品中心、RFM、门店坪效等缺口单列 gaps.md
 
   units:
-    - {unit_id: fl-crm-pos, delivery_id: CRM-V01, unit_code: CRM-V01, name: POS 收银与门店日结, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/crm?tab=pos", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:retail:read, crm:retail:write, crm:pos:read, crm:pos:write, crm:pos:checkout, crm:pos:refund, crm:pos:shift, crm:pos:dayclose], capabilities: [门店与收银台主数据, 班次开交班与现金盘点, POS 开单/挂单/扫码与会员价, 聚合支付与退款, 门店日结, 门店可售库存扣减与渠道库存对账]}
-    - {unit_id: fl-crm-omni, delivery_id: CRM-V02, unit_code: CRM-V02, name: 全渠道订单中心, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/crm?tab=omni", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:omni:read, crm:omni:write, crm:omni:split, crm:omni:fulfill], capabilities: [线上/门店/自提多渠道订单接入与幂等, 渠道来源路由与门店履约分配, 拆单合单与多仓履约, 自提码核销与逆向退货]}
-    - {unit_id: fl-crm-promo, delivery_id: CRM-V03, unit_code: CRM-V03, name: 促销与价格引擎, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/crm?tab=promo", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:promo:read, crm:promo:write], capabilities: [组合促销与阶梯折扣, 会员价与限时特价, 满减满赠与优惠分摊, 价格优先级与冲突校验, 促销 ROI 回溯]}
+    - {unit_id: fl-crm-pos, delivery_id: CRM-V01, unit_code: CRM-V01, name: POS 收银与门店日结, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/pos?tab=pos", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:retail:read, crm:retail:write, crm:pos:read, crm:pos:write, crm:pos:checkout, crm:pos:refund, crm:pos:shift, crm:pos:dayclose], capabilities: [门店与收银台主数据, 班次开交班与现金盘点, POS 开单/挂单/扫码与会员价, 聚合支付与退款, 门店日结, 门店可售库存扣减与渠道库存对账]}
+    - {unit_id: fl-crm-omni, delivery_id: CRM-V02, unit_code: CRM-V02, name: 全渠道订单中心, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/pos?tab=omni", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:omni:read, crm:omni:write, crm:omni:split, crm:omni:fulfill], capabilities: [线上/门店/自提多渠道订单接入与幂等, 渠道来源路由与门店履约分配, 拆单合单与多仓履约, 自提码核销与逆向退货]}
+    - {unit_id: fl-crm-promo, delivery_id: CRM-V03, unit_code: CRM-V03, name: 促销与价格引擎, domain: CRM, version: 1.0.0, tier: core, required: true, entry: "/apps/pos?tab=promo", service: "fl-biz-crm:8095", contract: crm-retail.yaml, permissions: [crm:promo:read, crm:promo:write], capabilities: [组合促销与阶梯折扣, 会员价与限时特价, 满减满赠与优惠分摊, 价格优先级与冲突校验, 促销 ROI 回溯]}
     - {unit_id: fl-crm-account, delivery_id: P1-10, unit_code: FL-CRM-01, name: 客户 360, domain: CRM, version: 0.1.0, tier: core, required: true, entry: "/apps/crm?tab=account", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:account:read, crm:account:write], capabilities: [企业客户/团购客户主数据与联系人, 活动时间线与商机报价订单发票聚合快照]}
     - {unit_id: fl-crm-member, delivery_id: P1-14, unit_code: FL-CRM-05, name: 会员与营销, domain: CRM, version: 0.1.0, tier: core, required: true, entry: "/apps/crm?tab=member", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:member:read, crm:member:write, crm:campaign:read, crm:campaign:write], capabilities: [会员档案与等级, 积分台账, 优惠券, 客群分群, 营销活动与 ROI 指标]}
     - {unit_id: fl-crm-service, delivery_id: P2-13, unit_code: CRM-05, name: 售后服务与工单, domain: CRM, version: 0.1.0, tier: standard, required: true, entry: "/apps/crm?tab=service", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:service:read, crm:service:write, crm:service:dispatch], capabilities: [服务请求受理与派单, SLA 计时与超时升级, 备件领用与回访满意度]}

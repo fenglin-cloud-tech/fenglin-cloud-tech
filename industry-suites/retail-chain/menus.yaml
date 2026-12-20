@@ -16,41 +16,41 @@ menu:
     route: /workbench
     permission: workbench:read
     children:
-      # 零售前台（CRM-V01/V02/V03）：后端与契约已交付，crm 微应用页签随后端契约补齐后即为可用入口
+      # 零售前台（CRM-V01/V02/V03）：由独立微应用 web/pos（fl-pos）承载，按 /apps/pos 页签深链
       - id: grp00
         title: 零售前台
         type: group
-        source_dir: web/crm-app
-        app_note: 单元应用编码 fl-crm-pos/fl-crm-omni/fl-crm-promo 由套件安装后物化，统一由 crm 微应用（wb_app：fl-crm）按 tab 承载，路由 /apps/crm。
+        source_dir: web/pos
+        app_note: 单元应用编码 fl-crm-pos/fl-crm-omni/fl-crm-promo 由套件安装后物化，统一由零售 POS 微应用（wb_app：fl-pos）按 tab 承载，路由 /apps/pos。
         children:
           - id: crm.pos
             title: POS 收银与日结
             app_id: fl-crm-pos
-            route: "/apps/crm?tab=pos"
+            route: "/apps/pos?tab=pos"
             permission: crm:pos:read
             children:
-              - {id: crm.pos.stores, title: 门店与收银台, route: "/apps/crm?tab=pos&sub=stores", view_key: stores, permission: crm:retail:read}
-              - {id: crm.pos.checkout, title: 收银台开单, route: "/apps/crm?tab=pos&sub=checkout", view_key: checkout, permission: crm:pos:read}
-              - {id: crm.pos.shifts, title: 班次与交班, route: "/apps/crm?tab=pos&sub=shifts", view_key: shifts, permission: crm:pos:shift}
-              - {id: crm.pos.dayclose, title: 门店日结, route: "/apps/crm?tab=pos&sub=dayclose", view_key: dayclose, permission: crm:pos:dayclose}
+              - {id: crm.pos.stores, title: 门店与收银台, route: "/apps/pos?tab=pos&sub=stores", view_key: stores, permission: crm:retail:read}
+              - {id: crm.pos.checkout, title: 收银台开单, route: "/apps/pos?tab=pos&sub=workstation", view_key: checkout, permission: crm:pos:read}
+              - {id: crm.pos.shifts, title: 班次与交班, route: "/apps/pos?tab=pos&sub=stores", view_key: shifts, permission: crm:pos:shift}
+              - {id: crm.pos.dayclose, title: 门店日结, route: "/apps/pos?tab=pos&sub=orders", view_key: dayclose, permission: crm:pos:dayclose}
           - id: crm.omni
             title: 全渠道订单
             app_id: fl-crm-omni
-            route: "/apps/crm?tab=omni"
+            route: "/apps/pos?tab=omni"
             permission: crm:omni:read
             children:
-              - {id: crm.omni.channels, title: 渠道接入, route: "/apps/crm?tab=omni&sub=channels", view_key: channels, permission: crm:omni:read}
-              - {id: crm.omni.orders, title: 订单路由, route: "/apps/crm?tab=omni&sub=orders", view_key: orders, permission: crm:omni:read}
-              - {id: crm.omni.fulfillments, title: 拆单与履约, route: "/apps/crm?tab=omni&sub=fulfillments", view_key: fulfillments, permission: crm:omni:fulfill}
-              - {id: crm.omni.pickup, title: 自提核销, route: "/apps/crm?tab=omni&sub=pickup", view_key: pickup, permission: crm:omni:fulfill}
+              - {id: crm.omni.channels, title: 渠道接入, route: "/apps/pos?tab=omni&sub=channels", view_key: channels, permission: crm:omni:read}
+              - {id: crm.omni.orders, title: 订单路由, route: "/apps/pos?tab=omni&sub=orders", view_key: orders, permission: crm:omni:read}
+              - {id: crm.omni.fulfillments, title: 拆单与履约, route: "/apps/pos?tab=omni&sub=orders", view_key: fulfillments, permission: crm:omni:fulfill}
+              - {id: crm.omni.pickup, title: 自提核销, route: "/apps/pos?tab=omni&sub=orders", view_key: pickup, permission: crm:omni:fulfill}
           - id: crm.promo
             title: 促销与价格
             app_id: fl-crm-promo
-            route: "/apps/crm?tab=promo"
+            route: "/apps/pos?tab=promo"
             permission: crm:promo:read
             children:
-              - {id: crm.promo.campaigns, title: 促销活动, route: "/apps/crm?tab=promo&sub=campaigns", view_key: campaigns, permission: crm:promo:read}
-              - {id: crm.promo.pricing, title: 价格试算, route: "/apps/crm?tab=promo&sub=pricing", view_key: pricing, permission: crm:promo:read}
+              - {id: crm.promo.campaigns, title: 促销活动, route: "/apps/pos?tab=promo&sub=promotions", view_key: campaigns, permission: crm:promo:read}
+              - {id: crm.promo.pricing, title: 价格试算, route: "/apps/pos?tab=promo&sub=pricing", view_key: pricing, permission: crm:promo:read}
       - id: grp01
         title: 门店与会员
         type: group

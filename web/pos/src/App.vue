@@ -6,7 +6,7 @@ import PromoModule from './components/promo/PromoModule.vue'
 import OmniModule from './components/omni/OmniModule.vue'
 import StockModule from './components/stock/StockModule.vue'
 import { createApi, isMockEnabled, persistMockEnabled } from './api'
-import { MODULES, MODULE_MAP, PERSONAS } from './constants'
+import { MODULES, MODULE_MAP, PERSONAS, normalizeTabKey } from './constants'
 import { createPermissionSet, findPersona, personaByPermissions, resolveViewMode } from './permissions'
 import { today } from './format'
 
@@ -90,7 +90,7 @@ const navGroups = computed(() => MODULES.map(module => ({
 
 const allowedModules = computed(() => navGroups.value.map(module => module.key))
 
-const initialTabKey = (props.initialTab || readParam('tab') || '').trim()
+const initialTabKey = normalizeTabKey(props.initialTab || readParam('tab') || '')
 const activeModule = ref(
   allowedModules.value.includes(initialTabKey) ? initialTabKey : (allowedModules.value[0] || 'cashier'))
 

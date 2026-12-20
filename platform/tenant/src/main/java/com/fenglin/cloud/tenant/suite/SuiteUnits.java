@@ -107,10 +107,11 @@ public final class SuiteUnits {
                 "fl-scm-freight");
 
         // 零售前台扩展：后端 fl-biz-crm:8095（/api/crm/retail、/api/crm/pos、
-        // /api/crm/promotions、/api/crm/omni），入口由 crm 微应用 tab=pos/omni/promo 承载
-        add("CRM-V01", "POS 收银与门店日结", "CRM", "/apps/crm?tab=pos", "fl-crm-pos");
-        add("CRM-V02", "全渠道订单中心", "CRM", "/apps/crm?tab=omni", "fl-crm-omni");
-        add("CRM-V03", "促销与价格引擎", "CRM", "/apps/crm?tab=promo", "fl-crm-promo");
+        // /api/crm/promotions、/api/crm/omni），入口由零售 POS 微应用
+        // web/pos（wb_app：fl-pos）按 tab=pos/omni/promo 承载
+        add("CRM-V01", "POS 收银与门店日结", "CRM", "/apps/pos?tab=pos", "fl-crm-pos");
+        add("CRM-V02", "全渠道订单中心", "CRM", "/apps/pos?tab=omni", "fl-crm-omni");
+        add("CRM-V03", "促销与价格引擎", "CRM", "/apps/pos?tab=promo", "fl-crm-promo");
 
         // 制造成本核算：后端 fl-biz-mom:8098（/api/mom/cost/**），入口由 mom 微应用 tab=cost 承载
         add("MOM-V01", "制造成本核算", "MOM", "/apps/mom?tab=cost", "fl-mom-cost");
