@@ -7,6 +7,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -57,7 +58,7 @@ public class SearchAdminController {
 
     @PostMapping("/api/admin/search/index-tasks")
     @RequirePermission({"search:index:admin"})
-    public ApiResponse<SearchDtos.IndexTask> createTask(
+    public ResponseEntity<ApiResponse<SearchDtos.IndexTask>> createTask(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @RequestBody(required = false) IndexTaskRequest body) {
         if (body == null) {
@@ -68,8 +69,8 @@ public class SearchAdminController {
         var cached = repository.findIdempotent(tenantId, key);
         if (cached.isPresent()) {
             try {
-                return ApiResponse.ok(objectMapper.readValue(cached.get(),
-                        SearchDtos.IndexTask.class));
+                return ResponseEntity.accepted().body(ApiResponse.ok(objectMapper.readValue(
+                        cached.get(), SearchDtos.IndexTask.class)));
             } catch (Exception ignored) {
                 // 缓存损坏时重新执行
             }
@@ -77,7 +78,7 @@ public class SearchAdminController {
         SearchDtos.IndexTask task = taskService.create(body.mode(), body.tenantId(), body.types(),
                 body.fromDate());
         save(tenantId, key, task);
-        return ApiResponse.ok(task);
+        return ResponseEntity.accepted().body(ApiResponse.ok(task));
     }
 
     @GetMapping("/api/admin/search/index-tasks/{taskId}")

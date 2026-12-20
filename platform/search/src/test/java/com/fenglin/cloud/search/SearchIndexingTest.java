@@ -185,7 +185,7 @@ class SearchIndexingTest {
                         .header("Idempotency-Key", "idem-task-dry")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"mode\":\"DRY_RUN\"}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.data.status").value("SUCCEEDED"))
                 .andExpect(jsonPath("$.data.progress.percent").value(100.0));
 
@@ -199,7 +199,7 @@ class SearchIndexingTest {
                         .header("Idempotency-Key", "idem-task-full")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"mode\":\"FULL_REBUILD\"}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.data.status").value("SUCCEEDED"));
 
         Integer bumped = jdbc.queryForObject(
