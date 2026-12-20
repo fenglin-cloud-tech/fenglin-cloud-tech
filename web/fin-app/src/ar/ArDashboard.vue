@@ -9,8 +9,6 @@ const props = defineProps({
   client: { type: Object, required: true }
 })
 
-const emit = defineEmits(['changed'])
-
 const data = ref(null)
 const loading = ref(true)
 const error = ref('')
@@ -46,7 +44,6 @@ function barWidth(ratio) {
 
 onMounted(() => {
   load()
-  emit('changed')
 })
 </script>
 

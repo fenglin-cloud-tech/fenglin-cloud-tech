@@ -94,7 +94,7 @@ onBeforeUnmount(() => clearTimeout(toastTimer))
         </button>
       </nav>
 
-      <ArDashboard v-if="active === 'dashboard'" :key="`ar-dash-${reloadKey}`" :client="client" @changed="onChanged" />
+      <ArDashboard v-if="active === 'dashboard'" :key="`ar-dash-${reloadKey}`" :client="client" />
       <CustomerList
         v-else-if="active === 'customers'"
         :key="`ar-cus-${reloadKey}`"
