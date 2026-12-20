@@ -394,7 +394,7 @@ public class TenantProvisioningService {
                     .orElseThrow(() -> SuiteErrors.notFound("套件不存在：" + suiteCode));
             for (String unitCode : definition.requiredUnitCodes()) {
                 if (!SuiteUnits.contains(unitCode)) {
-                    throw SuiteErrors.manifestInvalid("套件必选单元不在 47 单元目录中：" + suiteCode
+                    throw SuiteErrors.manifestInvalid("套件必选单元不在平台单元目录中：" + suiteCode
                             + " → " + unitCode);
                 }
             }

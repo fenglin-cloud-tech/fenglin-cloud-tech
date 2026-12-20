@@ -1,0 +1,5 @@
+code,name,category_code,category_name,level,status,tax_no,contact_name,contact_phone,payment_terms,currency
+SUP-LOG-0001,中远海运集装箱运输有限公司,SUP-SEA,海运承运,STRATEGIC,APPROVED,91310000MA1FL40101,海远,021-60001401,月结 30 天,CNY
+SUP-LOG-0002,德邦物流股份有限公司,SUP-LTL,零担承运,KEY,APPROVED,91310000MA1FL40202,德邦,021-60001402,月结 30 天,CNY
+SUP-LOG-0003,顺丰速运有限公司,SUP-EXP,快递承运,KEY,APPROVED,91440300MA1FL40303,顺丰,0755-60001403,月结 15 天,CNY
+SUP-LOG-0004,上海港城运输有限公司,SUP-TRK,整车承运,GENERAL,APPROVED,91310000MA1FL40404,港运,021-60001404,月结 30 天,CNY

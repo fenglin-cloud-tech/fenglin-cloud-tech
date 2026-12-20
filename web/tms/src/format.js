@@ -1,0 +1,149 @@
+// 金额、重量、里程、日期与百分比格式化：控制塔统一 tabular 数字口径
+const MONEY = new Intl.NumberFormat('zh-CN', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+})
+
+const AMOUNT4 = new Intl.NumberFormat('zh-CN', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4
+})
+
+const NUMBER = new Intl.NumberFormat('zh-CN', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2
+})
+
+function numeric(value) {
+  if (value === null || value === undefined || value === '') {
+    return null
+  }
+  const number = Number(value)
+  return Number.isFinite(number) ? number : null
+}
+
+export function currency(value) {
+  const number = numeric(value)
+  return number === null ? '—' : `¥${MONEY.format(number)}`
+}
+
+export function amount(value) {
+  const number = numeric(value)
+  return number === null ? '—' : MONEY.format(number)
+}
+
+export function amount4(value) {
+  const number = numeric(value)
+  return number === null ? '—' : AMOUNT4.format(number)
+}
+
+export function quantity(value) {
+  const number = numeric(value)
+  return number === null ? '—' : NUMBER.format(number)
+}
+
+export function weight(value) {
+  const number = numeric(value)
+  return number === null ? '—' : `${NUMBER.format(number)} kg`
+}
+
+export function volume(value) {
+  const number = numeric(value)
+  return number === null ? '—' : `${NUMBER.format(number)} m³`
+}
+
+export function km(value) {
+  const number = numeric(value)
+  return number === null ? '—' : `${NUMBER.format(number)} km`
+}
+
+export function percent(value, digits = 1, ratio = true) {
+  const number = numeric(value)
+  if (number === null) {
+    return '—'
+  }
+  return `${(ratio ? number * 100 : number).toFixed(digits)}%`
+}
+
+export function dateText(value) {
+  if (!value) {
+    return '—'
+  }
+  return String(value).slice(0, 10)
+}
+
+export function timeText(value) {
+  if (!value) {
+    return '—'
+  }
+  return String(value).replace('T', ' ').slice(0, 16)
+}
+
+export function clockText(value = new Date()) {
+  const date = value instanceof Date ? value : new Date(value)
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}`
+}
+
+export function today(now = new Date()) {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+export function nowText(now = new Date()) {
+  return `${today(now)}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
+}
+
+export function addDays(value, days) {
+  const date = value ? new Date(`${String(value).slice(0, 10)}T00:00:00`) : new Date()
+  date.setDate(date.getDate() + Number(days || 0))
+  return today(date)
+}
+
+export function round2(value) {
+  return Math.round((Number(value) || 0) * 100) / 100
+}
+
+export function round4(value) {
+  return Math.round((Number(value) || 0) * 10000) / 10000
+}
+
+export function round6(value) {
+  return Math.round((Number(value) || 0) * 1000000) / 1000000
+}
+
+export function pageSizeText(total, page, size) {
+  if (!total) {
+    return '共 0 条'
+  }
+  const start = (page - 1) * size + 1
+  const end = Math.min(total, page * size)
+  return `第 ${start}-${end} 条 / 共 ${total} 条`
+}
+
+export function durationText(minutes) {
+  const number = Number(minutes)
+  if (!Number.isFinite(number) || number <= 0) {
+    return '—'
+  }
+  const hours = Math.floor(number / 60)
+  const rest = Math.round(number % 60)
+  return hours ? `${hours}h ${rest}m` : `${rest}m`
+}
+
+/** 预警剩余时效：负数表示已超时 */
+export function slaText(deadline, now = new Date()) {
+  if (!deadline) {
+    return { text: '—', tone: 'muted', minutes: null }
+  }
+  const time = new Date(String(deadline).replace(' ', 'T')).getTime()
+  if (!Number.isFinite(time)) {
+    return { text: '—', tone: 'muted', minutes: null }
+  }
+  const minutes = Math.round((time - now.getTime()) / 60000)
+  if (minutes < 0) {
+    return { text: `超时 ${durationText(Math.abs(minutes))}`, tone: 'danger', minutes }
+  }
+  if (minutes <= 120) {
+    return { text: `剩 ${durationText(minutes)}`, tone: 'warn', minutes }
+  }
+  return { text: `剩 ${durationText(minutes)}`, tone: 'ok', minutes }
+}

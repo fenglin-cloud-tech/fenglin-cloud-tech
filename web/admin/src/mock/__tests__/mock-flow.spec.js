@@ -25,7 +25,7 @@ describe('管理端套件 mock 契约', () => {
   it('套件列表不返回清单数组，详情返回 04 定义的字段', async () => {
     const mock = transport()
     const list = await mock.handle('/api/admin/suites?size=100')
-    expect(list.total).toBe(7)
+    expect(list.total).toBe(10)
     expect(list.items[0]).not.toHaveProperty('units')
     expect(list.items[0]).toHaveProperty('latestVersion')
     expect(list.items[0]).toHaveProperty('industryCode')

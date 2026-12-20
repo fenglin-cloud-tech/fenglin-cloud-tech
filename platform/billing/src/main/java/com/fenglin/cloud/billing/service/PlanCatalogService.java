@@ -16,6 +16,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * 套餐与版本目录：版本发布后不可变；价格、配额、权益均来自 plan_version 快照，不写死在代码。
@@ -24,6 +25,9 @@ import java.util.Set;
 public class PlanCatalogService {
 
     static final Set<String> EDITIONS = Set.of("BASIC", "PRO", "ULTIMATE", "INTERNAL");
+    /** 单元编码：通用单元（P0-x/P1-x/P2-xx）+ 行业垂直单元（CLN/FIN/EDU/SCM-TMS）。 */
+    static final Pattern UNIT_CODE = Pattern.compile(
+            "P[0-2]-\\d{1,2}|CLN-V0[123][ab]?|FIN-V01[ab]?|EDU-(ADM|STU|ACA|FEE)|SCM-TMS-0[1-4]");
     static final Set<String> METERS = Set.of("seat_active", "unit_subscribed", "api_calls",
             "storage_gb", "event_pushes", "workflow_instances", "export_rows");
     /** 可写入 plan_quota 的数值型配额键；seat/seatPrice 仍留在 quota_json 中。 */
@@ -156,7 +160,7 @@ public class PlanCatalogService {
         if (request.units() != null) {
             Set<String> seen = new LinkedHashSet<>();
             for (BillingDtos.UnitInput unit : request.units()) {
-                if (unit.unitCode() == null || !unit.unitCode().matches("P[0-2]-\\d{1,2}")) {
+                if (unit.unitCode() == null || !UNIT_CODE.matcher(unit.unitCode()).matches()) {
                     throw BillingErrors.invalid("单元编码非法：" + unit.unitCode());
                 }
                 if (!seen.add(unit.unitCode())) {

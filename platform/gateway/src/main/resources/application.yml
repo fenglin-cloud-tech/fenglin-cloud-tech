@@ -102,7 +102,7 @@ spring:
         - id: edu
           uri: ${FL_EDU_URI:http://localhost:8105}
           predicates:
-            - Path=/api/edu/**
+            - Path=/api/edu/**,/api/fin/education/**
         - id: fin
           uri: ${FL_FIN_URI:http://localhost:8088}
           predicates:
@@ -205,6 +205,13 @@ fl:
         "[/api/bi]": [P1-18, P1-19, P1-20]
         "[/api/mom]": [P2-01, P2-02, P2-03, P2-04, P2-05]
         "[/api/ai]": [P2-18]
+        # 行业垂直单元（MVP 已交付）：最长前缀优先，避免与 /api/fin、/api/scm 的通用单元互相放行。
+        "[/api/cln]": [CLN-V01, CLN-V02a, CLN-V02b, CLN-V03]
+        "[/api/fin/medical]": [FIN-V01a, FIN-V01b]
+        "[/api/fin/education]": [EDU-FEE]
+        "[/api/edu]": [EDU-ADM, EDU-STU, EDU-ACA]
+        "[/api/scm/tms]": [SCM-TMS-01, SCM-TMS-02, SCM-TMS-03]
+        "[/api/scm/freight]": [SCM-TMS-04]
   service-auth:
     enabled: ${FL_SERVICE_AUTH_ENABLED:false}
     secret: ${FL_SERVICE_AUTH_SECRET:}

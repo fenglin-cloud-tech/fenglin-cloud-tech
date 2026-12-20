@@ -6,11 +6,13 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * 平台业务单元目录（47 个原子单元）。
+ * 平台业务单元目录（61 个原子单元 = 47 个通用单元 + 14 个行业垂直单元）。
  *
- * <p>编码沿用交付批次编号（P0/P1/P2），与设计文档 01 §3.1 一致；套件的
- * {@code unitCode} 统一归一化为这里的编码，行业内容里的 {@code delivery_id}
- * 即该编码，{@code unit_code}（如 FL-MOM-01）作为官方编码放入单元配置。</p>
+ * <p>通用单元编码沿用交付批次编号（P0/P1/P2），与设计文档 01 §3.1 一致；
+ * 垂直单元编码沿用行业矩阵口径（CLN-Vxx / FIN-Vxx / EDU-xxx / SCM-TMS-xx），
+ * 与 docs/vertical-prd 的模块编号一致。套件的 {@code unitCode} 统一归一化为这里的编码，
+ * 行业内容里的 {@code delivery_id} 即该编码，{@code unit_code}（如 FL-MOM-01）作为
+ * 官方编码放入单元配置。</p>
  */
 public final class SuiteUnits {
 
@@ -71,6 +73,37 @@ public final class SuiteUnits {
         add("P2-17", "行政服务", "OAC", "/apps/oac?tab=admin", "fl-oac-admin");
         add("P2-18", "智能预测与 AI", "AI", "/apps/ai?tab=forecast|risk|audit|assistant",
                 "fl-ai", "fl-ai-risk", "fl-ai-audit", "fl-ai-assistant");
+
+        // ---------------------------------------------------------------- 行业垂直单元（MVP 已交付）
+        // 医疗门诊闭环：后端 fl-biz-cln:8104，前端 web/cln（微应用 fl-cln-web）
+        add("CLN-V01", "患者主索引（EMPI）", "CLN", "/apps/cln?tab=patient",
+                "fl-cln-patient", "fl-cln-web");
+        add("CLN-V02a", "号源与挂号", "CLN", "/apps/cln?tab=registration",
+                "fl-cln-registration", "fl-cln-web");
+        add("CLN-V02b", "签到分诊与接诊", "CLN", "/apps/cln?tab=visit",
+                "fl-cln-visit", "fl-cln-web");
+        add("CLN-V03", "医嘱与门诊病历", "CLN", "/apps/cln?tab=emr",
+                "fl-cln-emr", "fl-cln-web");
+        add("FIN-V01a", "医疗收费", "FIN", "/apps/cln?tab=charge",
+                "fl-fin-medical", "fl-cln-web");
+        add("FIN-V01b", "医保结算", "FIN", "/apps/cln?tab=insurance",
+                "fl-fin-insurance", "fl-cln-web");
+
+        // 教育招生—学籍—教务—收费：后端 fl-biz-edu:8105，前端 web/edu
+        add("EDU-ADM", "招生与录取", "EDU", "/apps/edu?tab=admission", "fl-edu-admission");
+        add("EDU-STU", "学籍与异动", "EDU", "/apps/edu?tab=student", "fl-edu-student");
+        add("EDU-ACA", "教务排课与考务", "EDU", "/apps/edu?tab=academic", "fl-edu-academic");
+        add("EDU-FEE", "教育收费与退费", "EDU", "/apps/fin?tab=education", "fl-fin-education");
+
+        // 物流运输闭环：后端 fl-biz-scm:8094，前端 web/tms
+        add("SCM-TMS-01", "TMS 运输订单", "TMS", "/apps/scm?tab=tms&tv=order",
+                "fl-scm-tms-order");
+        add("SCM-TMS-02", "调度与派车", "TMS", "/apps/scm?tab=tms&tv=dispatch",
+                "fl-scm-tms-dispatch");
+        add("SCM-TMS-03", "GPS 轨迹与温控", "TMS", "/apps/scm?tab=tms&tv=tracking",
+                "fl-scm-tms-tracking");
+        add("SCM-TMS-04", "运费计费与对账", "TMS", "/apps/scm?tab=freight",
+                "fl-scm-freight");
     }
 
     private SuiteUnits() {
@@ -103,7 +136,7 @@ public final class SuiteUnits {
     }
 
     /**
-     * 行业内容里的 {@code delivery_id} / {@code unit_code} 归一化为 47 单元编码。
+     * 行业内容里的 {@code delivery_id} / {@code unit_code} 归一化为平台单元编码。
      * 找不到时原样返回，安装校验会以 FL110101 拒绝未知必选单元。
      */
     public static String canonical(String deliveryId, String officialCode, String fallback) {
@@ -113,7 +146,7 @@ public final class SuiteUnits {
         if (contains(officialCode)) {
             return officialCode.trim();
         }
-        // 可选单元清单只给 unit_id（应用编码），需反查 47 单元编码。
+        // 可选单元清单只给 unit_id（应用编码），需反查平台单元编码。
         Optional<Unit> byApp = findByAppId(fallback == null ? deliveryId : fallback);
         if (byApp.isPresent()) {
             return byApp.get().unitCode();

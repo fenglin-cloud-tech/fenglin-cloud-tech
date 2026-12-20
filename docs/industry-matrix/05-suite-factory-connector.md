@@ -186,13 +186,13 @@ compatibility:
 
 ## 3. 套件工厂安装编排
 
-### 3.1 现有步骤与新增步骤
+### 3.1 安装步骤（v2，14 步已实现）
 
-现有安装步骤（`SuiteInstallService.INSTALL_STEPS`）：
+安装步骤（`SuiteInstallService.INSTALL_STEPS`，已在 `feat/vertical-suites` 落地为 14 步）：
 
-`VALIDATE` → `CREATE_INSTALL` → `MATERIALIZE_APPS` → `APPLY_ROLES` → `APPLY_ENTITLEMENTS` → `BOOTSTRAP_MASTER_DATA` → `BOOTSTRAP_KPI` → `SAMPLE_DOCS` → `PUBLISH_EVENT` → `ACTIVATE`
+`VALIDATE` → `CREATE_INSTALL` → `RESOLVE_EXTENSIONS` → `MATERIALIZE_APPS` → `APPLY_ROLES` → `APPLY_ENTITLEMENTS` → `PROVISION_EXTENSION_SCHEMA` → `BIND_CONNECTORS` → `BOOTSTRAP_MASTER_DATA` → `BOOTSTRAP_KPI` → `SAMPLE_DOCS` → `APPLY_DATA_SCOPE` → `PUBLISH_EVENT` → `ACTIVATE`
 
-v2 建议扩展为 14 步（**新步骤不改变现有步骤语义**，旧套件自动跳过）：
+**新步骤不改变原步骤语义**；旧套件未声明扩展与连接器时，对应步骤按 `SKIPPED` 处理。步骤排序同步更新于 `SuiteInstallRepository.findSteps` 与 `web/admin/src/mock/fixtures.js`。
 
 | 顺序 | 步骤 | 新增 | 作用 | 失败处理 |
 | --- | --- | --- | --- | --- |

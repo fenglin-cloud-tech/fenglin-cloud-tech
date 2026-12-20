@@ -2,10 +2,12 @@
 //
 // 数据基线：行业内容包 v2（industry-suites-20261220-v2）
 //   suite.yaml 的 suite.code / suite.name / suite.version / units[] 为唯一事实来源；
-//   首发 7 套：manufacturing、process-manufacturing、distribution、retail-chain、
-//   construction、professional-services、holding-group（医疗/教育/物流在 _candidates，不参与渲染）。
-//   单元目录（47 个业务单元）沿用设计文档 01 §3.1；套件的最低开通组合、加购建议、
-//   依赖与能力缺口取自内容包 suite.yaml / gaps.md。
+//   首发 10 套：manufacturing、process-manufacturing、distribution、retail-chain、
+//   construction、professional-services、holding-group，以及 MVP 已交付的
+//   healthcare、education、logistics（含垂直单元 CLN/FIN/EDU/SCM-TMS）。
+//   单元目录（61 个业务单元 = 47 个通用 + 14 个行业垂直）沿用设计文档 01 §3.1 与
+//   docs/vertical-prd；套件的最低开通组合、加购建议、依赖与能力缺口取自内容包
+//   suite.yaml / gaps.md。
 //
 // 接口字段（suiteCode / units[].unitCode / appIds / required / defaultEnabled /
 // kpis[] / masterData[] / sampleDocuments[] / featureFlags[]）以
@@ -14,7 +16,7 @@
 // 本文件只是前端渲染与本地 mock 使用的目录快照，正式数据由 platform/tenant 的
 // suite_package / suite_unit / suite_kpi_template 提供，前端按 GET /api/admin/suites 结果覆盖。
 
-export const PLATFORM_UNIT_TOTAL = 47
+export const PLATFORM_UNIT_TOTAL = 61
 
 // §3.1 单元目录。appIds 同时列出设计口径与工作台 wb_app 现有清单口径（后者用于入口裁剪，
 // 如供应商管理在设计里是 fl-scm-supplier，工作台清单里是 fl-scm）。
@@ -65,7 +67,23 @@ export const UNITS = [
   { unitCode: 'P2-15', name: '培训与学习', domain: 'HCM', appIds: ['fl-hcm-training'], entryPath: '/apps/hcm?tab=training' },
   { unitCode: 'P2-16', name: '设施与空间', domain: 'EAM', appIds: ['fl-eam-facility', 'fl-asset-facility'], entryPath: '/apps/eam?tab=facility' },
   { unitCode: 'P2-17', name: '行政服务', domain: 'OAC', appIds: ['fl-oac-admin'], entryPath: '/apps/oac?tab=admin' },
-  { unitCode: 'P2-18', name: '智能预测与 AI', domain: 'AI', appIds: ['fl-ai', 'fl-ai-risk', 'fl-ai-audit', 'fl-ai-assistant'], entryPath: '/apps/ai?tab=forecast' }
+  { unitCode: 'P2-18', name: '智能预测与 AI', domain: 'AI', appIds: ['fl-ai', 'fl-ai-risk', 'fl-ai-audit', 'fl-ai-assistant'], entryPath: '/apps/ai?tab=forecast' },
+
+  // ---------------------------------------------------------------- 行业垂直单元（MVP 已交付）
+  { unitCode: 'CLN-V01', name: '患者主索引（EMPI）', domain: 'CLN', appIds: ['fl-cln-patient', 'fl-cln-web'], entryPath: '/apps/cln?tab=patient' },
+  { unitCode: 'CLN-V02a', name: '号源与挂号', domain: 'CLN', appIds: ['fl-cln-registration', 'fl-cln-web'], entryPath: '/apps/cln?tab=registration' },
+  { unitCode: 'CLN-V02b', name: '签到分诊与接诊', domain: 'CLN', appIds: ['fl-cln-visit', 'fl-cln-web'], entryPath: '/apps/cln?tab=visit' },
+  { unitCode: 'CLN-V03', name: '医嘱与门诊病历', domain: 'CLN', appIds: ['fl-cln-emr', 'fl-cln-web'], entryPath: '/apps/cln?tab=emr' },
+  { unitCode: 'FIN-V01a', name: '医疗收费', domain: 'FIN', appIds: ['fl-fin-medical', 'fl-cln-web'], entryPath: '/apps/cln?tab=charge' },
+  { unitCode: 'FIN-V01b', name: '医保结算', domain: 'FIN', appIds: ['fl-fin-insurance', 'fl-cln-web'], entryPath: '/apps/cln?tab=insurance' },
+  { unitCode: 'EDU-ADM', name: '招生与录取', domain: 'EDU', appIds: ['fl-edu-admission'], entryPath: '/apps/edu?tab=admission' },
+  { unitCode: 'EDU-STU', name: '学籍与异动', domain: 'EDU', appIds: ['fl-edu-student'], entryPath: '/apps/edu?tab=student' },
+  { unitCode: 'EDU-ACA', name: '教务排课与考务', domain: 'EDU', appIds: ['fl-edu-academic'], entryPath: '/apps/edu?tab=academic' },
+  { unitCode: 'EDU-FEE', name: '教育收费与退费', domain: 'EDU', appIds: ['fl-fin-education'], entryPath: '/apps/fin?tab=education' },
+  { unitCode: 'SCM-TMS-01', name: 'TMS 运输订单', domain: 'TMS', appIds: ['fl-scm-tms-order'], entryPath: '/apps/scm?tab=tms&tv=order' },
+  { unitCode: 'SCM-TMS-02', name: '调度与派车', domain: 'TMS', appIds: ['fl-scm-tms-dispatch'], entryPath: '/apps/scm?tab=tms&tv=dispatch' },
+  { unitCode: 'SCM-TMS-03', name: 'GPS 轨迹与温控', domain: 'TMS', appIds: ['fl-scm-tms-tracking'], entryPath: '/apps/scm?tab=tms&tv=tracking' },
+  { unitCode: 'SCM-TMS-04', name: '运费计费与对账', domain: 'TMS', appIds: ['fl-scm-freight'], entryPath: '/apps/scm?tab=freight' }
 ]
 
 export const UNIT_BY_CODE = UNITS.reduce((map, unit) => {
@@ -95,7 +113,10 @@ export const DOMAIN_LABELS = {
   PM: '项目',
   BI: '数据',
   AI: '智能',
-  MOM: '制造'
+  MOM: '制造',
+  CLN: '临床',
+  EDU: '教育',
+  TMS: '运输'
 }
 
 // §3.2 矩阵。required = ●，optional = ○，未列出 = —（不包含）。
@@ -499,6 +520,194 @@ export const SUITES = [
       { roleCode: 'HR_MANAGER', roleType: 'GLOBAL' },
       { roleCode: 'TENANT_ADMIN', roleType: 'GLOBAL' },
       { roleCode: 'GROUP_CONTROLLER', roleName: '集团财务控制', roleType: 'TENANT', permissions: ['fin:read', 'fin:report:read', 'fin:consolidation:read'] }
+    ]
+  },
+  {
+    suiteCode: 'healthcare',
+    suiteName: '医疗健康行业套件',
+    industryCode: 'HEALTHCARE',
+    vendor: '丰麟云创',
+    latestVersion: '1.0.0',
+    status: 'PUBLISHED',
+    releaseStatus: 'MVP 已交付',
+    minPlatformVersion: '5.0.0',
+    description: '面向医院、连锁门诊与医疗集团的门诊闭环 + 运营后台一体化套件：建档挂号、就诊病历、收费医保，叠加人事、财务、药耗、资产与合规。',
+    requiredUnits: [
+      'CLN-V01', 'CLN-V02a', 'CLN-V02b', 'CLN-V03', 'FIN-V01a', 'FIN-V01b',
+      'P0-2', 'P0-3', 'P1-1', 'P1-2', 'P2-15', 'P0-7', 'P0-1', 'P0-4', 'P1-3', 'P1-4',
+      'P1-5', 'P1-6', 'P2-07', 'P0-5', 'P2-16', 'P1-7', 'P1-8', 'P1-9', 'P2-12',
+      'P0-6', 'P2-09', 'P2-10', 'P0-8', 'P1-21', 'P2-17', 'P1-18', 'P1-19', 'P1-20'
+    ],
+    optionalUnits: ['P1-10', 'P2-13'],
+    minimumCombos: [
+      { code: 'demo', name: '最小可演示组合（12 单元）', unitCount: 12, scenario: '建档→挂号→签到叫号→接诊→医嘱病历签名→收费→医保结算；药房库存扣减', note: '门诊闭环售前演示，含最小财务与人事' },
+      { code: 'standard', name: '标准开通组合（31 单元）', unitCount: 31, scenario: '门诊闭环 + 运营后台完整覆盖', note: '建议作为医院标准报价组合' },
+      { code: 'full', name: '全量组合（35 单元）', unitCount: 35, scenario: '集团多院区 + 门诊闭环 + 团体客户 + 行政服务', note: '含知识库、行政服务与团体客户工单' },
+    ],
+    addOns: [
+      { appId: 'fl-crm-account', reason: '企业体检与保险机构客户需要客户 360 时开通' },
+      { appId: 'fl-crm-service', reason: '团体体检服务工单、派单与 SLA 回访需要时开通' },
+      { appId: 'fl-crm-member', reason: '会员制健康管理与企业员工福利需要时开通' },
+      { appId: 'fl-ai', reason: '药品耗材用量预测与供应商风险预警试点' },
+      { appId: 'fl-scm-logistics', reason: '药品冷链配送与院外物流需要时开通' },
+    ],
+    dependencySummary: { platformServices: 6, middleware: 2, unitEdges: 12 },
+    gaps: [
+      { id: 'G-01', priority: 'P0', title: '住院、手术麻醉与护理记录' },
+      { id: 'G-02', priority: 'P0', title: '全量 LIS 检验与 PACS 影像（仅申请与结果索引）' },
+      { id: 'G-03', priority: 'P0', title: '医保政策全覆盖与 DRG/DIP 结算' },
+      { id: 'G-04', priority: 'P1', title: '药事管理（审方、合理用药、近效期）' },
+      { id: 'G-05', priority: 'P1', title: '病案首页与 ICD 编码质控' },
+      { id: 'G-08', priority: 'P1', title: '医疗设备 IoT、计量与质控' },
+      { id: 'G-09', priority: 'P1', title: '耗材 SPD 与高值耗材 UDI 追溯' },
+      { id: 'G-12', priority: 'P1', title: '院区/科室行级数据范围' },
+    ],
+    kpis: [
+      { kpiCode: 'HC-KPI-16', name: '门诊人次', formula: "COUNT(DISTINCT visit_id) WHERE visit_status = 'FINISHED'", datasetCode: 'ds_cln_visit', dimensions: ['campus', 'department', 'doctor', 'period'], target: '按年度门诊预算' },
+      { kpiCode: 'HC-KPI-17', name: '挂号量', formula: "COUNT(registration_id) WHERE status IN ('PAID','CHECKED_IN','FINISHED')", datasetCode: 'ds_cln_registration', dimensions: ['campus', 'department', 'reg_type', 'channel', 'period'], target: '按号源开放量' },
+      { kpiCode: 'HC-KPI-18', name: '门诊收费金额', formula: 'SUM(charge_amount) - SUM(refund_amount)', datasetCode: 'ds_fin_medical_charge', dimensions: ['campus', 'department', 'cashier', 'pay_method', 'period'], target: '按年度收入预算' },
+      { kpiCode: 'HC-KPI-19', name: '医保结算率', formula: '已结算金额 / 应结算金额', datasetCode: 'ds_fin_medical_settlement', dimensions: ['campus', 'insurance_type', 'period'], target: '≥ 98%' },
+      { kpiCode: 'HC-KPI-21', name: '门诊病历签名率', formula: '已签名病历数 / 已结束就诊数', datasetCode: 'ds_cln_emr', dimensions: ['campus', 'department', 'doctor', 'period'], target: '100%' },
+    ],
+    roles: [
+      { roleCode: 'TENANT_ADMIN', roleType: 'GLOBAL' },
+      { roleCode: 'FINANCE_MANAGER', roleType: 'GLOBAL' },
+      { roleCode: 'FINANCE_ACCOUNTANT', roleType: 'GLOBAL' },
+      { roleCode: 'HR_ADMIN', roleType: 'GLOBAL' },
+      { roleCode: 'PROCUREMENT_MANAGER', roleType: 'GLOBAL' },
+      { roleCode: 'WAREHOUSE_KEEPER', roleType: 'GLOBAL' },
+      { roleCode: 'EQUIPMENT_ENGINEER', roleType: 'GLOBAL' },
+      { roleCode: 'CLN_REGISTRATION_CLERK', roleName: '挂号员', roleType: 'TENANT', permissions: ['cln:patient:read', 'cln:patient:write', 'cln:queue:read', 'cln:registration:cancel', 'cln:registration:read', 'cln:registration:write', 'cln:schedule:read'] },
+      { roleCode: 'CLN_DOCTOR', roleName: '门诊医生', roleType: 'TENANT', permissions: ['cln:patient:read', 'cln:visit:read', 'cln:visit:start', 'cln:visit:finish', 'cln:order:read', 'cln:order:write', 'cln:order:cancel', 'cln:order:execute', 'cln:prescription:issue', 'cln:emr:read', 'cln:emr:write', 'cln:emr:sign', 'cln:lis:read', 'cln:pacs:read'] },
+      { roleCode: 'CLN_NURSE', roleName: '分诊护士', roleType: 'TENANT', permissions: ['cln:visit:read', 'cln:visit:triage', 'cln:queue:read', 'cln:queue:call', 'cln:order:read', 'cln:order:execute', 'cln:emr:read'] },
+      { roleCode: 'CLN_CASHIER', roleName: '收费员', roleType: 'TENANT', permissions: ['fin:medical:read', 'fin:medical:write', 'fin:medical:charge', 'cln:patient:read'] },
+      { roleCode: 'CLN_CASHIER_SUPERVISOR', roleName: '收费主管', roleType: 'TENANT', permissions: ['fin:medical:read', 'fin:medical:refund:approve', 'fin:medical:audit'] },
+      { roleCode: 'CLN_INSURANCE_OFFICER', roleName: '医保专员', roleType: 'TENANT', permissions: ['fin:medical:read', 'fin:medical:settle', 'fin:medical:claim', 'fin:medical:reconcile'] },
+      { roleCode: 'CLN_PHARMACIST', roleName: '药师', roleType: 'TENANT', permissions: ['cln:order:read', 'cln:prescription:dispense', 'scm:inventory:read'] },
+      { roleCode: 'CLN_DATA_STEWARD', roleName: '病案数据管理员', roleType: 'TENANT', permissions: ['cln:patient:read', 'cln:patient:merge', 'cln:patient:split', 'cln:patient:export'] },
+    ]
+  },
+  {
+    suiteCode: 'education',
+    suiteName: '教育行业套件',
+    industryCode: 'EDUCATION',
+    vendor: '丰麟云创',
+    latestVersion: '1.0.0',
+    status: 'PUBLISHED',
+    releaseStatus: 'MVP 已交付',
+    minPlatformVersion: '5.0.0',
+    description: '面向职业院校、民办高校、教育集团与大型培训机构的招生—学籍—教务—收费闭环 + 运营管理套件。',
+    requiredUnits: [
+      'EDU-ADM', 'EDU-STU', 'EDU-ACA', 'EDU-FEE',
+      'P0-2', 'P0-3', 'P1-1', 'P1-2', 'P2-15', 'P0-7', 'P0-1', 'P1-11', 'P1-10',
+      'P0-6', 'P1-7', 'P1-8', 'P1-9', 'P0-5', 'P2-16', 'P0-4', 'P1-3', 'P1-4',
+      'P1-5', 'P1-6', 'P0-8', 'P1-21', 'P2-17', 'P1-15', 'P1-16', 'P1-18', 'P1-19', 'P1-20'
+    ],
+    optionalUnits: ['P1-14'],
+    minimumCombos: [
+      { code: 'demo', name: '最小可演示组合（13 单元）', unitCount: 13, scenario: '招生报名→录取→缴费→报到注册→排课→学期账单→开票；教师考勤与教材采购', note: '招生—收费闭环售前演示' },
+      { code: 'standard', name: '标准开通组合（26 单元）', unitCount: 26, scenario: '招生—学籍—教务—收费闭环 + 师资、财务、采购、资产', note: '建议作为院校标准报价组合' },
+      { code: 'full', name: '全量组合（31 单元）', unitCount: 31, scenario: '含教研项目、行政服务、校友会员的完整版本', note: '按校区数量分批开通' },
+    ],
+    addOns: [
+      { appId: 'fl-crm-member', reason: '校友与学员会员运营需要时开通' },
+      { appId: 'fl-crm-quote', reason: '企业培训报价与合同需要时开通' },
+      { appId: 'fl-ai', reason: '招生线索评分与流失预警试点' },
+      { appId: 'fl-scm-replenishment', reason: '教材与实训耗材按安全库存补货' },
+    ],
+    dependencySummary: { platformServices: 6, middleware: 2, unitEdges: 11 },
+    gaps: [
+      { id: 'G-01', priority: 'P0', title: '成绩、学分制选课与绩点（教务深度）' },
+      { id: 'G-04', priority: 'P1', title: '家校沟通与班主任工作台' },
+      { id: 'G-05', priority: 'P1', title: '在线教学与课程资源' },
+      { id: 'G-06', priority: 'P1', title: '教育数据集入 BI（学费、招生、教务）' },
+      { id: 'G-07', priority: 'P1', title: '实训室与设备预约管理' },
+      { id: 'G-10', priority: 'P2', title: '校园一卡通、门禁消费与图书馆' },
+      { id: 'G-11', priority: 'P1', title: '校区/院系行级数据范围' },
+      { id: 'G-12', priority: 'P2', title: '教育主管部门数据上报' },
+    ],
+    kpis: [
+      { kpiCode: 'EDU-KPI-16', name: '招生转化率', formula: '缴费确认人数 / 报名人数', datasetCode: 'ds_edu_admission', dimensions: ['school_year', 'batch', 'campus', 'major', 'channel'], target: '按招生计划' },
+      { kpiCode: 'EDU-KPI-17', name: '报到率', formula: '已报到人数 / 已录取人数', datasetCode: 'ds_edu_student', dimensions: ['school_year', 'campus', 'major'], target: '≥ 95%' },
+      { kpiCode: 'EDU-KPI-18', name: '学费收缴率', formula: '已收金额 / 应收金额', datasetCode: 'ds_fin_education_bill', dimensions: ['school_year', 'term', 'campus', 'fee_item'], target: '≥ 98%' },
+      { kpiCode: 'EDU-KPI-19', name: '退费率', formula: '退费金额 / 已收金额', datasetCode: 'ds_fin_education_refund', dimensions: ['school_year', 'term', 'campus', 'reason'], target: '≤ 3%' },
+      { kpiCode: 'EDU-KPI-20', name: '排课冲突数', formula: '教师/班级/教室同一时段冲突记录数', datasetCode: 'ds_edu_schedule', dimensions: ['term', 'campus', 'department'], target: '0' },
+    ],
+    roles: [
+      { roleCode: 'TENANT_ADMIN', roleType: 'GLOBAL' },
+      { roleCode: 'FINANCE_MANAGER', roleType: 'GLOBAL' },
+      { roleCode: 'FINANCE_ACCOUNTANT', roleType: 'GLOBAL' },
+      { roleCode: 'HR_ADMIN', roleType: 'GLOBAL' },
+      { roleCode: 'SALES_MANAGER', roleType: 'GLOBAL' },
+      { roleCode: 'SALES_REP', roleType: 'GLOBAL' },
+      { roleCode: 'EDU_ADMISSION_OFFICER', roleName: '招生专员', roleType: 'TENANT', permissions: ['edu:admission:read', 'edu:admission:write', 'edu:admission:offer', 'edu:admission:confirm'] },
+      { roleCode: 'EDU_REGISTRAR', roleName: '学籍管理员', roleType: 'TENANT', permissions: ['edu:student:read', 'edu:student:write', 'edu:student:status', 'edu:admission:read', 'edu:admission:confirm'] },
+      { roleCode: 'EDU_ACADEMIC_AFFAIRS', roleName: '教务管理员', roleType: 'TENANT', permissions: ['edu:academic:read', 'edu:academic:write', 'edu:academic:schedule', 'edu:academic:exam', 'edu:student:read'] },
+      { roleCode: 'EDU_TEACHER', roleName: '任课教师', roleType: 'TENANT', permissions: ['edu:academic:read', 'edu:student:read'] },
+      { roleCode: 'EDU_CLASS_ADVISOR', roleName: '班主任', roleType: 'TENANT', permissions: ['edu:student:read', 'edu:academic:read', 'edu:admission:read'] },
+    ]
+  },
+  {
+    suiteCode: 'logistics',
+    suiteName: '物流运输行业套件',
+    industryCode: 'LOGISTICS',
+    vendor: '丰麟云创',
+    latestVersion: '1.0.0',
+    status: 'PUBLISHED',
+    releaseStatus: 'MVP 已交付',
+    minPlatformVersion: '5.0.0',
+    description: '以「运输订单到运费结算 + 仓储库存 + 客户服务」为主轴，覆盖 3PL、专线、仓配一体与冷链运输企业的开通包。',
+    requiredUnits: [
+      'SCM-TMS-01', 'SCM-TMS-02', 'SCM-TMS-03', 'SCM-TMS-04',
+      'P2-11', 'P1-9', 'P2-12', 'P1-8', 'P1-7', 'P1-10', 'P2-13', 'P1-13',
+      'P0-4', 'P1-3', 'P1-4', 'P1-6', 'P2-07', 'P1-5', 'P0-5',
+      'P0-2', 'P0-3', 'P0-7', 'P0-1', 'P0-6', 'P0-8', 'P1-18', 'P1-19', 'P1-20'
+    ],
+    optionalUnits: ['P2-14', 'P2-09'],
+    minimumCombos: [
+      { code: 'demo', name: '最小可演示组合（13 单元）', unitCount: 13, scenario: '客户订单→运输订单→调度派车→出车→轨迹→签收→计费→对账→应收应付', note: '运输闭环售前演示' },
+      { code: 'standard', name: '标准开通组合（26 单元）', unitCount: 26, scenario: '运输+仓配+客户服务+财务+人事的完整运营', note: '建议作为物流企业标准报价组合' },
+      { code: 'full', name: '全量组合（30 单元）', unitCount: 30, scenario: '多网点、加盟、法务与合并报表', note: '按网点数量分批开通' },
+    ],
+    addOns: [
+      { appId: 'fl-crm-channel', reason: '网点/加盟商准入、返利与渠道订单需要时开通' },
+      { appId: 'fl-grc-legal', reason: '货损货差诉讼与外聘律师管理需要时开通' },
+      { appId: 'fl-pm-project', reason: '入厂物流与供应链项目需要项目台账与成本时开通' },
+      { appId: 'fl-eam-facility', reason: '分拨中心场地、月台与访客管理需要时开通' },
+      { appId: 'fl-fin-consolidation', reason: '多法人网点合并报表需要时开通' },
+      { appId: 'fl-ai', reason: '运量预测与客户流失预警试点' },
+    ],
+    dependencySummary: { platformServices: 6, middleware: 2, unitEdges: 11 },
+    gaps: [
+      { id: 'G-01', priority: 'P0', title: '路径优化、全局最优调度与车辆维保计划' },
+      { id: 'G-04', priority: 'P1', title: '电子回单 POD 与影像归档' },
+      { id: 'G-05', priority: 'P1', title: 'WMS 波次、拣选路径与库位策略' },
+      { id: 'G-06', priority: 'P1', title: '物流数据集入 BI（及时率、准时率、差异率）' },
+      { id: 'G-07', priority: 'P2', title: '多式联运单证与报关' },
+      { id: 'G-08', priority: 'P2', title: '大客户 EDI/API 与客户自助对账门户' },
+      { id: 'G-09', priority: 'P2', title: '危险品与冷链资质校验' },
+      { id: 'G-10', priority: 'P1', title: '网点/区域行级数据范围' },
+    ],
+    kpis: [
+      { kpiCode: 'LOG-KPI-17', name: '准时交付率', formula: '按承诺时效签收的运单数 / 已签收运单数', datasetCode: 'ds_tms_order', dimensions: ['site', 'customer', 'lane', 'period'], target: '≥ 95%' },
+      { kpiCode: 'LOG-KPI-18', name: '车辆装载率', formula: '实际载重（或体积）/ 额定载重（或容积）', datasetCode: 'ds_tms_dispatch', dimensions: ['site', 'fleet', 'vehicle_type', 'period'], target: '≥ 85%' },
+      { kpiCode: 'LOG-KPI-19', name: '运费差异率', formula: 'ABS(计费金额 - 对方账单金额) / 计费金额', datasetCode: 'ds_freight_reconcile', dimensions: ['legal_entity', 'partner', 'rule', 'period'], target: '≤ 1%' },
+      { kpiCode: 'LOG-KPI-20', name: '轨迹完整率', formula: '有完整关键节点的运单数 / 在途运单数', datasetCode: 'ds_tms_tracking', dimensions: ['site', 'carrier', 'lane', 'period'], target: '≥ 95%' },
+      { kpiCode: 'LOG-KPI-21', name: '单均调度耗时', formula: 'AVG(派车完成时间 - 订单确认时间)', datasetCode: 'ds_tms_dispatch', dimensions: ['site', 'dispatcher', 'period'], target: '≤ 3.6 分钟' },
+    ],
+    roles: [
+      { roleCode: 'TENANT_ADMIN', roleType: 'GLOBAL' },
+      { roleCode: 'FINANCE_MANAGER', roleType: 'GLOBAL' },
+      { roleCode: 'FINANCE_ACCOUNTANT', roleType: 'GLOBAL' },
+      { roleCode: 'SALES_MANAGER', roleType: 'GLOBAL' },
+      { roleCode: 'SALES_REP', roleType: 'GLOBAL' },
+      { roleCode: 'PROCUREMENT_MANAGER', roleType: 'GLOBAL' },
+      { roleCode: 'WAREHOUSE_KEEPER', roleType: 'GLOBAL' },
+      { roleCode: 'TMS_DISPATCHER', roleName: '调度员', roleType: 'TENANT', permissions: ['scm:tms:read', 'scm:tms:order:write', 'scm:tms:dispatch:write', 'scm:tms:track:read'] },
+      { roleCode: 'FLEET_MANAGER', roleName: '车队主管', roleType: 'TENANT', permissions: ['scm:tms:read', 'scm:tms:dispatch:write', 'scm:tms:dispatch:reassign', 'scm:tms:geofence:write', 'scm:tms:track:read'] },
+      { roleCode: 'DRIVER', roleName: '司机', roleType: 'TENANT', permissions: ['scm:tms:track:read', 'scm:tms:dispatch:write'] },
+      { roleCode: 'FREIGHT_AUDITOR', roleName: '运费审核', roleType: 'TENANT', permissions: ['scm:freight:read', 'scm:freight:calc', 'scm:freight:reconcile'] },
+      { roleCode: 'CRM_ACCOUNT_MANAGER', roleName: '客户经理', roleType: 'TENANT', permissions: ['scm:tms:read', 'scm:tms:track:read', 'crm:account:read'] },
     ]
   }
 ]
