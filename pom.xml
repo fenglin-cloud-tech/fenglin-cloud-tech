@@ -25,6 +25,7 @@
     <module>platform/gateway</module>
     <module>platform/iam</module>
     <module>platform/tenant</module>
+    <module>platform/billing</module>
     <module>platform/authz</module>
     <module>platform/audit</module>
     <module>domains/expense</module>

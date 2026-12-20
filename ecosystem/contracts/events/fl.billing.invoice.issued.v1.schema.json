@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fenglin.cloud/events/fl.billing.invoice.issued.v1.schema.json",
+  "title": "fl.billing.invoice.issued.v1",
+  "description": "订阅发票开具事件（billing 域）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "invoiceId",
+    "billId",
+    "invoiceNo"
+  ],
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "invoiceId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "billId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "invoiceNo": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "totalAmount": {
+      "type": "string"
+    }
+  }
+}

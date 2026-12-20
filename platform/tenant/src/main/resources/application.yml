@@ -29,6 +29,12 @@ management:
 fl:
   audit:
     base-url: ${FL_AUDIT_URI:http://localhost:8084}
+  billing:
+    base-url: ${FL_BILLING_URI:http://localhost:8100}
+  iam:
+    base-url: ${FL_IAM_URI:http://localhost:8081}
+  tenant:
+    reconcile-cron: ${FL_TENANT_RECONCILE_CRON:0 20 3 * * ?}
   events:
     transport: ${FL_EVENTS_TRANSPORT:logging}
     relay:

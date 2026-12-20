@@ -1,0 +1,47 @@
+package com.fenglin.cloud.billing.service;
+
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.event.EventEnvelope;
+import com.fenglin.cloud.event.OutboxStore;
+import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * 计费事件发布：与业务写入同一事务写入 Outbox，由中继可靠投递。
+ * tenantId 显式传入：管理端操作时调用方租户上下文为空，不能依赖 TenantContext。
+ */
+@Service
+public class BillingEventPublisher {
+
+    public static final String TOPIC_SUBSCRIPTION_CHANGED = "fl.billing.subscription.changed";
+    public static final String TOPIC_BILL_ISSUED = "fl.billing.bill.issued";
+    public static final String TOPIC_PAYMENT_RECEIVED = "fl.billing.payment.received";
+    public static final String TOPIC_INVOICE_ISSUED = "fl.billing.invoice.issued";
+
+    private final OutboxStore outboxStore;
+    private final Clock clock;
+
+    public BillingEventPublisher(OutboxStore outboxStore, Clock clock) {
+        this.outboxStore = outboxStore;
+        this.clock = clock;
+    }
+
+    public String publish(String topic, String tenantId, Map<String, Object> payload) {
+        String eventId = "evt_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+        Instant now = Instant.now(clock);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("tenantId", tenantId);
+        if (payload != null) {
+            data.putAll(payload);
+        }
+        outboxStore.append(topic, new EventEnvelope(eventId, topic + ".v1", 1, "fl-mid-billing",
+                tenantId, TenantContext.userId(), TenantContext.userName(), TenantContext.clientId(),
+                TenantContext.requestId(), now, data));
+        return eventId;
+    }
+}

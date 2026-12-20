@@ -36,14 +36,17 @@ public class IamAccountService {
     private final IamRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditClient auditClient;
+    private final SeatQuotaService seatQuotaService;
     private final SecureRandom random = new SecureRandom();
 
     public IamAccountService(IamAccountRepository repository, IamRepository userRepository,
-                             PasswordEncoder passwordEncoder, AuditClient auditClient) {
+                             PasswordEncoder passwordEncoder, AuditClient auditClient,
+                             SeatQuotaService seatQuotaService) {
         this.repository = repository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.auditClient = auditClient;
+        this.seatQuotaService = seatQuotaService;
     }
 
     @Transactional
@@ -56,6 +59,8 @@ public class IamAccountService {
         if (bodyTenant != null && !bodyTenant.equals(tenantId)) {
             throw ApiException.badRequest("请求租户与身份上下文不一致");
         }
+        // 席位硬校验：控制面 seatQuota 生效，超限返回 FL120601
+        seatQuotaService.enforce(tenantId);
         String employeeId = requireText(request.employeeId(), "employeeId");
         String displayName = requireText(request.displayName(), "displayName");
         if (repository.findBinding(tenantId, employeeId).isPresent()) {

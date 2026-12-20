@@ -5,6 +5,7 @@ import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.common.security.RequireUnit;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.event.DomainEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -29,6 +30,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * 示例业务域：丰麟云财务·费用报销。仅用于验证主链与多租户隔离，P0 使用 mock 数据。
  */
 @RestController
+@RequireUnit({"P0-1"})
 public class ExpenseController {
 
     private static final String REPORT_SUBMITTED_TOPIC = "fl.expense.report.submitted";

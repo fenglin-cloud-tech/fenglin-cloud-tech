@@ -1,0 +1,285 @@
+package com.fenglin.cloud.billing.service;
+
+import com.fenglin.cloud.billing.BillingProperties;
+import com.fenglin.cloud.billing.api.BillingDtos;
+import com.fenglin.cloud.billing.repository.PlanRepository;
+import com.fenglin.cloud.billing.repository.SubscriptionRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * 套餐与版本目录：版本发布后不可变；价格、配额、权益均来自 plan_version 快照，不写死在代码。
+ */
+@Service
+public class PlanCatalogService {
+
+    static final Set<String> EDITIONS = Set.of("BASIC", "PRO", "ULTIMATE", "INTERNAL");
+    static final Set<String> METERS = Set.of("seat_active", "unit_subscribed", "api_calls",
+            "storage_gb", "event_pushes", "workflow_instances");
+
+    private final PlanRepository plans;
+    private final SubscriptionRepository subscriptions;
+    private final BillingJson json;
+    private final BillingProperties properties;
+    private final Clock clock;
+
+    public PlanCatalogService(PlanRepository plans, SubscriptionRepository subscriptions,
+                              BillingJson json, BillingProperties properties, Clock clock) {
+        this.plans = plans;
+        this.subscriptions = subscriptions;
+        this.json = json;
+        this.properties = properties;
+        this.clock = clock;
+    }
+
+    public List<BillingDtos.PlanSummary> list() {
+        return plans.listPlans().stream()
+                .map(p -> new BillingDtos.PlanSummary(p.planCode(), p.productCode(), p.planName(),
+                        p.edition(), p.status(), p.latestVersion(), p.description()))
+                .toList();
+    }
+
+    public BillingDtos.PlanDetail detail(String planCode, Integer version) {
+        PlanRepository.PlanRow plan = plans.findPlan(planCode)
+                .orElseThrow(() -> BillingErrors.notFound("套餐不存在：" + planCode));
+        PlanRepository.VersionRow row;
+        if (version == null) {
+            row = plans.findVersion(planCode, plan.latestVersion())
+                    .orElseGet(() -> plans.listVersions(planCode).stream().findFirst().orElse(null));
+        } else {
+            row = plans.findVersion(planCode, version)
+                    .orElseThrow(() -> BillingErrors.notFound("套餐版本不存在：" + planCode + " v" + version));
+        }
+        if (row == null) {
+            return new BillingDtos.PlanDetail(plan.planCode(), plan.productCode(), plan.planName(),
+                    plan.edition(), plan.status(), plan.latestVersion(), plan.description(),
+                    null, List.of(), List.of(), Map.of());
+        }
+        Map<String, String> entitlements = new LinkedHashMap<>();
+        plans.entitlements(planCode, row.version())
+                .forEach(item -> entitlements.put(item[0], item[1]));
+        return new BillingDtos.PlanDetail(plan.planCode(), plan.productCode(), plan.planName(),
+                plan.edition(), plan.status(), plan.latestVersion(), plan.description(),
+                toVersionView(row),
+                plans.meters(planCode, row.version()).stream()
+                        .map(m -> new BillingDtos.MeterView(m.meterCode(),
+                                BillingDtos.qty(m.includedQty()), BillingDtos.money(m.overagePrice()),
+                                m.aggregation(), m.resetPeriod(), m.enforcement()))
+                        .toList(),
+                plans.units(planCode, row.version()).stream()
+                        .map(u -> new BillingDtos.UnitView(u.unitCode(), u.included(),
+                                BillingDtos.money(u.addonPrice()), u.defaultSeats()))
+                        .toList(),
+                entitlements);
+    }
+
+    @Transactional
+    public BillingDtos.PlanDetail createPlan(BillingDtos.CreatePlanRequest request) {
+        if (request == null || request.planCode() == null
+                || !request.planCode().matches("[A-Z][A-Z0-9_]{2,31}")) {
+            throw BillingErrors.invalid("套餐编码必须匹配 ^[A-Z][A-Z0-9_]{2,31}$");
+        }
+        if (request.edition() == null || !EDITIONS.contains(request.edition())) {
+            throw BillingErrors.invalid("套餐版本类型必须为 BASIC/PRO/ULTIMATE/INTERNAL");
+        }
+        if (plans.findPlan(request.planCode()).isPresent()) {
+            throw BillingErrors.subscriptionState("套餐编码已存在：" + request.planCode());
+        }
+        Instant now = Instant.now(clock);
+        plans.insertPlan(new PlanRepository.PlanRow(request.planCode(),
+                request.productCode() == null ? "FL-HUB" : request.productCode(),
+                request.planName() == null ? request.planCode() : request.planName(),
+                request.edition(), "ACTIVE", 0, request.description()), now);
+        return detail(request.planCode(), null);
+    }
+
+    @Transactional
+    public BillingDtos.PlanDetail createVersion(String planCode, BillingDtos.VersionRequest request) {
+        plans.findPlan(planCode).orElseThrow(() -> BillingErrors.notFound("套餐不存在：" + planCode));
+        if (request == null) {
+            throw BillingErrors.invalid("版本请求不能为空");
+        }
+        String cycle = request.billingCycle() == null ? "YEAR" : request.billingCycle();
+        if (!Set.of("MONTH", "YEAR").contains(cycle)) {
+            throw BillingErrors.invalid("计费周期必须为 MONTH/YEAR");
+        }
+        BigDecimal basePrice = decimal(request.basePrice(), "basePrice");
+        if (basePrice.signum() < 0) {
+            throw BillingErrors.invalid("基础价格不能为负");
+        }
+        int minSeats = request.minSeats() == null ? 1 : request.minSeats();
+        int maxSeats = request.maxSeats() == null ? minSeats : request.maxSeats();
+        if (minSeats < 1 || maxSeats < minSeats) {
+            throw BillingErrors.invalid("席位区间非法：minSeats 必须 ≥1 且 maxSeats ≥ minSeats");
+        }
+        List<PlanRepository.MeterRow> meters = new ArrayList<>();
+        if (request.meters() != null) {
+            Set<String> seen = new LinkedHashSet<>();
+            for (BillingDtos.MeterInput meter : request.meters()) {
+                if (meter.meterCode() == null || !METERS.contains(meter.meterCode())) {
+                    throw BillingErrors.invalid("未知计量项：" + meter.meterCode());
+                }
+                if (!seen.add(meter.meterCode())) {
+                    throw BillingErrors.invalid("计量项重复：" + meter.meterCode());
+                }
+                meters.add(new PlanRepository.MeterRow(meter.meterCode(),
+                        decimalOrZero(meter.includedQty()), decimalOrZero(meter.overagePrice()),
+                        meter.aggregation() == null ? "SUM" : meter.aggregation(),
+                        meter.resetPeriod() == null ? "MONTH" : meter.resetPeriod(),
+                        meter.enforcement() == null ? "SOFT" : meter.enforcement()));
+            }
+        }
+        List<PlanRepository.UnitRow> units = new ArrayList<>();
+        if (request.units() != null) {
+            Set<String> seen = new LinkedHashSet<>();
+            for (BillingDtos.UnitInput unit : request.units()) {
+                if (unit.unitCode() == null || !unit.unitCode().matches("P[0-2]-\\d{1,2}")) {
+                    throw BillingErrors.invalid("单元编码非法：" + unit.unitCode());
+                }
+                if (!seen.add(unit.unitCode())) {
+                    throw BillingErrors.invalid("单元重复：" + unit.unitCode());
+                }
+                boolean included = Boolean.TRUE.equals(unit.included());
+                BigDecimal addonPrice = decimalOrZero(unit.addonPrice());
+                if (!included && addonPrice.signum() <= 0) {
+                    throw BillingErrors.invalid("未包含单元必须设置加购价格：" + unit.unitCode());
+                }
+                units.add(new PlanRepository.UnitRow(unit.unitCode(), included, addonPrice,
+                        unit.defaultSeats()));
+            }
+        }
+        if (units.isEmpty()) {
+            throw BillingErrors.invalid("套餐版本必须声明至少一个单元");
+        }
+        int version = plans.nextVersion(planCode);
+        Instant now = Instant.now(clock);
+        Map<String, Object> quota = request.quota() == null ? Map.of() : request.quota();
+        Map<String, Object> entitlement = request.entitlement() == null ? Map.of() : request.entitlement();
+        List<String[]> entitlementRows = new ArrayList<>();
+        entitlement.forEach((key, value) -> entitlementRows.add(new String[]{key, json.write(value)}));
+        String checksum = json.sha256(json.write(Map.of(
+                "planCode", planCode, "version", version, "billingCycle", cycle,
+                "currency", request.currency() == null ? properties.getCurrency() : request.currency(),
+                "basePrice", basePrice.toPlainString(), "minSeats", minSeats, "maxSeats", maxSeats,
+                "quota", quota, "entitlement", entitlement,
+                "units", units.stream().map(u -> u.unitCode() + ":" + u.included()
+                        + ":" + u.addonPrice().toPlainString()).toList())));
+        PlanRepository.VersionRow row = new PlanRepository.VersionRow(planCode, version, cycle,
+                request.currency() == null ? properties.getCurrency() : request.currency(),
+                basePrice, minSeats, maxSeats, json.write(quota), json.write(entitlement),
+                now, null, "DRAFT", checksum, null);
+        plans.insertVersion(row, meters, units, entitlementRows);
+        return detail(planCode, version);
+    }
+
+    @Transactional
+    public BillingDtos.PlanDetail publish(String planCode, int version) {
+        PlanRepository.VersionRow row = plans.findVersion(planCode, version)
+                .orElseThrow(() -> BillingErrors.notFound("套餐版本不存在：" + planCode + " v" + version));
+        if (!"DRAFT".equals(row.status())) {
+            throw BillingErrors.subscriptionState("套餐版本已发布或已停用：" + planCode + " v" + version);
+        }
+        plans.publish(planCode, version, Instant.now(clock));
+        return detail(planCode, version);
+    }
+
+    public PlanRepository.VersionRow requirePublishedVersion(String planCode, Integer version) {
+        int resolved = version == null
+                ? plans.findPlan(planCode)
+                        .orElseThrow(() -> BillingErrors.notFound("套餐不存在：" + planCode))
+                        .latestVersion()
+                : version;
+        PlanRepository.VersionRow row = plans.findPublishedVersion(planCode, resolved)
+                .orElseThrow(() -> BillingErrors.notFound("套餐版本未发布：" + planCode + " v" + resolved));
+        return row;
+    }
+
+    public PlanRepository.VersionRow latestPublished(String planCode) {
+        return requirePublishedVersion(planCode, null);
+    }
+
+    public Map<String, Object> quota(PlanRepository.VersionRow version) {
+        return json.readMap(version.quotaJson());
+    }
+
+    public List<PlanRepository.MeterRow> meters(String planCode, int version) {
+        return plans.meters(planCode, version);
+    }
+
+    public List<PlanRepository.UnitRow> units(String planCode, int version) {
+        return plans.units(planCode, version);
+    }
+
+    public java.util.Optional<PlanRepository.UnitRow> findUnit(String planCode, int version,
+                                                               String unitCode) {
+        return plans.findUnit(planCode, version, unitCode);
+    }
+
+    public int includedSeats(PlanRepository.VersionRow version) {
+        Object value = quota(version).get("seat");
+        return value instanceof Number number ? number.intValue() : version.minSeats();
+    }
+
+    public BigDecimal seatPrice(PlanRepository.VersionRow version) {
+        Object value = quota(version).get("seatPrice");
+        return value == null ? BigDecimal.ZERO : new BigDecimal(String.valueOf(value));
+    }
+
+    public BillingDtos.PlanSnapshot snapshot(SubscriptionRepository.SubscriptionRow subscription) {
+        PlanRepository.VersionRow version = requirePublishedVersion(subscription.planCode(),
+                subscription.planVersion());
+        List<PlanRepository.UnitRow> planUnits = plans.units(subscription.planCode(),
+                subscription.planVersion());
+        LinkedHashSet<String> units = new LinkedHashSet<>();
+        planUnits.stream().filter(PlanRepository.UnitRow::included)
+                .forEach(unit -> units.add(unit.unitCode()));
+        subscriptions.items(subscription.subscriptionId()).stream()
+                .filter(item -> "ACTIVE".equals(item.status()) && "UNIT".equals(item.itemType()))
+                .forEach(item -> units.add(item.itemCode()));
+        Map<String, String> features = new LinkedHashMap<>();
+        plans.entitlements(subscription.planCode(), subscription.planVersion())
+                .forEach(item -> features.put(item[0], item[1]));
+        Map<String, String> quotas = new LinkedHashMap<>();
+        quota(version).forEach((key, value) -> quotas.put(key, String.valueOf(value)));
+        quotas.put("seatQuota", Integer.toString(subscription.seats()));
+        quotas.put("planIncludedSeats", Integer.toString(includedSeats(version)));
+        return new BillingDtos.PlanSnapshot(subscription.tenantId(), subscription.subscriptionId(),
+                subscription.planCode(), subscription.planVersion(), subscription.status(),
+                subscription.seats(), BillingDtos.money(seatPrice(version)), new ArrayList<>(units),
+                features, quotas, BillingDtos.iso(subscription.currentPeriodStart()),
+                BillingDtos.iso(subscription.currentPeriodEnd()),
+                BillingDtos.iso(subscription.trialEndAt()));
+    }
+
+    private BillingDtos.PlanVersionView toVersionView(PlanRepository.VersionRow row) {
+        return new BillingDtos.PlanVersionView(row.version(), row.billingCycle(), row.currency(),
+                BillingDtos.money(row.basePrice()), row.minSeats(), row.maxSeats(),
+                json.readMap(row.quotaJson()), BillingDtos.iso(row.effectiveFrom()), row.status(),
+                row.checksum(), BillingDtos.iso(row.publishedAt()));
+    }
+
+    private static BigDecimal decimal(String value, String field) {
+        if (value == null || value.isBlank()) {
+            throw BillingErrors.invalid("金额字段缺失：" + field);
+        }
+        try {
+            return new BigDecimal(value.trim());
+        } catch (NumberFormatException ex) {
+            throw BillingErrors.invalid("金额字段格式非法：" + field);
+        }
+    }
+
+    private static BigDecimal decimalOrZero(String value) {
+        return value == null || value.isBlank() ? BigDecimal.ZERO : new BigDecimal(value.trim());
+    }
+}

@@ -1,0 +1,71 @@
+server:
+  port: 8100
+  max-http-request-header-size: 32KB
+  shutdown: graceful
+
+spring:
+  application:
+    name: fl-mid-billing
+  datasource:
+    url: jdbc:h2:mem:billing;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  sql:
+    init:
+      mode: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+fl:
+  audit:
+    base-url: ${FL_AUDIT_URI:http://localhost:8084}
+  events:
+    transport: ${FL_EVENTS_TRANSPORT:logging}
+    relay:
+      source: fl-mid-billing
+    kafka:
+      bootstrap-servers: ${FL_KAFKA_BOOTSTRAP:localhost:9092}
+  billing:
+    mode: ${FL_BILLING_MODE:SAAS}
+    currency: ${FL_BILLING_CURRENCY:CNY}
+    tax-rate: ${FL_BILLING_TAX_RATE:0.06}
+    trial-days: ${FL_BILLING_TRIAL_DAYS:14}
+    grace-days: ${FL_BILLING_GRACE_DAYS:7}
+    suspend-days: ${FL_BILLING_SUSPEND_DAYS:30}
+    seat-enforcement: ${FL_BILLING_SEAT_ENFORCEMENT:true}
+    usage-enforcement: ${FL_BILLING_USAGE_ENFORCEMENT:false}
+    auto-invoice: ${FL_BILLING_AUTO_INVOICE:false}
+    bill-first-period-on-activate: ${FL_BILLING_BILL_ON_ACTIVATE:true}
+    bill-run-cron: ${FL_BILLING_BILL_RUN_CRON:0 0 3 * * ?}
+    renewal-scan-cron: ${FL_BILLING_RENEWAL_SCAN_CRON:0 0 1 * * ?}
+    delinquency-scan-cron: ${FL_BILLING_DELINQUENCY_SCAN_CRON:0 0 2 * * ?}
+    usage-snapshot-cron: ${FL_BILLING_USAGE_SNAPSHOT_CRON:0 30 2 * * ?}
+    scheduler-enabled: ${FL_BILLING_SCHEDULER_ENABLED:true}
+    iam-uri: ${FL_IAM_URI:http://localhost:8081}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${FL_DB_HOST:localhost}:${FL_DB_PORT:5432}/fl_billing
+    driver-class-name: org.postgresql.Driver
+    username: ${FL_DB_USER:fenglin}
+    password: ${FL_DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration,classpath:db/postgresql
+
+fl:
+  tenancy:
+    rls:
+      enabled: ${FL_RLS_ENABLED:true}

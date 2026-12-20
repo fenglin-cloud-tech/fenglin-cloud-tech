@@ -39,6 +39,20 @@ public class TenantContextFilter extends OncePerRequestFilter {
         MDC.put("requestId", requestId);
         try {
             String path = request.getRequestURI();
+            // 内部 API 由 ServiceAuthFilter 校验服务令牌，调用方可能没有用户身份；
+            // 仅要求 X-FL-Tenant（服务间租户上下文），不强制 X-FL-User。
+            if (path.startsWith("/api/internal/")) {
+                String userId = request.getHeader("X-FL-User");
+                TenantContext.set(requestId,
+                        request.getHeader("X-FL-Tenant"),
+                        userId == null || userId.isBlank() ? "service" : userId,
+                        decodeName(request.getHeader("X-FL-User-Name")),
+                        csv(request.getHeader("X-FL-Roles")),
+                        csv(request.getHeader("X-FL-Perms")),
+                        request.getHeader("X-FL-Client"));
+                chain.doFilter(request, response);
+                return;
+            }
             boolean open = OPEN_PREFIXES.stream().anyMatch(path::startsWith);
             if (!open) {
                 String userId = request.getHeader("X-FL-User");

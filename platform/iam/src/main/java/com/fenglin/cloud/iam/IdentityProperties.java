@@ -11,6 +11,13 @@ public class IdentityProperties {
 
     private final Login login = new Login();
     private final Password password = new Password();
+    /** 席位硬校验开关（拦截点：创建/激活账号）；关闭仅用于离线迁移。 */
+    private boolean seatEnforcement = true;
+    /**
+     * 权益服务不可用时的席位回退值：≥0 为固定上限（默认 50），-1 表示不限（仅离线迁移）。
+     * 生产必须配置为合同席位，确保控制面故障时不超卖。
+     */
+    private int seatQuotaFallback = 50;
 
     public Login getLogin() {
         return login;
@@ -18,6 +25,22 @@ public class IdentityProperties {
 
     public Password getPassword() {
         return password;
+    }
+
+    public boolean isSeatEnforcement() {
+        return seatEnforcement;
+    }
+
+    public void setSeatEnforcement(boolean seatEnforcement) {
+        this.seatEnforcement = seatEnforcement;
+    }
+
+    public int getSeatQuotaFallback() {
+        return seatQuotaFallback;
+    }
+
+    public void setSeatQuotaFallback(int seatQuotaFallback) {
+        this.seatQuotaFallback = seatQuotaFallback;
     }
 
     public static class Login {
