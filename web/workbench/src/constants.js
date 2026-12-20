@@ -320,6 +320,48 @@ const APP_MANIFEST_OVERRIDES = {
     name: '丰麟云物流·运费计费与对账',
     description: '计费单、运价规则、对账单与差异处理',
     entryPath: '/apps/tms?tab=freight'
+  },
+  // 医疗健康套件（CLN-V01/V02a/V02b/V03、FIN-V01a/V01b）由独立微应用 web/cln 承载：
+  // 建档、挂号、接诊、病历、收费、医保结算按页签深链，入口统一 /apps/cln
+  'fl-cln': {
+    name: '丰麟云临床·门诊工作站',
+    description: '患者主索引、号源挂号、签到叫号、接诊病历、医疗收费与医保结算',
+    entryPath: '/apps/cln?tab=patient'
+  },
+  'fl-cln-web': {
+    name: '丰麟云临床·门诊工作站',
+    description: '患者主索引、号源挂号、签到叫号、接诊病历、医疗收费与医保结算',
+    entryPath: '/apps/cln?tab=patient'
+  },
+  'fl-cln-patient': {
+    name: '丰麟云临床·患者主索引',
+    description: '患者建档与身份匹配、重复患者合并/拆分、患者主索引与就诊历史',
+    entryPath: '/apps/cln?tab=patient'
+  },
+  'fl-cln-registration': {
+    name: '丰麟云临床·号源与挂号',
+    description: '号源发布与停诊、选号挂号、收费提示、签到与退号',
+    entryPath: '/apps/cln?tab=registration'
+  },
+  'fl-cln-visit': {
+    name: '丰麟云临床·签到分诊与接诊',
+    description: '签到与叫号、过号处理、分诊、接诊、转诊与结束就诊',
+    entryPath: '/apps/cln?tab=visit'
+  },
+  'fl-cln-emr': {
+    name: '丰麟云临床·医嘱与门诊病历',
+    description: '开医嘱与处方、提交执行停嘱、门诊病历书写签名与修订、检验影像结果',
+    entryPath: '/apps/cln?tab=emr'
+  },
+  'fl-fin-medical': {
+    name: '丰麟云临床·医疗收费',
+    description: '待收费试算、自费与医保分段、混合支付、退费审批、票据与日结',
+    entryPath: '/apps/cln?tab=charge'
+  },
+  'fl-fin-insurance': {
+    name: '丰麟云临床·医保结算',
+    description: '医保结算试算、正式结算、申报批次、回款登记与差异处理',
+    entryPath: '/apps/cln?tab=insurance'
   }
 }
 
@@ -798,7 +840,7 @@ export function normalizeAppManifest(app) {
     return app
   }
   // 固定资产、合同全生命周期、法务与诉讼、内控与审计、薪酬与个税、协同办公、应收应付、全面预算、税务与发票、供应链、客户域为前端接管的可启动入口，不受后端 PLANNED / 未订阅占位限制
-  if (['fl-asset', 'fl-asset-facility', 'fl-eam-facility', 'fl-ctr', 'fl-grc-legal', 'fl-grc-audit', 'fl-pay', 'fl-oa', 'fl-fin-ar', 'fl-fin-ap', 'fl-fin-budget', 'fl-fin-tax', 'fl-fin-travel', 'fl-fin-treasury', 'fl-fin-consolidation', 'fl-scm', 'fl-scm-purchase', 'fl-scm-inventory', 'fl-scm-logistics', 'fl-scm-replenishment', 'fl-crm', 'fl-prj', 'fl-bi', 'fl-ai', 'fl-mom', 'fl-edu', 'fl-edu-admission', 'fl-edu-student', 'fl-edu-academic', 'fl-tms', 'fl-scm-tms-order', 'fl-scm-tms-dispatch', 'fl-scm-tms-tracking', 'fl-scm-freight'].includes(app.appId)) {
+  if (['fl-asset', 'fl-asset-facility', 'fl-eam-facility', 'fl-ctr', 'fl-grc-legal', 'fl-grc-audit', 'fl-pay', 'fl-oa', 'fl-fin-ar', 'fl-fin-ap', 'fl-fin-budget', 'fl-fin-tax', 'fl-fin-travel', 'fl-fin-treasury', 'fl-fin-consolidation', 'fl-scm', 'fl-scm-purchase', 'fl-scm-inventory', 'fl-scm-logistics', 'fl-scm-replenishment', 'fl-crm', 'fl-prj', 'fl-bi', 'fl-ai', 'fl-mom', 'fl-edu', 'fl-edu-admission', 'fl-edu-student', 'fl-edu-academic', 'fl-tms', 'fl-scm-tms-order', 'fl-scm-tms-dispatch', 'fl-scm-tms-tracking', 'fl-scm-freight', 'fl-cln', 'fl-cln-web', 'fl-cln-patient', 'fl-cln-registration', 'fl-cln-visit', 'fl-cln-emr', 'fl-fin-medical', 'fl-fin-insurance'].includes(app.appId)) {
     return { ...app, ...override, subscription: 'SUBSCRIBED', availability: 'READY' }
   }
   if (app.subscription !== 'SUBSCRIBED') {

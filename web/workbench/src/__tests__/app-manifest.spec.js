@@ -732,4 +732,44 @@ describe('工作台应用清单接管', () => {
     expect(freight.entryPath).toBe('/apps/tms?tab=freight')
     expect([dispatch, tracking, freight].every(item => item.availability === 'READY')).toBe(true)
   })
+
+  it('医疗健康套件入口接管为可启动的门诊工作站并按建档/挂号/接诊/病历/收费/医保页签深链', () => {
+    const app = normalizeAppManifest({
+      appId: 'fl-cln',
+      name: '丰麟云临床',
+      brand: '丰麟云临床',
+      domain: 'CLN',
+      description: '门诊闭环',
+      subscription: 'NOT_SUBSCRIBED',
+      availability: 'PLANNED',
+      entryPath: null
+    })
+    expect(app.name).toBe('丰麟云临床·门诊工作站')
+    expect(app.entryPath).toBe('/apps/cln?tab=patient')
+    expect(app.subscription).toBe('SUBSCRIBED')
+    expect(app.availability).toBe('READY')
+
+    const registration = normalizeAppManifest({
+      appId: 'fl-cln-registration', name: '号源与挂号', availability: 'PLANNED', entryPath: null
+    })
+    const visit = normalizeAppManifest({
+      appId: 'fl-cln-visit', name: '签到分诊与接诊', availability: 'PLANNED', entryPath: null
+    })
+    const emr = normalizeAppManifest({
+      appId: 'fl-cln-emr', name: '医嘱与门诊病历', availability: 'PLANNED', entryPath: null
+    })
+    const charge = normalizeAppManifest({
+      appId: 'fl-fin-medical', name: '医疗收费', availability: 'PLANNED', entryPath: null
+    })
+    const insurance = normalizeAppManifest({
+      appId: 'fl-fin-insurance', name: '医保结算', availability: 'PLANNED', entryPath: null
+    })
+    expect(registration.entryPath).toBe('/apps/cln?tab=registration')
+    expect(visit.entryPath).toBe('/apps/cln?tab=visit')
+    expect(emr.entryPath).toBe('/apps/cln?tab=emr')
+    expect(charge.entryPath).toBe('/apps/cln?tab=charge')
+    expect(insurance.entryPath).toBe('/apps/cln?tab=insurance')
+    expect([registration, visit, emr, charge, insurance]
+      .every(item => item.availability === 'READY')).toBe(true)
+  })
 })
