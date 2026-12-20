@@ -38,7 +38,8 @@ public class TenantProvisioningService {
 
     private static final Logger log = LoggerFactory.getLogger(TenantProvisioningService.class);
 
-    private static final Pattern TENANT_CODE = Pattern.compile("^[a-z][a-z0-9_-]{3,27}$");
+    /** 设计 04 §2.1.1：4-32 位小写字母/数字/下划线/中划线，与前端开通向导校验一致。 */
+    private static final Pattern TENANT_CODE = Pattern.compile("^[a-z0-9][a-z0-9_-]{3,31}$");
 
     private final SuiteCatalog catalog;
     private final TenantStateRepository tenantState;
@@ -324,8 +325,7 @@ public class TenantProvisioningService {
             throw ApiException.badRequest("请求体不能为空");
         }
         if (request.tenantCode() == null || !TENANT_CODE.matcher(request.tenantCode()).matches()) {
-            throw SuiteErrors.manifestInvalid("tenantCode 必须为 4-28 位小写字母/数字/下划线/中划线，"
-                    + "且以字母开头");
+            throw SuiteErrors.manifestInvalid("tenantCode 必须为 4-32 位小写字母/数字/下划线/中划线");
         }
         if (request.tenantName() == null || request.tenantName().isBlank()) {
             throw SuiteErrors.manifestInvalid("tenantName 不能为空");
