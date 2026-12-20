@@ -1,0 +1,4437 @@
+openapi: 3.0.3
+info:
+  title: 丰麟云枢 · 教育行业（EDU 教务域 + FIN 教育扩展）API
+  version: 1.0.0
+  description: |
+    教育 MVP 契约：招生与录取（EDU-V03）、学籍与异动（EDU-V02）、教务排课与考务（EDU-V01）、
+    教育收费与退费（FIN-V02，FIN 扩展包）。
+
+    统一约定（遵循 docs/vertical-prd/00-common-contract.md）：
+    - 响应体统一 `{ code, message, requestId, data }`；成功 `code=OK`，失败 `data=null`。
+    - 请求头：`Authorization`、`X-FL-Tenant`、`X-FL-Request-Id`、`X-FL-App-Id`；
+      写接口必带 `Idempotency-Key`；更新接口必带 `If-Match` 或 body `version`。
+    - 分页：`page` 缺省 1、`size` 缺省 20 上限 100，越界返回平台参数错误 400；
+      过滤 `filter[status]=PAID`，排序 `sort=-created_at`。
+    - 金额 `numeric(20,4)`，JSON number；单价 `numeric(20,6)`；时间 ISO-8601 UTC；业务日期 `yyyy-MM-dd`。
+    - 学年学期 `term` 编码 `{yyyy}-{yyyy}-{1|2}`（如 `2026-2027-1`）。
+    - 路径：EDU 独立域无 vertical 段（`/api/edu/admissions|students|academic`）；
+      FIN 扩展包 `/api/fin/education`；开放 API `/open/v1/edu/...`。
+    - 权限码：`edu:admission:read/write/offer/confirm`、`edu:student:read/write/status`、
+      `edu:academic:read/write/schedule/exam`、`fin:education:read/write/bill/refund`。
+    - 错误码：EDU `FL22`（EDU-V03 序号块 01-09、EDU-V02 11-19、EDU-V01 21-29）；
+      FIN 教育 `FL24` 序号块 21-29（业务状态类集中 `FL2402xx`）；通用错误由平台返回 `FL1004xx`。
+    - 事件：`fl.edu.admission.*`、`fl.edu.student.*`、`fl.edu.schedule.*`、`fl.edu.exam.*`、
+      `fl.fin.education.*`，payload 必含 `revision` 与 `effectiveAt`。
+servers:
+  - url: http://localhost:8080
+    description: 本地用户端网关
+security:
+  - bearerAuth: []
+tags:
+  - name: 招生与录取
+  - name: 学籍与异动
+  - name: 教务排课与考务
+  - name: 教育收费与退费
+
+paths:
+  # ==================================================== 招生与录取（EDU-V03）
+  /api/edu/admissions/plans:
+    get:
+      tags: [招生与录取]
+      summary: 招生计划列表
+      operationId: listAdmissionPlans
+      x-permission: edu:admission:read
+      parameters:
+        - { name: schoolYear, in: query, schema: { type: string, example: 2026-2027 } }
+        - { name: campusId, in: query, schema: { type: string } }
+        - { name: majorCode, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/AdmissionPlanStatus' } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 计划分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdmissionPlanPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [招生与录取]
+      summary: 创建招生计划
+      operationId: createAdmissionPlan
+      x-permission: edu:admission:write
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdmissionPlanRequest' }
+      responses:
+        '200':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdmissionPlan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/admissions/plans/{planId}:
+    get:
+      tags: [招生与录取]
+      summary: 招生计划详情
+      operationId: getAdmissionPlan
+      x-permission: edu:admission:read
+      parameters: [{ $ref: '#/components/parameters/PlanId' }]
+      responses:
+        '200':
+          description: 计划详情（含名额进度）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdmissionPlan' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [招生与录取]
+      summary: 编辑招生计划
+      operationId: updateAdmissionPlan
+      x-permission: edu:admission:write
+      parameters:
+        - $ref: '#/components/parameters/PlanId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdmissionPlanRequest' }
+      responses:
+        '200':
+          description: 已更新
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdmissionPlan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/admissions/plans/{planId}/publish:
+    post:
+      tags: [招生与录取]
+      summary: 发布招生计划
+      operationId: publishAdmissionPlan
+      x-permission: edu:admission:write
+      parameters:
+        - $ref: '#/components/parameters/PlanId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: 已发布
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PlanCounters' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/admissions/plans/{planId}/close:
+    post:
+      tags: [招生与录取]
+      summary: 关闭招生
+      operationId: closeAdmissionPlan
+      x-permission: edu:admission:write
+      parameters: [{ $ref: '#/components/parameters/PlanId' }]
+      responses:
+        '200':
+          description: 已关闭
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PlanCounters' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/admissions/applications:
+    get:
+      tags: [招生与录取]
+      summary: 报名列表
+      operationId: listApplications
+      x-permission: edu:admission:read
+      parameters:
+        - { name: planId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ApplicationStatus' } }
+        - { name: channel, in: query, schema: { $ref: '#/components/schemas/ApplicationChannel' } }
+        - { name: keyword, in: query, schema: { type: string, description: 姓名/报名号/手机号掩码 } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 报名分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ApplicationPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [招生与录取]
+      summary: 提交报名
+      description: 幂等键建议 `edu.application:{idCardHash}:{planId}`；重复提返回原报名单（`FL220202`）。
+      operationId: createApplication
+      x-permission: edu:admission:write
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationRequest' }
+      responses:
+        '200':
+          description: 报名已受理
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Application' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/edu/admissions/applications/{applicationId}:
+    get:
+      tags: [招生与录取]
+      summary: 报名详情（含审核留痕摘要）
+      operationId: getApplication
+      x-permission: edu:admission:read
+      parameters: [{ $ref: '#/components/parameters/ApplicationId' }]
+      responses:
+        '200':
+          description: 详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Application' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/edu/admissions/applications/{applicationId}/review:
+    post:
+      tags: [招生与录取]
+      summary: 资料审核
+      operationId: reviewApplication
+      x-permission: edu:admission:write
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationReviewRequest' }
+      responses:
+        '200':
+          description: 审核结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ApplicationReviewResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/edu/admissions/applications/{applicationId}/exam-result:
+    post:
+      tags: [招生与录取]
+      summary: 录入入学考试/面试成绩
+      operationId: recordApplicationExamResult
+      x-permission: edu:admission:write
+      parameters: [{ $ref: '#/components/parameters/ApplicationId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExamResultRequest' }
+      responses:
+        '200':
+          description: 已录入
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Application' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/admissions/applications/{applicationId}/cancel:
+    post:
+      tags: [招生与录取]
+      summary: 取消报名
+      operationId: cancelApplication
+      x-permission: edu:admission:write
+      parameters: [{ $ref: '#/components/parameters/ApplicationId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelRequest' }
+      responses:
+        '200':
+          description: 已取消
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Application' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/edu/admissions/exams:
+    post:
+      tags: [招生与录取]
+      summary: 创建入学考试/面试场次
+      operationId: createAdmissionExam
+      x-permission: edu:admission:write
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdmissionExamRequest' }
+      responses:
+        '200':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdmissionExam' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/admissions/exams/{examId}/publish:
+    post:
+      tags: [招生与录取]
+      summary: 发布考试场次
+      operationId: publishAdmissionExam
+      x-permission: edu:admission:write
+      parameters: [{ $ref: '#/components/parameters/AdmissionExamId' }]
+      responses:
+        '200':
+          description: 已发布
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdmissionExam' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/admissions/offers:
+    get:
+      tags: [招生与录取]
+      summary: 录取通知列表
+      operationId: listOffers
+      x-permission: edu:admission:read
+      parameters:
+        - { name: planId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/OfferStatus' } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 录取分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/OfferPage' }
+    post:
+      tags: [招生与录取]
+      summary: 批量发放录取通知
+      operationId: createOffers
+      x-permission: edu:admission:offer
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferBatchRequest' }
+      responses:
+        '200':
+          description: 批量结果（部分失败不影响其他）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/OfferBatchResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/edu/admissions/offers/{offerId}/confirm:
+    post:
+      tags: [招生与录取]
+      summary: 缴费确认（含线下缴费人工确认）
+      operationId: confirmOffer
+      x-permission: edu:admission:confirm
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferConfirmRequest' }
+      responses:
+        '200':
+          description: 已确认
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Offer' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/edu/admissions/offers/{offerId}/decline:
+    post:
+      tags: [招生与录取]
+      summary: 考生放弃录取
+      operationId: declineOffer
+      x-permission: edu:admission:confirm
+      parameters: [{ $ref: '#/components/parameters/OfferId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelRequest' }
+      responses:
+        '200':
+          description: 已放弃
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Offer' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/admissions/offers/{offerId}/revoke:
+    post:
+      tags: [招生与录取]
+      summary: 撤回录取（名额回退）
+      operationId: revokeOffer
+      x-permission: edu:admission:offer
+      parameters: [{ $ref: '#/components/parameters/OfferId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelRequest' }
+      responses:
+        '200':
+          description: 已撤回
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Offer' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/admissions/enrollments:
+    get:
+      tags: [招生与录取]
+      summary: 报到单列表
+      operationId: listEnrollments
+      x-permission: edu:admission:read
+      parameters:
+        - { name: campusId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/EnrollmentStatus' } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 报到单分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EnrollmentPage' }
+    post:
+      tags: [招生与录取]
+      summary: 报到注册（触发学籍建档）
+      operationId: createEnrollment
+      x-permission: edu:admission:confirm
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EnrollmentRequest' }
+      responses:
+        '200':
+          description: 报到成功并生成学籍
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Enrollment' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/edu/admissions/enrollments/{enrollmentId}/defer:
+    post:
+      tags: [招生与录取]
+      summary: 保留入学资格（延期报到）
+      operationId: deferEnrollment
+      x-permission: edu:admission:confirm
+      parameters: [{ $ref: '#/components/parameters/EnrollmentId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EnrollmentDeferRequest' }
+      responses:
+        '200':
+          description: 已登记延期
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Enrollment' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/admissions/funnel:
+    get:
+      tags: [招生与录取]
+      summary: 招生漏斗统计
+      operationId: getAdmissionFunnel
+      x-permission: edu:admission:read
+      parameters:
+        - { name: planId, in: query, schema: { type: string } }
+        - { name: schoolYear, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 漏斗计数
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdmissionFunnel' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /open/v1/edu/admissions/applications:
+    post:
+      tags: [招生与录取]
+      summary: 开放 API · 合作渠道报名
+      operationId: openCreateApplication
+      x-permission: edu.admission.write
+      security:
+        - bearerAuth: []
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationRequest' }
+      responses:
+        '200':
+          description: 受理结果（只返回报名号与状态，不返回内部 ID）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/OpenApplicationResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ==================================================== 学籍与异动（EDU-V02）
+  /api/edu/students:
+    get:
+      tags: [学籍与异动]
+      summary: 学籍花名册
+      operationId: listStudents
+      x-permission: edu:student:read
+      parameters:
+        - { name: campusId, in: query, schema: { type: string } }
+        - { name: departmentId, in: query, schema: { type: string } }
+        - { name: majorCode, in: query, schema: { type: string } }
+        - { name: grade, in: query, schema: { type: string } }
+        - { name: classId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/StudentStatus' } }
+        - { name: keyword, in: query, schema: { type: string, description: 学号/姓名 } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 学生分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/StudentPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [学籍与异动]
+      summary: 学籍建档
+      description: 幂等键建议 `edu.student:{applicationId}`；重复报到返回原学籍（`duplicated=true`）。
+      operationId: createStudent
+      x-permission: edu:student:write
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentRequest' }
+      responses:
+        '200':
+          description: 已建档
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Student' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/edu/students/import:
+    post:
+      tags: [学籍与异动]
+      summary: 批量导入建档
+      operationId: importStudents
+      x-permission: edu:student:write
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentImportRequest' }
+      responses:
+        '200':
+          description: 导入结果（≤5000 行，超限 `FL220811`）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ImportResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/edu/students/registrations/batch:
+    post:
+      tags: [学籍与异动]
+      summary: 批量学期注册
+      operationId: batchRegisterStudents
+      x-permission: edu:student:status
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TermRegisterBatchRequest' }
+      responses:
+        '200':
+          description: 注册结果（部分成功返回失败明细）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BatchRegisterResult' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/edu/students/statistics:
+    get:
+      tags: [学籍与异动]
+      summary: 在校生与异动统计
+      operationId: getStudentStatistics
+      x-permission: edu:student:read
+      parameters:
+        - { name: term, in: query, schema: { type: string } }
+        - { name: campusId, in: query, schema: { type: string } }
+        - { name: groupBy, in: query, schema: { type: string, enum: [DEPARTMENT, MAJOR, GRADE, CLASS, STATUS] } }
+      responses:
+        '200':
+          description: 统计结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/StudentStatistics' }
+
+  /api/edu/students/{studentId}:
+    get:
+      tags: [学籍与异动]
+      summary: 学籍卡详情
+      operationId: getStudent
+      x-permission: edu:student:read
+      parameters: [{ $ref: '#/components/parameters/StudentId' }]
+      responses:
+        '200':
+          description: 学籍卡
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Student' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [学籍与异动]
+      summary: 修改基础信息/分班
+      description: 姓名与证件变更需 `edu:student:status` 权限并留痕。
+      operationId: updateStudent
+      x-permission: edu:student:write
+      parameters:
+        - $ref: '#/components/parameters/StudentId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentUpdateRequest' }
+      responses:
+        '200':
+          description: 已更新
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Student' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/students/{studentId}/status:
+    get:
+      tags: [学籍与异动]
+      summary: 当前学籍状态与学期快照
+      operationId: getStudentStatus
+      x-permission: edu:student:read
+      parameters: [{ $ref: '#/components/parameters/StudentId' }]
+      responses:
+        '200':
+          description: 状态与最近学期快照
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/StudentStatusView' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/edu/students/{studentId}/registrations:
+    post:
+      tags: [学籍与异动]
+      summary: 单生学期注册
+      operationId: registerStudentTerm
+      x-permission: edu:student:status
+      parameters:
+        - $ref: '#/components/parameters/StudentId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TermRegisterRequest' }
+      responses:
+        '200':
+          description: 注册结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/StudentTermStatus' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/edu/students/{studentId}/status-changes:
+    get:
+      tags: [学籍与异动]
+      summary: 异动记录
+      operationId: listStatusChanges
+      x-permission: edu:student:read
+      parameters:
+        - $ref: '#/components/parameters/StudentId'
+        - { name: changeType, in: query, schema: { $ref: '#/components/schemas/StatusChangeType' } }
+        - { name: approvalStatus, in: query, schema: { $ref: '#/components/schemas/ApprovalStatus' } }
+      responses:
+        '200':
+          description: 异动列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/StatusChange' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [学籍与异动]
+      summary: 提交学籍异动
+      operationId: createStatusChange
+      x-permission: edu:student:status
+      parameters:
+        - $ref: '#/components/parameters/StudentId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StatusChangeRequest' }
+      responses:
+        '200':
+          description: 已受理
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/StatusChange' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/edu/students/{studentId}/status-changes/{changeId}/approve:
+    post:
+      tags: [学籍与异动]
+      summary: 异动审批
+      operationId: approveStatusChange
+      x-permission: edu:student:status
+      parameters:
+        - $ref: '#/components/parameters/StudentId'
+        - $ref: '#/components/parameters/ChangeId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalRequest' }
+      responses:
+        '200':
+          description: 审批结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/StatusChange' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/students/{studentId}/status-changes/{changeId}/cancel:
+    post:
+      tags: [学籍与异动]
+      summary: 撤回未生效异动
+      operationId: cancelStatusChange
+      x-permission: edu:student:status
+      parameters:
+        - $ref: '#/components/parameters/StudentId'
+        - $ref: '#/components/parameters/ChangeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelRequest' }
+      responses:
+        '200':
+          description: 已撤回
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/StatusChange' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/students/{studentId}/graduation:
+    post:
+      tags: [学籍与异动]
+      summary: 发起毕业审核
+      operationId: createGraduation
+      x-permission: edu:student:status
+      parameters:
+        - $ref: '#/components/parameters/StudentId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GraduationRequest' }
+      responses:
+        '200':
+          description: 审核结论（不满足返回 422 与缺失项）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Graduation' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/students/{studentId}/graduation/approve:
+    post:
+      tags: [学籍与异动]
+      summary: 毕业审核通过/驳回
+      operationId: approveGraduation
+      x-permission: edu:student:status
+      parameters:
+        - $ref: '#/components/parameters/StudentId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalRequest' }
+      responses:
+        '200':
+          description: 审核结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Graduation' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/students/{studentId}/graduation/issue:
+    post:
+      tags: [学籍与异动]
+      summary: 发证（写证书号并置学籍终态）
+      operationId: issueGraduationCertificate
+      x-permission: edu:student:status
+      parameters:
+        - $ref: '#/components/parameters/StudentId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: 已发证
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Graduation' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/edu/students/{studentId}/card:
+    get:
+      tags: [学籍与异动]
+      summary: 学籍卡 PDF（水印 + 下载审计）
+      operationId: downloadStudentCard
+      x-permission: edu:student:read
+      parameters: [{ $ref: '#/components/parameters/StudentId' }]
+      responses:
+        '200':
+          description: PDF 文件流
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /open/v1/edu/students/{studentId}/status:
+    get:
+      tags: [学籍与异动]
+      summary: 开放 API · 读取脱敏学籍状态
+      operationId: openGetStudentStatus
+      x-permission: edu.student.read
+      parameters: [{ $ref: '#/components/parameters/StudentId' }]
+      responses:
+        '200':
+          description: 脱敏状态
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/OpenStudentStatus' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ==================================================== 教务排课与考务（EDU-V01）
+  /api/edu/academic/courses:
+    get:
+      tags: [教务排课与考务]
+      summary: 课程库列表
+      operationId: listCourses
+      x-permission: edu:academic:read
+      parameters:
+        - { name: departmentId, in: query, schema: { type: string } }
+        - { name: courseType, in: query, schema: { $ref: '#/components/schemas/CourseType' } }
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 课程分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CoursePage' }
+    post:
+      tags: [教务排课与考务]
+      summary: 新增课程
+      operationId: createCourse
+      x-permission: edu:academic:write
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CourseRequest' }
+      responses:
+        '200':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Course' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/academic/courses/{courseId}:
+    patch:
+      tags: [教务排课与考务]
+      summary: 编辑/停用课程
+      operationId: updateCourse
+      x-permission: edu:academic:write
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CourseRequest' }
+      responses:
+        '200':
+          description: 已更新
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Course' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/academic/teaching-plans:
+    get:
+      tags: [教务排课与考务]
+      summary: 教学计划列表
+      operationId: listTeachingPlans
+      x-permission: edu:academic:read
+      parameters:
+        - { name: term, in: query, schema: { type: string } }
+        - { name: majorCode, in: query, schema: { type: string } }
+        - { name: grade, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/TeachingPlanStatus' } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 计划分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TeachingPlanPage' }
+    post:
+      tags: [教务排课与考务]
+      summary: 编制教学计划
+      operationId: createTeachingPlan
+      x-permission: edu:academic:write
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeachingPlanRequest' }
+      responses:
+        '200':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TeachingPlan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/academic/teaching-plans/{planId}/approve:
+    post:
+      tags: [教务排课与考务]
+      summary: 教学计划审核
+      operationId: approveTeachingPlan
+      x-permission: edu:academic:write
+      parameters:
+        - $ref: '#/components/parameters/TeachingPlanId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalRequest' }
+      responses:
+        '200':
+          description: 审核结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TeachingPlan' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/academic/classes:
+    get:
+      tags: [教务排课与考务]
+      summary: 班级列表（行政班/教学班）
+      operationId: listClasses
+      x-permission: edu:academic:read
+      parameters:
+        - { name: term, in: query, schema: { type: string } }
+        - { name: classType, in: query, schema: { type: string, enum: [ADMIN, TEACHING] } }
+        - { name: teacherId, in: query, schema: { type: string } }
+        - { name: campusId, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 班级分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ClassPage' }
+    post:
+      tags: [教务排课与考务]
+      summary: 创建班级
+      operationId: createClass
+      x-permission: edu:academic:write
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClassRequest' }
+      responses:
+        '200':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Class' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/edu/academic/classes/{classId}:
+    patch:
+      tags: [教务排课与考务]
+      summary: 修改班级（教师/容量/班主任）
+      operationId: updateClass
+      x-permission: edu:academic:write
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClassUpdateRequest' }
+      responses:
+        '200':
+          description: 已更新
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Class' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/academic/classes/{classId}/students:
+    post:
+      tags: [教务排课与考务]
+      summary: 编入/移出学生
+      operationId: assignClassStudents
+      x-permission: edu:academic:write
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClassMemberRequest' }
+      responses:
+        '200':
+          description: 编入结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BatchRegisterResult' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/edu/academic/schedules:
+    get:
+      tags: [教务排课与考务]
+      summary: 排课列表
+      operationId: listSchedules
+      x-permission: edu:academic:read
+      parameters:
+        - { name: term, in: query, schema: { type: string } }
+        - { name: classId, in: query, schema: { type: string } }
+        - { name: teacherId, in: query, schema: { type: string } }
+        - { name: roomId, in: query, schema: { type: string } }
+        - { name: weekday, in: query, schema: { type: integer, minimum: 1, maximum: 7 } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ScheduleStatus' } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 50, maximum: 100 } }
+      responses:
+        '200':
+          description: 排课分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SchedulePage' }
+    post:
+      tags: [教务排课与考务]
+      summary: 单条排课（含三唯一冲突检测）
+      operationId: createSchedule
+      x-permission: edu:academic:schedule
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleRequest' }
+      responses:
+        '200':
+          description: 排课成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Schedule' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/ScheduleConflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/edu/academic/schedules/batch:
+    post:
+      tags: [教务排课与考务]
+      summary: 批量排课（≤500 门课 / ≤5000 条）
+      operationId: batchCreateSchedules
+      x-permission: edu:academic:schedule
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleBatchRequest' }
+      responses:
+        '200':
+          description: 批量结果（成功/冲突两组）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ScheduleBatchResult' }
+        '409': { $ref: '#/components/responses/ScheduleConflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/edu/academic/schedules/conflicts/check:
+    post:
+      tags: [教务排课与考务]
+      summary: 排课冲突预检（不落库）
+      operationId: checkScheduleConflicts
+      x-permission: edu:academic:schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleConflictCheckRequest' }
+      responses:
+        '200':
+          description: 冲突清单（可解释）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ScheduleConflictCheckResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /api/edu/academic/schedules/{scheduleId}/adjust:
+    post:
+      tags: [教务排课与考务]
+      summary: 调课（时段/教室/周次）
+      operationId: adjustSchedule
+      x-permission: edu:academic:schedule
+      parameters:
+        - $ref: '#/components/parameters/ScheduleId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleAdjustRequest' }
+      responses:
+        '200':
+          description: 调课结果（原记录 ADJUSTED + 新记录）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Schedule' }
+        '409': { $ref: '#/components/responses/ScheduleConflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/edu/academic/schedules/{scheduleId}/substitute:
+    post:
+      tags: [教务排课与考务]
+      summary: 代课（仅换教师）
+      operationId: substituteSchedule
+      x-permission: edu:academic:schedule
+      parameters:
+        - $ref: '#/components/parameters/ScheduleId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleSubstituteRequest' }
+      responses:
+        '200':
+          description: 代课结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Schedule' }
+        '409': { $ref: '#/components/responses/ScheduleConflict' }
+
+  /api/edu/academic/schedules/{scheduleId}/cancel:
+    post:
+      tags: [教务排课与考务]
+      summary: 停课
+      operationId: cancelSchedule
+      x-permission: edu:academic:schedule
+      parameters: [{ $ref: '#/components/parameters/ScheduleId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelRequest' }
+      responses:
+        '200':
+          description: 已停课
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Schedule' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/academic/schedules/publish:
+    post:
+      tags: [教务排课与考务]
+      summary: 课表发布
+      operationId: publishSchedules
+      x-permission: edu:academic:schedule
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SchedulePublishRequest' }
+      responses:
+        '200':
+          description: 发布结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SchedulePublishResult' }
+        '409': { $ref: '#/components/responses/ScheduleConflict' }
+
+  /api/edu/academic/schedules/unpublish:
+    post:
+      tags: [教务排课与考务]
+      summary: 撤回课表发布
+      operationId: unpublishSchedules
+      x-permission: edu:academic:schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SchedulePublishRequest' }
+      responses:
+        '200':
+          description: 已撤回
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SchedulePublishResult' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/academic/timetables:
+    get:
+      tags: [教务排课与考务]
+      summary: 课表查询（班级/教师/学生视图）
+      operationId: getTimetable
+      x-permission: edu:academic:read
+      parameters:
+        - { name: term, in: query, required: true, schema: { type: string } }
+        - { name: classId, in: query, schema: { type: string } }
+        - { name: teacherId, in: query, schema: { type: string } }
+        - { name: studentId, in: query, schema: { type: string } }
+        - { name: week, in: query, required: true, schema: { type: integer, minimum: 1, maximum: 25 } }
+      responses:
+        '200':
+          description: 周课表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Timetable' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/edu/academic/exams:
+    get:
+      tags: [教务排课与考务]
+      summary: 考试安排列表
+      operationId: listExams
+      x-permission: edu:academic:read
+      parameters:
+        - { name: term, in: query, schema: { type: string } }
+        - { name: classId, in: query, schema: { type: string } }
+        - { name: examDate, in: query, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 考试分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ExamPage' }
+    post:
+      tags: [教务排课与考务]
+      summary: 安排考试（考场与监考）
+      operationId: createExam
+      x-permission: edu:academic:exam
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExamRequest' }
+      responses:
+        '200':
+          description: 已安排
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Exam' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/academic/exams/{examId}/publish:
+    post:
+      tags: [教务排课与考务]
+      summary: 发布考试
+      operationId: publishExam
+      x-permission: edu:academic:exam
+      parameters: [{ $ref: '#/components/parameters/ExamId' }]
+      responses:
+        '200':
+          description: 已发布
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Exam' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/edu/academic/exams/{examId}/cancel:
+    post:
+      tags: [教务排课与考务]
+      summary: 取消考试
+      operationId: cancelExam
+      x-permission: edu:academic:exam
+      parameters: [{ $ref: '#/components/parameters/ExamId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelRequest' }
+      responses:
+        '200':
+          description: 已取消
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Exam' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /open/v1/edu/academic/timetables:
+    get:
+      tags: [教务排课与考务]
+      summary: 开放 API · 读取课表
+      operationId: openGetTimetable
+      x-permission: edu.academic.read
+      parameters:
+        - { name: term, in: query, required: true, schema: { type: string } }
+        - { name: classId, in: query, required: true, schema: { type: string } }
+        - { name: week, in: query, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: 脱敏课表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Timetable' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ==================================================== 教育收费与退费（FIN-V02）
+  /api/fin/education/fee-items:
+    get:
+      tags: [教育收费与退费]
+      summary: 收费项目与标准
+      operationId: listFeeItems
+      x-permission: fin:education:read
+      parameters:
+        - { name: term, in: query, schema: { type: string } }
+        - { name: level, in: query, schema: { type: string } }
+        - { name: majorCode, in: query, schema: { type: string } }
+        - { name: feeType, in: query, schema: { $ref: '#/components/schemas/FeeType' } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, DISABLED] } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 收费项目分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FeeItemPage' }
+    post:
+      tags: [教育收费与退费]
+      summary: 新建收费项目
+      operationId: createFeeItem
+      x-permission: fin:education:write
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FeeItemRequest' }
+      responses:
+        '200':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FeeItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/fin/education/fee-items/{itemId}:
+    patch:
+      tags: [教育收费与退费]
+      summary: 编辑/停用收费项目
+      operationId: updateFeeItem
+      x-permission: fin:education:write
+      parameters:
+        - $ref: '#/components/parameters/FeeItemId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FeeItemRequest' }
+      responses:
+        '200':
+          description: 已更新
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FeeItem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/fin/education/bills/batch:
+    post:
+      tags: [教育收费与退费]
+      summary: 学期批量出账（≤5000 学生）
+      description: 幂等键建议 `bill:batch:{batchNo}:{studentId}`；重复批次返回首次结果。
+      operationId: batchCreateBills
+      x-permission: fin:education:bill
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BillBatchRequest' }
+      responses:
+        '200':
+          description: 批次结果（含失败明细）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BillBatchResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/fin/education/bill-batches/{batchNo}:
+    get:
+      tags: [教育收费与退费]
+      summary: 出账批次进度
+      operationId: getBillBatch
+      x-permission: fin:education:read
+      parameters:
+        - { name: batchNo, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 批次进度
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BillBatchResult' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/fin/education/bills:
+    get:
+      tags: [教育收费与退费]
+      summary: 账单列表
+      operationId: listBills
+      x-permission: fin:education:read
+      parameters:
+        - { name: term, in: query, schema: { type: string } }
+        - { name: campusId, in: query, schema: { type: string } }
+        - { name: studentNo, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/BillStatus' } }
+        - { name: paymentStatus, in: query, schema: { $ref: '#/components/schemas/BillPaymentStatus' } }
+        - { name: 'filter[dueDate]', in: query, schema: { type: string, description: 如 `lte:2026-09-15` } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 账单分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BillPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [教育收费与退费]
+      summary: 创建单张账单（招生定金/补缴）
+      operationId: createBill
+      x-permission: fin:education:bill
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BillRequest' }
+      responses:
+        '200':
+          description: 已出账
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BillDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/fin/education/bills/{billId}:
+    get:
+      tags: [教育收费与退费]
+      summary: 账单详情（明细/缴费/减免/退费）
+      operationId: getBill
+      x-permission: fin:education:read
+      parameters: [{ $ref: '#/components/parameters/BillId' }]
+      responses:
+        '200':
+          description: 账单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BillDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/fin/education/bills/{billId}/cancel:
+    post:
+      tags: [教育收费与退费]
+      summary: 作废账单（须无成功缴费）
+      operationId: cancelBill
+      x-permission: fin:education:bill
+      parameters:
+        - $ref: '#/components/parameters/BillId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelRequest' }
+      responses:
+        '200':
+          description: 已作废
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Bill' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/fin/education/bills/{billId}/recalculate:
+    post:
+      tags: [教育收费与退费]
+      summary: 减免后重算账单
+      operationId: recalculateBill
+      x-permission: fin:education:bill
+      parameters: [{ $ref: '#/components/parameters/BillId' }]
+      responses:
+        '200':
+          description: 重算结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Bill' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/fin/education/payments:
+    get:
+      tags: [教育收费与退费]
+      summary: 缴费流水列表
+      operationId: listPayments
+      x-permission: fin:education:read
+      parameters:
+        - { name: billId, in: query, schema: { type: string } }
+        - { name: studentNo, in: query, schema: { type: string } }
+        - { name: channel, in: query, schema: { $ref: '#/components/schemas/PaymentChannel' } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/PaymentStatus' } }
+        - { name: batchNo, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 流水分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PaymentPage' }
+    post:
+      tags: [教育收费与退费]
+      summary: 窗口/线下缴费登记
+      operationId: createPayment
+      x-permission: fin:education:write
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentRequest' }
+      responses:
+        '200':
+          description: 收款成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PaymentResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/fin/education/payments/batch-deduct:
+    post:
+      tags: [教育收费与退费]
+      summary: 批量扣款
+      operationId: batchDeduct
+      x-permission: fin:education:bill
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BatchDeductRequest' }
+      responses:
+        '200':
+          description: 批次已提交
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BatchDeductResult' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/fin/education/payments/batch-deduct/{batchNo}/retry:
+    post:
+      tags: [教育收费与退费]
+      summary: 仅重试失败笔
+      operationId: retryBatchDeduct
+      x-permission: fin:education:bill
+      parameters:
+        - { name: batchNo, in: path, required: true, schema: { type: string } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: 重试结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BatchDeductResult' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/fin/education/payments/{paymentId}/notify:
+    post:
+      tags: [教育收费与退费]
+      summary: 支付/代扣回调（网关或连接器内部调用）
+      description: 需签名校验；同一 `channelTradeNo` 重复投递只入账一次。
+      operationId: notifyPayment
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/PaymentId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - { name: X-FL-Signature, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentNotifyRequest' }
+      responses:
+        '200':
+          description: 已处理
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PaymentResult' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/fin/education/payments/{paymentId}/reverse:
+    post:
+      tags: [教育收费与退费]
+      summary: 冲正错账
+      operationId: reversePayment
+      x-permission: fin:education:bill
+      parameters:
+        - $ref: '#/components/parameters/PaymentId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelRequest' }
+      responses:
+        '200':
+          description: 已冲正
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Payment' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/fin/education/payments/{paymentId}/receipt:
+    post:
+      tags: [教育收费与退费]
+      summary: 手工补录/重开票号（连接器降级）
+      operationId: recordPaymentReceipt
+      x-permission: fin:education:write
+      parameters:
+        - $ref: '#/components/parameters/PaymentId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReceiptRequest' }
+      responses:
+        '200':
+          description: 已登记
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Payment' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/fin/education/refunds/quote:
+    post:
+      tags: [教育收费与退费]
+      summary: 退费试算（不落库）
+      operationId: quoteRefund
+      x-permission: fin:education:read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefundQuoteRequest' }
+      responses:
+        '200':
+          description: 试算结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/RefundQuote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/fin/education/refunds:
+    get:
+      tags: [教育收费与退费]
+      summary: 退费单列表
+      operationId: listRefunds
+      x-permission: fin:education:read
+      parameters:
+        - { name: billId, in: query, schema: { type: string } }
+        - { name: term, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/RefundStatus' } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 退费单分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/RefundPage' }
+    post:
+      tags: [教育收费与退费]
+      summary: 退费申请
+      operationId: createRefund
+      x-permission: fin:education:write
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefundRequest' }
+      responses:
+        '200':
+          description: 已提交
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Refund' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/fin/education/refunds/{refundId}/approve:
+    post:
+      tags: [教育收费与退费]
+      summary: 退费审批
+      operationId: approveRefund
+      x-permission: fin:education:refund
+      parameters:
+        - $ref: '#/components/parameters/RefundId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalRequest' }
+      responses:
+        '200':
+          description: 审批结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Refund' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/fin/education/refunds/{refundId}/confirm-paid:
+    post:
+      tags: [教育收费与退费]
+      summary: 线下退回确认
+      operationId: confirmRefundPaid
+      x-permission: fin:education:refund
+      parameters:
+        - $ref: '#/components/parameters/RefundId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefundPaidRequest' }
+      responses:
+        '200':
+          description: 已确认退回
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Refund' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/fin/education/refunds/{refundId}/retry:
+    post:
+      tags: [教育收费与退费]
+      summary: 退回失败重试
+      operationId: retryRefund
+      x-permission: fin:education:refund
+      parameters:
+        - $ref: '#/components/parameters/RefundId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: 重试结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Refund' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/fin/education/reductions:
+    get:
+      tags: [教育收费与退费]
+      summary: 减免与奖助列表
+      operationId: listReductions
+      x-permission: fin:education:read
+      parameters:
+        - { name: studentNo, in: query, schema: { type: string } }
+        - { name: term, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ReductionStatus' } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 减免分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ReductionPage' }
+    post:
+      tags: [教育收费与退费]
+      summary: 减免/奖助登记
+      operationId: createReduction
+      x-permission: fin:education:write
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReductionRequest' }
+      responses:
+        '200':
+          description: 已登记
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Reduction' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/fin/education/reductions/{reductionId}/approve:
+    post:
+      tags: [教育收费与退费]
+      summary: 减免审批（落账）
+      operationId: approveReduction
+      x-permission: fin:education:write
+      parameters:
+        - $ref: '#/components/parameters/ReductionId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalRequest' }
+      responses:
+        '200':
+          description: 审批结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Reduction' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/fin/education/invoices:
+    post:
+      tags: [教育收费与退费]
+      summary: 开票（按缴费流水）
+      operationId: createInvoice
+      x-permission: fin:education:write
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvoiceRequest' }
+      responses:
+        '200':
+          description: 开票结果（连接器不可用时返回 `MANUAL` 待补录）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/InvoiceResult' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/fin/education/invoices/{invoiceId}/red-flush:
+    post:
+      tags: [教育收费与退费]
+      summary: 票据红冲
+      operationId: redFlushInvoice
+      x-permission: fin:education:refund
+      parameters:
+        - { name: invoiceId, in: path, required: true, schema: { type: string } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelRequest' }
+      responses:
+        '200':
+          description: 红冲结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/InvoiceResult' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/fin/education/arrears:
+    get:
+      tags: [教育收费与退费]
+      summary: 欠费与账龄
+      operationId: listArrears
+      x-permission: fin:education:read
+      parameters:
+        - { name: term, in: query, schema: { type: string } }
+        - { name: campusId, in: query, schema: { type: string } }
+        - { name: grade, in: query, schema: { type: string } }
+        - { name: agingBucket, in: query, schema: { type: string, enum: [D0_30, D31_60, D61_90, D90_PLUS] } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 欠费分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ArrearsPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /open/v1/edu/tuition/bills:
+    get:
+      tags: [教育收费与退费]
+      summary: 开放 API · 学生/家长查询本人账单
+      operationId: openListBills
+      x-permission: edu.tuition.read
+      parameters:
+        - { name: term, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 脱敏账单分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/BillPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, maxLength: 128 }
+      description: 24h 内同键同参返回首次结果；参数不一致返回并发类错误码
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      schema: { type: string }
+      description: 乐观锁版本，如 `"3"`；与 body `version` 二选一
+    PlanId:
+      name: planId
+      in: path
+      required: true
+      schema: { type: string }
+    ApplicationId:
+      name: applicationId
+      in: path
+      required: true
+      schema: { type: string }
+    AdmissionExamId:
+      name: examId
+      in: path
+      required: true
+      schema: { type: string }
+    OfferId:
+      name: offerId
+      in: path
+      required: true
+      schema: { type: string }
+    EnrollmentId:
+      name: enrollmentId
+      in: path
+      required: true
+      schema: { type: string }
+    StudentId:
+      name: studentId
+      in: path
+      required: true
+      schema: { type: string }
+    ChangeId:
+      name: changeId
+      in: path
+      required: true
+      schema: { type: string }
+    CourseId:
+      name: courseId
+      in: path
+      required: true
+      schema: { type: string }
+    TeachingPlanId:
+      name: planId
+      in: path
+      required: true
+      schema: { type: string }
+    ClassId:
+      name: classId
+      in: path
+      required: true
+      schema: { type: string }
+    ScheduleId:
+      name: scheduleId
+      in: path
+      required: true
+      schema: { type: string }
+    ExamId:
+      name: examId
+      in: path
+      required: true
+      schema: { type: string }
+    FeeItemId:
+      name: itemId
+      in: path
+      required: true
+      schema: { type: string }
+    BillId:
+      name: billId
+      in: path
+      required: true
+      schema: { type: string }
+    PaymentId:
+      name: paymentId
+      in: path
+      required: true
+      schema: { type: string }
+    RefundId:
+      name: refundId
+      in: path
+      required: true
+      schema: { type: string }
+    ReductionId:
+      name: reductionId
+      in: path
+      required: true
+      schema: { type: string }
+
+  responses:
+    BadRequest:
+      description: 请求参数不合法（400）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: 未认证或缺少租户上下文（401）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: 无权限、越权或数据范围外（403）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 资源不存在（含跨租户不可见，404）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 状态冲突、唯一键冲突或并发冲突（409）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ScheduleConflict:
+      description: 排课/考试冲突（409），`data.conflicts[]` 给出可解释明细
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/ScheduleConflictPayload' }
+    Unprocessable:
+      description: 业务前置条件不满足（422）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TooManyRequests:
+      description: 限流或容量超限（429）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ServiceUnavailable:
+      description: 下游依赖或连接器不可用（503，可重试）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Envelope:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, example: OK }
+        message: { type: string, example: success }
+        requestId: { type: string, example: b4f17812-fc2a-4a50-a2ba-890080b1ad51 }
+        data: { nullable: true }
+
+    Error:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, example: FL220202 }
+        message: { type: string, example: 该考生在本计划已有有效报名 }
+        requestId: { type: string }
+        data: { nullable: true, type: object }
+
+    PageMeta:
+      type: object
+      required: [items, total, page, size, pages]
+      properties:
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        pages: { type: integer }
+
+    CancelRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 200 }
+        reasonCode: { type: string, maxLength: 32 }
+
+    ApprovalRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [APPROVED, REJECTED] }
+        comment: { type: string, maxLength: 500 }
+        version: { type: integer }
+
+    ImportResult:
+      type: object
+      properties:
+        total: { type: integer }
+        succeeded: { type: integer }
+        failed: { type: integer }
+        failedItems:
+          type: array
+          items:
+            type: object
+            properties:
+              rowNo: { type: integer }
+              studentNo: { type: string }
+              code: { type: string }
+              message: { type: string }
+        failFileUrl: { type: string, description: 错误行文件预签名地址（5 分钟） }
+
+    BatchRegisterResult:
+      type: object
+      properties:
+        total: { type: integer }
+        succeeded: { type: integer }
+        failed: { type: integer }
+        failedItems:
+          type: array
+          items:
+            type: object
+            properties:
+              studentId: { type: string }
+              studentNo: { type: string }
+              code: { type: string, example: FL220611 }
+              message: { type: string }
+
+    # -------------------------------------------------- 招生与录取枚举/模型
+    AdmissionPlanStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, CLOSED, ARCHIVED]
+
+    ApplicationStatus:
+      type: string
+      enum:
+        [SUBMITTED, UNDER_REVIEW, RETURNED, REVIEW_PASSED, EXAM_SCHEDULED, REVIEW_REJECTED,
+         OFFERED, CONFIRMED, CHECKED_IN, WAITLISTED, CANCELLED]
+
+    ApplicationChannel:
+      type: string
+      enum: [ONLINE, ONSITE, PARTNER, CRM_LEAD]
+
+    OfferStatus:
+      type: string
+      enum: [ISSUED, ACCEPTED, DECLINED, EXPIRED, REVOKED]
+
+    EnrollmentStatus:
+      type: string
+      enum: [PENDING, CHECKED_IN, DEFERRED, CANCELLED]
+
+    PaymentStatusSnapshot:
+      type: string
+      enum: [UNPAID, PAID, REFUND_PENDING, REFUNDED]
+
+    PlanCounters:
+      type: object
+      properties:
+        planId: { type: string }
+        planCount: { type: integer }
+        issuedCount: { type: integer }
+        acceptedCount: { type: integer }
+        enrollCount: { type: integer }
+        deferredCount: { type: integer }
+        remaining: { type: integer, description: 'planCount - issuedCount - acceptedCount' }
+        status: { $ref: '#/components/schemas/AdmissionPlanStatus' }
+
+    AdmissionPlanRequest:
+      type: object
+      required: [schoolYear, batchCode, campusId, departmentId, majorCode, majorName, level,
+                 planCount, feeStandardItemId, applicationStartAt, applicationEndAt, examRequired]
+      properties:
+        schoolYear: { type: string, example: 2026-2027 }
+        batchCode: { type: string, example: FALL }
+        campusId: { type: string }
+        departmentId: { type: string }
+        majorCode: { type: string, example: '510201' }
+        majorName: { type: string }
+        level: { type: string, enum: [SECONDARY_VOCATIONAL, HIGHER_VOCATIONAL, UNDERGRADUATE, TRAINING] }
+        planCount: { type: integer, minimum: 1 }
+        feeStandardItemId: { type: string, description: FIN-V02 收费项目 ID }
+        depositAmount: { type: number, example: 5000.0 }
+        applicationStartAt: { type: string, format: date-time }
+        applicationEndAt: { type: string, format: date-time }
+        examRequired: { type: boolean }
+        minScore: { type: number }
+        version: { type: integer }
+
+    AdmissionPlan:
+      allOf:
+        - $ref: '#/components/schemas/PlanCounters'
+        - type: object
+          properties:
+            planNo: { type: string, example: PLN2026FALL0001 }
+            schoolYear: { type: string }
+            batchCode: { type: string }
+            campusId: { type: string }
+            departmentId: { type: string }
+            majorCode: { type: string }
+            majorName: { type: string }
+            level: { type: string }
+            feeStandardItemId: { type: string }
+            depositAmount: { type: number }
+            applicationStartAt: { type: string, format: date-time }
+            applicationEndAt: { type: string, format: date-time }
+            examRequired: { type: boolean }
+            minScore: { type: number }
+            version: { type: integer }
+            createdAt: { type: string, format: date-time }
+
+    AdmissionPlanPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/AdmissionPlan' }
+
+    ApplicationRequest:
+      type: object
+      required: [planId, applicantName, idCard, gender, birthDate, phone, channel, firstChoiceMajor]
+      properties:
+        planId: { type: string }
+        applicantName: { type: string, maxLength: 64 }
+        idCard: { type: string, maxLength: 32, description: 明文入参，服务端加密后落库 }
+        gender: { type: string, enum: [MALE, FEMALE, UNKNOWN] }
+        birthDate: { type: string, format: date }
+        phone: { type: string, maxLength: 20 }
+        guardianName: { type: string, maxLength: 64, description: 未成年必填 }
+        guardianPhone: { type: string, maxLength: 20 }
+        channel: { $ref: '#/components/schemas/ApplicationChannel' }
+        crmLeadId: { type: string, description: channel=CRM_LEAD 时必填 }
+        firstChoiceMajor: { type: string }
+        secondChoiceMajor: { type: string }
+        attachments:
+          type: array
+          items:
+            type: object
+            properties:
+              fileId: { type: string }
+              fileName: { type: string }
+              fileType: { type: string }
+              size: { type: integer, maximum: 20971520 }
+        remark: { type: string, maxLength: 500 }
+
+    Application:
+      type: object
+      properties:
+        applicationId: { type: string }
+        applicationNo: { type: string, example: APL20261220000123 }
+        planId: { type: string }
+        campusId: { type: string }
+        departmentId: { type: string }
+        applicantName: { type: string }
+        idCardMasked: { type: string, example: '3101**********1234' }
+        gender: { type: string }
+        birthDate: { type: string, format: date }
+        phoneMasked: { type: string }
+        channel: { $ref: '#/components/schemas/ApplicationChannel' }
+        crmLeadId: { type: string }
+        firstChoiceMajor: { type: string }
+        secondChoiceMajor: { type: string }
+        examId: { type: string }
+        examScore: { type: number }
+        interviewScore: { type: number }
+        totalScore: { type: number }
+        qualified: { type: boolean }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        paymentStatus: { $ref: '#/components/schemas/PaymentStatusSnapshot' }
+        offerId: { type: string }
+        studentId: { type: string }
+        billId: { type: string }
+        submittedAt: { type: string, format: date-time }
+        confirmedAt: { type: string, format: date-time }
+        checkedInAt: { type: string, format: date-time }
+        reviewDeadline: { type: string, format: date-time }
+        version: { type: integer }
+
+    ApplicationPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Application' }
+
+    ApplicationReviewRequest:
+      type: object
+      required: [result]
+      properties:
+        result: { type: string, enum: [APPROVED, RETURNED, REJECTED] }
+        reasonCode: { type: string, maxLength: 32 }
+        reason: { type: string, maxLength: 500 }
+        resubmitDeadline: { type: string, format: date-time, description: result=RETURNED 时必填 }
+        version: { type: integer }
+
+    ApplicationReviewResult:
+      type: object
+      properties:
+        applicationId: { type: string }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        logId: { type: string }
+        operatorName: { type: string }
+        reviewedAt: { type: string, format: date-time }
+
+    ExamResultRequest:
+      type: object
+      properties:
+        examId: { type: string }
+        examScore: { type: number, minimum: 0, maximum: 1000 }
+        interviewScore: { type: number, minimum: 0, maximum: 1000 }
+        remark: { type: string, maxLength: 200 }
+
+    AdmissionExamRequest:
+      type: object
+      required: [planId, campusId, examType, examDate, startTime, endTime, venueText, capacity]
+      properties:
+        planId: { type: string }
+        campusId: { type: string }
+        examType: { type: string, enum: [WRITTEN, INTERVIEW, PRACTICAL] }
+        examDate: { type: string, format: date }
+        startTime: { type: string, example: '09:00' }
+        endTime: { type: string, example: '11:30' }
+        venueRoomId: { type: string, description: EAM 教室只读引用 }
+        venueText: { type: string }
+        capacity: { type: integer, minimum: 1 }
+        invigilatorIds:
+          type: array
+          items: { type: string }
+
+    AdmissionExam:
+      type: object
+      properties:
+        examId: { type: string }
+        examNo: { type: string, example: AEX202612200001 }
+        planId: { type: string }
+        campusId: { type: string }
+        examType: { type: string }
+        examDate: { type: string, format: date }
+        startTime: { type: string }
+        endTime: { type: string }
+        venueRoomId: { type: string }
+        venueText: { type: string }
+        capacity: { type: integer }
+        applicantCount: { type: integer }
+        invigilatorIds:
+          type: array
+          items: { type: string }
+        status: { type: string, enum: [PLANNED, PUBLISHED, FINISHED, CANCELLED] }
+
+    OfferBatchRequest:
+      type: object
+      required: [applicationIds, acceptDeadline, depositAmount]
+      properties:
+        applicationIds:
+          type: array
+          maxItems: 500
+          items: { type: string }
+        acceptDeadline: { type: string, format: date-time }
+        depositAmount: { type: number, minimum: 0 }
+        notifyChannel:
+          type: array
+          items: { type: string, enum: [SMS, WECHAT, EMAIL] }
+
+    OfferBatchResult:
+      type: object
+      properties:
+        succeeded:
+          type: array
+          items: { $ref: '#/components/schemas/Offer' }
+        failed:
+          type: array
+          items:
+            type: object
+            properties:
+              applicationId: { type: string }
+              code: { type: string, example: FL220204 }
+              message: { type: string }
+        planRemaining: { type: integer }
+
+    Offer:
+      type: object
+      properties:
+        offerId: { type: string }
+        offerNo: { type: string, example: OFR20261220000045 }
+        applicationId: { type: string }
+        planId: { type: string }
+        campusId: { type: string }
+        departmentId: { type: string }
+        majorCode: { type: string }
+        level: { type: string }
+        acceptDeadline: { type: string, format: date-time }
+        depositAmount: { type: number }
+        paidAmount: { type: number }
+        billId: { type: string }
+        paymentId: { type: string }
+        status: { $ref: '#/components/schemas/OfferStatus' }
+        issuedAt: { type: string, format: date-time }
+        acceptedAt: { type: string, format: date-time }
+        revokedAt: { type: string, format: date-time }
+        version: { type: integer }
+
+    OfferPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Offer' }
+
+    OfferConfirmRequest:
+      type: object
+      description: 在线支付时无需入参（等待事件）；线下缴费人工确认需提供凭证
+      properties:
+        manualPaymentNo: { type: string, description: 线下缴费凭证号（人工确认必填） }
+        manualAmount: { type: number }
+        remark: { type: string, maxLength: 200 }
+
+    EnrollmentRequest:
+      type: object
+      required: [offerId, campusId, departmentId, majorCode]
+      properties:
+        offerId: { type: string }
+        campusId: { type: string }
+        departmentId: { type: string }
+        majorCode: { type: string }
+        classId: { type: string, description: 行政班，可空由系统分配 }
+        checkinAt: { type: string, format: date-time }
+
+    EnrollmentDeferRequest:
+      type: object
+      required: [deferToYear, reason]
+      properties:
+        deferToYear: { type: string, example: 2027-2028 }
+        reason: { type: string, maxLength: 200 }
+
+    Enrollment:
+      type: object
+      properties:
+        enrollmentId: { type: string }
+        enrollmentNo: { type: string, example: ENR20260901000012 }
+        offerId: { type: string }
+        applicationId: { type: string }
+        studentId: { type: string }
+        studentNo: { type: string }
+        campusId: { type: string }
+        departmentId: { type: string }
+        majorCode: { type: string }
+        classId: { type: string }
+        checkinAt: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/EnrollmentStatus' }
+        deferToYear: { type: string }
+        term: { type: string }
+        billId: { type: string }
+
+    EnrollmentPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Enrollment' }
+
+    AdmissionFunnel:
+      type: object
+      properties:
+        planId: { type: string }
+        schoolYear: { type: string }
+        applied: { type: integer }
+        reviewPassed: { type: integer }
+        offered: { type: integer }
+        confirmed: { type: integer }
+        enrolled: { type: integer }
+        conversionRate: { type: number, description: enrolled / applied }
+        byChannel:
+          type: array
+          items:
+            type: object
+            properties:
+              channel: { $ref: '#/components/schemas/ApplicationChannel' }
+              applied: { type: integer }
+              confirmed: { type: integer }
+
+    OpenApplicationResult:
+      type: object
+      properties:
+        applicationNo: { type: string }
+        planNo: { type: string }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        submittedAt: { type: string, format: date-time }
+
+    # -------------------------------------------------- 学籍与异动枚举/模型
+    StudentStatus:
+      type: string
+      enum: [PRE_ENROLLED, ENROLLED, SUSPENDED, WITHDRAWN, GRADUATED, COMPLETED, INCOMPLETE]
+
+    RegistrationStatus:
+      type: string
+      enum: [UNREGISTERED, REGISTERED, DEFERRED, EXEMPT]
+
+    FeeStatus:
+      type: string
+      enum: [CLEAR, PARTIAL, ARREARS]
+
+    StatusChangeType:
+      type: string
+      enum: [MAJOR_TRANSFER, CLASS_ADJUST, SUSPEND, RESUME, WITHDRAW, EXTEND, TRANSFER_IN, TRANSFER_OUT, STATUS_CORRECT]
+
+    ApprovalStatus:
+      type: string
+      enum: [DRAFT, PENDING, APPROVED, REJECTED, EFFECTIVE, CANCELLED]
+
+    StudentRequest:
+      type: object
+      required: [name, gender, birthDate, idCard, phone, campusId, departmentId, majorCode,
+                 grade, level, studyForm, enrollmentDate]
+      properties:
+        applicationId: { type: string }
+        offerId: { type: string }
+        enrollmentId: { type: string }
+        name: { type: string, maxLength: 64 }
+        gender: { type: string, enum: [MALE, FEMALE, UNKNOWN] }
+        birthDate: { type: string, format: date }
+        idCard: { type: string }
+        phone: { type: string }
+        guardianName: { type: string }
+        guardianPhone: { type: string }
+        campusId: { type: string }
+        departmentId: { type: string }
+        majorCode: { type: string }
+        classId: { type: string }
+        grade: { type: string, example: '2026' }
+        level: { type: string, enum: [SECONDARY_VOCATIONAL, HIGHER_VOCATIONAL, UNDERGRADUATE, TRAINING] }
+        studyForm: { type: string, enum: [FULL_TIME, PART_TIME, ONLINE] }
+        enrollmentDate: { type: string, format: date }
+        expectedGraduationDate: { type: string, format: date }
+        sourceType: { type: string, enum: [ADMISSION, IMPORT, MANUAL, TRANSFER_IN] }
+        remark: { type: string, maxLength: 500 }
+
+    StudentUpdateRequest:
+      type: object
+      properties:
+        name: { type: string }
+        idCard: { type: string, description: 需 edu:student:status 权限并留痕 }
+        phone: { type: string }
+        classId: { type: string }
+        majorCode: { type: string }
+        expectedGraduationDate: { type: string, format: date }
+        remark: { type: string, maxLength: 500 }
+        version: { type: integer }
+
+    Student:
+      type: object
+      properties:
+        studentId: { type: string }
+        studentNo: { type: string, example: '2026510201000001' }
+        name: { type: string }
+        gender: { type: string }
+        birthDate: { type: string, format: date }
+        idCardMasked: { type: string }
+        phoneMasked: { type: string }
+        campusId: { type: string }
+        departmentId: { type: string }
+        majorCode: { type: string }
+        majorName: { type: string }
+        classId: { type: string }
+        className: { type: string }
+        grade: { type: string }
+        level: { type: string }
+        studyForm: { type: string }
+        enrollmentDate: { type: string, format: date }
+        expectedGraduationDate: { type: string, format: date }
+        actualGraduationDate: { type: string, format: date }
+        status: { $ref: '#/components/schemas/StudentStatus' }
+        feeStatus: { $ref: '#/components/schemas/FeeStatus' }
+        term: { type: string }
+        registrationStatus: { $ref: '#/components/schemas/RegistrationStatus' }
+        duplicated: { type: boolean, description: 幂等命中时返回 true }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+
+    StudentPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Student' }
+
+    StudentTermStatus:
+      type: object
+      properties:
+        studentId: { type: string }
+        term: { type: string }
+        schoolYear: { type: string }
+        status: { $ref: '#/components/schemas/StudentStatus' }
+        registrationStatus: { $ref: '#/components/schemas/RegistrationStatus' }
+        registeredAt: { type: string, format: date-time }
+        registeredBy: { type: string }
+        feeStatus: { $ref: '#/components/schemas/FeeStatus' }
+        grade: { type: string }
+        majorCode: { type: string }
+        classId: { type: string }
+
+    StudentStatusView:
+      type: object
+      properties:
+        studentId: { type: string }
+        studentNo: { type: string }
+        status: { $ref: '#/components/schemas/StudentStatus' }
+        feeStatus: { $ref: '#/components/schemas/FeeStatus' }
+        terms:
+          type: array
+          items: { $ref: '#/components/schemas/StudentTermStatus' }
+        pendingChanges:
+          type: array
+          items: { $ref: '#/components/schemas/StatusChange' }
+
+    TermRegisterRequest:
+      type: object
+      required: [term]
+      properties:
+        term: { type: string, example: 2026-2027-1 }
+        remark: { type: string, maxLength: 200 }
+
+    TermRegisterBatchRequest:
+      type: object
+      required: [term]
+      properties:
+        term: { type: string }
+        campusIds:
+          type: array
+          items: { type: string }
+        grades:
+          type: array
+          items: { type: string }
+        majorCodes:
+          type: array
+          items: { type: string }
+        classIds:
+          type: array
+          items: { type: string }
+        studentIds:
+          type: array
+          maxItems: 5000
+          items: { type: string }
+        ignoreFeeGate: { type: boolean, description: 特批豁免（需审批留痕） }
+        remark: { type: string, maxLength: 200 }
+
+    StatusChangeRequest:
+      type: object
+      required: [changeType, effectiveDate, term, reason]
+      properties:
+        changeType: { $ref: '#/components/schemas/StatusChangeType' }
+        effectiveDate: { type: string, format: date }
+        term: { type: string }
+        toStatus: { $ref: '#/components/schemas/StudentStatus' }
+        toMajor: { type: string }
+        toDepartmentId: { type: string }
+        toClassId: { type: string }
+        suspendReason: { type: string, maxLength: 64, description: SUSPEND 必填 }
+        expectedResumeDate: { type: string, format: date }
+        withdrawReason: { type: string, enum: [PERSONAL, TRANSFER_OUT, ACADEMIC, DISCIPLINE, OTHER] }
+        extendToTerm: { type: string }
+        reason: { type: string, maxLength: 500 }
+        attachments:
+          type: array
+          items:
+            type: object
+            properties:
+              fileId: { type: string }
+              fileName: { type: string }
+              fileType: { type: string }
+              size: { type: integer }
+
+    StatusChange:
+      type: object
+      properties:
+        statusChangeId: { type: string }
+        changeNo: { type: string, example: STC20261220000008 }
+        studentId: { type: string }
+        studentNo: { type: string }
+        changeType: { $ref: '#/components/schemas/StatusChangeType' }
+        applyDate: { type: string, format: date }
+        effectiveDate: { type: string, format: date }
+        effectiveAt: { type: string, format: date-time }
+        term: { type: string }
+        fromStatus: { $ref: '#/components/schemas/StudentStatus' }
+        toStatus: { $ref: '#/components/schemas/StudentStatus' }
+        fromMajor: { type: string }
+        toMajor: { type: string }
+        fromClassId: { type: string }
+        toClassId: { type: string }
+        approvalStatus: { $ref: '#/components/schemas/ApprovalStatus' }
+        approvalChain:
+          type: array
+          items:
+            type: object
+            properties:
+              node: { type: string }
+              approverId: { type: string }
+              approverName: { type: string }
+              decision: { type: string }
+              comment: { type: string }
+              at: { type: string, format: date-time }
+        reason: { type: string }
+        version: { type: integer }
+
+    GraduationRequest:
+      type: object
+      required: [term, graduationType]
+      properties:
+        term: { type: string }
+        graduationType: { type: string, enum: [GRADUATE, COMPLETE, INCOMPLETE] }
+        creditsOk: { type: boolean, description: EDU-V04 未开通时人工勾选 }
+        manualMaterialsOk: { type: boolean }
+        remark: { type: string, maxLength: 500 }
+
+    Graduation:
+      type: object
+      properties:
+        graduationId: { type: string }
+        studentId: { type: string }
+        studentNo: { type: string }
+        term: { type: string }
+        graduationType: { type: string }
+        auditStatus: { type: string, enum: [DRAFT, PENDING, APPROVED, REJECTED, ISSUED] }
+        checks:
+          type: object
+          properties:
+            creditsOk: { type: boolean }
+            feeOk: { type: boolean }
+            disciplineOk: { type: boolean }
+            materialsOk: { type: boolean }
+        blockingReasons:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string, example: FL220611 }
+              message: { type: string }
+              source: { type: string, example: FIN-V02 }
+        certificateNo: { type: string, example: CERT2026000088 }
+        issuedAt: { type: string, format: date-time }
+        version: { type: integer }
+
+    StudentStatistics:
+      type: object
+      properties:
+        term: { type: string }
+        total: { type: integer }
+        groups:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              label: { type: string }
+              enrolled: { type: integer }
+              suspended: { type: integer }
+              withdrawn: { type: integer }
+              graduated: { type: integer }
+              registered: { type: integer }
+
+    StudentImportRequest:
+      type: object
+      required: [fileId, term]
+      properties:
+        fileId: { type: string }
+        term: { type: string }
+        sourceType: { type: string, enum: [IMPORT, MANUAL] }
+        dryRun: { type: boolean, description: 只校验不落库，返回错误明细 }
+
+    OpenStudentStatus:
+      type: object
+      properties:
+        studentNo: { type: string }
+        nameMasked: { type: string, example: '李*' }
+        status: { $ref: '#/components/schemas/StudentStatus' }
+        term: { type: string }
+        registrationStatus: { $ref: '#/components/schemas/RegistrationStatus' }
+        majorCode: { type: string }
+        grade: { type: string }
+
+    # -------------------------------------------------- 教务枚举/模型
+    CourseType:
+      type: string
+      enum: [PUBLIC, REQUIRED, ELECTIVE, PRACTICE]
+
+    TeachingPlanStatus:
+      type: string
+      enum: [DRAFT, PENDING, APPROVED, ACTIVE, CLOSED]
+
+    ClassStatus:
+      type: string
+      enum: [DRAFT, OPEN, PUBLISHED, CLOSED]
+
+    ScheduleStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, ADJUSTED, CANCELLED]
+
+    ConflictStatus:
+      type: string
+      enum: [NONE, DETECTED, RESOLVED, SKIPPED_EAM_UNAVAILABLE]
+
+    WeekPattern:
+      type: string
+      enum: [ALL, ODD, EVEN, CUSTOM]
+
+    CourseRequest:
+      type: object
+      required: [courseCode, name, credits, totalHours, theoryHours, practiceHours, courseType, assessmentType, departmentId]
+      properties:
+        courseCode: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 128 }
+        credits: { type: number, minimum: 0.5, maximum: 20 }
+        totalHours: { type: integer, minimum: 1, maximum: 400 }
+        theoryHours: { type: integer, minimum: 0 }
+        practiceHours: { type: integer, minimum: 0 }
+        courseType: { $ref: '#/components/schemas/CourseType' }
+        assessmentType: { type: string, enum: [EXAM, CHECK, THESIS] }
+        departmentId: { type: string }
+        isActive: { type: boolean }
+        remark: { type: string, maxLength: 500 }
+        version: { type: integer }
+
+    Course:
+      type: object
+      properties:
+        courseId: { type: string }
+        courseCode: { type: string }
+        name: { type: string }
+        credits: { type: number }
+        totalHours: { type: integer }
+        theoryHours: { type: integer }
+        practiceHours: { type: integer }
+        courseType: { $ref: '#/components/schemas/CourseType' }
+        assessmentType: { type: string }
+        departmentId: { type: string }
+        isActive: { type: boolean }
+        version: { type: integer }
+
+    CoursePage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Course' }
+
+    TeachingPlanRequest:
+      type: object
+      required: [term, courseId, departmentId, majorCode, grade, credits, totalHours, weeklyHours,
+                 startWeek, endWeek, weekPattern]
+      properties:
+        term: { type: string }
+        courseId: { type: string }
+        departmentId: { type: string }
+        majorCode: { type: string }
+        grade: { type: string }
+        credits: { type: number }
+        totalHours: { type: integer }
+        weeklyHours: { type: number }
+        startWeek: { type: integer, minimum: 1, maximum: 25 }
+        endWeek: { type: integer, minimum: 1, maximum: 25 }
+        weekPattern: { $ref: '#/components/schemas/WeekPattern' }
+        assessmentType: { type: string, enum: [EXAM, CHECK, THESIS] }
+        teacherId: { type: string }
+
+    TeachingPlan:
+      type: object
+      properties:
+        planId: { type: string }
+        planNo: { type: string }
+        term: { type: string }
+        schoolYear: { type: string }
+        courseId: { type: string }
+        courseName: { type: string }
+        departmentId: { type: string }
+        majorCode: { type: string }
+        grade: { type: string }
+        credits: { type: number }
+        totalHours: { type: integer }
+        weeklyHours: { type: number }
+        startWeek: { type: integer }
+        endWeek: { type: integer }
+        weekPattern: { $ref: '#/components/schemas/WeekPattern' }
+        teacherId: { type: string }
+        teacherName: { type: string }
+        status: { $ref: '#/components/schemas/TeachingPlanStatus' }
+        version: { type: integer }
+
+    TeachingPlanPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/TeachingPlan' }
+
+    ClassRequest:
+      type: object
+      required: [classType, classNo, className, term, campusId, departmentId, capacity]
+      properties:
+        classType: { type: string, enum: [ADMIN, TEACHING] }
+        classNo: { type: string, maxLength: 32 }
+        className: { type: string, maxLength: 128 }
+        term: { type: string }
+        courseId: { type: string, description: classType=TEACHING 必填 }
+        teachingPlanId: { type: string }
+        teacherId: { type: string }
+        campusId: { type: string }
+        departmentId: { type: string }
+        majorCode: { type: string }
+        grade: { type: string }
+        capacity: { type: integer, minimum: 1, maximum: 500 }
+        headTeacherId: { type: string }
+
+    ClassUpdateRequest:
+      type: object
+      properties:
+        teacherId: { type: string }
+        capacity: { type: integer }
+        headTeacherId: { type: string }
+        status: { $ref: '#/components/schemas/ClassStatus' }
+        version: { type: integer }
+
+    Class:
+      type: object
+      properties:
+        classId: { type: string }
+        classNo: { type: string, example: CLS2026-2027-100021 }
+        className: { type: string }
+        classType: { type: string }
+        term: { type: string }
+        courseId: { type: string }
+        courseName: { type: string }
+        teacherId: { type: string }
+        teacherName: { type: string }
+        headTeacherId: { type: string }
+        campusId: { type: string }
+        departmentId: { type: string }
+        majorCode: { type: string }
+        grade: { type: string }
+        capacity: { type: integer }
+        studentCount: { type: integer }
+        status: { $ref: '#/components/schemas/ClassStatus' }
+        publishStatus: { type: string, enum: [UNPUBLISHED, PUBLISHED] }
+        version: { type: integer }
+
+    ClassPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Class' }
+
+    ClassMemberRequest:
+      type: object
+      required: [action, studentIds]
+      properties:
+        action: { type: string, enum: [ADD, REMOVE] }
+        studentIds:
+          type: array
+          maxItems: 500
+          items: { type: string }
+
+    ScheduleRequest:
+      type: object
+      required: [term, classId, teacherId, weekday, periodStart, periodEnd, weekStart, weekEnd, weekPattern]
+      properties:
+        term: { type: string }
+        classId: { type: string }
+        teacherId: { type: string }
+        roomId: { type: string, description: EAM 教室；EAM 不可用时可空并填 roomText }
+        roomText: { type: string }
+        weekday: { type: integer, minimum: 1, maximum: 7 }
+        periodStart: { type: integer, minimum: 1, maximum: 12 }
+        periodEnd: { type: integer, minimum: 1, maximum: 12 }
+        weekStart: { type: integer, minimum: 1, maximum: 25 }
+        weekEnd: { type: integer, minimum: 1, maximum: 25 }
+        weekPattern: { $ref: '#/components/schemas/WeekPattern' }
+        weeks:
+          type: array
+          description: weekPattern=CUSTOM 时必填
+          items: { type: integer }
+
+    Schedule:
+      type: object
+      properties:
+        scheduleId: { type: string }
+        scheduleNo: { type: string, example: SCH2026-2027-1000021 }
+        term: { type: string }
+        classId: { type: string }
+        className: { type: string }
+        courseId: { type: string }
+        courseName: { type: string }
+        teacherId: { type: string }
+        teacherName: { type: string }
+        campusId: { type: string }
+        roomId: { type: string }
+        roomName: { type: string }
+        roomCapacity: { type: integer }
+        weekday: { type: integer }
+        periodStart: { type: integer }
+        periodEnd: { type: integer }
+        weekStart: { type: integer }
+        weekEnd: { type: integer }
+        weekPattern: { $ref: '#/components/schemas/WeekPattern' }
+        weekSet:
+          type: array
+          items: { type: integer }
+        status: { $ref: '#/components/schemas/ScheduleStatus' }
+        conflictStatus: { $ref: '#/components/schemas/ConflictStatus' }
+        supersedesScheduleId: { type: string }
+        supersededBy: { type: string }
+        adjustReason: { type: string }
+        publishedAt: { type: string, format: date-time }
+        version: { type: integer }
+
+    SchedulePage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Schedule' }
+
+    ScheduleConflict:
+      type: object
+      properties:
+        type: { type: string, enum: [TEACHER, CLASS, ROOM, CAPACITY, EAM_OCCUPIED] }
+        scheduleId: { type: string }
+        conflictingScheduleId: { type: string }
+        courseName: { type: string }
+        className: { type: string }
+        teacherName: { type: string }
+        roomName: { type: string }
+        weekday: { type: integer }
+        periodStart: { type: integer }
+        periodEnd: { type: integer }
+        weekOverlap:
+          type: array
+          items: { type: integer }
+        detail: { type: string }
+
+    ScheduleConflictPayload:
+      type: object
+      properties:
+        conflicts:
+          type: array
+          items: { $ref: '#/components/schemas/ScheduleConflict' }
+        suggestions:
+          type: array
+          items:
+            type: object
+            properties:
+              weekday: { type: integer }
+              periodStart: { type: integer }
+              periodEnd: { type: integer }
+              freeRooms:
+                type: array
+                items: { type: string }
+
+    ScheduleConflictCheckRequest:
+      type: object
+      required: [term, classId, teacherId, weekday, periodStart, periodEnd, weekStart, weekEnd, weekPattern]
+      properties:
+        term: { type: string }
+        classId: { type: string }
+        teacherId: { type: string }
+        roomId: { type: string }
+        excludeScheduleId: { type: string }
+        weekday: { type: integer }
+        periodStart: { type: integer }
+        periodEnd: { type: integer }
+        weekStart: { type: integer }
+        weekEnd: { type: integer }
+        weekPattern: { $ref: '#/components/schemas/WeekPattern' }
+        weeks:
+          type: array
+          items: { type: integer }
+
+    ScheduleConflictCheckResult:
+      type: object
+      properties:
+        hasConflict: { type: boolean }
+        conflicts:
+          type: array
+          items: { $ref: '#/components/schemas/ScheduleConflict' }
+        suggestions:
+          type: array
+          items:
+            type: object
+            properties:
+              weekday: { type: integer }
+              periodStart: { type: integer }
+              periodEnd: { type: integer }
+              freeRooms:
+                type: array
+                items: { type: string }
+
+    ScheduleBatchRequest:
+      type: object
+      required: [term, items]
+      properties:
+        term: { type: string }
+        dryRun: { type: boolean, description: 只检测不落库 }
+        items:
+          type: array
+          maxItems: 5000
+          items: { $ref: '#/components/schemas/ScheduleRequest' }
+
+    ScheduleBatchResult:
+      type: object
+      properties:
+        total: { type: integer }
+        succeeded: { type: integer }
+        conflicted: { type: integer }
+        created:
+          type: array
+          items: { $ref: '#/components/schemas/Schedule' }
+        conflicts:
+          type: array
+          items:
+            type: object
+            properties:
+              index: { type: integer }
+              classId: { type: string }
+              code: { type: string, example: FL220221 }
+              message: { type: string }
+              conflicts:
+                type: array
+                items: { $ref: '#/components/schemas/ScheduleConflict' }
+        elapsedMs: { type: integer }
+
+    ScheduleAdjustRequest:
+      type: object
+      required: [reason]
+      properties:
+        weekday: { type: integer }
+        periodStart: { type: integer }
+        periodEnd: { type: integer }
+        weekStart: { type: integer }
+        weekEnd: { type: integer }
+        weekPattern: { $ref: '#/components/schemas/WeekPattern' }
+        roomId: { type: string }
+        roomText: { type: string }
+        reason: { type: string, maxLength: 200 }
+
+    ScheduleSubstituteRequest:
+      type: object
+      required: [teacherId, reason]
+      properties:
+        teacherId: { type: string }
+        reason: { type: string, maxLength: 200 }
+
+    SchedulePublishRequest:
+      type: object
+      required: [term]
+      properties:
+        term: { type: string }
+        classIds:
+          type: array
+          items: { type: string }
+        campusId: { type: string }
+        force: { type: boolean, description: 仅允许跳过 EAM 未校验（SKIPPED_EAM_UNAVAILABLE），存在 DETECTED 时仍拒绝 }
+
+    SchedulePublishResult:
+      type: object
+      properties:
+        term: { type: string }
+        classCount: { type: integer }
+        scheduleCount: { type: integer }
+        blocked:
+          type: array
+          items:
+            type: object
+            properties:
+              scheduleId: { type: string }
+              code: { type: string, example: FL220221 }
+              message: { type: string }
+        effectiveAt: { type: string, format: date }
+
+    Timetable:
+      type: object
+      properties:
+        term: { type: string }
+        week: { type: integer }
+        viewType: { type: string, enum: [CLASS, TEACHER, STUDENT] }
+        targetId: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              scheduleId: { type: string }
+              courseName: { type: string }
+              teacherName: { type: string }
+              className: { type: string }
+              roomName: { type: string }
+              weekday: { type: integer }
+              periodStart: { type: integer }
+              periodEnd: { type: integer }
+              weekPattern: { $ref: '#/components/schemas/WeekPattern' }
+              status: { $ref: '#/components/schemas/ScheduleStatus' }
+              isSubstitute: { type: boolean }
+        conflicts:
+          type: array
+          items: { $ref: '#/components/schemas/ScheduleConflict' }
+
+    ExamRequest:
+      type: object
+      required: [term, classId, courseId, examType, examDate, startTime, endTime, invigilatorIds]
+      properties:
+        term: { type: string }
+        classId: { type: string }
+        courseId: { type: string }
+        examType: { type: string, enum: [MIDTERM, FINAL, MAKEUP, RETAKE] }
+        examDate: { type: string, format: date }
+        startTime: { type: string, example: '09:00' }
+        endTime: { type: string, example: '11:00' }
+        roomId: { type: string }
+        roomText: { type: string }
+        invigilatorIds:
+          type: array
+          minItems: 1
+          items: { type: string }
+        studentCount: { type: integer }
+
+    Exam:
+      type: object
+      properties:
+        examId: { type: string }
+        examNo: { type: string, example: EXM202701120001 }
+        term: { type: string }
+        courseId: { type: string }
+        courseName: { type: string }
+        classId: { type: string }
+        className: { type: string }
+        examType: { type: string }
+        examDate: { type: string, format: date }
+        startTime: { type: string }
+        endTime: { type: string }
+        roomId: { type: string }
+        roomText: { type: string }
+        invigilatorIds:
+          type: array
+          items: { type: string }
+        studentCount: { type: integer }
+        status: { type: string, enum: [PLANNED, PUBLISHED, FINISHED, CANCELLED] }
+
+    ExamPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Exam' }
+
+    # -------------------------------------------------- 收费与退费枚举/模型
+    FeeType:
+      type: string
+      enum: [TUITION, ACCOMMODATION, MISC, BOOK, EXAM, OTHER]
+
+    BillStatus:
+      type: string
+      enum: [DRAFT, ISSUED, PARTIALLY_PAID, PAID, OVERDUE, REFUNDING, PARTIALLY_REFUNDED, REFUNDED, CANCELLED]
+
+    BillPaymentStatus:
+      type: string
+      enum: [UNPAID, PARTIALLY_PAID, PAID, REFUND_PENDING, PARTIALLY_REFUNDED, REFUNDED]
+
+    PaymentChannel:
+      type: string
+      enum: [CASH, POS, BANK_TRANSFER, AGGREGATE, BATCH_DEDUCT, OTHER]
+
+    PaymentStatus:
+      type: string
+      enum: [PENDING, SUCCESS, FAILED, CLOSED, REVERSED]
+
+    RefundStatus:
+      type: string
+      enum: [DRAFT, PENDING_APPROVAL, APPROVED, PAID, FAILED, REJECTED, CANCELLED]
+
+    ReductionStatus:
+      type: string
+      enum: [DRAFT, PENDING_APPROVAL, APPROVED, APPLIED, DEFERRED, REJECTED]
+
+    FeeItemRequest:
+      type: object
+      required: [itemCode, name, feeType, level, amount, invoiceType]
+      properties:
+        itemCode: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 128 }
+        feeType: { $ref: '#/components/schemas/FeeType' }
+        schoolYear: { type: string }
+        term: { type: string }
+        level: { type: string, enum: [SECONDARY_VOCATIONAL, HIGHER_VOCATIONAL, UNDERGRADUATE, TRAINING] }
+        majorCode: { type: string, description: 空表示适用全部专业 }
+        amount: { type: number, minimum: 0 }
+        currency: { type: string, default: CNY }
+        taxCode: { type: string }
+        invoiceType: { type: string, enum: [FINANCIAL_RECEIPT, VAT_INVOICE, NONE] }
+        reductionAllowed: { type: boolean }
+        refundRuleCode: { type: string, enum: [BY_COURSE_HOURS, BY_TERM_RATIO, FULL] }
+        effectiveFrom: { type: string, format: date }
+        effectiveTo: { type: string, format: date }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        version: { type: integer }
+
+    FeeItem:
+      type: object
+      properties:
+        itemId: { type: string }
+        itemCode: { type: string }
+        name: { type: string }
+        feeType: { $ref: '#/components/schemas/FeeType' }
+        schoolYear: { type: string }
+        term: { type: string }
+        level: { type: string }
+        majorCode: { type: string }
+        amount: { type: number, example: 6000.0 }
+        currency: { type: string }
+        taxCode: { type: string }
+        invoiceType: { type: string }
+        reductionAllowed: { type: boolean }
+        refundRuleCode: { type: string }
+        status: { type: string }
+        version: { type: integer }
+
+    FeeItemPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/FeeItem' }
+
+    BillRequest:
+      type: object
+      required: [studentId, term, billType, items, dueDate]
+      properties:
+        studentId: { type: string, description: 招生定金场景可空并使用 applicantRef }
+        applicantRef: { type: string, description: 招生场景的报名/录取引用（offerId） }
+        term: { type: string }
+        billType: { type: string, enum: [TERM, ONE_TIME, SUPPLEMENT] }
+        sourceType: { type: string, enum: [ADMISSION, TERM, MANUAL] }
+        sourceId: { type: string }
+        dueDate: { type: string, format: date }
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [feeItemId, amount]
+            properties:
+              feeItemId: { type: string }
+              quantity: { type: number }
+              unitPrice: { type: number }
+              amount: { type: number }
+              remark: { type: string, maxLength: 200 }
+
+    BillBatchRequest:
+      type: object
+      required: [term, feeItemIds, dueDate]
+      properties:
+        batchNo: { type: string, description: "缺省生成 BB{yyyyMMdd}{4 位}" }
+        term: { type: string }
+        campusIds:
+          type: array
+          items: { type: string }
+        grades:
+          type: array
+          items: { type: string }
+        majorCodes:
+          type: array
+          items: { type: string }
+        classIds:
+          type: array
+          items: { type: string }
+        studentIds:
+          type: array
+          maxItems: 5000
+          items: { type: string }
+        feeItemIds:
+          type: array
+          minItems: 1
+          items: { type: string }
+        dueDate: { type: string, format: date }
+        includeStatuses:
+          type: array
+          description: 默认仅 ENROLLED
+          items: { $ref: '#/components/schemas/StudentStatus' }
+
+    BillBatchResult:
+      type: object
+      properties:
+        batchNo: { type: string }
+        total: { type: integer }
+        succeeded: { type: integer }
+        skipped: { type: integer }
+        failed: { type: integer }
+        totalAmount: { type: number }
+        elapsedMs: { type: integer }
+        status: { type: string, enum: [RUNNING, COMPLETED, PARTIAL_FAILED, FAILED] }
+        failedItems:
+          type: array
+          items:
+            type: object
+            properties:
+              studentNo: { type: string }
+              code: { type: string, example: FL240621 }
+              message: { type: string }
+
+    BillLine:
+      type: object
+      properties:
+        billLineId: { type: string }
+        lineNo: { type: integer }
+        feeItemId: { type: string }
+        itemName: { type: string }
+        feeType: { $ref: '#/components/schemas/FeeType' }
+        quantity: { type: number }
+        unitPrice: { type: number }
+        amount: { type: number }
+        reductionAmount: { type: number }
+        payableAmount: { type: number }
+        refundRuleCode: { type: string }
+
+    Bill:
+      type: object
+      properties:
+        billId: { type: string }
+        billNo: { type: string, example: TBL20261220000123 }
+        studentId: { type: string }
+        studentNo: { type: string }
+        campusId: { type: string }
+        departmentId: { type: string }
+        majorCode: { type: string }
+        grade: { type: string }
+        term: { type: string }
+        billType: { type: string, enum: [TERM, ONE_TIME, SUPPLEMENT] }
+        totalAmount: { type: number }
+        reductionAmount: { type: number }
+        payableAmount: { type: number }
+        paidAmount: { type: number }
+        refundedAmount: { type: number }
+        status: { $ref: '#/components/schemas/BillStatus' }
+        paymentStatus: { $ref: '#/components/schemas/BillPaymentStatus' }
+        dueDate: { type: string, format: date }
+        issuedAt: { type: string, format: date-time }
+        batchNo: { type: string }
+        sourceType: { type: string, enum: [ADMISSION, TERM, MANUAL] }
+        arInvoiceId: { type: string }
+        arSyncStatus: { type: string, enum: [PENDING, SYNCED, FAILED] }
+        currency: { type: string }
+        version: { type: integer }
+
+    BillDetail:
+      allOf:
+        - $ref: '#/components/schemas/Bill'
+        - type: object
+          properties:
+            lines:
+              type: array
+              items: { $ref: '#/components/schemas/BillLine' }
+            payments:
+              type: array
+              items: { $ref: '#/components/schemas/Payment' }
+            reductions:
+              type: array
+              items: { $ref: '#/components/schemas/Reduction' }
+            refunds:
+              type: array
+              items: { $ref: '#/components/schemas/Refund' }
+
+    BillPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Bill' }
+
+    PaymentRequest:
+      type: object
+      required: [billId, amount, channel]
+      properties:
+        billId: { type: string }
+        amount: { type: number, exclusiveMinimum: 0 }
+        channel: { $ref: '#/components/schemas/PaymentChannel' }
+        channelTradeNo: { type: string, description: 渠道流水号（POS/转账必填，唯一防重） }
+        paidAt: { type: string, format: date-time }
+        operatorId: { type: string }
+        remark: { type: string, maxLength: 200 }
+
+    PaymentNotifyRequest:
+      type: object
+      required: [channel, channelTradeNo, amount, paidAt, result]
+      properties:
+        channel: { $ref: '#/components/schemas/PaymentChannel' }
+        channelTradeNo: { type: string }
+        amount: { type: number }
+        paidAt: { type: string, format: date-time }
+        result: { type: string, enum: [SUCCESS, FAILED] }
+        failCode: { type: string }
+        failReason: { type: string }
+
+    PaymentResult:
+      type: object
+      properties:
+        paymentId: { type: string }
+        paymentNo: { type: string, example: TPY20261220000045 }
+        billId: { type: string }
+        amount: { type: number }
+        status: { $ref: '#/components/schemas/PaymentStatus' }
+        paidAt: { type: string, format: date-time }
+        billStatus: { $ref: '#/components/schemas/BillStatus' }
+        paymentStatus: { $ref: '#/components/schemas/BillPaymentStatus' }
+        payableAmount: { type: number }
+        paidAmount: { type: number }
+        receiptStatus: { type: string, enum: [NONE, ISSUED, MANUAL, RED_FLUSHED, RED_FLUSH_FAILED] }
+        receiptNo: { type: string }
+
+    Payment:
+      type: object
+      properties:
+        paymentId: { type: string }
+        paymentNo: { type: string }
+        billId: { type: string }
+        studentId: { type: string }
+        studentNo: { type: string }
+        amount: { type: number }
+        currency: { type: string }
+        channel: { $ref: '#/components/schemas/PaymentChannel' }
+        channelTradeNo: { type: string }
+        paidAt: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/PaymentStatus' }
+        batchNo: { type: string }
+        failCode: { type: string }
+        failReason: { type: string }
+        receiptNo: { type: string }
+        receiptStatus: { type: string }
+        operatorName: { type: string }
+
+    PaymentPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Payment' }
+
+    ReceiptRequest:
+      type: object
+      required: [receiptNo]
+      properties:
+        receiptNo: { type: string, maxLength: 64 }
+        receiptType: { type: string, enum: [FINANCIAL_RECEIPT, VAT_INVOICE] }
+        remark: { type: string, maxLength: 200 }
+
+    BatchDeductRequest:
+      type: object
+      required: [term, deductDate]
+      properties:
+        batchNo: { type: string, description: "缺省生成 BD{yyyyMMdd}{4 位}" }
+        term: { type: string }
+        billIds:
+          type: array
+          maxItems: 5000
+          items: { type: string }
+        campusIds:
+          type: array
+          items: { type: string }
+        grades:
+          type: array
+          items: { type: string }
+        deductDate: { type: string, format: date }
+        remark: { type: string, maxLength: 200 }
+
+    BatchDeductResult:
+      type: object
+      properties:
+        batchNo: { type: string }
+        total: { type: integer }
+        submitted: { type: integer }
+        succeeded: { type: integer }
+        failed: { type: integer }
+        successRate: { type: number, description: 成功率（要求 ≥ 0.995） }
+        totalAmount: { type: number }
+        status: { type: string, enum: [SUBMITTED, PROCESSING, COMPLETED, PARTIAL_FAILED, FAILED] }
+        failedItems:
+          type: array
+          items:
+            type: object
+            properties:
+              studentNo: { type: string }
+              billId: { type: string }
+              failCode: { type: string, example: INSUFFICIENT_FUNDS }
+              failReason: { type: string }
+
+    RefundQuoteRequest:
+      type: object
+      required: [billId, refundType, calcMode, effectiveDate]
+      properties:
+        billId: { type: string }
+        refundType: { type: string, enum: [WITHDRAW, SUSPEND, TRANSFER, COURSE_DROP, OVERPAY, SCHOOL_FAULT, OTHER] }
+        calcMode: { type: string, enum: [BY_COURSE_HOURS, BY_TERM_RATIO, FULL, CUSTOM] }
+        effectiveDate: { type: string, format: date }
+        consumedHours: { type: number, description: BY_COURSE_HOURS 必填 }
+        totalHours: { type: number }
+        customAmount: { type: number, description: CUSTOM 必填 }
+        termStartDate: { type: string, format: date }
+
+    RefundQuote:
+      type: object
+      properties:
+        billId: { type: string }
+        paidNetAmount: { type: number }
+        baseAmount: { type: number }
+        totalHours: { type: number }
+        consumedHours: { type: number }
+        refundRatio: { type: number }
+        refundAmount: { type: number }
+        deductedAmount: { type: number }
+        ruleCode: { type: string }
+        tailDiff: { type: number }
+        breakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              lineNo: { type: integer }
+              feeType: { $ref: '#/components/schemas/FeeType' }
+              base: { type: number }
+              refund: { type: number }
+
+    RefundRequest:
+      type: object
+      required: [billId, refundType, calcMode, effectiveDate, reason]
+      properties:
+        billId: { type: string }
+        refundType: { type: string, enum: [WITHDRAW, SUSPEND, TRANSFER, COURSE_DROP, OVERPAY, SCHOOL_FAULT, OTHER] }
+        calcMode: { type: string, enum: [BY_COURSE_HOURS, BY_TERM_RATIO, FULL, CUSTOM] }
+        effectiveDate: { type: string, format: date }
+        consumedHours: { type: number }
+        totalHours: { type: number }
+        customAmount: { type: number }
+        originalPaymentId: { type: string }
+        payeeChannel: { type: string, enum: [ORIGINAL, BANK_TRANSFER, CASH] }
+        payeeAccount: { type: string, description: 收款账号明文入参，服务端加密落库且不再回传 }
+        invoiceAction: { type: string, enum: [NONE, RED_FLUSH, MANUAL] }
+        attachments:
+          type: array
+          items:
+            type: object
+            properties:
+              fileId: { type: string }
+              fileName: { type: string }
+        reason: { type: string, maxLength: 500 }
+
+    Refund:
+      type: object
+      properties:
+        refundId: { type: string }
+        refundNo: { type: string, example: TRF20261220000007 }
+        billId: { type: string }
+        studentId: { type: string }
+        studentNo: { type: string }
+        term: { type: string }
+        refundType: { type: string }
+        calcMode: { type: string }
+        baseAmount: { type: number }
+        consumedHours: { type: number }
+        totalHours: { type: number }
+        refundRatio: { type: number }
+        refundAmount: { type: number }
+        deductedAmount: { type: number }
+        effectiveDate: { type: string, format: date }
+        status: { $ref: '#/components/schemas/RefundStatus' }
+        approvalChain:
+          type: array
+          items:
+            type: object
+            properties:
+              level: { type: integer }
+              node: { type: string }
+              approverId: { type: string }
+              approverName: { type: string }
+              decision: { type: string }
+              comment: { type: string }
+              at: { type: string, format: date-time }
+        originalPaymentId: { type: string }
+        payeeChannel: { type: string }
+        payeeAccountMasked: { type: string }
+        invoiceAction: { type: string }
+        invoiceNo: { type: string }
+        paidAt: { type: string, format: date-time }
+        voucherNo: { type: string }
+        version: { type: integer }
+
+    RefundPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Refund' }
+
+    RefundPaidRequest:
+      type: object
+      required: [voucherNo, paidAt]
+      properties:
+        voucherNo: { type: string, maxLength: 64, description: 线下退回凭证号 }
+        paidAt: { type: string, format: date-time }
+        invoiceAction: { type: string, enum: [NONE, RED_FLUSH, MANUAL] }
+        remark: { type: string, maxLength: 200 }
+
+    ReductionRequest:
+      type: object
+      required: [studentId, term, reductionType]
+      properties:
+        studentId: { type: string }
+        billId: { type: string }
+        feeItemId: { type: string }
+        term: { type: string }
+        reductionType: { type: string, enum: [SCHOLARSHIP, GRANT, EXEMPTION, DEFER] }
+        amount: { type: number, minimum: 0 }
+        ratio: { type: number, minimum: 0, maximum: 1 }
+        deferToDate: { type: string, format: date, description: DEFER 必填 }
+        reason: { type: string, maxLength: 500 }
+        evidence:
+          type: array
+          items:
+            type: object
+            properties:
+              fileId: { type: string }
+              fileName: { type: string }
+
+    Reduction:
+      type: object
+      properties:
+        reductionId: { type: string }
+        reductionNo: { type: string, example: RDC20261220000003 }
+        studentId: { type: string }
+        studentNo: { type: string }
+        billId: { type: string }
+        feeItemId: { type: string }
+        term: { type: string }
+        reductionType: { type: string }
+        amount: { type: number }
+        ratio: { type: number }
+        deferToDate: { type: string, format: date }
+        status: { $ref: '#/components/schemas/ReductionStatus' }
+        approvalChain:
+          type: array
+          items:
+            type: object
+            properties:
+              approverId: { type: string }
+              approverName: { type: string }
+              decision: { type: string }
+              comment: { type: string }
+              at: { type: string, format: date-time }
+        version: { type: integer }
+
+    ReductionPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Reduction' }
+
+    ArrearsPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  studentId: { type: string }
+                  studentNo: { type: string }
+                  nameMasked: { type: string }
+                  campusId: { type: string }
+                  grade: { type: string }
+                  majorCode: { type: string }
+                  term: { type: string }
+                  billId: { type: string }
+                  payableAmount: { type: number }
+                  paidAmount: { type: number }
+                  arrearsAmount: { type: number }
+                  dueDate: { type: string, format: date }
+                  overdueDays: { type: integer }
+                  agingBucket: { type: string, enum: [D0_30, D31_60, D61_90, D90_PLUS] }
+            summary:
+              type: object
+              properties:
+                totalArrears: { type: number }
+                studentCount: { type: integer }
+                byBucket:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      bucket: { type: string }
+                      amount: { type: number }
+                      count: { type: integer }
+
+    InvoiceRequest:
+      type: object
+      required: [paymentId, invoiceType]
+      properties:
+        paymentId: { type: string }
+        invoiceType: { type: string, enum: [FINANCIAL_RECEIPT, VAT_INVOICE] }
+        title: { type: string, maxLength: 128, description: 抬头，默认学生姓名 }
+        taxNo: { type: string, maxLength: 32 }
+
+    InvoiceResult:
+      type: object
+      properties:
+        invoiceId: { type: string }
+        paymentId: { type: string }
+        invoiceType: { type: string }
+        invoiceNo: { type: string }
+        status: { type: string, enum: [ISSUED, MANUAL, RED_FLUSHED, RED_FLUSH_FAILED, FAILED] }
+        issuedAt: { type: string, format: date-time }
+        redFlushedAt: { type: string, format: date-time }
+        failReason: { type: string }
+
+
+
+
+
+
+
+

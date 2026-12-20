@@ -1,0 +1,3398 @@
+openapi: 3.0.3
+info:
+  title: 丰麟云枢 · 物流运输 TMS / 轨迹 / 运费计费 API
+  version: 1.0.0
+  description: |
+    物流运输候选行业 MVP 的待登记契约草案（**不覆盖** `ecosystem/contracts/openapi/scm.yaml`）。
+    覆盖模块：
+    - `SCM-V01a` TMS 运输订单（`tms.order`）：受理、提交、确认、取消、拆单、开放建单。
+    - `SCM-V01b` 调度、派车与司机排班（`tms.dispatch`）：调度池候选、派车/改派、车辆、班次、出车与完结。
+    - `SCM-V02` GPS 轨迹、电子围栏与温控（`tms.tracking`）：遥测入站、轨迹、围栏、告警、温度曲线。
+    - `SCM-V03` 运费计费与对账（`freight.billing`）：规则、计费、明细下钻、对账与确认抛账。
+
+    与既有 SCM-04（`scm_carrier`/`scm_transport_plan`/`scm_shipment`/`scm_freight_settlement`）的关系：
+    - 运输订单确认后由服务端调用 SCM-04 `POST /api/scm/transport-plans` 生成/关联运输计划；
+    - 派车由服务端调用 SCM-04 `POST /api/scm/transport-plans/{planId}/dispatch` 生成运单；
+      签收复用 SCM-04 `POST /api/scm/shipments/{shipmentId}/deliver`（本契约不重复定义）；
+    - 计费单输出结算行，供 SCM-04 运费结算（`scm_freight_settlement`）与 FIN 应收/应付；
+    - **不新增第二套运单 SoR**：本契约中的 `shipmentId` 均为既有 `scm_shipment.id` 引用。
+
+    统一约定（与 `docs/vertical-prd/00-common-contract.md` 一致）：
+    - 响应体固定 `{ code, message, requestId, data }`，成功 `code=OK`；失败 `data=null`，`code` 为 `FL` 错误码。
+    - 分页 `data={items,total,page,size,pages}`；`page` 缺省 1，`size` 缺省 20、上限 100，越界由平台返回通用参数错误。
+    - 写接口必填 `Idempotency-Key`；更新接口必填 `If-Match` 或 body `version`，冲突 `409 + FL230x03`。
+    - 时间 ISO-8601 UTC；业务日期 `yyyy-MM-dd`；金额 4 位小数、单价/费率 6 位小数，禁止浮点累加。
+    - 错误码段 `FL23`：序号块 `01-09`（SCM-V01a）、`11-19`（SCM-V01b）、`21-29`（SCM-V02）、`31-39`（SCM-V03）；
+      类别位 1=400、2=409、3=409、4=403、5=404、6=422、7=503、8=429/503。
+    - 权限码：`scm:tms:read`、`scm:tms:order:write`、`scm:tms:dispatch:write`、`scm:tms:dispatch:reassign`、
+      `scm:tms:track:read`、`scm:tms:geofence:write`、`scm:freight:read`、`scm:freight:calc`、
+      `scm:freight:rule:write`、`scm:freight:reconcile`。
+    - 开放 API 前缀 `/open/v1/scm/...`，只做协议适配与 scope 校验。
+
+    状态均为 `draft`；事件与权限码须完成登记后方可上线。
+servers:
+  - url: http://localhost:8080
+    description: 本地用户端网关（`/api/scm/tms/**`、`/api/scm/freight/**` → fl-biz-scm:8094）
+tags:
+  - name: TMS 运输订单
+    description: SCM-V01a
+  - name: TMS 调度与派车
+    description: SCM-V01b
+  - name: 轨迹围栏温控
+    description: SCM-V02
+  - name: 运费计费与对账
+    description: SCM-V03
+
+paths:
+  # ------------------------------------------------------------------ SCM-V01a 运输订单
+
+  /api/scm/tms/orders:
+    get:
+      tags: [TMS 运输订单]
+      summary: 运输订单分页
+      operationId: listTmsOrders
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:read
+      parameters:
+        - { name: keyword, in: query, schema: { type: string }, description: 订单号/客户/外部单号 }
+        - { name: 'filter[status]', in: query, schema: { $ref: '#/components/schemas/TmsOrderStatus' } }
+        - { name: 'filter[siteId]', in: query, schema: { type: string } }
+        - { name: 'filter[customerId]', in: query, schema: { type: string } }
+        - { name: 'filter[sourceType]', in: query, schema: { $ref: '#/components/schemas/TmsOrderSourceType' } }
+        - { name: 'filter[requiredDeliveryFrom]', in: query, schema: { type: string, format: date-time } }
+        - { name: 'filter[requiredDeliveryTo]', in: query, schema: { type: string, format: date-time } }
+        - { name: sort, in: query, schema: { type: string, example: '-created_at' } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 订单分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsOrderPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [TMS 运输订单]
+      summary: 新建运输订单（DRAFT）
+      operationId: createTmsOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:order:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsOrderRequest' }
+      responses:
+        '200':
+          description: 订单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/scm/tms/orders/search:
+    post:
+      tags: [TMS 运输订单]
+      summary: 复杂条件查询（多城市、多状态、批量单号）
+      operationId: searchTmsOrders
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsOrderSearchRequest' }
+      responses:
+        '200':
+          description: 订单分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsOrderPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/scm/tms/orders/{id}:
+    parameters:
+      - $ref: '#/components/parameters/TmsOrderId'
+    get:
+      tags: [TMS 运输订单]
+      summary: 运输订单详情（含行、计划/运单摘要、试算）
+      operationId: getTmsOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:read
+      responses:
+        '200':
+          description: 订单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsOrderDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [TMS 运输订单]
+      summary: 编辑运输订单（DRAFT/SUBMITTED；CONFIRMED 且未派车限字段）
+      operationId: updateTmsOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:order:write
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsOrderRequest' }
+      responses:
+        '200':
+          description: 订单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/tms/orders/{id}/submit:
+    parameters:
+      - $ref: '#/components/parameters/TmsOrderId'
+    post:
+      tags: [TMS 运输订单]
+      summary: 提交运输订单（DRAFT → SUBMITTED）
+      operationId: submitTmsOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:order:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionedActionRequest' }
+      responses:
+        '200':
+          description: 订单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/scm/tms/orders/{id}/confirm:
+    parameters:
+      - $ref: '#/components/parameters/TmsOrderId'
+    post:
+      tags: [TMS 运输订单]
+      summary: 确认订单并生成 SCM-04 运输计划（发布 fl.scm.tms.order.confirmed.v1）
+      description: 幂等键 `tms.order.confirm:{orderId}`；SCM-04 不可用时整单回滚为 SUBMITTED 并返回 `FL230701`。
+      operationId: confirmTmsOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:order:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsOrderConfirmRequest' }
+      responses:
+        '200':
+          description: 订单确认结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsOrderConfirmResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/scm/tms/orders/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/TmsOrderId'
+    post:
+      tags: [TMS 运输订单]
+      summary: 取消运输订单（未派车前；发布 fl.scm.tms.order.cancelled.v1）
+      operationId: cancelTmsOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:order:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsOrderCancelRequest' }
+      responses:
+        '200':
+          description: 订单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsOrder' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/scm/tms/orders/{id}/split:
+    parameters:
+      - $ref: '#/components/parameters/TmsOrderId'
+    post:
+      tags: [TMS 运输订单]
+      summary: 行级拆单（生成子订单，仅 CONFIRMED 前允许）
+      operationId: splitTmsOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:order:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsOrderSplitRequest' }
+      responses:
+        '200':
+          description: 拆单结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsOrderSplitResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/tms/orders/{id}/resync:
+    parameters:
+      - $ref: '#/components/parameters/TmsOrderId'
+    post:
+      tags: [TMS 运输订单]
+      summary: 从 SCM-04 校正订单镜像状态（运维动作，写审计）
+      operationId: resyncTmsOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:order:write
+      responses:
+        '200':
+          description: 订单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsOrder' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /open/v1/scm/tms/orders:
+    post:
+      tags: [TMS 运输订单]
+      summary: 开放建单（EDI / 大客户），scope scm.tms.order.write
+      operationId: openCreateTmsOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: scm.tms.order.write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsOrderRequest' }
+      responses:
+        '200':
+          description: 订单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /open/v1/scm/tms/orders/{id}:
+    get:
+      tags: [TMS 运输订单]
+      summary: 开放查询订单执行进度，scope scm.tms.order.read
+      operationId: openGetTmsOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: scm.tms.order.read
+      parameters:
+        - { $ref: '#/components/parameters/TmsOrderId' }
+      responses:
+        '200':
+          description: 订单执行摘要
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsOrderProgress' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /open/v1/scm/tms/orders/{id}/cancel:
+    post:
+      tags: [TMS 运输订单]
+      summary: 开放取消（仅未派车），scope scm.tms.order.write
+      operationId: openCancelTmsOrder
+      security: [{ bearerAuth: [] }]
+      x-permission: scm.tms.order.write
+      parameters:
+        - { $ref: '#/components/parameters/TmsOrderId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsOrderCancelRequest' }
+      responses:
+        '200':
+          description: 订单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsOrder' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ------------------------------------------------------------------ SCM-V01b 调度与派车
+
+  /api/scm/tms/dispatches:
+    get:
+      tags: [TMS 调度与派车]
+      summary: 调度单分页
+      operationId: listTmsDispatches
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:read
+      parameters:
+        - { name: 'filter[status]', in: query, schema: { $ref: '#/components/schemas/TmsDispatchStatus' } }
+        - { name: 'filter[siteId]', in: query, schema: { type: string } }
+        - { name: 'filter[dispatchDate]', in: query, schema: { type: string, format: date } }
+        - { name: 'filter[vehicleId]', in: query, schema: { type: string } }
+        - { name: 'filter[driverId]', in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 调度单分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsDispatchPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [TMS 调度与派车]
+      summary: 新建调度单（DRAFT，含路线与站点）
+      operationId: createTmsDispatch
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:dispatch:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsDispatchRequest' }
+      responses:
+        '200':
+          description: 调度单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsDispatchDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/tms/dispatches/{id}:
+    parameters:
+      - $ref: '#/components/parameters/TmsDispatchId'
+    get:
+      tags: [TMS 调度与派车]
+      summary: 调度单详情（订单行、路线站点、分段、运单映射）
+      operationId: getTmsDispatch
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:read
+      responses:
+        '200':
+          description: 调度单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsDispatchDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/scm/tms/dispatches/{id}/assign:
+    parameters:
+      - $ref: '#/components/parameters/TmsDispatchId'
+    post:
+      tags: [TMS 调度与派车]
+      summary: 派车（调用 SCM-04 生成运单并回写车辆/司机；发布 fl.scm.tms.dispatch.confirmed.v1）
+      operationId: assignTmsDispatch
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:dispatch:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsDispatchAssignRequest' }
+      responses:
+        '200':
+          description: 派车结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsDispatchAssignResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/scm/tms/dispatches/{id}/reassign:
+    parameters:
+      - $ref: '#/components/parameters/TmsDispatchId'
+    post:
+      tags: [TMS 调度与派车]
+      summary: 改派（未出车；发布 fl.scm.tms.dispatch.reassigned.v1）
+      operationId: reassignTmsDispatch
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:dispatch:reassign
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsDispatchReassignRequest' }
+      responses:
+        '200':
+          description: 改派结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsDispatchDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/scm/tms/dispatches/{id}/start:
+    parameters:
+      - $ref: '#/components/parameters/TmsDispatchId'
+    post:
+      tags: [TMS 调度与派车]
+      summary: 出车（调用 SCM-04 发车；发布 fl.scm.tms.trip.started.v1）
+      operationId: startTmsTrip
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:dispatch:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsTripStartRequest' }
+      responses:
+        '200':
+          description: 出车结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsTripStartResult' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/scm/tms/dispatches/{id}/complete:
+    parameters:
+      - $ref: '#/components/parameters/TmsDispatchId'
+    post:
+      tags: [TMS 调度与派车]
+      summary: 完结算（产出里程/工时趟次事实；发布 fl.scm.tms.trip.completed.v1）
+      operationId: completeTmsTrip
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:dispatch:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsTripCompleteRequest' }
+      responses:
+        '200':
+          description: 完结结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsTripCompleteResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/tms/dispatches/{id}/adjust:
+    parameters:
+      - $ref: '#/components/parameters/TmsDispatchId'
+    post:
+      tags: [TMS 调度与派车]
+      summary: 趟次更正（追加记录，保留原值）
+      operationId: adjustTmsTrip
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:dispatch:reassign
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsTripAdjustRequest' }
+      responses:
+        '200':
+          description: 调度单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsDispatchDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/tms/dispatches/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/TmsDispatchId'
+    post:
+      tags: [TMS 调度与派车]
+      summary: 取消调度单（未出车；发布 fl.scm.tms.dispatch.cancelled.v1）
+      operationId: cancelTmsDispatch
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:dispatch:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonVersionRequest' }
+      responses:
+        '200':
+          description: 调度单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsDispatchDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/tms/routes/optimize:
+    post:
+      tags: [TMS 调度与派车]
+      summary: 候选生成与站点排序（贪心 + 规则评分，不落库，10 分钟缓存）
+      description: MVP 不做全局最优；无可行候选返回 `candidates=[]` 与 `rejected[]` 原因。
+      operationId: optimizeTmsRoutes
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:dispatch:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsRouteOptimizeRequest' }
+      responses:
+        '200':
+          description: 候选结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsRouteOptimizeResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/scm/tms/driver-shifts:
+    get:
+      tags: [TMS 调度与派车]
+      summary: 司机班次查询
+      operationId: listDriverShifts
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:read
+      parameters:
+        - { name: 'filter[driverId]', in: query, schema: { type: string } }
+        - { name: 'filter[shiftDate]', in: query, schema: { type: string, format: date } }
+        - { name: 'filter[status]', in: query, schema: { $ref: '#/components/schemas/DriverShiftStatus' } }
+      responses:
+        '200':
+          description: 班次列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/DriverShift' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [TMS 调度与派车]
+      summary: 新建司机班次（重叠校验）
+      operationId: createDriverShift
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:dispatch:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DriverShiftRequest' }
+      responses:
+        '200':
+          description: 班次
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DriverShift' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/scm/tms/driver-shifts/{id}/close:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [TMS 调度与派车]
+      summary: 封闭司机班次
+      operationId: closeDriverShift
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:dispatch:write
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionedActionRequest' }
+      responses:
+        '200':
+          description: 班次
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DriverShift' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/tms/vehicles:
+    get:
+      tags: [TMS 调度与派车]
+      summary: 车辆运营视图列表
+      operationId: listTmsVehicles
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:read
+      parameters:
+        - { name: 'filter[status]', in: query, schema: { $ref: '#/components/schemas/VehicleStatus' } }
+        - { name: 'filter[siteId]', in: query, schema: { type: string } }
+        - { name: 'filter[isRefrigerated]', in: query, schema: { type: boolean } }
+        - { name: keyword, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 车辆列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/TmsVehicle' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [TMS 调度与派车]
+      summary: 登记车辆运营视图
+      operationId: createTmsVehicle
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:dispatch:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsVehicleRequest' }
+      responses:
+        '200':
+          description: 车辆
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsVehicle' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/tms/vehicles/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [TMS 调度与派车]
+      summary: 更新车辆（状态、GPS 设备号、额定载重/温区）
+      operationId: updateTmsVehicle
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:dispatch:write
+      parameters:
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsVehicleRequest' }
+      responses:
+        '200':
+          description: 车辆
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsVehicle' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /open/v1/scm/tms/dispatches/{id}:
+    get:
+      tags: [TMS 调度与派车]
+      summary: 开放查询执行进度（承运商/大客户），scope scm.tms.track.read
+      operationId: openGetTmsDispatch
+      security: [{ bearerAuth: [] }]
+      x-permission: scm.tms.track.read
+      parameters:
+        - { $ref: '#/components/parameters/TmsDispatchId' }
+      responses:
+        '200':
+          description: 调度执行摘要
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsDispatchProgress' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ------------------------------------------------------------------ SCM-V02 轨迹围栏温控
+
+  /api/scm/tms/telemetry:
+    post:
+      tags: [轨迹围栏温控]
+      summary: 遥测入站（JT808 设备 / 司机 App / 手工），批量 ≤ 500 点
+      description: |
+        幂等键：`deviceId+seqNo`（设备）或 `shipmentId+eventTime+source`（App/手工）；
+        重复点在 HTTP 200 中返回 `accepted=false, reason=DUPLICATE`（严格模式返回 `FL230221`）。
+        补传窗口默认 72h；超窗拒绝 `FL230122`。设备凭证由 PLT-V04 托管。
+      operationId: ingestTmsTelemetry
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:track:read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsTelemetryRequest' }
+      responses:
+        '200':
+          description: 落库结果（逐点）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsTelemetryResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/scm/tms/shipments/{shipmentId}/track:
+    get:
+      tags: [轨迹围栏温控]
+      summary: 运单轨迹（节点 + 抽样点 + 汇总）
+      operationId: getTmsShipmentTrack
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:track:read
+      parameters:
+        - $ref: '#/components/parameters/ShipmentId'
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: samplingMinutes, in: query, schema: { type: integer, default: 5 } }
+        - { name: maxPoints, in: query, schema: { type: integer, default: 2000, maximum: 2000 } }
+      responses:
+        '200':
+          description: 轨迹
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsTrack' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/scm/tms/shipments/{shipmentId}/temperatures:
+    get:
+      tags: [轨迹围栏温控]
+      summary: 温度曲线与越界窗口
+      operationId: getTmsTemperatures
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:track:read
+      parameters:
+        - $ref: '#/components/parameters/ShipmentId'
+      responses:
+        '200':
+          description: 温度曲线
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsTemperatureCurve' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/scm/tms/shipments/{shipmentId}/temperatures/export:
+    get:
+      tags: [轨迹围栏温控]
+      summary: 导出温度交接凭证（PDF/XLSX，写审计）
+      operationId: exportTmsTemperatures
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:track:read
+      parameters:
+        - $ref: '#/components/parameters/ShipmentId'
+        - { name: format, in: query, schema: { type: string, enum: [pdf, xlsx], default: pdf } }
+      responses:
+        '200':
+          description: 文件下载（application/pdf 或 spreadsheet）
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/scm/tms/geofences:
+    get:
+      tags: [轨迹围栏温控]
+      summary: 围栏列表
+      operationId: listTmsGeofences
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:track:read
+      parameters:
+        - { name: 'filter[siteId]', in: query, schema: { type: string } }
+        - { name: 'filter[purpose]', in: query, schema: { $ref: '#/components/schemas/GeofencePurpose' } }
+        - { name: 'filter[status]', in: query, schema: { type: string, enum: [ACTIVE, DISABLED] } }
+      responses:
+        '200':
+          description: 围栏列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/TmsGeofence' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [轨迹围栏温控]
+      summary: 新建围栏（圆形/多边形）
+      operationId: createTmsGeofence
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:geofence:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsGeofenceRequest' }
+      responses:
+        '200':
+          description: 围栏
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsGeofence' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/tms/geofences/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [轨迹围栏温控]
+      summary: 更新围栏（version 乐观锁）
+      operationId: updateTmsGeofence
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:geofence:write
+      parameters:
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsGeofenceRequest' }
+      responses:
+        '200':
+          description: 围栏
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsGeofence' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/tms/geofences/{id}/disable:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [轨迹围栏温控]
+      summary: 停用围栏
+      operationId: disableTmsGeofence
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:geofence:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonVersionRequest' }
+      responses:
+        '200':
+          description: 围栏
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsGeofence' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/tms/alerts:
+    get:
+      tags: [轨迹围栏温控]
+      summary: 告警分页
+      operationId: listTmsAlerts
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:track:read
+      parameters:
+        - { name: 'filter[alertType]', in: query, schema: { $ref: '#/components/schemas/TmsAlertType' } }
+        - { name: 'filter[status]', in: query, schema: { $ref: '#/components/schemas/TmsAlertStatus' } }
+        - { name: 'filter[shipmentId]', in: query, schema: { type: string } }
+        - { name: 'filter[severity]', in: query, schema: { type: string, enum: [LOW, MEDIUM, HIGH] } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 告警分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsAlertPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/scm/tms/alerts/{id}/ack:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [轨迹围栏温控]
+      summary: 确认告警（OPEN → ACKED）
+      operationId: ackTmsAlert
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:track:read
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsAlertActionRequest' }
+      responses:
+        '200':
+          description: 告警
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsAlert' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/tms/alerts/{id}/escalate:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [轨迹围栏温控]
+      summary: 升级为 SCM-04 运输异常（写入 scm_transport_exception）
+      operationId: escalateTmsAlert
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:track:read
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsAlertEscalateRequest' }
+      responses:
+        '200':
+          description: 告警
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsAlert' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/scm/tms/alerts/{id}/close:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [轨迹围栏温控]
+      summary: 关闭告警（发布 fl.scm.tms.alert.closed.v1）
+      operationId: closeTmsAlert
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:tms:track:read
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TmsAlertActionRequest' }
+      responses:
+        '200':
+          description: 告警
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsAlert' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /open/v1/scm/tms/shipments/{shipmentId}/track:
+    get:
+      tags: [轨迹围栏温控]
+      summary: 开放轨迹查询（客户/承运商，仅节点 + 城市粒度），scope scm.tms.track.read
+      operationId: openGetTmsShipmentTrack
+      security: [{ bearerAuth: [] }]
+      x-permission: scm.tms.track.read
+      parameters:
+        - $ref: '#/components/parameters/ShipmentId'
+      responses:
+        '200':
+          description: 轨迹摘要
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TmsTrackPublic' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ------------------------------------------------------------------ SCM-V03 运费计费与对账
+
+  /api/scm/freight/calculate:
+    post:
+      tags: [运费计费与对账]
+      summary: 运费试算 / 正式计费（dryRun=false 时落计费单并发布 fl.scm.freight.calculated.v1）
+      description: |
+        计费重量 = max(实重, 体积 × 167)（BY_VOLUME_WEIGHT）；阶梯支持累进/全额；最低收费补差；
+        尾差（ROUNDING_DIFF）落到金额绝对值最大行，保证明细合计 = 总额。无生效规则返回 `FL230631`。
+      operationId: calculateFreight
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:calc
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreightCalcRequest' }
+      responses:
+        '200':
+          description: 计费结果（试算时不含 calcId）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightCalcResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/scm/freight/rules:
+    get:
+      tags: [运费计费与对账]
+      summary: 计费规则列表
+      operationId: listFreightRules
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:read
+      parameters:
+        - { name: 'filter[direction]', in: query, schema: { $ref: '#/components/schemas/FreightDirection' } }
+        - { name: 'filter[partyId]', in: query, schema: { type: string } }
+        - { name: 'filter[status]', in: query, schema: { $ref: '#/components/schemas/FreightRuleStatus' } }
+        - { name: 'filter[effectiveOn]', in: query, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 规则分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightRulePage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [运费计费与对账]
+      summary: 新建计费规则（DRAFT）
+      operationId: createFreightRule
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:rule:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreightRuleRequest' }
+      responses:
+        '200':
+          description: 规则
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightRule' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/freight/rules/{id}:
+    parameters:
+      - $ref: '#/components/parameters/FreightRuleId'
+    get:
+      tags: [运费计费与对账]
+      summary: 规则详情（含费率与附加费）
+      operationId: getFreightRule
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:read
+      responses:
+        '200':
+          description: 规则详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightRuleDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [运费计费与对账]
+      summary: 编辑规则（仅 DRAFT；已发布返回 FL230231）
+      operationId: updateFreightRule
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:rule:write
+      parameters:
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreightRuleRequest' }
+      responses:
+        '200':
+          description: 规则
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightRule' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/freight/rules/{id}/rates:
+    parameters:
+      - $ref: '#/components/parameters/FreightRuleId'
+    post:
+      tags: [运费计费与对账]
+      summary: 维护费率行（整组替换；区间必须连续不重叠）
+      operationId: replaceFreightRates
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:rule:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreightRateBatchRequest' }
+      responses:
+        '200':
+          description: 规则详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightRuleDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/freight/rules/{id}/surcharges:
+    parameters:
+      - $ref: '#/components/parameters/FreightRuleId'
+    post:
+      tags: [运费计费与对账]
+      summary: 维护附加费（整组替换）
+      operationId: replaceFreightSurcharges
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:rule:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreightSurchargeBatchRequest' }
+      responses:
+        '200':
+          description: 规则详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightRuleDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/freight/rules/{id}/publish:
+    parameters:
+      - $ref: '#/components/parameters/FreightRuleId'
+    post:
+      tags: [运费计费与对账]
+      summary: 发布规则（生成 rule_version；发布 fl.scm.freight.rule.changed.v1）
+      operationId: publishFreightRule
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:rule:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionedActionRequest' }
+      responses:
+        '200':
+          description: 规则
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightRule' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/freight/rules/{id}/supersede:
+    parameters:
+      - $ref: '#/components/parameters/FreightRuleId'
+    post:
+      tags: [运费计费与对账]
+      summary: 替代规则（指定 replacedByRuleId）
+      operationId: supersedeFreightRule
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:rule:write
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [replacedByRuleId]
+              properties:
+                replacedByRuleId: { type: string }
+                reason: { type: string, maxLength: 200 }
+                version: { type: integer }
+      responses:
+        '200':
+          description: 规则
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightRule' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/freight/calcs:
+    get:
+      tags: [运费计费与对账]
+      summary: 计费单分页
+      operationId: listFreightCalcs
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:read
+      parameters:
+        - { name: 'filter[status]', in: query, schema: { $ref: '#/components/schemas/FreightCalcStatus' } }
+        - { name: 'filter[direction]', in: query, schema: { $ref: '#/components/schemas/FreightDirection' } }
+        - { name: 'filter[partyId]', in: query, schema: { type: string } }
+        - { name: 'filter[billDateFrom]', in: query, schema: { type: string, format: date } }
+        - { name: 'filter[billDateTo]', in: query, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 计费单分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightCalcPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/scm/freight/calcs/batch:
+    post:
+      tags: [运费计费与对账]
+      summary: 批量计费（异步任务，单批 ≤ 500 单）
+      operationId: batchCalculateFreight
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:calc
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreightCalcBatchRequest' }
+      responses:
+        '202':
+          description: 任务已受理
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          taskId: { type: string }
+                          acceptedCount: { type: integer }
+                          status: { type: string, enum: [QUEUED, RUNNING] }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/scm/freight/calcs/{id}/breakdown:
+    get:
+      tags: [运费计费与对账]
+      summary: 计费明细下钻（规则快照 + 每条公式）
+      operationId: getFreightCalcBreakdown
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:read
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 明细
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightCalcBreakdown' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/scm/freight/calcs/{id}/confirm:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [运费计费与对账]
+      summary: 确认计费单（超阈值需第二人复核）
+      operationId: confirmFreightCalc
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:calc
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionedActionRequest' }
+      responses:
+        '200':
+          description: 计费单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightCalc' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/freight/calcs/{id}/adjust:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [运费计费与对账]
+      summary: 人工调整计费单（写 ADJUSTMENT 明细行并重算尾差）
+      operationId: adjustFreightCalc
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:calc
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, adjustAmount]
+              properties:
+                reason: { type: string, maxLength: 200 }
+                adjustAmount: { type: number, description: 可正可负，4 位小数 }
+                version: { type: integer }
+      responses:
+        '200':
+          description: 计费单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightCalc' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/freight/calcs/{id}/void:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [运费计费与对账]
+      summary: 作废计费单（保留原金额与原因）
+      operationId: voidFreightCalc
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:reconcile
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonVersionRequest' }
+      responses:
+        '200':
+          description: 计费单
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightCalc' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/freight/reconciliations:
+    get:
+      tags: [运费计费与对账]
+      summary: 对账单分页
+      operationId: listFreightReconciliations
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:read
+      parameters:
+        - { name: 'filter[direction]', in: query, schema: { $ref: '#/components/schemas/FreightDirection' } }
+        - { name: 'filter[status]', in: query, schema: { $ref: '#/components/schemas/FreightReconStatus' } }
+        - { name: 'filter[partyId]', in: query, schema: { type: string } }
+        - { name: 'filter[periodEnd]', in: query, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: 对账单分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightReconPage' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [运费计费与对账]
+      summary: 建对账单（生成我方明细并匹配对方账单）
+      operationId: createFreightReconciliation
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:reconcile
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreightReconRequest' }
+      responses:
+        '200':
+          description: 对账单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightReconDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/freight/reconciliations/{id}:
+    get:
+      tags: [运费计费与对账]
+      summary: 对账单详情（含差异行与统计）
+      operationId: getFreightReconciliation
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:read
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 对账单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightReconDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/scm/freight/reconciliations/{id}/lines/{lineId}/resolve:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+      - { name: lineId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [运费计费与对账]
+      summary: 差异处理（ACCEPT_PARTY / ADJUST_PARTY / WRITE_OFF / REJECT / HOLD）
+      operationId: resolveFreightReconLine
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:reconcile
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreightReconResolveRequest' }
+      responses:
+        '200':
+          description: 对账单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightReconDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/scm/freight/reconciliations/{id}/confirm:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [运费计费与对账]
+      summary: 确认对账并抛账（FIN 应收/应付 + SCM-04 结算；发布 fl.scm.freight.reconciled.v1）
+      description: 存在未处理差异返回 `FL230234`；FIN 不可用时对账单仍 CONFIRMED 且 postStatus=PENDING，返回 `FL230731`。
+      operationId: confirmFreightReconciliation
+      security: [{ bearerAuth: [] }]
+      x-permission: scm:freight:reconcile
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreightReconConfirmRequest' }
+      responses:
+        '200':
+          description: 对账确认结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightReconConfirmResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /open/v1/scm/freight/calc:
+    post:
+      tags: [运费计费与对账]
+      summary: 开放试算（客户/承运商自助估价），scope scm.freight.calc
+      operationId: openCalculateFreight
+      security: [{ bearerAuth: [] }]
+      x-permission: scm.freight.calc
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreightCalcRequest' }
+      responses:
+        '200':
+          description: 试算结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FreightCalcResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /open/v1/scm/tms/dispatches/{dispatchId}/reassign-request:
+    post:
+      tags: [TMS 调度与派车]
+      summary: 外协方申请改派（开放 API）
+      description: 外协承运商申请改派，生成待审批请求，人工审批后生效；不直接修改调度单。
+      operationId: requestOpenDispatchReassign
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: dispatchId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OpenReassignRequest' }
+      responses:
+        '200':
+          description: 申请结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Envelope' }
+                  - properties: { data: { $ref: '#/components/schemas/OpenReassignResult' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: 24h 内同键同参返回首次结果；参数不一致返回 409 + FL23x03
+      schema: { type: string, maxLength: 120 }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: 乐观锁版本（亦可使用 body.version）；不一致返回 409
+      schema: { type: string }
+    TmsOrderId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, example: tms_01J9TMS001 }
+    TmsDispatchId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, example: dsp_01J9DSP01 }
+    ShipmentId:
+      name: shipmentId
+      in: path
+      required: true
+      schema: { type: string, example: shp_01J9S1 }
+    FreightRuleId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, example: frr_01J9RR }
+
+  responses:
+    BadRequest:
+      description: 参数或请求体格式非法
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: 未认证或缺少租户上下文
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: 无权限或数据范围外
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 资源不存在（含跨租户不可见）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 状态冲突、版本冲突或唯一键冲突
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unprocessable:
+      description: 业务前置条件不满足
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TooManyRequests:
+      description: 触发限流或队列满
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ServiceUnavailable:
+      description: 下游依赖（SCM-04 / FIN / gps-jt808 / MQTT）不可用
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Envelope:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, example: OK }
+        message: { type: string, example: success }
+        requestId: { type: string, example: b4f17812-fc2a-4a50-a2ba-890080b1ad51 }
+        data: {}
+    Error:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, example: FL230201 }
+        message: { type: string, example: 订单状态不允许确认 }
+        requestId: { type: string }
+        data: { type: object, nullable: true, example: null }
+    Page:
+      type: object
+      properties:
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+        pages: { type: integer }
+
+    # ---------------------------------------------------------------- 公共枚举与轻量结构
+
+    TmsOrderStatus:
+      type: string
+      description: DRAFT→SUBMITTED→CONFIRMED→DISPATCHED→IN_TRANSIT→DELIVERED→CLOSED；DRAFT/SUBMITTED/CONFIRMED 可 CANCELLED
+      enum: [DRAFT, SUBMITTED, CONFIRMED, DISPATCHED, IN_TRANSIT, DELIVERED, CLOSED, CANCELLED]
+    TmsOrderSourceType:
+      type: string
+      enum: [MANUAL, CONTRACT, CRM_ORDER, EDI]
+    FreightMode:
+      type: string
+      enum: [BY_WEIGHT, BY_VOLUME, BY_VOLUME_WEIGHT, BY_KM, BY_TRIP, STAIR]
+    TmsDispatchStatus:
+      type: string
+      enum: [DRAFT, ASSIGNED, IN_PROGRESS, COMPLETED, CANCELLED]
+    DriverShiftStatus:
+      type: string
+      enum: [PLANNED, ACTIVE, CLOSED, CANCELLED]
+    VehicleStatus:
+      type: string
+      enum: [AVAILABLE, IN_USE, MAINTENANCE, RETIRED]
+    VehicleType:
+      type: string
+      enum: [VAN, BOX_TRUCK, FLATBED, REFRIGERATED, CONTAINER]
+    GeofencePurpose:
+      type: string
+      enum: [PICKUP, DELIVERY, WAREHOUSE, RESTRICTED, CUSTOM]
+    TmsAlertType:
+      type: string
+      enum: [GEOFENCE_ENTER, GEOFENCE_EXIT, GEOFENCE_RESTRICTED, DEVIATION, DWELL_OVER, GPS_LOST, TEMP_EXCURSION, DRIVING_LIMIT]
+    TmsAlertStatus:
+      type: string
+      enum: [OPEN, ACKED, CLOSED]
+    FreightDirection:
+      type: string
+      enum: [CUSTOMER, CARRIER]
+    FreightRuleStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, SUPERSEDED, DISABLED]
+    FreightCalcStatus:
+      type: string
+      enum: [DRAFT, CONFIRMED, VOID]
+    FreightReconStatus:
+      type: string
+      enum: [DRAFT, MATCHING, CONFIRMING, CONFIRMED, DISPUTED]
+
+    VersionedActionRequest:
+      type: object
+      properties:
+        version: { type: integer, description: 乐观锁版本 }
+        reason: { type: string, maxLength: 200 }
+    ReasonVersionRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 200 }
+        version: { type: integer }
+    Address:
+      type: object
+      required: [address, city, lat, lng]
+      properties:
+        siteId: { type: string, nullable: true }
+        address: { type: string, maxLength: 256 }
+        city: { type: string, maxLength: 64 }
+        lat: { type: number, format: double, example: 31.18623 }
+        lng: { type: number, format: double, example: 121.29631 }
+        contact: { type: string, nullable: true, maxLength: 64 }
+        phone: { type: string, nullable: true, maxLength: 32 }
+    Money:
+      type: object
+      description: 金额统一 4 位小数，禁止浮点累加
+      properties:
+        amount: { type: number, example: 3037.5 }
+        currency: { type: string, example: CNY }
+    # ---------------------------------------------------------------- SCM-V01a 运输订单
+
+    TmsOrderLineInput:
+      type: object
+      required: [materialCode, materialName, unit, quantity, packageCount]
+      properties:
+        sourceType: { type: string, nullable: true, enum: [SALES_ORDER, TRANSFER, PURCHASE_RETURN, MANUAL] }
+        sourceRef: { type: string, nullable: true }
+        materialId: { type: string, nullable: true }
+        materialCode: { type: string, maxLength: 40 }
+        materialName: { type: string, maxLength: 128 }
+        unit: { type: string, maxLength: 16 }
+        quantity: { type: number, minimum: 0.0001 }
+        unitWeight: { type: number, nullable: true, description: 单件重量 kg }
+        unitVolume: { type: number, nullable: true, description: 单件体积 m³ }
+        packageCount: { type: integer, minimum: 1 }
+        weight: { type: number, description: 行重量小计 kg }
+        volume: { type: number, description: 行体积小计 m³ }
+        goodsNote: { type: string, nullable: true, maxLength: 200 }
+        tempRequired: { type: boolean, default: false }
+    TmsOrderLine:
+      allOf:
+        - $ref: '#/components/schemas/TmsOrderLineInput'
+        - type: object
+          properties:
+            id: { type: string }
+            orderId: { type: string }
+            lineNo: { type: integer }
+            isSplitOut: { type: boolean }
+    TmsOrderRequest:
+      type: object
+      required: [sourceType, siteId, customerId, origin, destination, requiredPickupAt, requiredDeliveryAt, freightMode, lines]
+      properties:
+        sourceType: { $ref: '#/components/schemas/TmsOrderSourceType' }
+        sourceRef: { type: string, nullable: true, maxLength: 64 }
+        externalRef: { type: object, nullable: true, description: 外部原始报文映射（需 JSON Schema） }
+        siteId: { type: string }
+        customerId: { type: string }
+        contractId: { type: string, nullable: true }
+        customerContactName: { type: string, nullable: true, maxLength: 64 }
+        customerContactPhone: { type: string, nullable: true, maxLength: 32 }
+        origin: { $ref: '#/components/schemas/Address' }
+        destination: { $ref: '#/components/schemas/Address' }
+        requiredPickupAt: { type: string, format: date-time }
+        requiredDeliveryAt: { type: string, format: date-time }
+        isTimeoutAccepted: { type: boolean, default: false, description: 超时接单显式确认 }
+        isTempControlled: { type: boolean, default: false }
+        tempMinC: { type: number, nullable: true, description: isTempControlled=true 时必填 }
+        tempMaxC: { type: number, nullable: true }
+        freightMode: { $ref: '#/components/schemas/FreightMode' }
+        freightRuleId: { type: string, nullable: true }
+        carrierId: { type: string, nullable: true, description: 指定承运商，空表示由调度决定 }
+        podRequired: { type: boolean, default: true }
+        remark: { type: string, nullable: true, maxLength: 500 }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items: { $ref: '#/components/schemas/TmsOrderLineInput' }
+    TmsOrder:
+      type: object
+      properties:
+        id: { type: string }
+        orderNo: { type: string, example: TMS20261220000123 }
+        sourceType: { $ref: '#/components/schemas/TmsOrderSourceType' }
+        sourceRef: { type: string, nullable: true }
+        legalEntityId: { type: string }
+        regionId: { type: string, nullable: true }
+        siteId: { type: string }
+        customerId: { type: string }
+        customerName: { type: string, nullable: true }
+        contractId: { type: string, nullable: true }
+        customerContactName: { type: string, nullable: true, description: 按角色脱敏 }
+        customerContactPhone: { type: string, nullable: true, description: 按角色脱敏 }
+        origin: { $ref: '#/components/schemas/Address' }
+        destination: { $ref: '#/components/schemas/Address' }
+        requiredPickupAt: { type: string, format: date-time }
+        requiredDeliveryAt: { type: string, format: date-time }
+        isTimeoutAccepted: { type: boolean }
+        isTempControlled: { type: boolean }
+        tempMinC: { type: number, nullable: true }
+        tempMaxC: { type: number, nullable: true }
+        freightMode: { $ref: '#/components/schemas/FreightMode' }
+        freightRuleId: { type: string, nullable: true }
+        carrierId: { type: string, nullable: true }
+        carrierName: { type: string, nullable: true }
+        podRequired: { type: boolean }
+        totalQuantity: { type: number }
+        totalWeight: { type: number }
+        totalVolume: { type: number }
+        packageCount: { type: integer }
+        chargeableWeight: { type: number, nullable: true }
+        freightEstimateAmount: { type: number, nullable: true, description: 试算参考价，非最终运费 }
+        planId: { type: string, nullable: true, description: SCM-04 scm_transport_plan.id }
+        planNo: { type: string, nullable: true }
+        shipmentId: { type: string, nullable: true, description: SCM-04 scm_shipment.id（唯一运单 SoR） }
+        shipmentNo: { type: string, nullable: true }
+        parentOrderId: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/TmsOrderStatus' }
+        statusLabel: { type: string }
+        submittedAt: { type: string, format: date-time, nullable: true }
+        confirmedAt: { type: string, format: date-time, nullable: true }
+        confirmedBy: { type: string, nullable: true }
+        deliveredAt: { type: string, format: date-time, nullable: true }
+        receiver: { type: string, nullable: true }
+        cancelledAt: { type: string, format: date-time, nullable: true }
+        cancelReason: { type: string, nullable: true }
+        creditOverrideBy: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    TmsOrderDetail:
+      type: object
+      properties:
+        order: { $ref: '#/components/schemas/TmsOrder' }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/TmsOrderLine' }
+        plan: { type: object, nullable: true, description: SCM-04 运输计划摘要（planId/planNo/status/carrierName） }
+        shipment: { type: object, nullable: true, description: SCM-04 运单摘要（shipmentId/shipmentNo/status/driver/vehicleNo） }
+        quote:
+          allOf: [{ $ref: '#/components/schemas/FreightCalcResult' }]
+          nullable: true
+          description: 报价试算快照
+        timeline:
+          type: array
+          items:
+            type: object
+            properties:
+              status: { type: string }
+              at: { type: string, format: date-time }
+              operator: { type: string, nullable: true }
+              note: { type: string, nullable: true }
+    TmsOrderPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/TmsOrder' }
+            statusCounts:
+              type: object
+              additionalProperties: { type: integer }
+    TmsOrderSearchRequest:
+      type: object
+      properties:
+        statuses:
+          type: array
+          items: { $ref: '#/components/schemas/TmsOrderStatus' }
+        siteIds:
+          type: array
+          items: { type: string }
+        cityCodes:
+          type: array
+          items: { type: string }
+        orderNos:
+          type: array
+          items: { type: string }
+        requiredDeliveryFrom: { type: string, format: date-time }
+        requiredDeliveryTo: { type: string, format: date-time }
+        page: { type: integer, default: 1 }
+        size: { type: integer, default: 20, maximum: 100 }
+        sort: { type: string, example: '-created_at' }
+    TmsOrderConfirmRequest:
+      type: object
+      required: [carrierId, laneId, planDate]
+      properties:
+        carrierId: { type: string }
+        laneId: { type: string }
+        planDate: { type: string, format: date }
+        expectedArrival: { type: string, format: date, nullable: true }
+        vehicleCapacity: { type: number, nullable: true, description: 载重上限 kg }
+        version: { type: integer }
+    TmsOrderConfirmResult:
+      type: object
+      properties:
+        orderId: { type: string }
+        orderNo: { type: string }
+        status: { $ref: '#/components/schemas/TmsOrderStatus' }
+        planId: { type: string }
+        planNo: { type: string }
+        planStatus: { type: string, example: PLANNED }
+        shipmentId: { type: string, nullable: true }
+        confirmedAt: { type: string, format: date-time }
+        version: { type: integer }
+    TmsOrderCancelRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 200 }
+        cancelPlan: { type: boolean, default: true, description: 是否同时取消 SCM-04 运输计划 }
+        version: { type: integer }
+    TmsOrderSplitRequest:
+      type: object
+      required: [lineIds, splitReason]
+      properties:
+        lineIds:
+          type: array
+          minItems: 1
+          items: { type: string }
+        splitReason: { type: string, maxLength: 200 }
+        version: { type: integer }
+    TmsOrderSplitResult:
+      type: object
+      properties:
+        parentOrderId: { type: string }
+        parentOrderNo: { type: string }
+        childOrders:
+          type: array
+          items: { $ref: '#/components/schemas/TmsOrder' }
+    TmsOrderProgress:
+      type: object
+      description: 开放接口执行摘要（不含价格与联系人明文）
+      properties:
+        orderNo: { type: string }
+        status: { $ref: '#/components/schemas/TmsOrderStatus' }
+        statusLabel: { type: string }
+        originCity: { type: string }
+        destinationCity: { type: string }
+        requiredDeliveryAt: { type: string, format: date-time }
+        deliveredAt: { type: string, format: date-time, nullable: true }
+        shipmentNo: { type: string, nullable: true }
+        lastNode:
+          type: object
+          nullable: true
+          properties:
+            nodeType: { type: string }
+            location: { type: string }
+            nodeTime: { type: string, format: date-time }
+    # ---------------------------------------------------------------- SCM-V01b 调度与派车
+
+    TmsRouteStopInput:
+      type: object
+      required: [stopType, address, city, lat, lng]
+      properties:
+        seq: { type: integer, minimum: 1 }
+        stopType: { type: string, enum: [PICKUP, DELIVERY, RETURN, DEPOT] }
+        orderId: { type: string, nullable: true }
+        address: { type: string, maxLength: 256 }
+        city: { type: string, maxLength: 64 }
+        lat: { type: number, format: double }
+        lng: { type: number, format: double }
+        plannedArriveAt: { type: string, format: date-time, nullable: true }
+        plannedLeaveAt: { type: string, format: date-time, nullable: true }
+        geofenceId: { type: string, nullable: true }
+    TmsSegmentInput:
+      type: object
+      required: [seq, segmentType, fromStopSeq, toStopSeq, distanceKm]
+      properties:
+        seq: { type: integer }
+        segmentType: { type: string, enum: [LINEHAUL, FEEDER] }
+        transportMode: { type: string, enum: [TRUCK], default: TRUCK }
+        carrierId: { type: string, nullable: true }
+        vehicleId: { type: string, nullable: true }
+        driverId: { type: string, nullable: true }
+        fromStopSeq: { type: integer }
+        toStopSeq: { type: integer }
+        distanceKm: { type: number }
+    TmsDispatchRequest:
+      type: object
+      required: [orderIds, dispatchDate, windowStart, windowEnd]
+      properties:
+        orderIds:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { type: string }
+        siteId: { type: string }
+        dispatchDate: { type: string, format: date }
+        routeMode: { type: string, enum: [SINGLE, MULTI_STOP], default: SINGLE }
+        vehicleId: { type: string, nullable: true }
+        driverId: { type: string, nullable: true }
+        driverShiftId: { type: string, nullable: true }
+        carrierId: { type: string, nullable: true }
+        isOutsourced: { type: boolean, default: false }
+        windowStart: { type: string, format: date-time }
+        windowEnd: { type: string, format: date-time }
+        stops:
+          type: array
+          nullable: true
+          items: { $ref: '#/components/schemas/TmsRouteStopInput' }
+        segments:
+          type: array
+          nullable: true
+          items: { $ref: '#/components/schemas/TmsSegmentInput' }
+        remark: { type: string, nullable: true, maxLength: 500 }
+    TmsDispatchLine:
+      type: object
+      properties:
+        id: { type: string }
+        orderId: { type: string }
+        orderNo: { type: string }
+        lineNo: { type: integer }
+        planId: { type: string, nullable: true }
+        shipmentId: { type: string, nullable: true }
+        pickupSeq: { type: integer }
+        deliverySeq: { type: integer }
+        weight: { type: number }
+        volume: { type: number }
+        packageCount: { type: integer }
+        status: { type: string, enum: [PENDING, LOADED, DELIVERED] }
+    TmsRouteStop:
+      allOf:
+        - $ref: '#/components/schemas/TmsRouteStopInput'
+        - type: object
+          properties:
+            id: { type: string }
+            actualArriveAt: { type: string, format: date-time, nullable: true }
+            actualLeaveAt: { type: string, format: date-time, nullable: true }
+    TmsRoute:
+      type: object
+      properties:
+        id: { type: string }
+        dispatchId: { type: string }
+        routeMode: { type: string, enum: [SINGLE, MULTI_STOP] }
+        totalDistanceKm: { type: number }
+        totalDurationMin: { type: integer }
+        optimizeStrategy: { type: string, enum: [GREEDY_SCORE, MANUAL] }
+        optimizeScore: { type: number, nullable: true }
+        thresholdDeviationKm: { type: number, description: 偏航阈值，供 SCM-V02 判定 }
+        stops:
+          type: array
+          items: { $ref: '#/components/schemas/TmsRouteStop' }
+    TmsSegment:
+      allOf:
+        - $ref: '#/components/schemas/TmsSegmentInput'
+        - type: object
+          properties:
+            id: { type: string }
+            dispatchId: { type: string }
+            status: { type: string, enum: [PLANNED, IN_PROGRESS, DONE] }
+    TmsDispatch:
+      type: object
+      properties:
+        id: { type: string }
+        dispatchNo: { type: string, example: DSP20261221000007 }
+        legalEntityId: { type: string }
+        regionId: { type: string, nullable: true }
+        siteId: { type: string }
+        fleetId: { type: string, nullable: true }
+        dispatchDate: { type: string, format: date }
+        routeMode: { type: string }
+        vehicleId: { type: string, nullable: true }
+        vehicleNo: { type: string, nullable: true }
+        driverId: { type: string, nullable: true }
+        driverName: { type: string, nullable: true }
+        driverShiftId: { type: string, nullable: true }
+        carrierId: { type: string, nullable: true }
+        isOutsourced: { type: boolean }
+        windowStart: { type: string, format: date-time }
+        windowEnd: { type: string, format: date-time }
+        plannedDistanceKm: { type: number, nullable: true }
+        actualDistanceKm: { type: number, nullable: true }
+        plannedMinutes: { type: integer, nullable: true }
+        drivingMinutes: { type: integer, nullable: true }
+        idleMinutes: { type: integer, nullable: true }
+        waitingMinutes: { type: integer, nullable: true }
+        loadWeight: { type: number }
+        loadVolume: { type: number }
+        loadRate: { type: number }
+        tripStartedAt: { type: string, format: date-time, nullable: true }
+        tripCompletedAt: { type: string, format: date-time, nullable: true }
+        startOdometerKm: { type: number, nullable: true }
+        endOdometerKm: { type: number, nullable: true }
+        status: { $ref: '#/components/schemas/TmsDispatchStatus' }
+        statusLabel: { type: string }
+        reassignCount: { type: integer }
+        overrideBy: { type: string, nullable: true }
+        overrideReason: { type: string, nullable: true }
+        cancelledAt: { type: string, format: date-time, nullable: true }
+        cancelReason: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    TmsDispatchDetail:
+      type: object
+      properties:
+        dispatch: { $ref: '#/components/schemas/TmsDispatch' }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/TmsDispatchLine' }
+        route:
+          allOf: [{ $ref: '#/components/schemas/TmsRoute' }]
+          nullable: true
+        segments:
+          type: array
+          nullable: true
+          items: { $ref: '#/components/schemas/TmsSegment' }
+        shipments:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              orderId: { type: string }
+              shipmentId: { type: string }
+              shipmentNo: { type: string }
+              status: { type: string }
+              assignmentSynced: { type: boolean, description: 车辆/司机是否已回写 SCM-04 }
+        reassignLog:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              at: { type: string, format: date-time }
+              fromVehicleNo: { type: string, nullable: true }
+              toVehicleNo: { type: string, nullable: true }
+              fromDriverName: { type: string, nullable: true }
+              toDriverName: { type: string, nullable: true }
+              reason: { type: string }
+              operator: { type: string }
+    TmsDispatchPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/TmsDispatch' }
+    TmsDispatchAssignRequest:
+      type: object
+      required: [vehicleId, driverId, windowStart, windowEnd]
+      properties:
+        vehicleId: { type: string }
+        driverId: { type: string }
+        driverShiftId: { type: string, nullable: true }
+        segmentId: { type: string, nullable: true, description: 多段运输时仅改某一段 }
+        windowStart: { type: string, format: date-time }
+        windowEnd: { type: string, format: date-time }
+        override: { type: boolean, default: false, description: 班次/工时越权放行（需 FLEET_MANAGER） }
+        overrideReason: { type: string, nullable: true, maxLength: 200 }
+        version: { type: integer }
+    TmsDispatchAssignResult:
+      type: object
+      properties:
+        dispatchId: { type: string }
+        dispatchNo: { type: string }
+        status: { $ref: '#/components/schemas/TmsDispatchStatus' }
+        vehicleNo: { type: string }
+        driverName: { type: string }
+        shipments:
+          type: array
+          items:
+            type: object
+            properties:
+              orderId: { type: string }
+              shipmentId: { type: string }
+              shipmentNo: { type: string }
+        warnings:
+          type: array
+          items: { type: string, example: WARN_TIME_LIMIT_CONTINUOUS }
+        assignmentSynced: { type: boolean }
+        version: { type: integer }
+    TmsDispatchReassignRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 200 }
+        newVehicleId: { type: string, nullable: true }
+        newDriverId: { type: string, nullable: true }
+        newDriverShiftId: { type: string, nullable: true }
+        segmentId: { type: string, nullable: true }
+        version: { type: integer }
+    TmsRouteOptimizeRequest:
+      type: object
+      required: [orderIds, siteId, planDate]
+      properties:
+        orderIds:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { type: string }
+        siteId: { type: string }
+        planDate: { type: string, format: date }
+        preferSelfOwned: { type: boolean, default: true }
+        maxCandidates: { type: integer, default: 3, maximum: 10 }
+    TmsRouteCandidate:
+      type: object
+      properties:
+        vehicleId: { type: string }
+        vehicleNo: { type: string }
+        vehicleType: { $ref: '#/components/schemas/VehicleType' }
+        driverId: { type: string }
+        driverName: { type: string }
+        driverShiftId: { type: string, nullable: true }
+        score: { type: number, description: 0-100 综合评分 }
+        plannedDistanceKm: { type: number }
+        plannedMinutes: { type: integer }
+        estimatedCost: { type: number }
+        loadRate: { type: number }
+        warnings:
+          type: array
+          items: { type: string }
+        stopSequence:
+          type: array
+          items:
+            type: object
+            properties:
+              seq: { type: integer }
+              stopType: { type: string }
+              orderId: { type: string, nullable: true }
+              city: { type: string }
+    TmsRouteOptimizeResult:
+      type: object
+      properties:
+        candidates:
+          type: array
+          items: { $ref: '#/components/schemas/TmsRouteCandidate' }
+        rejected:
+          type: array
+          items:
+            type: object
+            properties:
+              vehicleId: { type: string }
+              reasonCode: { type: string, example: CAPACITY_EXCEEDED }
+              reason: { type: string }
+        cacheTtlSeconds: { type: integer }
+    DriverShift:
+      type: object
+      properties:
+        id: { type: string }
+        driverId: { type: string }
+        driverName: { type: string }
+        shiftDate: { type: string, format: date }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        shiftType: { type: string, enum: [DAY, NIGHT, LONG_HAUL] }
+        vehicleId: { type: string, nullable: true }
+        maxDrivingMinutes: { type: integer, example: 480 }
+        maxContinuousMinutes: { type: integer, example: 240 }
+        status: { $ref: '#/components/schemas/DriverShiftStatus' }
+        version: { type: integer }
+    DriverShiftRequest:
+      type: object
+      required: [driverId, shiftDate, startAt, endAt]
+      properties:
+        driverId: { type: string }
+        shiftDate: { type: string, format: date }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        shiftType: { type: string, enum: [DAY, NIGHT, LONG_HAUL], default: DAY }
+        vehicleId: { type: string, nullable: true }
+        maxDrivingMinutes: { type: integer, default: 480 }
+        maxContinuousMinutes: { type: integer, default: 240 }
+    TmsVehicle:
+      type: object
+      properties:
+        id: { type: string }
+        vehicleNo: { type: string, example: 沪A12345 }
+        assetId: { type: string, nullable: true, description: EAM 资产 ID（SoR 在 EAM） }
+        vehicleType: { $ref: '#/components/schemas/VehicleType' }
+        isRefrigerated: { type: boolean }
+        tempMinC: { type: number, nullable: true }
+        tempMaxC: { type: number, nullable: true }
+        ratedWeightKg: { type: number }
+        ratedVolumeM3: { type: number }
+        maxLoadRate: { type: number, example: 95 }
+        ownerType: { type: string, enum: [SELF, OUTSOURCED] }
+        carrierId: { type: string, nullable: true }
+        deviceId: { type: string, nullable: true, description: JT808 终端号 }
+        siteId: { type: string }
+        status: { $ref: '#/components/schemas/VehicleStatus' }
+        nextMaintenanceAt: { type: string, format: date, nullable: true }
+        version: { type: integer }
+    TmsVehicleRequest:
+      type: object
+      required: [vehicleNo, vehicleType, ratedWeightKg, ratedVolumeM3, siteId]
+      properties:
+        vehicleNo: { type: string, maxLength: 32 }
+        assetId: { type: string, nullable: true }
+        vehicleType: { $ref: '#/components/schemas/VehicleType' }
+        isRefrigerated: { type: boolean, default: false }
+        tempMinC: { type: number, nullable: true }
+        tempMaxC: { type: number, nullable: true }
+        ratedWeightKg: { type: number }
+        ratedVolumeM3: { type: number }
+        maxLoadRate: { type: number, default: 95 }
+        ownerType: { type: string, enum: [SELF, OUTSOURCED], default: SELF }
+        carrierId: { type: string, nullable: true }
+        deviceId: { type: string, nullable: true }
+        siteId: { type: string }
+        status: { $ref: '#/components/schemas/VehicleStatus' }
+    TmsTripStartRequest:
+      type: object
+      properties:
+        startOdometerKm: { type: number }
+        startedAt: { type: string, format: date-time }
+        version: { type: integer }
+    TmsTripStartResult:
+      type: object
+      properties:
+        dispatchId: { type: string }
+        status: { $ref: '#/components/schemas/TmsDispatchStatus' }
+        tripStartedAt: { type: string, format: date-time }
+        shipments:
+          type: array
+          items:
+            type: object
+            properties:
+              shipmentId: { type: string }
+              shipmentNo: { type: string }
+              status: { type: string }
+        version: { type: integer }
+    TmsTripCompleteRequest:
+      type: object
+      required: [endOdometerKm]
+      properties:
+        endOdometerKm: { type: number }
+        completedAt: { type: string, format: date-time }
+        waitingMinutes: { type: integer, nullable: true }
+        goodsDamage: { type: boolean, default: false }
+        version: { type: integer }
+    TmsTripCompleteResult:
+      type: object
+      properties:
+        dispatchId: { type: string }
+        status: { $ref: '#/components/schemas/TmsDispatchStatus' }
+        actualDistanceKm: { type: number }
+        drivingMinutes: { type: integer }
+        idleMinutes: { type: integer }
+        waitingMinutes: { type: integer, nullable: true }
+        tripCompletedAt: { type: string, format: date-time }
+        version: { type: integer }
+    TmsTripAdjustRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 200 }
+        actualDistanceKm: { type: number, nullable: true }
+        drivingMinutes: { type: integer, nullable: true }
+        waitingMinutes: { type: integer, nullable: true }
+    TmsDispatchProgress:
+      type: object
+      properties:
+        dispatchNo: { type: string }
+        status: { $ref: '#/components/schemas/TmsDispatchStatus' }
+        vehicleNo: { type: string, nullable: true }
+        driverName: { type: string, nullable: true }
+        windowStart: { type: string, format: date-time }
+        windowEnd: { type: string, format: date-time }
+        tripStartedAt: { type: string, format: date-time, nullable: true }
+        tripCompletedAt: { type: string, format: date-time, nullable: true }
+        shipments:
+          type: array
+          items:
+            type: object
+            properties:
+              shipmentNo: { type: string }
+              status: { type: string }
+              deliveredAt: { type: string, format: date-time, nullable: true }
+    # ---------------------------------------------------------------- SCM-V02 轨迹围栏温控
+
+    TmsTelemetryPoint:
+      type: object
+      required: [eventTime, lat, lng]
+      properties:
+        seqNo: { type: integer, format: int64, nullable: true, description: 设备流水号（source=JT808 必填） }
+        eventTime: { type: string, format: date-time, description: 业务时间（设备上报时间） }
+        lat: { type: number, format: double, minimum: -90, maximum: 90 }
+        lng: { type: number, format: double, minimum: -180, maximum: 180 }
+        speedKph: { type: number, nullable: true }
+        direction: { type: integer, nullable: true, minimum: 0, maximum: 359 }
+        mileageKm: { type: number, nullable: true }
+        accOn: { type: boolean, nullable: true }
+        temperatureC: { type: number, nullable: true }
+        humidityPct: { type: number, nullable: true }
+        isBackfill: { type: boolean, default: false }
+        shipmentId: { type: string, nullable: true, description: source=DRIVER_APP/MANUAL 时必填 }
+    TmsTelemetryRequest:
+      type: object
+      required: [source, points]
+      properties:
+        source: { type: string, enum: [JT808, DRIVER_APP, MANUAL] }
+        deviceId: { type: string, nullable: true, maxLength: 64 }
+        batchId: { type: string, nullable: true, maxLength: 64 }
+        operatorId: { type: string, nullable: true, description: 手工补录时的操作人 }
+        points:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { $ref: '#/components/schemas/TmsTelemetryPoint' }
+    TmsTelemetryResult:
+      type: object
+      properties:
+        accepted: { type: integer }
+        duplicated: { type: integer }
+        rejected: { type: integer }
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              seqNo: { type: integer, format: int64, nullable: true }
+              accepted: { type: boolean }
+              reason: { type: string, nullable: true, example: DUPLICATE }
+              shipmentId: { type: string, nullable: true }
+              alertIds:
+                type: array
+                items: { type: string }
+              backfill: { type: boolean }
+        gapDetected: { type: boolean }
+        lastSeqNo: { type: integer, format: int64, nullable: true }
+    TmsTrackNode:
+      type: object
+      properties:
+        nodeType: { type: string, enum: [PICKUP, DEPART, TRANSIT, ARRIVE, DELIVERED, EXCEPTION] }
+        nodeTypeLabel: { type: string }
+        location: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        operator: { type: string, nullable: true }
+        nodeTime: { type: string, format: date-time }
+    TmsTrackPoint:
+      type: object
+      properties:
+        eventTime: { type: string, format: date-time }
+        lat: { type: number }
+        lng: { type: number }
+        speedKph: { type: number, nullable: true }
+        temperatureC: { type: number, nullable: true }
+        source: { type: string }
+        isBackfill: { type: boolean }
+    TmsTrack:
+      type: object
+      properties:
+        shipmentId: { type: string }
+        shipmentNo: { type: string }
+        vehicleNo: { type: string, nullable: true }
+        driverName: { type: string, nullable: true }
+        nodes:
+          type: array
+          items: { $ref: '#/components/schemas/TmsTrackNode' }
+        points:
+          type: array
+          items: { $ref: '#/components/schemas/TmsTrackPoint' }
+        summary:
+          type: object
+          properties:
+            distanceKm: { type: number }
+            durationMinutes: { type: integer }
+            maxSpeedKph: { type: number, nullable: true }
+            stopCount: { type: integer }
+            stopMinutes: { type: integer }
+            gpsLostWindows:
+              type: array
+              items:
+                type: object
+                properties:
+                  from: { type: string, format: date-time }
+                  to: { type: string, format: date-time }
+            excursionCount: { type: integer }
+        truncated: { type: boolean }
+        detailUrl: { type: string, nullable: true, description: 截断时的签名明细地址（15 分钟有效） }
+    TmsTrackPublic:
+      type: object
+      description: 开放接口轨迹（隐私最小化：节点 + 城市，不下发连续点）
+      properties:
+        shipmentNo: { type: string }
+        status: { type: string }
+        nodes:
+          type: array
+          items:
+            type: object
+            properties:
+              nodeType: { type: string }
+              city: { type: string }
+              nodeTime: { type: string, format: date-time }
+        currentCity: { type: string, nullable: true }
+        lastUpdatedAt: { type: string, format: date-time, nullable: true }
+        etaAt: { type: string, format: date-time, nullable: true }
+    TmsTemperatureCurve:
+      type: object
+      properties:
+        shipmentId: { type: string }
+        shipmentNo: { type: string }
+        tempMinC: { type: number }
+        tempMaxC: { type: number }
+        minC: { type: number, nullable: true }
+        maxC: { type: number, nullable: true }
+        avgC: { type: number, nullable: true }
+        excursionCount: { type: integer }
+        excursionWindows:
+          type: array
+          items:
+            type: object
+            properties:
+              startedAt: { type: string, format: date-time }
+              endedAt: { type: string, format: date-time, nullable: true }
+              minC: { type: number }
+              maxC: { type: number }
+              durationMinutes: { type: integer }
+        points:
+          type: array
+          items:
+            type: object
+            properties:
+              eventTime: { type: string, format: date-time }
+              temperatureC: { type: number }
+              isExcursion: { type: boolean }
+              isSampled: { type: boolean }
+        hasSensorData: { type: boolean }
+    TmsGeofenceRequest:
+      type: object
+      required: [code, name, siteId, fenceType, purpose]
+      properties:
+        code: { type: string, maxLength: 32 }
+        name: { type: string, maxLength: 64 }
+        siteId: { type: string }
+        fenceType: { type: string, enum: [CIRCLE, POLYGON] }
+        purpose: { $ref: '#/components/schemas/GeofencePurpose' }
+        centerLat: { type: number, nullable: true, description: fenceType=CIRCLE 必填 }
+        centerLng: { type: number, nullable: true }
+        radiusM: { type: integer, nullable: true, description: fenceType=CIRCLE 必填 }
+        polygon:
+          type: array
+          nullable: true
+          description: fenceType=POLYGON 必填，[lat, lng] 顶点数组，3-50 点
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items: { type: number }
+        priority: { type: integer, default: 100 }
+        alertOnEnter: { type: boolean, default: true }
+        alertOnExit: { type: boolean, default: true }
+        debounceMinutes: { type: integer, default: 5 }
+        status: { type: string, enum: [ACTIVE, DISABLED], default: ACTIVE }
+    TmsGeofence:
+      allOf:
+        - $ref: '#/components/schemas/TmsGeofenceRequest'
+        - type: object
+          properties:
+            id: { type: string }
+            areaSqm: { type: number, nullable: true }
+            version: { type: integer }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    TmsAlert:
+      type: object
+      properties:
+        id: { type: string }
+        shipmentId: { type: string, nullable: true }
+        shipmentNo: { type: string, nullable: true }
+        dispatchId: { type: string, nullable: true }
+        vehicleNo: { type: string, nullable: true }
+        driverName: { type: string, nullable: true }
+        alertType: { $ref: '#/components/schemas/TmsAlertType' }
+        alertTypeLabel: { type: string }
+        severity: { type: string, enum: [LOW, MEDIUM, HIGH] }
+        geofenceId: { type: string, nullable: true }
+        geofenceName: { type: string, nullable: true }
+        occurredAt: { type: string, format: date-time }
+        lat: { type: number, nullable: true }
+        lng: { type: number, nullable: true }
+        thresholdValue: { type: number, nullable: true }
+        actualValue: { type: number, nullable: true }
+        status: { $ref: '#/components/schemas/TmsAlertStatus' }
+        ackedBy: { type: string, nullable: true }
+        ackedAt: { type: string, format: date-time, nullable: true }
+        exceptionId: { type: string, nullable: true }
+        closedAt: { type: string, format: date-time, nullable: true }
+        version: { type: integer }
+    TmsAlertPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/TmsAlert' }
+    TmsAlertActionRequest:
+      type: object
+      properties:
+        note: { type: string, maxLength: 300 }
+        version: { type: integer }
+    TmsAlertEscalateRequest:
+      type: object
+      required: [exceptionType, description]
+      properties:
+        exceptionType: { type: string, enum: [DEVIATION, DELAY, TEMP, LOSS, DAMAGE] }
+        severity: { type: string, enum: [LOW, MEDIUM, HIGH], default: MEDIUM }
+        description: { type: string, maxLength: 500 }
+        version: { type: integer }
+    # ---------------------------------------------------------------- SCM-V03 运费计费与对账
+
+    FreightRateInput:
+      type: object
+      required: [seq, lowerBound, unitPrice, rateUnit]
+      properties:
+        seq: { type: integer, minimum: 1 }
+        lowerBound: { type: number, description: 含下界，首档为 0 }
+        upperBound: { type: number, nullable: true, description: 不含上界，末档为空（无穷） }
+        unitPrice: { type: number, description: 6 位小数，≥ 0 }
+        baseCharge: { type: number, default: 0, description: 该档起步价 }
+        rateUnit: { type: string, enum: [KG, M3, KM, TRIP, CHARGEABLE_KG] }
+    FreightSurchargeInput:
+      type: object
+      required: [surchargeType, calcMethod, rate, seq]
+      properties:
+        surchargeType: { type: string, enum: [FUEL, WAITING, LOADING, UNLOADING, MULTI_STOP, TEMP_CONTROL, OTHER] }
+        calcMethod: { type: string, enum: [PERCENT_OF_BASE, PER_KM, PER_HOUR, PER_STOP, FIXED] }
+        rate: { type: number }
+        freeMinutes: { type: integer, nullable: true }
+        freeStops: { type: integer, nullable: true }
+        minAmount: { type: number, nullable: true }
+        maxAmount: { type: number, nullable: true }
+        isTaxable: { type: boolean, default: true }
+        seq: { type: integer }
+    FreightRuleRequest:
+      type: object
+      required: [ruleCode, ruleName, direction, partyId, freightMode, currency, taxCode, taxRate, effectiveFrom]
+      properties:
+        ruleCode: { type: string, maxLength: 40 }
+        ruleName: { type: string, maxLength: 128 }
+        direction: { $ref: '#/components/schemas/FreightDirection' }
+        partyId: { type: string }
+        contractId: { type: string, nullable: true }
+        laneId: { type: string, nullable: true, description: 空表示全线路 }
+        transportMode: { type: string, enum: [TRUCK], default: TRUCK }
+        vehicleType: { $ref: '#/components/schemas/VehicleType' }
+        goodsCategory: { type: string, nullable: true }
+        freightMode: { $ref: '#/components/schemas/FreightMode' }
+        stairMode: { type: string, nullable: true, enum: [PROGRESSIVE, FLAT], description: freightMode=STAIR 时必填 }
+        volumeWeightRatio: { type: number, default: 167 }
+        minCharge: { type: number, default: 0 }
+        currency: { type: string, default: CNY }
+        taxCode: { type: string }
+        taxRate: { type: number, example: 0.09 }
+        effectiveFrom: { type: string, format: date }
+        effectiveTo: { type: string, format: date, nullable: true }
+        priority: { type: integer, default: 100 }
+    FreightRule:
+      type: object
+      properties:
+        id: { type: string }
+        ruleCode: { type: string }
+        ruleName: { type: string }
+        ruleVersion: { type: integer }
+        direction: { $ref: '#/components/schemas/FreightDirection' }
+        partyId: { type: string }
+        partyName: { type: string, nullable: true }
+        contractId: { type: string, nullable: true }
+        legalEntityId: { type: string }
+        laneId: { type: string, nullable: true }
+        transportMode: { type: string }
+        vehicleType: { type: string, nullable: true }
+        goodsCategory: { type: string, nullable: true }
+        freightMode: { $ref: '#/components/schemas/FreightMode' }
+        stairMode: { type: string, nullable: true }
+        volumeWeightRatio: { type: number }
+        minCharge: { type: number }
+        currency: { type: string }
+        taxCode: { type: string }
+        taxRate: { type: number }
+        effectiveFrom: { type: string, format: date }
+        effectiveTo: { type: string, format: date, nullable: true }
+        priority: { type: integer }
+        status: { $ref: '#/components/schemas/FreightRuleStatus' }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        publishedBy: { type: string, nullable: true }
+        replacedByRuleId: { type: string, nullable: true }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    FreightRuleDetail:
+      type: object
+      properties:
+        rule: { $ref: '#/components/schemas/FreightRule' }
+        rates:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/FreightRateInput'
+              - type: object
+                properties:
+                  id: { type: string }
+        surcharges:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/FreightSurchargeInput'
+              - type: object
+                properties:
+                  id: { type: string }
+        diffSummary: { type: object, nullable: true }
+    FreightRulePage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/FreightRule' }
+    FreightRateBatchRequest:
+      type: object
+      required: [rates]
+      properties:
+        rates:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/FreightRateInput' }
+        version: { type: integer }
+    FreightSurchargeBatchRequest:
+      type: object
+      required: [surcharges]
+      properties:
+        surcharges:
+          type: array
+          items: { $ref: '#/components/schemas/FreightSurchargeInput' }
+        version: { type: integer }
+    FreightCalcRequest:
+      type: object
+      required: [direction]
+      properties:
+        orderId: { type: string, nullable: true }
+        shipmentId: { type: string, nullable: true, description: 正式计费时必填其一 }
+        direction: { $ref: '#/components/schemas/FreightDirection' }
+        dryRun: { type: boolean, default: false, description: true 表示试算不落库 }
+        billDate: { type: string, format: date, description: 决定规则生效与账期 }
+        weightKg: { type: number, nullable: true, description: 试算可直接传 }
+        volumeM3: { type: number, nullable: true }
+        distanceKm: { type: number, nullable: true }
+        waitingMinutes: { type: integer, nullable: true }
+        loadingStops: { type: integer, nullable: true }
+        tempControlled: { type: boolean, nullable: true }
+        ruleId: { type: string, nullable: true, description: 试算可指定规则，否则按命中逻辑 }
+        currency: { type: string, default: CNY }
+    FreightCalcResult:
+      type: object
+      properties:
+        calcId: { type: string, nullable: true, description: dryRun=true 时为空 }
+        calcNo: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/FreightCalcStatus' }
+        direction: { $ref: '#/components/schemas/FreightDirection' }
+        ruleId: { type: string }
+        ruleVersion: { type: integer }
+        input:
+          type: object
+          properties:
+            actualWeightKg: { type: number }
+            volumeM3: { type: number }
+            volumeWeightKg: { type: number, nullable: true }
+            chargeableWeightKg: { type: number }
+            distanceKm: { type: number, nullable: true }
+            waitingMinutes: { type: integer, nullable: true }
+        amounts:
+          type: object
+          properties:
+            baseAmount: { type: number }
+            minChargeAdjust: { type: number }
+            surchargeAmount: { type: number }
+            discountAmount: { type: number }
+            untaxedAmount: { type: number }
+            taxRate: { type: number }
+            taxAmount: { type: number }
+            totalAmount: { type: number }
+            currency: { type: string }
+        breakdownUrl: { type: string, nullable: true }
+    FreightCalc:
+      type: object
+      properties:
+        id: { type: string }
+        calcNo: { type: string }
+        direction: { $ref: '#/components/schemas/FreightDirection' }
+        orderId: { type: string, nullable: true }
+        shipmentId: { type: string, nullable: true }
+        shipmentNo: { type: string, nullable: true }
+        dispatchId: { type: string, nullable: true }
+        partyId: { type: string }
+        partyName: { type: string, nullable: true }
+        legalEntityId: { type: string }
+        ruleId: { type: string }
+        ruleVersion: { type: integer }
+        billDate: { type: string, format: date }
+        actualWeightKg: { type: number }
+        volumeM3: { type: number }
+        chargeableWeightKg: { type: number }
+        distanceKm: { type: number, nullable: true }
+        baseAmount: { type: number }
+        minChargeAdjust: { type: number }
+        surchargeAmount: { type: number }
+        discountAmount: { type: number }
+        untaxedAmount: { type: number }
+        taxRate: { type: number }
+        taxAmount: { type: number }
+        totalAmount: { type: number }
+        currency: { type: string }
+        status: { $ref: '#/components/schemas/FreightCalcStatus' }
+        calcSource: { type: string, enum: [SHIPMENT_DELIVERED, MANUAL, BATCH, RECON_ADJUST] }
+        confirmedAt: { type: string, format: date-time, nullable: true }
+        voidReason: { type: string, nullable: true }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+    FreightCalcPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/FreightCalc' }
+    FreightCalcBreakdown:
+      type: object
+      properties:
+        calcId: { type: string }
+        calcNo: { type: string }
+        rule:
+          type: object
+          properties:
+            ruleId: { type: string }
+            ruleCode: { type: string }
+            ruleVersion: { type: integer }
+            freightMode: { $ref: '#/components/schemas/FreightMode' }
+            stairMode: { type: string, nullable: true }
+            volumeWeightRatio: { type: number }
+            minCharge: { type: number }
+        inputSnapshot: { type: object }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              seq: { type: integer }
+              lineType: { type: string }
+              description: { type: string }
+              quantity: { type: number, nullable: true }
+              unit: { type: string, nullable: true }
+              unitPrice: { type: number, nullable: true }
+              rate: { type: number, nullable: true }
+              amount: { type: number }
+              formula: { type: string, example: '5000.0000kg × 0.520000 = 2600.00' }
+              isTaxable: { type: boolean }
+        totals:
+          type: object
+          properties:
+            linesSum: { type: number }
+            totalAmount: { type: number }
+            balanced: { type: boolean }
+    FreightCalcBatchRequest:
+      type: object
+      properties:
+        shipmentIds:
+          type: array
+          nullable: true
+          maxItems: 500
+          items: { type: string }
+        billDateFrom: { type: string, format: date, nullable: true }
+        billDateTo: { type: string, format: date, nullable: true }
+        direction: { $ref: '#/components/schemas/FreightDirection' }
+        ruleId: { type: string, nullable: true }
+    FreightReconRequest:
+      type: object
+      required: [direction, partyId, periodStart, periodEnd]
+      properties:
+        direction: { $ref: '#/components/schemas/FreightDirection' }
+        partyId: { type: string }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        currency: { type: string, default: CNY }
+        importBatchId: { type: string, nullable: true, description: 对方账单导入批次 }
+        partyLines:
+          type: array
+          nullable: true
+          description: 直接上传对方账单明细（外部单号 + 金额 + 重量可选）
+          items:
+            type: object
+            properties:
+              externalWaybillNo: { type: string }
+              shipmentNo: { type: string, nullable: true }
+              shipDate: { type: string, format: date, nullable: true }
+              partyAmount: { type: number }
+              partyWeightKg: { type: number, nullable: true }
+    FreightReconLine:
+      type: object
+      properties:
+        id: { type: string }
+        calcId: { type: string, nullable: true }
+        shipmentId: { type: string, nullable: true }
+        shipmentNo: { type: string, nullable: true }
+        externalWaybillNo: { type: string, nullable: true }
+        shipDate: { type: string, format: date, nullable: true }
+        ourAmount: { type: number }
+        partyAmount: { type: number }
+        diffAmount: { type: number }
+        diffType: { type: string, enum: [AMOUNT_DIFF, WEIGHT_DIFF, RULE_DIFF, MISSING_IN_PARTY, MISSING_IN_SYSTEM, SURCHARGE_DIFF] }
+        resolution: { type: string, enum: [OPEN, ACCEPTED_PARTY, ADJUSTED_PARTY, WRITTEN_OFF, REJECTED, HOLD] }
+        resolutionNote: { type: string, nullable: true }
+        attachmentRefs: { type: array, nullable: true, items: { type: string } }
+        resolvedBy: { type: string, nullable: true }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+    FreightRecon:
+      type: object
+      properties:
+        id: { type: string }
+        reconNo: { type: string, example: FRC20261201000002 }
+        direction: { $ref: '#/components/schemas/FreightDirection' }
+        partyId: { type: string }
+        partyName: { type: string, nullable: true }
+        legalEntityId: { type: string }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        currency: { type: string }
+        lineCount: { type: integer }
+        matchedCount: { type: integer }
+        diffCount: { type: integer }
+        ourAmount: { type: number }
+        partyAmount: { type: number }
+        varianceAmount: { type: number }
+        varianceRate: { type: number }
+        writeOffAmount: { type: number }
+        status: { $ref: '#/components/schemas/FreightReconStatus' }
+        postStatus: { type: string, enum: [NOT_POSTED, PENDING, POSTED, FAILED] }
+        arRef: { type: string, nullable: true }
+        apRef: { type: string, nullable: true }
+        settlementId: { type: string, nullable: true }
+        confirmedAt: { type: string, format: date-time, nullable: true }
+        confirmedBy: { type: string, nullable: true }
+        disputeReason: { type: string, nullable: true }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+    FreightReconDetail:
+      type: object
+      properties:
+        recon: { $ref: '#/components/schemas/FreightRecon' }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/FreightReconLine' }
+        diffSummary:
+          type: object
+          additionalProperties: { type: integer }
+    FreightReconPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/FreightRecon' }
+    FreightReconResolveRequest:
+      type: object
+      required: [resolution, note]
+      properties:
+        resolution: { type: string, enum: [ACCEPT_PARTY, ADJUST_PARTY, WRITE_OFF, REJECT, HOLD] }
+        note: { type: string, maxLength: 300 }
+        attachmentRefs:
+          type: array
+          nullable: true
+          items: { type: string }
+        version: { type: integer }
+    FreightReconConfirmRequest:
+      type: object
+      required: [confirmNote]
+      properties:
+        confirmNote: { type: string, maxLength: 300 }
+        postToFinance: { type: boolean, default: true }
+        version: { type: integer }
+    FreightReconConfirmResult:
+      type: object
+      properties:
+        reconId: { type: string }
+        reconNo: { type: string }
+        status: { $ref: '#/components/schemas/FreightReconStatus' }
+        postStatus: { type: string }
+        varianceAmount: { type: number }
+        varianceRate: { type: number }
+        settlementId: { type: string, nullable: true }
+        arRef: { type: string, nullable: true }
+        apRef: { type: string, nullable: true }
+        confirmedAt: { type: string, format: date-time }
+        version: { type: integer }
+
+    OpenReassignRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 200 }
+        suggestedVehicleId: { type: string }
+        suggestedDriverId: { type: string }
+        contactPhone: { type: string }
+
+    OpenReassignResult:
+      type: object
+      properties:
+        requestId: { type: string }
+        dispatchId: { type: string }
+        status: { type: string, enum: [PENDING_APPROVAL, APPROVED, REJECTED] }
+        requestedAt: { type: string, format: date-time }
+
+
+
+
+
+
+
+
