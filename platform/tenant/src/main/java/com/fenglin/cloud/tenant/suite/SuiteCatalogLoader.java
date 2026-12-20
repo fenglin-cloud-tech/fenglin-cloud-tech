@@ -47,6 +47,20 @@ public class SuiteCatalogLoader {
     private static final Pattern SUITE_CODE = Pattern.compile("^[A-Za-z][A-Za-z0-9_-]{1,31}$");
     private static final Pattern SEMVER = Pattern.compile("^\\d+\\.\\d+\\.\\d+([-.+].*)?$");
 
+    /**
+     * 套件编码（内容包小写中划线）→ 行业编码（设计 01 §3.3 口径）。
+     * 内容包 suite.yaml 未声明 industry_code，若直接回退为 suiteCode，
+     * 管理端行业筛选与开通向导的 industryCode 会和前端目录/设计口径不一致。
+     */
+    private static final Map<String, String> INDUSTRY_CODES = Map.of(
+            "manufacturing", "MANUFACTURING_DISCRETE",
+            "process-manufacturing", "MANUFACTURING_PROCESS",
+            "distribution", "TRADE_DISTRIBUTION",
+            "retail-chain", "RETAIL_CHAIN",
+            "construction", "CONSTRUCTION",
+            "professional-services", "PROFESSIONAL_SERVICE",
+            "holding-group", "GROUP_HOLDING");
+
     /** IAM 既有全局角色（platform/iam db/migration 种子）；其余角色模板按 TENANT 角色创建。 */
     private static final Set<String> GLOBAL_ROLES = Set.of(
             "PLATFORM_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "SECURITY_AUDITOR",
@@ -179,7 +193,8 @@ public class SuiteCatalogLoader {
         String suiteCode = string(suite.get("code"), suiteDir.getFileName().toString());
         String suiteName = string(suite.get("name"), suiteCode);
         String version = string(suite.get("version"), "1.0.0");
-        String industryCode = string(suite.get("industry_code"), suiteCode);
+        String industryCode = firstNonBlank(string(suite.get("industry_code"), null),
+                INDUSTRY_CODES.getOrDefault(suiteCode, suiteCode));
         String minPlatformVersion = string(suite.get("min_platform_version"), "5.0.0");
         String description = firstNonBlank(
                 string(mapOrEmpty(suite.get("positioning")).get("one_liner"), null),
