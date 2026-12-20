@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { session, logout } from '../store'
+import { session, logout, hasPermission } from '../store'
 import { workbench, refreshSummary, resetWorkbench } from '../workbench-store'
 import { USING_MOCK } from '../api'
 import GlobalSearch from './GlobalSearch.vue'
@@ -14,14 +14,18 @@ defineProps({
 
 const router = useRouter()
 
-const navItems = computed(() => [
-  { key: 'home', label: '工作台', to: '/workbench', badge: 0 },
-  { key: 'search', label: '全局搜索', to: '/workbench/search', badge: 0 },
-  { key: 'todos', label: '待办中心', to: '/workbench/todos', badge: workbench.summary?.unreadTodoCount || 0 },
-  { key: 'messages', label: '消息中心', to: '/workbench/messages', badge: workbench.summary?.unreadMessageCount || 0 },
-  { key: 'apps', label: '应用中心', to: '/workbench/apps', badge: 0 },
-  { key: 'billing', label: '订阅与用量', to: '/workbench/billing', badge: 0 }
-])
+const navItems = computed(() => {
+  const items = [
+    { key: 'home', label: '工作台', to: '/workbench', badge: 0 },
+    { key: 'search', label: '全局搜索', to: '/workbench/search', badge: 0 },
+    { key: 'todos', label: '待办中心', to: '/workbench/todos', badge: workbench.summary?.unreadTodoCount || 0 },
+    { key: 'messages', label: '消息中心', to: '/workbench/messages', badge: workbench.summary?.unreadMessageCount || 0 },
+    { key: 'apps', label: '应用中心', to: '/workbench/apps', badge: 0 },
+    { key: 'billing', label: '订阅与用量', to: '/workbench/billing', badge: 0 }
+  ]
+  // 订阅与用量只对具备计费读权限的角色展示（员工无 billing:read）
+  return items.filter(item => item.key !== 'billing' || hasPermission('billing:read'))
+})
 
 onMounted(() => {
   refreshSummary({ silent: true }).catch(() => {})

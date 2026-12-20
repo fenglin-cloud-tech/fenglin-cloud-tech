@@ -9,7 +9,7 @@ import StatusState from '../components/StatusState.vue'
 import AppTile from '../components/AppTile.vue'
 import { formatRelative } from '../format'
 import { normalizeAppManifest, expandAppEntries, appendBiEntries, appendAiEntries, appendOacEntries, appendMomEntries } from '../constants'
-import { partitionAppsByUnits } from '../suite/derive'
+import { partitionAppsByUnits, entitlementUnits } from '../suite/derive'
 
 const router = useRouter()
 const route = useRoute()
@@ -34,8 +34,8 @@ let noticeTimer = null
 let searchTimer = null
 
 const hasResult = computed(() => subscribed.value.length + available.value.length > 0)
-const installedUnitCodes = computed(() => workbench.entitlements?.units || [])
-const snapshotReady = computed(() => Boolean(workbench.entitlements))
+const installedUnitCodes = computed(() => entitlementUnits(workbench.entitlements) || [])
+const snapshotReady = computed(() => entitlementUnits(workbench.entitlements) !== null)
 const subtitle = computed(() => {
   const base = `已订阅 ${subscribed.value.length} 个应用，另有 ${available.value.length} 个可开通；应用入口由租户订阅与角色权限共同决定`
   if (!snapshotReady.value) {
@@ -64,8 +64,8 @@ async function load() {
       // 权益快照失败时返回 null，应用清单按原样展示（不伪造单元）
       refreshEntitlements()
     ])
-    // 权益快照不可用时为 null（保持原清单）；快照存在时按 units 裁剪，空 units 表示全部隐藏
-    const units = workbench.entitlements ? (workbench.entitlements.units || []) : null
+    // 权益快照不可用（或从未计算）时为 null，保持原清单；已计算时按 units 裁剪
+    const units = entitlementUnits(workbench.entitlements)
     const normalizedSubscribed = (data.subscribed || []).map(normalizeAppManifest)
     const normalizedAvailable = (data.available || []).map(normalizeAppManifest)
     // 前端接管的应用（如固定资产）即使后端仍为未订阅占位，也提升为已订阅可启动入口

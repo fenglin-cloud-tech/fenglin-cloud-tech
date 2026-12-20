@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { session } from './store'
 import { workbench, refreshEntitlements } from './workbench-store'
-import { unitCodesForEntry } from './suite/derive'
+import { unitCodesForEntry, entitlementUnits } from './suite/derive'
 import LoginView from './views/LoginView.vue'
 import ActivateView from './views/ActivateView.vue'
 import TenantSelectView from './views/TenantSelectView.vue'
@@ -79,7 +79,7 @@ router.beforeEach(async to => {
     if (!workbench.entitlements) {
       await refreshEntitlements()
     }
-    const units = workbench.entitlements ? (workbench.entitlements.units || []) : null
+    const units = entitlementUnits(workbench.entitlements)
     if (Array.isArray(units)) {
       const codes = unitCodesForEntry(to.path, to.query.tab)
       if (codes.length && !codes.some(code => units.includes(code))) {

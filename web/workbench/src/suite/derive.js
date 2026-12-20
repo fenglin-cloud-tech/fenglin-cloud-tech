@@ -30,6 +30,19 @@ export function partitionAppsByUnits(apps = [], units = []) {
   }
 }
 
+// 权益快照的可用单元：空 units 且 version=0 表示该租户从未计算过权益快照（旧数据/未开通），
+// 此时回退为订阅清单；空 units 且 version>0 表示已安装单元被全部卸载，应隐藏全部入口。
+export function entitlementUnits(snapshot) {
+  if (!snapshot) {
+    return null
+  }
+  const units = Array.isArray(snapshot.units) ? snapshot.units : []
+  if (!units.length && !(Number(snapshot.version) > 0)) {
+    return null
+  }
+  return units
+}
+
 // 深链守卫：把 /apps/xxx?tab=yyy 映射到单元编码集合。
 // 同一路径可能对应多个单元（如 /apps/hcm 对应组织人事，?tab=attendance 对应考勤），
 // 命中任一已安装单元即放行；目录中无匹配时返回空集合（不做拦截，避免误伤新应用）。
