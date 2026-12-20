@@ -1,0 +1,425 @@
+openapi: 3.1.0
+info:
+  title: 丰麟云枢 · 统一搜索 API
+  version: 1.0.0
+  description: |
+    归属服务：`fl-mid-search`。索引与过滤模型见 `docs/design-any/03-统一搜索与待办消息.md`。
+    硬约束：每次查询必须携带 `tenant_id` 与调用者数据范围（组织/角色/单元订阅），服务端强制过滤，客户端不可关闭。
+    检索后端 OpenSearch 2.x，索引别名 `fl-search-{object}-v{n}`。
+servers:
+  - url: https://work.fenglincloud.com
+    description: 用户端工作台
+security:
+  - bearerAuth: []
+tags:
+  - name: Search
+    description: 搜索、联想、聚合
+  - name: Index
+    description: 索引任务（管理端）
+paths:
+  /api/search:
+    get:
+      tags: [Search]
+      operationId: search
+      summary: 统一搜索（跨单元/跨对象）
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+        - name: types
+          in: query
+          description: 对象类型，逗号分隔；缺省为调用者可见的全部类型
+          style: form
+          explode: false
+          schema:
+            type: array
+            maxItems: 20
+            items: { type: string, pattern: '^[a-z][a-z0-9_.]{2,63}$' }
+        - name: appId
+          in: query
+          schema: { type: string, maxLength: 32 }
+        - name: filters
+          in: query
+          description: '过滤表达式，JSON 字符串：{"status":["OPEN"],"dateFrom":"2026-01-01","tags":["重点"]}'
+          schema: { type: string, maxLength: 1000 }
+        - name: sort
+          in: query
+          schema: { enum: [RELEVANCE, UPDATED_DESC, CREATED_DESC], default: RELEVANCE }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+        - name: timeoutMs
+          in: query
+          description: 服务端预算，超过后降级为标题匹配并返回 partial=true
+          schema: { type: integer, minimum: 100, maximum: 2000, default: 800 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SearchResult' }
+        '400':
+          description: 查询非法（FL150101）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429':
+          description: 租户搜索配额超限（FL150105），带 Retry-After
+          headers:
+            Retry-After:
+              schema: { type: integer }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/search/suggest:
+    get:
+      tags: [Search]
+      operationId: suggest
+      summary: 输入联想（标题前缀 + 拼音首字母 + 同义词）
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 64 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 10, default: 8 }
+        - name: types
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                text: { type: string }
+                                type: { type: string }
+                                count: { type: integer }
+  /api/search/facets:
+    get:
+      tags: [Search]
+      operationId: searchFacets
+      summary: 聚合计数（按类型/状态/更新时间/所属应用）
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+        - name: types
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { type: string }
+        - name: facetFields
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            maxItems: 6
+            items: { enum: [type, appId, status, ownerId, updatedMonth, tags] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          total: { type: integer }
+                          facets:
+                            type: object
+                            additionalProperties:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  value: { type: string }
+                                  count: { type: integer }
+  /api/admin/search/index-tasks:
+    post:
+      tags: [Index]
+      operationId: createIndexTask
+      summary: 创建重建/回填任务（全量重建走新索引 + 别名切换，不中断查询）
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [mode]
+              properties:
+                mode: { enum: [FULL_REBUILD, PARTIAL_REBUILD, DRY_RUN] }
+                tenantId:
+                  type: string
+                  maxLength: 32
+                  description: 仅对指定租户重建；缺省为全平台（需平台运维权限）
+                types:
+                  type: array
+                  items: { type: string }
+                fromDate: { type: string, format: date }
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/IndexTask' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/search/index-tasks/{taskId}:
+    get:
+      tags: [Index]
+      operationId: getIndexTask
+      summary: 索引任务进度
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 40 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/IndexTask' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/internal/search/documents/{type}/{docId}:
+    put:
+      tags: [Index]
+      operationId: upsertSearchDocument
+      summary: 内部写入索引（供回填与补偿使用，事件链路为主）
+      parameters:
+        - name: type
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-z][a-z0-9_.]{2,63}$' }
+        - name: docId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 128 }
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/TenantHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SearchDocument' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          indexed: { type: boolean }
+                          version: { type: integer }
+        '409':
+          description: 版本回退（FL150104），旧版本事件被丢弃
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 80 }
+    TenantHeader:
+      name: X-FL-Tenant
+      in: header
+      required: true
+      schema: { type: string, maxLength: 32 }
+  responses:
+    Unauthorized:
+      description: 未认证
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: 无权限（FL150103）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 不存在
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 已有重建任务在运行（FL150102）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Envelope:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        requestId: { type: string }
+        data: { type: [object, 'null'], additionalProperties: true }
+    Error:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, pattern: '^FL\d{6}$' }
+        message: { type: string }
+        requestId: { type: string }
+    SearchResult:
+      type: object
+      required: [items, page, partial]
+      properties:
+        total: { type: integer }
+        partial:
+          type: boolean
+          description: true 表示超时降级（仅标题/近期数据），前端需提示“结果可能不完整”
+        took:
+          type: integer
+          description: 服务端耗时（毫秒）
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SearchHit' }
+        page: { $ref: '#/components/schemas/PageInfo' }
+        failedTypes:
+          type: array
+          items: { type: string }
+          description: 部分对象检索失败时列出，前端可重试
+    SearchHit:
+      type: object
+      required: [type, docId, title, url]
+      properties:
+        type: { type: string }
+        docId: { type: string }
+        title: { type: string }
+        titleHighlight: { type: string }
+        summary: { type: string }
+        highlights:
+          type: array
+          items: { type: string }
+        appId: { type: string }
+        appName: { type: string }
+        ownerId: { type: string }
+        orgId: { type: string }
+        status: { type: string }
+        updatedAt: { type: string, format: date-time }
+        score: { type: number }
+        url: { type: string, description: 相对路由，由前端拼接微应用前缀 }
+        badges:
+          type: array
+          items: { type: string }
+    PageInfo:
+      type: object
+      required: [page, size, total]
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        total: { type: integer }
+    IndexTask:
+      type: object
+      required: [taskId, mode, status]
+      properties:
+        taskId: { type: string }
+        mode: { enum: [FULL_REBUILD, PARTIAL_REBUILD, DRY_RUN] }
+        status: { enum: [PENDING, RUNNING, SUCCEEDED, FAILED, CANCELLED] }
+        tenantId: { type: [string, 'null'] }
+        types:
+          type: array
+          items: { type: string }
+        progress:
+          type: object
+          properties:
+            total: { type: integer }
+            done: { type: integer }
+            failed: { type: integer }
+            percent: { type: number }
+        targetAlias: { type: string }
+        startedAt: { type: [string, 'null'], format: date-time }
+        finishedAt: { type: [string, 'null'], format: date-time }
+        errorMessage: { type: [string, 'null'] }
+    SearchDocument:
+      type: object
+      additionalProperties: false
+      required: [tenantId, type, docId, title, url, version, updatedAt]
+      properties:
+        tenantId: { type: string, maxLength: 32 }
+        type: { type: string }
+        docId: { type: string }
+        title: { type: string, maxLength: 500 }
+        summary: { type: string, maxLength: 2000 }
+        body: { type: string, maxLength: 20000, description: '可检索正文，入库前按字段策略脱敏' }
+        keywords:
+          type: array
+          items: { type: string }
+        appId: { type: string }
+        unitCode: { type: string }
+        permissionCode: { type: string }
+        ownerId: { type: string }
+        orgId: { type: string }
+        status: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+        url: { type: string, maxLength: 500 }
+        version: { type: integer, minimum: 1, description: 数据版本，索引按 max(version) 收敛 }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean, default: false }
