@@ -7,10 +7,12 @@ suite:
   name_en: Education Suite
   version: 1.0.0
   content_type: 行业内容包
-  release_status: 待评审
+  release_status: 候选（不纳入首发）
   updated_at: "2026-12-20"
   owner: 业务域产品组
   brand: 丰麟云枢
+  candidate: true
+  candidate_reason: 不属《01-行业套件设计》§3.3 首发 7 套件，保留为候选，不随首发打包
 
   positioning:
     one_liner: 面向院校与教育集团的运营管理套件：师资人事、财务预算、采购资产、招生线索、教研项目与档案知识。
@@ -48,7 +50,9 @@ suite:
 
   coverage:
     covered_units: 29
-    optional_units: 5
+    optional_units: 1
+    optional_units_extra: 4
+    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元"
     domains: [HCM, PAY, EXP, CRM, SCM, EAM, FIN, OAC, PM, BI, AI]
     basis: 仅覆盖管理与运营后台；教务/学籍/收费缺口单列 gaps.md
 

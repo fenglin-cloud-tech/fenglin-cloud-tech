@@ -1,11 +1,11 @@
-# 丰麟云枢 · 智能制造行业套件（manufacturing）
+# 丰麟云枢 · 离散制造行业套件（manufacturing）
 # 内容资产，不含业务代码：仅描述在现有 47 个业务单元之上的行业开通组合、菜单、角色、KPI 与主数据。
 # 事实基线：仓库分支 trae/agent-365f4af3d100ec5f（提交 492c9f5），单元版本取各模块 0.1.0。
 
 suite:
   code: manufacturing
-  name: 智能制造行业套件
-  name_en: Smart Manufacturing Suite
+  name: 离散制造行业套件
+  name_en: Discrete Manufacturing Suite
   version: 1.0.0
   content_type: 行业内容包
   release_status: 待评审
@@ -14,7 +14,7 @@ suite:
   brand: 丰麟云枢
 
   positioning:
-    one_liner: 以「订单到交付 + 采购到付款 + 设备到质量」三条闭环为主轴的制造业开通包。
+    one_liner: 以「订单到交付 + 采购到付款 + 设备到质量」三条闭环为主轴的离散制造业开通包。
     value:
       - 销售订单、主生产计划、物料需求、产能排程、车间报工在同一条链路上贯通，订单交期可回算。
       - 批次追溯与 NCR/8D 把质量事件落到具体工单、批次、工序与设备。
@@ -24,7 +24,8 @@ suite:
       - 不提供实际成本法/标准成本差异分摊的制造成本核算（见 gaps.md G-01）。
       - 不提供 PLM 图文档与 CAD 集成、模具寿命管理（见 gaps.md G-02）。
     assumptions:
-      - 本轮仓库 README 与 docs/architecture/01 未定义行业套件内容，行业组合按现有 47 单元真实能力收敛，属本轮假设。
+      - 首发口径按《01-行业套件设计》§3.3 的 7 个首发套件定义确定：本套件对应「离散制造」，面向按 BOM/工艺路线离散加工与装配的制造企业。
+      - 本轮内容仍按现有 47 单元真实能力收敛，未新增单元。
       - 套件不新增数据库、不改业务代码；所有“开关”均落在应用订阅（wb_app_subscription）与内容配置层。
 
   target:
@@ -51,7 +52,9 @@ suite:
 
   coverage:
     covered_units: 24
-    optional_units: 10
+    optional_units: 6
+    optional_units_extra: 4
+    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元"
     domains: [MOM, SCM, FIN, EAM, HCM, PAY, EXP, GRC, OAC, BI, AI]
     basis: 全部能力来自仓库已交付单元；未覆盖能力逐条写入 gaps.md
 
@@ -598,7 +601,7 @@ suite:
       name: 标准开通组合（18 单元）
       units: [fl-mom-bom, fl-mom-planning, fl-mom-execution, fl-mom-quality, fl-mom-equipment, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-asset, fl-hcm, fl-hcm-att, fl-pay]
       scenario: 覆盖生产、采购、库存、财务、资产、人事薪酬的完整日常运营
-      note: 建议作为制造业标准报价组合
+      note: 建议作为离散制造业标准报价组合
     - code: full
       name: 全量组合（24 单元）
       units: [fl-mom-bom, fl-mom-planning, fl-mom-execution, fl-mom-quality, fl-mom-equipment, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-scm-replenishment, fl-scm-logistics, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-asset, fl-eam-facility, fl-hcm, fl-hcm-att, fl-pay, fl-hcm-training, fl-ctr, fl-grc-audit, fl-bi]

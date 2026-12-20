@@ -1,4 +1,4 @@
-# 丰麟云枢 · 零售连锁行业套件 角色与权限
+# 丰麟云枢 · 连锁零售行业套件 角色与权限
 # 角色码与权限码全部复用平台既有定义，未新增权限码；权限清单逐条来自 IAM 迁移脚本。
 # 事实来源：platform/iam/src/main/resources/db/migration/V*__*_permissions.sql、V2__seed.sql、V103/V104
 suite: retail-chain

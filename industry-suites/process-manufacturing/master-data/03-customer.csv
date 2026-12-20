@@ -1,0 +1,6 @@
+code,name,short_name,industry,company_scale,region,level,status,owner_name,province,city,address,source
+ACC-PMF-0001,华东新材料集团有限公司,华东新材,涂料与新材料,LARGE,华东,KA,ACTIVE,张销售,上海市,上海市,上海市金山区化工区纬三路 88 号,REFERRAL
+ACC-PMF-0002,苏州食品配料有限公司,苏州配料,食品饮料,MEDIUM,华东,A,ACTIVE,张销售,江苏省,苏州市,苏州市吴中区兴业路 12 号,WEBSITE
+ACC-PMF-0003,宁波医药中间体股份有限公司,宁波医中,医药中间体,LARGE,华东,A,ACTIVE,李销售,浙江省,宁波市,宁波市北仑区港城路 26 号,EXHIBITION
+ACC-PMF-0004,广州日化用品有限公司,广州日化,日化,MEDIUM,华南,B,ACTIVE,李销售,广东省,广州市,广州市白云区太和镇工业大道 9 号,PHONE
+ACC-PMF-0005,天津精化贸易有限公司,天津精化,贸易分销,MEDIUM,华北,B,POTENTIAL,张销售,天津市,天津市,天津市滨海新区临港经济区 5 号,WEBSITE

@@ -1,0 +1,99 @@
+# process-manufacturing 预置主数据字段映射
+# 业务键列（legal_entity_name、parent_code、plant_code、workshop_code、routing_no、work_center_code）在导入时解析为外键 id；其余列名与仓库真实表字段一致。
+suite: process-manufacturing
+version: 1.0.0
+encoding: UTF-8
+prerequisites:
+  - 租户 tnt_demo 与法人主体「丰麟化工科技有限公司」已存在（hcm_legal_entity）
+  - 工厂 PLANT-SH 已存在（mom_plant，演示租户种子）；车间 WS-REACT、WS-FILL 需先按 mom_workshop 创建（种子中只有 WS-MACH、WS-ASSY）
+import_order:
+  - 1. 01-org.csv
+  - 2. 02-position.csv
+  - 3. 03-customer.csv
+  - 4. 04-supplier.csv
+  - 5. 05-material.csv
+  - 6. 06-account.csv
+  - 7. 07-warehouse.csv
+  - 8. 08-work-center.csv
+  - 9. 09-routing.csv
+  - 10. 10-routing-operation.csv
+  - 11. 11-process-param.csv
+files:
+  01-org.csv:
+    target_table: hcm_department
+    columns: legal_entity_name→hcm_legal_entity.name / hcm_department.code,name,parent_code(→code),level_no,status,sort_order
+    note: parent_code 通过 code 解析父级；导入时按 level_no 自上而下建树
+  02-position.csv:
+    target_table: hcm_position
+    columns: code,name,job_family,job_level,status
+  03-customer.csv:
+    target_table: crm_account
+    columns: code,name,short_name,industry,company_scale,region,level,status,owner_name,province,city,address,source
+  04-supplier.csv:
+    target_table: scm_supplier
+    columns: code,name,category_code,category_name,level,status,tax_no,contact_name,contact_phone,payment_terms,currency
+    note: category_code 固定为 SUP-RAW（基础原料）/SUP-AUX（助剂）/SUP-PKG（包材）/SUP-LOG（危化品运输）
+  05-material.csv:
+    target_table: scm_material
+    columns: sku,name,spec,unit,category,batch_managed,safety_stock,status
+    note: 流程制造全部物料 batch_managed=TRUE；表内无有效期/复验期字段，效期管理见 gaps.md G-12
+  06-account.csv:
+    target_table: fin_account
+    columns: code,name,parent_code,level_no,account_type,balance_direction,auxiliary_dims,sort_order,status
+    note: 含流程制造专用科目 1405 库存商品、5101 制造费用、660208 修理费
+  07-warehouse.csv:
+    target_table: scm_warehouse
+    columns: code,name,address,manager,status
+    note: 溶剂罐区用仓库实体表达，罐位用 scm_location 二级维护；罐区计量缺口见 gaps.md G-13
+  08-work-center.csv:
+    target_table: mom_work_center
+    columns: plant_code,workshop_code,code,name,capacity_minutes_per_day,efficiency,status
+    note: 反应釜按 1440 分钟（连续三班）建模，灌装线按 960 分钟（两班）建模
+  09-routing.csv:
+    target_table: mom_routing
+    columns: routing_no,material_code,material_name,version,status,plant_code,effective_from,effective_to,description
+    note: 一条记录对应一个成品的完整工艺路线；status 取 RELEASED
+  10-routing-operation.csv:
+    target_table: mom_routing_operation
+    columns: routing_no(→routing_id),seq_no,operation_code,name,work_center_code,setup_minutes,run_minutes_per_unit,queue_minutes,description
+    note: 工序不单独建表导入，随工艺路线一并写入
+  11-process-param.csv:
+    target_table: mom_operation_parameter
+    columns: routing_no+seq_no(→operation_id),param_key,param_value,unit,remark
+    note: 键值对承载温度、转速、滴加时长等工艺参数；无区间校验与越限阻断，见 gaps.md G-11
+data_volume:
+  01-org.csv: 14 行
+  02-position.csv: 15 行
+  03-customer.csv: 5 行
+  04-supplier.csv: 5 行
+  05-material.csv: 8 行
+  06-account.csv: 37 行
+  07-warehouse.csv: 5 行
+  08-work-center.csv: 5 行
+  09-routing.csv: 2 行
+  10-routing-operation.csv: 7 行
+  11-process-param.csv: 14 行
+resolutions:
+  01-org.csv:
+    legal_entity_name: 按 hcm_legal_entity.name 唯一匹配 → hcm_department.legal_entity_id
+    parent_code: 按同租户 hcm_department.code 匹配 → hcm_department.parent_id
+    path: 导入器按父子链生成 materialized path
+  06-account.csv:
+    parent_code: 按同租户 fin_account.code 匹配 → fin_account.parent_id
+  08-work-center.csv:
+    plant_code: 按同租户 mom_plant.code 匹配 → mom_work_center.plant_id
+    workshop_code: 按同租户 mom_workshop.code 匹配 → mom_work_center.workshop_id
+  09-routing.csv:
+    plant_code: 按同租户 mom_plant.code 匹配 → mom_routing.plant_id
+    material_code: 按同租户 scm_material.sku 匹配 → mom_routing.material_id
+  10-routing-operation.csv:
+    routing_no: 按同租户 mom_routing.routing_no 匹配 → mom_routing_operation.routing_id
+    work_center_code: 按同租户 mom_work_center.code 匹配 → mom_routing_operation.work_center_id
+  11-process-param.csv:
+    routing_no+seq_no: 按同租户 mom_routing_operation 定位 → mom_operation_parameter.operation_id
+
+rules:
+  - 主数据为主数据域预置内容，不新增表结构；导入前须已存在对应租户、法人主体、工厂与车间
+  - 客户/供应商/物料/科目均受 tenant_id 隔离，导入脚本须显式写入租户
+  - 会计科目在仓库基线 29 个科目上追加行业科目，未改动既有科目编码
+  - 工艺路线与工序参数为内容资产，导入后仍需业务在 MOM 界面发布（status 置 RELEASED 由导入器按 CSV 写入）
