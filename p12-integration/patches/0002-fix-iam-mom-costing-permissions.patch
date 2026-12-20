@@ -1,0 +1,255 @@
+From af9a6bc350a0b2ba396ae452bc1f599e0a467cb7 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E4=B8=B0=E9=BA=9F=E4=BA=91=E5=88=9B=20=E5=90=8E=E7=AB=AF?=
+ <backend@fenglin-cloud.tech>
+Date: Sun, 20 Dec 2026 21:30:55 +0800
+Subject: [PATCH 2/2] =?UTF-8?q?fix(iam):=20=E8=A1=A5=E9=BD=90=20MOM=20?=
+ =?UTF-8?q?=E6=88=90=E6=9C=AC=E6=A0=B8=E7=AE=97=E6=9D=83=E9=99=90=E7=82=B9?=
+ =?UTF-8?q?=20V127=20=E4=B8=8E=E6=9D=83=E9=99=90=E6=B5=8B=E8=AF=95?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+P12 合入的制造成本核算（MOM-V01）只声明了 mom:cost:read / mom:cost:run，
+IAM 未落库，生产环境无角色可查询或运行成本核算（测试靠 X-FL-Perms 注入绕过）。
+
+- 新增 IAM V127__mom_costing_permissions.sql：登记两个权限点，按现有角色目录绑定
+  PLATFORM_ADMIN、TENANT_ADMIN（读写）、FINANCE_MANAGER / FINANCE_ACCOUNTANT（读写）、
+  FINANCE_AUDITOR / FINANCE_VIEWER / PRODUCTION_PLANNER / WORKSHOP_SUPERVISOR（只读）。
+- 新增 IAM MomCostPermissionSeedTest：断言权限码、管理员与财务岗位双向授权、
+  生产管理角色只读、run 不得脱离 read，且授权角色码均在平台角色目录内。
+- 新增 MOM MomCostPermissionSeedTest：反射收集 MomController 成本端点的
+  @RequirePermission，断言权限点均已在 IAM 迁移登记（缺失即失败）。
+---
+ .../cloud/mom/MomCostPermissionSeedTest.java  | 87 ++++++++++++++++
+ .../V127__mom_costing_permissions.sql         | 21 ++++
+ .../cloud/iam/MomCostPermissionSeedTest.java  | 99 +++++++++++++++++++
+ 3 files changed, 207 insertions(+)
+ create mode 100644 domains/mom/src/test/java/com/fenglin/cloud/mom/MomCostPermissionSeedTest.java
+ create mode 100644 platform/iam/src/main/resources/db/migration/V127__mom_costing_permissions.sql
+ create mode 100644 platform/iam/src/test/java/com/fenglin/cloud/iam/MomCostPermissionSeedTest.java
+
+diff --git a/domains/mom/src/test/java/com/fenglin/cloud/mom/MomCostPermissionSeedTest.java b/domains/mom/src/test/java/com/fenglin/cloud/mom/MomCostPermissionSeedTest.java
+new file mode 100644
+index 0000000..dcff033
+--- /dev/null
++++ b/domains/mom/src/test/java/com/fenglin/cloud/mom/MomCostPermissionSeedTest.java
+@@ -0,0 +1,87 @@
++package com.fenglin.cloud.mom;
++
++import com.fenglin.cloud.common.security.RequirePermission;
++import org.junit.jupiter.api.Test;
++
++import java.lang.reflect.Method;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.LinkedHashSet;
++import java.util.List;
++import java.util.Set;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++import java.util.stream.Stream;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++/**
++ * 制造成本核算权限契约：MomController 成本端点声明的 mom:cost:* 权限点必须已登记在 IAM 权限种子中，
++ * 防止控制器加了权限点而 IAM 未落库导致生产环境无角色可用。
++ */
++class MomCostPermissionSeedTest {
++
++    private static final Path IAM_MIGRATIONS =
++            Path.of("../../platform/iam/src/main/resources/db/migration");
++
++    private static final Pattern PERMISSION = Pattern.compile("'(mom:[a-z:]+[a-z])'");
++
++    @Test
++    void controllerDeclaresOnlyReadAndRunForCostEndpoints() {
++        assertThat(costPermissionsOnController())
++                .containsExactlyInAnyOrder("mom:cost:read", "mom:cost:run");
++    }
++
++    @Test
++    void everyCostPermissionOnControllerIsSeededInIam() throws Exception {
++        assertThat(Files.isDirectory(IAM_MIGRATIONS))
++                .as("缺少 IAM 迁移目录：" + IAM_MIGRATIONS.toAbsolutePath()).isTrue();
++        Set<String> seeded = seededMomPermissions();
++        for (String code : costPermissionsOnController()) {
++            assertThat(seeded).as("IAM 未登记成本权限点：" + code).contains(code);
++        }
++    }
++
++    /** 反射收集 MomController 类级与方法级 @RequirePermission 中的 mom:cost:* 权限点。 */
++    private Set<String> costPermissionsOnController() {
++        Set<String> codes = new LinkedHashSet<>();
++        RequirePermission typeLevel = MomController.class.getAnnotation(RequirePermission.class);
++        if (typeLevel != null) {
++            collect(typeLevel, codes);
++        }
++        for (Method method : MomController.class.getDeclaredMethods()) {
++            RequirePermission annotation = method.getAnnotation(RequirePermission.class);
++            if (annotation != null) {
++                collect(annotation, codes);
++            }
++        }
++        return codes;
++    }
++
++    private void collect(RequirePermission annotation, Set<String> codes) {
++        for (String code : annotation.value()) {
++            if (code.startsWith("mom:cost:")) {
++                codes.add(code);
++            }
++        }
++    }
++
++    /** 汇总 IAM 全部版本化迁移中登记的 mom:* 权限点。 */
++    private Set<String> seededMomPermissions() throws Exception {
++        Set<String> codes = new LinkedHashSet<>();
++        try (Stream<Path> files = Files.list(IAM_MIGRATIONS)) {
++            List<Path> migrations = files
++                    .filter(path -> path.getFileName().toString().matches("V\\d+__.*\\.sql"))
++                    .toList();
++            for (Path migration : migrations) {
++                Matcher matcher = PERMISSION.matcher(
++                        Files.readString(migration, StandardCharsets.UTF_8));
++                while (matcher.find()) {
++                    codes.add(matcher.group(1));
++                }
++            }
++        }
++        return codes;
++    }
++}
+diff --git a/platform/iam/src/main/resources/db/migration/V127__mom_costing_permissions.sql b/platform/iam/src/main/resources/db/migration/V127__mom_costing_permissions.sql
+new file mode 100644
+index 0000000..8be1f63
+--- /dev/null
++++ b/platform/iam/src/main/resources/db/migration/V127__mom_costing_permissions.sql
+@@ -0,0 +1,21 @@
++-- 制造（FL-MOM）制造成本核算（MOM-V01）权限点：成本查询 mom:cost:read、成本运行/结算 mom:cost:run。
++-- 与 domains/mom 中 MomController 成本端点（/api/mom/cost/**）的 @RequirePermission 一一对应，
++-- 补齐 V26/V27 未覆盖的 MOM-V01 成本权限，避免生产 IAM 下无角色可查/可运行成本核算。
++-- 只读与运行分离：财务与生产管理角色可查询成本，仅财务岗位与平台/租户管理员可发起成本卷积与结算。
++
++INSERT INTO role_permission (role, permission) VALUES
++ ('PLATFORM_ADMIN', 'mom:cost:read'),
++ ('PLATFORM_ADMIN', 'mom:cost:run'),
++
++ ('TENANT_ADMIN', 'mom:cost:read'),
++ ('TENANT_ADMIN', 'mom:cost:run'),
++
++ ('FINANCE_MANAGER', 'mom:cost:read'),
++ ('FINANCE_MANAGER', 'mom:cost:run'),
++ ('FINANCE_ACCOUNTANT', 'mom:cost:read'),
++ ('FINANCE_ACCOUNTANT', 'mom:cost:run'),
++
++ ('FINANCE_AUDITOR', 'mom:cost:read'),
++ ('FINANCE_VIEWER', 'mom:cost:read'),
++ ('PRODUCTION_PLANNER', 'mom:cost:read'),
++ ('WORKSHOP_SUPERVISOR', 'mom:cost:read');
+diff --git a/platform/iam/src/test/java/com/fenglin/cloud/iam/MomCostPermissionSeedTest.java b/platform/iam/src/test/java/com/fenglin/cloud/iam/MomCostPermissionSeedTest.java
+new file mode 100644
+index 0000000..c73903b
+--- /dev/null
++++ b/platform/iam/src/test/java/com/fenglin/cloud/iam/MomCostPermissionSeedTest.java
+@@ -0,0 +1,99 @@
++package com.fenglin.cloud.iam;
++
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.jdbc.core.JdbcTemplate;
++
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.List;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++/**
++ * 制造成本核算权限落库（V127）：mom:cost:read / mom:cost:run 两个权限点，
++ * 绑定平台/租户管理员、财务岗位与生产管理角色，且运行权限不得脱离只读权限单独授予。
++ */
++@SpringBootTest(properties = {
++        "spring.datasource.url=jdbc:h2:mem:iam_mom_cost_perms;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
++        "fl.audit.base-url=",
++        "fl.jwt.secret=fl-test-jwt-signing-key-7f4c2b9e1a6d8c3f5b0e",
++        "fl.security.crypto-salt=fl-test-crypto-salt-9a3f7c1e5b2d8a46",
++        "fl.kms.key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
++})
++class MomCostPermissionSeedTest {
++
++    private static final String MOM_COST_SCOPE = "permission LIKE 'mom:cost:%'";
++
++    /** 生产管理侧只读成本的角色：只能查成本，不能发起卷积与结算。 */
++    private static final List<String> READ_ONLY_ROLES = List.of(
++            "FINANCE_AUDITOR", "FINANCE_VIEWER", "PRODUCTION_PLANNER", "WORKSHOP_SUPERVISOR");
++
++    @Autowired
++    private JdbcTemplate jdbc;
++
++    @Test
++    void registersBothMomCostPermissionCodes() {
++        List<String> codes = jdbc.queryForList(
++                "SELECT DISTINCT permission FROM role_permission WHERE " + MOM_COST_SCOPE
++                        + " ORDER BY permission", String.class);
++        assertThat(codes).containsExactly("mom:cost:read", "mom:cost:run");
++    }
++
++    @Test
++    void bindsAdminsAndFinanceRolesToReadAndRun() {
++        assertThat(permissionsOf("PLATFORM_ADMIN"))
++                .contains("mom:cost:read", "mom:cost:run");
++        assertThat(permissionsOf("TENANT_ADMIN"))
++                .contains("mom:cost:read", "mom:cost:run");
++        assertThat(permissionsOf("FINANCE_MANAGER"))
++                .contains("mom:cost:read", "mom:cost:run");
++        assertThat(permissionsOf("FINANCE_ACCOUNTANT"))
++                .contains("mom:cost:read", "mom:cost:run");
++    }
++
++    @Test
++    void productionRolesReadCostWithoutRunningIt() {
++        for (String role : READ_ONLY_ROLES) {
++            List<String> permissions = permissionsOf(role);
++            assertThat(permissions).as("缺少成本只读权限：" + role).contains("mom:cost:read");
++            assertThat(permissions).as("成本运行权限越权授予：" + role)
++                    .doesNotContain("mom:cost:run");
++        }
++    }
++
++    @Test
++    void runPermissionNeverGrantedWithoutRead() {
++        Integer runOnly = jdbc.queryForObject("""
++                SELECT COUNT(*) FROM role_permission r
++                WHERE r.permission = 'mom:cost:run'
++                  AND NOT EXISTS (SELECT 1 FROM role_permission p
++                                  WHERE p.role = r.role AND p.permission = 'mom:cost:read')
++                """, Integer.class);
++        assertThat(runOnly).isZero();
++    }
++
++    @Test
++    void everyGrantedRoleExistsInPlatformRoleCatalog() throws Exception {
++        Path catalog = Path.of("../../platform/suite/src/main/resources/suite/role-catalog.txt");
++        assertThat(Files.exists(catalog)).as("缺少角色目录快照").isTrue();
++        List<String> catalogRoles = Files.readAllLines(catalog, StandardCharsets.UTF_8).stream()
++                .map(String::trim)
++                .filter(line -> !line.isEmpty() && !line.startsWith("#"))
++                .toList();
++
++        List<String> roles = jdbc.queryForList(
++                "SELECT DISTINCT role FROM role_permission WHERE " + MOM_COST_SCOPE, String.class);
++        assertThat(roles).isNotEmpty();
++        for (String role : roles) {
++            assertThat(catalogRoles).as("角色码不在平台角色目录中：" + role).contains(role);
++        }
++    }
++
++    private List<String> permissionsOf(String role) {
++        return jdbc.queryForList(
++                "SELECT permission FROM role_permission WHERE role = ?", String.class, role);
++    }
++}
