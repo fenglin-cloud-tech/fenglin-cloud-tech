@@ -1,0 +1,291 @@
+# 丰麟云枢 · 医疗健康行业套件 KPI 卡与指标口径
+# 运营后台指标 + 门诊闭环指标（HC-KPI-16~22，数据来自 /api/cln 与 /api/fin/medical）。
+# 住院、手术、病案与 DRG/DIP 指标仍为缺口，见 gaps.md。
+
+suite: healthcare
+version: 1.0.0
+updated_at: "2026-12-20"
+
+metric_sources:
+  metric_catalog:
+    - {code: metric_revenue, name: 营业收入, formula: "SUM(order_revenue.revenue_amount)", caliber: 按订单确认收入口径，含税金额，按自然月结算, unit: CNY, dimensions: [period, region, channel]}
+    - {code: metric_gross_margin, name: 毛利率, formula: "(SUM(revenue_amount) - SUM(cost_amount)) / SUM(revenue_amount)", caliber: 毛利额除以营业收入，收入为 0 时记 0, unit: "%", dimensions: [period, region]}
+    - {code: metric_headcount, name: 期末人数, formula: SUM(headcount), caliber: 按期末在册人数统计，含试用期员工, unit: 人, dimensions: [period, department]}
+    - {code: metric_inventory_value, name: 库存金额, formula: SUM(inventory_value), caliber: 按期末库存金额统计，不含在途库存, unit: CNY, dimensions: [period, warehouse]}
+
+kpis:
+  - id: HC-KPI-01
+    name: 药品与耗材库存金额
+    domain: SCM
+    unit: CNY
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_inventory_value（指标目录）
+    formula: SUM(inventory_value)
+    caliber: 期末库存金额，按药库/耗材库/科室二级库拆分，不含在途
+    dimensions: [期间, 仓库]
+    target: 按周转天数与库存定额
+    status: metric_catalog
+  - id: HC-KPI-02
+    name: 药品近效期金额
+    domain: SCM
+    unit: CNY
+    page: /apps/scm?tab=inventory
+    view_key: reservations
+    api: GET /api/scm/stock
+    formula: 距失效期 ≤ 6 个月的批次库存金额合计
+    caliber: 需批次失效期字段与预警规则；现有批次表有有效期但无近效期汇总视图
+    dimensions: [仓库, 药品分类, 失效区间]
+    target: ≤ 库存金额 5%
+    status: gap
+    gap_ref: gaps.md#G-04
+  - id: HC-KPI-03
+    name: 科室耗材领用金额
+    domain: SCM
+    unit: CNY
+    page: /apps/scm?tab=inventory
+    view_key: movements
+    api: GET /api/scm/stock-movements
+    formula: 领用出库金额按科室汇总
+    caliber: 出库类型为领用，成本按移动加权平均
+    dimensions: [科室, 耗材分类, 期间]
+    target: 按科室预算
+    status: configurable
+    note: 需在 BI 新增数据集，现只有库存金额数据集
+  - id: HC-KPI-04
+    name: 高值耗材占比
+    domain: SCM
+    unit: "%"
+    page: /apps/scm?tab=inventory
+    view_key: materials
+    api: 无
+    formula: 高值耗材领用金额 / 耗材领用总金额
+    caliber: 需高值耗材标识与逐件追溯（UDI），现有物料无该属性
+    dimensions: [科室, 期间]
+    target: 按病种结构分析
+    status: gap
+    gap_ref: gaps.md#G-09
+  - id: HC-KPI-05
+    name: 预算执行率
+    domain: FIN
+    unit: "%"
+    page: /apps/fin?tab=budget
+    view_key: variance
+    api: GET /api/fin/budget/budgets/{budgetId}/variance
+    formula: 预算执行数 / 预算数
+    caliber: 按科室与费用类别，执行数含占用与实际
+    dimensions: [科室, 预算科目, 期间]
+    target: 85%-100%
+    status: page_metric
+  - id: HC-KPI-06
+    name: 医疗设备维修响应时长
+    domain: EAM
+    unit: 小时
+    page: /apps/eam
+    view_key: assets
+    api: "POST /api/eam/assets/{assetId}/repair（单资产维修记录，无工单列表接口）"
+    formula: 首次响应时间 - 报修时间，按工单平均
+    caliber: 需维修工单记录报修与响应时间；现有字段是否完整以实施校验为准
+    dimensions: [设备分类, 科室, 期间]
+    target: ≤ 4 小时
+    status: gap
+    gap_ref: gaps.md#G-08
+  - id: HC-KPI-07
+    name: 医疗设备完好率
+    domain: EAM
+    unit: "%"
+    page: /apps/eam
+    view_key: overview
+    api: 无
+    formula: 可用设备数 / 设备总数
+    caliber: 需设备状态与停机时长，现有只有资产状态
+    dimensions: [设备分类, 科室]
+    target: ≥ 95%
+    status: gap
+    gap_ref: gaps.md#G-08
+  - id: HC-KPI-08
+    name: 供应商资质到期数
+    domain: SCM
+    unit: 家
+    page: /apps/scm?tab=supplier
+    view_key: list
+    api: GET /api/scm/suppliers
+    formula: 资质到期日 ≤ 90 天的供应商数
+    caliber: 需资质有效期字段；现有供应商只有资质文本与状态
+    dimensions: [供应商类型, 到期区间]
+    target: 到期前 90 天全部预警
+    status: gap
+    gap_ref: gaps.md#G-09
+  - id: HC-KPI-09
+    name: 培训合规完成率
+    domain: HCM
+    unit: "%"
+    page: /apps/hcm?tab=training
+    view_key: compliance
+    api: GET /api/hcm/training/compliance
+    formula: 完成必修学时人数 / 应完成人数
+    caliber: 含继续教育学分与院内必修课程
+    dimensions: [课程, 科室, 期间]
+    target: ≥ 95%
+    status: page_metric
+  - id: HC-KPI-10
+    name: 人力成本占收入比
+    domain: FIN
+    unit: "%"
+    page: /apps/bi?tab=analysis
+    view_key: query
+    api: "数据集 ds_headcount_cost + ds_order_revenue"
+    formula: 薪酬总额 / 营业收入
+    caliber: 需收入与薪酬同期间口径
+    dimensions: [期间, 院区]
+    target: ≤ 45%
+    status: configurable
+    note: 现有两个数据集可配置，但收入口径为订单确认收入，与医疗收入口径存在差异
+  - id: HC-KPI-11
+    name: 合同到期提醒数
+    domain: GRC
+    unit: 份
+    page: /apps/grc
+    view_key: reminders
+    api: GET /api/grc/reminders
+    formula: 距到期日 ≤ 阈值的履约中合同数
+    caliber: 含药品耗材采购、设备维保与合作协议
+    dimensions: [合同类型, 相对方, 到期区间]
+    target: 到期前 30 天预警
+    status: page_metric
+  - id: HC-KPI-12
+    name: 团体客户订单履约率
+    domain: CRM
+    unit: "%"
+    page: /apps/crm?tab=order
+    view_key: fulfillment
+    api: GET /api/crm/orders
+    formula: 已签收订单数 / 已确认订单数
+    caliber: 仅统计企业体检与保险机构订单
+    dimensions: [客户, 期间]
+    target: ≥ 98%
+    status: page_metric
+  - id: HC-KPI-13
+    name: 营业收入
+    domain: FIN
+    unit: CNY
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_revenue（指标目录）
+    formula: SUM(order_revenue.revenue_amount)
+    caliber: 订单确认收入口径，不等同医疗收入（门诊/住院收费）
+    dimensions: [期间, 区域, 渠道]
+    target: 按年度预算
+    status: metric_catalog
+    note: 医疗收入需 HIS 收费数据，见 G-01/G-03
+  - id: HC-KPI-14
+    name: 毛利率
+    domain: FIN
+    unit: "%"
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_gross_margin（指标目录）
+    formula: (SUM(revenue_amount) - SUM(cost_amount)) / SUM(revenue_amount)
+    caliber: 收入为 0 时记 0
+    dimensions: [期间, 区域]
+    target: 按院区设定
+    status: metric_catalog
+  - id: HC-KPI-15
+    name: 期末人数
+    domain: HCM
+    unit: 人
+    page: /apps/bi?tab=dashboard
+    view_key: list
+    api: metric_headcount（指标目录）
+    formula: SUM(headcount)
+    caliber: 期末在册，含试用期
+    dimensions: [期间, 科室]
+    target: 按编制
+    status: metric_catalog
+
+  # ---------------------------------------------------------------- 门诊闭环 KPI（MVP 已交付）
+  - id: HC-KPI-16
+    name: 门诊人次
+    domain: CLN
+    unit: 人次
+    page: /apps/cln?tab=visit
+    view_key: visit
+    api: GET /api/cln/visits
+    formula: COUNT(DISTINCT visit_id) WHERE visit_status = 'FINISHED'
+    caliber: 按就诊日期归属，跨日复诊分别计数，不含取消与爽约
+    dimensions: [院区, 科室, 医生, 期间]
+    target: 按年度门诊预算
+    status: page_metric
+  - id: HC-KPI-17
+    name: 挂号量
+    domain: CLN
+    unit: 人次
+    page: /apps/cln?tab=registration
+    view_key: registration
+    api: GET /api/cln/registrations
+    formula: COUNT(registration_id) WHERE status IN ('PAID','CHECKED_IN','FINISHED')
+    caliber: 按挂号时间归属，退号单独统计不计入有效挂号
+    dimensions: [院区, 科室, 号别, 渠道, 期间]
+    target: 按号源开放量
+    status: page_metric
+  - id: HC-KPI-18
+    name: 门诊收费金额
+    domain: FIN
+    unit: CNY
+    page: /apps/cln?tab=charge
+    view_key: charge
+    api: GET /api/fin/medical/charges
+    formula: SUM(charge_amount) - SUM(refund_amount)
+    caliber: 自费与医保个人段合计，含挂号费；退费按审批通过日期冲减
+    dimensions: [院区, 科室, 收费员, 支付方式, 期间]
+    target: 按年度收入预算
+    status: page_metric
+  - id: HC-KPI-19
+    name: 医保结算率
+    domain: FIN
+    unit: "%"
+    page: /apps/cln?tab=insurance
+    view_key: insurance
+    api: GET /api/fin/medical/settlements
+    formula: 已结算金额 / 应结算金额
+    caliber: 应结算为医保患者收费金额，已结算为生成结算清单并确认的金额
+    dimensions: [院区, 险种, 期间]
+    target: ≥ 98%
+    status: page_metric
+  - id: HC-KPI-20
+    name: 医保回款差异率
+    domain: FIN
+    unit: "%"
+    page: /apps/cln?tab=insurance
+    view_key: insurance
+    api: GET /api/fin/medical/claims
+    formula: ABS(申报金额 - 回款金额) / 申报金额
+    caliber: 按申报批次汇总，差异需登记原因
+    dimensions: [院区, 险种, 批次]
+    target: ≤ 0.5%
+    status: page_metric
+  - id: HC-KPI-21
+    name: 门诊病历签名率
+    domain: CLN
+    unit: "%"
+    page: /apps/cln?tab=emr
+    view_key: emr
+    api: GET /api/cln/emr
+    formula: 已签名病历数 / 已结束就诊数
+    caliber: 签名后不可修改；补签需重新签名并留痕
+    dimensions: [院区, 科室, 医生, 期间]
+    target: 100%
+    status: page_metric
+  - id: HC-KPI-22
+    name: 患者重复建档率
+    domain: CLN
+    unit: "%"
+    page: /apps/cln?tab=patient
+    view_key: patient
+    api: GET /api/cln/patients
+    formula: 重复主索引数 / 新建档数
+    caliber: 按证件号+姓名+手机号匹配口径统计，需合并任务闭环
+    dimensions: [院区, 渠道, 期间]
+    target: ≤ 0.5%
+    status: configurable
+    note: 现有接口可导出患者列表，重复率需 BI 数据集二次加工

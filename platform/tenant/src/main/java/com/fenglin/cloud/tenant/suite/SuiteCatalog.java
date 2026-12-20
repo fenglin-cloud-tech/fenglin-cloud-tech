@@ -65,7 +65,7 @@ public class SuiteCatalog {
         return List.copyOf(versions.getOrDefault(suiteCode, List.of()));
     }
 
-    /** 全部套件涉及的业务单元编码（并集），按 47 单元目录顺序排列。 */
+    /** 全部套件涉及的业务单元编码（并集），按平台单元目录顺序排列。 */
     public List<String> unitCodes() {
         Set<String> codes = new LinkedHashSet<>();
         latest.values().forEach(definition -> codes.addAll(definition.unitCodes()));

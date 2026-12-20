@@ -1,0 +1,10 @@
+legal_entity_name,code,name,parent_code,level_no,status,sort_order
+丰麟物流集团有限公司,HQ,集团总部,,1,ACTIVE,10
+丰麟物流集团有限公司,OPS,运营中心,HQ,2,ACTIVE,20
+丰麟物流集团有限公司,DISPATCH,调度中心,OPS,3,ACTIVE,30
+丰麟物流集团有限公司,WH,仓储管理部,OPS,3,ACTIVE,40
+丰麟物流集团有限公司,SALES,客户服务部,HQ,2,ACTIVE,50
+丰麟物流集团有限公司,FIN,财务结算部,HQ,2,ACTIVE,60
+丰麟物流集团有限公司,HR,人力资源部,HQ,2,ACTIVE,70
+丰麟物流集团有限公司,BR-SH,上海分拨中心,OPS,3,ACTIVE,80
+丰麟物流集团有限公司,BR-GZ,广州分拨中心,OPS,3,ACTIVE,90

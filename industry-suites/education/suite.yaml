@@ -1,0 +1,172 @@
+# 丰麟云枢 · 教育行业套件（education）
+# 内容资产：运营后台（47 单元组合）+ 招生/学籍/教务/收费垂直单元（EDU-ADM/STU/ACA/FEE）。
+# 后端已交付：fl-biz-edu（8105，含 /api/fin/education 教育财务扩展）；前端：web/edu。
+
+suite:
+  code: education
+  name: 教育行业套件
+  name_en: Education Suite
+  version: 1.0.0
+  industry_code: EDUCATION
+  content_type: 行业内容包
+  release_status: MVP 已交付
+  delivery_status: MVP 已交付
+  updated_at: "2026-12-20"
+  owner: 业务域产品组
+  brand: 丰麟云枢
+
+  mvp:
+    scope: 招生—学籍—教务—收费闭环（报名 → 录取 → 缴费 → 报到注册 → 排课/课表 → 账单/退费）
+    backend:
+      - fl-biz-edu:8105（/api/edu 教育域 + /api/fin/education 教育收费扩展）
+    frontend:
+      - web/edu（教育微应用，挂载 /apps/edu，页签 admission/student/academic/tuition）
+    vertical_units: [EDU-ADM, EDU-STU, EDU-ACA, EDU-FEE]
+    boundary: 只交付招生、学籍、教务排课考务、教育收费四段核心闭环；在线教学、一卡通、实训室预约、科研与全量监管上报仍为缺口（gaps.md）
+
+  positioning:
+    one_liner: 面向职业院校、民办高校、教育集团与大型培训机构的招生—学籍—教务—收费闭环 + 运营管理套件。
+    value:
+      - 招生计划、报名审核、考试面试、录取与缴费确认在同一链路，招生漏斗可复算。
+      - 报到即生成学籍与首期账单，避免招生台账、学籍台账、收费台账三套并行。
+      - 课程、教学班、排课与考试安排内置教师/班级/教室三唯一冲突检测。
+      - 学期批量出账、批量扣款、减免、欠费催缴与退费审批原路退回全程留痕。
+      - 师资招聘、培训、绩效、排班与薪酬一体化，教师继续教育学时可统计。
+      - 教材与教学设备采购、库存、资产折旧形成完整台账。
+    non_goals:
+      - 不提供在线教学（直播/点播、作业、测验、学习进度），由连接器对接第三方平台（见 gaps.md G-01）。
+      - 不提供校园一卡通（消费、门禁、图书馆借阅）与实训室设备排期（见 G-02/G-03）。
+      - 不提供学分制选课、绩点与成绩单（EDU-V04 为 P1，见 G-04）。
+      - 不提供教育主管部门全量上报模板与接口（见 G-05）。
+    assumptions:
+      - 首发口径按《01-行业套件设计》§3.3 扩展，本套件为 MVP 已交付行业套件，可独立安装。
+      - 教育域以独立域服务交付，教育收费以 FIN 扩展包交付，二者均需随套件登记权益。
+      - 「学生」不是 CRM 客户；CRM 只用于招生线索、校企合作与培训客户。
+      - 金额事实落在 FIN 教育收费表，EDU 侧只保存账单引用与缴费状态快照。
+
+  target:
+    industries: [职业院校, 高等院校, 教育培训机构, 企业大学, 教育集团]
+    customer_size:
+      students: 3000 - 50000 人
+      employees: 300 - 5000 人
+      revenue: 5000 万元以上
+    org_profile:
+      - 集团/校区 + 院系/部门 + 教研室
+      - 事业编制与企业化用工并存
+      - 财政拨款与自收并存
+    key_scenarios:
+      - 招生计划、报名、资料审核、考试面试、录取与缴费确认
+      - 报到注册、学籍异动、学期注册与毕业
+      - 课程与教学计划、教学班、排课、课表发布与考务安排
+      - 学期账单、批量扣款、窗口缴费、减免、欠费催缴、退费与票据红冲
+      - 师资招聘、培训、绩效与薪酬
+      - 预算编制、费用报销与采购
+      - 教材与教学设备库存、资产折旧
+
+  coverage:
+    covered_units: 32
+    optional_units: 1
+    optional_units_extra: 3
+    vertical_units: 4
+    counting: "covered_units=units[] 中 required 为 true 的数量；optional_units=units[] 中 required 为 false 的数量；optional_units_extra=optional_units 清单中未列入 units[] 的附加可选单元；vertical_units=EDU/FIN 垂直单元数量"
+    domains: [EDU, HCM, PAY, EXP, CRM, SCM, EAM, FIN, OAC, PM, BI, AI]
+    basis: 招生/学籍/教务/收费 4 个垂直单元已交付；在线教学、一卡通、成绩与监管上报缺口单列 gaps.md
+
+  units:
+    # ---------------------------------------------------------------- 招生—学籍—教务—收费（垂直单元，MVP 已交付）
+    - {unit_id: fl-edu-admission, delivery_id: EDU-ADM, unit_code: EDU-ADM, name: 招生与录取, domain: EDU, version: 1.0.0, tier: core, required: true, entry: "/apps/edu?tab=admission", service: "fl-biz-edu:8105", contract: education.openapi.yaml, permissions: [edu:admission:read, edu:admission:write, edu:admission:offer, edu:admission:confirm], capabilities: [招生计划与批次, 报名与资料审核, 考试面试与分数线, 录取通知与名额占用, 缴费确认]}
+    - {unit_id: fl-edu-student, delivery_id: EDU-STU, unit_code: EDU-STU, name: 学籍与异动, domain: EDU, version: 1.0.0, tier: core, required: true, entry: "/apps/edu?tab=student", service: "fl-biz-edu:8105", contract: education.openapi.yaml, permissions: [edu:student:read, edu:student:write, edu:student:status], capabilities: [报到注册与学号生成, 学期注册, 转专业/休学/复学/退学, 毕业审核与发证]}
+    - {unit_id: fl-edu-academic, delivery_id: EDU-ACA, unit_code: EDU-ACA, name: 教务排课与考务, domain: EDU, version: 1.0.0, tier: core, required: true, entry: "/apps/edu?tab=academic", service: "fl-biz-edu:8105", contract: education.openapi.yaml, permissions: [edu:academic:read, edu:academic:write, edu:academic:schedule, edu:academic:exam], capabilities: [课程与教学计划, 教学班, 排课与三唯一冲突检测, 课表发布, 考试安排与监考]}
+    - {unit_id: fl-fin-education, delivery_id: EDU-FEE, unit_code: EDU-FEE, name: 教育收费与退费, domain: EDU, version: 1.0.0, tier: core, required: true, entry: "/apps/fin?tab=education", service: "fl-biz-edu:8105", contract: education.openapi.yaml, permissions: [fin:education:read, fin:education:write, fin:education:bill, fin:education:refund], capabilities: [收费项目与标准, 学期批量出账, 批量扣款与窗口缴费, 减免与欠费催缴, 退费试算审批与原路退回, 票据开具与红冲]}
+
+    # ---------------------------------------------------------------- 运营管理（47 单元组合）
+    - {unit_id: fl-hcm, delivery_id: P0-2, unit_code: FL-HCM-01, name: 组织人事, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [hcm:read, hcm:org:write, hcm:employee:write, hcm:employee:offboard], capabilities: [校区/院系/教研室组织, 教职工花名册与异动]}
+    - {unit_id: fl-hcm-att, delivery_id: P0-3, unit_code: FL-HCM-02, name: 考勤与排班, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm?tab=attendance", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [att:read, att:clock, att:leave:approve, att:schedule:write, att:summary:close], capabilities: [教师与行政班次, 打卡请假, 月度汇总]}
+    - {unit_id: fl-hcm-recruit, delivery_id: P1-1, unit_code: FL-HCM-03, name: 招聘与人才, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm?tab=recruit", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [hcm:recruit:read, hcm:recruit:write, hcm:recruit:approve], capabilities: [教师招聘需求, 候选人管道, 试讲面试, Offer]}
+    - {unit_id: fl-hcm-perf, delivery_id: P1-2, unit_code: FL-HCM-04, name: 绩效与目标, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm?tab=performance", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [hcm:perf:read, hcm:perf:write, hcm:perf:close], capabilities: [教师与行政绩效, 目标与评价, 校准]}
+    - {unit_id: fl-hcm-training, delivery_id: P2-15, unit_code: HCM-06, name: 培训与学习, domain: HCM, version: 0.1.0, tier: core, required: true, entry: "/apps/hcm?tab=training", service: "fl-biz-hcm:8087", contract: hcm.yaml, permissions: [hcm:training:read, hcm:training:write, hcm:training:publish], capabilities: [继续教育课程, 学时学分, 证书到期, 合规完成率]}
+    - {unit_id: fl-pay, delivery_id: P0-7, unit_code: FL-PAY-01, name: 薪酬与个税, domain: PAY, version: 0.1.0, tier: core, required: true, entry: "/apps/pay", service: "fl-biz-pay:8092", contract: pay.yaml, permissions: [pay:read, pay:salary:write, pay:payroll:run, pay:payroll:approve, pay:payslip:read, pay:tax:read], capabilities: [薪资档案, 课时与绩效项目, 算薪与个税]}
+    - {unit_id: fl-exp, delivery_id: P0-1, unit_code: FL-EXP-01, name: 费用报销, domain: EXP, version: 0.1.0, tier: core, required: true, entry: "/apps/expense", service: "fl-biz-expense:8085", contract: expense.yaml, permissions: [expense.report.read, expense.report.submit], capabilities: [差旅与教学费用报销, 预算占用]}
+    - {unit_id: fl-crm-lead, delivery_id: P1-11, unit_code: FL-CRM-02, name: 线索与商机, domain: CRM, version: 0.1.0, tier: core, required: true, entry: "/apps/crm?tab=lead", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:lead:read, crm:lead:write, crm:opportunity:read, crm:opportunity:write], capabilities: [招生咨询线索, 校企合作商机, 阶段与赢率]}
+    - {unit_id: fl-crm-account, delivery_id: P1-10, unit_code: FL-CRM-01, name: 客户 360, domain: CRM, version: 0.1.0, tier: core, required: true, entry: "/apps/crm?tab=account", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:account:read, crm:account:write], capabilities: [合作院校与企业客户, 合同/订单/发票聚合]}
+    - {unit_id: fl-ctr, delivery_id: P0-6, unit_code: FL-GRC-01, name: 合同全生命周期, domain: GRC, version: 0.1.0, tier: core, required: true, entry: "/apps/grc", service: "fl-biz-grc:8091", contract: grc.yaml, permissions: [grc:read, grc:contract:write, grc:contract:approve, grc:contract:sign, grc:contract:archive], capabilities: [校企合作与培训合同, 审批签署履约归档, 到期提醒]}
+    - {unit_id: fl-crm-member, delivery_id: P1-14, unit_code: FL-CRM-05, name: 会员与营销, domain: CRM, version: 0.1.0, tier: optional, required: false, entry: "/apps/crm?tab=member", service: "fl-biz-crm:8095", contract: crm.yaml, permissions: [crm:member:read, crm:member:write, crm:campaign:read, crm:campaign:write], capabilities: [校友/学员会员, 积分与活动, 客群分群]}
+    - {unit_id: fl-scm-supplier, delivery_id: P1-7, unit_code: FL-SCM-01, name: 供应商管理, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=supplier", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:supplier:read, scm:supplier:write, scm:supplier:approve], capabilities: [教材、设备、物业供应商准入, 冻结与绩效]}
+    - {unit_id: fl-scm-purchase, delivery_id: P1-8, unit_code: FL-SCM-02, name: 采购管理, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=purchase", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:purchase:read, scm:purchase:write, scm:purchase:approve], capabilities: [教材设备请购、比价、订单、收货退货]}
+    - {unit_id: fl-scm-inventory, delivery_id: P1-9, unit_code: FL-SCM-03, name: 库存与仓储, domain: SCM, version: 0.1.0, tier: core, required: true, entry: "/apps/scm?tab=inventory", service: "fl-biz-scm:8094", contract: scm.yaml, permissions: [scm:inventory:read, scm:inventory:write, scm:inventory:adjust], capabilities: [教材库与设备备件库, 出入库调拨, 盘点, 安全库存]}
+    - {unit_id: fl-asset, delivery_id: P0-5, unit_code: FL-EAM-01, name: 固定资产, domain: EAM, version: 0.1.0, tier: core, required: true, entry: "/apps/eam", service: "fl-biz-eam:8089", contract: eam.yaml, permissions: [eam:read, eam:asset:write, eam:asset:dispose, eam:inventory:write, eam:depreciation:run], capabilities: [教学设备与家具台账, 领用调拨维修报废, 折旧与盘点]}
+    - {unit_id: fl-eam-facility, delivery_id: P2-16, unit_code: EAM-02, name: 设施与空间, domain: EAM, version: 0.1.0, tier: core, required: true, entry: "/apps/eam?tab=facility", service: "fl-biz-eam:8089", contract: eam.yaml, permissions: [eam:facility:read, eam:facility:write, eam:facility:book, eam:visitor:read, eam:visitor:write], capabilities: [教室与会议室预约, 门禁访客, 能耗分摊, 物业工单]}
+    - {unit_id: fl-fin, delivery_id: P0-4, unit_code: FL-FIN-01, name: 财务会计（总账）, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:read, fin:account:write, fin:voucher:write, fin:voucher:review, fin:voucher:post, fin:period:close, fin:report:read], capabilities: [科目凭证, 期间管理, 三大报表]}
+    - {unit_id: fl-fin-ar, delivery_id: P1-3, unit_code: FL-FIN-02, name: 应收与收入, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=ar", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:ar:read, fin:ar:write, fin:ar:issue, fin:ar:receipt], capabilities: [培训与合作收入开票, 收款核销, 账龄]}
+    - {unit_id: fl-fin-ap, delivery_id: P1-4, unit_code: FL-FIN-03, name: 应付与结算, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=ap", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:ap:read, fin:ap:write, fin:ap:register, fin:ap:payment], capabilities: [教材设备与物业应付, 付款核销, 账龄]}
+    - {unit_id: fl-fin-budget, delivery_id: P1-5, unit_code: FL-FIN-04, name: 全面预算, domain: FIN, version: 0.1.0, tier: core, required: true, entry: "/apps/fin?tab=budget", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:budget:read, fin:budget:write, fin:budget:approve], capabilities: [院系与项目预算, 执行占用与差异预警]}
+    - {unit_id: fl-fin-tax, delivery_id: P1-6, unit_code: FL-FIN-05, name: 税务与发票, domain: FIN, version: 0.1.0, tier: standard, required: true, entry: "/apps/fin?tab=tax", service: "fl-biz-fin:8088", contract: fin.yaml, permissions: [fin:tax:read, fin:tax:write, fin:tax:file], capabilities: [培训与经营收入税率, 发票池, 增值税汇总]}
+    - {unit_id: fl-oa, delivery_id: P0-8, unit_code: FL-OAC-01, name: 协同办公, domain: OAC, version: 0.1.0, tier: standard, required: true, entry: "/apps/oac", service: "fl-biz-oac:8093", contract: oac.yaml, permissions: [oac:read, oac:announcement:write, oac:document:write, oac:meeting:write, oac:task:write], capabilities: [公告、文档、会议、任务]}
+    # P1-21 在平台目录中是「档案与知识」一个单元，对应档案、知识库两个应用入口，这里按一个单元登记。
+    - {delivery_id: P1-21, unit_code: FL-OAC-02, name: 档案与知识, domain: OAC, version: 0.1.0, tier: core, required: true, entry: "/apps/oac?tab=archive", service: "fl-biz-oac:8093", contract: oac.yaml, permissions: [oac:archive:read, oac:archive:write, oac:archive:borrow, oac:knowledge:read, oac:knowledge:write, oac:knowledge:publish], capabilities: [文书与教学档案, 保管期限, 借阅审批, 制度与教学资料, 知识分类与发布]}
+    - {unit_id: fl-oac-admin, delivery_id: P2-17, unit_code: OAC-03, name: 行政服务, domain: OAC, version: 0.1.0, tier: standard, required: true, entry: "/apps/oac?tab=admin", service: "fl-biz-oac:8093", contract: oac.yaml, permissions: [oac:admin:read, oac:admin:write, oac:admin:approve], capabilities: [用车、办公用品、行政服务台派单]}
+    - {unit_id: fl-pm-project, delivery_id: P1-15, unit_code: FL-PM-01, name: 立项与计划, domain: PM, version: 0.1.0, tier: standard, required: true, entry: "/apps/pm?tab=project", service: "fl-biz-pm:8096", contract: pm.yaml, permissions: [pm:project:read, pm:project:write, pm:project:approve, pm:task:write], capabilities: [教研与建设项目立项, WBS 与里程碑]}
+    - {unit_id: fl-pm-execution, delivery_id: P1-16, unit_code: FL-PM-02, name: 执行与工时, domain: PM, version: 0.1.0, tier: standard, required: true, entry: "/apps/pm?tab=execution", service: "fl-biz-pm:8096", contract: pm.yaml, permissions: [pm:timesheet:read, pm:timesheet:write, pm:timesheet:approve, pm:task:write], capabilities: [任务看板, 工时填报与审批, 问题与变更]}
+    - {unit_id: fl-bi, delivery_id: P1-18, unit_code: FL-BI-01, name: 经营分析驾驶舱, domain: BI, version: 0.1.0, tier: core, required: true, entry: "/apps/bi?tab=dashboard", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:dashboard:read, bi:dashboard:write, bi:dashboard:publish], capabilities: [KPI 卡片与图表]}
+    - {unit_id: fl-bi-analysis, delivery_id: P1-19, unit_code: FL-BI-02, name: 自助分析与报表, domain: BI, version: 0.1.0, tier: standard, required: true, entry: "/apps/bi?tab=analysis", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:report:read, bi:report:write], capabilities: [语义层查询, 报表导出与订阅]}
+    - {unit_id: fl-bi-metric, delivery_id: P1-20, unit_code: FL-BI-03, name: 指标与数据资产, domain: BI, version: 0.1.0, tier: standard, required: true, entry: "/apps/bi?tab=metric", service: "fl-biz-bi:8097", contract: bi.yaml, permissions: [bi:metric:read, bi:metric:write, bi:asset:read], capabilities: [指标目录与口径, 数据资产]}
+
+  optional_units:
+    - {unit_id: fl-crm-quote, reason: 企业培训报价与合同}
+    - {unit_id: fl-ai, reason: 招生线索评分与流失预警}
+    - {unit_id: fl-scm-replenishment, reason: 教材与实训耗材补货}
+
+  dependencies:
+    platform_services: [fl-gateway:8080, fl-mid-iam:8081, fl-mid-tenant:8082, fl-mid-authz:8083, fl-mid-audit:8084, fl-biz-workbench:8086]
+    domain_services: [fl-biz-edu:8105]
+    middleware: [PostgreSQL 16 或 H2 演示, Outbox 事件中继]
+    connectors:
+      - {code: e-invoice, capability: invoice.issue, required: false, fallback: manual_receipt_no}
+      - {code: bank-enterprise, capability: batch.deduct, required: false, fallback: offline_payment_entry}
+      - {code: aggregate-payment, capability: online.payment, required: false, fallback: offline_payment_entry}
+      - {code: education-platform, capability: online.teaching, required: false, fallback: not_in_mvp}
+    unit_edges:
+      - {from: EDU-ADM, to: EDU-FEE, type: event, event: fl.edu.admission.offered.v1, purpose: 录取通知触发定金/首期账单}
+      - {from: EDU-FEE, to: EDU-ADM, type: event, event: fl.fin.education.payment.received.v1, purpose: 缴费到账确认录取}
+      - {from: EDU-ADM, to: EDU-STU, type: event, event: fl.edu.admission.confirmed.v1, purpose: 确认录取后报到注册生成学籍}
+      - {from: EDU-STU, to: EDU-FEE, type: event, event: fl.edu.student.registered.v1, purpose: 报到后生成首期账单与欠费标记}
+      - {from: EDU-STU, to: EDU-ACA, type: sync_api, api: "GET /api/edu/students", purpose: 排课与考务读取在籍学生}
+      - {from: EDU-FEE, to: fl-fin-ar, type: event, event: fl.fin.education.bill.issued.v1, purpose: 学费账单进入应收与开票}
+      - {from: fl-crm-lead, to: EDU-ADM, type: event, event: fl.crm.lead.converted.v1, purpose: 招生线索转化为报名}
+      - {from: fl-crm-account, to: fl-ctr, type: event, event: fl.crm.quote.approved.v1, purpose: 校企合作报价生成合同}
+      - {from: fl-scm-purchase, to: fl-scm-inventory, type: event, event: fl.scm.goods.receipt.v1, purpose: 教材收货入库}
+      - {from: fl-asset, to: fl-fin, type: event, event: fl.eam.depreciation.run.v1, purpose: 教学设备折旧}
+      - {from: fl-hcm-att, to: fl-pay, type: event, event: fl.hcm.attendance.monthly_closed.v1, purpose: 考勤驱动算薪}
+
+  minimum_combo:
+    - code: demo
+      name: 最小可演示组合（13 单元）
+      units: [EDU-ADM, EDU-STU, EDU-ACA, EDU-FEE, fl-crm-lead, fl-hcm, fl-hcm-att, fl-scm-purchase, fl-scm-inventory, fl-asset, fl-fin, fl-fin-ar, fl-bi]
+      scenario: 招生报名→录取→缴费→报到注册→排课→学期账单→开票；教师考勤与教材采购
+    - code: standard
+      name: 标准开通组合（26 单元）
+      units: [EDU-ADM, EDU-STU, EDU-ACA, EDU-FEE, fl-hcm, fl-hcm-att, fl-hcm-recruit, fl-hcm-perf, fl-hcm-training, fl-pay, fl-exp, fl-crm-lead, fl-crm-account, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-asset, fl-eam-facility, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-oac-archive, fl-oac-knowledge, fl-bi]
+      scenario: 招生—学籍—教务—收费闭环 + 师资、财务、采购、资产的完整管理与运营
+    - code: full
+      name: 全量组合（31 单元）
+      units: [EDU-ADM, EDU-STU, EDU-ACA, EDU-FEE, fl-hcm, fl-hcm-att, fl-hcm-recruit, fl-hcm-perf, fl-hcm-training, fl-pay, fl-exp, fl-crm-lead, fl-crm-account, fl-crm-member, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-asset, fl-eam-facility, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-oa, fl-oac-archive, fl-oac-knowledge, fl-oac-admin, fl-pm-project, fl-pm-execution, fl-bi]
+      scenario: 含教研项目、行政服务、校友会员的完整版本
+
+  selling:
+    edition: 行业套件（在平台标准版之上叠加）
+    packaging:
+      - 招生 + 收费 4 单元为最小可售组合，学籍与教务为增强包
+      - 学生数、教职工数为商务量纲
+      - 老教务系统并存时按 BOUNDARY 模式只卖招生、收费与学籍镜像
+    metering:
+      - 在籍学生数（EDU 计费口径）
+      - 教职工数（HCM/PAY 口径）
+      - 校区数 / 院系部门数
+      - 价格不在内容包内定义
+    tenant_enablement:
+      mechanism: wb_app_subscription
+      note: 应用级订阅 + 单元权益；校区/院系数据范围未实现（gaps.md G-06）
+      default_subscribed_apps: [fl-edu-admission, fl-edu-student, fl-edu-academic, fl-fin-education, fl-ctr, fl-hcm, fl-hcm-att, fl-hcm-recruit, fl-hcm-perf, fl-hcm-training, fl-pay, fl-exp, fl-crm-lead, fl-crm-account, fl-scm-supplier, fl-scm-purchase, fl-scm-inventory, fl-asset, fl-eam-facility, fl-fin, fl-fin-ar, fl-fin-ap, fl-fin-budget, fl-fin-tax, fl-oa, fl-oac-archive, fl-oac-knowledge, fl-oac-admin, fl-pm-project, fl-pm-execution, fl-bi, fl-bi-analysis, fl-bi-metric]
+    trial_scope:
+      - 演示租户可复用招生计划、学生、教材与资产种子数据
+      - 试用开 demo 组合

@@ -40,9 +40,14 @@ public class SuiteInstallService {
 
     private static final Logger log = LoggerFactory.getLogger(SuiteInstallService.class);
 
+    /**
+     * v2 安装 14 步（设计 05 §3.1）：新增 RESOLVE_EXTENSIONS、PROVISION_EXTENSION_SCHEMA、
+     * BIND_CONNECTORS、APPLY_DATA_SCOPE；旧套件无扩展/连接器声明时对应步骤按 SKIPPED 处理。
+     */
     public static final List<String> INSTALL_STEPS = List.of(
-            "VALIDATE", "CREATE_INSTALL", "MATERIALIZE_APPS", "APPLY_ROLES",
-            "APPLY_ENTITLEMENTS", "BOOTSTRAP_MASTER_DATA", "BOOTSTRAP_KPI", "SAMPLE_DOCS",
+            "VALIDATE", "CREATE_INSTALL", "RESOLVE_EXTENSIONS", "MATERIALIZE_APPS",
+            "APPLY_ROLES", "APPLY_ENTITLEMENTS", "PROVISION_EXTENSION_SCHEMA", "BIND_CONNECTORS",
+            "BOOTSTRAP_MASTER_DATA", "BOOTSTRAP_KPI", "SAMPLE_DOCS", "APPLY_DATA_SCOPE",
             "PUBLISH_EVENT", "ACTIVATE");
 
     public static final List<String> UNINSTALL_STEPS = List.of(
@@ -995,7 +1000,7 @@ public class SuiteInstallService {
         }
         for (String unitCode : definition.requiredUnitCodes()) {
             if (!SuiteUnits.contains(unitCode)) {
-                throw SuiteErrors.manifestInvalid("必选单元不在 47 单元目录中：" + unitCode);
+                throw SuiteErrors.manifestInvalid("必选单元不在平台单元目录中：" + unitCode);
             }
         }
         for (Unit unit : definition.units()) {
