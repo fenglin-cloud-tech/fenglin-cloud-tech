@@ -1,0 +1,7 @@
+sku,name,spec,unit,category,batch_managed,safety_stock,status
+SKU-CST-0001,预拌混凝土,C30,立方米,商品混凝土,TRUE,0,ACTIVE
+SKU-CST-0002,螺纹钢筋,HRB400E Φ20,吨,钢材,TRUE,20,ACTIVE
+SKU-CST-0003,模板木方,40×90mm,立方米,周转材料,TRUE,30,ACTIVE
+SKU-CST-0004,安全网,1.8×6m,张,安全防护,FALSE,200,ACTIVE
+SKU-CST-0005,电缆桥架,200×100,米,机电材料,TRUE,100,ACTIVE
+SKU-CST-0006,加气混凝土砌块,600×200×200,块,砌体材料,TRUE,2000,ACTIVE

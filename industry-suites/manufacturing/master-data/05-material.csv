@@ -1,0 +1,8 @@
+sku,name,spec,unit,category,batch_managed,safety_stock,status
+SKU-MFG-0001,智能控制柜,1200×800×400,台,成品,TRUE,0,ACTIVE
+SKU-MFG-0002,控制模块,V2 标准模块,件,半成品,TRUE,5,ACTIVE
+SKU-MFG-0003,冷轧钢板,1.5mm,张,原材料,TRUE,50,ACTIVE
+SKU-MFG-0004,铝合金型材,6063,米,原材料,TRUE,200,ACTIVE
+SKU-MFG-0005,主控芯片,ARM Cortex-M7,片,电子元件,TRUE,200,ACTIVE
+SKU-MFG-0006,瓦楞纸箱,600×400×300,个,包装,TRUE,500,ACTIVE
+SKU-MFG-0007,不锈钢紧固件,M6×20,包,标准件,FALSE,80,ACTIVE

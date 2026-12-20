@@ -1,0 +1,4 @@
+code,name,address,manager,status
+WH-MFG-SH,上海中心仓,上海市青浦区物流大道 88 号,陈仓,ACTIVE
+WH-MFG-SZ,苏州线边仓,苏州市工业园区制造路 9 号,顾储,ACTIVE
+WH-MFG-QC,来料待检仓,上海市嘉定区工业路 88 号,周检,ACTIVE

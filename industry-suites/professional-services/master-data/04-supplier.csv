@@ -1,0 +1,5 @@
+code,name,category_code,category_name,level,status,tax_no,contact_name,contact_phone,payment_terms,currency
+SUP-PS-0001,上海会务服务有限公司,SUP-EVENT,会务服务,KEY,APPROVED,91310000MA1FL50101,会务,021-60001601,月结 30 天,CNY
+SUP-PS-0002,北京法律检索科技有限公司,SUP-DATA,数据服务,GENERAL,APPROVED,91110000MA1FL50202,法检,010-60001602,月结 30 天,CNY
+SUP-PS-0003,上海翻译服务有限公司,SUP-TRANS,翻译服务,GENERAL,APPROVED,91310000MA1FL50303,译达,021-60001603,月结 30 天,CNY
+SUP-PS-0004,深圳信息安全测评有限公司,SUP-SEC,测评服务,KEY,PENDING,91440300MA1FL50404,安测,0755-60001604,月结 45 天,CNY

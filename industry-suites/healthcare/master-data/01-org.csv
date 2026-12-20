@@ -1,0 +1,11 @@
+legal_entity_name,code,name,parent_code,level_no,status,sort_order
+丰麟医疗健康集团有限公司,HQ,集团总部,,1,ACTIVE,10
+丰麟医疗健康集团有限公司,MED,医疗业务部,HQ,2,ACTIVE,20
+丰麟医疗健康集团有限公司,NUR,护理部,HQ,2,ACTIVE,30
+丰麟医疗健康集团有限公司,PHARM,药学部,HQ,2,ACTIVE,40
+丰麟医疗健康集团有限公司,QC,质控办,HQ,2,ACTIVE,50
+丰麟医疗健康集团有限公司,FIN,财务部,HQ,2,ACTIVE,60
+丰麟医疗健康集团有限公司,HR,人力资源部,HQ,2,ACTIVE,70
+丰麟医疗健康集团有限公司,IT,信息科,HQ,2,ACTIVE,80
+丰麟医疗健康集团有限公司,HOS-01,丰麟综合门诊部,MED,3,ACTIVE,90
+丰麟医疗健康集团有限公司,HOS-02,丰麟康复医院,MED,3,ACTIVE,100

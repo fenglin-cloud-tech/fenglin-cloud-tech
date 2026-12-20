@@ -1,0 +1,10 @@
+code,name,job_family,job_level,status
+TEA-P6,专任教师,TEACH,P6,ACTIVE
+TEA-P7,学科带头人,TEACH,P7,ACTIVE
+ACA-P5,教务管理员,TEACH,P5,ACTIVE
+ADM-P5,招生顾问,ADM,P5,ACTIVE
+ADM-P6,招生主管,ADM,P6,ACTIVE
+RES-P6,教研员,RES,P6,ACTIVE
+FIN-P6,预算会计,FIN,P6,ACTIVE
+HR-P5,师资管理员,HR,P5,ACTIVE
+LOG-P4,资产管理员,LOG,P4,ACTIVE

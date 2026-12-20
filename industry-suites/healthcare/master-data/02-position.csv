@@ -1,0 +1,11 @@
+code,name,job_family,job_level,status
+DOC-P8,主任医师,MED,P8,ACTIVE
+DOC-P6,主治医师,MED,P6,ACTIVE
+NUR-P5,护士长,NUR,P5,ACTIVE
+NUR-P4,护士,NUR,P4,ACTIVE
+PHA-P5,主管药师,PHARM,P5,ACTIVE
+QC-P6,质控专员,QC,P6,ACTIVE
+ME-P5,医学装备工程师,IT,P5,ACTIVE
+BUY-P6,药械采购经理,PHARM,P6,ACTIVE
+ACC-P6,成本核算会计,FIN,P6,ACTIVE
+HR-P5,人事专员,HR,P5,ACTIVE
