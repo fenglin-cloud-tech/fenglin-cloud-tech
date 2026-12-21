@@ -3,7 +3,7 @@
 - 复测对象：`fenglin-cloud-hub` main 基线 `e67e72a` + 补丁 `0001-gap-close` / `0002-retest-gap-close`
 - 复测时间：2026-12-21（Asia/Shanghai）
 - 复测方式：真实 Chrome（`/opt/google/chrome/chrome`）+ Playwright（`playwright-core`，headful，`timezoneId=Asia/Shanghai`），所有被测页面 URL 均带 `mock=0`，未使用接口 mock，未用 curl 代替点击
-- 结论：**不可合入**。A/C/D 与 3 条回归通过；B 阻断（页面无法创建运输订单，拿不到运单号与调度单号）
+- 结论：**不可合入**（第四轮 0003 复测后仍不满足验收，详见第 11 章）。A/C/D 与 3 条回归通过；B 阻断（页面无法创建运输订单，拿不到运单号与调度单号）
 
 ---
 
@@ -256,3 +256,98 @@
 | R3 POS 退货 | `R3-pos-orders-before.png`、`R3-pos-order-detail.png`、`R3-pos-refund-dialog.png`、`R3-pos-refund-success.png` |
 
 所有截图均为真实 Chrome 页面整页截图，未裁剪拼接。
+
+### 第四轮（0003）追加截图
+
+| 场景 | 文件 |
+| --- | --- |
+| 车辆/班次创建 | `R4-tms-vehicle-shift-ok.png` |
+| 建单（页面默认时间） | `R4-tms-order-dialog-defaults.png`、`R4-tms-order-created.png`、`R4-tms-order-submitted.png` |
+| 确认与计划 | `R4-tms-order-confirmed.png`、`R4-tms-order-detail-after-confirm.png` |
+| 调度池/派车单 | `R4-tms-dispatch-pool.png`、`R4-tms-dispatch-dialog.png`、`R4-tms-dispatch-created.png` |
+| 指派失败（准驾车型） | `R4-tms-assign-filled.png`、`R4-tms-dispatched.png` |
+| POS 列表直接退货 | `R5-pos-orders.png`、`R5-pos-refund-dialog.png`、`R5-pos-refund-success.png` |
+| 权限 | `R6-cln-tenantadmin-patient-list.png`、`R6-edu-finance-readonly.png` |
+
+---
+
+## 11. 第四轮复测（补丁 0003-retest2-gap-close）
+
+### 11.1 准备
+
+| 项 | 实际 |
+| --- | --- |
+| 基线 | 本轮沙箱重建后工作区 HEAD 为 `f30a970`（内容等价于 `e67e72a` + 0001/0002，93 个文件），0003 在其上应用 |
+| 补丁 | 在 0001、0002 之后顺序应用 `0003-retest2-gap-close.patch`，除 `P47-GAP-CLOSE-REPORT.md` 外全部落地；改动集中在 `ScmTmsSupport`/TMS、POS、CLN 前端与 IAM 迁移 `V134__tenant_admin_vertical_permissions.sql` |
+| 重建 | `mvn -o -B -q -DskipTests package`（全量，含 scm/cln/iam）；`npm run build`（含 tms/pos/cln 工作区），均退出码 0 |
+| 重启 | 新实例全量重启（H2 为内存库，重启后数据回到种子态）：重新在管理端给 `tnt_demo` 安装 healthcare/education/logistics 三套件，并给 `zhangsan` 授予 `TMS_DISPATCHER` |
+| 账号 | `platformadmin`（管理端）、`tenantadmin`（TENANT_ADMIN）、`caiwuzhuguan`（FINANCE_MANAGER）、`zhangsan`（派车员） |
+| 服务 | 8080 网关、8081 IAM、8094 SCM、8104 CLN 及 5173/5174 前端全部健康；页面均带 `mock=0`，顶部显示“真实接口” |
+
+### 11.2 结果总览
+
+| 编号 | 项目 | 结果 |
+| --- | --- | --- |
+| 1 | 物流：页面默认时间建单 → 提交 → 确认 → 派车，拿到运单号与调度单号；班次创建可用 | **部分通过 / 派车阻断** |
+| 2 | POS：列表直接「退货」，弹窗有订单号/金额/可退商品并可完成退款 | **通过** |
+| 3 | 权限：TENANT_ADMIN 打开医疗患者列表；FINANCE_MANAGER 读教育收费、写 403 | **通过** |
+
+### 11.3 第 1 项：物流全链路
+
+| 步骤 | 实际 | 判定 |
+| --- | --- | --- |
+| 新建司机班次 | `司机班次已创建`（`toUtcIso` 修复生效，不再报 ISO-8601 错误） | 通过 |
+| 新建运输订单（提货/送达保留页面默认 `2026-12-21T08:00` / `T16:00`，仅补城市） | `订单 TMS20261221000001 已创建为草稿` | 通过 |
+| 提交 | `订单 TMS20261221000001 已提交，等待确认` | 通过 |
+| 确认并建计划 | `订单已确认，已关联 SCM-04 运输计划与运单`，计划号 `TP-202612-0003` | 通过 |
+| 生成派车单 | `派车单 DSP20261221000001 已生成，请完成车辆与司机指派`（调度单号已取得） | 通过 |
+| 指派车辆/司机（车辆 `沪A·R33372`、司机 `张建国 · A2`、班次 `00:00-10:00`，必要时勾选“越权放行”） | 失败：`司机准驾车型未登记，不能派车`（409 `FL...`），指派弹窗停留不关闭 | **失败** |
+| 运单号 | 订单详情 `shipmentNo` 仍为 `null`，页面“SCM 运单”列为 `—`，“同步运单”按钮禁用 | 未取得 |
+| 调度单号 | `DSP20261221000001` | 已取得 |
+
+补充观察（不改变判定）：
+- 订单详情把页面默认 `08:00/16:00` 显示为 `00:00/08:00`，是前端按 UTC 展示、提交按本地转 UTC 造成的显示偏差（DEF-07，P3）。
+- 网点主数据不返回城市：`ScmMasterDataService` 构造 `TmsSite(..., null, address)`，页面默认地址没有城市，不手工填写城市会报 `提货地址 无法解析坐标，请在地图选点后提交`（DEF-06，P2；本轮已手填“上海/苏州”绕开）。
+- 根因（DEF-05，P0）：`scm_tms_driver_shift.driver_license_type` 只能由建班次请求写入，而页面「新建司机班次」表单没有准驾车型/资格字段（`DispatchModule.vue` 班次弹窗仅 8 个字段），后端也不从 `scm_tms_driver` 回填；`ScmTmsDispatchService.assign` 无条件执行 `assertQualified`，`driverLicenseType` 为空即 409。结果是**任何页面新建的班次都无法完成派车**，运单号也无法生成。
+
+证据：`screenshots/R4-tms-vehicle-shift-ok.png`、`R4-tms-order-dialog-defaults.png`、`R4-tms-order-created.png`、`R4-tms-order-submitted.png`、`R4-tms-order-confirmed.png`、`R4-tms-dispatch-pool.png`、`R4-tms-dispatch-dialog.png`、`R4-tms-dispatch-created.png`、`R4-tms-assign-filled.png`、`R4-tms-dispatched.png`、`R4-tms-order-detail-after-confirm.png`
+
+### 11.4 第 2 项：POS 列表直接退货
+
+- 订单列表行 `POS-2026-0001`（已支付 ¥1,199.00）直接点「退货」。
+- 弹窗内容：`退货冲正`、`POS-2026-0001 · 已支付 ¥1,199.00 · 已退 ¥0.00`、商品行 `丰麟智能咖啡机 Pro / SKU-RETAIL-001 / ¥1,299.00 / 可退 1 / 行净额 ¥1,199.00 / 本次退货 ¥1,199.00 / 退款金额 ¥1,199.00`，`退款合计 ¥1,199.00`，确认按钮可点击。
+- 填写原因“复测退款-包装破损”后提交成功：订单状态 `已退款`、已退 ¥1,199.00、支付单 `PAY-2026-0001` 已退款、退款单 `RF-MXWJ67HU`。
+- 空弹窗缺陷（上一轮 DEF-02）已修复。
+
+证据：`screenshots/R5-pos-orders.png`、`R5-pos-refund-dialog.png`、`R5-pos-refund-success.png`
+
+### 11.5 第 3 项：权限
+
+**TENANT_ADMIN（`tenantadmin`）访问医疗患者列表**
+
+- `GET /api/cln/patients?page=1&size=10` → 200；`POST /api/cln/patients` → 200；`GET /api/cln/org/options` → 200，全程无 403。
+- 页面「患者主索引」正常渲染（院区 2 · 科室 4 · 权限 240 项），新建建档成功：`建档成功：P20261221000001 权限验证患者`，列表出现 `P20261221000001 / 权限验证患者 / 男 · 35 岁 / 110***********6616 / 城镇职工医保 / 正常`。
+
+**FINANCE_MANAGER（`caiwuzhuguan`）教育收费**
+
+- 读：页面「收费项目」列表正常加载，显示 `FEE-QA-R4 复测学费-权限验证`；`GET /api/fin/education/fee-items` → 200。
+- 写：页面不渲染「新建收费项目」按钮（count=0）；浏览器会话内 `POST /api/fin/education/fee-items` → **403** `FL100403 无权限访问该资源：fin:education:write`。
+
+证据：`screenshots/R6-cln-tenantadmin-patient-list.png`、`R6-edu-finance-readonly.png`
+
+### 11.6 新增缺陷
+
+| 编号 | 级别 | 分类 | 描述 | 影响 |
+| --- | --- | --- | --- | --- |
+| DEF-05 | **P0 阻断** | 功能/数据契约 | 页面新建司机班次不写准驾车型（表单无字段、后端不回填司机主数据），派车时 `assertQualified` 必报 `司机准驾车型未登记，不能派车`（即使勾选越权放行也一样） | 页面无法完成派车，SCM 运单号不生成，第 1 项验收不成立 |
+| DEF-06 | P2 | 主数据/交互 | TMS meta 网点 `city` 固定为 null，订单默认地址缺城市，直接提交报 `无法解析坐标` | 用户必须手填城市才能建单 |
+| DEF-07 | P3 | 展示一致性 | 订单详情按 UTC 显示时间，页面默认按本地填写（默认 08:00 显示为 00:00） | 时间易误读 |
+
+### 11.7 结论
+
+**不可合入。**
+
+- 第 2、3 项全部通过，DEF-02（POS 空退货弹窗）、时间格式 400、TENANT_ADMIN 403 均已闭环。
+- 第 1 项在“派车”一步被 DEF-05 阻断：调度单号 `DSP20261221000001` 已生成，但派车失败、SCM 运单号未生成（`shipmentNo=null`），未满足“拿到运单号与调度单号”的验收条件。
+- 建议修复：班次表单补充准驾车型/资格有效期（或在建班次时由 `scm_tms_driver` 回填），并回归“建班次 → 建单 → 提交 → 确认 → 派车 → 运单号回写”；顺手处理 DEF-06/07。
+- 本轮未 commit、未 push。

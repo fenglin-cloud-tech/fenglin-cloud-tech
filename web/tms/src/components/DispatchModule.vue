@@ -12,7 +12,7 @@ import {
   VEHICLE_TYPE
 } from '../constants'
 import { dispatchActionStates } from '../permissions'
-import { dateText, durationText, km, percent, timeText, today, volume, weight } from '../format'
+import { dateText, durationText, km, percent, timeText, toUtcIso, today, volume, weight } from '../format'
 
 const props = defineProps({
   sub: { type: String, default: 'pool' },
@@ -262,8 +262,8 @@ async function doCreateDispatch() {
       routeMode: createForm.routeMode,
       vehicleId: createForm.vehicleId || null,
       driverId: createForm.driverId || null,
-      windowStart: `${createForm.windowStart}:00`,
-      windowEnd: `${createForm.windowEnd}:00`,
+      windowStart: toUtcIso(createForm.windowStart),
+      windowEnd: toUtcIso(createForm.windowEnd),
       remark: createForm.remark || null
     })
     dialog.value = ''
@@ -333,8 +333,8 @@ async function doAssign() {
       vehicleId: assignForm.vehicleId,
       driverId: assignForm.driverId,
       driverShiftId: assignForm.driverShiftId || null,
-      windowStart: `${assignForm.windowStart}:00`,
-      windowEnd: `${assignForm.windowEnd}:00`,
+      windowStart: toUtcIso(assignForm.windowStart),
+      windowEnd: toUtcIso(assignForm.windowEnd),
       override: assignForm.override,
       overrideReason: assignForm.override ? assignForm.overrideReason : null,
       version: dispatch.version
@@ -403,7 +403,7 @@ async function doStart() {
   try {
     detail.value = await client.value.dispatches.start(dispatch.id, {
       startOdometerKm: startForm.startOdometerKm || null,
-      startedAt: startForm.startedAt ? `${startForm.startedAt}:00` : null,
+      startedAt: toUtcIso(startForm.startedAt),
       version: dispatch.version
     })
     dialog.value = 'detail'
@@ -433,7 +433,7 @@ async function doComplete() {
   try {
     detail.value = await client.value.dispatches.complete(dispatch.id, {
       endOdometerKm: Number(completeForm.endOdometerKm),
-      completedAt: completeForm.completedAt ? `${completeForm.completedAt}:00` : null,
+      completedAt: toUtcIso(completeForm.completedAt),
       waitingMinutes: Number(completeForm.waitingMinutes || 0),
       goodsDamage: completeForm.goodsDamage,
       version: dispatch.version
@@ -576,8 +576,8 @@ async function doCreateShift() {
   try {
     await client.value.shifts.create({
       ...shiftForm,
-      startAt: `${shiftForm.startAt}:00`,
-      endAt: `${shiftForm.endAt}:00`,
+      startAt: toUtcIso(shiftForm.startAt),
+      endAt: toUtcIso(shiftForm.endAt),
       maxDrivingMinutes: Number(shiftForm.maxDrivingMinutes),
       maxContinuousMinutes: Number(shiftForm.maxContinuousMinutes)
     })

@@ -111,10 +111,20 @@ async function refreshDetail() {
   }
 }
 
-function openRefund(order) {
-  refund.order = order
+/**
+ * 列表行只有汇总字段（没有明细与可退数量），直接开退货弹窗会是空表。
+ * 这里先按订单 id 拉详情，拿到完整明细后再打开弹窗。
+ */
+async function openRefund(order) {
   refund.error = ''
-  refund.open = true
+  refund.submitting = false
+  try {
+    const full = await props.client.order(order.id)
+    refund.order = full
+    refund.open = true
+  } catch (error) {
+    emit('toast', `无法打开退货：${error.message || '订单详情加载失败'}。请先打开订单详情后重试`)
+  }
 }
 
 async function submitRefund(body) {

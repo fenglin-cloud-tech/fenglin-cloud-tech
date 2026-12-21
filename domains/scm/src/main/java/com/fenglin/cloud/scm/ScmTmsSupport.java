@@ -14,6 +14,8 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -204,15 +206,47 @@ final class ScmTmsSupport {
         throw ScmTmsSupport.conflict(ERR_ORDER_VERSION, "单据号生成冲突，请重试");
     }
 
+    /**
+     * 时间解析：兼容三类 ISO-8601 写法。
+     * <ul>
+     *   <li>{@code 2026-12-22T01:00:00Z}：UTC（前端统一提交的形式）</li>
+     *   <li>{@code 2026-12-22T09:00:00+08:00}：带偏移量，按偏移量换算到 UTC</li>
+     *   <li>{@code 2026-12-22T09:00:00}：无时区，按租户默认时区解释
+     *       （{@code -Dfl.scm.tenant-zone} 或 {@code FL_SCM_TENANT_ZONE}，缺省 JVM 时区）</li>
+     * </ul>
+     */
     static Timestamp timestamp(String value, String field, String code, Timestamp fallback) {
         if (value == null || value.isBlank()) {
             return fallback;
         }
+        String text = value.trim();
         try {
-            return Timestamp.from(Instant.parse(value.trim()));
-        } catch (RuntimeException ex) {
-            throw badRequest(code, field + " 必须为 ISO-8601 UTC 时间：" + value);
+            return Timestamp.from(OffsetDateTime.parse(text).toInstant());
+        } catch (DateTimeParseException ignored) {
+            // 不带时区，继续按租户时区解释
         }
+        try {
+            return Timestamp.from(LocalDateTime.parse(text).atZone(tenantZone()).toInstant());
+        } catch (DateTimeParseException ex) {
+            throw badRequest(code, field + " 必须为 ISO-8601 时间（如 2026-12-22T09:00:00Z、"
+                    + "2026-12-22T17:00:00+08:00，或省略时区按租户时区 2026-12-22T09:00:00）：" + value);
+        }
+    }
+
+    /** 租户默认时区：部署侧可通过 {@code -Dfl.scm.tenant-zone=Asia/Shanghai} 显式指定。 */
+    static ZoneId tenantZone() {
+        String configured = System.getProperty("fl.scm.tenant-zone");
+        if (configured == null || configured.isBlank()) {
+            configured = System.getenv("FL_SCM_TENANT_ZONE");
+        }
+        if (configured != null && !configured.isBlank()) {
+            try {
+                return ZoneId.of(configured.trim());
+            } catch (RuntimeException ignored) {
+                // 配置非法时回落 JVM 时区，避免因时区拼写错误阻断建单
+            }
+        }
+        return ZoneId.systemDefault();
     }
 
     static LocalDate date(String value, String field, String code, LocalDate fallback) {

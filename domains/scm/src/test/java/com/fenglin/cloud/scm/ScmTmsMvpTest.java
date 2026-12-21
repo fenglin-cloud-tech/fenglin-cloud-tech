@@ -473,6 +473,35 @@ class ScmTmsMvpTest {
         return ScmTestSupport.readId(result);
     }
 
+    @Test
+    void orderAcceptsOffsetAndZoneLessTimestamps() throws Exception {
+        // 前端历史上提交 datetime-local 无时区值；后端需兼容无时区（按租户时区）与带偏移量
+        String zoneLess = """
+                {"sourceType":"MANUAL","siteId":"site_tms","legalEntityId":"le_tms",
+                 "customerId":"cus_zone","customerName":"时区客户","contractId":"ct_tms",
+                 "origin":{"siteId":"site_tms","address":"上海市浦东新区测试路 1 号","city":"上海",
+                 "lat":31.230000,"lng":121.470000,"contact":"发货人","phone":"021-60000001"},
+                 "destination":{"siteId":"site_sz","address":"苏州市工业园区测试路 8 号","city":"苏州",
+                 "lat":31.300000,"lng":120.600000,"contact":"收货人","phone":"0512-60000002"},
+                 "requiredPickupAt":"2026-12-22T09:00:00","requiredDeliveryAt":"2026-12-22T19:00:00+08:00",
+                 "freightMode":"BY_WEIGHT","podRequired":true,
+                 "lines":[{"materialCode":"SKU-ZONE","materialName":"时区货物","unit":"件",
+                 "quantity":1,"unitWeight":10}]}
+                """;
+        mockMvc.perform(as(post("/api/scm/tms/orders")
+                        .contentType(MediaType.APPLICATION_JSON).content(zoneLess)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.order.status").value("DRAFT"));
+
+        String broken = zoneLess.replace("2026-12-22T09:00:00", "22/12/2026 09:00");
+        MvcResult result = mockMvc.perform(as(post("/api/scm/tms/orders")
+                        .contentType(MediaType.APPLICATION_JSON).content(broken)))
+                .andExpect(status().isBadRequest()).andReturn();
+        String body = new String(result.getResponse().getContentAsByteArray(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        org.junit.jupiter.api.Assertions.assertTrue(body.contains("ISO-8601"), body);
+    }
+
     private OrderFixture createOrder(String suffix, boolean temp, double unitWeight)
             throws Exception {
         Instant pickup = BASE.plus(1, ChronoUnit.DAYS);

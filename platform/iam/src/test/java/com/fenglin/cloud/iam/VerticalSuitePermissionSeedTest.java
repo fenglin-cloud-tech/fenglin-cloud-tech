@@ -88,6 +88,23 @@ class VerticalSuitePermissionSeedTest {
         assertThat(permissionsOf("FLEET_MANAGER")).contains("scm:tms:geofence:write");
         assertThat(permissionsOf("FREIGHT_AUDITOR")).contains("scm:freight:calc");
 
+        // V134：租户管理员持有全部 cln:* 权限，财务经理可读教育收费
+        assertThat(permissionsOf("TENANT_ADMIN"))
+                .contains("cln:patient:read", "cln:registration:create", "cln:emr:sign",
+                        "cln:queue:call");
+        Integer clnTotal = jdbc.queryForObject(
+                "SELECT COUNT(DISTINCT permission) FROM role_permission WHERE permission LIKE 'cln:%'",
+                Integer.class);
+        Integer clnGranted = jdbc.queryForObject(
+                "SELECT COUNT(DISTINCT permission) FROM role_permission"
+                        + " WHERE role = 'TENANT_ADMIN' AND permission LIKE 'cln:%'",
+                Integer.class);
+        assertThat(clnGranted).as("TENANT_ADMIN 应持有全部 cln:* 权限").isEqualTo(clnTotal);
+        assertThat(permissionsOf("FINANCE_MANAGER"))
+                .contains("fin:education:read")
+                // 只读：财务经理不应通过本迁移获得教育收费写/退款权限
+                .doesNotContain("fin:education:write", "fin:education:refund");
+
         // 行业角色模板不得混入平台管理权限，避免租户越权
         String placeholders = String.join(",", java.util.Collections.nCopies(
                 INDUSTRY_ROLES.size(), "?"));
