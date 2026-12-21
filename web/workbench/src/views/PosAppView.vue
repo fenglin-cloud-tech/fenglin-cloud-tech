@@ -1,7 +1,7 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { session } from '../store'
+import { session, logout } from '../store'
 import { USING_MOCK } from '../api'
 
 const route = useRoute()
@@ -10,6 +10,14 @@ const container = ref(null)
 const error = ref('')
 const loading = ref(true)
 let moduleRef = null
+
+/** 微应用收到 401/令牌版本失效后：清理工作台会话并回登录页 */
+function handleAuthError() {
+  logout()
+  if (router.currentRoute.value?.name !== 'login') {
+    router.push({ name: 'login' })
+  }
+}
 
 const devModuleUrl = 'http://localhost:5190/src/micro.js'
 const moduleUrl =
@@ -39,7 +47,8 @@ function mountApp() {
     roles: session.roles,
     mock: USING_MOCK,
     initialTab: String(route.query.tab || ''),
-    initialSub: String(route.query.sub || '')
+    initialSub: String(route.query.sub || ''),
+    onAuthError: handleAuthError
   })
 }
 

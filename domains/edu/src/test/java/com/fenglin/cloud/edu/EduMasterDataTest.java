@@ -39,6 +39,24 @@ class EduMasterDataTest {
     private MockMvc mockMvc;
 
     @Test
+    void metaOptionsAggregateCampusDepartmentMajorGradeAndTerm() throws Exception {
+        mockMvc.perform(as(get("/api/edu/meta/options"), USER, "EDU_ACADEMIC_MANAGER", null,
+                        READ))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.campuses.length()").value(2))
+                .andExpect(jsonPath("$.data.campuses[0].id").value("cmp_main"))
+                .andExpect(jsonPath("$.data.campuses[0].campusId").value("cmp_main"))
+                .andExpect(jsonPath("$.data.departments.length()").value(2))
+                .andExpect(jsonPath("$.data.departments[0].departmentId").value("dep_info"))
+                .andExpect(jsonPath("$.data.departments[0].name").value("信息工程学院"))
+                .andExpect(jsonPath("$.data.majors.length()").value(1))
+                .andExpect(jsonPath("$.data.majors[0].majorCode").value("510201"))
+                .andExpect(jsonPath("$.data.grades.length()").value(2))
+                .andExpect(jsonPath("$.data.terms.length()").value(1))
+                .andExpect(jsonPath("$.data.currentTerm").value("2026-2027-1"));
+    }
+
+    @Test
     void campusesSupportKeywordPagingAndDetail() throws Exception {
         mockMvc.perform(as(get("/api/edu/master/campuses"), USER, "EDU_ACADEMIC_MANAGER", null,
                         READ))

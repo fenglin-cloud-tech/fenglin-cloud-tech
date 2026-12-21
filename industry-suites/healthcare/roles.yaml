@@ -101,8 +101,8 @@ roles:
     role_name: 挂号员
     role_type: TENANT
     industry_titles: [挂号员, 导医]
-    permission_count: 8
-    permissions: [cln:patient:read, cln:patient:write, cln:queue:read, cln:registration:cancel, cln:registration:read, cln:registration:write, cln:schedule:read, workbench:read]
+    permission_count: 9
+    permissions: [cln:patient:read, cln:patient:write, cln:queue:read, cln:registration:cancel, cln:registration:create, cln:registration:read, cln:registration:write, cln:schedule:read, workbench:read]
   - role_code: CLN_DOCTOR
     role_name: 门诊医生
     role_type: TENANT

@@ -3,7 +3,10 @@ package com.fenglin.cloud.scm;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.Carrier;
 import com.fenglin.cloud.scm.ScmMasterDataDtos.ScmProduct;
 import com.fenglin.cloud.scm.ScmMasterDataDtos.ScmProductPage;
+import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsCustomer;
 import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsDriver;
+import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsMeta;
+import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsSite;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -26,10 +29,16 @@ public class ScmMasterDataService {
 
     private final JdbcTemplate jdbc;
     private final ScmLogisticsService logisticsService;
+    private final ScmTmsDispatchService dispatchService;
+    private final ScmCustomerDirectory customerDirectory;
 
-    public ScmMasterDataService(JdbcTemplate jdbc, ScmLogisticsService logisticsService) {
+    public ScmMasterDataService(JdbcTemplate jdbc, ScmLogisticsService logisticsService,
+                                ScmTmsDispatchService dispatchService,
+                                ScmCustomerDirectory customerDirectory) {
         this.jdbc = jdbc;
         this.logisticsService = logisticsService;
+        this.dispatchService = dispatchService;
+        this.customerDirectory = customerDirectory;
     }
 
     // ---------------------------------------------------------------- 司机
@@ -62,7 +71,9 @@ public class ScmMasterDataService {
                 rs.getString("driver_license_type"), dateText(rs.getDate("qualification_valid_to")),
                 rs.getString("site_id"), rs.getString("carrier_id"), rs.getString("status"),
                 rs.getString("remark"), ScmSupport.iso(rs.getTimestamp("created_at")),
-                ScmSupport.iso(rs.getTimestamp("updated_at"))), args.toArray()).stream()
+                ScmSupport.iso(rs.getTimestamp("updated_at")),
+                rs.getString("license_class"), dateText(rs.getDate("license_valid_to"))),
+                args.toArray()).stream()
                 .filter(item -> ScmTmsSupport.siteAllowed(item.siteId()))
                 .toList();
     }
@@ -71,6 +82,32 @@ public class ScmMasterDataService {
 
     public List<Carrier> carriers(String keyword, String status) {
         return logisticsService.carriers(keyword, status);
+    }
+
+    // ---------------------------------------------------------------- TMS 聚合主数据
+
+    /**
+     * TMS 主数据聚合：网点/客户/承运商/车辆/司机/线路/班次一次返回。
+     *
+     * <p>网点取 {@code scm_warehouse}（TMS 网点与仓网同源），客户由 {@link ScmCustomerDirectory}
+     * 依次取 CRM 客户、SCM 客户主数据、运单快照；车辆/司机/班次/线路沿用 TMS 既有的网点范围
+     * 裁剪，越界网点不返回。</p>
+     */
+    public TmsMeta meta() {
+        String tenantId = ScmSupport.requireTenant();
+        List<TmsSite> sites = jdbc.query(
+                "SELECT id, code, name, city, address, lat, lng FROM scm_warehouse WHERE tenant_id = ?"
+                        + " AND status = 'ACTIVE' ORDER BY code", (rs, index) -> new TmsSite(
+                        rs.getString("id"), rs.getString("code"), rs.getString("name"),
+                        rs.getString("city"), rs.getString("address"),
+                        rs.getBigDecimal("lat") == null ? null : rs.getBigDecimal("lat").doubleValue(),
+                        rs.getBigDecimal("lng") == null ? null : rs.getBigDecimal("lng").doubleValue()),
+                tenantId).stream()
+                .filter(item -> ScmTmsSupport.siteAllowed(item.id())).toList();
+        List<TmsCustomer> customers = customerDirectory.customers();
+        return new TmsMeta(sites, customers, carriers(null, null),
+                logisticsService.allLanes(), dispatchService.vehicles(null, null, null),
+                drivers(null, null, null), dispatchService.shifts(null, null));
     }
 
     // ---------------------------------------------------------------- 商品

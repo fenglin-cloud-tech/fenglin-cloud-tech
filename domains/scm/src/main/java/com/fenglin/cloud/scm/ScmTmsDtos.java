@@ -66,7 +66,8 @@ public final class ScmTmsDtos {
                            String remark, int version, String createdAt, String updatedAt) {
     }
 
-    public record TmsOrderDetail(TmsOrder order, List<TmsOrderLine> lines) {
+    public record TmsOrderDetail(TmsOrder order, List<TmsOrderLine> lines,
+                                 ScmLogisticsDtos.Shipment shipment) {
     }
 
     public record TmsOrderPage(List<TmsOrder> items, int total, int page, int size,
@@ -92,7 +93,8 @@ public final class ScmTmsDtos {
     public record TmsDispatchLine(String id, String orderId, String orderNo, int lineNo,
                                   String planId, String shipmentId, String shipmentNo,
                                   int pickupSeq, int deliverySeq, BigDecimal weight,
-                                  BigDecimal volume, int packageCount, String status) {
+                                  BigDecimal volume, int packageCount, String status,
+                                  boolean assignmentSynced) {
     }
 
     public record TmsRouteStop(String id, int seq, String stopType, String orderId,

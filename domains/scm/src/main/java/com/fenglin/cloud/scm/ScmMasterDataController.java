@@ -5,6 +5,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.Carrier;
 import com.fenglin.cloud.scm.ScmMasterDataDtos.ScmProductPage;
 import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsDriver;
+import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsMeta;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -33,6 +34,13 @@ public class ScmMasterDataController {
 
     public ScmMasterDataController(ScmMasterDataService masterDataService) {
         this.masterDataService = masterDataService;
+    }
+
+    @GetMapping("/tms/meta")
+    @RequirePermission({"scm:tms:read", "scm:tms:order:read", "scm:tms:dispatch:read",
+            "scm:tms:vehicle:read", "scm:tms:shift:read"})
+    public ApiResponse<TmsMeta> meta() {
+        return ApiResponse.ok(masterDataService.meta());
     }
 
     @GetMapping("/tms/meta/drivers")

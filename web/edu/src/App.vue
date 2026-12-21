@@ -246,9 +246,6 @@ function changePersona(key) {
 }
 
 async function bootstrap() {
-  if (!mockEnabled.value) {
-    return
-  }
   try {
     const options = await client.value.metaOptions()
     if (options) {
@@ -373,6 +370,14 @@ provide('edu', context)
                 <span class="edu-tag is-brass">{{ mockEnabled ? '演示数据' : '真实接口' }}</span>
               </div>
             </header>
+
+            <div v-if="!mockEnabled && !meta.campuses.length" class="edu-note">
+              <div>
+                <strong>未分配院区，请联系管理员。</strong>
+                当前账号的院区数据范围为空，校区下拉因此没有可选项，学籍/班级/招生计划等表单
+                无法选择校区；请管理员在角色数据范围中分配院区后重新进入。
+              </div>
+            </div>
 
             <component :is="activeView" v-if="activeView" :key="viewKey" />
           </template>

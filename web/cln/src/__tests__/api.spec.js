@@ -36,6 +36,38 @@ describe('医疗接口客户端', () => {
     expect(options.headers['Idempotency-Key']).toBeUndefined()
   })
 
+  it('401 触发会话失效回调，供壳层收起操作入口', async () => {
+    global.fetch = vi.fn(async () =>
+      jsonResponse({ code: 'FL100401', message: '令牌已失效' }, 401))
+    const onAuthError = vi.fn()
+    const api = createApi({
+      mock: false,
+      token: 'stale',
+      apiBase: 'https://api.example.com',
+      onAuthError
+    })
+    await expect(api.listPatients({ page: 1, size: 10 })).rejects.toMatchObject({
+      code: 'FL100401'
+    })
+    expect(onAuthError).toHaveBeenCalledTimes(1)
+  })
+
+  it('业务错误不触发会话失效回调', async () => {
+    global.fetch = vi.fn(async () =>
+      jsonResponse({ code: 'FL210209', message: '已存在相同身份患者' }, 409))
+    const onAuthError = vi.fn()
+    const api = createApi({
+      mock: false,
+      token: 't',
+      apiBase: 'https://api.example.com',
+      onAuthError
+    })
+    await expect(api.listPatients({ page: 1, size: 10 })).rejects.toMatchObject({
+      code: 'FL210209'
+    })
+    expect(onAuthError).not.toHaveBeenCalled()
+  })
+
   it('写请求自动生成幂等键，业务错误码映射为异常', async () => {
     const fetchMock = vi.fn(async () =>
       jsonResponse(

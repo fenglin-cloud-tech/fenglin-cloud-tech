@@ -71,6 +71,9 @@ class ScmTmsMvpTest {
     @Autowired
     private ScmTmsDispatchService dispatchService;
 
+    @Autowired
+    private ScmTmsOrderService orderService;
+
     // ---------------------------------------------------------------- 主链路
 
     @Test
@@ -109,6 +112,29 @@ class ScmTmsMvpTest {
                 + " WHERE tenant_id = ? AND id = ?", String.class, TENANT, order.id()));
         assertEquals(1, count("SELECT COUNT(*) FROM scm_shipment WHERE tenant_id = ?"
                 + " AND plan_id = ?", TENANT, planId));
+    }
+
+    // ---------------------------------------------------------------- 统一搜索回填
+
+    @Test
+    void searchBackfillRepublishesExistingWaybills() throws Exception {
+        String suffix = nextSuffix();
+        String carrierId = createCarrier(suffix);
+        String laneId = createLane(carrierId, suffix);
+        OrderFixture order = createOrder(suffix + "s", false, 100);
+        submitAndConfirm(order, carrierId, laneId);
+
+        String topic = "fl.search.document.changed.v1";
+        Integer before = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM outbox_event WHERE topic = ? AND payload LIKE ?",
+                Integer.class, topic, "%" + order.id() + "%");
+        int republished = orderService.reindexAll();
+        Integer after = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM outbox_event WHERE topic = ? AND payload LIKE ?",
+                Integer.class, topic, "%" + order.id() + "%");
+        assertTrue(republished >= 1, "回填应至少重投一条运单索引");
+        assertTrue(after != null && before != null && after > before,
+                "回填后 fl.search.document.changed.v1 运单事件应增加：" + before + " -> " + after);
     }
 
     // ---------------------------------------------------------------- 重复派车 / 运力冲突
@@ -445,6 +471,107 @@ class ScmTmsMvpTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return ScmTestSupport.readId(result);
+    }
+
+    @Test
+    void orderAcceptsOffsetAndZoneLessTimestamps() throws Exception {
+        // 前端历史上提交 datetime-local 无时区值；后端需兼容无时区（按租户时区）与带偏移量
+        String zoneLess = """
+                {"sourceType":"MANUAL","siteId":"site_tms","legalEntityId":"le_tms",
+                 "customerId":"cus_zone","customerName":"时区客户","contractId":"ct_tms",
+                 "origin":{"siteId":"site_tms","address":"上海市浦东新区测试路 1 号","city":"上海",
+                 "lat":31.230000,"lng":121.470000,"contact":"发货人","phone":"021-60000001"},
+                 "destination":{"siteId":"site_sz","address":"苏州市工业园区测试路 8 号","city":"苏州",
+                 "lat":31.300000,"lng":120.600000,"contact":"收货人","phone":"0512-60000002"},
+                 "requiredPickupAt":"2026-12-22T09:00:00","requiredDeliveryAt":"2026-12-22T19:00:00+08:00",
+                 "freightMode":"BY_WEIGHT","podRequired":true,
+                 "lines":[{"materialCode":"SKU-ZONE","materialName":"时区货物","unit":"件",
+                 "quantity":1,"unitWeight":10}]}
+                """;
+        mockMvc.perform(as(post("/api/scm/tms/orders")
+                        .contentType(MediaType.APPLICATION_JSON).content(zoneLess)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.order.status").value("DRAFT"));
+
+        String broken = zoneLess.replace("2026-12-22T09:00:00", "22/12/2026 09:00");
+        MvcResult result = mockMvc.perform(as(post("/api/scm/tms/orders")
+                        .contentType(MediaType.APPLICATION_JSON).content(broken)))
+                .andExpect(status().isBadRequest()).andReturn();
+        String body = new String(result.getResponse().getContentAsByteArray(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        org.junit.jupiter.api.Assertions.assertTrue(body.contains("ISO-8601"), body);
+    }
+
+    @Test
+    void shiftInheritsLicenseFromMasterAndAssignWritesShipmentNo() throws Exception {
+        String suffix = "lic";
+        String carrierId = createCarrier(suffix);
+        String laneId = createLane(carrierId, suffix);
+        OrderFixture order = createOrder(suffix, false, 100);
+        submitAndConfirm(order, carrierId, laneId);
+        String vehicleId = createVehicle(suffix, 20000, false, "dev-" + suffix);
+        // 司机主数据登记准驾车型与有效期（DEF-05）
+        jdbc.update("""
+                INSERT INTO scm_tms_driver (id, tenant_id, driver_no, name, phone,
+                    driver_license_no, driver_license_type, license_class, license_valid_to,
+                    qualification_valid_to, site_id, carrier_id, status, remark, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', NULL, CURRENT_TIMESTAMP,
+                        CURRENT_TIMESTAMP)
+                """, "drv_lic_" + suffix, TENANT, "DRV-LIC-" + suffix, "资质司机", "13800009999",
+                "310101198501011234", "A2", "A2", java.sql.Date.valueOf("2029-12-31"),
+                java.sql.Date.valueOf("2027-12-31"), null, null);
+        // 班次表单不填准驾资质：缺省从司机主数据带出
+        mockMvc.perform(as(post("/api/scm/tms/driver-shifts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"driverId":"%s","shiftDate":"%s",
+                                 "startAt":"%s","endAt":"%s","shiftType":"DAY"}
+                                """.formatted("drv_lic_" + suffix, LocalDate.now(),
+                                BASE.minus(1, ChronoUnit.HOURS), BASE.plus(3, ChronoUnit.DAYS)))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.driverLicenseType").value("A2"))
+                .andExpect(jsonPath("$.data.qualificationValidTo").value("2029-12-31"));
+
+        String dispatchId = createDispatch(order);
+        assign(dispatchId, vehicleId, "drv_lic_" + suffix, 0)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.dispatch.status").value("ASSIGNED"))
+                .andExpect(jsonPath("$.data.lines[0].shipmentNo").isNotEmpty());
+
+        // DEF-10：派车后派车单明细标记「已同步」，订单详情返回 SCM-04 运单的车辆/司机/运单号快照
+        mockMvc.perform(as(get("/api/scm/tms/dispatches/" + dispatchId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.lines[0].assignmentSynced").value(true));
+        mockMvc.perform(as(get("/api/scm/tms/orders/" + order.id())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.order.shipmentNo").isNotEmpty())
+                .andExpect(jsonPath("$.data.shipment.shipmentNo").isNotEmpty())
+                .andExpect(jsonPath("$.data.shipment.vehicleNo").isNotEmpty())
+                .andExpect(jsonPath("$.data.shipment.driver").value("资质司机"));
+    }
+
+    @Test
+    void assignAllowsShiftWithoutLicenseWhenDriverUnregistered() throws Exception {
+        String suffix = "licfree";
+        String carrierId = createCarrier(suffix);
+        String laneId = createLane(carrierId, suffix);
+        OrderFixture order = createOrder(suffix, false, 100);
+        submitAndConfirm(order, carrierId, laneId);
+        String vehicleId = createVehicle(suffix, 20000, false, "dev-" + suffix);
+        String driverId = "drv_free_" + suffix;
+        // 司机未登记准驾车型：默认宽松放行（仅记告警），不再无条件拦截派车
+        mockMvc.perform(as(post("/api/scm/tms/driver-shifts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"driverId":"%s","shiftDate":"%s",
+                                 "startAt":"%s","endAt":"%s","shiftType":"DAY"}
+                                """.formatted(driverId, LocalDate.now(),
+                                BASE.minus(1, ChronoUnit.HOURS), BASE.plus(3, ChronoUnit.DAYS)))))
+                .andExpect(status().isOk());
+        String dispatchId = createDispatch(order);
+        assign(dispatchId, vehicleId, driverId, 0)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.dispatch.status").value("ASSIGNED"));
     }
 
     private OrderFixture createOrder(String suffix, boolean temp, double unitWeight)

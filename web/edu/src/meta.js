@@ -54,22 +54,30 @@ function normalizeTermOptions(values, anchor) {
     .map(([value, label]) => ({ value, label }))
 }
 
+/** 工作台未注入主数据时 props 会给出空数组；空数组不应遮蔽后端 bootstrap 字典 */
+function firstFilled(...lists) {
+  const hit = lists.find(list => Array.isArray(list) && list.length > 0)
+  return hit || []
+}
+
 export function createMeta(props = {}, bootstrap = null) {
   const injected = props || {}
   const remote = bootstrap || {}
   const currentTerm = injected.currentTerm || remote.currentTerm || termOfDate()
   return {
     currentTerm,
-    campuses: toOptionList(injected.campuses || remote.campuses),
-    departments: toOptionList(injected.departments || remote.departments),
-    majors: toOptionList(injected.majors || remote.majors),
-    terms: normalizeTermOptions(injected.terms || remote.terms, currentTerm),
-    grades: toOptionList(injected.grades || remote.grades),
-    teachers: toOptionList(injected.teachers || remote.teachers),
-    rooms: toOptionList(injected.rooms || remote.rooms),
+    campuses: toOptionList(firstFilled(injected.campuses, remote.campuses)),
+    departments: toOptionList(firstFilled(injected.departments, remote.departments)),
+    majors: toOptionList(firstFilled(injected.majors, remote.majors)),
+    terms: normalizeTermOptions(firstFilled(injected.terms, remote.terms), currentTerm),
+    grades: toOptionList(firstFilled(injected.grades, remote.grades)),
+    teachers: toOptionList(firstFilled(injected.teachers, remote.teachers)),
+    rooms: toOptionList(firstFilled(injected.rooms, remote.rooms)),
     sources: {
-      campuses: injected.campuses ? 'props' : remote.campuses ? 'remote' : 'records',
-      terms: injected.terms ? 'props' : remote.terms ? 'remote' : 'derived'
+      campuses: firstFilled(injected.campuses).length ? 'props'
+        : firstFilled(remote.campuses).length ? 'remote' : 'records',
+      terms: firstFilled(injected.terms).length ? 'props'
+        : firstFilled(remote.terms).length ? 'remote' : 'derived'
     }
   }
 }

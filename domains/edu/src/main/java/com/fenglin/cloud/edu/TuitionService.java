@@ -116,10 +116,11 @@ public class TuitionService {
                     EduSupport.trimToNull(request.refundRuleCode()),
                     request.effectiveFrom() == null ? null
                             : java.sql.Date.valueOf(EduSupport.requireDate(request.effectiveFrom(),
-                            "effectiveFrom")),
-                    request.effectiveTo() == null ? null
+                            "effectiveFrom", "生效日期")),
+                    // 失效日期可选：前端清空时提交空串，按未设置处理
+                    EduSupport.trimToNull(request.effectiveTo()) == null ? null
                             : java.sql.Date.valueOf(EduSupport.requireDate(request.effectiveTo(),
-                            "effectiveTo")),
+                            "effectiveTo", "失效日期")),
                     EduSupport.operatorId(), now, now);
         } catch (DuplicateKeyException ex) {
             throw EduErrors.finParam("收费项目已存在（同编码/学期/层次/专业）");
@@ -1673,6 +1674,10 @@ public class TuitionService {
         view.put("currency", EduRows.str(row, "currency"));
         view.put("invoiceType", EduRows.str(row, "invoice_type"));
         view.put("reductionAllowed", EduRows.bool(row, "reduction_allowed"));
+        view.put("refundRuleCode", EduRows.str(row, "refund_rule_code"));
+        // 有效期回显：表单新建后列表需要展示生效/失效日期（此前视图漏字段导致列表空白）
+        view.put("effectiveFrom", EduRows.isoDate(row, "effective_from"));
+        view.put("effectiveTo", EduRows.isoDate(row, "effective_to"));
         view.put("status", EduRows.str(row, "status"));
         return view;
     }

@@ -91,6 +91,9 @@ const basePermissions = computed(() =>
   (Array.isArray(props.permissions) ? props.permissions : []).filter(Boolean)
 )
 
+// 令牌过期/版本失效后置位：本地立即收起全部操作入口，等待壳层重新登录
+const sessionExpired = ref(false)
+
 const mockEnabled = ref(
   typeof props.mock === 'boolean' ? props.mock : isMockEnabled(Boolean(props.token))
 )
@@ -112,6 +115,9 @@ if (mockEnabled.value && PERSONAS.some(item => item.key === initialPersona)) {
 }
 
 const effectivePermissions = computed(() => {
+  if (sessionExpired.value) {
+    return []
+  }
   if (mockEnabled.value && personaKey.value) {
     return findPersona(personaKey.value).permissions
   }
@@ -127,7 +133,10 @@ const client = computed(() =>
     token: props.token,
     apiBase: props.apiBase,
     tenantId: props.tenantId,
-    mock: mockEnabled.value
+    mock: mockEnabled.value,
+    onAuthError: () => {
+      sessionExpired.value = true
+    }
   })
 )
 
@@ -231,6 +240,21 @@ async function loadOrg() {
   try {
     const page = await client.value.listSlots({ slotDate: today(), size: 100 })
     applyOrgContext(page)
+    // 组织字典（院区/科室/医生）优先补全：新租户当天无号源时也能从字典选择，避免手填标识
+    try {
+      const options = await client.value.orgOptions()
+      ;(options?.campuses || []).forEach(item =>
+        addOption(org.campuses, item.id, item.name)
+      )
+      ;(options?.departments || []).forEach(item =>
+        addOption(org.departments, item.id, item.name, { campusId: item.campusId || '' })
+      )
+      ;(options?.doctors || []).forEach(item =>
+        addOption(org.doctors, item.id, item.name, { departmentId: item.departmentId || '' })
+      )
+    } catch {
+      // 字典接口不可用时仍保留号源聚合出的选项与 props 注入
+    }
   } catch (error) {
     applyOrgContext({})
     org.error = error.message || '院区与科室上下文加载失败'
@@ -311,7 +335,17 @@ onMounted(async () => {
       @persona-change="changePersona"
     />
 
-    <div v-if="denied" class="cln-main">
+    <div v-if="sessionExpired" class="cln-main">
+      <div class="cln-card cln-denied">
+        <h3>登录态已失效</h3>
+        <p class="cln-muted">
+          令牌已过期或账号角色变更导致令牌版本失效，本地会话已清理，挂号、接诊、收费等操作入口已收起。
+          请返回工作台重新登录后再继续。
+        </p>
+      </div>
+    </div>
+
+    <div v-else-if="denied" class="cln-main">
       <div class="cln-card cln-denied">
         <h3>无医疗门诊访问权限</h3>
         <p class="cln-muted">

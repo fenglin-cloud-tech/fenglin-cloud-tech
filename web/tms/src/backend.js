@@ -100,7 +100,10 @@ export function normalizeMeta(payload = {}) {
       id: text(item.id),
       name: text(pick(item, 'name', 'driverName')),
       phone: text(pick(item, 'phone')),
-      licenseType: text(pick(item, 'licenseType', 'driverLicenseType')),
+      licenseType: text(pick(item, 'licenseType', 'driverLicenseType', 'licenseClass')),
+      // DEF-05：准驾车型与驾驶证有效期用于班次默认带出，归一化时不能丢弃
+      licenseClass: text(pick(item, 'licenseClass', 'licenseType', 'driverLicenseType')),
+      licenseValidTo: text(pick(item, 'licenseValidTo')),
       qualificationValidTo: text(pick(item, 'qualificationValidTo')),
       siteId: text(pick(item, 'siteId')),
       carrierId: text(pick(item, 'carrierId'))
@@ -321,7 +324,9 @@ export function normalizeDispatchDetail(payload = {}) {
       shipmentNo: text(line.shipmentNo),
       weight: num(line.weight),
       volume: num(line.volume),
-      packageCount: num(line.packageCount)
+      packageCount: num(line.packageCount),
+      // DEF-10：后端派车明细直接返回回写状态时保留布尔原值，缺失则回退 shipments 投影
+      assignmentSynced: typeof line.assignmentSynced === 'boolean' ? line.assignmentSynced : undefined
     })),
     route: route ? { ...route, stops } : (stops.length
       ? {
