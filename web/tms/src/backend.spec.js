@@ -95,7 +95,6 @@ describe('真实接口适配：契约字段与后端扁平字段归一化', () =
     expect(meta.sites[0].name).toBe('上海总仓')
     expect(meta.carriers[0].name).toBe('承运商甲')
     expect(meta.lanes[0].laneCode).toBe('L1')
-
     const detail = normalizeRuleDetail({
       rule: { id: 'r1', ruleCode: 'R1', direction: 'CUSTOMER', freightMode: 'BY_WEIGHT' },
       rates: [{ seq: 1, lowerBound: 0, upperBound: 500, unitPrice: 0.72 }],
@@ -104,6 +103,20 @@ describe('真实接口适配：契约字段与后端扁平字段归一化', () =
     expect(detail.rule.ruleCode).toBe('R1')
     expect(detail.rates[0].unitPrice).toBe(0.72)
     expect(detail.surcharges[0].rate).toBe(0.06)
+  })
+
+  it('主数据归一化保留司机准驾车型与有效期（DEF-05）', () => {
+    const meta = normalizeMeta({
+      drivers: [
+        { id: 'drv_1', name: '张建国', driverLicenseType: 'A2', licenseClass: 'A2', licenseValidTo: '2029-12-31', qualificationValidTo: '2027-12-31' },
+        { id: 'drv_2', name: '李海峰', driverLicenseType: 'B2' }
+      ]
+    })
+    expect(meta.drivers[0].licenseClass).toBe('A2')
+    expect(meta.drivers[0].licenseValidTo).toBe('2029-12-31')
+    // 老数据只有 driverLicenseType 时回退为准驾车型
+    expect(meta.drivers[1].licenseClass).toBe('B2')
+    expect(meta.drivers[1].licenseValidTo).toBe('')
   })
 
   it('对账匹配行保留空处理结果，不误标为待处理', () => {
