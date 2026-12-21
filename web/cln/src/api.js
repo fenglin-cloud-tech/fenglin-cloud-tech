@@ -162,7 +162,8 @@ export function createApi({
   apiBase = BASE,
   tenantId = '',
   mock = isMockEnabled(),
-  transport
+  transport,
+  onAuthError
 } = {}) {
   const mockLayer = mock ? transport || mockTransport : null
 
@@ -197,6 +198,10 @@ export function createApi({
       payload = null
     }
     if (!response.ok) {
+      if (response.status === 401 || payload?.code === 'FL100401') {
+        // 令牌过期或 token_version 失效：通知壳层清理会话并收起操作入口
+        onAuthError?.()
+      }
       const error = new Error(payload?.message || `请求失败（HTTP ${response.status}）`)
       error.code = payload?.code
       error.status = response.status
@@ -300,6 +305,8 @@ export function createApi({
     },
 
     /* ---------- 号源与挂号 ---------- */
+    orgOptions: async () => request('/api/cln/org/options'),
+
     listSlots: async (params = {}) =>
       toPage(
         await request(withQuery('/api/cln/schedule-slots', toSlotQuery(params))),

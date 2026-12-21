@@ -19,6 +19,20 @@ describe('教育工作台外壳', () => {
     wrapper.unmount()
   })
 
+  it('真实模式下未分配院区给出可读提示', async () => {
+    const wrapper = mount(App, {
+      props: {
+        mock: false,
+        currentTerm: '2026-2027-1',
+        permissions: ['edu:admission:read', 'edu:student:read', 'edu:academic:read']
+      }
+    })
+    await settle(6)
+    // 院区数据范围为空时不再静默留白，提示管理员分配院区
+    expect(wrapper.text()).toContain('未分配院区，请联系管理员')
+    wrapper.unmount()
+  })
+
   it('切换演示视角后按权限收敛导航与页面', async () => {
     const wrapper = mount(App, {
       props: { mock: true, currentTerm: '2026-2027-1' }

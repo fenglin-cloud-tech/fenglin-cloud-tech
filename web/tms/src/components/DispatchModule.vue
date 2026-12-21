@@ -12,7 +12,7 @@ import {
   VEHICLE_TYPE
 } from '../constants'
 import { dispatchActionStates } from '../permissions'
-import { dateText, durationText, km, percent, timeText, today, volume, weight } from '../format'
+import { dateText, durationText, km, percent, timeOfDay, timeText, toLocalInput, toUtcIso, today, volume, weight } from '../format'
 
 const props = defineProps({
   sub: { type: String, default: 'pool' },
@@ -74,8 +74,19 @@ const vehicleForm = reactive({
 })
 const shiftForm = reactive({
   driverId: '', shiftDate: today(), startAt: `${today()}T08:00`, endAt: `${today()}T18:00`,
-  shiftType: 'DAY', vehicleId: '', maxDrivingMinutes: 480, maxContinuousMinutes: 240
+  shiftType: 'DAY', vehicleId: '', driverLicenseType: '', qualificationValidTo: '',
+  maxDrivingMinutes: 480, maxContinuousMinutes: 240
 })
+
+/** 准驾车型字典：与司机主数据 license_class 同源，班次可直接选择 */
+const LICENSE_CLASSES = ['A1', 'A2', 'A3', 'B1', 'B2', 'C1', 'C2', 'C3']
+
+/** 选择司机后按主数据带出准驾车型与有效期，避免班次留空导致派车被资质校验拦截 */
+function applyDriverLicense() {
+  const driver = driverOf(shiftForm.driverId)
+  shiftForm.driverLicenseType = driver.licenseClass || driver.driverLicenseType || ''
+  shiftForm.qualificationValidTo = driver.licenseValidTo || driver.qualificationValidTo || ''
+}
 
 const label = (dict, value) => dict[value]?.label || value || '—'
 
@@ -93,6 +104,17 @@ function driverOf(id) {
 
 function carrierName(id) {
   return props.meta.carriers.find(item => item.id === id)?.name || id || '自有运力'
+}
+
+/**
+ * 回写状态：后端如实返回「车辆/司机快照是否已同步到 SCM-04 运单」（DEF-10）。
+ * 优先取派车明细上的 assignmentSynced，历史/演示数据回退到 shipments 投影查找。
+ */
+function syncedOf(line) {
+  if (typeof line?.assignmentSynced === 'boolean') {
+    return line.assignmentSynced
+  }
+  return Boolean(detail.value?.shipments?.find(item => item.shipmentId === line?.shipmentId)?.assignmentSynced)
 }
 
 const actionStates = computed(() => dispatchActionStates(detail.value?.dispatch, { can }))
@@ -262,8 +284,8 @@ async function doCreateDispatch() {
       routeMode: createForm.routeMode,
       vehicleId: createForm.vehicleId || null,
       driverId: createForm.driverId || null,
-      windowStart: `${createForm.windowStart}:00`,
-      windowEnd: `${createForm.windowEnd}:00`,
+      windowStart: toUtcIso(createForm.windowStart),
+      windowEnd: toUtcIso(createForm.windowEnd),
       remark: createForm.remark || null
     })
     dialog.value = ''
@@ -311,8 +333,9 @@ function openAssign() {
   assignForm.vehicleId = dispatch.vehicleId || ''
   assignForm.driverId = dispatch.driverId || ''
   assignForm.driverShiftId = dispatch.driverShiftId || ''
-  assignForm.windowStart = (dispatch.windowStart || '').slice(0, 16)
-  assignForm.windowEnd = (dispatch.windowEnd || '').slice(0, 16)
+  // 详情返回 UTC ISO，回填 datetime-local 需转回本地时区（DEF-07）
+  assignForm.windowStart = toLocalInput(dispatch.windowStart)
+  assignForm.windowEnd = toLocalInput(dispatch.windowEnd)
   assignForm.override = false
   assignForm.overrideReason = ''
   dialog.value = 'assign'
@@ -333,8 +356,8 @@ async function doAssign() {
       vehicleId: assignForm.vehicleId,
       driverId: assignForm.driverId,
       driverShiftId: assignForm.driverShiftId || null,
-      windowStart: `${assignForm.windowStart}:00`,
-      windowEnd: `${assignForm.windowEnd}:00`,
+      windowStart: toUtcIso(assignForm.windowStart),
+      windowEnd: toUtcIso(assignForm.windowEnd),
       override: assignForm.override,
       overrideReason: assignForm.override ? assignForm.overrideReason : null,
       version: dispatch.version
@@ -403,7 +426,7 @@ async function doStart() {
   try {
     detail.value = await client.value.dispatches.start(dispatch.id, {
       startOdometerKm: startForm.startOdometerKm || null,
-      startedAt: startForm.startedAt ? `${startForm.startedAt}:00` : null,
+      startedAt: toUtcIso(startForm.startedAt),
       version: dispatch.version
     })
     dialog.value = 'detail'
@@ -433,7 +456,7 @@ async function doComplete() {
   try {
     detail.value = await client.value.dispatches.complete(dispatch.id, {
       endOdometerKm: Number(completeForm.endOdometerKm),
-      completedAt: completeForm.completedAt ? `${completeForm.completedAt}:00` : null,
+      completedAt: toUtcIso(completeForm.completedAt),
       waitingMinutes: Number(completeForm.waitingMinutes || 0),
       goodsDamage: completeForm.goodsDamage,
       version: dispatch.version
@@ -561,9 +584,13 @@ function openShiftCreate() {
     endAt: `${today()}T18:00`,
     shiftType: 'DAY',
     vehicleId: '',
+    driverLicenseType: '',
+    qualificationValidTo: '',
     maxDrivingMinutes: 480,
     maxContinuousMinutes: 240
   })
+  // 默认选中首位司机时同步带出资质
+  applyDriverLicense()
   dialog.value = 'shift'
 }
 
@@ -576,8 +603,8 @@ async function doCreateShift() {
   try {
     await client.value.shifts.create({
       ...shiftForm,
-      startAt: `${shiftForm.startAt}:00`,
-      endAt: `${shiftForm.endAt}:00`,
+      startAt: toUtcIso(shiftForm.startAt),
+      endAt: toUtcIso(shiftForm.endAt),
       maxDrivingMinutes: Number(shiftForm.maxDrivingMinutes),
       maxContinuousMinutes: Number(shiftForm.maxContinuousMinutes)
     })
@@ -1106,8 +1133,8 @@ onMounted(() => {
                       <td class="num">{{ weight(line.weight) }}</td>
                       <td class="num">{{ line.packageCount }}</td>
                       <td>
-                        <span :class="detail.shipments?.find(item => item.shipmentId === line.shipmentId)?.assignmentSynced ? 'tms-ok-text' : 'tms-warn-text'">
-                          {{ detail.shipments?.find(item => item.shipmentId === line.shipmentId)?.assignmentSynced ? '已同步' : '待同步' }}
+                        <span :class="syncedOf(line) ? 'tms-ok-text' : 'tms-warn-text'">
+                          {{ syncedOf(line) ? '已同步' : '待同步' }}
                         </span>
                       </td>
                     </tr>
@@ -1190,7 +1217,7 @@ onMounted(() => {
           <select v-model="assignForm.driverShiftId" class="tms-select">
             <option value="">不指定班次</option>
             <option v-for="shift in assignShifts" :key="shift.id" :value="shift.id">
-              {{ shift.driverName }} · {{ shift.startAt.slice(11, 16) }}-{{ shift.endAt.slice(11, 16) }}
+              {{ shift.driverName }} · {{ timeOfDay(shift.startAt) }}-{{ timeOfDay(shift.endAt) }}
             </option>
           </select>
         </label>
@@ -1368,8 +1395,10 @@ onMounted(() => {
       <div class="tms-form-grid cols-2">
         <label class="tms-field">
           <span>司机</span>
-          <select v-model="shiftForm.driverId" class="tms-select">
-            <option v-for="driver in meta.drivers" :key="driver.id" :value="driver.id">{{ driver.name }}</option>
+          <select v-model="shiftForm.driverId" class="tms-select" @change="applyDriverLicense">
+            <option v-for="driver in meta.drivers" :key="driver.id" :value="driver.id">
+              {{ driver.name }}<template v-if="driver.licenseClass"> · 准驾 {{ driver.licenseClass }}</template>
+            </option>
           </select>
         </label>
         <label class="tms-field">
@@ -1378,6 +1407,17 @@ onMounted(() => {
             <option value="">不绑定</option>
             <option v-for="vehicle in vehicles" :key="vehicle.id" :value="vehicle.id">{{ vehicle.vehicleNo }}</option>
           </select>
+        </label>
+        <label class="tms-field">
+          <span>准驾车型</span>
+          <select v-model="shiftForm.driverLicenseType" class="tms-select">
+            <option value="">未登记（按宽松策略放行）</option>
+            <option v-for="item in LICENSE_CLASSES" :key="item" :value="item">{{ item }}</option>
+          </select>
+        </label>
+        <label class="tms-field">
+          <span>驾驶证/资格有效期</span>
+          <input v-model="shiftForm.qualificationValidTo" type="date" class="tms-input" />
         </label>
         <label class="tms-field"><span>班次日期</span><input v-model="shiftForm.shiftDate" type="date" class="tms-input" /></label>
         <label class="tms-field">

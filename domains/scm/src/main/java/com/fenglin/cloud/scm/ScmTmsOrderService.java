@@ -132,7 +132,16 @@ public class ScmTmsOrderService {
         String tenantId = ScmSupport.requireTenant();
         TmsOrderRow row = requireOrder(tenantId, orderId);
         ScmTmsSupport.requireSite(row.siteId(), ScmTmsSupport.ERR_ORDER_FORBIDDEN);
-        return new TmsOrderDetail(toOrder(row), lines(tenantId, orderId));
+        return new TmsOrderDetail(toOrder(row), lines(tenantId, orderId), shipmentOf(row));
+    }
+
+    /**
+     * 订单详情携带 SCM-04 运单快照：派车回写后页面可直接展示车辆、司机、运单号与运单状态（DEF-10），
+     * 未派车（无 shipmentId）时返回 null。
+     */
+    private ScmLogisticsDtos.Shipment shipmentOf(TmsOrderRow row) {
+        return row.shipmentId() == null ? null
+                : logisticsService.shipmentDetail(row.shipmentId()).shipment();
     }
 
     /** 复杂条件查询：批量单号、多状态、目的城市（PRD POST /search）。 */
@@ -832,14 +841,18 @@ public class ScmTmsOrderService {
     }
 
     private static void requireAddress(TmsAddress address, String field) {
-        if (address == null || ScmSupport.trimToNull(address.address()) == null
-                || ScmSupport.trimToNull(address.city()) == null) {
+        if (address == null || ScmSupport.trimToNull(address.address()) == null) {
             throw ScmTmsSupport.unprocessable(ScmTmsSupport.ERR_ADDRESS,
-                    field + " 无法解析坐标，请在地图选点后提交");
+                    field + " 缺少详细地址，请选择网点或填写地址");
+        }
+        if (ScmSupport.trimToNull(address.city()) == null) {
+            // 网点主数据缺城市时前端无法带出城市：提示到具体字段，避免「无法解析坐标」误导
+            throw ScmTmsSupport.unprocessable(ScmTmsSupport.ERR_ADDRESS,
+                    field + " 缺少城市，请选择已维护城市的网点或手动填写城市");
         }
         if (address.lat() == null || address.lng() == null) {
             throw ScmTmsSupport.unprocessable(ScmTmsSupport.ERR_ADDRESS,
-                    field + " 缺少经纬度坐标，请在地图选点");
+                    field + " 缺少经纬度坐标，请选择网点或在地图选点");
         }
     }
 
@@ -871,6 +884,33 @@ public class ScmTmsOrderService {
         auditClient.record(new AuditEvent(null, tenantId, ScmTmsSupport.operatorId(),
                 ScmTmsSupport.operatorName(), com.fenglin.cloud.common.tenant.TenantContext.clientId(),
                 action, "scm_tms", objectId, "SUCCESS", detail, null, null, Instant.now()));
+    }
+
+    /**
+     * 启动回填/管理端重建：按租户重放全部运单索引投影，补齐历史上未投递到搜索中台的运单。
+     * 逐租户设置上下文后发布，事件仍走 Outbox → 搜索服务 /internal/events，索引侧按 docId+version 幂等。
+     */
+    public int reindexAll() {
+        List<String> tenants = jdbc.queryForList(
+                "SELECT DISTINCT tenant_id FROM scm_tms_order WHERE deleted_at IS NULL",
+                String.class);
+        int count = 0;
+        for (String tenant : tenants) {
+            com.fenglin.cloud.common.tenant.TenantContext.set("search-backfill", tenant,
+                    "search-backfill", "搜索索引回填", java.util.Set.of("PLATFORM_ADMIN"),
+                    java.util.Set.of(), "fl-biz-scm");
+            try {
+                for (ScmTmsRepository.TmsOrderRow row : jdbc.query(
+                        "SELECT * FROM scm_tms_order WHERE tenant_id = ? AND deleted_at IS NULL",
+                        ScmTmsRepository.ORDER_MAPPER, tenant)) {
+                    indexWaybill(row);
+                    count++;
+                }
+            } finally {
+                com.fenglin.cloud.common.tenant.TenantContext.clear();
+            }
+        }
+        return count;
     }
 
     /**

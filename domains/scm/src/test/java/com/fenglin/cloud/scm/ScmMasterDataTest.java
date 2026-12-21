@@ -30,6 +30,33 @@ class ScmMasterDataTest {
     private MockMvc mockMvc;
 
     @Test
+    void tmsMetaAggregatesSitesCustomersCarriersLanesVehiclesDriversShifts() throws Exception {
+        mockMvc.perform(ScmTestSupport.as(get("/api/scm/tms/meta"), TENANT, TMS_USER,
+                        "TMS_DISPATCHER", "scm:tms:order:read"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.sites").isArray())
+                .andExpect(jsonPath("$.data.customers").isArray())
+                // 客户主数据（CRM 来源优先）：新租户没有历史运单也能选出客户
+                .andExpect(jsonPath("$.data.customers.length()").value(3))
+                .andExpect(jsonPath("$.data.customers[0].id").value("cus_demo_001"))
+                .andExpect(jsonPath("$.data.customers[0].name").value("丰麟回归客户"))
+                .andExpect(jsonPath("$.data.carriers").isArray())
+                .andExpect(jsonPath("$.data.carriers.length()").value(3))
+                .andExpect(jsonPath("$.data.lanes").isArray())
+                .andExpect(jsonPath("$.data.vehicles").isArray())
+                .andExpect(jsonPath("$.data.drivers.length()").value(3))
+                .andExpect(jsonPath("$.data.drivers[0].id").value("drv_demo_001"))
+                // DEF-05：准驾车型与驾驶证有效期随详情返回，派车/班次表单据此带出
+                .andExpect(jsonPath("$.data.drivers[0].licenseClass").value("A2"))
+                .andExpect(jsonPath("$.data.drivers[0].licenseValidTo").value("2029-12-31"))
+                .andExpect(jsonPath("$.data.shifts").isArray())
+                // DEF-06：网点带城市与经纬度，建单可直接带出提货地址坐标
+                .andExpect(jsonPath("$.data.sites[0].city").value("上海"))
+                .andExpect(jsonPath("$.data.sites[0].lat").value(31.2304))
+                .andExpect(jsonPath("$.data.sites[0].lng").value(121.4737));
+    }
+
+    @Test
     void driversListAlignedWithTmsPageContract() throws Exception {
         mockMvc.perform(ScmTestSupport.as(get("/api/scm/tms/meta/drivers"), TENANT, TMS_USER,
                         "TMS_DISPATCHER", "scm:tms:dispatch:read"))
@@ -40,6 +67,8 @@ class ScmMasterDataTest {
                 .andExpect(jsonPath("$.data[0].name").value("张建国"))
                 .andExpect(jsonPath("$.data[0].phone").value("13800001001"))
                 .andExpect(jsonPath("$.data[0].driverLicenseType").value("A2"))
+                .andExpect(jsonPath("$.data[0].licenseClass").value("A2"))
+                .andExpect(jsonPath("$.data[0].licenseValidTo").value("2029-12-31"))
                 .andExpect(jsonPath("$.data[0].qualificationValidTo").value("2027-12-31"))
                 .andExpect(jsonPath("$.data[0].siteId").value("site_sh_01"))
                 .andExpect(jsonPath("$.data[0].status").value("ACTIVE"));

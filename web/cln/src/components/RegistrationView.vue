@@ -108,6 +108,19 @@ const departmentOptions = computed(() => {
   )
 })
 
+// 号源表单按所选院区联动科室，取值只能来自组织字典，避免手填 D001 这类裸标识
+const slotDepartmentOptions = computed(() =>
+  (props.org.departments || []).filter(
+    item => !slotForm.campusId || !item.campusId || item.campusId === slotForm.campusId
+  )
+)
+
+function changeSlotCampus() {
+  if (!slotDepartmentOptions.value.some(item => item.id === slotForm.departmentId)) {
+    slotForm.departmentId = slotDepartmentOptions.value[0]?.id || ''
+  }
+}
+
 const deskSlots = computed(() =>
   slots.items.filter(
     slot =>
@@ -146,10 +159,7 @@ async function loadSlots() {
 function openSlotForm() {
   slotForm.open = true
   slotForm.campusId = campusOptions.value[0]?.id || ''
-  slotForm.departmentId =
-    departmentOptions.value.find(item => !slotForm.campusId || item.campusId === slotForm.campusId)?.id ||
-    props.org.departments[0]?.id ||
-    ''
+  slotForm.departmentId = slotDepartmentOptions.value[0]?.id || ''
   slotForm.doctorId = props.org.doctors[0]?.id || ''
   slotForm.doctorName = props.org.doctors[0]?.name || ''
   slotForm.slotDate = today()
@@ -749,7 +759,7 @@ onMounted(() => {
           <div>
             <h3>挂号记录</h3>
             <p class="cln-muted">
-              演示模式展示当日挂号；真实模式按契约仅支持挂号单精确查询。
+              演示模式展示当日挂号；真实模式按就诊日期与状态加载挂号列表，也可按挂号单标识精确查询。
             </p>
           </div>
           <div class="cln-inline">
@@ -831,17 +841,21 @@ onMounted(() => {
         <div class="cln-modal-body cln-form grid-2">
           <label class="cln-field">
             <span>院区 *</span>
-            <input v-model="slotForm.campusId" list="cln-campus-options" placeholder="选择或输入院区标识（如 C001）" />
-            <datalist id="cln-campus-options">
-              <option v-for="item in campusOptions" :key="item.id" :value="item.id">{{ item.name }}</option>
-            </datalist>
+            <select v-model="slotForm.campusId" @change="changeSlotCampus">
+              <option value="">请选择院区</option>
+              <option v-for="item in campusOptions" :key="item.id" :value="item.id">
+                {{ item.name || item.id }}
+              </option>
+            </select>
           </label>
           <label class="cln-field">
             <span>科室 *</span>
-            <input v-model="slotForm.departmentId" list="cln-department-options" placeholder="选择或输入科室标识（如 D001）" />
-            <datalist id="cln-department-options">
-              <option v-for="item in props.org.departments" :key="item.id" :value="item.id">{{ item.name }}</option>
-            </datalist>
+            <select v-model="slotForm.departmentId">
+              <option value="">请选择科室</option>
+              <option v-for="item in slotDepartmentOptions" :key="item.id" :value="item.id">
+                {{ item.name || item.id }}
+              </option>
+            </select>
           </label>
           <label class="cln-field">
             <span>医生 *</span>

@@ -13,7 +13,7 @@ import {
   TMS_PERMISSIONS
 } from '../constants'
 import { orderActionStates } from '../permissions'
-import { amount, quantity, round4, timeText, today, volume, weight } from '../format'
+import { amount, quantity, round4, timeText, toUtcIso, today, volume, weight } from '../format'
 
 const props = defineProps({
   sub: { type: String, default: 'orders' },
@@ -461,8 +461,9 @@ async function doCreate() {
       customerContactPhone: createForm.customerContactPhone || null,
       origin: { ...createForm.origin },
       destination: { ...createForm.destination },
-      requiredPickupAt: `${createForm.requiredPickupAt}:00`,
-      requiredDeliveryAt: `${createForm.requiredDeliveryAt}:00`,
+      // datetime-local 无时区：按本地时区转成 UTC ISO（带 Z），后端按 UTC 解析
+      requiredPickupAt: toUtcIso(createForm.requiredPickupAt),
+      requiredDeliveryAt: toUtcIso(createForm.requiredDeliveryAt),
       isTimeoutAccepted: true,
       isTempControlled: createForm.isTempControlled,
       tempMinC: createForm.isTempControlled ? Number(createForm.tempMinC) : null,

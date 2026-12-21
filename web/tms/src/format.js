@@ -72,11 +72,46 @@ export function dateText(value) {
   return String(value).slice(0, 10)
 }
 
+/**
+ * 详情/列表展示时间：后端统一返回 UTC ISO（如 2026-12-22T01:00:00Z），
+ * 展示时按浏览器本地时区还原，避免「本地 08:00 显示成 00:00」（DEF-07）。
+ * 仅日期（2026-12-22）或无法解析的值按原样降级展示。
+ */
 export function timeText(value) {
   if (!value) {
     return '—'
   }
-  return String(value).replace('T', ' ').slice(0, 16)
+  const raw = String(value)
+  if (!raw.includes('T') && !raw.includes(' ') && !raw.includes(':')) {
+    return raw.slice(0, 10)
+  }
+  const date = new Date(raw.includes('T') ? raw : raw.replace(' ', 'T'))
+  if (Number.isNaN(date.getTime())) {
+    return raw.replace('T', ' ').slice(0, 16)
+  }
+  return `${today(date)} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+}
+
+/** UTC ISO → 本地时区 HH:mm，用于班次下拉等紧凑展示（DEF-09，与详情口径一致） */
+export function timeOfDay(value) {
+  const text = timeText(value)
+  return text.includes(' ') ? text.slice(11) : text
+}
+
+/** UTC ISO → datetime-local 输入值（本地时区），用于详情回填后可编辑 */
+export function toLocalInput(value) {
+  if (!value) {
+    return ''
+  }
+  const date = new Date(String(value).includes('T') ? String(value) : String(value).replace(' ', 'T'))
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
+  return `${today(date)}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+}
+
+function pad2(value) {
+  return String(value).padStart(2, '0')
 }
 
 export function clockText(value = new Date()) {
@@ -90,6 +125,21 @@ export function today(now = new Date()) {
 
 export function nowText(now = new Date()) {
   return `${today(now)}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
+}
+
+/**
+ * datetime-local 取到的是无时区的本地时间；契约要求带时区的 UTC ISO（如 2026-12-22T01:00:00Z）。
+ * 这里按浏览器本地时区解析后转 UTC，避免直接把「2026-12-22T09:00:00」当作 UTC 提交。
+ */
+export function toUtcIso(localValue) {
+  if (!localValue) {
+    return null
+  }
+  const date = new Date(localValue)
+  if (Number.isNaN(date.getTime())) {
+    return null
+  }
+  return date.toISOString().replace(/\.\d{3}Z$/, 'Z')
 }
 
 export function addDays(value, days) {

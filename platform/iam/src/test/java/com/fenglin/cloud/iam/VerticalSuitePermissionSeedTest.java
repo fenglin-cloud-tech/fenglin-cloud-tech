@@ -79,9 +79,33 @@ class VerticalSuitePermissionSeedTest {
         assertThat(permissionsOf("FINANCE_MANAGER")).contains("edu:tuition:refund:approve");
         assertThat(permissionsOf("FINANCE_ACCOUNTANT")).contains("edu:tuition:refund:approve");
         assertThat(permissionsOf("TMS_DISPATCHER"))
-                .contains("scm:tms:dispatch:write", "scm:tms:order:write");
+                .contains("scm:tms:dispatch:write", "scm:tms:order:write",
+                        // V131：建单派车闭环所需的读权限（订单池/派车单/车辆/班次）
+                        "scm:tms:order:read", "scm:tms:dispatch:read",
+                        "scm:tms:vehicle:read", "scm:tms:shift:read",
+                        // V133：控制塔运费/对账 KPI 卡片所需只读权限
+                        "scm:freight:calc:read", "scm:freight:recon:read",
+                        // V135：调度员需自助建司机班次（POST /api/scm/tms/driver-shifts）
+                        "scm:tms:shift:write");
         assertThat(permissionsOf("FLEET_MANAGER")).contains("scm:tms:geofence:write");
         assertThat(permissionsOf("FREIGHT_AUDITOR")).contains("scm:freight:calc");
+
+        // V134：租户管理员持有全部 cln:* 权限，财务经理可读教育收费
+        assertThat(permissionsOf("TENANT_ADMIN"))
+                .contains("cln:patient:read", "cln:registration:create", "cln:emr:sign",
+                        "cln:queue:call");
+        Integer clnTotal = jdbc.queryForObject(
+                "SELECT COUNT(DISTINCT permission) FROM role_permission WHERE permission LIKE 'cln:%'",
+                Integer.class);
+        Integer clnGranted = jdbc.queryForObject(
+                "SELECT COUNT(DISTINCT permission) FROM role_permission"
+                        + " WHERE role = 'TENANT_ADMIN' AND permission LIKE 'cln:%'",
+                Integer.class);
+        assertThat(clnGranted).as("TENANT_ADMIN 应持有全部 cln:* 权限").isEqualTo(clnTotal);
+        assertThat(permissionsOf("FINANCE_MANAGER"))
+                .contains("fin:education:read")
+                // 只读：财务经理不应通过本迁移获得教育收费写/退款权限
+                .doesNotContain("fin:education:write", "fin:education:refund");
 
         // 行业角色模板不得混入平台管理权限，避免租户越权
         String placeholders = String.join(",", java.util.Collections.nCopies(

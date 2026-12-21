@@ -285,9 +285,35 @@ public class VisitService {
 
     public VisitView detail(String visitId) {
         String tenantId = ClnSupport.requireTenant();
-        VisitRow visit = requireVisit(tenantId, visitId);
-        ClnSupport.assertCampus(visit.campusId(), "FL210421");
-        return toView(visit);
+        List<VisitWithNames> rows = jdbc.query("SELECT v.*, p.name AS patient_name,"
+                        + " COALESCE(d.name, dc.name, v.department_id) AS department_name,"
+                        + " COALESCE(s.doctor_name, v.doctor_id) AS doctor_name"
+                        + " FROM cln_visit v"
+                        + " LEFT JOIN cln_patient p ON p.id = v.patient_id"
+                        + " AND p.tenant_id = v.tenant_id"
+                        + " LEFT JOIN cln_department d ON d.tenant_id = v.tenant_id"
+                        + " AND d.id = v.department_id"
+                        + " LEFT JOIN cln_department dc ON dc.tenant_id = v.tenant_id"
+                        + " AND d.id IS NULL AND UPPER(dc.code) = UPPER(v.department_id)"
+                        + " LEFT JOIN cln_registration r ON r.tenant_id = v.tenant_id"
+                        + " AND r.id = v.registration_id"
+                        + " LEFT JOIN cln_schedule_slot s ON s.tenant_id = v.tenant_id"
+                        + " AND s.id = r.slot_id"
+                        + " WHERE v.tenant_id = ? AND v.id = ?", (rs, index) -> new VisitWithNames(
+                        ClnRows.visit(rs, index), rs.getString("patient_name"),
+                        rs.getString("department_name"), rs.getString("doctor_name")),
+                tenantId, visitId);
+        if (rows.isEmpty()) {
+            throw ClnErrors.visitNotFound();
+        }
+        VisitWithNames row = rows.get(0);
+        ClnSupport.assertCampus(row.visit().campusId(), "FL210421");
+        return toView(row.visit(), row.patientName(), row.departmentName(), row.doctorName());
+    }
+
+    /** 就诊列表/详情的一次性联表结果：患者姓名、科室名称、医生姓名随查询带回。 */
+    private record VisitWithNames(VisitRow visit, String patientName, String departmentName,
+                                  String doctorName) {
     }
 
     /** 就诊列表：科室/医生/状态/就诊日/时间区间/关键字筛选，按院区数据范围收敛。 */
@@ -352,10 +378,27 @@ public class VisitService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<VisitRow> rows = jdbc.query("SELECT v.*" + fromWhere
+        List<VisitWithNames> rows = jdbc.query("SELECT v.*, p.name AS patient_name,"
+                        + " COALESCE(d.name, dc.name, v.department_id) AS department_name,"
+                        + " COALESCE(s.doctor_name, v.doctor_id) AS doctor_name"
+                        + " FROM cln_visit v"
+                        + " LEFT JOIN cln_patient p ON p.id = v.patient_id"
+                        + " AND p.tenant_id = v.tenant_id"
+                        + " LEFT JOIN cln_department d ON d.tenant_id = v.tenant_id"
+                        + " AND d.id = v.department_id"
+                        + " LEFT JOIN cln_department dc ON dc.tenant_id = v.tenant_id"
+                        + " AND d.id IS NULL AND UPPER(dc.code) = UPPER(v.department_id)"
+                        + " LEFT JOIN cln_registration r ON r.tenant_id = v.tenant_id"
+                        + " AND r.id = v.registration_id"
+                        + " LEFT JOIN cln_schedule_slot s ON s.tenant_id = v.tenant_id"
+                        + " AND s.id = r.slot_id" + where
                         + " ORDER BY COALESCE(v.started_at, v.created_at) DESC, v.id DESC"
-                        + " LIMIT ? OFFSET ?", ClnRows::visit, pageArgs.toArray());
-        List<VisitView> items = rows.stream().map(this::toView).toList();
+                        + " LIMIT ? OFFSET ?", (rs, index) -> new VisitWithNames(
+                        ClnRows.visit(rs, index), rs.getString("patient_name"),
+                        rs.getString("department_name"), rs.getString("doctor_name")),
+                pageArgs.toArray());
+        List<VisitView> items = rows.stream().map(row -> toView(row.visit(), row.patientName(),
+                row.departmentName(), row.doctorName())).toList();
         int totalValue = total == null ? 0 : total;
         return new VisitPage(items, totalValue, currentPage, pageSize,
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
@@ -544,6 +587,11 @@ public class VisitService {
     }
 
     VisitView toView(VisitRow visit) {
+        return toView(visit, null, null, null);
+    }
+
+    VisitView toView(VisitRow visit, String patientName, String departmentName,
+                     String doctorName) {
         String tenantId = ClnSupport.requireTenant();
         TriageView triage = jdbc.query("""
                 SELECT * FROM cln_triage_record WHERE tenant_id = ? AND visit_id = ?
@@ -559,7 +607,9 @@ public class VisitService {
                 visit.registrationId(), visit.campusId(), visit.departmentId(), visit.doctorId(),
                 visit.visitType(), visit.triageLevel(), visit.status(),
                 ClnSupport.iso(visit.startedAt()), ClnSupport.iso(visit.finishedAt()),
-                countOrders(tenantId, visit.id()), visit.version(), triage, ticket);
+                countOrders(tenantId, visit.id()), visit.version(), triage, ticket, patientName,
+                departmentName == null ? visit.departmentId() : departmentName,
+                doctorName == null ? visit.doctorId() : doctorName);
     }
 
     TriageView triageView(String tenantId, String triageId) {
