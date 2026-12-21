@@ -325,3 +325,79 @@ BUILD SUCCESS
 ```
 
 前端：edu 67/67 通过（新增院区提示 1 例）、cln 48 通过 + 1 例基线既有失败、tms 39/39 通过；`edu/cln/tms` 构建成功。
+
+---
+
+# 复测第二轮（补丁 0003，基于 0002）
+
+本轮 1 个阻断 + 3 个小项，提交 `6e4a248`；补丁 `0003-retest2-gap-close.patch`（基于 `0002-retest-gap-close.patch`）。应用顺序：`0001` → `0002` → `0003`。
+
+## E. P0 物流建单时间格式
+
+**根因**：`web/tms/src/components/OrderModule.vue` 直接把 `datetime-local` 的无时区值拼成 `2026-12-22T09:00:00` 提交，后端 `ScmTmsSupport.timestamp` 只接受 `Instant.parse`（必须带 Z），因此建单 400。
+
+**修复**：
+- 前端 `format.js` 新增 `toUtcIso()`：按浏览器本地时区解析后转 `toISOString()` 并去掉毫秒，统一输出 `2026-12-22T01:00:00Z`。覆盖建单提货/送达、派车窗口、交车/完成时间、司机班次起止。
+- 后端 `ScmTmsSupport.timestamp` 改为三段解析：`OffsetDateTime.parse`（兼容 `Z` 与 `+08:00`）→ `LocalDateTime.parse` 按租户时区解释（`-Dfl.scm.tenant-zone` / `FL_SCM_TENANT_ZONE`，缺省 JVM 时区）→ 失败抛可读错误，写明三种可接受格式。
+- 新增测试：`ScmTmsMvpTest.orderAcceptsOffsetAndZoneLessTimestamps`（无时区 + 偏移量均 200，非法值 400 且提示含 ISO-8601）、`web/tms/src/format.spec.js`（2 例）。
+
+**修复后真实返回**（经网关 8080）：
+
+```
+POST /api/scm/tms/orders  无时区 09:00 + 偏移 19:00+08:00
+ -> 200 TMS20261221000001
+    requiredPickupAt=2026-12-22T01:00:00Z   requiredDeliveryAt=2026-12-22T11:00:00Z
+
+POST /api/scm/tms/orders  requiredPickupAt="22/12/2026 09:00"
+ -> 400 FL230102：最早提货时间 必须为 ISO-8601 时间（如 2026-12-22T09:00:00Z、
+    2026-12-22T17:00:00+08:00，或省略时区按租户时区 2026-12-22T09:00:00）：22/12/2026 09:00
+```
+
+派车员全链路（zhangsan，TMS_DISPATCHER）：`TMS20261221000002`（UTC 时间入参）→ `submit` SUBMITTED v1 → `confirm` CONFIRMED v2 → `DSP20261221000001`（veh_c3067a73fead4ac3 / drv_demo_001）。
+
+**结论**：闭环。
+
+## F. P2 POS 列表行退货空弹窗
+
+**根因**：列表接口只返回订单汇总（无 `lines`/可退数量），行内「退货」直接把汇总对象塞进弹窗，弹窗内明细为空。
+
+**修复**：`PosOrderList.openRefund` 改为先 `client.order(order.id)` 拉详情，成功后再打开弹窗；失败时 `toast` 提示「无法打开退货：…。请先打开订单详情后重试」，不再出现空弹窗。
+
+**验证**：
+- 单测 `web/pos/src/components/pos/PosOrderList.spec.js` 2 例：点击退货调用 `order(id)` 且弹窗渲染商品行；详情失败时 emit toast 含「请先打开订单详情」。
+- 页面实测（http://localhost:5190）：订单列表 3 行，点击首行「退货」弹出「退货冲正」对话框，显示 `SO-20261221-0002 · 已支付 ¥1,005.10 · 已退 ¥151.05` 与商品明细「蓝牙降噪耳机 Air / SKU-1004 / 可退 1」，退款合计 ¥854.05。
+
+**结论**：闭环。
+
+## G. 权限补齐（TENANT_ADMIN / FINANCE_MANAGER）
+
+**修复**：`V134__tenant_admin_vertical_permissions.sql`
+- `TENANT_ADMIN` 补齐全部 `cln:*`（按既有权限码 `INSERT ... SELECT` + `NOT EXISTS` 幂等）；
+- `FINANCE_MANAGER` 补 `fin:education:read`（**只读**；首版曾按 `fin:education:%` 授权导致财务经理可改收费项目，已收紧为单码）。
+- 种子测试加断言：TENANT_ADMIN 持有全部 cln:* 且数量等于字典中 cln:* 总数；FINANCE_MANAGER 含 `fin:education:read` 且不含 `fin:education:write/refund`。
+
+**修复后真实返回**：
+
+```
+TENANT_ADMIN   GET /api/cln/patients      -> 200（修复前 403）
+TENANT_ADMIN   GET /api/cln/org/options   -> 200
+FINANCE_MANAGER GET /api/fin/education/fee-items -> 200
+FINANCE_MANAGER POST /api/fin/education/fee-items -> 403 FL100403 无权限访问该资源：fin:education:write
+```
+
+**结论**：闭环。
+
+## H. 实名建档证件前置校验
+
+**修复**：`PatientView` 建档表单「证件类型 / 证件号」标必填，号段按类型给出示例提示（身份证 18 位末位可为 X、护照/就诊卡 4-64 位字母数字等）；提交前本地校验，缺失或格式不符直接给出中文提示，不再提交到后端才 500/400。
+
+**结论**：闭环（前端校验 + 既有后端 `idInvalid` 兜底）。
+
+## 本轮测试与构建
+
+```
+mvn -B -o -pl platform/iam,domains/scm,domains/cln test
+fl-mid-iam  57 / fl-biz-scm 56 / fl-biz-cln 39  全部通过，BUILD SUCCESS
+```
+
+前端：tms 41/41（新增时间格式 2 例）、pos 73/73（新增退货 2 例）、cln 48 通过 + 1 例基线既有失败；`tms/pos/cln` 构建全部成功。
