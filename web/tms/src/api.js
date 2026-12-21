@@ -207,7 +207,9 @@ export function createApi({
       id: item.id,
       name: item.name || item.driverName,
       phone: item.phone,
-      licenseType: item.driverLicenseType,
+      licenseType: item.driverLicenseType || item.licenseClass,
+      licenseClass: item.licenseClass || item.driverLicenseType,
+      licenseValidTo: item.licenseValidTo,
       qualificationValidTo: item.qualificationValidTo,
       siteId: item.siteId
     }))

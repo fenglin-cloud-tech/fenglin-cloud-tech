@@ -832,14 +832,18 @@ public class ScmTmsOrderService {
     }
 
     private static void requireAddress(TmsAddress address, String field) {
-        if (address == null || ScmSupport.trimToNull(address.address()) == null
-                || ScmSupport.trimToNull(address.city()) == null) {
+        if (address == null || ScmSupport.trimToNull(address.address()) == null) {
             throw ScmTmsSupport.unprocessable(ScmTmsSupport.ERR_ADDRESS,
-                    field + " 无法解析坐标，请在地图选点后提交");
+                    field + " 缺少详细地址，请选择网点或填写地址");
+        }
+        if (ScmSupport.trimToNull(address.city()) == null) {
+            // 网点主数据缺城市时前端无法带出城市：提示到具体字段，避免「无法解析坐标」误导
+            throw ScmTmsSupport.unprocessable(ScmTmsSupport.ERR_ADDRESS,
+                    field + " 缺少城市，请选择已维护城市的网点或手动填写城市");
         }
         if (address.lat() == null || address.lng() == null) {
             throw ScmTmsSupport.unprocessable(ScmTmsSupport.ERR_ADDRESS,
-                    field + " 缺少经纬度坐标，请在地图选点");
+                    field + " 缺少经纬度坐标，请选择网点或在地图选点");
         }
     }
 

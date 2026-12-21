@@ -46,7 +46,14 @@ class ScmMasterDataTest {
                 .andExpect(jsonPath("$.data.vehicles").isArray())
                 .andExpect(jsonPath("$.data.drivers.length()").value(3))
                 .andExpect(jsonPath("$.data.drivers[0].id").value("drv_demo_001"))
-                .andExpect(jsonPath("$.data.shifts").isArray());
+                // DEF-05：准驾车型与驾驶证有效期随详情返回，派车/班次表单据此带出
+                .andExpect(jsonPath("$.data.drivers[0].licenseClass").value("A2"))
+                .andExpect(jsonPath("$.data.drivers[0].licenseValidTo").value("2029-12-31"))
+                .andExpect(jsonPath("$.data.shifts").isArray())
+                // DEF-06：网点带城市与经纬度，建单可直接带出提货地址坐标
+                .andExpect(jsonPath("$.data.sites[0].city").value("上海"))
+                .andExpect(jsonPath("$.data.sites[0].lat").value(31.2304))
+                .andExpect(jsonPath("$.data.sites[0].lng").value(121.4737));
     }
 
     @Test
@@ -60,6 +67,8 @@ class ScmMasterDataTest {
                 .andExpect(jsonPath("$.data[0].name").value("张建国"))
                 .andExpect(jsonPath("$.data[0].phone").value("13800001001"))
                 .andExpect(jsonPath("$.data[0].driverLicenseType").value("A2"))
+                .andExpect(jsonPath("$.data[0].licenseClass").value("A2"))
+                .andExpect(jsonPath("$.data[0].licenseValidTo").value("2029-12-31"))
                 .andExpect(jsonPath("$.data[0].qualificationValidTo").value("2027-12-31"))
                 .andExpect(jsonPath("$.data[0].siteId").value("site_sh_01"))
                 .andExpect(jsonPath("$.data[0].status").value("ACTIVE"));

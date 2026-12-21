@@ -76,21 +76,29 @@ public class ScmTmsDispatchService {
     private static final int SLOT_MINUTES = 30;
     private static final BigDecimal HUNDRED = new BigDecimal("100");
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final org.slf4j.Logger log =
+            org.slf4j.LoggerFactory.getLogger(ScmTmsDispatchService.class);
 
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher eventPublisher;
     private final AuditClient auditClient;
     private final ScmLogisticsService logisticsService;
     private final ScmTmsOrderService orderService;
+    /** 司机准驾车型强校验开关：默认宽松（未登记放行），私有化可开强校验。 */
+    private final boolean driverLicenseStrict;
 
     public ScmTmsDispatchService(JdbcTemplate jdbc, DomainEventPublisher eventPublisher,
                                  AuditClient auditClient, ScmLogisticsService logisticsService,
-                                 ScmTmsOrderService orderService) {
+                                 ScmTmsOrderService orderService,
+                                 @org.springframework.beans.factory.annotation.Value(
+                                         "${fl.scm.tms.driver-license-strict:false}")
+                                 boolean driverLicenseStrict) {
         this.jdbc = jdbc;
         this.eventPublisher = eventPublisher;
         this.auditClient = auditClient;
         this.logisticsService = logisticsService;
         this.orderService = orderService;
+        this.driverLicenseStrict = driverLicenseStrict;
     }
 
     // ---------------------------------------------------------------- 车辆
@@ -248,6 +256,17 @@ public class ScmTmsDispatchService {
         }
         String id = ScmSupport.id("dsf");
         Timestamp now = ScmTmsSupport.now();
+        // 班次表单未必填写准驾资质：缺省从司机主数据带出，避免班次行留空导致派车被拦（DEF-05）
+        DriverLicense license = driverLicense(tenantId, driverId);
+        String licenseType = ScmSupport.trimToNull(request.driverLicenseType());
+        if (licenseType == null) {
+            licenseType = license.licenseClass();
+        }
+        LocalDate licenseValidTo = ScmTmsSupport.date(request.qualificationValidTo(),
+                "从业资格有效期", ScmTmsSupport.ERR_SHIFT_INVALID, null);
+        if (licenseValidTo == null) {
+            licenseValidTo = license.licenseValidTo();
+        }
         jdbc.update("""
                 INSERT INTO scm_tms_driver_shift (id, tenant_id, driver_id, driver_name,
                     shift_date, start_at, end_at, shift_type, vehicle_id, driver_license_type,
@@ -260,9 +279,8 @@ public class ScmTmsDispatchService {
                 java.sql.Date.valueOf(shiftDate), startAt, endAt,
                 ScmSupport.enumValue(request.shiftType(), SHIFT_TYPES, "班次类型", "DAY"),
                 ScmSupport.trimToNull(request.vehicleId()),
-                ScmSupport.trimToNull(request.driverLicenseType()),
-                ScmTmsSupport.date(request.qualificationValidTo(), "从业资格有效期",
-                        ScmTmsSupport.ERR_SHIFT_INVALID, null),
+                licenseType,
+                licenseValidTo == null ? null : java.sql.Date.valueOf(licenseValidTo),
                 request.maxDrivingMinutes() == null ? 480 : request.maxDrivingMinutes(),
                 request.maxContinuousMinutes() == null ? 240 : request.maxContinuousMinutes(),
                 now, now);
@@ -1039,15 +1057,60 @@ public class ScmTmsDispatchService {
         return shift;
     }
 
+    /** 司机主数据里的准驾资质（license_class / license_valid_to，回退到既有列）。 */
+    private record DriverLicense(String licenseClass, LocalDate licenseValidTo) {
+    }
+
+    private DriverLicense driverLicense(String tenantId, String driverId) {
+        List<DriverLicense> rows = jdbc.query("""
+                SELECT COALESCE(license_class, driver_license_type) AS license_class,
+                       COALESCE(license_valid_to, qualification_valid_to) AS license_valid_to
+                  FROM scm_tms_driver WHERE tenant_id = ? AND id = ?
+                """, (rs, index) -> new DriverLicense(rs.getString("license_class"),
+                        rs.getDate("license_valid_to") == null ? null
+                                : rs.getDate("license_valid_to").toLocalDate()), tenantId, driverId);
+        return rows.isEmpty() ? new DriverLicense(null, null) : rows.get(0);
+    }
+
+    /**
+     * 派车资质校验（DEF-05）：
+     * <ul>
+     *   <li>从业资格已过期：一律拦截（真实过期风险）；</li>
+     *   <li>班次/司机均未登记准驾车型：默认宽松放行并记告警，
+     *       租户开启 {@code fl.scm.tms.driver-license-strict} 后改为拦截；</li>
+     *   <li>班次登记了准驾车型但司机档案登记了不同车型：拦截并说明差异。</li>
+     * </ul>
+     */
     private void assertQualified(TmsShiftRow shift, Timestamp windowStart) {
+        String tenantId = ScmSupport.requireTenant();
         LocalDate day = windowStart.toInstant().atZone(java.time.ZoneOffset.UTC).toLocalDate();
         if (shift.qualificationValidTo() != null && shift.qualificationValidTo().isBefore(day)) {
             throw ScmTmsSupport.conflict(ScmTmsSupport.ERR_QUALIFICATION,
-                    "司机从业资格证已于 " + shift.qualificationValidTo() + " 过期");
+                    "司机从业资格证已于 " + shift.qualificationValidTo() + " 过期，请更新资格有效期后再派车");
         }
-        if (shift.driverLicenseType() == null || shift.driverLicenseType().isBlank()) {
+        String shiftLicense = shift.driverLicenseType();
+        DriverLicense driver = driverLicense(tenantId, shift.driverId());
+        if (shiftLicense == null || shiftLicense.isBlank()) {
+            if (driver.licenseClass() != null && !driver.licenseClass().isBlank()) {
+                // 班次未登记但司机档案有：按司机档案放行，只记提示
+                log.warn("派车资质以司机档案为准：司机 {} 班次未登记准驾车型，档案为 {}",
+                        shift.driverId(), driver.licenseClass());
+                return;
+            }
+            if (driverLicenseStrict) {
+                throw ScmTmsSupport.conflict(ScmTmsSupport.ERR_QUALIFICATION,
+                        "司机准驾车型未登记：请在司机主数据补 license_class（如 A1/A2/B1/B2/C1）"
+                                + "或在班次填写准驾车型后重试");
+            }
+            log.warn("派车宽松放行：司机 {} 未登记准驾车型，租户 {} 未开启强校验",
+                    shift.driverId(), tenantId);
+            return;
+        }
+        if (driver.licenseClass() != null && !driver.licenseClass().isBlank()
+                && !driver.licenseClass().equalsIgnoreCase(shiftLicense)) {
             throw ScmTmsSupport.conflict(ScmTmsSupport.ERR_QUALIFICATION,
-                    "司机准驾车型未登记，不能派车");
+                    "准驾车型不匹配：班次登记 " + shiftLicense + "，司机档案为 "
+                            + driver.licenseClass() + "，请核对后在司机主数据或班次修正");
         }
     }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toUtcIso } from './format'
+import { timeText, toLocalInput, toUtcIso, today } from './format'
 
 describe('TMS 时间格式', () => {
   it('datetime-local 本地时间转成带 Z 的 UTC ISO', () => {
@@ -13,5 +13,24 @@ describe('TMS 时间格式', () => {
     expect(toUtcIso('')).toBeNull()
     expect(toUtcIso(null)).toBeNull()
     expect(toUtcIso('不是时间')).toBeNull()
+  })
+})
+
+describe('TMS 时间展示', () => {
+  it('详情时间按本地时区还原，不再直接截取 UTC 字符串', () => {
+    const iso = '2026-12-22T01:00:00Z'
+    const date = new Date(iso)
+    const expected = `${today(date)} ${String(date.getHours()).padStart(2, '0')}:${String(
+      date.getMinutes()
+    ).padStart(2, '0')}`
+    expect(timeText(iso)).toBe(expected)
+    // 本地 08:00 提交后回填到表单仍是 08:00（UTC 与本地往返一致）
+    expect(toUtcIso(toLocalInput(iso))).toBe(iso)
+  })
+
+  it('无值显示占位，纯日期原样展示', () => {
+    expect(timeText('')).toBe('—')
+    expect(timeText('2026-12-22')).toBe('2026-12-22')
+    expect(toLocalInput('')).toBe('')
   })
 })

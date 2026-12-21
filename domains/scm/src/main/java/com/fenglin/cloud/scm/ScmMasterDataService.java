@@ -71,7 +71,9 @@ public class ScmMasterDataService {
                 rs.getString("driver_license_type"), dateText(rs.getDate("qualification_valid_to")),
                 rs.getString("site_id"), rs.getString("carrier_id"), rs.getString("status"),
                 rs.getString("remark"), ScmSupport.iso(rs.getTimestamp("created_at")),
-                ScmSupport.iso(rs.getTimestamp("updated_at"))), args.toArray()).stream()
+                ScmSupport.iso(rs.getTimestamp("updated_at")),
+                rs.getString("license_class"), dateText(rs.getDate("license_valid_to"))),
+                args.toArray()).stream()
                 .filter(item -> ScmTmsSupport.siteAllowed(item.siteId()))
                 .toList();
     }
@@ -94,10 +96,13 @@ public class ScmMasterDataService {
     public TmsMeta meta() {
         String tenantId = ScmSupport.requireTenant();
         List<TmsSite> sites = jdbc.query(
-                "SELECT id, code, name, address FROM scm_warehouse WHERE tenant_id = ?"
+                "SELECT id, code, name, city, address, lat, lng FROM scm_warehouse WHERE tenant_id = ?"
                         + " AND status = 'ACTIVE' ORDER BY code", (rs, index) -> new TmsSite(
-                        rs.getString("id"), rs.getString("code"), rs.getString("name"), null,
-                        rs.getString("address")), tenantId).stream()
+                        rs.getString("id"), rs.getString("code"), rs.getString("name"),
+                        rs.getString("city"), rs.getString("address"),
+                        rs.getBigDecimal("lat") == null ? null : rs.getBigDecimal("lat").doubleValue(),
+                        rs.getBigDecimal("lng") == null ? null : rs.getBigDecimal("lng").doubleValue()),
+                tenantId).stream()
                 .filter(item -> ScmTmsSupport.siteAllowed(item.id())).toList();
         List<TmsCustomer> customers = customerDirectory.customers();
         return new TmsMeta(sites, customers, carriers(null, null),

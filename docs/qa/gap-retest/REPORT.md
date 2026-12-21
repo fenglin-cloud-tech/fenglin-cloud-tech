@@ -3,7 +3,7 @@
 - 复测对象：`fenglin-cloud-hub` main 基线 `e67e72a` + 补丁 `0001-gap-close` / `0002-retest-gap-close`
 - 复测时间：2026-12-21（Asia/Shanghai）
 - 复测方式：真实 Chrome（`/opt/google/chrome/chrome`）+ Playwright（`playwright-core`，headful，`timezoneId=Asia/Shanghai`），所有被测页面 URL 均带 `mock=0`，未使用接口 mock，未用 curl 代替点击
-- 结论：**不可合入**（第四轮 0003 复测后仍不满足验收，详见第 11 章）。A/C/D 与 3 条回归通过；B 阻断（页面无法创建运输订单，拿不到运单号与调度单号）
+- 结论：**可合入**（第五轮 0004 复测，物流全链路通过，详见第 12 章；第 11 章的不可合入结论已被 0004 修复）。A/C/D 与 3 条回归通过；B 已打通（派车 ASSIGNED、SCM 运单 `SHP-202612-0003`、时间本地 08:00）
 
 ---
 
@@ -351,3 +351,53 @@
 - 第 1 项在“派车”一步被 DEF-05 阻断：调度单号 `DSP20261221000001` 已生成，但派车失败、SCM 运单号未生成（`shipmentNo=null`），未满足“拿到运单号与调度单号”的验收条件。
 - 建议修复：班次表单补充准驾车型/资格有效期（或在建班次时由 `scm_tms_driver` 回填），并回归“建班次 → 建单 → 提交 → 确认 → 派车 → 运单号回写”；顺手处理 DEF-06/07。
 - 本轮未 commit、未 push。
+
+---
+
+## 12. 第五轮复测（补丁 0004-retest3-gap-close）
+
+### 12.1 环境与操作
+
+| 项 | 实际 |
+| --- | --- |
+| 基线 | 工作区 HEAD `f30a970`（等于 `e67e72a` + 0001/0002），其上已应用 0003；本轮顺序应用 `0004-retest3-gap-close.patch`，除 `P47-GAP-CLOSE-REPORT.md` 外全部落地（13 个文件） |
+| 后端重建 | `mvn -o -B -q -DskipTests -pl domains/scm clean package`（首次增量 `package` 产物主类错误，clean 后产物为 `com.fenglin.cloud.scm.ScmApplication`，属构建缓存问题，非产品缺陷） |
+| 前端重建 | `npm run build -w @fl/tms-app` 成功（632.19 kB） |
+| 重启 | 全栈干净重启（8080/8081/8082/8090/8094/8104 + 5173/5174），H2 内存库回到种子态；重新安装 healthcare/education/logistics 三套件并给 `zhangsan` 授予 `TMS_DISPATCHER` |
+| 账号 | `zhangsan`（派车员）、`platformadmin`（车辆/班次建档） |
+| 方式 | 真实 Chrome（Playwright 驱动）+ `mock=0`，全程点击页面，无 mock、无 curl 代替 |
+
+### 12.2 逐步结果
+
+| 步骤 | 预期 | 实际 | 判定 |
+| --- | --- | --- | --- |
+| 打开发运单 | 网点、客户下拉有值 | 客户 3 条（丰麟回归客户/华东制造集团/星河零售连锁）；网点 2 条（上海中心仓/苏州工厂仓） | 通过 |
+| 建单（仅用页面默认） | 提货/送达默认时间可用，地址城市已带出 | 默认提货 `2026-12-21T08:00`、送达 `T16:00`；提货 `上海·上海市青浦区物流大道 88 号`、送达 `苏州·苏州市工业园区制造路 9 号`（城市不再为空） | 通过 |
+| 创建草稿 | 生成订单号 | `订单 TMS20261221000001 已创建为草稿`，详情时间显示 `08:00 / 16:00`（本地时间，非 00:00） | 通过 |
+| 提交 | 状态进入待确认 | `已提交，等待确认` | 通过 |
+| 确认并建计划 | 生成运输计划/运单 | `订单已确认，已关联 SCM-04 运输计划与运单`；计划 `TP-202612-0003` | 通过 |
+| 新建司机班次 | 准驾车型自动带出 A2 | 司机下拉显示 `张建国 · 准驾 A2`；表单「准驾车型」自动填 `A2`、「驾驶证/资格有效期」`2029-12-31`；保存成功 | 通过 |
+| 生成派车单 | 生成调度单号 | `派车单 DSP20261221000001 已生成`；窗口 `2026-12-21 08:00 → 18:00`，里程 `84.78 km`（网点坐标生效） | 通过 |
+| 指派车辆与司机 | 状态 ASSIGNED，回写运单 | 选择 `沪A·R58646`、`drv_demo_001`、班次 `08:00` 后指派成功；详情状态 `已派车`，SCM 运单列 `SHP-202612-0003` | 通过 |
+| 订单侧核对 | 显示 SCM 运单号、时间本地 08:00 | 列表 `SHP-202612-0003 / TP-202612-0003 / 已派车`，`提货 2026-12-21 08:00`；详情 `SCM 运单 SHP-202612-0003`、`要求提货 08:00`、`送达 16:00` | 通过 |
+| 接口核对 | status=ASSIGNED、shipmentNo 有值 | `dispatch.status=ASSIGNED`、`windowStart=2026-12-21T00:00:00Z`（=本地 08:00）；`order.status=DISPATCHED`、`shipmentNo=SHP-202612-0003` | 通过 |
+
+截图：`R7-tms-order-dialog-defaults.png`、`R7-tms-order-created.png`、`R7-tms-order-confirmed.png`、`R7-tms-shift-license-auto.png`、`R7-tms-shift-created.png`、`R7-tms-dispatch-dialog.png`、`R7-tms-assign-filled.png`、`R7-tms-assigned.png`、`R7-tms-dispatch-list-assigned.png`、`R7-tms-order-list-dispatched.png`、`R7-tms-order-detail-after.png`
+
+### 12.3 遗留缺陷（非阻断）
+
+| 编号 | 级别 | 描述 | 证据 |
+| --- | --- | --- | --- |
+| DEF-08 | P2 | 派车员 `TMS_DISPATCHER` 无 `scm:tms:shift:write`：页面「+ 新建班次」可点、保存必 403「无权限访问该资源：scm:tms:shift:write」，班次只能由管理员建 | 本轮首次尝试日志与 `R7-tms-shift-license-auto.png` 之后的 403 |
+| DEF-09 | P3 | 指派弹窗「司机班次」下拉标签仍按 UTC 显示 `00:00-10:00`，与列表已按本地显示的 `08:00-18:00` 不一致 | `R7-tms-assign-filled.png` |
+| DEF-10 | P2 | 派车成功后派车单详情「回写」列仍显示 `待同步`，订单详情「车辆 / 司机」显示 `待派车`（运单号与状态本身正确） | `R7-tms-assigned.png`、`R7-tms-order-detail-after.png` |
+
+已闭环：DEF-05（准驾车型）、DEF-06（网点城市/坐标）、DEF-07（时间本地化）、上一轮 B 项的时间格式 400。
+
+### 12.4 结论
+
+**可合入。**
+
+- 本轮验收的物流全链路全部走通：默认时间建单 → 提交 → 确认（计划 `TP-202612-0003`）→ 班次准驾车型自动带出 `A2` → 指派成功，派车单 `DSP20261221000001` 状态 `ASSIGNED`，页面与接口均显示 SCM 运单号 `SHP-202612-0003`，详情时间按本地显示 `08:00/16:00`。
+- DEF-08/09/10 为体验与权限口径问题，不影响本轮验收路径与数据正确性，建议下一迭代处理；其中 DEF-08 会让“派车员自建班次”在页面上不可完成（需管理员代建）。
+- 本轮未 commit、未 push，未改动产品代码（仅应用补丁与生成本报告/截图）。

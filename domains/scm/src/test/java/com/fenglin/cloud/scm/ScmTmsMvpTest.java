@@ -502,6 +502,67 @@ class ScmTmsMvpTest {
         org.junit.jupiter.api.Assertions.assertTrue(body.contains("ISO-8601"), body);
     }
 
+    @Test
+    void shiftInheritsLicenseFromMasterAndAssignWritesShipmentNo() throws Exception {
+        String suffix = "lic";
+        String carrierId = createCarrier(suffix);
+        String laneId = createLane(carrierId, suffix);
+        OrderFixture order = createOrder(suffix, false, 100);
+        submitAndConfirm(order, carrierId, laneId);
+        String vehicleId = createVehicle(suffix, 20000, false, "dev-" + suffix);
+        // 司机主数据登记准驾车型与有效期（DEF-05）
+        jdbc.update("""
+                INSERT INTO scm_tms_driver (id, tenant_id, driver_no, name, phone,
+                    driver_license_no, driver_license_type, license_class, license_valid_to,
+                    qualification_valid_to, site_id, carrier_id, status, remark, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', NULL, CURRENT_TIMESTAMP,
+                        CURRENT_TIMESTAMP)
+                """, "drv_lic_" + suffix, TENANT, "DRV-LIC-" + suffix, "资质司机", "13800009999",
+                "310101198501011234", "A2", "A2", java.sql.Date.valueOf("2029-12-31"),
+                java.sql.Date.valueOf("2027-12-31"), null, null);
+        // 班次表单不填准驾资质：缺省从司机主数据带出
+        mockMvc.perform(as(post("/api/scm/tms/driver-shifts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"driverId":"%s","shiftDate":"%s",
+                                 "startAt":"%s","endAt":"%s","shiftType":"DAY"}
+                                """.formatted("drv_lic_" + suffix, LocalDate.now(),
+                                BASE.minus(1, ChronoUnit.HOURS), BASE.plus(3, ChronoUnit.DAYS)))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.driverLicenseType").value("A2"))
+                .andExpect(jsonPath("$.data.qualificationValidTo").value("2029-12-31"));
+
+        String dispatchId = createDispatch(order);
+        assign(dispatchId, vehicleId, "drv_lic_" + suffix, 0)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.dispatch.status").value("ASSIGNED"))
+                .andExpect(jsonPath("$.data.lines[0].shipmentNo").isNotEmpty());
+    }
+
+    @Test
+    void assignAllowsShiftWithoutLicenseWhenDriverUnregistered() throws Exception {
+        String suffix = "licfree";
+        String carrierId = createCarrier(suffix);
+        String laneId = createLane(carrierId, suffix);
+        OrderFixture order = createOrder(suffix, false, 100);
+        submitAndConfirm(order, carrierId, laneId);
+        String vehicleId = createVehicle(suffix, 20000, false, "dev-" + suffix);
+        String driverId = "drv_free_" + suffix;
+        // 司机未登记准驾车型：默认宽松放行（仅记告警），不再无条件拦截派车
+        mockMvc.perform(as(post("/api/scm/tms/driver-shifts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"driverId":"%s","shiftDate":"%s",
+                                 "startAt":"%s","endAt":"%s","shiftType":"DAY"}
+                                """.formatted(driverId, LocalDate.now(),
+                                BASE.minus(1, ChronoUnit.HOURS), BASE.plus(3, ChronoUnit.DAYS)))))
+                .andExpect(status().isOk());
+        String dispatchId = createDispatch(order);
+        assign(dispatchId, vehicleId, driverId, 0)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.dispatch.status").value("ASSIGNED"));
+    }
+
     private OrderFixture createOrder(String suffix, boolean temp, double unitWeight)
             throws Exception {
         Instant pickup = BASE.plus(1, ChronoUnit.DAYS);

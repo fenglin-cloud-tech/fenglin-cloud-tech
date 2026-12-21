@@ -72,11 +72,40 @@ export function dateText(value) {
   return String(value).slice(0, 10)
 }
 
+/**
+ * 详情/列表展示时间：后端统一返回 UTC ISO（如 2026-12-22T01:00:00Z），
+ * 展示时按浏览器本地时区还原，避免「本地 08:00 显示成 00:00」（DEF-07）。
+ * 仅日期（2026-12-22）或无法解析的值按原样降级展示。
+ */
 export function timeText(value) {
   if (!value) {
     return '—'
   }
-  return String(value).replace('T', ' ').slice(0, 16)
+  const raw = String(value)
+  if (!raw.includes('T') && !raw.includes(' ') && !raw.includes(':')) {
+    return raw.slice(0, 10)
+  }
+  const date = new Date(raw.includes('T') ? raw : raw.replace(' ', 'T'))
+  if (Number.isNaN(date.getTime())) {
+    return raw.replace('T', ' ').slice(0, 16)
+  }
+  return `${today(date)} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+}
+
+/** UTC ISO → datetime-local 输入值（本地时区），用于详情回填后可编辑 */
+export function toLocalInput(value) {
+  if (!value) {
+    return ''
+  }
+  const date = new Date(String(value).includes('T') ? String(value) : String(value).replace(' ', 'T'))
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
+  return `${today(date)}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+}
+
+function pad2(value) {
+  return String(value).padStart(2, '0')
 }
 
 export function clockText(value = new Date()) {

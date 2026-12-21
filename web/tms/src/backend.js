@@ -100,7 +100,10 @@ export function normalizeMeta(payload = {}) {
       id: text(item.id),
       name: text(pick(item, 'name', 'driverName')),
       phone: text(pick(item, 'phone')),
-      licenseType: text(pick(item, 'licenseType', 'driverLicenseType')),
+      licenseType: text(pick(item, 'licenseType', 'driverLicenseType', 'licenseClass')),
+      // DEF-05：准驾车型与驾驶证有效期用于班次默认带出，归一化时不能丢弃
+      licenseClass: text(pick(item, 'licenseClass', 'licenseType', 'driverLicenseType')),
+      licenseValidTo: text(pick(item, 'licenseValidTo')),
       qualificationValidTo: text(pick(item, 'qualificationValidTo')),
       siteId: text(pick(item, 'siteId')),
       carrierId: text(pick(item, 'carrierId'))

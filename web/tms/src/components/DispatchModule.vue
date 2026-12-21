@@ -12,7 +12,7 @@ import {
   VEHICLE_TYPE
 } from '../constants'
 import { dispatchActionStates } from '../permissions'
-import { dateText, durationText, km, percent, timeText, toUtcIso, today, volume, weight } from '../format'
+import { dateText, durationText, km, percent, timeText, toLocalInput, toUtcIso, today, volume, weight } from '../format'
 
 const props = defineProps({
   sub: { type: String, default: 'pool' },
@@ -74,8 +74,19 @@ const vehicleForm = reactive({
 })
 const shiftForm = reactive({
   driverId: '', shiftDate: today(), startAt: `${today()}T08:00`, endAt: `${today()}T18:00`,
-  shiftType: 'DAY', vehicleId: '', maxDrivingMinutes: 480, maxContinuousMinutes: 240
+  shiftType: 'DAY', vehicleId: '', driverLicenseType: '', qualificationValidTo: '',
+  maxDrivingMinutes: 480, maxContinuousMinutes: 240
 })
+
+/** 准驾车型字典：与司机主数据 license_class 同源，班次可直接选择 */
+const LICENSE_CLASSES = ['A1', 'A2', 'A3', 'B1', 'B2', 'C1', 'C2', 'C3']
+
+/** 选择司机后按主数据带出准驾车型与有效期，避免班次留空导致派车被资质校验拦截 */
+function applyDriverLicense() {
+  const driver = driverOf(shiftForm.driverId)
+  shiftForm.driverLicenseType = driver.licenseClass || driver.driverLicenseType || ''
+  shiftForm.qualificationValidTo = driver.licenseValidTo || driver.qualificationValidTo || ''
+}
 
 const label = (dict, value) => dict[value]?.label || value || '—'
 
@@ -311,8 +322,9 @@ function openAssign() {
   assignForm.vehicleId = dispatch.vehicleId || ''
   assignForm.driverId = dispatch.driverId || ''
   assignForm.driverShiftId = dispatch.driverShiftId || ''
-  assignForm.windowStart = (dispatch.windowStart || '').slice(0, 16)
-  assignForm.windowEnd = (dispatch.windowEnd || '').slice(0, 16)
+  // 详情返回 UTC ISO，回填 datetime-local 需转回本地时区（DEF-07）
+  assignForm.windowStart = toLocalInput(dispatch.windowStart)
+  assignForm.windowEnd = toLocalInput(dispatch.windowEnd)
   assignForm.override = false
   assignForm.overrideReason = ''
   dialog.value = 'assign'
@@ -561,9 +573,13 @@ function openShiftCreate() {
     endAt: `${today()}T18:00`,
     shiftType: 'DAY',
     vehicleId: '',
+    driverLicenseType: '',
+    qualificationValidTo: '',
     maxDrivingMinutes: 480,
     maxContinuousMinutes: 240
   })
+  // 默认选中首位司机时同步带出资质
+  applyDriverLicense()
   dialog.value = 'shift'
 }
 
@@ -1368,8 +1384,10 @@ onMounted(() => {
       <div class="tms-form-grid cols-2">
         <label class="tms-field">
           <span>司机</span>
-          <select v-model="shiftForm.driverId" class="tms-select">
-            <option v-for="driver in meta.drivers" :key="driver.id" :value="driver.id">{{ driver.name }}</option>
+          <select v-model="shiftForm.driverId" class="tms-select" @change="applyDriverLicense">
+            <option v-for="driver in meta.drivers" :key="driver.id" :value="driver.id">
+              {{ driver.name }}<template v-if="driver.licenseClass"> · 准驾 {{ driver.licenseClass }}</template>
+            </option>
           </select>
         </label>
         <label class="tms-field">
@@ -1378,6 +1396,17 @@ onMounted(() => {
             <option value="">不绑定</option>
             <option v-for="vehicle in vehicles" :key="vehicle.id" :value="vehicle.id">{{ vehicle.vehicleNo }}</option>
           </select>
+        </label>
+        <label class="tms-field">
+          <span>准驾车型</span>
+          <select v-model="shiftForm.driverLicenseType" class="tms-select">
+            <option value="">未登记（按宽松策略放行）</option>
+            <option v-for="item in LICENSE_CLASSES" :key="item" :value="item">{{ item }}</option>
+          </select>
+        </label>
+        <label class="tms-field">
+          <span>驾驶证/资格有效期</span>
+          <input v-model="shiftForm.qualificationValidTo" type="date" class="tms-input" />
         </label>
         <label class="tms-field"><span>班次日期</span><input v-model="shiftForm.shiftDate" type="date" class="tms-input" /></label>
         <label class="tms-field">
