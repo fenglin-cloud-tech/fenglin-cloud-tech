@@ -401,3 +401,68 @@ fl-mid-iam  57 / fl-biz-scm 56 / fl-biz-cln 39  全部通过，BUILD SUCCESS
 ```
 
 前端：tms 41/41（新增时间格式 2 例）、pos 73/73（新增退货 2 例）、cln 48 通过 + 1 例基线既有失败；`tms/pos/cln` 构建全部成功。
+
+---
+
+# 复测第三轮（补丁 0004，基于 0003）
+
+本轮 1 个阻断 + 2 个小项，提交 `ec1acc7`；补丁 `0004-retest3-gap-close.patch`（基于 `0003-retest2-gap-close.patch`）。应用顺序：`0001` → `0002` → `0003` → `0004`。
+
+## I. DEF-05 派车被「司机准驾车型未登记」阻断
+
+**根因**：司机主数据（`scm_tms_driver`）已有 `driver_license_type`，但班次创建只接受请求体显式传入，页面「新建司机班次」没有该字段 → 班次行 `driver_license_type` 为空 → `assign` 无条件校验直接 409，任何班次都派不了车。
+
+**修复**：
+- 迁移 `V11__tms_driver_license_and_site_geo.sql`：司机主数据新增 `license_class`（A1/A2/B1/B2/C1…）与 `license_valid_to`，按既有列回填并补演示司机有效期（drv_demo_001 A2→2029-12-31 等）。
+- `/meta` 与 `/meta/drivers` 详情返回 `licenseClass` / `licenseValidTo`。
+- 班次创建：请求未带准驾资质时，从司机档案带出准驾车型与有效期。
+- `assign` 校验（`assertQualified`）：从业资格过期仍拦截；**班次未登记且司机档案也未登记 → 默认宽松放行并记 WARN**（可用 `-Dfl.scm.tms.driver-license-strict=true` 开强校验，此时提示“请在司机主数据补 license_class（如 A1/A2/B1/B2/C1）或在班次填写准驾车型”）；班次与司机档案车型不一致 → 拦截并列出差异。
+- 前端「新建司机班次」新增准驾车型下拉与驾驶证/资格有效期，选司机自动带出；司机下拉展示「· 准驾 A2」。
+
+**修复后真实返回**（经网关 8080，派车员令牌）：
+
+```
+GET  /api/scm/tms/meta      -> 200 drivers[0] = drv_demo_001 licenseClass=A2 licenseValidTo=2029-12-31
+POST /api/scm/tms/driver-shifts {"driverId":"drv_demo_001", 不带准驾字段}
+ -> 200 dsf_58f7fe79eb5c40a1 driverLicenseType=A2 qualificationValidTo=2029-12-31 status=PLANNED
+POST /api/scm/tms/dispatches/{dsp}/assign
+ -> 200 status=ASSIGNED vehicleNo=沪B-R4A01 version=1
+        lines[0] = {orderNo: TMS20261221000001, shipmentNo: SHP-202612-0003}
+```
+
+**结论**：闭环，派车成功并回写 `shipmentNo`。
+
+## J. DEF-06 网点缺城市导致建单失败
+
+**根因**：`scm_warehouse` 没有城市/经纬度列，TMS 主数据把 `city` 硬编码为 `null`，前端选择网点带不出城市，后端 `requireAddress` 抛「提货地址无法解析坐标」。
+
+**修复**：`V11` 为网点补 `city`/`lat`/`lng` 并填演示坐标（上海 31.2304/121.4737、苏州 31.2989/120.5853、南京 32.0603/118.7969）；`TmsSite` 增加 `lat`/`lng`，主数据返回城市与坐标；`requireAddress` 拆成「缺详细地址 / 缺城市 / 缺经纬度」三条字段级提示，不再用「无法解析坐标」笼统报错。
+
+**修复后真实返回**：
+
+```
+GET /api/scm/tms/meta
+ -> sites = [('wh_demo_001','上海',31.2304,121.4737), ('wh_demo_002','苏州',31.2989,120.5853)]
+POST /api/scm/tms/orders（地址城市/坐标由网点带出）
+ -> 200 TMS20261221000001 DRAFT
+```
+
+**结论**：闭环。
+
+## K. DEF-07 详情时间按 UTC 显示
+
+**根因**：`timeText()` 直接 `replace('T',' ').slice(0,16)` 截取 UTC 串，本地 08:00 提交后显示成 00:00。
+
+**修复**：`timeText()` 改为按浏览器本地时区还原 `YYYY-MM-DD HH:mm`；新增 `toLocalInput()` 供派车窗口回填 `datetime-local`（提交仍走 `toUtcIso()` 转 UTC）。纯日期与非法值降级展示。
+
+**修复后效果**：`2026-12-23T01:00:00Z` → 本地 `2026-12-23 09:00`；`toUtcIso(toLocalInput(iso))` 往返一致（2 例单测覆盖）。
+
+**结论**：闭环。
+
+## 本轮测试与构建
+
+```
+mvn -B -o -pl domains/scm test        -> 58 通过，BUILD SUCCESS（新增 2 例）
+cd web/tms && npx vitest run          -> 43 通过（新增 2 例）
+cd web/tms && npm run build           -> 成功（tms-app.js 631.88 kB / gzip 141.15 kB）
+```
