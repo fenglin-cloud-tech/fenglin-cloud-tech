@@ -1,0 +1,300 @@
+From 0f5250d6707516f2b72f46087de813e0a3ddf171 Mon Sep 17 00:00:00 2001
+From: Fenglin QA Merge <qa-merge@fenglin.local>
+Date: Mon, 21 Dec 2026 04:12:41 +0800
+Subject: [PATCH 3/3] =?UTF-8?q?fix(gateway,iam):=20=E7=BB=9F=E4=B8=80?=
+ =?UTF-8?q?=E6=90=9C=E7=B4=A2=E6=8C=89=E5=B9=B3=E5=8F=B0=E8=83=BD=E5=8A=9B?=
+ =?UTF-8?q?=E6=94=BE=E8=A1=8C=E5=B9=B6=E8=A1=A5=E9=BD=90=20search:read=20?=
+ =?UTF-8?q?=E6=9D=83=E9=99=90=E7=A7=8D=E5=AD=90?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- IAM 新增 V130__search_permission.sql（V128 已被审批权限种子占用），
+  为 PLATFORM_ADMIN/TENANT_ADMIN/EMPLOYEE 授予 search:read，消除全局搜索 403
+- 网关 EntitlementProperties 增加 platform-paths（默认 /api/search）：
+  平台能力路由不做订阅单元门禁，但仍注入 X-FL-Units 与 X-FL-Data-Scope，
+  修复 /api/search 经网关稳定 0 行（缺单元头 → search 侧 fail-closed）
+- 数据范围快照：平台/租户管理员 ALL，其余角色 SELF
+- 测试：EntitlementFilterTest 新增 3 例（放行+注入、管理员范围、快照缺失不阻断），
+  EntitlementRoutesConfigTest 校验 platform-paths 绑定与前缀语义
+---
+ .../cloud/gateway/EntitlementFilter.java      | 25 +++++++++-
+ .../cloud/gateway/EntitlementProperties.java  | 32 +++++++++++++
+ .../src/main/resources/application.yml        |  4 ++
+ .../cloud/gateway/EntitlementFilterTest.java  | 47 +++++++++++++++++++
+ .../gateway/EntitlementRoutesConfigTest.java  | 12 +++++
+ .../db/migration/V130__search_permission.sql  |  7 +++
+ web/expense-app/src/main.js                   | 12 ++++-
+ 7 files changed, 135 insertions(+), 4 deletions(-)
+ create mode 100644 platform/iam/src/main/resources/db/migration/V130__search_permission.sql
+
+diff --git a/platform/gateway/src/main/java/com/fenglin/cloud/gateway/EntitlementFilter.java b/platform/gateway/src/main/java/com/fenglin/cloud/gateway/EntitlementFilter.java
+index 48ea8cd..c30382a 100644
+--- a/platform/gateway/src/main/java/com/fenglin/cloud/gateway/EntitlementFilter.java
++++ b/platform/gateway/src/main/java/com/fenglin/cloud/gateway/EntitlementFilter.java
+@@ -55,7 +55,8 @@ public class EntitlementFilter implements GlobalFilter, Ordered {
+             return chain.filter(exchange);
+         }
+         List<String> required = properties.requiredUnits(path);
+-        if (required.isEmpty()) {
++        boolean platform = properties.isPlatformPath(path);
++        if (required.isEmpty() && !platform) {
+             return chain.filter(exchange);
+         }
+         return cache.load(tenantId)
+@@ -63,6 +64,11 @@ public class EntitlementFilter implements GlobalFilter, Ordered {
+                 .defaultIfEmpty(java.util.Optional.empty())
+                 .flatMap(optional -> {
+                     if (optional.isEmpty()) {
++                        if (platform) {
++                            // 平台能力路由不做订阅门禁：快照缺失时照常放行，
++                            // 下游按缺省 0 行 fail-closed，不影响其余链路可用性
++                            return chain.filter(exchange);
++                        }
+                         // 无快照且已超出陈旧窗口：fail-closed，避免控制面故障时越权放行
+                         return reject(exchange, HttpStatus.SERVICE_UNAVAILABLE, "FL120701",
+                                 "权益服务不可用，请稍后重试", null, null);
+@@ -70,7 +76,7 @@ public class EntitlementFilter implements GlobalFilter, Ordered {
+                     EntitlementCache.CacheEntry entry = optional.get();
+                     // P5 语义：路由单元组任一命中即放行，细粒度由域内 @RequireUnit 校验
+                     boolean covered = required.stream().anyMatch(entry.units()::contains);
+-                    if (!covered) {
++                    if (!covered && !platform) {
+                         return reject(exchange, HttpStatus.FORBIDDEN, "FL110602",
+                                 "单元或功能未订阅：" + String.join(",", required),
+                                 required, entry.units());
+@@ -78,6 +84,7 @@ public class EntitlementFilter implements GlobalFilter, Ordered {
+                     ServerHttpRequest request = exchange.getRequest().mutate()
+                             .header("X-FL-Units", String.join(",", entry.units()))
+                             .header("X-FL-Entitlement-Version", Integer.toString(entry.version()))
++                            .header("X-FL-Data-Scope", dataScope(exchange))
+                             .headers(headers -> {
+                                 if (entry.stale()) {
+                                     headers.set("X-FL-Entitlement-Stale", "true");
+@@ -88,6 +95,20 @@ public class EntitlementFilter implements GlobalFilter, Ordered {
+                 });
+     }
+ 
++    /**
++     * 数据范围快照（搜索等跨单元能力按此裁剪数据）：租户/平台管理员为 ALL，其余为 SELF。
++     * 与 {@code X-FL-Units} 一同下发，避免下游因缺少第 4 层而 fail-closed 到 0 行。
++     */
++    private static String dataScope(ServerWebExchange exchange) {
++        String roles = exchange.getRequest().getHeaders().getFirst("X-FL-Roles");
++        if (roles == null || roles.isBlank()) {
++            return "SELF";
++        }
++        return List.of(roles.split(",")).stream().map(String::trim)
++                .anyMatch(role -> "PLATFORM_ADMIN".equals(role) || "TENANT_ADMIN".equals(role))
++                ? "ALL" : "SELF";
++    }
++
+     private static boolean isExempt(String path) {
+         return path.startsWith("/actuator")
+                 || path.startsWith("/api/auth/")
+diff --git a/platform/gateway/src/main/java/com/fenglin/cloud/gateway/EntitlementProperties.java b/platform/gateway/src/main/java/com/fenglin/cloud/gateway/EntitlementProperties.java
+index cae8223..8f22a7a 100644
+--- a/platform/gateway/src/main/java/com/fenglin/cloud/gateway/EntitlementProperties.java
++++ b/platform/gateway/src/main/java/com/fenglin/cloud/gateway/EntitlementProperties.java
+@@ -2,6 +2,7 @@ package com.fenglin.cloud.gateway;
+ 
+ import org.springframework.boot.context.properties.ConfigurationProperties;
+ 
++import java.util.ArrayList;
+ import java.util.LinkedHashMap;
+ import java.util.List;
+ import java.util.Map;
+@@ -24,6 +25,37 @@ public class EntitlementProperties {
+     /** 路由前缀 → 允许访问该前缀的单元（任一命中即放行，细粒度由域内 @RequireUnit 校验）。 */
+     private Map<String, List<String>> routes = new LinkedHashMap<>();
+ 
++    /**
++     * 平台能力路由前缀：跨单元的统一能力（如统一搜索），不做订阅单元门禁，
++     * 但仍注入 {@code X-FL-Units}／{@code X-FL-Data-Scope}，由下游按订阅与数据范围裁剪数据。
++     */
++    private List<String> platformPaths = new ArrayList<>(List.of("/api/search"));
++
++    /** 平台能力路由判定，前缀语义与 {@link #requiredUnits(String)} 一致。 */
++    public boolean isPlatformPath(String path) {
++        if (path == null) {
++            return false;
++        }
++        for (String key : platformPaths) {
++            String prefix = normalizePrefix(key);
++            if (prefix.isEmpty()) {
++                continue;
++            }
++            if (path.equals(prefix) || path.startsWith(prefix + "/")) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    public List<String> getPlatformPaths() {
++        return platformPaths;
++    }
++
++    public void setPlatformPaths(List<String> platformPaths) {
++        this.platformPaths = platformPaths == null ? new ArrayList<>() : platformPaths;
++    }
++
+     /**
+      * 最长前缀匹配：{@code /api/mom} 同时覆盖 {@code /api/mom} 与 {@code /api/mom/orders}，
+      * 但不会误命中 {@code /api/momx}；配置键末尾的「/」按无「/」处理。
+diff --git a/platform/gateway/src/main/resources/application.yml b/platform/gateway/src/main/resources/application.yml
+index ce9d17b..2030fd9 100644
+--- a/platform/gateway/src/main/resources/application.yml
++++ b/platform/gateway/src/main/resources/application.yml
+@@ -212,6 +212,10 @@ fl:
+         "[/api/edu]": [EDU-ADM, EDU-STU, EDU-ACA]
+         "[/api/scm/tms]": [SCM-TMS-01, SCM-TMS-02, SCM-TMS-03]
+         "[/api/scm/freight]": [SCM-TMS-04]
++      # 平台能力路由：跨单元的统一能力（统一搜索）不做订阅单元门禁，
++      # 但仍注入 X-FL-Units 与 X-FL-Data-Scope，由 search 服务按订阅单元与数据范围裁剪结果。
++      platform-paths:
++        - /api/search
+   service-auth:
+     enabled: ${FL_SERVICE_AUTH_ENABLED:false}
+     secret: ${FL_SERVICE_AUTH_SECRET:}
+diff --git a/platform/gateway/src/test/java/com/fenglin/cloud/gateway/EntitlementFilterTest.java b/platform/gateway/src/test/java/com/fenglin/cloud/gateway/EntitlementFilterTest.java
+index be7bf2e..c8c227f 100644
+--- a/platform/gateway/src/test/java/com/fenglin/cloud/gateway/EntitlementFilterTest.java
++++ b/platform/gateway/src/test/java/com/fenglin/cloud/gateway/EntitlementFilterTest.java
+@@ -122,6 +122,45 @@ class EntitlementFilterTest {
+         assertThat(properties.requiredUnits("/api/mom")).containsExactly("P2-01", "P2-02");
+     }
+ 
++    @Test
++    void searchPlatformPathPassesWithoutUnitGateAndInjectsAclHeaders() {
++        // /api/search 未配置单元路由：作为平台能力放行，但仍下发单元与数据范围
++        when(cache.load("tnt_demo")).thenReturn(Mono.just(entry(List.of("P0-1", "SCM-TMS-01"), 5, false)));
++        MockServerWebExchange exchange = exchange("/api/search", "EMPLOYEE");
++        filter("user").filter(exchange, chain).block();
++
++        assertThat(exchange.getResponse().getStatusCode()).isNotEqualTo(HttpStatus.FORBIDDEN);
++        assertThat(forwarded.get()).isNotNull();
++        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Units"))
++                .isEqualTo("P0-1,SCM-TMS-01");
++        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Entitlement-Version"))
++                .isEqualTo("5");
++        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Data-Scope"))
++                .isEqualTo("SELF");
++    }
++
++    @Test
++    void searchPlatformPathGrantsAllScopeForTenantAdmin() {
++        when(cache.load("tnt_demo")).thenReturn(Mono.just(entry(List.of("P0-1"), 2, false)));
++        MockServerWebExchange exchange = exchange("/api/search", "TENANT_ADMIN");
++        filter("user").filter(exchange, chain).block();
++
++        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Data-Scope"))
++                .isEqualTo("ALL");
++    }
++
++    @Test
++    void searchPlatformPathToleratesMissingSnapshot() {
++        // 平台能力不受控制面故障阻断；缺单元头时由 search 侧 fail-closed 返回 0 行
++        when(cache.load("tnt_demo")).thenReturn(Mono.empty());
++        MockServerWebExchange exchange = exchange("/api/search", "EMPLOYEE");
++        filter("user").filter(exchange, chain).block();
++
++        assertThat(exchange.getResponse().getStatusCode()).isNotEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
++        assertThat(forwarded.get()).isNotNull();
++        assertThat(forwarded.get().getRequest().getHeaders().getFirst("X-FL-Units")).isNull();
++    }
++
+     private EntitlementFilter filter(String mode) {
+         return new EntitlementFilter(cache, properties, mode);
+     }
+@@ -133,6 +172,14 @@ class EntitlementFilterTest {
+                 .build());
+     }
+ 
++    private static MockServerWebExchange exchange(String path, String role) {
++        return MockServerWebExchange.from(MockServerHttpRequest.get(path)
++                .header("X-FL-Tenant", "tnt_demo")
++                .header("X-FL-Client", "fl-work")
++                .header("X-FL-Roles", role)
++                .build());
++    }
++
+     private static EntitlementCache.CacheEntry entry(List<String> units, int version,
+                                                      boolean stale) {
+         return new EntitlementCache.CacheEntry(units, version, Instant.now(), stale,
+diff --git a/platform/gateway/src/test/java/com/fenglin/cloud/gateway/EntitlementRoutesConfigTest.java b/platform/gateway/src/test/java/com/fenglin/cloud/gateway/EntitlementRoutesConfigTest.java
+index 0e45238..28f92eb 100644
+--- a/platform/gateway/src/test/java/com/fenglin/cloud/gateway/EntitlementRoutesConfigTest.java
++++ b/platform/gateway/src/test/java/com/fenglin/cloud/gateway/EntitlementRoutesConfigTest.java
+@@ -57,6 +57,18 @@ class EntitlementRoutesConfigTest {
+         assertThat(properties.requiredUnits("/api/fin/vouchers")).contains("P0-4").doesNotContain("FIN-V01a");
+         assertThat(properties.requiredUnits("/api/scm/purchase/orders")).contains("P1-8")
+                 .doesNotContain("SCM-TMS-01");
++
++        // 平台能力路由：统一搜索不受单元裁剪门禁（历史缺口：未配置导致网关不注入单元头，
++        // /api/search 经网关稳定 0 行）
++        List<String> platformPaths = new Binder(ConfigurationPropertySources.from(sources))
++                .bind("fl.gateway.entitlement.platform-paths", Bindable.listOf(String.class))
++                .orElseGet(List::of);
++        assertThat(platformPaths).contains("/api/search");
++        properties.setPlatformPaths(platformPaths);
++        assertThat(properties.isPlatformPath("/api/search")).isTrue();
++        assertThat(properties.isPlatformPath("/api/search/suggest")).isTrue();
++        assertThat(properties.isPlatformPath("/api/searchx")).isFalse();
++        assertThat(properties.requiredUnits("/api/search")).isEmpty();
+     }
+ 
+     @Test
+diff --git a/platform/iam/src/main/resources/db/migration/V130__search_permission.sql b/platform/iam/src/main/resources/db/migration/V130__search_permission.sql
+new file mode 100644
+index 0000000..f554488
+--- /dev/null
++++ b/platform/iam/src/main/resources/db/migration/V130__search_permission.sql
+@@ -0,0 +1,7 @@
++-- 统一搜索权限点：SearchController 以 @RequirePermission({"search:read"}) 保护 /api/search/**，
++-- 但历史权限种子（V5 工作台权限、各域权限）从未授予该权限点，导致任何账号访问全局搜索均为 403。
++-- 本迁移补齐用户端角色：平台管理员、租户管理员与员工均可在已订阅单元范围内检索。
++INSERT INTO role_permission (role, permission) VALUES
++ ('PLATFORM_ADMIN', 'search:read'),
++ ('TENANT_ADMIN', 'search:read'),
++ ('EMPLOYEE', 'search:read');
+diff --git a/web/expense-app/src/main.js b/web/expense-app/src/main.js
+index d5d255b..1c0a1f7 100644
+--- a/web/expense-app/src/main.js
++++ b/web/expense-app/src/main.js
+@@ -57,6 +57,14 @@ const statusText = {
+   REJECTED: '已驳回'
+ }
+ 
++// 费用类型枚举 → 中文标签，与提交表单下拉保持一致，避免列表出现 MEAL/TRAVEL 等原始码值
++const categoryText = {
++  TRAVEL: '差旅',
++  MEAL: '餐饮',
++  EQUIPMENT: '设备',
++  MEETING: '会议'
++}
++
+ const approverSourceText = {
+   MANAGER: '直属上级',
+   TENANT_ADMIN: '租户管理员（回退）',
+@@ -182,7 +190,7 @@ export function mount(el, props) {
+   const App = {
+     setup() {
+       onMounted(load)
+-      return { state, submit, gotoPage, money, statusText, approverSourceText, canSubmit, props }
++      return { state, submit, gotoPage, money, statusText, categoryText, approverSourceText, canSubmit, props }
+     },
+     template: `
+       <div class="fl-exp">
+@@ -246,7 +254,7 @@ export function mount(el, props) {
+               <tr v-for="r in state.reports" :key="r.id">
+                 <td>{{ r.reportNo }}</td>
+                 <td>{{ r.applicant }}</td>
+-                <td>{{ r.category }}</td>
++                <td>{{ categoryText[r.category] || r.category }}</td>
+                 <td>{{ money(r.amount) }} {{ r.currency }}</td>
+                 <td><span class="status" :class="r.status">{{ statusText[r.status] || r.status }}</span></td>
+               </tr>
+-- 
+2.47.3
+

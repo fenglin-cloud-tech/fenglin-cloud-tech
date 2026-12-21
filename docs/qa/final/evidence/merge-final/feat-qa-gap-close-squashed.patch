@@ -1,0 +1,3981 @@
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnDtos.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnDtos.java
+index 29cb526..46b827c 100644
+--- a/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnDtos.java
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnDtos.java
+@@ -91,7 +91,7 @@ public final class ClnDtos {
+                            String doctorName, String slotDate, String period, String startTime,
+                            String endTime, String regType, BigDecimal feeAmount, int capacity,
+                            int bookedCount, int heldCount, int available, String status,
+-                           int version) {
++                           int version, String campusName, String departmentName) {
+     }
+ 
+     public record SlotPage(List<SlotView> items, int total, int page, int size, int pages) {
+@@ -165,7 +165,8 @@ public final class ClnDtos {
+                             String campusId, String departmentId, String doctorId, String visitType,
+                             String triageLevel, String status, String startedAt, String finishedAt,
+                             int orderCount, int version, TriageView latestTriage,
+-                            QueueTicketView queueTicket) {
++                            QueueTicketView queueTicket, String patientName,
++                            String departmentName, String doctorName) {
+     }
+ 
+     public record VisitPage(List<VisitView> items, int total, int page, int size, int pages) {
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnOrgController.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnOrgController.java
+new file mode 100644
+index 0000000..c464489
+--- /dev/null
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnOrgController.java
+@@ -0,0 +1,31 @@
++package com.fenglin.cloud.cln;
++
++import com.fenglin.cloud.cln.ClnOrgService.OrgOptions;
++import com.fenglin.cloud.common.api.ApiResponse;
++import com.fenglin.cloud.common.security.RequirePermission;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RestController;
++
++/**
++ * 门诊组织字典接口：/api/cln/org/options。
++ *
++ * <p>供号源生成、挂号与叫号页面渲染院区/科室/医生下拉，避免手填科室标识
++ * （如 {@code D001}）导致列表联表查不到中文名。</p>
++ */
++@RestController
++@RequestMapping("/api/cln")
++public class ClnOrgController {
++
++    private final ClnOrgService orgService;
++
++    ClnOrgController(ClnOrgService orgService) {
++        this.orgService = orgService;
++    }
++
++    @GetMapping("/org/options")
++    @RequirePermission({"cln:schedule:read", "cln:registration:read", "cln:patient:read"})
++    public ApiResponse<OrgOptions> options() {
++        return ApiResponse.ok(orgService.options());
++    }
++}
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnOrgService.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnOrgService.java
+new file mode 100644
+index 0000000..38ca01f
+--- /dev/null
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnOrgService.java
+@@ -0,0 +1,83 @@
++package com.fenglin.cloud.cln;
++
++import org.springframework.jdbc.core.JdbcTemplate;
++import org.springframework.stereotype.Service;
++
++import java.util.List;
++import java.util.Map;
++
++/**
++ * 门诊组织字典：院区、科室与可排班医生。
++ *
++ * <p>号源/挂号只存 id，此前前端只能凭历史号源拼出下拉，新租户或新科室只能手填标识
++ * （例如把科室填成 {@code D001}），列表联表查不到名称就退化成裸 ID。这里把字典显式暴露，
++ * 并在写入号源时按 id 或 code 归一化为 id，保证查询侧永远有中文名可联。</p>
++ */
++@Service
++public class ClnOrgService {
++
++    private final JdbcTemplate jdbc;
++
++    ClnOrgService(JdbcTemplate jdbc) {
++        this.jdbc = jdbc;
++    }
++
++    public record OrgOptions(List<Option> campuses, List<Option> departments,
++                             List<Doctor> doctors) {
++    }
++
++    public record Option(String id, String code, String name, String campusId) {
++    }
++
++    public record Doctor(String id, String name, String departmentId) {
++    }
++
++    public OrgOptions options() {
++        String tenantId = ClnSupport.requireTenant();
++        List<Option> campuses = jdbc.query("""
++                SELECT id, code, name FROM cln_campus
++                 WHERE tenant_id = ? AND status = 'ACTIVE' ORDER BY code
++                """, (rs, index) -> new Option(rs.getString("id"), rs.getString("code"),
++                rs.getString("name"), null), tenantId).stream()
++                .filter(item -> ClnSupport.allCampus()
++                        || ClnSupport.allowedCampuses().contains(item.id())).toList();
++        List<Option> departments = jdbc.query("""
++                SELECT id, code, name, campus_id FROM cln_department
++                 WHERE tenant_id = ? AND status = 'ACTIVE' ORDER BY code
++                """, (rs, index) -> new Option(rs.getString("id"), rs.getString("code"),
++                rs.getString("name"), rs.getString("campus_id")), tenantId);
++        List<Doctor> doctors = jdbc.query("""
++                SELECT DISTINCT doctor_id, doctor_name, department_id
++                  FROM cln_schedule_slot
++                 WHERE tenant_id = ? AND doctor_id IS NOT NULL
++                 ORDER BY doctor_name
++                """, (rs, index) -> new Doctor(rs.getString("doctor_id"),
++                rs.getString("doctor_name"), rs.getString("department_id")), tenantId);
++        return new OrgOptions(campuses, departments, doctors);
++    }
++
++    /** 院区按 id 或 code 归一化为 id；字典未登记时给出可读错误而不是静默写入裸标识。 */
++    public String requireCampusId(String value) {
++        return resolve("cln_campus", "院区", value);
++    }
++
++    /** 科室按 id 或 code 归一化为 id；字典未登记时给出可读错误。 */
++    public String requireDepartmentId(String value) {
++        return resolve("cln_department", "科室", value);
++    }
++
++    private String resolve(String table, String label, String value) {
++        String tenantId = ClnSupport.requireTenant();
++        String trimmed = ClnSupport.requireText(value, label);
++        List<Map<String, Object>> rows = jdbc.queryForList(
++                "SELECT id, code FROM " + table
++                        + " WHERE tenant_id = ? AND status = 'ACTIVE'"
++                        + " AND (id = ? OR UPPER(code) = UPPER(?))",
++                tenantId, trimmed, trimmed);
++        if (rows.isEmpty()) {
++            throw ClnErrors.slotParamInvalid(label + "不存在：" + trimmed
++                    + "，请从" + label + "字典选择（如不显示请联系管理员维护组织字典）");
++        }
++        return String.valueOf(rows.get(0).get("id"));
++    }
++}
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnSearchBackfillRunner.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnSearchBackfillRunner.java
+new file mode 100644
+index 0000000..904d1b4
+--- /dev/null
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnSearchBackfillRunner.java
+@@ -0,0 +1,45 @@
++package com.fenglin.cloud.cln;
++
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.boot.ApplicationArguments;
++import org.springframework.boot.ApplicationRunner;
++import org.springframework.stereotype.Component;
++
++/**
++ * 搜索索引启动回填：服务启动后把存量患者重新投递到搜索中台。
++ *
++ * <p>此前只在患者新建/变更时投递 {@code fl.search.document.changed.v1}，
++ * 历史数据与首次部署的存量患者从未进入索引，统一搜索对 {@code cln.patient} 长期 0 命中。
++ * 回填与实时事件使用同一投影（docId + version），可重复执行；开关
++ * {@code fl.search.backfill.enabled} 默认开启，批量导出场景可关闭。</p>
++ */
++@Component
++public class ClnSearchBackfillRunner implements ApplicationRunner {
++
++    private static final Logger log = LoggerFactory.getLogger(ClnSearchBackfillRunner.class);
++
++    private final PatientService patientService;
++
++    @Value("${fl.search.backfill.enabled:true}")
++    private boolean enabled;
++
++    ClnSearchBackfillRunner(PatientService patientService) {
++        this.patientService = patientService;
++    }
++
++    @Override
++    public void run(ApplicationArguments args) {
++        if (!enabled) {
++            return;
++        }
++        try {
++            int count = patientService.reindexAll();
++            log.info("统一搜索患者索引回填完成：{} 条", count);
++        } catch (RuntimeException ex) {
++            // 回填失败不影响业务服务启动；可重启服务或调用管理端重建任务重试
++            log.warn("统一搜索患者索引回填失败：{}", ex.toString());
++        }
++    }
++}
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/PatientService.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/PatientService.java
+index 26074d2..22d0598 100644
+--- a/domains/cln/src/main/java/com/fenglin/cloud/cln/PatientService.java
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/PatientService.java
+@@ -709,6 +709,31 @@ public class PatientService {
+         eventPublisher.publish(SearchIndexEvents.TOPIC, SearchIndexEvents.UPDATED, doc);
+     }
+ 
++    /**
++     * 启动回填/管理端重建：按租户重放全部患者索引投影，补齐历史上未投递到搜索中台的文档。
++     * 逐租户设置上下文后发布，事件仍走 Outbox → 搜索服务 /internal/events，索引侧按 docId+version 幂等。
++     */
++    public int reindexAll() {
++        List<String> tenants = jdbc.queryForList("SELECT DISTINCT tenant_id FROM cln_patient",
++                String.class);
++        int count = 0;
++        for (String tenant : tenants) {
++            com.fenglin.cloud.common.tenant.TenantContext.set("search-backfill", tenant,
++                    "search-backfill", "搜索索引回填", java.util.Set.of("PLATFORM_ADMIN"),
++                    java.util.Set.of(), "fl-biz-cln");
++            try {
++                for (PatientRow row : jdbc.query(SELECT + "WHERE tenant_id = ?", ClnRows::patient,
++                        tenant)) {
++                    indexPatient(row);
++                    count++;
++                }
++            } finally {
++                com.fenglin.cloud.common.tenant.TenantContext.clear();
++            }
++        }
++        return count;
++    }
++
+     private void audit(String action, String type, String id, String result, String detail) {
+         auditClient.record(AuditEvent.of(action, type, id, result, detail));
+     }
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/RegistrationService.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/RegistrationService.java
+index 0c55bc4..4d573f6 100644
+--- a/domains/cln/src/main/java/com/fenglin/cloud/cln/RegistrationService.java
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/RegistrationService.java
+@@ -44,6 +44,22 @@ public class RegistrationService {
+     private final ClnSequence sequence;
+     private final DomainEventPublisher eventPublisher;
+ 
++    /**
++     * 列表/详情统一查询：患者姓名、科室名称、医生姓名在查询侧 join 带回，
++     * 避免前端只拿到 patientId 与「 / 」占位；字典缺失时回退显示原始 ID。
++     */
++    private static final String VIEW_SELECT = """
++            SELECT r.*, p.name AS patient_name,
++                   COALESCE(d.name, dc.name, r.department_id) AS department_name,
++                   COALESCE(s.doctor_name, r.doctor_id) AS doctor_name
++              FROM cln_registration r
++              LEFT JOIN cln_patient p ON p.tenant_id = r.tenant_id AND p.id = r.patient_id
++              LEFT JOIN cln_department d ON d.tenant_id = r.tenant_id AND d.id = r.department_id
++              LEFT JOIN cln_department dc ON dc.tenant_id = r.tenant_id AND d.id IS NULL
++                    AND UPPER(dc.code) = UPPER(r.department_id)
++              LEFT JOIN cln_schedule_slot s ON s.tenant_id = r.tenant_id AND s.id = r.slot_id
++            """;
++
+     RegistrationService(JdbcTemplate jdbc, PatientService patientService,
+                         ScheduleService scheduleService, ChargeService chargeService,
+                         ClnSequence sequence, DomainEventPublisher eventPublisher) {
+@@ -77,7 +93,7 @@ public class RegistrationService {
+         RegistrationRow existing = findActive(tenantId, slot.id(), patient.id());
+         if (existing != null) {
+             // 重复挂号：返回原挂号单，不重复占号与收费
+-            return toView(existing, patient.name());
++            return viewWithNames(tenantId, existing.id(), patient.name());
+         }
+         if ("DRAFT".equals(slot.status()) || "CLOSED".equals(slot.status())) {
+             throw ClnErrors.slotNotOpen();
+@@ -129,7 +145,7 @@ public class RegistrationService {
+             RegistrationRow duplicated = findActive(tenantId, slot.id(), patient.id());
+             if (duplicated != null) {
+                 release(tenantId, slot.id());
+-                return toView(duplicated, patient.name());
++                return viewWithNames(tenantId, duplicated.id(), patient.name());
+             }
+             throw ClnErrors.registrationConflict("并发挂号冲突，请重试");
+         }
+@@ -144,7 +160,18 @@ public class RegistrationService {
+         }
+         RegistrationRow created = require(tenantId, registrationId);
+         indexRegistration(created, patient.name());
+-        return toView(created, patient.name());
++        return viewWithNames(tenantId, created.id(), patient.name());
++    }
++
++    /** 单条挂号按联表口径返回，保证建单/改约响应与列表一致地带回患者、科室、医生姓名。 */
++    private RegistrationView viewWithNames(String tenantId, String registrationId,
++                                           String fallbackPatientName) {
++        List<RegistrationView> rows = jdbc.query(VIEW_SELECT + " WHERE r.tenant_id = ? AND r.id = ?",
++                this::toViewFromJoin, tenantId, registrationId);
++        if (!rows.isEmpty()) {
++            return rows.get(0);
++        }
++        return toView(require(tenantId, registrationId), fallbackPatientName);
+     }
+ 
+     public RegistrationPage list(String patientId, String visitDate, String status, String channel,
+@@ -152,34 +179,34 @@ public class RegistrationService {
+         String tenantId = ClnSupport.requireTenant();
+         int currentPage = ClnSupport.page(page);
+         int pageSize = ClnSupport.size(size);
+-        StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
++        StringBuilder where = new StringBuilder(" WHERE r.tenant_id = ?");
+         List<Object> args = new ArrayList<>();
+         args.add(tenantId);
+         if (patientId != null && !patientId.isBlank()) {
+-            where.append(" AND patient_id = ?");
++            where.append(" AND r.patient_id = ?");
+             args.add(patientId.trim());
+         }
+         if (visitDate != null && !visitDate.isBlank()) {
+-            where.append(" AND visit_date = ?");
++            where.append(" AND r.visit_date = ?");
+             args.add(java.sql.Date.valueOf(ClnSupport.date(visitDate, "visitDate", null)));
+         }
+         if (status != null && !status.isBlank()) {
+-            where.append(" AND status = ?");
++            where.append(" AND r.status = ?");
+             args.add(status.trim().toUpperCase());
+         }
+         if (channel != null && !channel.isBlank()) {
+-            where.append(" AND channel = ?");
++            where.append(" AND r.channel = ?");
+             args.add(channel.trim().toUpperCase());
+         }
+-        appendCampusScope(where, args);
+-        Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM cln_registration" + where,
++        appendCampusScope(where, args, "r.");
++        Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM cln_registration r" + where,
+                 Integer.class, args.toArray());
+         List<Object> pageArgs = new ArrayList<>(args);
+         pageArgs.add(pageSize);
+         pageArgs.add((currentPage - 1) * pageSize);
+-        List<RegistrationView> items = jdbc.query("SELECT * FROM cln_registration" + where
+-                        + " ORDER BY created_at DESC LIMIT ? OFFSET ?", ClnRows::registration,
+-                pageArgs.toArray()).stream().map(row -> toView(row, null)).toList();
++        List<RegistrationView> items = jdbc.query(VIEW_SELECT + where
++                        + " ORDER BY r.created_at DESC LIMIT ? OFFSET ?", this::toViewFromJoin,
++                pageArgs.toArray());
+         int totalValue = total == null ? 0 : total;
+         return new RegistrationPage(items, totalValue, currentPage, pageSize,
+                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
+@@ -187,9 +214,14 @@ public class RegistrationService {
+ 
+     public RegistrationView detail(String registrationId) {
+         String tenantId = ClnSupport.requireTenant();
+-        RegistrationRow row = require(tenantId, registrationId);
+-        ClnSupport.assertCampus(row.campusId(), "FL210411");
+-        return toView(row, null);
++        List<RegistrationView> rows = jdbc.query(VIEW_SELECT + " WHERE r.tenant_id = ? AND r.id = ?",
++                this::toViewFromJoin, tenantId, registrationId);
++        if (rows.isEmpty()) {
++            throw ClnErrors.registrationNotFound();
++        }
++        RegistrationView view = rows.get(0);
++        ClnSupport.assertCampus(view.campusId(), "FL210411");
++        return view;
+     }
+ 
+     // ---------------------------------------------------------------- 退号
+@@ -290,7 +322,7 @@ public class RegistrationService {
+         }
+         log(tenantId, registrationId, "REASSIGN", row.status(), row.status(),
+                 ClnSupport.trimToNull(request.reason()));
+-        return toView(require(tenantId, registrationId), null);
++        return viewWithNames(tenantId, registrationId, null);
+     }
+ 
+     /** 线上待支付超时取消（定时任务调用）：释放号源并发布取消事件。 */
+@@ -356,14 +388,27 @@ public class RegistrationService {
+     }
+ 
+     RegistrationView toView(RegistrationRow row, String patientName) {
++        return toView(row, patientName, null, null);
++    }
++
++    RegistrationView toView(RegistrationRow row, String patientName, String departmentName,
++                            String doctorName) {
+         return new RegistrationView(row.id(), row.registrationNo(), row.patientId(), patientName,
+-                row.slotId(), row.campusId(), row.departmentId(), null, row.doctorId(), null,
++                row.slotId(), row.campusId(), row.departmentId(),
++                departmentName == null ? row.departmentId() : departmentName, row.doctorId(),
++                doctorName == null ? row.doctorId() : doctorName,
+                 ClnSupport.isoDate(row.visitDate()), row.period(), row.regType(), row.channel(),
+                 row.queueNo(), row.feeAmount(), row.chargeId(), row.insuranceType(), row.status(),
+                 row.paymentStatus(), ClnSupport.iso(row.holdExpiresAt()), row.cancelReason(),
+                 row.version());
+     }
+ 
++    private RegistrationView toViewFromJoin(java.sql.ResultSet rs, int index)
++            throws java.sql.SQLException {
++        return toView(ClnRows.registration(rs, index), rs.getString("patient_name"),
++                rs.getString("department_name"), rs.getString("doctor_name"));
++    }
++
+     // ---------------------------------------------------------------- 私有
+ 
+     private boolean reserve(String tenantId, String slotId) {
+@@ -481,7 +526,7 @@ public class RegistrationService {
+         eventPublisher.publish(SearchIndexEvents.TOPIC, SearchIndexEvents.UPDATED, doc);
+     }
+ 
+-    private void appendCampusScope(StringBuilder where, List<Object> args) {
++    private void appendCampusScope(StringBuilder where, List<Object> args, String prefix) {
+         if (PatientService.TenantContextRoles.allCampus()) {
+             return;
+         }
+@@ -490,7 +535,7 @@ public class RegistrationService {
+             where.append(" AND 1 = 0");
+             return;
+         }
+-        where.append(" AND campus_id IN (")
++        where.append(" AND ").append(prefix).append("campus_id IN (")
+                 .append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")))
+                 .append(")");
+         args.addAll(campuses);
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/ScheduleService.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/ScheduleService.java
+index 050d9c4..73ecc78 100644
+--- a/domains/cln/src/main/java/com/fenglin/cloud/cln/ScheduleService.java
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/ScheduleService.java
+@@ -28,10 +28,13 @@ public class ScheduleService {
+ 
+     private final JdbcTemplate jdbc;
+     private final DomainEventPublisher eventPublisher;
++    private final ClnOrgService orgService;
+ 
+-    ScheduleService(JdbcTemplate jdbc, DomainEventPublisher eventPublisher) {
++    ScheduleService(JdbcTemplate jdbc, DomainEventPublisher eventPublisher,
++                    ClnOrgService orgService) {
+         this.jdbc = jdbc;
+         this.eventPublisher = eventPublisher;
++        this.orgService = orgService;
+     }
+ 
+     public SlotPage list(String campusId, String departmentId, String doctorId, String slotDate,
+@@ -42,47 +45,54 @@ public class ScheduleService {
+         }
+         int currentPage = ClnSupport.page(page);
+         int pageSize = ClnSupport.size(size);
+-        StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
++        StringBuilder where = new StringBuilder(" WHERE s.tenant_id = ?");
+         List<Object> args = new ArrayList<>();
+         args.add(tenantId);
+         if (campusId != null && !campusId.isBlank()) {
+-            where.append(" AND campus_id = ?");
++            where.append(" AND s.campus_id = ?");
+             args.add(campusId.trim());
+         } else if (!PatientService.TenantContextRoles.allCampus()) {
+             var campuses = ClnSupport.allowedCampuses();
+             if (campuses.isEmpty()) {
+                 where.append(" AND 1 = 0");
+             } else {
+-                where.append(" AND campus_id IN (")
++                where.append(" AND s.campus_id IN (")
+                         .append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")))
+                         .append(")");
+                 args.addAll(campuses);
+             }
+         }
+         if (departmentId != null && !departmentId.isBlank()) {
+-            where.append(" AND department_id = ?");
++            where.append(" AND s.department_id = ?");
+             args.add(departmentId.trim());
+         }
+         if (doctorId != null && !doctorId.isBlank()) {
+-            where.append(" AND doctor_id = ?");
++            where.append(" AND s.doctor_id = ?");
+             args.add(doctorId.trim());
+         }
+         if (slotDate != null && !slotDate.isBlank()) {
+-            where.append(" AND slot_date = ?");
++            where.append(" AND s.slot_date = ?");
+             args.add(java.sql.Date.valueOf(ClnSupport.date(slotDate, "slotDate", null)));
+         }
+         if (status != null && !status.isBlank()) {
+-            where.append(" AND status = ?");
++            where.append(" AND s.status = ?");
+             args.add(status.trim().toUpperCase());
+         }
+-        Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM cln_schedule_slot" + where,
++        Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM cln_schedule_slot s" + where,
+                 Integer.class, args.toArray());
+         List<Object> pageArgs = new ArrayList<>(args);
+         pageArgs.add(pageSize);
+         pageArgs.add((currentPage - 1) * pageSize);
+-        List<SlotView> items = jdbc.query("SELECT * FROM cln_schedule_slot" + where
+-                + " ORDER BY slot_date, start_time, doctor_id LIMIT ? OFFSET ?",
+-                ClnRows::slot, pageArgs.toArray()).stream().map(this::toView).toList();
++        List<SlotView> items = jdbc.query("""
++                SELECT s.*, COALESCE(c.name, s.campus_id) AS campus_name,
++                       COALESCE(d.name, dc.name, s.department_id) AS department_name
++                  FROM cln_schedule_slot s
++                  LEFT JOIN cln_campus c ON c.tenant_id = s.tenant_id AND c.id = s.campus_id
++                  LEFT JOIN cln_department d ON d.tenant_id = s.tenant_id AND d.id = s.department_id
++                  LEFT JOIN cln_department dc ON dc.tenant_id = s.tenant_id AND d.id IS NULL
++                        AND UPPER(dc.code) = UPPER(s.department_id)
++                """ + where + " ORDER BY s.slot_date, s.start_time, s.doctor_id LIMIT ? OFFSET ?",
++                this::toViewFromJoin, pageArgs.toArray());
+         int totalValue = total == null ? 0 : total;
+         return new SlotPage(items, totalValue, currentPage, pageSize,
+                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
+@@ -91,9 +101,10 @@ public class ScheduleService {
+     @Transactional
+     public SlotView create(SlotCreateRequest request) {
+         String tenantId = ClnSupport.requireTenant();
+-        String campusId = ClnSupport.requireText(request.campusId(), "院区");
++        // 院区/科室按字典归一化为 id：手填标识（如 D001）在写入期就被拒绝，避免列表出现裸 ID
++        String campusId = orgService.requireCampusId(request.campusId());
+         ClnSupport.assertCampus(campusId, "FL210411");
+-        String departmentId = ClnSupport.requireText(request.departmentId(), "科室");
++        String departmentId = orgService.requireDepartmentId(request.departmentId());
+         String doctorId = ClnSupport.requireText(request.doctorId(), "医生");
+         String doctorName = ClnSupport.requireText(request.doctorName(), "医生姓名");
+         LocalDate slotDate = ClnSupport.date(request.slotDate(), "slotDate", null);
+@@ -141,7 +152,7 @@ public class ScheduleService {
+             throw new com.fenglin.cloud.common.api.ApiException("FL210212",
+                     "同一医生同时段号源已存在", org.springframework.http.HttpStatus.CONFLICT);
+         }
+-        return toView(require(tenantId, id));
++        return requireView(tenantId, id);
+     }
+ 
+     @Transactional
+@@ -184,7 +195,7 @@ public class ScheduleService {
+         SlotRow slot = require(tenantId, slotId);
+         ClnSupport.assertCampus(slot.campusId(), "FL210411");
+         if ("CLOSED".equals(slot.status())) {
+-            return toView(slot);
++            return requireView(tenantId, slotId);
+         }
+         if (!"PUBLISHED".equals(slot.status()) && !"FULL".equals(slot.status())) {
+             throw ClnErrors.slotNotOpen();
+@@ -193,7 +204,21 @@ public class ScheduleService {
+                 UPDATE cln_schedule_slot SET status = 'CLOSED', version = version + 1, updated_at = ?
+                 WHERE tenant_id = ? AND id = ?
+                 """, ClnSupport.now(), tenantId, slotId);
+-        return toView(require(tenantId, slotId));
++        return requireView(tenantId, slotId);
++    }
++
++    SlotView requireView(String tenantId, String slotId) {
++        List<SlotView> rows = jdbc.query("""
++                SELECT s.*, COALESCE(c.name, s.campus_id) AS campus_name,
++                       COALESCE(d.name, dc.name, s.department_id) AS department_name
++                  FROM cln_schedule_slot s
++                  LEFT JOIN cln_campus c ON c.tenant_id = s.tenant_id AND c.id = s.campus_id
++                  LEFT JOIN cln_department d ON d.tenant_id = s.tenant_id AND d.id = s.department_id
++                  LEFT JOIN cln_department dc ON dc.tenant_id = s.tenant_id AND d.id IS NULL
++                        AND UPPER(dc.code) = UPPER(s.department_id)
++                 WHERE s.tenant_id = ? AND s.id = ?
++                """, this::toViewFromJoin, tenantId, slotId);
++        return rows.isEmpty() ? toView(require(tenantId, slotId)) : rows.get(0);
+     }
+ 
+     SlotRow require(String tenantId, String slotId) {
+@@ -203,9 +228,21 @@ public class ScheduleService {
+     }
+ 
+     SlotView toView(SlotRow row) {
++        return toView(row, null, null);
++    }
++
++    SlotView toView(SlotRow row, String campusName, String departmentName) {
+         return new SlotView(row.id(), row.campusId(), row.departmentId(), row.doctorId(),
+                 row.doctorName(), ClnSupport.isoDate(row.slotDate()), row.period(), row.startTime(),
+                 row.endTime(), row.regType(), row.feeAmount(), row.capacity(), row.bookedCount(),
+-                row.heldCount(), row.available(), row.status(), row.version());
++                row.heldCount(), row.available(), row.status(), row.version(),
++                campusName == null ? row.campusId() : campusName,
++                departmentName == null ? row.departmentId() : departmentName);
++    }
++
++    private SlotView toViewFromJoin(java.sql.ResultSet rs, int index)
++            throws java.sql.SQLException {
++        return toView(ClnRows.slot(rs, index), rs.getString("campus_name"),
++                rs.getString("department_name"));
+     }
+ }
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/VisitService.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/VisitService.java
+index 4a448c4..c8808f7 100644
+--- a/domains/cln/src/main/java/com/fenglin/cloud/cln/VisitService.java
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/VisitService.java
+@@ -285,9 +285,35 @@ public class VisitService {
+ 
+     public VisitView detail(String visitId) {
+         String tenantId = ClnSupport.requireTenant();
+-        VisitRow visit = requireVisit(tenantId, visitId);
+-        ClnSupport.assertCampus(visit.campusId(), "FL210421");
+-        return toView(visit);
++        List<VisitWithNames> rows = jdbc.query("SELECT v.*, p.name AS patient_name,"
++                        + " COALESCE(d.name, dc.name, v.department_id) AS department_name,"
++                        + " COALESCE(s.doctor_name, v.doctor_id) AS doctor_name"
++                        + " FROM cln_visit v"
++                        + " LEFT JOIN cln_patient p ON p.id = v.patient_id"
++                        + " AND p.tenant_id = v.tenant_id"
++                        + " LEFT JOIN cln_department d ON d.tenant_id = v.tenant_id"
++                        + " AND d.id = v.department_id"
++                        + " LEFT JOIN cln_department dc ON dc.tenant_id = v.tenant_id"
++                        + " AND d.id IS NULL AND UPPER(dc.code) = UPPER(v.department_id)"
++                        + " LEFT JOIN cln_registration r ON r.tenant_id = v.tenant_id"
++                        + " AND r.id = v.registration_id"
++                        + " LEFT JOIN cln_schedule_slot s ON s.tenant_id = v.tenant_id"
++                        + " AND s.id = r.slot_id"
++                        + " WHERE v.tenant_id = ? AND v.id = ?", (rs, index) -> new VisitWithNames(
++                        ClnRows.visit(rs, index), rs.getString("patient_name"),
++                        rs.getString("department_name"), rs.getString("doctor_name")),
++                tenantId, visitId);
++        if (rows.isEmpty()) {
++            throw ClnErrors.visitNotFound();
++        }
++        VisitWithNames row = rows.get(0);
++        ClnSupport.assertCampus(row.visit().campusId(), "FL210421");
++        return toView(row.visit(), row.patientName(), row.departmentName(), row.doctorName());
++    }
++
++    /** 就诊列表/详情的一次性联表结果：患者姓名、科室名称、医生姓名随查询带回。 */
++    private record VisitWithNames(VisitRow visit, String patientName, String departmentName,
++                                  String doctorName) {
+     }
+ 
+     /** 就诊列表：科室/医生/状态/就诊日/时间区间/关键字筛选，按院区数据范围收敛。 */
+@@ -352,10 +378,27 @@ public class VisitService {
+         List<Object> pageArgs = new ArrayList<>(args);
+         pageArgs.add(pageSize);
+         pageArgs.add((currentPage - 1) * pageSize);
+-        List<VisitRow> rows = jdbc.query("SELECT v.*" + fromWhere
++        List<VisitWithNames> rows = jdbc.query("SELECT v.*, p.name AS patient_name,"
++                        + " COALESCE(d.name, dc.name, v.department_id) AS department_name,"
++                        + " COALESCE(s.doctor_name, v.doctor_id) AS doctor_name"
++                        + " FROM cln_visit v"
++                        + " LEFT JOIN cln_patient p ON p.id = v.patient_id"
++                        + " AND p.tenant_id = v.tenant_id"
++                        + " LEFT JOIN cln_department d ON d.tenant_id = v.tenant_id"
++                        + " AND d.id = v.department_id"
++                        + " LEFT JOIN cln_department dc ON dc.tenant_id = v.tenant_id"
++                        + " AND d.id IS NULL AND UPPER(dc.code) = UPPER(v.department_id)"
++                        + " LEFT JOIN cln_registration r ON r.tenant_id = v.tenant_id"
++                        + " AND r.id = v.registration_id"
++                        + " LEFT JOIN cln_schedule_slot s ON s.tenant_id = v.tenant_id"
++                        + " AND s.id = r.slot_id" + where
+                         + " ORDER BY COALESCE(v.started_at, v.created_at) DESC, v.id DESC"
+-                        + " LIMIT ? OFFSET ?", ClnRows::visit, pageArgs.toArray());
+-        List<VisitView> items = rows.stream().map(this::toView).toList();
++                        + " LIMIT ? OFFSET ?", (rs, index) -> new VisitWithNames(
++                        ClnRows.visit(rs, index), rs.getString("patient_name"),
++                        rs.getString("department_name"), rs.getString("doctor_name")),
++                pageArgs.toArray());
++        List<VisitView> items = rows.stream().map(row -> toView(row.visit(), row.patientName(),
++                row.departmentName(), row.doctorName())).toList();
+         int totalValue = total == null ? 0 : total;
+         return new VisitPage(items, totalValue, currentPage, pageSize,
+                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
+@@ -544,6 +587,11 @@ public class VisitService {
+     }
+ 
+     VisitView toView(VisitRow visit) {
++        return toView(visit, null, null, null);
++    }
++
++    VisitView toView(VisitRow visit, String patientName, String departmentName,
++                     String doctorName) {
+         String tenantId = ClnSupport.requireTenant();
+         TriageView triage = jdbc.query("""
+                 SELECT * FROM cln_triage_record WHERE tenant_id = ? AND visit_id = ?
+@@ -559,7 +607,9 @@ public class VisitService {
+                 visit.registrationId(), visit.campusId(), visit.departmentId(), visit.doctorId(),
+                 visit.visitType(), visit.triageLevel(), visit.status(),
+                 ClnSupport.iso(visit.startedAt()), ClnSupport.iso(visit.finishedAt()),
+-                countOrders(tenantId, visit.id()), visit.version(), triage, ticket);
++                countOrders(tenantId, visit.id()), visit.version(), triage, ticket, patientName,
++                departmentName == null ? visit.departmentId() : departmentName,
++                doctorName == null ? visit.doctorId() : doctorName);
+     }
+ 
+     TriageView triageView(String tenantId, String triageId) {
+diff --git a/domains/cln/src/main/resources/db/migration/V10__cln_org_dictionary.sql b/domains/cln/src/main/resources/db/migration/V10__cln_org_dictionary.sql
+new file mode 100644
+index 0000000..7e74887
+--- /dev/null
++++ b/domains/cln/src/main/resources/db/migration/V10__cln_org_dictionary.sql
+@@ -0,0 +1,49 @@
++-- 医疗门诊组织字典：院区（cln_campus）与科室（cln_department）。
++-- 挂号单与号源只存 campus_id / department_id，此前没有名称来源，前端挂号列表与号源看板
++-- 只能显示 ID 或空串。本迁移补两张只读字典表，并为演示租户写入种子；
++-- 业务表仍以 id 引用，不建外键，未登记的院区/科室由查询侧回退显示原始 ID。
++
++CREATE TABLE cln_campus (
++    id          VARCHAR(40)  PRIMARY KEY,
++    tenant_id   VARCHAR(32)  NOT NULL,
++    code        VARCHAR(32)  NOT NULL,
++    name        VARCHAR(128) NOT NULL,
++    status      VARCHAR(16)  NOT NULL,
++    created_at  TIMESTAMP    NOT NULL,
++    updated_at  TIMESTAMP    NOT NULL
++);
++
++CREATE UNIQUE INDEX uk_cln_campus_code ON cln_campus (tenant_id, code);
++
++CREATE TABLE cln_department (
++    id          VARCHAR(40)  PRIMARY KEY,
++    tenant_id   VARCHAR(32)  NOT NULL,
++    code        VARCHAR(32)  NOT NULL,
++    name        VARCHAR(128) NOT NULL,
++    campus_id   VARCHAR(40),
++    status      VARCHAR(16)  NOT NULL,
++    created_at  TIMESTAMP    NOT NULL,
++    updated_at  TIMESTAMP    NOT NULL
++);
++
++CREATE UNIQUE INDEX uk_cln_department_code ON cln_department (tenant_id, code);
++
++-- ---------------------------------------------------------------- 演示租户种子（tnt_demo）
++-- cmp_xh / dep_internal 与 ClnTestSupport 常量对齐，测试与演示共用同一套组织字典。
++
++INSERT INTO cln_campus (id, tenant_id, code, name, status, created_at, updated_at) VALUES
++ ('cmp_xh', 'tnt_demo', 'CMP-XH', '丰麟示范医院·徐汇院区', 'ACTIVE',
++  TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00'),
++ ('cmp_demo_001', 'tnt_demo', 'CMP-ZY', '丰麟示范医院·总院', 'ACTIVE',
++  TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00');
++
++INSERT INTO cln_department (id, tenant_id, code, name, campus_id, status, created_at, updated_at)
++VALUES
++ ('dep_internal', 'tnt_demo', 'DEP-INT', '内科', 'cmp_xh', 'ACTIVE',
++  TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00'),
++ ('dep_surgery', 'tnt_demo', 'DEP-SUR', '外科', 'cmp_xh', 'ACTIVE',
++  TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00'),
++ ('dep_pediatrics', 'tnt_demo', 'DEP-PED', '儿科', 'cmp_demo_001', 'ACTIVE',
++  TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00'),
++ ('dep_info', 'tnt_demo', 'DEP-INF', '信息科', 'cmp_xh', 'ACTIVE',
++  TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00');
+diff --git a/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnOrgDictionaryTest.java b/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnOrgDictionaryTest.java
+new file mode 100644
+index 0000000..0880e3f
+--- /dev/null
++++ b/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnOrgDictionaryTest.java
+@@ -0,0 +1,117 @@
++package com.fenglin.cloud.cln;
++
++import com.fasterxml.jackson.databind.JsonNode;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.test.web.servlet.MvcResult;
++
++import java.nio.charset.StandardCharsets;
++import java.time.LocalDate;
++import java.util.LinkedHashMap;
++import java.util.Map;
++
++import static com.fenglin.cloud.cln.ClnTestSupport.asAll;
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++/**
++ * 门诊组织字典（P3 复测）：科室以 id 或 code 归一化写入，避免号源手填 {@code D001}
++ * 导致挂号列表联表查不到中文名；字典接口为号源/挂号页面提供下拉选项。
++ */
++@SpringBootTest(properties = {
++        "spring.datasource.url=jdbc:h2:mem:cln_org_dict;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;"
++                + "DATABASE_TO_LOWER=TRUE;LOCK_TIMEOUT=15000",
++        "fl.audit.base-url=",
++        "fl.search.backfill.enabled=false"
++})
++@AutoConfigureMockMvc
++class ClnOrgDictionaryTest {
++
++    private static final ObjectMapper MAPPER = new ObjectMapper();
++
++    @Autowired
++    private MockMvc mockMvc;
++
++    @Test
++    void orgOptionsExposeCampusAndDepartmentNames() throws Exception {
++        MvcResult result = mockMvc.perform(asAll(get("/api/cln/org/options"),
++                        ClnTestSupport.DOCTOR, "CLN_DOCTOR"))
++                .andExpect(status().isOk()).andReturn();
++        JsonNode data = data(result);
++        JsonNode campuses = data.path("campuses");
++        JsonNode departments = data.path("departments");
++        assertTrue(campuses.size() >= 1, "院区字典应有值");
++        assertEquals("丰麟示范医院·徐汇院区", campuses.get(0).path("name").asText());
++        assertTrue(departments.size() >= 1, "科室字典应有值");
++        JsonNode internal = null;
++        for (JsonNode item : departments) {
++            if ("DEP-INT".equals(item.path("code").asText())) {
++                internal = item;
++            }
++        }
++        assertTrue(internal != null, "科室字典应包含内科：" + departments);
++        assertEquals("内科", internal.path("name").asText());
++    }
++
++    @Test
++    void slotAcceptsDepartmentCodeAndStoresCanonicalId() throws Exception {
++        String body = slotJson("DEP-INT", "code");
++        MvcResult result = mockMvc.perform(asAll(post("/api/cln/schedule-slots")
++                        .contentType("application/json").content(body)
++                        .header("Idempotency-Key", ClnTestSupport.idem()),
++                        ClnTestSupport.DOCTOR, "CLN_DOCTOR"))
++                .andReturn();
++        String text = new String(result.getResponse().getContentAsByteArray(),
++                StandardCharsets.UTF_8);
++        assertEquals(200, result.getResponse().getStatus(), text);
++        JsonNode slot = MAPPER.readTree(text).path("data");
++        assertEquals("dep_internal", slot.path("departmentId").asText());
++        assertEquals("内科", slot.path("departmentName").asText());
++    }
++
++    @Test
++    void slotRejectsUnknownDepartmentWithReadableMessage() throws Exception {
++        String body = slotJson("D001", "bogus");
++        MvcResult result = mockMvc.perform(asAll(post("/api/cln/schedule-slots")
++                        .contentType("application/json").content(body)
++                        .header("Idempotency-Key", ClnTestSupport.idem()),
++                        ClnTestSupport.DOCTOR, "CLN_DOCTOR"))
++                .andReturn();
++        String text = new String(result.getResponse().getContentAsByteArray(),
++                StandardCharsets.UTF_8);
++        JsonNode root = MAPPER.readTree(text);
++        assertEquals(400, result.getResponse().getStatus(), text);
++        assertEquals("FL210111", root.path("code").asText(), text);
++        assertTrue(root.path("message").asText().contains("科室不存在"), text);
++        assertTrue(root.path("message").asText().contains("D001"), text);
++    }
++
++    private String slotJson(String departmentId, String doctorSuffix) throws Exception {
++        Map<String, Object> body = new LinkedHashMap<>();
++        body.put("campusId", ClnTestSupport.CAMPUS);
++        body.put("departmentId", departmentId);
++        body.put("doctorId", "u_doctor_" + doctorSuffix);
++        body.put("doctorName", "测试医生");
++        body.put("slotDate", LocalDate.now().plusDays(3).toString());
++        body.put("period", "AM");
++        body.put("regType", "NORMAL");
++        body.put("feeAmount", 15);
++        body.put("capacity", 5);
++        return MAPPER.writeValueAsString(body);
++    }
++
++    private JsonNode data(MvcResult result) throws Exception {
++        String body = new String(result.getResponse().getContentAsByteArray(),
++                StandardCharsets.UTF_8);
++        JsonNode root = MAPPER.readTree(body);
++        assertEquals("OK", root.path("code").asText(), body);
++        return root.path("data");
++    }
++}
+diff --git a/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnRegistrationViewAndBackfillTest.java b/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnRegistrationViewAndBackfillTest.java
+new file mode 100644
+index 0000000..06d8cf1
+--- /dev/null
++++ b/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnRegistrationViewAndBackfillTest.java
+@@ -0,0 +1,124 @@
++package com.fenglin.cloud.cln;
++
++import com.fasterxml.jackson.databind.JsonNode;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.jdbc.core.JdbcTemplate;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.test.web.servlet.MvcResult;
++
++import java.nio.charset.StandardCharsets;
++import java.time.LocalDate;
++import java.util.Map;
++
++import static com.fenglin.cloud.cln.ClnTestSupport.asAll;
++import static com.fenglin.cloud.cln.ClnTestSupport.createPatient;
++import static com.fenglin.cloud.cln.ClnTestSupport.createSlot;
++import static com.fenglin.cloud.cln.ClnTestSupport.idem;
++import static com.fenglin.cloud.cln.ClnTestSupport.json;
++import static com.fenglin.cloud.cln.ClnTestSupport.postJson;
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++/**
++ * 回归缺口闭环验证（CLN 侧）：
++ * 1）挂号建单/列表在查询侧 join 带回患者姓名、科室名称、医生姓名（此前只有 ID 与「 / 」占位）；
++ * 2）统一搜索启动回填能把存量患者重新投递到 fl.search.document.changed.v1。
++ */
++@SpringBootTest(properties = {
++        "spring.datasource.url=jdbc:h2:mem:cln_gap_close;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;"
++                + "DATABASE_TO_LOWER=TRUE;LOCK_TIMEOUT=15000",
++        "fl.audit.base-url=",
++        "fl.search.backfill.enabled=false"
++})
++@AutoConfigureMockMvc
++class ClnRegistrationViewAndBackfillTest {
++
++    private static final ObjectMapper MAPPER = new ObjectMapper();
++
++    @Autowired
++    private MockMvc mockMvc;
++
++    @Autowired
++    private JdbcTemplate jdbc;
++
++    @Autowired
++    private PatientService patientService;
++
++    @Test
++    void registrationCarriesPatientDepartmentAndDoctorNames() throws Exception {
++        String patientId = createPatient(mockMvc, "挂号视图患者", "110105199303030033");
++        String slotId = createSlot(mockMvc, LocalDate.now().plusDays(1).toString(), "AM", 5, "30");
++        String registrationId = data(postJson(mockMvc, "/api/cln/registrations",
++                json(Map.of("patientId", patientId, "slotId", slotId, "channel", "WINDOW",
++                        "insuranceType", "URBAN_EMPLOYEE")))).path("registrationId").asText();
++
++        MvcResult detail = mockMvc.perform(asAll(get("/api/cln/registrations/" + registrationId),
++                        ClnTestSupport.DOCTOR, "CLN_DOCTOR"))
++                .andExpect(status().isOk()).andReturn();
++        JsonNode view = data(detail);
++        assertEquals("挂号视图患者", view.path("patientName").asText());
++        // 科室/医生姓名来自 cln_department 字典与号源医生名，不再返回原始 ID
++        assertEquals("内科", view.path("departmentName").asText());
++        assertEquals("测试医生", view.path("doctorName").asText());
++
++        MvcResult page = mockMvc.perform(asAll(get("/api/cln/registrations")
++                                .param("patientId", patientId).param("size", "5"),
++                        ClnTestSupport.DOCTOR, "CLN_DOCTOR"))
++                .andExpect(status().isOk()).andReturn();
++        JsonNode item = data(page).path("items").get(0);
++        assertEquals("挂号视图患者", item.path("patientName").asText());
++        assertEquals("内科", item.path("departmentName").asText());
++        assertEquals("测试医生", item.path("doctorName").asText());
++    }
++
++    @Test
++    void backfillRepublishesExistingPatients() throws Exception {
++        createPatient(mockMvc, "回填患者甲", "110105199404040046");
++        String topic = "fl.search.document.changed.v1";
++        Integer before = jdbc.queryForObject(
++                "SELECT COUNT(*) FROM outbox_event WHERE topic = ? AND payload LIKE ?",
++                Integer.class, topic, "%cln.patient%");
++        int republished = patientService.reindexAll();
++        Integer after = jdbc.queryForObject(
++                "SELECT COUNT(*) FROM outbox_event WHERE topic = ? AND payload LIKE ?",
++                Integer.class, topic, "%cln.patient%");
++        assertTrue(republished >= 1, "回填应至少重投一条患者索引");
++        assertTrue(after != null && before != null && after > before,
++                "回填后 fl.search.document.changed.v1 事件应增加：" + before + " -> " + after);
++    }
++
++    @Test
++    void idempotentReplayStillReturnsNames() throws Exception {
++        String patientId = createPatient(mockMvc, "重复挂号患者", "110105199505050059");
++        String slotId = createSlot(mockMvc, LocalDate.now().plusDays(2).toString(), "PM", 5, "30");
++        String body = json(Map.of("patientId", patientId, "slotId", slotId, "channel", "WINDOW",
++                "insuranceType", "URBAN_EMPLOYEE"));
++        String key = idem();
++        JsonNode first = data(mockMvc.perform(asAll(post("/api/cln/registrations")
++                        .contentType("application/json").content(body)
++                        .header("Idempotency-Key", key), ClnTestSupport.DOCTOR, "CLN_DOCTOR"))
++                .andExpect(status().isOk()).andReturn());
++        JsonNode replay = data(mockMvc.perform(asAll(post("/api/cln/registrations")
++                        .contentType("application/json").content(body)
++                        .header("Idempotency-Key", key), ClnTestSupport.DOCTOR, "CLN_DOCTOR"))
++                .andExpect(status().isOk()).andReturn());
++        assertEquals(first.path("registrationId").asText(), replay.path("registrationId").asText());
++        assertEquals("内科", replay.path("departmentName").asText());
++        assertEquals("测试医生", replay.path("doctorName").asText());
++    }
++
++    private JsonNode data(MvcResult result) throws Exception {
++        String body = new String(result.getResponse().getContentAsByteArray(),
++                StandardCharsets.UTF_8);
++        JsonNode root = MAPPER.readTree(body);
++        assertEquals("OK", root.path("code").asText(), body);
++        return root.path("data");
++    }
++}
+diff --git a/domains/edu/src/main/java/com/fenglin/cloud/edu/EduMasterDataService.java b/domains/edu/src/main/java/com/fenglin/cloud/edu/EduMasterDataService.java
+index df677b3..94efe0b 100644
+--- a/domains/edu/src/main/java/com/fenglin/cloud/edu/EduMasterDataService.java
++++ b/domains/edu/src/main/java/com/fenglin/cloud/edu/EduMasterDataService.java
+@@ -4,6 +4,8 @@ import com.fenglin.cloud.edu.EduMasterDtos.Campus;
+ import com.fenglin.cloud.edu.EduMasterDtos.ClassInfo;
+ import com.fenglin.cloud.edu.EduMasterDtos.Course;
+ import com.fenglin.cloud.edu.EduMasterDtos.Grade;
++import com.fenglin.cloud.edu.EduMasterDtos.MetaOption;
++import com.fenglin.cloud.edu.EduMasterDtos.MetaOptions;
+ import com.fenglin.cloud.edu.EduMasterDtos.Page;
+ import com.fenglin.cloud.edu.EduMasterDtos.Semester;
+ import org.springframework.jdbc.core.JdbcTemplate;
+@@ -250,6 +252,78 @@ public class EduMasterDataService {
+         return toClass(row);
+     }
+ 
++    // ---------------------------------------------------------------- 聚合字典
++
++    /**
++     * 前端主数据字典：一次返回校区、院系、专业、年级、学期，供学籍/班级/招生表单联动。
++     * 校区按数据范围裁剪；院系/专业/年级/学期按租户返回启用记录，空字典返回空列表而非 404。
++     */
++    public MetaOptions metaOptions() {
++        String tenantId = EduSupport.requireTenant();
++        StringBuilder campusWhere = new StringBuilder(
++                " WHERE tenant_id = ? AND status = 'ACTIVE'");
++        List<Object> campusArgs = new ArrayList<>();
++        campusArgs.add(tenantId);
++        appendCampusTableScope(campusWhere, campusArgs);
++        List<MetaOption> campuses = EduRows.query(jdbc,
++                        "SELECT id, campus_no, name FROM edu_campus" + campusWhere
++                                + " ORDER BY campus_no", campusArgs.toArray()).stream()
++                .map(row -> {
++                    String id = EduRows.str(row, "id");
++                    String code = EduRows.str(row, "campus_no");
++                    String name = EduRows.str(row, "name");
++                    return new MetaOption(id, code, name, name, id, null, null, null, null,
++                            false);
++                }).toList();
++        List<MetaOption> departments = EduRows.query(jdbc,
++                "SELECT id, department_no, name, campus_id FROM edu_department"
++                        + " WHERE tenant_id = ? AND status = 'ACTIVE' ORDER BY department_no",
++                tenantId).stream().map(row -> {
++                    String id = EduRows.str(row, "id");
++                    String name = EduRows.str(row, "name");
++                    return new MetaOption(id, EduRows.str(row, "department_no"), name, name, null,
++                            id, null, null, null, false);
++                }).toList();
++        List<MetaOption> majors = EduRows.query(jdbc,
++                "SELECT id, major_code, name, department_id FROM edu_major"
++                        + " WHERE tenant_id = ? AND status = 'ACTIVE' ORDER BY major_code",
++                tenantId).stream().map(row -> {
++                    String code = EduRows.str(row, "major_code");
++                    String name = EduRows.str(row, "name");
++                    return new MetaOption(EduRows.str(row, "id"), code, name, name, null,
++                            EduRows.str(row, "department_id"), code, null, null, false);
++                }).toList();
++        List<MetaOption> grades = EduRows.query(jdbc,
++                "SELECT id, grade_code, name FROM edu_grade"
++                        + " WHERE tenant_id = ? AND status = 'ACTIVE'"
++                        + " ORDER BY entry_year DESC, grade_code", tenantId).stream()
++                .map(row -> {
++                    String code = EduRows.str(row, "grade_code");
++                    String name = EduRows.str(row, "name");
++                    return new MetaOption(EduRows.str(row, "id"), code, name, name, null, null,
++                            null, code, null, false);
++                }).toList();
++        List<Map<String, Object>> semesterRows = EduRows.query(jdbc,
++                "SELECT id, term, name, school_year, is_current FROM edu_semester"
++                        + " WHERE tenant_id = ? AND (status IS NULL OR status <> 'CLOSED')"
++                        + " ORDER BY start_date DESC, term", tenantId);
++        List<MetaOption> terms = semesterRows.stream().map(row -> {
++            String term = EduRows.str(row, "term");
++            String name = EduRows.str(row, "name");
++            boolean current = EduRows.bool(row, "is_current");
++            return new MetaOption(EduRows.str(row, "id"), term, name,
++                    name == null || name.isBlank() ? term : name, null, null, null, null, term,
++                    current);
++        }).toList();
++        String currentTerm = terms.stream().filter(MetaOption::current).map(MetaOption::term)
++                .findFirst().orElse(terms.isEmpty() ? null : terms.get(0).term());
++        List<String> schoolYears = semesterRows.stream()
++                .map(row -> EduRows.str(row, "school_year"))
++                .filter(item -> item != null && !item.isBlank()).distinct().toList();
++        return new MetaOptions(campuses, departments, majors, grades, terms, List.of(),
++                List.of(), schoolYears, currentTerm);
++    }
++
+     // ---------------------------------------------------------------- 映射与范围
+ 
+     private Campus toCampus(Map<String, Object> row) {
+diff --git a/domains/edu/src/main/java/com/fenglin/cloud/edu/EduMasterDtos.java b/domains/edu/src/main/java/com/fenglin/cloud/edu/EduMasterDtos.java
+index c417320..a215023 100644
+--- a/domains/edu/src/main/java/com/fenglin/cloud/edu/EduMasterDtos.java
++++ b/domains/edu/src/main/java/com/fenglin/cloud/edu/EduMasterDtos.java
+@@ -39,4 +39,21 @@ public final class EduMasterDtos {
+ 
+     public record Page<T>(List<T> items, int total, int page, int size, int pages) {
+     }
++
++    /**
++     * 统一主数据选项：同时给出 id/code/name 与前端字典键（campusId/departmentId/majorCode/
++     * grade/term），使 /api/edu/meta/options 可直接驱动下拉与联动，不必按类型分支解析。
++     */
++    public record MetaOption(String id, String code, String name, String label, String campusId,
++                             String departmentId, String majorCode, String grade, String term,
++                             boolean current) {
++    }
++
++    /** 主数据聚合：校区、院系、专业、年级、学期；教师/教室暂未建模，返回空列表保持契约稳定。 */
++    public record MetaOptions(List<MetaOption> campuses, List<MetaOption> departments,
++                              List<MetaOption> majors, List<MetaOption> grades,
++                              List<MetaOption> terms, List<MetaOption> teachers,
++                              List<MetaOption> rooms, List<String> schoolYears,
++                              String currentTerm) {
++    }
+ }
+diff --git a/domains/edu/src/main/java/com/fenglin/cloud/edu/EduMetaController.java b/domains/edu/src/main/java/com/fenglin/cloud/edu/EduMetaController.java
+new file mode 100644
+index 0000000..6d65eda
+--- /dev/null
++++ b/domains/edu/src/main/java/com/fenglin/cloud/edu/EduMetaController.java
+@@ -0,0 +1,32 @@
++package com.fenglin.cloud.edu;
++
++import com.fenglin.cloud.common.api.ApiResponse;
++import com.fenglin.cloud.common.security.RequirePermission;
++import com.fenglin.cloud.edu.EduMasterDtos.MetaOptions;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RestController;
++
++/**
++ * 教育主数据字典聚合：前端表单一次取齐校区、院系、专业、年级、学期。
++ *
++ * <p>与只读的 {@link EduMasterDataController}（{@code /api/edu/master/**} 分页列表）并存：
++ * 列表页用 master 接口分页浏览，表单联动用本接口聚合选项，避免前端串行多次请求。
++ * 权限沿用「招生/学籍/教务任一读权限即可」，与 master 接口口径一致。</p>
++ */
++@RestController
++@RequestMapping("/api/edu")
++public class EduMetaController {
++
++    private final EduMasterDataService masterDataService;
++
++    EduMetaController(EduMasterDataService masterDataService) {
++        this.masterDataService = masterDataService;
++    }
++
++    @GetMapping("/meta/options")
++    @RequirePermission({"edu:academic:read", "edu:admission:read", "edu:student:read"})
++    public ApiResponse<MetaOptions> options() {
++        return ApiResponse.ok(masterDataService.metaOptions());
++    }
++}
+diff --git a/domains/edu/src/main/java/com/fenglin/cloud/edu/EduSupport.java b/domains/edu/src/main/java/com/fenglin/cloud/edu/EduSupport.java
+index b0aad57..c915545 100644
+--- a/domains/edu/src/main/java/com/fenglin/cloud/edu/EduSupport.java
++++ b/domains/edu/src/main/java/com/fenglin/cloud/edu/EduSupport.java
+@@ -196,9 +196,14 @@ final class EduSupport {
+     }
+ 
+     static LocalDate requireDate(String value, String field) {
++        return requireDate(value, field, field);
++    }
++
++    /** 带中文标签的必填日期校验：提示语同时给出可读字段名与契约字段名。 */
++    static LocalDate requireDate(String value, String field, String label) {
+         LocalDate parsed = date(value, field, null);
+         if (parsed == null) {
+-            throw ApiException.badRequest(field + "不能为空");
++            throw ApiException.badRequest(label + "不能为空（字段 " + field + "）");
+         }
+         return parsed;
+     }
+diff --git a/domains/edu/src/main/java/com/fenglin/cloud/edu/TuitionService.java b/domains/edu/src/main/java/com/fenglin/cloud/edu/TuitionService.java
+index bdd7d5e..b0365f2 100644
+--- a/domains/edu/src/main/java/com/fenglin/cloud/edu/TuitionService.java
++++ b/domains/edu/src/main/java/com/fenglin/cloud/edu/TuitionService.java
+@@ -116,10 +116,11 @@ public class TuitionService {
+                     EduSupport.trimToNull(request.refundRuleCode()),
+                     request.effectiveFrom() == null ? null
+                             : java.sql.Date.valueOf(EduSupport.requireDate(request.effectiveFrom(),
+-                            "effectiveFrom")),
+-                    request.effectiveTo() == null ? null
++                            "effectiveFrom", "生效日期")),
++                    // 失效日期可选：前端清空时提交空串，按未设置处理
++                    EduSupport.trimToNull(request.effectiveTo()) == null ? null
+                             : java.sql.Date.valueOf(EduSupport.requireDate(request.effectiveTo(),
+-                            "effectiveTo")),
++                            "effectiveTo", "失效日期")),
+                     EduSupport.operatorId(), now, now);
+         } catch (DuplicateKeyException ex) {
+             throw EduErrors.finParam("收费项目已存在（同编码/学期/层次/专业）");
+@@ -1673,6 +1674,10 @@ public class TuitionService {
+         view.put("currency", EduRows.str(row, "currency"));
+         view.put("invoiceType", EduRows.str(row, "invoice_type"));
+         view.put("reductionAllowed", EduRows.bool(row, "reduction_allowed"));
++        view.put("refundRuleCode", EduRows.str(row, "refund_rule_code"));
++        // 有效期回显：表单新建后列表需要展示生效/失效日期（此前视图漏字段导致列表空白）
++        view.put("effectiveFrom", EduRows.isoDate(row, "effective_from"));
++        view.put("effectiveTo", EduRows.isoDate(row, "effective_to"));
+         view.put("status", EduRows.str(row, "status"));
+         return view;
+     }
+diff --git a/domains/edu/src/main/resources/db/migration/V7__edu_org_master.sql b/domains/edu/src/main/resources/db/migration/V7__edu_org_master.sql
+new file mode 100644
+index 0000000..9c57fc6
+--- /dev/null
++++ b/domains/edu/src/main/resources/db/migration/V7__edu_org_master.sql
+@@ -0,0 +1,64 @@
++-- 教育组织主数据补齐：院系（edu_department）与专业（edu_major）。
++-- 此前院系/专业只以 department_id / major_code 字符串散落在招生、学籍、教务、收费各表，
++-- 前端 /api/edu/meta/options 无法拿到可选项，学籍、班级、招生计划表单因此为空。
++-- 本迁移只补两类只读字典表并为演示/测试租户写入种子，业务表仍以 id/code 引用，不建外键。
++
++CREATE TABLE edu_department (
++    id            VARCHAR(40)  PRIMARY KEY,
++    tenant_id     VARCHAR(32)  NOT NULL,
++    department_no VARCHAR(32)  NOT NULL,
++    name          VARCHAR(128) NOT NULL,
++    campus_id     VARCHAR(40),
++    status        VARCHAR(16)  NOT NULL,
++    created_at    TIMESTAMP    NOT NULL,
++    updated_at    TIMESTAMP    NOT NULL
++);
++
++CREATE UNIQUE INDEX uk_edu_department_no ON edu_department (tenant_id, department_no);
++CREATE INDEX idx_edu_department_campus ON edu_department (tenant_id, campus_id, status);
++
++CREATE TABLE edu_major (
++    id            VARCHAR(40)  PRIMARY KEY,
++    tenant_id     VARCHAR(32)  NOT NULL,
++    major_code    VARCHAR(32)  NOT NULL,
++    name          VARCHAR(128) NOT NULL,
++    department_id VARCHAR(40)  NOT NULL,
++    level         VARCHAR(32)  NOT NULL,
++    status        VARCHAR(16)  NOT NULL,
++    created_at    TIMESTAMP    NOT NULL,
++    updated_at    TIMESTAMP    NOT NULL
++);
++
++CREATE UNIQUE INDEX uk_edu_major_code ON edu_major (tenant_id, major_code);
++CREATE INDEX idx_edu_major_department ON edu_major (tenant_id, department_id, status);
++
++-- ---------------------------------------------------------------- 演示租户种子（tnt_demo）
++
++INSERT INTO edu_department (id, tenant_id, department_no, name, campus_id, status,
++    created_at, updated_at) VALUES
++ ('dep_demo_info', 'tnt_demo', 'DEP-0001', '信息工程学院', 'cmp_demo_001', 'ACTIVE',
++  TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00'),
++ ('dep_demo_biz', 'tnt_demo', 'DEP-0002', '财经管理学院', 'cmp_demo_001', 'ACTIVE',
++  TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00');
++
++INSERT INTO edu_major (id, tenant_id, major_code, name, department_id, level, status,
++    created_at, updated_at) VALUES
++ ('maj_demo_510201', 'tnt_demo', '510201', '大数据技术', 'dep_demo_info', 'HIGHER_VOCATIONAL',
++  'ACTIVE', TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00'),
++ ('maj_demo_530302', 'tnt_demo', '530302', '大数据与会计', 'dep_demo_biz', 'HIGHER_VOCATIONAL',
++  'ACTIVE', TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00');
++
++-- ---------------------------------------------------------------- 测试租户种子（tnt_edu）
++-- 与 EduTestSupport.DEPT / MAJOR 对齐，主数据测试可直接校验选项返回。
++
++INSERT INTO edu_department (id, tenant_id, department_no, name, campus_id, status,
++    created_at, updated_at) VALUES
++ ('dep_info', 'tnt_edu', 'DEP-EDU-01', '信息工程学院', 'cmp_main', 'ACTIVE',
++  TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00'),
++ ('dep_other', 'tnt_edu', 'DEP-EDU-02', '机电工程学院', 'cmp_other', 'ACTIVE',
++  TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00');
++
++INSERT INTO edu_major (id, tenant_id, major_code, name, department_id, level, status,
++    created_at, updated_at) VALUES
++ ('maj_edu_510201', 'tnt_edu', '510201', '大数据技术', 'dep_info', 'HIGHER_VOCATIONAL',
++  'ACTIVE', TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00');
+diff --git a/domains/edu/src/test/java/com/fenglin/cloud/edu/EduMasterDataTest.java b/domains/edu/src/test/java/com/fenglin/cloud/edu/EduMasterDataTest.java
+index 65a2f74..35af6bd 100644
+--- a/domains/edu/src/test/java/com/fenglin/cloud/edu/EduMasterDataTest.java
++++ b/domains/edu/src/test/java/com/fenglin/cloud/edu/EduMasterDataTest.java
+@@ -38,6 +38,24 @@ class EduMasterDataTest {
+     @Autowired
+     private MockMvc mockMvc;
+ 
++    @Test
++    void metaOptionsAggregateCampusDepartmentMajorGradeAndTerm() throws Exception {
++        mockMvc.perform(as(get("/api/edu/meta/options"), USER, "EDU_ACADEMIC_MANAGER", null,
++                        READ))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.campuses.length()").value(2))
++                .andExpect(jsonPath("$.data.campuses[0].id").value("cmp_main"))
++                .andExpect(jsonPath("$.data.campuses[0].campusId").value("cmp_main"))
++                .andExpect(jsonPath("$.data.departments.length()").value(2))
++                .andExpect(jsonPath("$.data.departments[0].departmentId").value("dep_info"))
++                .andExpect(jsonPath("$.data.departments[0].name").value("信息工程学院"))
++                .andExpect(jsonPath("$.data.majors.length()").value(1))
++                .andExpect(jsonPath("$.data.majors[0].majorCode").value("510201"))
++                .andExpect(jsonPath("$.data.grades.length()").value(2))
++                .andExpect(jsonPath("$.data.terms.length()").value(1))
++                .andExpect(jsonPath("$.data.currentTerm").value("2026-2027-1"));
++    }
++
+     @Test
+     void campusesSupportKeywordPagingAndDetail() throws Exception {
+         mockMvc.perform(as(get("/api/edu/master/campuses"), USER, "EDU_ACADEMIC_MANAGER", null,
+diff --git a/domains/edu/src/test/java/com/fenglin/cloud/edu/EduTuitionRefundTest.java b/domains/edu/src/test/java/com/fenglin/cloud/edu/EduTuitionRefundTest.java
+index 2ff320f..1abd5a5 100644
+--- a/domains/edu/src/test/java/com/fenglin/cloud/edu/EduTuitionRefundTest.java
++++ b/domains/edu/src/test/java/com/fenglin/cloud/edu/EduTuitionRefundTest.java
+@@ -237,6 +237,39 @@ class EduTuitionRefundTest {
+         return String.valueOf(student.get("studentId"));
+     }
+ 
++    @Test
++    void feeItemEffectiveFromIsRequiredWithReadableFieldMessage() throws Exception {
++        // 前端清空生效日期时提交空串：必须给出字段级中文提示，而不是笼统 400
++        Map<String, Object> blank = new LinkedHashMap<>();
++        blank.put("itemCode", "FEE-EFF-01");
++        blank.put("name", "生效日期校验学费");
++        blank.put("feeType", "TUITION");
++        blank.put("term", EduTestSupport.currentTerm());
++        blank.put("level", EduTestSupport.LEVEL);
++        blank.put("amount", new BigDecimal("5000"));
++        blank.put("invoiceType", "FINANCIAL_RECEIPT");
++        blank.put("effectiveFrom", "");
++        var failed = mockMvc.perform(asAll(post("/api/fin/education/fee-items")
++                        .contentType("application/json").header("Idempotency-Key", idem())
++                        .content(json(blank))))
++                .andExpect(status().isBadRequest()).andReturn();
++        String message = new String(failed.getResponse().getContentAsByteArray(),
++                java.nio.charset.StandardCharsets.UTF_8);
++        assertTrue(message.contains("生效日期"), "提示应包含中文字段名：" + message);
++        assertTrue(message.contains("effectiveFrom"), "提示应包含契约字段名：" + message);
++
++        // 生效日期填今日、失效日期留空：可正常创建
++        Map<String, Object> body = new LinkedHashMap<>(blank);
++        body.put("itemCode", "FEE-EFF-02");
++        body.put("effectiveFrom", LocalDate.now().toString());
++        body.put("effectiveTo", "");
++        mockMvc.perform(asAll(post("/api/fin/education/fee-items")
++                        .contentType("application/json").header("Idempotency-Key", idem())
++                        .content(json(body))))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.effectiveFrom").value(LocalDate.now().toString()));
++    }
++
+     private String feeItem(String code, String majorCode, BigDecimal amount) throws Exception {
+         var result = mockMvc.perform(asAll(post("/api/fin/education/fee-items")
+                         .contentType("application/json").header("Idempotency-Key", idem())
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmCustomerDirectory.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmCustomerDirectory.java
+new file mode 100644
+index 0000000..e9e37a2
+--- /dev/null
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmCustomerDirectory.java
+@@ -0,0 +1,127 @@
++package com.fenglin.cloud.scm;
++
++import com.fasterxml.jackson.databind.JsonNode;
++import com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor;
++import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
++import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsCustomer;
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.http.client.JdkClientHttpRequestFactory;
++import org.springframework.jdbc.core.JdbcTemplate;
++import org.springframework.stereotype.Service;
++import org.springframework.web.client.RestClient;
++
++import java.net.http.HttpClient;
++import java.time.Duration;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++
++/**
++ * TMS 客户来源：CRM 客户域（优先） → SCM 客户主数据 → 运单快照兜底。
++ *
++ * <p>客户域是客户档案的唯一事实来源，SCM 只保存运输侧需要的名称与联系人：
++ * 配置 {@code fl.scm.crm-base-url} 时先读 CRM 账号，读不到（未部署/无权限/超时）
++ * 再回落到 {@code scm_customer}；两者都没有时用历史运单快照，保证老租户升级后下拉不为空。</p>
++ */
++@Service
++public class ScmCustomerDirectory {
++
++    private static final Logger log = LoggerFactory.getLogger(ScmCustomerDirectory.class);
++    private static final int LIMIT = 500;
++
++    private final JdbcTemplate jdbc;
++    private final RestClient crm;
++
++    public ScmCustomerDirectory(JdbcTemplate jdbc,
++                                @Value("${fl.scm.crm-base-url:}") String crmBaseUrl,
++                                @Value("${fl.scm.integration-timeout-ms:1500}") long timeoutMillis,
++                                ServiceTokenService tokenService) {
++        this.jdbc = jdbc;
++        if (crmBaseUrl == null || crmBaseUrl.isBlank()) {
++            this.crm = null;
++            return;
++        }
++        Duration timeout = Duration.ofMillis(Math.max(200, timeoutMillis));
++        HttpClient httpClient = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
++                .connectTimeout(timeout).build();
++        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
++        factory.setReadTimeout(timeout);
++        this.crm = RestClient.builder().baseUrl(crmBaseUrl).requestFactory(factory)
++                .requestInterceptor(new ServiceAuthInterceptor(tokenService)).build();
++    }
++
++    public List<TmsCustomer> customers() {
++        String tenantId = ScmSupport.requireTenant();
++        Map<String, TmsCustomer> merged = new LinkedHashMap<>();
++        crmCustomers(tenantId).forEach(item -> merged.putIfAbsent(item.id(), item));
++        masterCustomers(tenantId).forEach(item -> merged.putIfAbsent(item.id(), item));
++        snapshotCustomers(tenantId).forEach(item -> merged.putIfAbsent(item.id(), item));
++        return new ArrayList<>(merged.values());
++    }
++
++    /** CRM 客户账号；未配置或调用失败时返回空列表，由 SCM 主数据兜底。 */
++    private List<TmsCustomer> crmCustomers(String tenantId) {
++        if (crm == null) {
++            return List.of();
++        }
++        try {
++            JsonNode response = crm.get()
++                    .uri("/api/crm/accounts?status=ACTIVE&page=1&size=" + LIMIT)
++                    .header("X-FL-User", "fl-biz-scm")
++                    .header("X-FL-User-Name", "fl-biz-scm")
++                    .header("X-FL-Client", "fl-biz-scm")
++                    .header("X-FL-Tenant", tenantId)
++                    .retrieve().body(JsonNode.class);
++            JsonNode items = response == null ? null : response.path("data").path("items");
++            if (items == null || !items.isArray()) {
++                return List.of();
++            }
++            List<TmsCustomer> customers = new ArrayList<>();
++            items.forEach(node -> {
++                String id = node.path("id").asText("");
++                if (id.isBlank()) {
++                    return;
++                }
++                customers.add(new TmsCustomer(id, node.path("code").asText(id),
++                        node.path("name").asText(id), null, node.path("phone").asText(null),
++                        node.path("city").asText(null)));
++            });
++            return customers;
++        } catch (RuntimeException ex) {
++            log.warn("[scm] CRM 客户读取失败，回落 SCM 客户主数据：{}", ex.getMessage());
++            return List.of();
++        }
++    }
++
++    private List<TmsCustomer> masterCustomers(String tenantId) {
++        return jdbc.query("""
++                SELECT id, code, name, contact_name, contact_phone, city
++                  FROM scm_customer
++                 WHERE tenant_id = ? AND status = 'ACTIVE'
++                 ORDER BY CASE source WHEN 'CRM' THEN 0 ELSE 1 END, code
++                 LIMIT ?
++                """, (rs, index) -> new TmsCustomer(rs.getString("id"), rs.getString("code"),
++                        rs.getString("name"), rs.getString("contact_name"),
++                        rs.getString("contact_phone"), rs.getString("city")), tenantId, LIMIT);
++    }
++
++    private List<TmsCustomer> snapshotCustomers(String tenantId) {
++        return jdbc.query("""
++                SELECT customer_id, MAX(customer_name) AS customer_name,
++                       MAX(customer_contact_name) AS contact_name,
++                       MAX(customer_contact_phone) AS contact_phone
++                  FROM scm_tms_order
++                 WHERE tenant_id = ? AND deleted_at IS NULL
++                 GROUP BY customer_id
++                 ORDER BY customer_id
++                 LIMIT ?
++                """, (rs, index) -> {
++                    String id = rs.getString("customer_id");
++                    return new TmsCustomer(id, id, rs.getString("customer_name"),
++                            rs.getString("contact_name"), rs.getString("contact_phone"), null);
++                }, tenantId, LIMIT);
++    }
++}
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmLogisticsService.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmLogisticsService.java
+index 54ad861..a091315 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmLogisticsService.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmLogisticsService.java
+@@ -207,6 +207,14 @@ public class ScmLogisticsService {
+                 carrierId).stream().map(this::toLane).toList();
+     }
+ 
++    /** TMS 主数据聚合用：本租户全部线路（跨承运商），供建单时按线路选价。 */
++    public List<CarrierLane> allLanes() {
++        String tenantId = ScmSupport.requireTenant();
++        return jdbc.query("SELECT * FROM scm_carrier_lane WHERE tenant_id = ? ORDER BY lane_code",
++                        ScmLogisticsRepository.LANE_MAPPER, tenantId).stream()
++                .map(this::toLane).toList();
++    }
++
+     @Transactional
+     public CarrierLane createLane(String carrierId, CarrierLaneRequest request) {
+         String tenantId = ScmSupport.requireTenant();
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataController.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataController.java
+index e15b775..2969959 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataController.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataController.java
+@@ -5,6 +5,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
+ import com.fenglin.cloud.scm.ScmLogisticsDtos.Carrier;
+ import com.fenglin.cloud.scm.ScmMasterDataDtos.ScmProductPage;
+ import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsDriver;
++import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsMeta;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.RequestMapping;
+ import org.springframework.web.bind.annotation.RequestParam;
+@@ -35,6 +36,13 @@ public class ScmMasterDataController {
+         this.masterDataService = masterDataService;
+     }
+ 
++    @GetMapping("/tms/meta")
++    @RequirePermission({"scm:tms:read", "scm:tms:order:read", "scm:tms:dispatch:read",
++            "scm:tms:vehicle:read", "scm:tms:shift:read"})
++    public ApiResponse<TmsMeta> meta() {
++        return ApiResponse.ok(masterDataService.meta());
++    }
++
+     @GetMapping("/tms/meta/drivers")
+     @RequirePermission({"scm:tms:read", "scm:tms:dispatch:read", "scm:tms:shift:read",
+             "scm:tms:vehicle:read"})
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataDtos.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataDtos.java
+index 112e7b3..d6c895e 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataDtos.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataDtos.java
+@@ -2,7 +2,6 @@ package com.fenglin.cloud.scm;
+ 
+ import java.math.BigDecimal;
+ import java.util.List;
+-import java.util.Map;
+ 
+ /**
+  * 物流运输与零售 POS 依赖的 SCM 主数据接口对象：
+@@ -14,11 +13,16 @@ public final class ScmMasterDataDtos {
+     private ScmMasterDataDtos() {
+     }
+ 
+-    /** 司机主数据：web/tms 读取 id/name/phone/driverLicenseType/qualificationValidTo/siteId。 */
++    /**
++     * 司机主数据：web/tms 读取 id/name/phone/driverLicenseType/qualificationValidTo/siteId，
++     * 并读取 licenseClass（准驾车型 A1/A2/B1/B2/C1…）与 licenseValidTo（驾驶证有效期）——班次与派车
++     * 表单据此带出默认资质，避免班次行留空导致派车被「准驾车型未登记」拦截（DEF-05）。
++     */
+     public record TmsDriver(String id, String driverNo, String name, String phone,
+                             String driverLicenseNo, String driverLicenseType,
+                             String qualificationValidTo, String siteId, String carrierId,
+-                            String status, String remark, String createdAt, String updatedAt) {
++                            String status, String remark, String createdAt, String updatedAt,
++                            String licenseClass, String licenseValidTo) {
+     }
+ 
+     /**
+@@ -36,7 +40,27 @@ public final class ScmMasterDataDtos {
+                                  int pages) {
+     }
+ 
+-    /** 主数据聚合：TMS 页面一次取齐承运商与司机，减少首屏串行请求。 */
+-    public record TmsMeta(Map<String, Object> carriers, List<TmsDriver> drivers) {
++    /**
++     * 网点主数据：TMS 派车与运单按网点归属，前端读取 id/code/name/city/address，
++     * 建单选择网点时按 lat/lng 带出提货/送达坐标（缺城市或坐标会阻断建单，DEF-06）。
++     */
++    public record TmsSite(String id, String code, String name, String city, String address,
++                          Double lat, Double lng) {
++    }
++
++    /** 客户主数据：运单当前按 customer_id + 客户名称快照落库，这里聚合成可选项。 */
++    public record TmsCustomer(String id, String code, String name, String contactName,
++                              String contactPhone, String city) {
++    }
++
++    /**
++     * TMS 主数据聚合：一次返回网点、客户、承运商、车辆、司机、线路、班次，
++     * 供 web/tms 首屏与建单/派车表单联动；原有 /meta/drivers、/meta/carriers 保持不变。
++     */
++    public record TmsMeta(List<TmsSite> sites, List<TmsCustomer> customers,
++                          List<ScmLogisticsDtos.Carrier> carriers,
++                          List<ScmLogisticsDtos.CarrierLane> lanes,
++                          List<ScmTmsDtos.TmsVehicle> vehicles, List<TmsDriver> drivers,
++                          List<ScmTmsDtos.TmsDriverShift> shifts) {
+     }
+ }
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataService.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataService.java
+index b6d2ce4..6db4e9e 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataService.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataService.java
+@@ -3,7 +3,10 @@ package com.fenglin.cloud.scm;
+ import com.fenglin.cloud.scm.ScmLogisticsDtos.Carrier;
+ import com.fenglin.cloud.scm.ScmMasterDataDtos.ScmProduct;
+ import com.fenglin.cloud.scm.ScmMasterDataDtos.ScmProductPage;
++import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsCustomer;
+ import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsDriver;
++import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsMeta;
++import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsSite;
+ import org.springframework.jdbc.core.JdbcTemplate;
+ import org.springframework.stereotype.Service;
+ 
+@@ -26,10 +29,16 @@ public class ScmMasterDataService {
+ 
+     private final JdbcTemplate jdbc;
+     private final ScmLogisticsService logisticsService;
++    private final ScmTmsDispatchService dispatchService;
++    private final ScmCustomerDirectory customerDirectory;
+ 
+-    public ScmMasterDataService(JdbcTemplate jdbc, ScmLogisticsService logisticsService) {
++    public ScmMasterDataService(JdbcTemplate jdbc, ScmLogisticsService logisticsService,
++                                ScmTmsDispatchService dispatchService,
++                                ScmCustomerDirectory customerDirectory) {
+         this.jdbc = jdbc;
+         this.logisticsService = logisticsService;
++        this.dispatchService = dispatchService;
++        this.customerDirectory = customerDirectory;
+     }
+ 
+     // ---------------------------------------------------------------- 司机
+@@ -62,7 +71,9 @@ public class ScmMasterDataService {
+                 rs.getString("driver_license_type"), dateText(rs.getDate("qualification_valid_to")),
+                 rs.getString("site_id"), rs.getString("carrier_id"), rs.getString("status"),
+                 rs.getString("remark"), ScmSupport.iso(rs.getTimestamp("created_at")),
+-                ScmSupport.iso(rs.getTimestamp("updated_at"))), args.toArray()).stream()
++                ScmSupport.iso(rs.getTimestamp("updated_at")),
++                rs.getString("license_class"), dateText(rs.getDate("license_valid_to"))),
++                args.toArray()).stream()
+                 .filter(item -> ScmTmsSupport.siteAllowed(item.siteId()))
+                 .toList();
+     }
+@@ -73,6 +84,32 @@ public class ScmMasterDataService {
+         return logisticsService.carriers(keyword, status);
+     }
+ 
++    // ---------------------------------------------------------------- TMS 聚合主数据
++
++    /**
++     * TMS 主数据聚合：网点/客户/承运商/车辆/司机/线路/班次一次返回。
++     *
++     * <p>网点取 {@code scm_warehouse}（TMS 网点与仓网同源），客户由 {@link ScmCustomerDirectory}
++     * 依次取 CRM 客户、SCM 客户主数据、运单快照；车辆/司机/班次/线路沿用 TMS 既有的网点范围
++     * 裁剪，越界网点不返回。</p>
++     */
++    public TmsMeta meta() {
++        String tenantId = ScmSupport.requireTenant();
++        List<TmsSite> sites = jdbc.query(
++                "SELECT id, code, name, city, address, lat, lng FROM scm_warehouse WHERE tenant_id = ?"
++                        + " AND status = 'ACTIVE' ORDER BY code", (rs, index) -> new TmsSite(
++                        rs.getString("id"), rs.getString("code"), rs.getString("name"),
++                        rs.getString("city"), rs.getString("address"),
++                        rs.getBigDecimal("lat") == null ? null : rs.getBigDecimal("lat").doubleValue(),
++                        rs.getBigDecimal("lng") == null ? null : rs.getBigDecimal("lng").doubleValue()),
++                tenantId).stream()
++                .filter(item -> ScmTmsSupport.siteAllowed(item.id())).toList();
++        List<TmsCustomer> customers = customerDirectory.customers();
++        return new TmsMeta(sites, customers, carriers(null, null),
++                logisticsService.allLanes(), dispatchService.vehicles(null, null, null),
++                drivers(null, null, null), dispatchService.shifts(null, null));
++    }
++
+     // ---------------------------------------------------------------- 商品
+ 
+     /**
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmSearchBackfillRunner.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmSearchBackfillRunner.java
+new file mode 100644
+index 0000000..a97f285
+--- /dev/null
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmSearchBackfillRunner.java
+@@ -0,0 +1,45 @@
++package com.fenglin.cloud.scm;
++
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.boot.ApplicationArguments;
++import org.springframework.boot.ApplicationRunner;
++import org.springframework.stereotype.Component;
++
++/**
++ * 搜索索引启动回填：服务启动后把存量 TMS 运单重新投递到搜索中台。
++ *
++ * <p>此前只在运单创建/状态变更时投递 {@code fl.search.document.changed.v1}，
++ * 历史运单从未进入索引，统一搜索对 {@code scm.waybill} 长期 0 命中。
++ * 回填与实时事件使用同一投影（docId + version），可重复执行；开关
++ * {@code fl.search.backfill.enabled} 默认开启，批量导出场景可关闭。</p>
++ */
++@Component
++public class ScmSearchBackfillRunner implements ApplicationRunner {
++
++    private static final Logger log = LoggerFactory.getLogger(ScmSearchBackfillRunner.class);
++
++    private final ScmTmsOrderService orderService;
++
++    @Value("${fl.search.backfill.enabled:true}")
++    private boolean enabled;
++
++    ScmSearchBackfillRunner(ScmTmsOrderService orderService) {
++        this.orderService = orderService;
++    }
++
++    @Override
++    public void run(ApplicationArguments args) {
++        if (!enabled) {
++            return;
++        }
++        try {
++            int count = orderService.reindexAll();
++            log.info("统一搜索运单索引回填完成：{} 条", count);
++        } catch (RuntimeException ex) {
++            // 回填失败不影响业务服务启动；可重启服务或调用管理端重建任务重试
++            log.warn("统一搜索运单索引回填失败：{}", ex.toString());
++        }
++    }
++}
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDispatchService.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDispatchService.java
+index 57bba7c..f932836 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDispatchService.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDispatchService.java
+@@ -76,21 +76,29 @@ public class ScmTmsDispatchService {
+     private static final int SLOT_MINUTES = 30;
+     private static final BigDecimal HUNDRED = new BigDecimal("100");
+     private static final ObjectMapper MAPPER = new ObjectMapper();
++    private static final org.slf4j.Logger log =
++            org.slf4j.LoggerFactory.getLogger(ScmTmsDispatchService.class);
+ 
+     private final JdbcTemplate jdbc;
+     private final DomainEventPublisher eventPublisher;
+     private final AuditClient auditClient;
+     private final ScmLogisticsService logisticsService;
+     private final ScmTmsOrderService orderService;
++    /** 司机准驾车型强校验开关：默认宽松（未登记放行），私有化可开强校验。 */
++    private final boolean driverLicenseStrict;
+ 
+     public ScmTmsDispatchService(JdbcTemplate jdbc, DomainEventPublisher eventPublisher,
+                                  AuditClient auditClient, ScmLogisticsService logisticsService,
+-                                 ScmTmsOrderService orderService) {
++                                 ScmTmsOrderService orderService,
++                                 @org.springframework.beans.factory.annotation.Value(
++                                         "${fl.scm.tms.driver-license-strict:false}")
++                                 boolean driverLicenseStrict) {
+         this.jdbc = jdbc;
+         this.eventPublisher = eventPublisher;
+         this.auditClient = auditClient;
+         this.logisticsService = logisticsService;
+         this.orderService = orderService;
++        this.driverLicenseStrict = driverLicenseStrict;
+     }
+ 
+     // ---------------------------------------------------------------- 车辆
+@@ -248,6 +256,17 @@ public class ScmTmsDispatchService {
+         }
+         String id = ScmSupport.id("dsf");
+         Timestamp now = ScmTmsSupport.now();
++        // 班次表单未必填写准驾资质：缺省从司机主数据带出，避免班次行留空导致派车被拦（DEF-05）
++        DriverLicense license = driverLicense(tenantId, driverId);
++        String licenseType = ScmSupport.trimToNull(request.driverLicenseType());
++        if (licenseType == null) {
++            licenseType = license.licenseClass();
++        }
++        LocalDate licenseValidTo = ScmTmsSupport.date(request.qualificationValidTo(),
++                "从业资格有效期", ScmTmsSupport.ERR_SHIFT_INVALID, null);
++        if (licenseValidTo == null) {
++            licenseValidTo = license.licenseValidTo();
++        }
+         jdbc.update("""
+                 INSERT INTO scm_tms_driver_shift (id, tenant_id, driver_id, driver_name,
+                     shift_date, start_at, end_at, shift_type, vehicle_id, driver_license_type,
+@@ -255,14 +274,14 @@ public class ScmTmsDispatchService {
+                     created_at, updated_at, version)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PLANNED', ?, ?, 0)
+                 """, id, tenantId, driverId,
+-                ScmSupport.trimToNull(request.driverName()) == null ? driverId
+-                        : request.driverName(),
++                // 表单未带司机姓名时按主数据回查，避免班次与运单回写出现司机 ID（DEF-10）
++                ScmSupport.trimToNull(request.driverName()) == null
++                        ? driverNameOf(tenantId, driverId) : request.driverName(),
+                 java.sql.Date.valueOf(shiftDate), startAt, endAt,
+                 ScmSupport.enumValue(request.shiftType(), SHIFT_TYPES, "班次类型", "DAY"),
+                 ScmSupport.trimToNull(request.vehicleId()),
+-                ScmSupport.trimToNull(request.driverLicenseType()),
+-                ScmTmsSupport.date(request.qualificationValidTo(), "从业资格有效期",
+-                        ScmTmsSupport.ERR_SHIFT_INVALID, null),
++                licenseType,
++                licenseValidTo == null ? null : java.sql.Date.valueOf(licenseValidTo),
+                 request.maxDrivingMinutes() == null ? 480 : request.maxDrivingMinutes(),
+                 request.maxContinuousMinutes() == null ? 240 : request.maxContinuousMinutes(),
+                 now, now);
+@@ -1039,15 +1058,67 @@ public class ScmTmsDispatchService {
+         return shift;
+     }
+ 
++    /** 司机主数据里的准驾资质（license_class / license_valid_to，回退到既有列）。 */
++    private record DriverLicense(String licenseClass, LocalDate licenseValidTo) {
++    }
++
++    private DriverLicense driverLicense(String tenantId, String driverId) {
++        List<DriverLicense> rows = jdbc.query("""
++                SELECT COALESCE(license_class, driver_license_type) AS license_class,
++                       COALESCE(license_valid_to, qualification_valid_to) AS license_valid_to
++                  FROM scm_tms_driver WHERE tenant_id = ? AND id = ?
++                """, (rs, index) -> new DriverLicense(rs.getString("license_class"),
++                        rs.getDate("license_valid_to") == null ? null
++                                : rs.getDate("license_valid_to").toLocalDate()), tenantId, driverId);
++        return rows.isEmpty() ? new DriverLicense(null, null) : rows.get(0);
++    }
++
++    /** 司机姓名回查：班次与运单回写展示用，主数据缺失时退回司机 ID（DEF-10）。 */
++    private String driverNameOf(String tenantId, String driverId) {
++        List<String> names = jdbc.queryForList("SELECT name FROM scm_tms_driver"
++                + " WHERE tenant_id = ? AND id = ?", String.class, tenantId, driverId);
++        return names.isEmpty() || names.get(0) == null ? driverId : names.get(0);
++    }
++
++    /**
++     * 派车资质校验（DEF-05）：
++     * <ul>
++     *   <li>从业资格已过期：一律拦截（真实过期风险）；</li>
++     *   <li>班次/司机均未登记准驾车型：默认宽松放行并记告警，
++     *       租户开启 {@code fl.scm.tms.driver-license-strict} 后改为拦截；</li>
++     *   <li>班次登记了准驾车型但司机档案登记了不同车型：拦截并说明差异。</li>
++     * </ul>
++     */
+     private void assertQualified(TmsShiftRow shift, Timestamp windowStart) {
++        String tenantId = ScmSupport.requireTenant();
+         LocalDate day = windowStart.toInstant().atZone(java.time.ZoneOffset.UTC).toLocalDate();
+         if (shift.qualificationValidTo() != null && shift.qualificationValidTo().isBefore(day)) {
+             throw ScmTmsSupport.conflict(ScmTmsSupport.ERR_QUALIFICATION,
+-                    "司机从业资格证已于 " + shift.qualificationValidTo() + " 过期");
++                    "司机从业资格证已于 " + shift.qualificationValidTo() + " 过期，请更新资格有效期后再派车");
++        }
++        String shiftLicense = shift.driverLicenseType();
++        DriverLicense driver = driverLicense(tenantId, shift.driverId());
++        if (shiftLicense == null || shiftLicense.isBlank()) {
++            if (driver.licenseClass() != null && !driver.licenseClass().isBlank()) {
++                // 班次未登记但司机档案有：按司机档案放行，只记提示
++                log.warn("派车资质以司机档案为准：司机 {} 班次未登记准驾车型，档案为 {}",
++                        shift.driverId(), driver.licenseClass());
++                return;
++            }
++            if (driverLicenseStrict) {
++                throw ScmTmsSupport.conflict(ScmTmsSupport.ERR_QUALIFICATION,
++                        "司机准驾车型未登记：请在司机主数据补 license_class（如 A1/A2/B1/B2/C1）"
++                                + "或在班次填写准驾车型后重试");
++            }
++            log.warn("派车宽松放行：司机 {} 未登记准驾车型，租户 {} 未开启强校验",
++                    shift.driverId(), tenantId);
++            return;
+         }
+-        if (shift.driverLicenseType() == null || shift.driverLicenseType().isBlank()) {
++        if (driver.licenseClass() != null && !driver.licenseClass().isBlank()
++                && !driver.licenseClass().equalsIgnoreCase(shiftLicense)) {
+             throw ScmTmsSupport.conflict(ScmTmsSupport.ERR_QUALIFICATION,
+-                    "司机准驾车型未登记，不能派车");
++                    "准驾车型不匹配：班次登记 " + shiftLicense + "，司机档案为 "
++                            + driver.licenseClass() + "，请核对后在司机主数据或班次修正");
+         }
+     }
+ 
+@@ -1153,7 +1224,10 @@ public class ScmTmsDispatchService {
+                 .map(line -> new TmsDispatchLine(line.id(), line.orderId(), line.orderNo(),
+                         line.lineNo(), line.planId(), line.shipmentId(), line.shipmentNo(),
+                         line.pickupSeq(), line.deliverySeq(), ScmSupport.qty(line.weight()),
+-                        ScmSupport.qty(line.volume()), line.packageCount(), line.status())).toList();
++                        ScmSupport.qty(line.volume()), line.packageCount(), line.status(),
++                        // 指派后 shipment_id/shipment_no 与车辆/司机快照同事务回写，
++                        // 二者齐备即视为已同步 SCM-04 运单（DEF-10）
++                        line.shipmentId() != null && line.shipmentNo() != null)).toList();
+         TmsRoute routeDto = route == null ? null : new TmsRoute(route.id(), route.dispatchId(),
+                 route.routeMode(), ScmSupport.qty(route.totalDistanceKm()),
+                 route.totalDurationMin(), route.optimizeStrategy(), route.optimizeScore(),
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDtos.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDtos.java
+index 515de48..d6a26cd 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDtos.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDtos.java
+@@ -66,7 +66,8 @@ public final class ScmTmsDtos {
+                            String remark, int version, String createdAt, String updatedAt) {
+     }
+ 
+-    public record TmsOrderDetail(TmsOrder order, List<TmsOrderLine> lines) {
++    public record TmsOrderDetail(TmsOrder order, List<TmsOrderLine> lines,
++                                 ScmLogisticsDtos.Shipment shipment) {
+     }
+ 
+     public record TmsOrderPage(List<TmsOrder> items, int total, int page, int size,
+@@ -92,7 +93,8 @@ public final class ScmTmsDtos {
+     public record TmsDispatchLine(String id, String orderId, String orderNo, int lineNo,
+                                   String planId, String shipmentId, String shipmentNo,
+                                   int pickupSeq, int deliverySeq, BigDecimal weight,
+-                                  BigDecimal volume, int packageCount, String status) {
++                                  BigDecimal volume, int packageCount, String status,
++                                  boolean assignmentSynced) {
+     }
+ 
+     public record TmsRouteStop(String id, int seq, String stopType, String orderId,
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsOrderService.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsOrderService.java
+index 1f0bc91..127c2b0 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsOrderService.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsOrderService.java
+@@ -132,7 +132,16 @@ public class ScmTmsOrderService {
+         String tenantId = ScmSupport.requireTenant();
+         TmsOrderRow row = requireOrder(tenantId, orderId);
+         ScmTmsSupport.requireSite(row.siteId(), ScmTmsSupport.ERR_ORDER_FORBIDDEN);
+-        return new TmsOrderDetail(toOrder(row), lines(tenantId, orderId));
++        return new TmsOrderDetail(toOrder(row), lines(tenantId, orderId), shipmentOf(row));
++    }
++
++    /**
++     * 订单详情携带 SCM-04 运单快照：派车回写后页面可直接展示车辆、司机、运单号与运单状态（DEF-10），
++     * 未派车（无 shipmentId）时返回 null。
++     */
++    private ScmLogisticsDtos.Shipment shipmentOf(TmsOrderRow row) {
++        return row.shipmentId() == null ? null
++                : logisticsService.shipmentDetail(row.shipmentId()).shipment();
+     }
+ 
+     /** 复杂条件查询：批量单号、多状态、目的城市（PRD POST /search）。 */
+@@ -832,14 +841,18 @@ public class ScmTmsOrderService {
+     }
+ 
+     private static void requireAddress(TmsAddress address, String field) {
+-        if (address == null || ScmSupport.trimToNull(address.address()) == null
+-                || ScmSupport.trimToNull(address.city()) == null) {
++        if (address == null || ScmSupport.trimToNull(address.address()) == null) {
+             throw ScmTmsSupport.unprocessable(ScmTmsSupport.ERR_ADDRESS,
+-                    field + " 无法解析坐标，请在地图选点后提交");
++                    field + " 缺少详细地址，请选择网点或填写地址");
++        }
++        if (ScmSupport.trimToNull(address.city()) == null) {
++            // 网点主数据缺城市时前端无法带出城市：提示到具体字段，避免「无法解析坐标」误导
++            throw ScmTmsSupport.unprocessable(ScmTmsSupport.ERR_ADDRESS,
++                    field + " 缺少城市，请选择已维护城市的网点或手动填写城市");
+         }
+         if (address.lat() == null || address.lng() == null) {
+             throw ScmTmsSupport.unprocessable(ScmTmsSupport.ERR_ADDRESS,
+-                    field + " 缺少经纬度坐标，请在地图选点");
++                    field + " 缺少经纬度坐标，请选择网点或在地图选点");
+         }
+     }
+ 
+@@ -873,6 +886,33 @@ public class ScmTmsOrderService {
+                 action, "scm_tms", objectId, "SUCCESS", detail, null, null, Instant.now()));
+     }
+ 
++    /**
++     * 启动回填/管理端重建：按租户重放全部运单索引投影，补齐历史上未投递到搜索中台的运单。
++     * 逐租户设置上下文后发布，事件仍走 Outbox → 搜索服务 /internal/events，索引侧按 docId+version 幂等。
++     */
++    public int reindexAll() {
++        List<String> tenants = jdbc.queryForList(
++                "SELECT DISTINCT tenant_id FROM scm_tms_order WHERE deleted_at IS NULL",
++                String.class);
++        int count = 0;
++        for (String tenant : tenants) {
++            com.fenglin.cloud.common.tenant.TenantContext.set("search-backfill", tenant,
++                    "search-backfill", "搜索索引回填", java.util.Set.of("PLATFORM_ADMIN"),
++                    java.util.Set.of(), "fl-biz-scm");
++            try {
++                for (ScmTmsRepository.TmsOrderRow row : jdbc.query(
++                        "SELECT * FROM scm_tms_order WHERE tenant_id = ? AND deleted_at IS NULL",
++                        ScmTmsRepository.ORDER_MAPPER, tenant)) {
++                    indexWaybill(row);
++                    count++;
++                }
++            } finally {
++                com.fenglin.cloud.common.tenant.TenantContext.clear();
++            }
++        }
++        return count;
++    }
++
+     /**
+      * 统一搜索索引投影（scm 运单）：运单号/客户/起讫城市可检索，权限点 scm:tms:order:read，
+      * 单元 SCM-TMS-01；金额仅投预估运费，用于价格区间过滤。
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsSupport.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsSupport.java
+index 5d2c697..1e9e40c 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsSupport.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsSupport.java
+@@ -14,6 +14,8 @@ import java.sql.Timestamp;
+ import java.time.Instant;
+ import java.time.LocalDate;
+ import java.time.LocalDateTime;
++import java.time.OffsetDateTime;
++import java.time.ZoneId;
+ import java.time.ZoneOffset;
+ import java.time.format.DateTimeFormatter;
+ import java.time.format.DateTimeParseException;
+@@ -204,15 +206,47 @@ final class ScmTmsSupport {
+         throw ScmTmsSupport.conflict(ERR_ORDER_VERSION, "单据号生成冲突，请重试");
+     }
+ 
++    /**
++     * 时间解析：兼容三类 ISO-8601 写法。
++     * <ul>
++     *   <li>{@code 2026-12-22T01:00:00Z}：UTC（前端统一提交的形式）</li>
++     *   <li>{@code 2026-12-22T09:00:00+08:00}：带偏移量，按偏移量换算到 UTC</li>
++     *   <li>{@code 2026-12-22T09:00:00}：无时区，按租户默认时区解释
++     *       （{@code -Dfl.scm.tenant-zone} 或 {@code FL_SCM_TENANT_ZONE}，缺省 JVM 时区）</li>
++     * </ul>
++     */
+     static Timestamp timestamp(String value, String field, String code, Timestamp fallback) {
+         if (value == null || value.isBlank()) {
+             return fallback;
+         }
++        String text = value.trim();
+         try {
+-            return Timestamp.from(Instant.parse(value.trim()));
+-        } catch (RuntimeException ex) {
+-            throw badRequest(code, field + " 必须为 ISO-8601 UTC 时间：" + value);
++            return Timestamp.from(OffsetDateTime.parse(text).toInstant());
++        } catch (DateTimeParseException ignored) {
++            // 不带时区，继续按租户时区解释
++        }
++        try {
++            return Timestamp.from(LocalDateTime.parse(text).atZone(tenantZone()).toInstant());
++        } catch (DateTimeParseException ex) {
++            throw badRequest(code, field + " 必须为 ISO-8601 时间（如 2026-12-22T09:00:00Z、"
++                    + "2026-12-22T17:00:00+08:00，或省略时区按租户时区 2026-12-22T09:00:00）：" + value);
++        }
++    }
++
++    /** 租户默认时区：部署侧可通过 {@code -Dfl.scm.tenant-zone=Asia/Shanghai} 显式指定。 */
++    static ZoneId tenantZone() {
++        String configured = System.getProperty("fl.scm.tenant-zone");
++        if (configured == null || configured.isBlank()) {
++            configured = System.getenv("FL_SCM_TENANT_ZONE");
++        }
++        if (configured != null && !configured.isBlank()) {
++            try {
++                return ZoneId.of(configured.trim());
++            } catch (RuntimeException ignored) {
++                // 配置非法时回落 JVM 时区，避免因时区拼写错误阻断建单
++            }
+         }
++        return ZoneId.systemDefault();
+     }
+ 
+     static LocalDate date(String value, String field, String code, LocalDate fallback) {
+diff --git a/domains/scm/src/main/resources/db/migration/V10__scm_customer_master.sql b/domains/scm/src/main/resources/db/migration/V10__scm_customer_master.sql
+new file mode 100644
+index 0000000..63b569d
+--- /dev/null
++++ b/domains/scm/src/main/resources/db/migration/V10__scm_customer_master.sql
+@@ -0,0 +1,33 @@
++-- TMS 客户主数据（P3 复测：/api/scm/tms/meta 的 customers 为空，建单被拦「请选择接单网点与客户」）。
++-- 此前客户只作为运单快照存在（scm_tms_order.customer_id/customer_name），
++-- 新租户没有任何历史运单时客户下拉必然为空。本表补客户主数据，
++-- source 区分来源：CRM（客户域同步）/ SCM（运输侧自建），供查询侧优先取 CRM。
++
++CREATE TABLE scm_customer (
++    id            VARCHAR(40)  PRIMARY KEY,
++    tenant_id     VARCHAR(32)  NOT NULL,
++    code          VARCHAR(40)  NOT NULL,
++    name          VARCHAR(128) NOT NULL,
++    contact_name  VARCHAR(64),
++    contact_phone VARCHAR(32),
++    city          VARCHAR(64),
++    source        VARCHAR(16)  NOT NULL,
++    status        VARCHAR(16)  NOT NULL,
++    version       INT          NOT NULL DEFAULT 0,
++    created_at    TIMESTAMP    NOT NULL,
++    updated_at    TIMESTAMP    NOT NULL
++);
++
++CREATE UNIQUE INDEX uk_scm_customer_code ON scm_customer (tenant_id, code);
++CREATE INDEX idx_scm_customer_query ON scm_customer (tenant_id, status, source);
++
++INSERT INTO scm_customer (id, tenant_id, code, name, contact_name, contact_phone, city,
++    source, status, version, created_at, updated_at) VALUES
++ ('cus_demo_001', 'tnt_demo', 'CUS-0001', '丰麟回归客户', '李经理', '13900001000', '上海',
++  'CRM', 'ACTIVE', 0, TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00'),
++ ('cus_demo_002', 'tnt_demo', 'CUS-0002', '华东制造集团', '陈主管', '13900001002', '苏州',
++  'CRM', 'ACTIVE', 0, TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00'),
++ ('cus_demo_003', 'tnt_demo', 'CUS-0003', '星河零售连锁', '周经理', '13900001003', '杭州',
++  'SCM', 'ACTIVE', 0, TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00'),
++ ('cus_second_001', 'tnt_second', 'CUS-S001', '第二演示租户客户', '赵经理', '13900002001', '南京',
++  'SCM', 'ACTIVE', 0, TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00');
+diff --git a/domains/scm/src/main/resources/db/migration/V11__tms_driver_license_and_site_geo.sql b/domains/scm/src/main/resources/db/migration/V11__tms_driver_license_and_site_geo.sql
+new file mode 100644
+index 0000000..3e86fa7
+--- /dev/null
++++ b/domains/scm/src/main/resources/db/migration/V11__tms_driver_license_and_site_geo.sql
+@@ -0,0 +1,33 @@
++-- TMS 司机准驾资质与网点地理信息（DEF-05 / DEF-06）
++--
++-- 背景：
++-- 1) 司机主数据已有 driver_license_type（准驾车型）与 qualification_valid_to（从业资格有效期），
++--    但班次创建时只接受请求体显式传入，前端班次表单没有这两个字段 → 班次行留空，
++--    派车 assign 无条件校验「准驾车型未登记」直接 409，任何班次都无法派车。
++--    这里补 license_class（准驾车型，A1/A2/B1/B2/C1/...）与 license_valid_to（驾驶证有效期），
++--    由既有列回填并在写入时同步，班次缺省从司机档案带出。
++-- 2) 网点（scm_warehouse）只有地址没有城市与经纬度，TMS 主数据把 city 返回为 null，
++--    前端按网点带出提货地址时城市/坐标为空，建单被「提货地址无法解析坐标」拦住。
++--    补 city/lat/lng 并给演示网点填真实坐标。
++
++ALTER TABLE scm_tms_driver ADD COLUMN license_class VARCHAR(16);
++ALTER TABLE scm_tms_driver ADD COLUMN license_valid_to DATE;
++
++-- 既有数据回填：准驾车型沿用 driver_license_type，有效期先沿用从业资格有效期
++UPDATE scm_tms_driver SET license_class = driver_license_type WHERE license_class IS NULL;
++UPDATE scm_tms_driver SET license_valid_to = qualification_valid_to WHERE license_valid_to IS NULL;
++
++UPDATE scm_tms_driver SET license_valid_to = DATE '2029-12-31' WHERE id = 'drv_demo_001';
++UPDATE scm_tms_driver SET license_valid_to = DATE '2028-08-31' WHERE id = 'drv_demo_002';
++UPDATE scm_tms_driver SET license_valid_to = DATE '2030-03-31' WHERE id = 'drv_demo_003';
++
++ALTER TABLE scm_warehouse ADD COLUMN city VARCHAR(32);
++ALTER TABLE scm_warehouse ADD COLUMN lat DECIMAL(10,6);
++ALTER TABLE scm_warehouse ADD COLUMN lng DECIMAL(10,6);
++
++UPDATE scm_warehouse SET city = '上海', lat = 31.230400, lng = 121.473700
++ WHERE id IN ('wh_demo_001', 'site_sh_01');
++UPDATE scm_warehouse SET city = '苏州', lat = 31.298900, lng = 120.585300
++ WHERE id IN ('wh_demo_002', 'site_sz_01', 'wh_second_001', 'site_mfg_01');
++UPDATE scm_warehouse SET city = '南京', lat = 32.060300, lng = 118.796900
++ WHERE id = 'site_nj_01';
+diff --git a/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmMasterDataTest.java b/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmMasterDataTest.java
+index 2c38990..0f1631c 100644
+--- a/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmMasterDataTest.java
++++ b/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmMasterDataTest.java
+@@ -29,6 +29,33 @@ class ScmMasterDataTest {
+     @Autowired
+     private MockMvc mockMvc;
+ 
++    @Test
++    void tmsMetaAggregatesSitesCustomersCarriersLanesVehiclesDriversShifts() throws Exception {
++        mockMvc.perform(ScmTestSupport.as(get("/api/scm/tms/meta"), TENANT, TMS_USER,
++                        "TMS_DISPATCHER", "scm:tms:order:read"))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.sites").isArray())
++                .andExpect(jsonPath("$.data.customers").isArray())
++                // 客户主数据（CRM 来源优先）：新租户没有历史运单也能选出客户
++                .andExpect(jsonPath("$.data.customers.length()").value(3))
++                .andExpect(jsonPath("$.data.customers[0].id").value("cus_demo_001"))
++                .andExpect(jsonPath("$.data.customers[0].name").value("丰麟回归客户"))
++                .andExpect(jsonPath("$.data.carriers").isArray())
++                .andExpect(jsonPath("$.data.carriers.length()").value(3))
++                .andExpect(jsonPath("$.data.lanes").isArray())
++                .andExpect(jsonPath("$.data.vehicles").isArray())
++                .andExpect(jsonPath("$.data.drivers.length()").value(3))
++                .andExpect(jsonPath("$.data.drivers[0].id").value("drv_demo_001"))
++                // DEF-05：准驾车型与驾驶证有效期随详情返回，派车/班次表单据此带出
++                .andExpect(jsonPath("$.data.drivers[0].licenseClass").value("A2"))
++                .andExpect(jsonPath("$.data.drivers[0].licenseValidTo").value("2029-12-31"))
++                .andExpect(jsonPath("$.data.shifts").isArray())
++                // DEF-06：网点带城市与经纬度，建单可直接带出提货地址坐标
++                .andExpect(jsonPath("$.data.sites[0].city").value("上海"))
++                .andExpect(jsonPath("$.data.sites[0].lat").value(31.2304))
++                .andExpect(jsonPath("$.data.sites[0].lng").value(121.4737));
++    }
++
+     @Test
+     void driversListAlignedWithTmsPageContract() throws Exception {
+         mockMvc.perform(ScmTestSupport.as(get("/api/scm/tms/meta/drivers"), TENANT, TMS_USER,
+@@ -40,6 +67,8 @@ class ScmMasterDataTest {
+                 .andExpect(jsonPath("$.data[0].name").value("张建国"))
+                 .andExpect(jsonPath("$.data[0].phone").value("13800001001"))
+                 .andExpect(jsonPath("$.data[0].driverLicenseType").value("A2"))
++                .andExpect(jsonPath("$.data[0].licenseClass").value("A2"))
++                .andExpect(jsonPath("$.data[0].licenseValidTo").value("2029-12-31"))
+                 .andExpect(jsonPath("$.data[0].qualificationValidTo").value("2027-12-31"))
+                 .andExpect(jsonPath("$.data[0].siteId").value("site_sh_01"))
+                 .andExpect(jsonPath("$.data[0].status").value("ACTIVE"));
+diff --git a/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java b/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java
+index 9d29217..8edf7c9 100644
+--- a/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java
++++ b/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java
+@@ -71,6 +71,9 @@ class ScmTmsMvpTest {
+     @Autowired
+     private ScmTmsDispatchService dispatchService;
+ 
++    @Autowired
++    private ScmTmsOrderService orderService;
++
+     // ---------------------------------------------------------------- 主链路
+ 
+     @Test
+@@ -111,6 +114,29 @@ class ScmTmsMvpTest {
+                 + " AND plan_id = ?", TENANT, planId));
+     }
+ 
++    // ---------------------------------------------------------------- 统一搜索回填
++
++    @Test
++    void searchBackfillRepublishesExistingWaybills() throws Exception {
++        String suffix = nextSuffix();
++        String carrierId = createCarrier(suffix);
++        String laneId = createLane(carrierId, suffix);
++        OrderFixture order = createOrder(suffix + "s", false, 100);
++        submitAndConfirm(order, carrierId, laneId);
++
++        String topic = "fl.search.document.changed.v1";
++        Integer before = jdbc.queryForObject(
++                "SELECT COUNT(*) FROM outbox_event WHERE topic = ? AND payload LIKE ?",
++                Integer.class, topic, "%" + order.id() + "%");
++        int republished = orderService.reindexAll();
++        Integer after = jdbc.queryForObject(
++                "SELECT COUNT(*) FROM outbox_event WHERE topic = ? AND payload LIKE ?",
++                Integer.class, topic, "%" + order.id() + "%");
++        assertTrue(republished >= 1, "回填应至少重投一条运单索引");
++        assertTrue(after != null && before != null && after > before,
++                "回填后 fl.search.document.changed.v1 运单事件应增加：" + before + " -> " + after);
++    }
++
+     // ---------------------------------------------------------------- 重复派车 / 运力冲突
+ 
+     @Test
+@@ -447,6 +473,107 @@ class ScmTmsMvpTest {
+         return ScmTestSupport.readId(result);
+     }
+ 
++    @Test
++    void orderAcceptsOffsetAndZoneLessTimestamps() throws Exception {
++        // 前端历史上提交 datetime-local 无时区值；后端需兼容无时区（按租户时区）与带偏移量
++        String zoneLess = """
++                {"sourceType":"MANUAL","siteId":"site_tms","legalEntityId":"le_tms",
++                 "customerId":"cus_zone","customerName":"时区客户","contractId":"ct_tms",
++                 "origin":{"siteId":"site_tms","address":"上海市浦东新区测试路 1 号","city":"上海",
++                 "lat":31.230000,"lng":121.470000,"contact":"发货人","phone":"021-60000001"},
++                 "destination":{"siteId":"site_sz","address":"苏州市工业园区测试路 8 号","city":"苏州",
++                 "lat":31.300000,"lng":120.600000,"contact":"收货人","phone":"0512-60000002"},
++                 "requiredPickupAt":"2026-12-22T09:00:00","requiredDeliveryAt":"2026-12-22T19:00:00+08:00",
++                 "freightMode":"BY_WEIGHT","podRequired":true,
++                 "lines":[{"materialCode":"SKU-ZONE","materialName":"时区货物","unit":"件",
++                 "quantity":1,"unitWeight":10}]}
++                """;
++        mockMvc.perform(as(post("/api/scm/tms/orders")
++                        .contentType(MediaType.APPLICATION_JSON).content(zoneLess)))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.order.status").value("DRAFT"));
++
++        String broken = zoneLess.replace("2026-12-22T09:00:00", "22/12/2026 09:00");
++        MvcResult result = mockMvc.perform(as(post("/api/scm/tms/orders")
++                        .contentType(MediaType.APPLICATION_JSON).content(broken)))
++                .andExpect(status().isBadRequest()).andReturn();
++        String body = new String(result.getResponse().getContentAsByteArray(),
++                java.nio.charset.StandardCharsets.UTF_8);
++        org.junit.jupiter.api.Assertions.assertTrue(body.contains("ISO-8601"), body);
++    }
++
++    @Test
++    void shiftInheritsLicenseFromMasterAndAssignWritesShipmentNo() throws Exception {
++        String suffix = "lic";
++        String carrierId = createCarrier(suffix);
++        String laneId = createLane(carrierId, suffix);
++        OrderFixture order = createOrder(suffix, false, 100);
++        submitAndConfirm(order, carrierId, laneId);
++        String vehicleId = createVehicle(suffix, 20000, false, "dev-" + suffix);
++        // 司机主数据登记准驾车型与有效期（DEF-05）
++        jdbc.update("""
++                INSERT INTO scm_tms_driver (id, tenant_id, driver_no, name, phone,
++                    driver_license_no, driver_license_type, license_class, license_valid_to,
++                    qualification_valid_to, site_id, carrier_id, status, remark, created_at, updated_at)
++                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', NULL, CURRENT_TIMESTAMP,
++                        CURRENT_TIMESTAMP)
++                """, "drv_lic_" + suffix, TENANT, "DRV-LIC-" + suffix, "资质司机", "13800009999",
++                "310101198501011234", "A2", "A2", java.sql.Date.valueOf("2029-12-31"),
++                java.sql.Date.valueOf("2027-12-31"), null, null);
++        // 班次表单不填准驾资质：缺省从司机主数据带出
++        mockMvc.perform(as(post("/api/scm/tms/driver-shifts")
++                        .contentType(MediaType.APPLICATION_JSON)
++                        .content("""
++                                {"driverId":"%s","shiftDate":"%s",
++                                 "startAt":"%s","endAt":"%s","shiftType":"DAY"}
++                                """.formatted("drv_lic_" + suffix, LocalDate.now(),
++                                BASE.minus(1, ChronoUnit.HOURS), BASE.plus(3, ChronoUnit.DAYS)))))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.driverLicenseType").value("A2"))
++                .andExpect(jsonPath("$.data.qualificationValidTo").value("2029-12-31"));
++
++        String dispatchId = createDispatch(order);
++        assign(dispatchId, vehicleId, "drv_lic_" + suffix, 0)
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.dispatch.status").value("ASSIGNED"))
++                .andExpect(jsonPath("$.data.lines[0].shipmentNo").isNotEmpty());
++
++        // DEF-10：派车后派车单明细标记「已同步」，订单详情返回 SCM-04 运单的车辆/司机/运单号快照
++        mockMvc.perform(as(get("/api/scm/tms/dispatches/" + dispatchId)))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.lines[0].assignmentSynced").value(true));
++        mockMvc.perform(as(get("/api/scm/tms/orders/" + order.id())))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.order.shipmentNo").isNotEmpty())
++                .andExpect(jsonPath("$.data.shipment.shipmentNo").isNotEmpty())
++                .andExpect(jsonPath("$.data.shipment.vehicleNo").isNotEmpty())
++                .andExpect(jsonPath("$.data.shipment.driver").value("资质司机"));
++    }
++
++    @Test
++    void assignAllowsShiftWithoutLicenseWhenDriverUnregistered() throws Exception {
++        String suffix = "licfree";
++        String carrierId = createCarrier(suffix);
++        String laneId = createLane(carrierId, suffix);
++        OrderFixture order = createOrder(suffix, false, 100);
++        submitAndConfirm(order, carrierId, laneId);
++        String vehicleId = createVehicle(suffix, 20000, false, "dev-" + suffix);
++        String driverId = "drv_free_" + suffix;
++        // 司机未登记准驾车型：默认宽松放行（仅记告警），不再无条件拦截派车
++        mockMvc.perform(as(post("/api/scm/tms/driver-shifts")
++                        .contentType(MediaType.APPLICATION_JSON)
++                        .content("""
++                                {"driverId":"%s","shiftDate":"%s",
++                                 "startAt":"%s","endAt":"%s","shiftType":"DAY"}
++                                """.formatted(driverId, LocalDate.now(),
++                                BASE.minus(1, ChronoUnit.HOURS), BASE.plus(3, ChronoUnit.DAYS)))))
++                .andExpect(status().isOk());
++        String dispatchId = createDispatch(order);
++        assign(dispatchId, vehicleId, driverId, 0)
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.dispatch.status").value("ASSIGNED"));
++    }
++
+     private OrderFixture createOrder(String suffix, boolean temp, double unitWeight)
+             throws Exception {
+         Instant pickup = BASE.plus(1, ChronoUnit.DAYS);
+diff --git a/industry-suites/healthcare/roles.yaml b/industry-suites/healthcare/roles.yaml
+index 726cff9..03b4f1e 100644
+--- a/industry-suites/healthcare/roles.yaml
++++ b/industry-suites/healthcare/roles.yaml
+@@ -101,8 +101,8 @@ roles:
+     role_name: 挂号员
+     role_type: TENANT
+     industry_titles: [挂号员, 导医]
+-    permission_count: 8
+-    permissions: [cln:patient:read, cln:patient:write, cln:queue:read, cln:registration:cancel, cln:registration:read, cln:registration:write, cln:schedule:read, workbench:read]
++    permission_count: 9
++    permissions: [cln:patient:read, cln:patient:write, cln:queue:read, cln:registration:cancel, cln:registration:create, cln:registration:read, cln:registration:write, cln:schedule:read, workbench:read]
+   - role_code: CLN_DOCTOR
+     role_name: 门诊医生
+     role_type: TENANT
+diff --git a/industry-suites/logistics/roles.yaml b/industry-suites/logistics/roles.yaml
+index 981bc16..42a690b 100644
+--- a/industry-suites/logistics/roles.yaml
++++ b/industry-suites/logistics/roles.yaml
+@@ -90,20 +90,20 @@ roles:
+     role_name: 调度员
+     role_type: TENANT
+     industry_titles: [调度员, 单证员]
+-    permission_count: 5
+-    permissions: [scm:tms:dispatch:write, scm:tms:order:write, scm:tms:read, scm:tms:track:read, workbench:read]
++    permission_count: 14
++    permissions: [scm:freight:calc:read, scm:freight:recon:read, scm:tms:alert:read, scm:tms:dispatch:read, scm:tms:dispatch:write, scm:tms:geofence:read, scm:tms:order:read, scm:tms:order:write, scm:tms:read, scm:tms:shift:read, scm:tms:shift:write, scm:tms:track:read, scm:tms:vehicle:read, workbench:read]
+   - role_code: FLEET_MANAGER
+     role_name: 车队主管
+     role_type: TENANT
+     industry_titles: [车队主管]
+-    permission_count: 6
+-    permissions: [scm:tms:dispatch:reassign, scm:tms:dispatch:write, scm:tms:geofence:write, scm:tms:read, scm:tms:track:read, workbench:read]
++    permission_count: 13
++    permissions: [scm:freight:calc:read, scm:freight:recon:read, scm:tms:alert:read, scm:tms:dispatch:read, scm:tms:dispatch:reassign, scm:tms:dispatch:write, scm:tms:geofence:write, scm:tms:order:read, scm:tms:read, scm:tms:shift:read, scm:tms:track:read, scm:tms:vehicle:read, workbench:read]
+   - role_code: DRIVER
+     role_name: 司机
+     role_type: TENANT
+     industry_titles: [司机（司机端）]
+-    permission_count: 3
+-    permissions: [scm:tms:dispatch:write, scm:tms:track:read, workbench:read]
++    permission_count: 5
++    permissions: [scm:tms:dispatch:read, scm:tms:dispatch:write, scm:tms:order:read, scm:tms:track:read, workbench:read]
+   - role_code: FREIGHT_AUDITOR
+     role_name: 运费审核
+     role_type: TENANT
+diff --git a/platform/iam/src/main/resources/db/migration/V131__tms_role_read_permissions.sql b/platform/iam/src/main/resources/db/migration/V131__tms_role_read_permissions.sql
+new file mode 100644
+index 0000000..5123666
+--- /dev/null
++++ b/platform/iam/src/main/resources/db/migration/V131__tms_role_read_permissions.sql
+@@ -0,0 +1,19 @@
++-- 物流运输角色读权限补齐（P3 回归：TMS_DISPATCHER 访问订单/派车列表 403）。
++-- 背景：TMS 前端建单派车的必需前置是「能读订单池、能读派车单、能读车辆与班次」，
++-- V125 只授予了 scm:tms:order:write / dispatch:write，读权限点缺失导致
++-- GET /api/scm/tms/orders、/tms/dispatches、/tms/vehicles、/tms/driver-shifts 均 403，
++-- 页面无法进入建单派车闭环。本迁移按职责补齐读权限，不授予任何跨域写权限。
++INSERT INTO role_permission (role, permission) VALUES
++ ('TMS_DISPATCHER', 'scm:tms:order:read'),
++ ('TMS_DISPATCHER', 'scm:tms:dispatch:read'),
++ ('TMS_DISPATCHER', 'scm:tms:vehicle:read'),
++ ('TMS_DISPATCHER', 'scm:tms:shift:read'),
++ ('TMS_DISPATCHER', 'scm:tms:alert:read'),
++ ('TMS_DISPATCHER', 'scm:tms:geofence:read'),
++ ('FLEET_MANAGER', 'scm:tms:order:read'),
++ ('FLEET_MANAGER', 'scm:tms:dispatch:read'),
++ ('FLEET_MANAGER', 'scm:tms:vehicle:read'),
++ ('FLEET_MANAGER', 'scm:tms:shift:read'),
++ ('FLEET_MANAGER', 'scm:tms:alert:read'),
++ ('DRIVER', 'scm:tms:order:read'),
++ ('DRIVER', 'scm:tms:dispatch:read');
+diff --git a/platform/iam/src/main/resources/db/migration/V132__cln_registration_create_permission.sql b/platform/iam/src/main/resources/db/migration/V132__cln_registration_create_permission.sql
+new file mode 100644
+index 0000000..555dc4b
+--- /dev/null
++++ b/platform/iam/src/main/resources/db/migration/V132__cln_registration_create_permission.sql
+@@ -0,0 +1,6 @@
++-- 挂号建单权限码对齐（P3 回归：挂号员登录后仍 403，无法建单）。
++-- 现状：ClnRegistrationController#register 要求 cln:registration:create / cln:registration:self，
++-- 而 V125 与 healthcare/roles.yaml 只下发 cln:registration:write，导致挂号员前端按钮可见、
++-- 提交必然 403。按「写权限即建单权限」对齐，补发 create 权限；self 仍保留给患者自助渠道。
++INSERT INTO role_permission (role, permission) VALUES
++ ('CLN_REGISTRATION_CLERK', 'cln:registration:create');
+diff --git a/platform/iam/src/main/resources/db/migration/V133__tms_control_tower_freight_read.sql b/platform/iam/src/main/resources/db/migration/V133__tms_control_tower_freight_read.sql
+new file mode 100644
+index 0000000..ed186d4
+--- /dev/null
++++ b/platform/iam/src/main/resources/db/migration/V133__tms_control_tower_freight_read.sql
+@@ -0,0 +1,10 @@
++-- 运输控制塔 KPI 前置读权限（P3 回归：调度员进入 TMS 首页时
++-- GET /api/scm/freight/calcs 与 /api/scm/freight/reconciliations 返回 403）。
++-- 背景：控制塔顶部展示「待确认运费/待对账」计数，需要运费计算单与对账单的只读权限；
++-- V125 仅给 PLATFORM_ADMIN 授予了细粒度读权限，租户运输角色缺失。
++-- 仅补两个只读权限点，不授予任何运费写/确认/发布权限。
++INSERT INTO role_permission (role, permission) VALUES
++ ('TMS_DISPATCHER', 'scm:freight:calc:read'),
++ ('TMS_DISPATCHER', 'scm:freight:recon:read'),
++ ('FLEET_MANAGER', 'scm:freight:calc:read'),
++ ('FLEET_MANAGER', 'scm:freight:recon:read');
+diff --git a/platform/iam/src/main/resources/db/migration/V134__tenant_admin_vertical_permissions.sql b/platform/iam/src/main/resources/db/migration/V134__tenant_admin_vertical_permissions.sql
+new file mode 100644
+index 0000000..655f01e
+--- /dev/null
++++ b/platform/iam/src/main/resources/db/migration/V134__tenant_admin_vertical_permissions.sql
+@@ -0,0 +1,20 @@
++-- 租户管理员与财务经理的行业权限补齐（复测 P3）：
++-- 1) TENANT_ADMIN 作为租户内最高管理角色，应持有全部医疗（cln:*）权限，
++--    此前只有工作台与平台域权限，进入医疗应用即 403；
++-- 2) FINANCE_MANAGER 负责教育收费出账与退费审批，需具备教育收费**只读**权限
++--    （fin:education:read）；出账/开票/退款等写权限仍由 PLATFORM_ADMIN 或
++--    教育财务岗单独授予，避免财务经理越权改价。
++-- 仅按既有权限码授权，不新增权限点；PLATFORM_ADMIN 仍为全局兜底。
++
++INSERT INTO role_permission (role, permission)
++SELECT 'TENANT_ADMIN', permission
++  FROM (SELECT DISTINCT permission FROM role_permission WHERE permission LIKE 'cln:%') AS cln_perms
++ WHERE NOT EXISTS (
++        SELECT 1 FROM role_permission rp
++         WHERE rp.role = 'TENANT_ADMIN' AND rp.permission = cln_perms.permission);
++
++INSERT INTO role_permission (role, permission)
++SELECT 'FINANCE_MANAGER', 'fin:education:read'
++ WHERE NOT EXISTS (
++        SELECT 1 FROM role_permission rp
++         WHERE rp.role = 'FINANCE_MANAGER' AND rp.permission = 'fin:education:read');
+diff --git a/platform/iam/src/main/resources/db/migration/V135__tms_dispatcher_shift_write.sql b/platform/iam/src/main/resources/db/migration/V135__tms_dispatcher_shift_write.sql
+new file mode 100644
+index 0000000..62d6929
+--- /dev/null
++++ b/platform/iam/src/main/resources/db/migration/V135__tms_dispatcher_shift_write.sql
+@@ -0,0 +1,11 @@
++-- 调度员班次写权限补齐（复测 DEF-08）：
++-- TMS_DISPATCHER 承担车辆/司机排班，V131 只补了 scm:tms:shift:read，
++-- 页面「新建司机班次」调用 POST /api/scm/tms/driver-shifts 返回
++-- 403 FL100403 scm:tms:shift:write，导致派车前置的班次无法由调度员自助建立。
++-- 本迁移仅补授予班次写权限（调度职责范围内），不涉及订单/派车以外的域。
++
++INSERT INTO role_permission (role, permission)
++SELECT 'TMS_DISPATCHER', 'scm:tms:shift:write'
++ WHERE NOT EXISTS (
++        SELECT 1 FROM role_permission rp
++         WHERE rp.role = 'TMS_DISPATCHER' AND rp.permission = 'scm:tms:shift:write');
+diff --git a/platform/iam/src/test/java/com/fenglin/cloud/iam/VerticalSuitePermissionSeedTest.java b/platform/iam/src/test/java/com/fenglin/cloud/iam/VerticalSuitePermissionSeedTest.java
+index 901f443..1831265 100644
+--- a/platform/iam/src/test/java/com/fenglin/cloud/iam/VerticalSuitePermissionSeedTest.java
++++ b/platform/iam/src/test/java/com/fenglin/cloud/iam/VerticalSuitePermissionSeedTest.java
+@@ -79,10 +79,34 @@ class VerticalSuitePermissionSeedTest {
+         assertThat(permissionsOf("FINANCE_MANAGER")).contains("edu:tuition:refund:approve");
+         assertThat(permissionsOf("FINANCE_ACCOUNTANT")).contains("edu:tuition:refund:approve");
+         assertThat(permissionsOf("TMS_DISPATCHER"))
+-                .contains("scm:tms:dispatch:write", "scm:tms:order:write");
++                .contains("scm:tms:dispatch:write", "scm:tms:order:write",
++                        // V131：建单派车闭环所需的读权限（订单池/派车单/车辆/班次）
++                        "scm:tms:order:read", "scm:tms:dispatch:read",
++                        "scm:tms:vehicle:read", "scm:tms:shift:read",
++                        // V133：控制塔运费/对账 KPI 卡片所需只读权限
++                        "scm:freight:calc:read", "scm:freight:recon:read",
++                        // V135：调度员需自助建司机班次（POST /api/scm/tms/driver-shifts）
++                        "scm:tms:shift:write");
+         assertThat(permissionsOf("FLEET_MANAGER")).contains("scm:tms:geofence:write");
+         assertThat(permissionsOf("FREIGHT_AUDITOR")).contains("scm:freight:calc");
+ 
++        // V134：租户管理员持有全部 cln:* 权限，财务经理可读教育收费
++        assertThat(permissionsOf("TENANT_ADMIN"))
++                .contains("cln:patient:read", "cln:registration:create", "cln:emr:sign",
++                        "cln:queue:call");
++        Integer clnTotal = jdbc.queryForObject(
++                "SELECT COUNT(DISTINCT permission) FROM role_permission WHERE permission LIKE 'cln:%'",
++                Integer.class);
++        Integer clnGranted = jdbc.queryForObject(
++                "SELECT COUNT(DISTINCT permission) FROM role_permission"
++                        + " WHERE role = 'TENANT_ADMIN' AND permission LIKE 'cln:%'",
++                Integer.class);
++        assertThat(clnGranted).as("TENANT_ADMIN 应持有全部 cln:* 权限").isEqualTo(clnTotal);
++        assertThat(permissionsOf("FINANCE_MANAGER"))
++                .contains("fin:education:read")
++                // 只读：财务经理不应通过本迁移获得教育收费写/退款权限
++                .doesNotContain("fin:education:write", "fin:education:refund");
++
+         // 行业角色模板不得混入平台管理权限，避免租户越权
+         String placeholders = String.join(",", java.util.Collections.nCopies(
+                 INDUSTRY_ROLES.size(), "?"));
+diff --git a/scripts/serve-spa.mjs b/scripts/serve-spa.mjs
+index 9b57c59..a2e05ca 100644
+--- a/scripts/serve-spa.mjs
++++ b/scripts/serve-spa.mjs
+@@ -13,7 +13,7 @@ const port = Number(portArg)
+ const target = apiTarget ? new URL(apiTarget) : null
+ // 与交付镜像一致：/micro/<app>/<app>-app.js 从同级微应用 dist 目录读取。
+ const microRoot = path.resolve(root, '../..')
+-const MICRO_APPS = new Set(['expense', 'hcm', 'fin', 'eam', 'grc', 'pay', 'oac', 'scm', 'crm', 'pm', 'bi', 'mom', 'ai'])
++const MICRO_APPS = new Set(['expense', 'hcm', 'fin', 'eam', 'grc', 'pay', 'oac', 'scm', 'crm', 'pm', 'bi', 'mom', 'ai', 'cln', 'edu', 'tms', 'pos'])
+ 
+ function resolveMicro(pathname) {
+   const match = /^\/micro\/([a-z0-9-]+)\/([A-Za-z0-9._-]+)$/.exec(pathname)
+diff --git a/scripts/start-local.sh b/scripts/start-local.sh
+index ffcebe2..5d928e6 100755
+--- a/scripts/start-local.sh
++++ b/scripts/start-local.sh
+@@ -173,7 +173,12 @@ export FL_SEARCH_URI="${FL_SEARCH_URI:-http://localhost:8102}"
+ start_service fl-mid-search 8102 "$ROOT/platform/search/target/fl-mid-search-0.1.0-SNAPSHOT.jar"
+ # 医疗 MVP：挂号/就诊/病历/收费与医保
+ export FL_CLN_URI="${FL_CLN_URI:-http://localhost:8104}"
++# 事件投递必须先于服务启动注入，否则该服务按 logging 适配器运行、索引事件不会到搜索中台
++export FL_EVENTS_TRANSPORT="$EVENT_TRANSPORT"
++# 患者索引投影投递搜索中台（fl.search.document.changed.v1），统一搜索才能命中 cln.patient
++export FL_CLN_EVENT_SUBSCRIBERS="${FL_CLN_EVENT_SUBSCRIBERS:-http://localhost:8102/internal/events}"
+ start_service fl-biz-cln 8104 "$ROOT/domains/cln/target/fl-biz-cln-0.1.0-SNAPSHOT.jar"
++unset FL_CLN_EVENT_SUBSCRIBERS
+ start_service fl-mid-authz 8083 "$ROOT/platform/authz/target/fl-mid-authz-0.1.0-SNAPSHOT.jar"
+ export FL_EVENTS_TRANSPORT="$EVENT_TRANSPORT"
+ export FL_WORKBENCH_EVENT_SUBSCRIBERS="http://localhost:8085/internal/events"
+@@ -210,8 +215,8 @@ export FL_OAC_URI="${FL_OAC_URI:-http://localhost:$OAC_PORT}"
+ start_service fl-biz-oac "$OAC_PORT" "$ROOT/domains/oac/target/fl-biz-oac-0.1.0-SNAPSHOT.jar"
+ SCM_PORT="${FL_SCM_PORT:-8094}"
+ export FL_SCM_URI="${FL_SCM_URI:-http://localhost:$SCM_PORT}"
+-# 供应链事件默认仅落库与日志；接入下游（如应付/工作台）时通过 FL_SCM_EVENT_SUBSCRIBERS 指定
+-export FL_SCM_EVENT_SUBSCRIBERS="${FL_SCM_EVENT_SUBSCRIBERS:-}"
++# 供应链事件：运单索引投影投递搜索中台；接入应付/工作台时再追加订阅方
++export FL_SCM_EVENT_SUBSCRIBERS="${FL_SCM_EVENT_SUBSCRIBERS:-http://localhost:8102/internal/events}"
+ start_service fl-biz-scm "$SCM_PORT" "$ROOT/domains/scm/target/fl-biz-scm-0.1.0-SNAPSHOT.jar"
+ unset FL_SCM_EVENT_SUBSCRIBERS
+ CRM_PORT="${FL_CRM_PORT:-8095}"
+diff --git a/web/cln/src/App.vue b/web/cln/src/App.vue
+index 72523e8..4eecd5a 100644
+--- a/web/cln/src/App.vue
++++ b/web/cln/src/App.vue
+@@ -91,6 +91,9 @@ const basePermissions = computed(() =>
+   (Array.isArray(props.permissions) ? props.permissions : []).filter(Boolean)
+ )
+ 
++// 令牌过期/版本失效后置位：本地立即收起全部操作入口，等待壳层重新登录
++const sessionExpired = ref(false)
++
+ const mockEnabled = ref(
+   typeof props.mock === 'boolean' ? props.mock : isMockEnabled(Boolean(props.token))
+ )
+@@ -112,6 +115,9 @@ if (mockEnabled.value && PERSONAS.some(item => item.key === initialPersona)) {
+ }
+ 
+ const effectivePermissions = computed(() => {
++  if (sessionExpired.value) {
++    return []
++  }
+   if (mockEnabled.value && personaKey.value) {
+     return findPersona(personaKey.value).permissions
+   }
+@@ -127,7 +133,10 @@ const client = computed(() =>
+     token: props.token,
+     apiBase: props.apiBase,
+     tenantId: props.tenantId,
+-    mock: mockEnabled.value
++    mock: mockEnabled.value,
++    onAuthError: () => {
++      sessionExpired.value = true
++    }
+   })
+ )
+ 
+@@ -231,6 +240,21 @@ async function loadOrg() {
+   try {
+     const page = await client.value.listSlots({ slotDate: today(), size: 100 })
+     applyOrgContext(page)
++    // 组织字典（院区/科室/医生）优先补全：新租户当天无号源时也能从字典选择，避免手填标识
++    try {
++      const options = await client.value.orgOptions()
++      ;(options?.campuses || []).forEach(item =>
++        addOption(org.campuses, item.id, item.name)
++      )
++      ;(options?.departments || []).forEach(item =>
++        addOption(org.departments, item.id, item.name, { campusId: item.campusId || '' })
++      )
++      ;(options?.doctors || []).forEach(item =>
++        addOption(org.doctors, item.id, item.name, { departmentId: item.departmentId || '' })
++      )
++    } catch {
++      // 字典接口不可用时仍保留号源聚合出的选项与 props 注入
++    }
+   } catch (error) {
+     applyOrgContext({})
+     org.error = error.message || '院区与科室上下文加载失败'
+@@ -311,7 +335,17 @@ onMounted(async () => {
+       @persona-change="changePersona"
+     />
+ 
+-    <div v-if="denied" class="cln-main">
++    <div v-if="sessionExpired" class="cln-main">
++      <div class="cln-card cln-denied">
++        <h3>登录态已失效</h3>
++        <p class="cln-muted">
++          令牌已过期或账号角色变更导致令牌版本失效，本地会话已清理，挂号、接诊、收费等操作入口已收起。
++          请返回工作台重新登录后再继续。
++        </p>
++      </div>
++    </div>
++
++    <div v-else-if="denied" class="cln-main">
+       <div class="cln-card cln-denied">
+         <h3>无医疗门诊访问权限</h3>
+         <p class="cln-muted">
+diff --git a/web/cln/src/__tests__/api.spec.js b/web/cln/src/__tests__/api.spec.js
+index 02376ef..f28f364 100644
+--- a/web/cln/src/__tests__/api.spec.js
++++ b/web/cln/src/__tests__/api.spec.js
+@@ -36,6 +36,38 @@ describe('医疗接口客户端', () => {
+     expect(options.headers['Idempotency-Key']).toBeUndefined()
+   })
+ 
++  it('401 触发会话失效回调，供壳层收起操作入口', async () => {
++    global.fetch = vi.fn(async () =>
++      jsonResponse({ code: 'FL100401', message: '令牌已失效' }, 401))
++    const onAuthError = vi.fn()
++    const api = createApi({
++      mock: false,
++      token: 'stale',
++      apiBase: 'https://api.example.com',
++      onAuthError
++    })
++    await expect(api.listPatients({ page: 1, size: 10 })).rejects.toMatchObject({
++      code: 'FL100401'
++    })
++    expect(onAuthError).toHaveBeenCalledTimes(1)
++  })
++
++  it('业务错误不触发会话失效回调', async () => {
++    global.fetch = vi.fn(async () =>
++      jsonResponse({ code: 'FL210209', message: '已存在相同身份患者' }, 409))
++    const onAuthError = vi.fn()
++    const api = createApi({
++      mock: false,
++      token: 't',
++      apiBase: 'https://api.example.com',
++      onAuthError
++    })
++    await expect(api.listPatients({ page: 1, size: 10 })).rejects.toMatchObject({
++      code: 'FL210209'
++    })
++    expect(onAuthError).not.toHaveBeenCalled()
++  })
++
+   it('写请求自动生成幂等键，业务错误码映射为异常', async () => {
+     const fetchMock = vi.fn(async () =>
+       jsonResponse(
+diff --git a/web/cln/src/api.js b/web/cln/src/api.js
+index 0a8c195..6af841b 100644
+--- a/web/cln/src/api.js
++++ b/web/cln/src/api.js
+@@ -162,7 +162,8 @@ export function createApi({
+   apiBase = BASE,
+   tenantId = '',
+   mock = isMockEnabled(),
+-  transport
++  transport,
++  onAuthError
+ } = {}) {
+   const mockLayer = mock ? transport || mockTransport : null
+ 
+@@ -197,6 +198,10 @@ export function createApi({
+       payload = null
+     }
+     if (!response.ok) {
++      if (response.status === 401 || payload?.code === 'FL100401') {
++        // 令牌过期或 token_version 失效：通知壳层清理会话并收起操作入口
++        onAuthError?.()
++      }
+       const error = new Error(payload?.message || `请求失败（HTTP ${response.status}）`)
+       error.code = payload?.code
+       error.status = response.status
+@@ -300,6 +305,8 @@ export function createApi({
+     },
+ 
+     /* ---------- 号源与挂号 ---------- */
++    orgOptions: async () => request('/api/cln/org/options'),
++
+     listSlots: async (params = {}) =>
+       toPage(
+         await request(withQuery('/api/cln/schedule-slots', toSlotQuery(params))),
+diff --git a/web/cln/src/components/PatientView.vue b/web/cln/src/components/PatientView.vue
+index 42bc65b..2f37086 100644
+--- a/web/cln/src/components/PatientView.vue
++++ b/web/cln/src/components/PatientView.vue
+@@ -208,11 +208,48 @@ function useCandidate(candidate) {
+   emit('notify', `已选择既有患者 ${candidate.patientNo}`)
+ }
+ 
++/** 建档前本地校验证件：必填 + 身份证 18 位（末位可为 X），其余 4-64 位字母数字 */
++const ID_HINT = {
++  ID_CARD: '居民身份证 18 位，末位可为 X',
++  PASSPORT: '护照号 4-64 位字母或数字',
++  HK_MACAO: '港澳居民来往内地通行证号 4-64 位',
++  TAIWAN: '台湾居民来往大陆通行证号 4-64 位',
++  MILITARY: '军官证号 4-64 位',
++  MEDICAL_CARD: '就诊卡号 4-64 位字母或数字',
++  INSURANCE: '医保号 4-64 位字母或数字',
++  OTHER: '其他证件号 4-64 位字母或数字'
++}
++
++const ID_PATTERNS = {
++  ID_CARD: /^\d{17}[\dXx]$/,
++  DEFAULT: /^[A-Za-z0-9-]{4,64}$/
++}
++
++function validateIdentifier() {
++  if (!form.idType) {
++    return '请选择证件类型'
++  }
++  const value = String(form.idNo || '').trim()
++  if (!value) {
++    return `请填写证件号码（${ID_HINT[form.idType] || '4-64 位字母或数字'}）`
++  }
++  const pattern = ID_PATTERNS[form.idType] || ID_PATTERNS.DEFAULT
++  if (!pattern.test(value)) {
++    return `证件号码格式不正确（${ID_HINT[form.idType] || '4-64 位字母或数字'}）`
++  }
++  return ''
++}
++
+ async function submitCreate() {
+   if (!form.name || !form.birthDate) {
+     match.error = '姓名与出生日期为必填项'
+     return
+   }
++  const idError = validateIdentifier()
++  if (idError) {
++    match.error = idError
++    return
++  }
+   if (!form.privacyConsent) {
+     match.error = '需取得患者隐私授权后才能建档'
+     return
+@@ -517,14 +554,16 @@ onMounted(() => {
+               <input v-model="form.birthDate" type="date" :max="today()" required />
+             </label>
+             <label class="cln-field">
+-              <span>证件类型</span>
++              <span>证件类型 *</span>
+               <select v-model="form.idType">
+                 <option v-for="item in ID_TYPES" :key="item.value" :value="item.value">{{ item.label }}</option>
+               </select>
+             </label>
+             <label class="cln-field">
+-              <span>证件号</span>
+-              <input v-model="form.idNo" type="text" autocomplete="off" placeholder="仅入不出，保存后脱敏" />
++              <span>证件号 *</span>
++              <input v-model="form.idNo" type="text" autocomplete="off"
++                     :placeholder="ID_HINT[form.idType] || '仅入不出，保存后脱敏'" />
++              <small class="cln-muted">{{ ID_HINT[form.idType] || '录入后仅用于查重与主索引，保存即脱敏' }}</small>
+             </label>
+             <label class="cln-field">
+               <span>手机号</span>
+diff --git a/web/cln/src/components/RegistrationView.vue b/web/cln/src/components/RegistrationView.vue
+index 9487ef3..f345907 100644
+--- a/web/cln/src/components/RegistrationView.vue
++++ b/web/cln/src/components/RegistrationView.vue
+@@ -108,6 +108,19 @@ const departmentOptions = computed(() => {
+   )
+ })
+ 
++// 号源表单按所选院区联动科室，取值只能来自组织字典，避免手填 D001 这类裸标识
++const slotDepartmentOptions = computed(() =>
++  (props.org.departments || []).filter(
++    item => !slotForm.campusId || !item.campusId || item.campusId === slotForm.campusId
++  )
++)
++
++function changeSlotCampus() {
++  if (!slotDepartmentOptions.value.some(item => item.id === slotForm.departmentId)) {
++    slotForm.departmentId = slotDepartmentOptions.value[0]?.id || ''
++  }
++}
++
+ const deskSlots = computed(() =>
+   slots.items.filter(
+     slot =>
+@@ -146,10 +159,7 @@ async function loadSlots() {
+ function openSlotForm() {
+   slotForm.open = true
+   slotForm.campusId = campusOptions.value[0]?.id || ''
+-  slotForm.departmentId =
+-    departmentOptions.value.find(item => !slotForm.campusId || item.campusId === slotForm.campusId)?.id ||
+-    props.org.departments[0]?.id ||
+-    ''
++  slotForm.departmentId = slotDepartmentOptions.value[0]?.id || ''
+   slotForm.doctorId = props.org.doctors[0]?.id || ''
+   slotForm.doctorName = props.org.doctors[0]?.name || ''
+   slotForm.slotDate = today()
+@@ -749,7 +759,7 @@ onMounted(() => {
+           <div>
+             <h3>挂号记录</h3>
+             <p class="cln-muted">
+-              演示模式展示当日挂号；真实模式按契约仅支持挂号单精确查询。
++              演示模式展示当日挂号；真实模式按就诊日期与状态加载挂号列表，也可按挂号单标识精确查询。
+             </p>
+           </div>
+           <div class="cln-inline">
+@@ -831,17 +841,21 @@ onMounted(() => {
+         <div class="cln-modal-body cln-form grid-2">
+           <label class="cln-field">
+             <span>院区 *</span>
+-            <input v-model="slotForm.campusId" list="cln-campus-options" placeholder="选择或输入院区标识（如 C001）" />
+-            <datalist id="cln-campus-options">
+-              <option v-for="item in campusOptions" :key="item.id" :value="item.id">{{ item.name }}</option>
+-            </datalist>
++            <select v-model="slotForm.campusId" @change="changeSlotCampus">
++              <option value="">请选择院区</option>
++              <option v-for="item in campusOptions" :key="item.id" :value="item.id">
++                {{ item.name || item.id }}
++              </option>
++            </select>
+           </label>
+           <label class="cln-field">
+             <span>科室 *</span>
+-            <input v-model="slotForm.departmentId" list="cln-department-options" placeholder="选择或输入科室标识（如 D001）" />
+-            <datalist id="cln-department-options">
+-              <option v-for="item in props.org.departments" :key="item.id" :value="item.id">{{ item.name }}</option>
+-            </datalist>
++            <select v-model="slotForm.departmentId">
++              <option value="">请选择科室</option>
++              <option v-for="item in slotDepartmentOptions" :key="item.id" :value="item.id">
++                {{ item.name || item.id }}
++              </option>
++            </select>
+           </label>
+           <label class="cln-field">
+             <span>医生 *</span>
+diff --git a/web/edu/src/App.spec.js b/web/edu/src/App.spec.js
+index 8eb1187..ac93c47 100644
+--- a/web/edu/src/App.spec.js
++++ b/web/edu/src/App.spec.js
+@@ -19,6 +19,20 @@ describe('教育工作台外壳', () => {
+     wrapper.unmount()
+   })
+ 
++  it('真实模式下未分配院区给出可读提示', async () => {
++    const wrapper = mount(App, {
++      props: {
++        mock: false,
++        currentTerm: '2026-2027-1',
++        permissions: ['edu:admission:read', 'edu:student:read', 'edu:academic:read']
++      }
++    })
++    await settle(6)
++    // 院区数据范围为空时不再静默留白，提示管理员分配院区
++    expect(wrapper.text()).toContain('未分配院区，请联系管理员')
++    wrapper.unmount()
++  })
++
+   it('切换演示视角后按权限收敛导航与页面', async () => {
+     const wrapper = mount(App, {
+       props: { mock: true, currentTerm: '2026-2027-1' }
+diff --git a/web/edu/src/App.vue b/web/edu/src/App.vue
+index 30f7625..3bdb38b 100644
+--- a/web/edu/src/App.vue
++++ b/web/edu/src/App.vue
+@@ -246,9 +246,6 @@ function changePersona(key) {
+ }
+ 
+ async function bootstrap() {
+-  if (!mockEnabled.value) {
+-    return
+-  }
+   try {
+     const options = await client.value.metaOptions()
+     if (options) {
+@@ -374,6 +371,14 @@ provide('edu', context)
+               </div>
+             </header>
+ 
++            <div v-if="!mockEnabled && !meta.campuses.length" class="edu-note">
++              <div>
++                <strong>未分配院区，请联系管理员。</strong>
++                当前账号的院区数据范围为空，校区下拉因此没有可选项，学籍/班级/招生计划等表单
++                无法选择校区；请管理员在角色数据范围中分配院区后重新进入。
++              </div>
++            </div>
++
+             <component :is="activeView" v-if="activeView" :key="viewKey" />
+           </template>
+         </main>
+diff --git a/web/edu/src/api.js b/web/edu/src/api.js
+index 3517a1f..f21d634 100644
+--- a/web/edu/src/api.js
++++ b/web/edu/src/api.js
+@@ -207,8 +207,8 @@ export function createApi({ token = '', apiBase = BASE, tenantId = '', mock = fa
+   const api = {
+     mock: Boolean(mockLayer),
+ 
+-    /** 演示数据层提供主数据字典；真实模式由工作台注入组织与学期 */
+-    metaOptions: async () => (mockLayer ? toMeta(await request('/api/edu/meta/options')) : null),
++    /** 主数据字典：演示数据层与真实 /api/edu/meta/options 使用同一聚合结构 */
++    metaOptions: async () => toMeta(await request('/api/edu/meta/options')),
+ 
+     /* ------------------------------ 招生录取 ------------------------------ */
+     admissionPlans: async (params = {}) =>
+diff --git a/web/edu/src/meta.js b/web/edu/src/meta.js
+index 0aee694..1038b8a 100644
+--- a/web/edu/src/meta.js
++++ b/web/edu/src/meta.js
+@@ -54,22 +54,30 @@ function normalizeTermOptions(values, anchor) {
+     .map(([value, label]) => ({ value, label }))
+ }
+ 
++/** 工作台未注入主数据时 props 会给出空数组；空数组不应遮蔽后端 bootstrap 字典 */
++function firstFilled(...lists) {
++  const hit = lists.find(list => Array.isArray(list) && list.length > 0)
++  return hit || []
++}
++
+ export function createMeta(props = {}, bootstrap = null) {
+   const injected = props || {}
+   const remote = bootstrap || {}
+   const currentTerm = injected.currentTerm || remote.currentTerm || termOfDate()
+   return {
+     currentTerm,
+-    campuses: toOptionList(injected.campuses || remote.campuses),
+-    departments: toOptionList(injected.departments || remote.departments),
+-    majors: toOptionList(injected.majors || remote.majors),
+-    terms: normalizeTermOptions(injected.terms || remote.terms, currentTerm),
+-    grades: toOptionList(injected.grades || remote.grades),
+-    teachers: toOptionList(injected.teachers || remote.teachers),
+-    rooms: toOptionList(injected.rooms || remote.rooms),
++    campuses: toOptionList(firstFilled(injected.campuses, remote.campuses)),
++    departments: toOptionList(firstFilled(injected.departments, remote.departments)),
++    majors: toOptionList(firstFilled(injected.majors, remote.majors)),
++    terms: normalizeTermOptions(firstFilled(injected.terms, remote.terms), currentTerm),
++    grades: toOptionList(firstFilled(injected.grades, remote.grades)),
++    teachers: toOptionList(firstFilled(injected.teachers, remote.teachers)),
++    rooms: toOptionList(firstFilled(injected.rooms, remote.rooms)),
+     sources: {
+-      campuses: injected.campuses ? 'props' : remote.campuses ? 'remote' : 'records',
+-      terms: injected.terms ? 'props' : remote.terms ? 'remote' : 'derived'
++      campuses: firstFilled(injected.campuses).length ? 'props'
++        : firstFilled(remote.campuses).length ? 'remote' : 'records',
++      terms: firstFilled(injected.terms).length ? 'props'
++        : firstFilled(remote.terms).length ? 'remote' : 'derived'
+     }
+   }
+ }
+diff --git a/web/edu/src/meta.spec.js b/web/edu/src/meta.spec.js
+index 288b240..a85c49d 100644
+--- a/web/edu/src/meta.spec.js
++++ b/web/edu/src/meta.spec.js
+@@ -40,6 +40,21 @@ describe('主数据选项', () => {
+     expect(meta.sources.campuses).toBe('props')
+   })
+ 
++  it('工作台注入空数组时不遮蔽后端主数据字典', () => {
++    const meta = createMeta({ campuses: [], departments: [], majors: [], terms: [] }, {
++      campuses: [{ campusId: 'cmp_demo_001', name: '丰麟示范学院·浦东校区' }],
++      departments: [{ departmentId: 'dep_demo_info', name: '信息工程学院' }],
++      majors: [{ majorCode: '510201', name: '大数据技术' }],
++      terms: [{ term: '2026-2027-1', name: '2026-2027 学年第一学期' }],
++      currentTerm: '2026-2027-1'
++    })
++    expect(meta.campuses.map(item => item.label)).toEqual(['丰麟示范学院·浦东校区'])
++    expect(meta.departments.map(item => item.value)).toEqual(['dep_demo_info'])
++    expect(meta.majors[0].label).toBe('大数据技术')
++    expect(meta.terms.some(item => item.value === '2026-2027-1')).toBe(true)
++    expect(meta.sources.campuses).toBe('remote')
++  })
++
+   it('从业务记录补齐校区与年级，不产生写死选项', () => {
+     const meta = createMeta({ currentTerm: '2026-2027-1' })
+     expect(meta.campuses).toEqual([])
+diff --git a/web/edu/src/views/admission/AdmissionPlansView.vue b/web/edu/src/views/admission/AdmissionPlansView.vue
+index 8f94c2f..83165a9 100644
+--- a/web/edu/src/views/admission/AdmissionPlansView.vue
++++ b/web/edu/src/views/admission/AdmissionPlansView.vue
+@@ -156,10 +156,26 @@ function changeMajor() {
+   }
+ }
+ 
++const REQUIRED_LABELS = {
++  schoolYear: '学年',
++  batchCode: '招生批次',
++  campusId: '校区',
++  departmentId: '院系',
++  majorCode: '专业',
++  majorName: '专业名称',
++  level: '培养层次',
++  planCount: '计划人数',
++  feeStandardItemId: '收费项目',
++  applicationStartAt: '报名开始时间',
++  applicationEndAt: '报名截止时间'
++}
++
+ async function submit() {
+   const required = ['schoolYear', 'batchCode', 'campusId', 'departmentId', 'majorCode',
+     'majorName', 'level', 'planCount', 'feeStandardItemId', 'applicationStartAt', 'applicationEndAt']
+-  const missing = required.filter(key => form[key] === '' || form[key] === null || form[key] === undefined)
++  const missing = required
++    .filter(key => form[key] === '' || form[key] === null || form[key] === undefined)
++    .map(key => REQUIRED_LABELS[key] || key)
+   if (missing.length) {
+     dialog.error = `请填写：${missing.join('、')}`
+     return
+@@ -478,7 +494,12 @@ onMounted(async () => {
+               {{ item.name }} · {{ money(item.amount, 2) }}
+             </option>
+           </select>
+-          <span class="edu-hint">来源于 FIN 教育收费项目，学期切换后需重新选择。</span>
++          <span class="edu-hint">
++            来源于 FIN 教育收费项目，学期切换后需重新选择。
++            <template v-if="!feeItems.length">
++              当前学期暂无收费项目，请先到「收费项目」新建（含生效日期）后再建计划。
++            </template>
++          </span>
+         </div>
+         <div class="edu-field">
+           <label>录取定金</label>
+diff --git a/web/edu/src/views/finance/FeeItemsView.vue b/web/edu/src/views/finance/FeeItemsView.vue
+index 30cab25..a0a45f3 100644
+--- a/web/edu/src/views/finance/FeeItemsView.vue
++++ b/web/edu/src/views/finance/FeeItemsView.vue
+@@ -6,7 +6,7 @@ import StatTile from '../../components/StatTile.vue'
+ import PaginationBar from '../../components/PaginationBar.vue'
+ import ModalDialog from '../../components/ModalDialog.vue'
+ import { useEdu } from '../../composables'
+-import { dateText, money } from '../../format'
++import { dateText, money, todayText } from '../../format'
+ import {
+   EDU_PERMISSIONS,
+   FEE_TYPES,
+@@ -79,7 +79,8 @@ function resetForm() {
+     invoiceType: 'FINANCIAL_RECEIPT',
+     reductionAllowed: true,
+     refundRuleCode: 'BY_TERM_RATIO',
+-    effectiveFrom: '',
++    // 生效日期默认今日（可改）：后端以此作为收费标准的生效锚点，缺省会被拒绝
++    effectiveFrom: todayText(),
+     effectiveTo: '',
+     status: 'ACTIVE',
+     version: 1
+@@ -104,9 +105,21 @@ function openEdit(row) {
+   dialog.open = true
+ }
+ 
++const REQUIRED_LABELS = {
++  itemCode: '收费项目编码',
++  name: '收费项目名称',
++  feeType: '费用类型',
++  level: '培养层次',
++  amount: '标准金额',
++  invoiceType: '票据类型',
++  effectiveFrom: '生效日期'
++}
++
+ async function submit() {
+-  const required = ['itemCode', 'name', 'feeType', 'level', 'amount', 'invoiceType']
+-  const missing = required.filter(key => form[key] === '' || form[key] === undefined)
++  const required = ['itemCode', 'name', 'feeType', 'level', 'amount', 'invoiceType', 'effectiveFrom']
++  const missing = required
++    .filter(key => form[key] === '' || form[key] === null || form[key] === undefined)
++    .map(key => REQUIRED_LABELS[key] || key)
+   if (missing.length) {
+     dialog.error = `请填写：${missing.join('、')}`
+     return
+@@ -313,7 +326,7 @@ onMounted(load)
+           </label>
+         </div>
+         <div class="edu-field">
+-          <label>生效日期</label>
++          <label>生效日期 <span class="edu-required">*</span></label>
+           <input v-model="form.effectiveFrom" class="edu-input" type="date" />
+         </div>
+         <div class="edu-field">
+diff --git a/web/expense-app/src/main.js b/web/expense-app/src/main.js
+index 1c0a1f7..5112e8a 100644
+--- a/web/expense-app/src/main.js
++++ b/web/expense-app/src/main.js
+@@ -86,12 +86,14 @@ export function mount(el, props) {
+     form: { amount: '', category: 'TRAVEL' },
+     loading: false,
+     submitting: false,
++    authExpired: false,
+     pager: { page: 1, size: 20, total: 0, pages: 1 },
+     error: '',
+     message: ''
+   })
+ 
+-  const canSubmit = computed(() => Boolean(state.employee && state.employee.canSubmit))
++  const canSubmit = computed(() =>
++    Boolean(state.employee && state.employee.canSubmit && !state.authExpired))
+ 
+   async function request(path, options = {}) {
+     const response = await fetch(`${props.apiBase}${path}`, {
+@@ -104,6 +106,12 @@ export function mount(el, props) {
+     })
+     const payload = await response.json().catch(() => null)
+     if (!response.ok) {
++      if (response.status === 401 || payload?.code === 'FL100401') {
++        // 令牌过期/版本失效：收起提交入口并通知壳层清理会话
++        state.authExpired = true
++        state.employee = null
++        props.onAuthError?.()
++      }
+       throw new Error(payload?.message || `请求失败（HTTP ${response.status}）`)
+     }
+     return payload.data
+@@ -220,6 +228,9 @@ export function mount(el, props) {
+             <div class="fl-exp-org-item"><span>工号</span><b>{{ state.employee.employeeNo || '—' }}</b></div>
+           </div>
+         </div>
++        <div class="fl-exp-blocked" v-if="state.authExpired">
++          登录态已失效（令牌过期或版本失效），本地会话已清理，报销提交入口已收起，请返回工作台重新登录。
++        </div>
+         <div class="fl-exp-blocked" v-if="state.employee && !state.employee.canSubmit">
+           {{ state.employee.blockedReason || '当前账号无法提交报销' }}
+         </div>
+diff --git a/web/pos/src/App.vue b/web/pos/src/App.vue
+index 470b8af..40bca5e 100644
+--- a/web/pos/src/App.vue
++++ b/web/pos/src/App.vue
+@@ -50,6 +50,9 @@ function readWorkspace() {
+ const basePermissions = computed(() =>
+   (Array.isArray(props.permissions) ? props.permissions : []).filter(Boolean))
+ 
++// 令牌过期/版本失效后置位：本地立即收起收银台、促销与库存操作入口
++const sessionExpired = ref(false)
++
+ const mockEnabled = ref(
+   typeof props.mock === 'boolean' ? props.mock : isMockEnabled(Boolean(props.token)))
+ 
+@@ -65,6 +68,9 @@ if (mockEnabled.value && PERSONAS.some(item => item.key === initialPersona)) {
+ }
+ 
+ const effectivePermissions = computed(() => {
++  if (sessionExpired.value) {
++    return []
++  }
+   if (mockEnabled.value && personaKey.value) {
+     return findPersona(personaKey.value).permissions
+   }
+@@ -80,7 +86,10 @@ const client = computed(() => createApi({
+   tenantId: props.tenantId,
+   apiBase: props.apiBase,
+   mock: mockEnabled.value,
+-  userName: props.userName
++  userName: props.userName,
++  onAuthError: () => {
++    sessionExpired.value = true
++  }
+ }))
+ 
+ const navGroups = computed(() => MODULES.map(module => ({
+@@ -318,7 +327,17 @@ onMounted(() => loadStores())
+       @reload-stores="loadStores()"
+     />
+ 
+-    <div v-if="denied" class="pos-main">
++    <div v-if="sessionExpired" class="pos-main">
++      <div class="pos-card pos-denied">
++        <h3>登录态已失效</h3>
++        <p class="pos-muted">
++          令牌已过期或账号角色变更导致令牌版本失效，本地会话已清理，收银台与其他操作入口已收起。
++          请返回工作台重新登录后再继续。
++        </p>
++      </div>
++    </div>
++
++    <div v-else-if="denied" class="pos-main">
+       <div class="pos-card pos-denied">
+         <h3>无零售 POS 访问权限</h3>
+         <p class="pos-muted">
+diff --git a/web/pos/src/api.js b/web/pos/src/api.js
+index 0db1f78..37e5b4a 100644
+--- a/web/pos/src/api.js
++++ b/web/pos/src/api.js
+@@ -114,7 +114,8 @@ export function createApi({
+   userName = '',
+   apiBase = BASE,
+   mock = isMockEnabled(),
+-  transport
++  transport,
++  onAuthError
+ } = {}) {
+   const mockTransport = mock ? (transport || createMockTransport()) : null
+ 
+@@ -142,6 +143,10 @@ export function createApi({
+       payload = null
+     }
+     if (!response.ok) {
++      if (response.status === 401 || payload?.code === 'FL100401') {
++        // 令牌过期或 token_version 失效：通知壳层清理会话并收起收银台操作入口
++        onAuthError?.()
++      }
+       const error = new Error(payload?.message || `请求失败（HTTP ${response.status}）`)
+       error.code = payload?.code
+       error.status = response.status
+diff --git a/web/pos/src/components/pos/PosOrderList.spec.js b/web/pos/src/components/pos/PosOrderList.spec.js
+new file mode 100644
+index 0000000..3383783
+--- /dev/null
++++ b/web/pos/src/components/pos/PosOrderList.spec.js
+@@ -0,0 +1,81 @@
++import { describe, expect, it, vi } from 'vitest'
++import { flushPromises, mount } from '@vue/test-utils'
++import { reactive } from 'vue'
++import PosOrderList from './PosOrderList.vue'
++
++const LIST_ORDER = {
++  id: 'ord_list_1',
++  orderNo: 'POS20261221000001',
++  storeName: '丰麟示范门店',
++  memberName: '散客',
++  status: 'PAID',
++  statusLabel: '已收款',
++  subtotalAmount: 100,
++  discountAmount: 0,
++  promotionDiscountAmount: 0,
++  totalAmount: 100,
++  refundedAmount: 0,
++  salesChannel: 'STORE'
++}
++
++const DETAIL_ORDER = {
++  ...LIST_ORDER,
++  lines: [{ lineId: 'l1', skuId: 'sku_1', skuName: '测试商品', quantity: 1, unitPrice: 100, lineAmount: 100, refundedQuantity: 0 }],
++  refunds: []
++}
++
++function mountList(client) {
++  return mount(PosOrderList, {
++    props: {
++      storeId: 'store_1',
++      client,
++      permissionSet: { has: () => true }
++    },
++    global: {
++      provide: { pos: { workspace: reactive({ registerId: 'reg_1' }) } }
++    }
++  })
++}
++
++describe('POS 订单列表', () => {
++  it('列表行点击退货先拉取订单详情，避免打开空弹窗', async () => {
++    const client = {
++      orders: vi.fn(async () => ({ items: [LIST_ORDER], total: 1, statusCounts: {} })),
++      order: vi.fn(async () => DETAIL_ORDER),
++      refund: vi.fn()
++    }
++    const wrapper = mountList(client)
++    await flushPromises()
++
++    const refundButton = wrapper.findAll('button').find(btn => btn.text() === '退货')
++    expect(refundButton).toBeTruthy()
++    await refundButton.trigger('click')
++    await flushPromises()
++
++    // 列表行只有汇总字段，退货必须先按 id 取详情，弹窗才能带出明细
++    expect(client.order).toHaveBeenCalledWith('ord_list_1')
++    expect(wrapper.text()).toContain('测试商品')
++    wrapper.unmount()
++  })
++
++  it('详情拉取失败时提示先打开订单详情，不弹空窗', async () => {
++    const client = {
++      orders: vi.fn(async () => ({ items: [LIST_ORDER], total: 1, statusCounts: {} })),
++      order: vi.fn(async () => {
++        throw new Error('订单不存在')
++      }),
++      refund: vi.fn()
++    }
++    const wrapper = mountList(client)
++    await flushPromises()
++
++    const refundButton = wrapper.findAll('button').find(btn => btn.text() === '退货')
++    await refundButton.trigger('click')
++    await flushPromises()
++
++    const toasts = wrapper.emitted('toast') || []
++    expect(toasts.length).toBe(1)
++    expect(String(toasts[0][0])).toContain('请先打开订单详情')
++    wrapper.unmount()
++  })
++})
+diff --git a/web/pos/src/components/pos/PosOrderList.vue b/web/pos/src/components/pos/PosOrderList.vue
+index cf58c88..85430b7 100644
+--- a/web/pos/src/components/pos/PosOrderList.vue
++++ b/web/pos/src/components/pos/PosOrderList.vue
+@@ -111,10 +111,20 @@ async function refreshDetail() {
+   }
+ }
+ 
+-function openRefund(order) {
+-  refund.order = order
++/**
++ * 列表行只有汇总字段（没有明细与可退数量），直接开退货弹窗会是空表。
++ * 这里先按订单 id 拉详情，拿到完整明细后再打开弹窗。
++ */
++async function openRefund(order) {
+   refund.error = ''
+-  refund.open = true
++  refund.submitting = false
++  try {
++    const full = await props.client.order(order.id)
++    refund.order = full
++    refund.open = true
++  } catch (error) {
++    emit('toast', `无法打开退货：${error.message || '订单详情加载失败'}。请先打开订单详情后重试`)
++  }
+ }
+ 
+ async function submitRefund(body) {
+diff --git a/web/tms/src/api.js b/web/tms/src/api.js
+index 789dcb6..bc3e6f1 100644
+--- a/web/tms/src/api.js
++++ b/web/tms/src/api.js
+@@ -207,7 +207,9 @@ export function createApi({
+       id: item.id,
+       name: item.name || item.driverName,
+       phone: item.phone,
+-      licenseType: item.driverLicenseType,
++      licenseType: item.driverLicenseType || item.licenseClass,
++      licenseClass: item.licenseClass || item.driverLicenseType,
++      licenseValidTo: item.licenseValidTo,
+       qualificationValidTo: item.qualificationValidTo,
+       siteId: item.siteId
+     }))
+diff --git a/web/tms/src/backend.js b/web/tms/src/backend.js
+index df5ece6..210e18d 100644
+--- a/web/tms/src/backend.js
++++ b/web/tms/src/backend.js
+@@ -100,7 +100,10 @@ export function normalizeMeta(payload = {}) {
+       id: text(item.id),
+       name: text(pick(item, 'name', 'driverName')),
+       phone: text(pick(item, 'phone')),
+-      licenseType: text(pick(item, 'licenseType', 'driverLicenseType')),
++      licenseType: text(pick(item, 'licenseType', 'driverLicenseType', 'licenseClass')),
++      // DEF-05：准驾车型与驾驶证有效期用于班次默认带出，归一化时不能丢弃
++      licenseClass: text(pick(item, 'licenseClass', 'licenseType', 'driverLicenseType')),
++      licenseValidTo: text(pick(item, 'licenseValidTo')),
+       qualificationValidTo: text(pick(item, 'qualificationValidTo')),
+       siteId: text(pick(item, 'siteId')),
+       carrierId: text(pick(item, 'carrierId'))
+@@ -321,7 +324,9 @@ export function normalizeDispatchDetail(payload = {}) {
+       shipmentNo: text(line.shipmentNo),
+       weight: num(line.weight),
+       volume: num(line.volume),
+-      packageCount: num(line.packageCount)
++      packageCount: num(line.packageCount),
++      // DEF-10：后端派车明细直接返回回写状态时保留布尔原值，缺失则回退 shipments 投影
++      assignmentSynced: typeof line.assignmentSynced === 'boolean' ? line.assignmentSynced : undefined
+     })),
+     route: route ? { ...route, stops } : (stops.length
+       ? {
+diff --git a/web/tms/src/backend.spec.js b/web/tms/src/backend.spec.js
+index fe6ccf4..aeb9195 100644
+--- a/web/tms/src/backend.spec.js
++++ b/web/tms/src/backend.spec.js
+@@ -95,7 +95,6 @@ describe('真实接口适配：契约字段与后端扁平字段归一化', () =
+     expect(meta.sites[0].name).toBe('上海总仓')
+     expect(meta.carriers[0].name).toBe('承运商甲')
+     expect(meta.lanes[0].laneCode).toBe('L1')
+-
+     const detail = normalizeRuleDetail({
+       rule: { id: 'r1', ruleCode: 'R1', direction: 'CUSTOMER', freightMode: 'BY_WEIGHT' },
+       rates: [{ seq: 1, lowerBound: 0, upperBound: 500, unitPrice: 0.72 }],
+@@ -106,6 +105,40 @@ describe('真实接口适配：契约字段与后端扁平字段归一化', () =
+     expect(detail.surcharges[0].rate).toBe(0.06)
+   })
+ 
++  it('主数据归一化保留司机准驾车型与有效期（DEF-05）', () => {
++    const meta = normalizeMeta({
++      drivers: [
++        { id: 'drv_1', name: '张建国', driverLicenseType: 'A2', licenseClass: 'A2', licenseValidTo: '2029-12-31', qualificationValidTo: '2027-12-31' },
++        { id: 'drv_2', name: '李海峰', driverLicenseType: 'B2' }
++      ]
++    })
++    expect(meta.drivers[0].licenseClass).toBe('A2')
++    expect(meta.drivers[0].licenseValidTo).toBe('2029-12-31')
++    // 老数据只有 driverLicenseType 时回退为准驾车型
++    expect(meta.drivers[1].licenseClass).toBe('B2')
++    expect(meta.drivers[1].licenseValidTo).toBe('')
++  })
++
++  it('派车详情明细保留回写同步标记（DEF-10）', () => {
++    const detail = normalizeDispatchDetail({
++      dispatch: { id: 'd1', status: 'ASSIGNED' },
++      lines: [
++        { id: 'l1', orderNo: 'TMS1', shipmentId: 's1', shipmentNo: 'SHP1', assignmentSynced: true },
++        { id: 'l2', orderNo: 'TMS2', shipmentId: '', assignmentSynced: false }
++      ]
++    })
++    expect(detail.lines[0].assignmentSynced).toBe(true)
++    expect(detail.lines[1].assignmentSynced).toBe(false)
++    // 旧接口只返回 shipments 投影时保持 undefined，由页面回退查找
++    const legacy = normalizeDispatchDetail({
++      dispatch: { id: 'd2' },
++      lines: [{ id: 'l3', shipmentId: 's9' }],
++      shipments: [{ shipmentId: 's9', shipmentNo: 'SHP9', assignmentSynced: true }]
++    })
++    expect(legacy.lines[0].assignmentSynced).toBeUndefined()
++    expect(legacy.shipments[0].assignmentSynced).toBe(true)
++  })
++
+   it('对账匹配行保留空处理结果，不误标为待处理', () => {
+     const detail = normalizeReconDetail({
+       recon: { id: 'r1', reconNo: 'RC1', direction: 'CUSTOMER' },
+diff --git a/web/tms/src/components/DispatchModule.vue b/web/tms/src/components/DispatchModule.vue
+index 5d115a6..d191c4a 100644
+--- a/web/tms/src/components/DispatchModule.vue
++++ b/web/tms/src/components/DispatchModule.vue
+@@ -12,7 +12,7 @@ import {
+   VEHICLE_TYPE
+ } from '../constants'
+ import { dispatchActionStates } from '../permissions'
+-import { dateText, durationText, km, percent, timeText, today, volume, weight } from '../format'
++import { dateText, durationText, km, percent, timeOfDay, timeText, toLocalInput, toUtcIso, today, volume, weight } from '../format'
+ 
+ const props = defineProps({
+   sub: { type: String, default: 'pool' },
+@@ -74,9 +74,20 @@ const vehicleForm = reactive({
+ })
+ const shiftForm = reactive({
+   driverId: '', shiftDate: today(), startAt: `${today()}T08:00`, endAt: `${today()}T18:00`,
+-  shiftType: 'DAY', vehicleId: '', maxDrivingMinutes: 480, maxContinuousMinutes: 240
++  shiftType: 'DAY', vehicleId: '', driverLicenseType: '', qualificationValidTo: '',
++  maxDrivingMinutes: 480, maxContinuousMinutes: 240
+ })
+ 
++/** 准驾车型字典：与司机主数据 license_class 同源，班次可直接选择 */
++const LICENSE_CLASSES = ['A1', 'A2', 'A3', 'B1', 'B2', 'C1', 'C2', 'C3']
++
++/** 选择司机后按主数据带出准驾车型与有效期，避免班次留空导致派车被资质校验拦截 */
++function applyDriverLicense() {
++  const driver = driverOf(shiftForm.driverId)
++  shiftForm.driverLicenseType = driver.licenseClass || driver.driverLicenseType || ''
++  shiftForm.qualificationValidTo = driver.licenseValidTo || driver.qualificationValidTo || ''
++}
++
+ const label = (dict, value) => dict[value]?.label || value || '—'
+ 
+ function siteName(id) {
+@@ -95,6 +106,17 @@ function carrierName(id) {
+   return props.meta.carriers.find(item => item.id === id)?.name || id || '自有运力'
+ }
+ 
++/**
++ * 回写状态：后端如实返回「车辆/司机快照是否已同步到 SCM-04 运单」（DEF-10）。
++ * 优先取派车明细上的 assignmentSynced，历史/演示数据回退到 shipments 投影查找。
++ */
++function syncedOf(line) {
++  if (typeof line?.assignmentSynced === 'boolean') {
++    return line.assignmentSynced
++  }
++  return Boolean(detail.value?.shipments?.find(item => item.shipmentId === line?.shipmentId)?.assignmentSynced)
++}
++
+ const actionStates = computed(() => dispatchActionStates(detail.value?.dispatch, { can }))
+ 
+ const filteredPool = computed(() => {
+@@ -262,8 +284,8 @@ async function doCreateDispatch() {
+       routeMode: createForm.routeMode,
+       vehicleId: createForm.vehicleId || null,
+       driverId: createForm.driverId || null,
+-      windowStart: `${createForm.windowStart}:00`,
+-      windowEnd: `${createForm.windowEnd}:00`,
++      windowStart: toUtcIso(createForm.windowStart),
++      windowEnd: toUtcIso(createForm.windowEnd),
+       remark: createForm.remark || null
+     })
+     dialog.value = ''
+@@ -311,8 +333,9 @@ function openAssign() {
+   assignForm.vehicleId = dispatch.vehicleId || ''
+   assignForm.driverId = dispatch.driverId || ''
+   assignForm.driverShiftId = dispatch.driverShiftId || ''
+-  assignForm.windowStart = (dispatch.windowStart || '').slice(0, 16)
+-  assignForm.windowEnd = (dispatch.windowEnd || '').slice(0, 16)
++  // 详情返回 UTC ISO，回填 datetime-local 需转回本地时区（DEF-07）
++  assignForm.windowStart = toLocalInput(dispatch.windowStart)
++  assignForm.windowEnd = toLocalInput(dispatch.windowEnd)
+   assignForm.override = false
+   assignForm.overrideReason = ''
+   dialog.value = 'assign'
+@@ -333,8 +356,8 @@ async function doAssign() {
+       vehicleId: assignForm.vehicleId,
+       driverId: assignForm.driverId,
+       driverShiftId: assignForm.driverShiftId || null,
+-      windowStart: `${assignForm.windowStart}:00`,
+-      windowEnd: `${assignForm.windowEnd}:00`,
++      windowStart: toUtcIso(assignForm.windowStart),
++      windowEnd: toUtcIso(assignForm.windowEnd),
+       override: assignForm.override,
+       overrideReason: assignForm.override ? assignForm.overrideReason : null,
+       version: dispatch.version
+@@ -403,7 +426,7 @@ async function doStart() {
+   try {
+     detail.value = await client.value.dispatches.start(dispatch.id, {
+       startOdometerKm: startForm.startOdometerKm || null,
+-      startedAt: startForm.startedAt ? `${startForm.startedAt}:00` : null,
++      startedAt: toUtcIso(startForm.startedAt),
+       version: dispatch.version
+     })
+     dialog.value = 'detail'
+@@ -433,7 +456,7 @@ async function doComplete() {
+   try {
+     detail.value = await client.value.dispatches.complete(dispatch.id, {
+       endOdometerKm: Number(completeForm.endOdometerKm),
+-      completedAt: completeForm.completedAt ? `${completeForm.completedAt}:00` : null,
++      completedAt: toUtcIso(completeForm.completedAt),
+       waitingMinutes: Number(completeForm.waitingMinutes || 0),
+       goodsDamage: completeForm.goodsDamage,
+       version: dispatch.version
+@@ -561,9 +584,13 @@ function openShiftCreate() {
+     endAt: `${today()}T18:00`,
+     shiftType: 'DAY',
+     vehicleId: '',
++    driverLicenseType: '',
++    qualificationValidTo: '',
+     maxDrivingMinutes: 480,
+     maxContinuousMinutes: 240
+   })
++  // 默认选中首位司机时同步带出资质
++  applyDriverLicense()
+   dialog.value = 'shift'
+ }
+ 
+@@ -576,8 +603,8 @@ async function doCreateShift() {
+   try {
+     await client.value.shifts.create({
+       ...shiftForm,
+-      startAt: `${shiftForm.startAt}:00`,
+-      endAt: `${shiftForm.endAt}:00`,
++      startAt: toUtcIso(shiftForm.startAt),
++      endAt: toUtcIso(shiftForm.endAt),
+       maxDrivingMinutes: Number(shiftForm.maxDrivingMinutes),
+       maxContinuousMinutes: Number(shiftForm.maxContinuousMinutes)
+     })
+@@ -1106,8 +1133,8 @@ onMounted(() => {
+                       <td class="num">{{ weight(line.weight) }}</td>
+                       <td class="num">{{ line.packageCount }}</td>
+                       <td>
+-                        <span :class="detail.shipments?.find(item => item.shipmentId === line.shipmentId)?.assignmentSynced ? 'tms-ok-text' : 'tms-warn-text'">
+-                          {{ detail.shipments?.find(item => item.shipmentId === line.shipmentId)?.assignmentSynced ? '已同步' : '待同步' }}
++                        <span :class="syncedOf(line) ? 'tms-ok-text' : 'tms-warn-text'">
++                          {{ syncedOf(line) ? '已同步' : '待同步' }}
+                         </span>
+                       </td>
+                     </tr>
+@@ -1190,7 +1217,7 @@ onMounted(() => {
+           <select v-model="assignForm.driverShiftId" class="tms-select">
+             <option value="">不指定班次</option>
+             <option v-for="shift in assignShifts" :key="shift.id" :value="shift.id">
+-              {{ shift.driverName }} · {{ shift.startAt.slice(11, 16) }}-{{ shift.endAt.slice(11, 16) }}
++              {{ shift.driverName }} · {{ timeOfDay(shift.startAt) }}-{{ timeOfDay(shift.endAt) }}
+             </option>
+           </select>
+         </label>
+@@ -1368,8 +1395,10 @@ onMounted(() => {
+       <div class="tms-form-grid cols-2">
+         <label class="tms-field">
+           <span>司机</span>
+-          <select v-model="shiftForm.driverId" class="tms-select">
+-            <option v-for="driver in meta.drivers" :key="driver.id" :value="driver.id">{{ driver.name }}</option>
++          <select v-model="shiftForm.driverId" class="tms-select" @change="applyDriverLicense">
++            <option v-for="driver in meta.drivers" :key="driver.id" :value="driver.id">
++              {{ driver.name }}<template v-if="driver.licenseClass"> · 准驾 {{ driver.licenseClass }}</template>
++            </option>
+           </select>
+         </label>
+         <label class="tms-field">
+@@ -1379,6 +1408,17 @@ onMounted(() => {
+             <option v-for="vehicle in vehicles" :key="vehicle.id" :value="vehicle.id">{{ vehicle.vehicleNo }}</option>
+           </select>
+         </label>
++        <label class="tms-field">
++          <span>准驾车型</span>
++          <select v-model="shiftForm.driverLicenseType" class="tms-select">
++            <option value="">未登记（按宽松策略放行）</option>
++            <option v-for="item in LICENSE_CLASSES" :key="item" :value="item">{{ item }}</option>
++          </select>
++        </label>
++        <label class="tms-field">
++          <span>驾驶证/资格有效期</span>
++          <input v-model="shiftForm.qualificationValidTo" type="date" class="tms-input" />
++        </label>
+         <label class="tms-field"><span>班次日期</span><input v-model="shiftForm.shiftDate" type="date" class="tms-input" /></label>
+         <label class="tms-field">
+           <span>班次类型</span>
+diff --git a/web/tms/src/components/OrderModule.vue b/web/tms/src/components/OrderModule.vue
+index 5117a46..2699aab 100644
+--- a/web/tms/src/components/OrderModule.vue
++++ b/web/tms/src/components/OrderModule.vue
+@@ -13,7 +13,7 @@ import {
+   TMS_PERMISSIONS
+ } from '../constants'
+ import { orderActionStates } from '../permissions'
+-import { amount, quantity, round4, timeText, today, volume, weight } from '../format'
++import { amount, quantity, round4, timeText, toUtcIso, today, volume, weight } from '../format'
+ 
+ const props = defineProps({
+   sub: { type: String, default: 'orders' },
+@@ -461,8 +461,9 @@ async function doCreate() {
+       customerContactPhone: createForm.customerContactPhone || null,
+       origin: { ...createForm.origin },
+       destination: { ...createForm.destination },
+-      requiredPickupAt: `${createForm.requiredPickupAt}:00`,
+-      requiredDeliveryAt: `${createForm.requiredDeliveryAt}:00`,
++      // datetime-local 无时区：按本地时区转成 UTC ISO（带 Z），后端按 UTC 解析
++      requiredPickupAt: toUtcIso(createForm.requiredPickupAt),
++      requiredDeliveryAt: toUtcIso(createForm.requiredDeliveryAt),
+       isTimeoutAccepted: true,
+       isTempControlled: createForm.isTempControlled,
+       tempMinC: createForm.isTempControlled ? Number(createForm.tempMinC) : null,
+diff --git a/web/tms/src/format.js b/web/tms/src/format.js
+index 47b1da4..d9035e8 100644
+--- a/web/tms/src/format.js
++++ b/web/tms/src/format.js
+@@ -72,11 +72,46 @@ export function dateText(value) {
+   return String(value).slice(0, 10)
+ }
+ 
++/**
++ * 详情/列表展示时间：后端统一返回 UTC ISO（如 2026-12-22T01:00:00Z），
++ * 展示时按浏览器本地时区还原，避免「本地 08:00 显示成 00:00」（DEF-07）。
++ * 仅日期（2026-12-22）或无法解析的值按原样降级展示。
++ */
+ export function timeText(value) {
+   if (!value) {
+     return '—'
+   }
+-  return String(value).replace('T', ' ').slice(0, 16)
++  const raw = String(value)
++  if (!raw.includes('T') && !raw.includes(' ') && !raw.includes(':')) {
++    return raw.slice(0, 10)
++  }
++  const date = new Date(raw.includes('T') ? raw : raw.replace(' ', 'T'))
++  if (Number.isNaN(date.getTime())) {
++    return raw.replace('T', ' ').slice(0, 16)
++  }
++  return `${today(date)} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
++}
++
++/** UTC ISO → 本地时区 HH:mm，用于班次下拉等紧凑展示（DEF-09，与详情口径一致） */
++export function timeOfDay(value) {
++  const text = timeText(value)
++  return text.includes(' ') ? text.slice(11) : text
++}
++
++/** UTC ISO → datetime-local 输入值（本地时区），用于详情回填后可编辑 */
++export function toLocalInput(value) {
++  if (!value) {
++    return ''
++  }
++  const date = new Date(String(value).includes('T') ? String(value) : String(value).replace(' ', 'T'))
++  if (Number.isNaN(date.getTime())) {
++    return ''
++  }
++  return `${today(date)}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`
++}
++
++function pad2(value) {
++  return String(value).padStart(2, '0')
+ }
+ 
+ export function clockText(value = new Date()) {
+@@ -92,6 +127,21 @@ export function nowText(now = new Date()) {
+   return `${today(now)}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
+ }
+ 
++/**
++ * datetime-local 取到的是无时区的本地时间；契约要求带时区的 UTC ISO（如 2026-12-22T01:00:00Z）。
++ * 这里按浏览器本地时区解析后转 UTC，避免直接把「2026-12-22T09:00:00」当作 UTC 提交。
++ */
++export function toUtcIso(localValue) {
++  if (!localValue) {
++    return null
++  }
++  const date = new Date(localValue)
++  if (Number.isNaN(date.getTime())) {
++    return null
++  }
++  return date.toISOString().replace(/\.\d{3}Z$/, 'Z')
++}
++
+ export function addDays(value, days) {
+   const date = value ? new Date(`${String(value).slice(0, 10)}T00:00:00`) : new Date()
+   date.setDate(date.getDate() + Number(days || 0))
+diff --git a/web/tms/src/format.spec.js b/web/tms/src/format.spec.js
+new file mode 100644
+index 0000000..ea818f9
+--- /dev/null
++++ b/web/tms/src/format.spec.js
+@@ -0,0 +1,48 @@
++import { describe, expect, it } from 'vitest'
++import { timeOfDay, timeText, toLocalInput, toUtcIso, today } from './format'
++
++describe('TMS 时间格式', () => {
++  it('datetime-local 本地时间转成带 Z 的 UTC ISO', () => {
++    // 契约要求带时区；浏览器按本地时区解析后转 UTC，不再把本地时间当 UTC 直接提交
++    const expected = new Date('2026-12-22T09:00').toISOString().replace(/\.\d{3}Z$/, 'Z')
++    expect(toUtcIso('2026-12-22T09:00')).toBe(expected)
++    expect(toUtcIso('2026-12-22T09:00')).toMatch(/Z$/)
++  })
++
++  it('空值与非法值返回 null，由页面必填校验兜底', () => {
++    expect(toUtcIso('')).toBeNull()
++    expect(toUtcIso(null)).toBeNull()
++    expect(toUtcIso('不是时间')).toBeNull()
++  })
++})
++
++describe('TMS 时间展示', () => {
++  it('详情时间按本地时区还原，不再直接截取 UTC 字符串', () => {
++    const iso = '2026-12-22T01:00:00Z'
++    const date = new Date(iso)
++    const expected = `${today(date)} ${String(date.getHours()).padStart(2, '0')}:${String(
++      date.getMinutes()
++    ).padStart(2, '0')}`
++    expect(timeText(iso)).toBe(expected)
++    // 本地 08:00 提交后回填到表单仍是 08:00（UTC 与本地往返一致）
++    expect(toUtcIso(toLocalInput(iso))).toBe(iso)
++  })
++
++  it('无值显示占位，纯日期原样展示', () => {
++    expect(timeText('')).toBe('—')
++    expect(timeText('2026-12-22')).toBe('2026-12-22')
++    expect(toLocalInput('')).toBe('')
++  })
++
++  it('班次下拉只取本地时区 HH:mm，与详情口径一致（DEF-09）', () => {
++    const iso = '2026-12-22T00:00:00Z'
++    const date = new Date(iso)
++    const expected = `${String(date.getHours()).padStart(2, '0')}:${String(
++      date.getMinutes()
++    ).padStart(2, '0')}`
++    expect(timeOfDay(iso)).toBe(expected)
++    // 东八区下 UTC 00:00 应展示 08:00，而不是直接切字符串得到的 00:00
++    expect(timeOfDay('2026-12-22T00:00:00Z')).toMatch(/^\d{2}:\d{2}$/)
++    expect(timeOfDay('')).toBe('—')
++  })
++})
+diff --git a/web/workbench/src/__tests__/auth-expiry.spec.js b/web/workbench/src/__tests__/auth-expiry.spec.js
+new file mode 100644
+index 0000000..3f9f676
+--- /dev/null
++++ b/web/workbench/src/__tests__/auth-expiry.spec.js
+@@ -0,0 +1,60 @@
++import { afterEach, describe, expect, it, vi } from 'vitest'
++
++vi.mock('../mock', () => ({
++  isMockEnabled: () => false,
++  mockTransport: { handle: vi.fn() }
++}))
++
++const { api, onAuthError } = await import('../api')
++
++describe('工作台 401/令牌版本失效统一处理', () => {
++  afterEach(() => {
++    vi.unstubAllGlobals()
++    onAuthError(null)
++  })
++
++  it.each([
++    [401, { code: 'FL100401', message: '令牌已失效' }],
++    [403, { code: 'FL100403', message: '令牌版本失效' }]
++  ])('HTTP %s 触发会话清理回调并抛出原始错误', async (status, payload) => {
++    const handler = vi.fn()
++    onAuthError(handler)
++    vi.stubGlobal('fetch', vi.fn(async () => ({
++      ok: false,
++      status,
++      json: async () => payload
++    })))
++
++    await expect(api.workbenchSummary('stale-token')).rejects.toMatchObject({
++      code: payload.code,
++      status
++    })
++    expect(handler).toHaveBeenCalledTimes(1)
++  })
++
++  it('权限类 403（FL110602）不误判为会话失效', async () => {
++    const handler = vi.fn()
++    onAuthError(handler)
++    vi.stubGlobal('fetch', vi.fn(async () => ({
++      ok: false,
++      status: 403,
++      json: async () => ({ code: 'FL110602', message: '当前租户未开通该应用' })
++    })))
++
++    await expect(api.workbenchSummary('token')).rejects.toMatchObject({ code: 'FL110602' })
++    expect(handler).not.toHaveBeenCalled()
++  })
++
++  it('成功响应不触发会话清理', async () => {
++    const handler = vi.fn()
++    onAuthError(handler)
++    vi.stubGlobal('fetch', vi.fn(async () => ({
++      ok: true,
++      status: 200,
++      json: async () => ({ code: 'OK', data: { ok: true } })
++    })))
++
++    await expect(api.workbenchSummary('token')).resolves.toEqual({ ok: true })
++    expect(handler).not.toHaveBeenCalled()
++  })
++})
+diff --git a/web/workbench/src/api.js b/web/workbench/src/api.js
+index 51e933d..e20acab 100644
+--- a/web/workbench/src/api.js
++++ b/web/workbench/src/api.js
+@@ -4,6 +4,17 @@ const BASE = import.meta.env.VITE_API_BASE || ''
+ 
+ export const USING_MOCK = isMockEnabled()
+ 
++// 401/令牌版本失效统一出口：由路由层注册处理器，清理会话并回到登录页
++let authErrorHandler = null
++
++export function onAuthError(handler) {
++  authErrorHandler = handler
++}
++
++function isAuthFailure(status, code) {
++  return status === 401 || code === 'FL100401' || code === 'FL100403'
++}
++
+ function withQuery(path, params = {}) {
+   const search = new URLSearchParams()
+   Object.entries(params).forEach(([key, value]) => {
+@@ -39,6 +50,10 @@ async function request(path, { method = 'GET', body, token } = {}) {
+     payload = null
+   }
+   if (!response.ok) {
++    if (isAuthFailure(response.status, payload?.code)) {
++      // 令牌过期或账号停用/改密/改角色导致版本失效：立即清理本地会话
++      authErrorHandler?.()
++    }
+     const error = new Error(payload?.message || `请求失败（HTTP ${response.status}）`)
+     error.code = payload?.code
+     error.status = response.status
+diff --git a/web/workbench/src/router.js b/web/workbench/src/router.js
+index 6bbecad..3e97b05 100644
+--- a/web/workbench/src/router.js
++++ b/web/workbench/src/router.js
+@@ -1,5 +1,6 @@
+ import { createRouter, createWebHistory } from 'vue-router'
+-import { session, hasPermission } from './store'
++import { session, hasPermission, logout } from './store'
++import { onAuthError } from './api'
+ import { workbench, refreshEntitlements } from './workbench-store'
+ import { unitCodesForEntry, entitlementUnits } from './suite/derive'
+ import LoginView from './views/LoginView.vue'
+@@ -67,6 +68,19 @@ export const router = createRouter({
+   routes
+ })
+ 
++// 401/令牌版本失效：清空本地会话（含权限与租户），页面立即收起操作入口并回到登录页
++onAuthError(() => {
++  const redirect = router.currentRoute.value?.fullPath
++  logout()
++  if (router.currentRoute.value?.name !== 'login') {
++    router.push({
++      name: 'login',
++      query: redirect && redirect !== '/login' && redirect !== '/workbench'
++        ? { redirect } : {}
++    })
++  }
++})
++
+ router.beforeEach(async to => {
+   if (to.meta.public) {
+     return session.token && to.name === 'login' ? { name: 'workbench' } : true
+diff --git a/web/workbench/src/views/ClnAppView.vue b/web/workbench/src/views/ClnAppView.vue
+index d2387ee..cc88afc 100644
+--- a/web/workbench/src/views/ClnAppView.vue
++++ b/web/workbench/src/views/ClnAppView.vue
+@@ -1,7 +1,7 @@
+ <script setup>
+ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+ import { useRouter } from 'vue-router'
+-import { session } from '../store'
++import { session, logout } from '../store'
+ 
+ const router = useRouter()
+ const container = ref(null)
+@@ -9,6 +9,14 @@ const error = ref('')
+ const loading = ref(true)
+ let moduleRef = null
+ 
++/** 微应用收到 401/令牌版本失效后：清理工作台会话并回登录页 */
++function handleAuthError() {
++  logout()
++  if (router.currentRoute.value?.name !== 'login') {
++    router.push({ name: 'login' })
++  }
++}
++
+ const devModuleUrl = 'http://localhost:5185/src/micro.js'
+ const moduleUrl =
+   import.meta.env.VITE_CLN_APP_URL ||
+@@ -29,7 +37,8 @@ onMounted(async () => {
+       tenantName: session.tenantName,
+       userName: session.user?.displayName || '',
+       permissions: session.permissions,
+-      roles: session.roles
++      roles: session.roles,
++      onAuthError: handleAuthError
+     })
+   } catch (e) {
+     error.value = `临床诊疗应用加载失败：${e.message}。请确认临床诊疗应用已在 5185 端口启动。`
+diff --git a/web/workbench/src/views/ExpenseAppView.vue b/web/workbench/src/views/ExpenseAppView.vue
+index c63e9c9..fd7b440 100644
+--- a/web/workbench/src/views/ExpenseAppView.vue
++++ b/web/workbench/src/views/ExpenseAppView.vue
+@@ -1,7 +1,7 @@
+ <script setup>
+ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+ import { useRouter } from 'vue-router'
+-import { session } from '../store'
++import { session, logout } from '../store'
+ 
+ const router = useRouter()
+ const container = ref(null)
+@@ -9,6 +9,14 @@ const error = ref('')
+ const loading = ref(true)
+ let moduleRef = null
+ 
++/** 微应用收到 401/令牌版本失效后：清理工作台会话并回登录页 */
++function handleAuthError() {
++  logout()
++  if (router.currentRoute.value?.name !== 'login') {
++    router.push({ name: 'login' })
++  }
++}
++
+ const devModuleUrl = 'http://localhost:5175/src/main.js'
+ const moduleUrl =
+   import.meta.env.VITE_EXPENSE_APP_URL ||
+@@ -27,7 +35,8 @@ onMounted(async () => {
+       apiBase,
+       tenantId: session.tenantId,
+       tenantName: session.tenantName,
+-      userName: session.user?.displayName || ''
++      userName: session.user?.displayName || '',
++      onAuthError: handleAuthError
+     })
+   } catch (e) {
+     error.value = `示例应用加载失败：${e.message}。请确认费用应用已在 5175 端口启动。`
+diff --git a/web/workbench/src/views/PosAppView.vue b/web/workbench/src/views/PosAppView.vue
+index 073a5f9..c7f5903 100644
+--- a/web/workbench/src/views/PosAppView.vue
++++ b/web/workbench/src/views/PosAppView.vue
+@@ -1,7 +1,7 @@
+ <script setup>
+ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+ import { useRoute, useRouter } from 'vue-router'
+-import { session } from '../store'
++import { session, logout } from '../store'
+ import { USING_MOCK } from '../api'
+ 
+ const route = useRoute()
+@@ -11,6 +11,14 @@ const error = ref('')
+ const loading = ref(true)
+ let moduleRef = null
+ 
++/** 微应用收到 401/令牌版本失效后：清理工作台会话并回登录页 */
++function handleAuthError() {
++  logout()
++  if (router.currentRoute.value?.name !== 'login') {
++    router.push({ name: 'login' })
++  }
++}
++
+ const devModuleUrl = 'http://localhost:5190/src/micro.js'
+ const moduleUrl =
+   import.meta.env.VITE_POS_APP_URL ||
+@@ -39,7 +47,8 @@ function mountApp() {
+     roles: session.roles,
+     mock: USING_MOCK,
+     initialTab: String(route.query.tab || ''),
+-    initialSub: String(route.query.sub || '')
++    initialSub: String(route.query.sub || ''),
++    onAuthError: handleAuthError
+   })
+ }
+ 

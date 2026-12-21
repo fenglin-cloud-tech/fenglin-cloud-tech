@@ -1,0 +1,601 @@
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/ChargeService.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/ChargeService.java
+index 5869cb2..7e3ae36 100644
+--- a/domains/cln/src/main/java/com/fenglin/cloud/cln/ChargeService.java
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/ChargeService.java
+@@ -489,6 +489,16 @@ public class ChargeService {
+                     WHERE tenant_id = ? AND id = ?
+                     """, invoiceNo, tenantId, chargeId);
+         }
++        if (charge.registrationId() != null) {
++            // 挂号费收款成功后回写挂号单，APP 预约挂号据此放行签到
++            jdbc.update("""
++                    UPDATE cln_registration
++                    SET payment_status = 'PAID',
++                        status = CASE WHEN status = 'PENDING_PAYMENT' THEN 'REGISTERED' ELSE status END,
++                        hold_expires_at = NULL, version = version + 1, updated_at = ?
++                    WHERE tenant_id = ? AND id = ?
++                    """, now, tenantId, charge.registrationId());
++        }
+         publishPaid(chargeId, charge.chargeNo(), charge.visitId(), charge.patientId(),
+                 charge.totalAmount(), BigDecimal.ZERO, charge.totalAmount(), paymentEvents);
+         ChargeRow updatedRow = require(tenantId, chargeId);
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/PatientService.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/PatientService.java
+index d20e55e..3c8741e 100644
+--- a/domains/cln/src/main/java/com/fenglin/cloud/cln/PatientService.java
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/PatientService.java
+@@ -150,12 +150,13 @@ public class PatientService {
+         }
+ 
+         PatientRow row = require(tenantId, patientId);
++        String idNoMasked = ClnSupport.maskIdNo(idNo);
+         publish(ClnTopics.PATIENT_CREATED, Map.of(
+                 "patientId", patientId, "patientNo", patientNo, "name", name, "gender", gender,
+                 "birthDate", birthDate.toString(), "insuranceType", insuranceType,
+                 "campusId", campusId == null ? "" : campusId, "revision", 0,
+                 "effectiveAt", Instant.now().toString(), "idNoMasked",
+-                ClnSupport.maskIdNo(idNo)));
++                idNoMasked == null ? "" : idNoMasked));
+         audit("cln.patient.create", "cln_patient", patientId, "SUCCESS", "建档：" + patientNo);
+         return toView(row);
+     }
+diff --git a/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnOutpatientFlowTest.java b/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnOutpatientFlowTest.java
+index 04cdaf9..723ce75 100644
+--- a/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnOutpatientFlowTest.java
++++ b/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnOutpatientFlowTest.java
+@@ -42,6 +42,48 @@ class ClnOutpatientFlowTest {
+     @Autowired
+     private org.springframework.jdbc.core.JdbcTemplate jdbc;
+ 
++    @Test
++    void appRegistrationCheckInAllowedAfterRegistrationFeePaid() throws Exception {
++        String patientId = ClnTestSupport.createPatient(mockMvc, "预约挂号患者",
++                "110105199202020020");
++        String slotId = ClnTestSupport.createSlot(mockMvc, LocalDate.now().toString(), "PM", 2,
++                "20");
++        MvcResult registration = postJson(mockMvc, "/api/cln/registrations",
++                json(Map.of("patientId", patientId, "slotId", slotId, "channel", "APP",
++                        "insuranceType", "URBAN_EMPLOYEE")));
++        String registrationId = ClnTestSupport.readField(registration, "registrationId");
++        String chargeId = ClnTestSupport.readField(registration, "chargeId");
++        org.junit.jupiter.api.Assertions.assertEquals("UNPAID",
++                readPath(registration, "paymentStatus"));
++
++        mockMvc.perform(asAll(post("/api/cln/registrations/" + registrationId + "/check-in")
++                                .header("Idempotency-Key", idem()),
++                        ClnTestSupport.DOCTOR, "CLN_NURSE"))
++                .andExpect(status().isConflict());
++
++        mockMvc.perform(asAll(post("/api/fin/medical/charges/" + chargeId + "/pay")
++                                .contentType("application/json")
++                                .content(json(Map.of("payments", List.of(Map.of("method", "CASH",
++                                        "amount", new java.math.BigDecimal("20"),
++                                        "transactionNo", "TXN-" + chargeId)))))
++                                .header("Idempotency-Key", idem()),
++                        ClnTestSupport.CASHIER, "CLN_CASHIER"))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.status").value("PAID"));
++
++        mockMvc.perform(asAll(get("/api/cln/registrations/" + registrationId),
++                        ClnTestSupport.CASHIER, "CLN_REGISTRATION"))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.paymentStatus").value("PAID"))
++                .andExpect(jsonPath("$.data.status").value("REGISTERED"));
++
++        mockMvc.perform(asAll(post("/api/cln/registrations/" + registrationId + "/check-in")
++                                .header("Idempotency-Key", idem()),
++                        ClnTestSupport.DOCTOR, "CLN_NURSE"))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.status").value("WAITING"));
++    }
++
+     @Test
+     void outpatientClosedLoopFromRegistrationToInsuranceReconciliation() throws Exception {
+         String patientId = ClnTestSupport.createPatient(mockMvc, "闭环患者",
+diff --git a/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnPatientMergeTest.java b/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnPatientMergeTest.java
+index 67e2468..66e2253 100644
+--- a/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnPatientMergeTest.java
++++ b/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnPatientMergeTest.java
+@@ -41,6 +41,23 @@ class ClnPatientMergeTest {
+     @Autowired
+     private JdbcTemplate jdbc;
+ 
++    @Test
++    void createWithoutIdNoSucceeds() throws Exception {
++        Map<String, Object> body = new java.util.LinkedHashMap<>();
++        body.put("name", "无证件患者");
++        body.put("gender", "FEMALE");
++        body.put("birthDate", "1992-03-04");
++        body.put("phone", "13800007777");
++        body.put("insuranceType", "SELF_PAY");
++        body.put("privacyConsent", true);
++        String patientId = ClnTestSupport.readField(
++                postJson(mockMvc, "/api/cln/patients", json(body)), "patientId");
++        mockMvc.perform(asAll(get("/api/cln/patients/" + patientId), "u_data_steward",
++                        "CLN_DATA_STEWARD"))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.name").value("无证件患者"));
++    }
++
+     @Test
+     void duplicateIdentityIsRejectedWithExistingPatient() throws Exception {
+         String patientId = ClnTestSupport.createPatient(mockMvc, "查重患者",
+diff --git a/domains/crm/src/main/java/com/fenglin/cloud/crm/CrmRetailPosService.java b/domains/crm/src/main/java/com/fenglin/cloud/crm/CrmRetailPosService.java
+index d2e7b31..fecca24 100644
+--- a/domains/crm/src/main/java/com/fenglin/cloud/crm/CrmRetailPosService.java
++++ b/domains/crm/src/main/java/com/fenglin/cloud/crm/CrmRetailPosService.java
+@@ -584,7 +584,7 @@ public class CrmRetailPosService {
+             String paymentNo = CrmSupport.trimToNull(input.paymentNo());
+             if (paymentNo == null) {
+                 paymentNo = CrmRetailSupport.nextNo(jdbc, tenantId, "crm_pos_payment",
+-                        "payment_no", "PAY");
++                        "payment_no", "PAY", seenPaymentNos);
+             }
+             String transactionNo = CrmSupport.trimToNull(input.transactionNo());
+             if (seenPaymentNos.contains(paymentNo)) {
+diff --git a/domains/crm/src/main/java/com/fenglin/cloud/crm/CrmRetailSupport.java b/domains/crm/src/main/java/com/fenglin/cloud/crm/CrmRetailSupport.java
+index 6203271..3791031 100644
+--- a/domains/crm/src/main/java/com/fenglin/cloud/crm/CrmRetailSupport.java
++++ b/domains/crm/src/main/java/com/fenglin/cloud/crm/CrmRetailSupport.java
+@@ -108,13 +108,19 @@ final class CrmRetailSupport {
+ 
+     static String nextNo(JdbcTemplate jdbc, String tenantId, String table, String column,
+                          String prefix) {
++        return nextNo(jdbc, tenantId, table, column, prefix, java.util.List.of());
++    }
++
++    static String nextNo(JdbcTemplate jdbc, String tenantId, String table, String column,
++                         String prefix, java.util.Collection<String> reserved) {
+         Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM " + table
+                 + " WHERE tenant_id = ?", Integer.class, tenantId);
+         int sequence = (total == null ? 0 : total) + 1;
+         int year = LocalDate.now().getYear();
+         String candidate = prefix + "-" + year + "-" + String.format("%04d", sequence);
+         int guard = 0;
+-        while (existsNo(jdbc, tenantId, table, column, candidate) && guard++ < 500) {
++        while ((reserved.contains(candidate) || existsNo(jdbc, tenantId, table, column, candidate))
++                && guard++ < 500) {
+             sequence++;
+             candidate = prefix + "-" + year + "-" + String.format("%04d", sequence);
+         }
+diff --git a/domains/crm/src/test/java/com/fenglin/cloud/crm/CrmRetailPosPaymentTest.java b/domains/crm/src/test/java/com/fenglin/cloud/crm/CrmRetailPosPaymentTest.java
+index 9d62c24..4e5498a 100644
+--- a/domains/crm/src/test/java/com/fenglin/cloud/crm/CrmRetailPosPaymentTest.java
++++ b/domains/crm/src/test/java/com/fenglin/cloud/crm/CrmRetailPosPaymentTest.java
+@@ -75,6 +75,25 @@ class CrmRetailPosPaymentTest {
+                 available("SKU-RETAIL-002")));
+     }
+ 
++    @Test
++    void mixedPaymentWithoutPaymentNoGetsDistinctNumbers() throws Exception {
++        String orderId = createPendingOrder("PAY-MIX-ORDER-1", 2, 50);
++        String payments = """
++                {"method":"CASH","amount":60,"transactionNo":"TX-MIX-CASH"},
++                {"method":"WECHAT","amount":40,"transactionNo":"TX-MIX-WECHAT"}
++                """;
++        mockMvc.perform(as(post("/api/crm/pos/orders/" + orderId + "/checkout")
++                                .contentType("application/json").content(checkoutBody(payments)),
++                        TENANT, USER, "CASHIER", PERMS))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.status").value("PAID"))
++                .andExpect(jsonPath("$.data.payments.length()").value(2));
++        assertEquals(2, jdbc.queryForObject("""
++                SELECT COUNT(DISTINCT payment_no) FROM crm_pos_payment
++                WHERE tenant_id = ? AND order_id = ?
++                """, Integer.class, TENANT, orderId));
++    }
++
+     @Test
+     void duplicateChannelTransactionIsRejected() throws Exception {
+         String firstOrder = createPendingOrder("PAY-TXN-ORDER-1", 1, 100);
+diff --git a/platform/common/src/main/java/com/fenglin/cloud/common/api/GlobalExceptionHandler.java b/platform/common/src/main/java/com/fenglin/cloud/common/api/GlobalExceptionHandler.java
+index 35839a5..0ee44cb 100644
+--- a/platform/common/src/main/java/com/fenglin/cloud/common/api/GlobalExceptionHandler.java
++++ b/platform/common/src/main/java/com/fenglin/cloud/common/api/GlobalExceptionHandler.java
+@@ -10,6 +10,7 @@ import org.springframework.web.bind.MissingRequestHeaderException;
+ import org.springframework.web.bind.MissingServletRequestParameterException;
+ import org.springframework.web.bind.annotation.RestControllerAdvice;
+ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
++import org.springframework.web.servlet.resource.NoResourceFoundException;
+ 
+ @RestControllerAdvice
+ public class GlobalExceptionHandler {
+@@ -34,6 +35,12 @@ public class GlobalExceptionHandler {
+                 .body(ApiResponse.fail("FL100400", "请求参数或请求体格式非法"));
+     }
+ 
++    @ExceptionHandler(NoResourceFoundException.class)
++    public ResponseEntity<ApiResponse<Void>> handleNotFound(NoResourceFoundException ex) {
++        return ResponseEntity.status(org.springframework.http.HttpStatus.NOT_FOUND)
++                .body(ApiResponse.fail("FL100404", "请求的接口不存在"));
++    }
++
+     @ExceptionHandler(Exception.class)
+     public ResponseEntity<ApiResponse<Void>> handleOther(Exception ex, HttpServletRequest request) {
+         log.error("Unhandled error on {} {}", request.getMethod(), request.getRequestURI(), ex);
+diff --git a/platform/common/src/test/java/com/fenglin/cloud/common/api/GlobalExceptionHandlerTest.java b/platform/common/src/test/java/com/fenglin/cloud/common/api/GlobalExceptionHandlerTest.java
+new file mode 100644
+index 0000000..ca9ec31
+--- /dev/null
++++ b/platform/common/src/test/java/com/fenglin/cloud/common/api/GlobalExceptionHandlerTest.java
+@@ -0,0 +1,34 @@
++package com.fenglin.cloud.common.api;
++
++import org.junit.jupiter.api.Test;
++import org.springframework.http.HttpMethod;
++import org.springframework.http.HttpStatus;
++import org.springframework.http.ResponseEntity;
++import org.springframework.web.servlet.resource.NoResourceFoundException;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++class GlobalExceptionHandlerTest {
++
++    private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
++
++    @Test
++    void unknownPathMapsTo404() {
++        ResponseEntity<ApiResponse<Void>> response = handler.handleNotFound(
++                new NoResourceFoundException(HttpMethod.GET, "/api/scm/tms/meta"));
++
++        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
++        assertThat(response.getBody()).isNotNull();
++        assertThat(response.getBody().code()).isEqualTo("FL100404");
++    }
++
++    @Test
++    void apiExceptionKeepsItsOwnStatus() {
++        ResponseEntity<ApiResponse<Void>> response = handler.handleApi(
++                new ApiException("FL110602", "单元未订阅", HttpStatus.FORBIDDEN));
++
++        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
++        assertThat(response.getBody()).isNotNull();
++        assertThat(response.getBody().code()).isEqualTo("FL110602");
++    }
++}
+diff --git a/web/cln/src/__tests__/mock-flow.spec.js b/web/cln/src/__tests__/mock-flow.spec.js
+index 00745b3..d10f341 100644
+--- a/web/cln/src/__tests__/mock-flow.spec.js
++++ b/web/cln/src/__tests__/mock-flow.spec.js
+@@ -297,7 +297,21 @@ describe('医疗门诊 mock 闭环', () => {
+ 
+   it('真实模式拒绝契约外的演示列表查询，避免打到网关', async () => {
+     const api = createApi({ mock: false, token: 'token', apiBase: 'http://127.0.0.1:9' })
+-    await expect(api.supplement.listCharges({})).rejects.toThrow('不在 healthcare.openapi.yaml 契约内')
+     await expect(api.supplement.lisResults({})).rejects.toThrow('不在 healthcare.openapi.yaml 契约内')
++    await expect(api.supplement.listRefunds({})).rejects.toThrow('不在 healthcare.openapi.yaml 契约内')
++  })
++
++  it('挂号记录与收费单列表在真实模式走已有后端接口', async () => {
++    const api = createApi({ mock: false, token: 'token', apiBase: 'http://127.0.0.1:9' })
++    const calls = [() => api.supplement.listRegistrations({}), () => api.supplement.listCharges({})]
++    for (const call of calls) {
++      let message = ''
++      try {
++        await call()
++      } catch (error) {
++        message = error.message
++      }
++      expect(message).not.toContain('不在 healthcare.openapi.yaml 契约内')
++    }
+   })
+ })
+diff --git a/web/cln/src/__tests__/permissions.spec.js b/web/cln/src/__tests__/permissions.spec.js
+index aac03a7..cf1eb42 100644
+--- a/web/cln/src/__tests__/permissions.spec.js
++++ b/web/cln/src/__tests__/permissions.spec.js
+@@ -5,6 +5,7 @@ import {
+   claimActionState,
+   createPermissionSet,
+   emrActionState,
++  personaByPermissions,
+   orderActionState,
+   reconDiffActionState,
+   registrationActionState,
+@@ -147,4 +148,13 @@ describe('医疗权限与动作状态', () => {
+     expect(claimActionState({ status: 'SUBMITTED' }, { can: all }).submit.allowed).toBe(false)
+     expect(reconDiffActionState({ status: 'RESOLVED' }, { can: all }).resolve.allowed).toBe(false)
+   })
++
++  it('真实模式按权限推导视角时能取到已命名的视角', () => {
++    expect(personaByPermissions(doctor).key).toBe('doctor')
++    expect(personaByPermissions([CLN_PERMISSIONS.FIN_CHARGE]).key).toBe('cashier')
++    expect(personaByPermissions([CLN_PERMISSIONS.FIN_SETTLE]).key).toBe('insurance')
++    expect(personaByPermissions([CLN_PERMISSIONS.QUEUE_CALL]).key).toBe('nurse')
++    expect(personaByPermissions([CLN_PERMISSIONS.REGISTRATION_WRITE]).key).toBe('clerk')
++    expect(personaByPermissions([CLN_PERMISSIONS.PATIENT_READ]).key).toBe('viewer')
++  })
+ })
+diff --git a/web/cln/src/api.js b/web/cln/src/api.js
+index e2af08f..0a8c195 100644
+--- a/web/cln/src/api.js
++++ b/web/cln/src/api.js
+@@ -736,7 +736,6 @@ export function createApi({
+     /* ---------- 演示数据补充查询（契约未提供列表） ---------- */
+     supplement: {
+       listRegistrations: async (params = {}) => {
+-        requireMock('挂号记录列表')
+         return toPage(
+           await request(
+             withQuery('/api/cln/registrations', {
+@@ -770,8 +769,7 @@ export function createApi({
+         )
+       },
+       visitOrders: async visitId => {
+-        requireMock('就诊医嘱列表')
+-        return listOf(await request(`/api/cln/visits/${visitId}/orders`)).map(toOrder)
++        return listOf(await request(withQuery('/api/cln/orders', { visitId, size: 200 }))).map(toOrder)
+       },
+       visitEmrDocuments: async visitId => {
+         requireMock('就诊病历列表')
+@@ -780,7 +778,6 @@ export function createApi({
+         )
+       },
+       listCharges: async (params = {}) => {
+-        requireMock('收费单列表')
+         return toPage(
+           await request(
+             withQuery('/api/fin/medical/charges', {
+diff --git a/web/cln/src/backend.js b/web/cln/src/backend.js
+index d24e974..c132ec1 100644
+--- a/web/cln/src/backend.js
++++ b/web/cln/src/backend.js
+@@ -93,12 +93,13 @@ export function toPatientPage(payload) {
+ }
+ 
+ export function toPatientCreateRequest(form = {}) {
++  const idNo = text(form.idNo).trim()
+   return trimObject({
+     name: text(form.name).trim(),
+     gender: form.gender || 'UNKNOWN',
+     birthDate: form.birthDate || '',
+-    idType: form.idType || '',
+-    idNo: text(form.idNo).trim(),
++    idType: idNo ? form.idType || '' : '',
++    idNo,
+     phone: text(form.phone).trim(),
+     insuranceType: form.insuranceType || 'SELF_PAY',
+     insuranceNo: text(form.insuranceNo).trim(),
+@@ -244,6 +245,7 @@ export function toSlotCreateRequest(form = {}) {
+     campusId: form.campusId || '',
+     departmentId: form.departmentId || '',
+     doctorId: text(form.doctorId).trim(),
++    doctorName: text(form.doctorName).trim(),
+     slotDate: form.slotDate || '',
+     period: form.period || 'AM',
+     regType: form.regType || 'NORMAL',
+diff --git a/web/cln/src/components/ChargeView.vue b/web/cln/src/components/ChargeView.vue
+index 2f988ce..b95e0cb 100644
+--- a/web/cln/src/components/ChargeView.vue
++++ b/web/cln/src/components/ChargeView.vue
+@@ -290,18 +290,12 @@ async function loadCharges() {
+   charges.error = ''
+   charges.hint = ''
+   try {
+-    if (props.client.mock) {
+-      const page = await props.client.supplement.listCharges({
+-        status: charges.status === 'ALL' ? '' : charges.status,
+-        keyword: charges.keyword,
+-        size: 100
+-      })
+-      charges.items = page.items
+-    } else {
+-      charges.items = []
+-      charges.hint =
+-        '收费单列表不在 OpenAPI 契约内：真实模式请粘贴收费单标识查询，或从挂号/结束就诊返回的 chargeId 进入。'
+-    }
++    const page = await props.client.supplement.listCharges({
++      status: charges.status === 'ALL' ? '' : charges.status,
++      keyword: charges.keyword,
++      size: 100
++    })
++    charges.items = page.items
+   } catch (error) {
+     charges.error = error.message || '收费单列表加载失败'
+   } finally {
+diff --git a/web/cln/src/components/RegistrationView.vue b/web/cln/src/components/RegistrationView.vue
+index 9cf6741..9487ef3 100644
+--- a/web/cln/src/components/RegistrationView.vue
++++ b/web/cln/src/components/RegistrationView.vue
+@@ -42,6 +42,7 @@ const slotForm = reactive({
+   campusId: '',
+   departmentId: '',
+   doctorId: '',
++  doctorName: '',
+   slotDate: today(),
+   period: 'AM',
+   regType: 'NORMAL',
+@@ -150,6 +151,7 @@ function openSlotForm() {
+     props.org.departments[0]?.id ||
+     ''
+   slotForm.doctorId = props.org.doctors[0]?.id || ''
++  slotForm.doctorName = props.org.doctors[0]?.name || ''
+   slotForm.slotDate = today()
+   slotForm.period = 'AM'
+   slotForm.regType = 'NORMAL'
+@@ -163,11 +165,16 @@ async function submitSlot() {
+     slotForm.error = '院区、科室与医生为必填项'
+     return
+   }
++  if (!slotForm.doctorName.trim()) {
++    slotForm.error = '医生姓名为必填项'
++    return
++  }
+   slotForm.submitting = true
+   slotForm.error = ''
+   try {
+     const result = await props.client.createSlots({ ...slotForm })
+-    emit('notify', `号源已生成：新增 ${result.created} 个，跳过 ${result.skipped} 个`)
++    const name = result?.doctorName || slotForm.doctorName
++    emit('notify', `号源已生成：${name} ${result?.slotDate || slotForm.slotDate} ${result?.period || slotForm.period}`)
+     slotForm.open = false
+     slots.filters.slotDate = slotForm.slotDate
+     await loadSlots()
+@@ -378,18 +385,13 @@ async function loadRecords() {
+   records.realModeHint = ''
+   records.loading = true
+   try {
+-    if (props.client.mock) {
+-      const page = await props.client.supplement.listRegistrations({
+-        visitDate: records.visitDate,
+-        status: records.status === 'ALL' ? '' : records.status,
+-        size: 100
+-      })
+-      records.items = page.items
+-    } else {
+-      records.items = []
+-      records.realModeHint =
+-        '挂号记录列表不在 OpenAPI 契约内：真实模式请通过挂号单号精确查询，或从患者时间线进入。'
+-    }
++    const page = await props.client.supplement.listRegistrations({
++      patientId: '',
++      visitDate: records.visitDate,
++      status: records.status === 'ALL' ? '' : records.status,
++      size: 100
++    })
++    records.items = page.items
+   } catch (error) {
+     records.error = error.message || '挂号记录加载失败'
+   } finally {
+@@ -755,7 +757,7 @@ onMounted(() => {
+             <button class="cln-btn small" type="button" @click="lookupRegistration">按标识查询</button>
+           </div>
+         </header>
+-        <form v-if="client.mock" class="cln-filter" @submit.prevent="loadRecords">
++        <form class="cln-filter" @submit.prevent="loadRecords">
+           <label class="cln-field">
+             <span>就诊日期</span>
+             <input v-model="records.visitDate" type="date" @change="loadRecords" />
+@@ -829,15 +831,17 @@ onMounted(() => {
+         <div class="cln-modal-body cln-form grid-2">
+           <label class="cln-field">
+             <span>院区 *</span>
+-            <select v-model="slotForm.campusId">
++            <input v-model="slotForm.campusId" list="cln-campus-options" placeholder="选择或输入院区标识（如 C001）" />
++            <datalist id="cln-campus-options">
+               <option v-for="item in campusOptions" :key="item.id" :value="item.id">{{ item.name }}</option>
+-            </select>
++            </datalist>
+           </label>
+           <label class="cln-field">
+             <span>科室 *</span>
+-            <select v-model="slotForm.departmentId">
++            <input v-model="slotForm.departmentId" list="cln-department-options" placeholder="选择或输入科室标识（如 D001）" />
++            <datalist id="cln-department-options">
+               <option v-for="item in props.org.departments" :key="item.id" :value="item.id">{{ item.name }}</option>
+-            </select>
++            </datalist>
+           </label>
+           <label class="cln-field">
+             <span>医生 *</span>
+@@ -846,6 +850,10 @@ onMounted(() => {
+               <option v-for="doctor in props.org.doctors" :key="doctor.id" :value="doctor.id">{{ doctor.name }}</option>
+             </datalist>
+           </label>
++          <label class="cln-field">
++            <span>医生姓名 *</span>
++            <input v-model="slotForm.doctorName" placeholder="如 张明" />
++          </label>
+           <label class="cln-field">
+             <span>日期 *</span>
+             <input v-model="slotForm.slotDate" type="date" />
+diff --git a/web/cln/src/components/VisitView.vue b/web/cln/src/components/VisitView.vue
+index 0da83a0..ae2e135 100644
+--- a/web/cln/src/components/VisitView.vue
++++ b/web/cln/src/components/VisitView.vue
+@@ -443,6 +443,11 @@ onBeforeUnmount(() => {
+               <p class="cln-muted">{{ ticket.doctorName }} · 叫号 {{ ticket.callCount }} 次 · {{ ticket.calledAt ? dateTimeText(ticket.calledAt) : '—' }}</p>
+             </div>
+             <StatusBadge :value="ticket.status" kind="TICKET_STATUSES" />
++            <div v-if="props.can('cln:visit:start')" class="cln-inline">
++              <button class="cln-btn tiny primary" type="button" @click="startVisit(ticket)">
++                接诊
++              </button>
++            </div>
+           </article>
+         </div>
+ 
+diff --git a/web/cln/src/constants.js b/web/cln/src/constants.js
+index f93182c..c3f6a59 100644
+--- a/web/cln/src/constants.js
++++ b/web/cln/src/constants.js
+@@ -515,4 +515,8 @@ export const PERSONAS = [
+   }
+ ]
+ 
+-export const PERSONA_MAP = toMap(PERSONAS)
++// 视角以 key 为唯一标识（toMap 按 value 建索引，会把所有视角折叠成 undefined，真实模式下 personaByPermissions 取不到值）
++export const PERSONA_MAP = PERSONAS.reduce((result, item) => {
++  result[item.key] = item
++  return result
++}, {})
+diff --git a/web/edu/src/backend.js b/web/edu/src/backend.js
+index cd6a647..0a6eabc 100644
+--- a/web/edu/src/backend.js
++++ b/web/edu/src/backend.js
+@@ -305,7 +305,8 @@ export function toFeeItem(item) {
+   if (!item) {
+     return null
+   }
+-  return { ...item, amount: num(item.amount) }
++  // 后端返回 feeItemId，页面统一按 itemId 使用
++  return { ...item, itemId: item.feeItemId || item.itemId || '', amount: num(item.amount) }
+ }
+ 
+ export function toFeeItemPage(payload) {
+diff --git a/web/pos/src/api.js b/web/pos/src/api.js
+index 63297b2..0db1f78 100644
+--- a/web/pos/src/api.js
++++ b/web/pos/src/api.js
+@@ -35,6 +35,15 @@ import {
+ const BASE = import.meta.env.VITE_API_BASE || ''
+ const MOCK_STORAGE_KEY = 'fl.pos.mock'
+ 
++// 后端按 ISO-8601 Instant 解析（需带时区），请求体里的本地时间统一转成带偏移的 ISO 串
++function toInstant(value) {
++  if (!value) {
++    return undefined
++  }
++  const date = new Date(value)
++  return Number.isNaN(date.getTime()) ? value : date.toISOString()
++}
++
+ export function isMockEnabled(hasToken = false) {
+   const env = import.meta.env.VITE_POS_MOCK
+   if (env === '0' || env === 'false') {
+@@ -228,7 +237,10 @@ export function createApi({
+     order: id => call(`/api/crm/pos/orders/${id}`, {}, toPosOrder),
+     createOrder: body => call(
+       '/api/crm/pos/orders',
+-      { method: 'POST', body: mock ? body : toPosOrderRequest(body) },
++      {
++        method: 'POST',
++        body: mock ? body : { ...toPosOrderRequest(body), occurredAt: toInstant(body.occurredAt) }
++      },
+       toPosOrder
+     ),
+     checkout: (id, payments) => call(
+@@ -247,7 +259,14 @@ export function createApi({
+     promotion: id => call(`/api/crm/promotions/${id}`, {}, toPromotion),
+     createPromotion: body => call(
+       '/api/crm/promotions',
+-      { method: 'POST', body: mock ? body : toPromotionRequest(body) },
++      {
++        method: 'POST',
++        body: mock ? body : {
++          ...toPromotionRequest(body),
++          startAt: toInstant(body.startAt),
++          endAt: toInstant(body.endAt)
++        }
++      },
+       toPromotion
+     ),
+     publishPromotion: id => call(
+@@ -257,7 +276,7 @@ export function createApi({
+     ),
+     priceCalc: body => call(
+       '/api/crm/pricing/calculate',
+-      { method: 'POST', body },
++      { method: 'POST', body: mock ? body : { ...body, at: toInstant(body.at) } },
+       payload => payload
+     ),
+ 

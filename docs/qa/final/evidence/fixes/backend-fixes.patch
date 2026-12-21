@@ -1,0 +1,229 @@
+diff --git a/.env.example b/.env.example
+index 87b24ce..dce9e9a 100644
+--- a/.env.example
++++ b/.env.example
+@@ -50,6 +50,8 @@ FL_AUDIT_URI=http://localhost:8084
+ FL_IAM_URI=http://localhost:8081
+ FL_TENANT_URI=http://localhost:8082
+ FL_BILLING_URI=http://localhost:8100
++# 计费事件订阅：订阅/席位/套餐变更投递租户中台 /internal/events（跨端权益同步必需）
++FL_BILLING_EVENT_SUBSCRIBERS=http://localhost:8082/internal/events
+ # 中台/业务域统一端口：8101=连接器平台，8102=搜索中台，8103=套件工厂，8104=医疗域
+ FL_INTEGRATION_URI=http://localhost:8101
+ FL_SEARCH_URI=http://localhost:8102
+diff --git a/domains/hcm/src/main/java/com/fenglin/cloud/hcm/HcmScope.java b/domains/hcm/src/main/java/com/fenglin/cloud/hcm/HcmScope.java
+index 6607c51..a7e1db2 100644
+--- a/domains/hcm/src/main/java/com/fenglin/cloud/hcm/HcmScope.java
++++ b/domains/hcm/src/main/java/com/fenglin/cloud/hcm/HcmScope.java
+@@ -27,9 +27,14 @@ public record HcmScope(Level level, String departmentPath, String selfEmployeeId
+                 departmentPaths);
+     }
+ 
+-    public static HcmScope self(String selfEmployeeId, String iamUserId,
++    /**
++     * 员工自助范围：只能看自己的员工档案，但组织树需要展示本人所在部门的祖先链
++     * （集团总部 → 研发中心 → 本人部门），否则员工端组织架构为空白。
++     */
++    public static HcmScope self(String selfEmployeeId, String iamUserId, String departmentPath,
+                                 Map<String, String> departmentPaths) {
+-        return new HcmScope(Level.SELF, null, selfEmployeeId, iamUserId, departmentPaths);
++        return new HcmScope(Level.SELF, departmentPath, selfEmployeeId, iamUserId,
++                departmentPaths);
+     }
+ 
+     public boolean isAll() {
+@@ -43,7 +48,8 @@ public record HcmScope(Level level, String departmentPath, String selfEmployeeId
+         if (level == Level.SUBTREE) {
+             return path != null && departmentPath != null && path.startsWith(departmentPath);
+         }
+-        return false;
++        // SELF：仅放行本人部门的祖先链（含本人部门），不展开兄弟部门
++        return path != null && departmentPath != null && departmentPath.startsWith(path);
+     }
+ 
+     public boolean canView(HcmRepository.EmployeeRow row) {
+diff --git a/domains/hcm/src/main/java/com/fenglin/cloud/hcm/HcmScopeResolver.java b/domains/hcm/src/main/java/com/fenglin/cloud/hcm/HcmScopeResolver.java
+index 36eade2..835ba6a 100644
+--- a/domains/hcm/src/main/java/com/fenglin/cloud/hcm/HcmScopeResolver.java
++++ b/domains/hcm/src/main/java/com/fenglin/cloud/hcm/HcmScopeResolver.java
+@@ -32,7 +32,7 @@ public class HcmScopeResolver {
+         HcmRepository.EmployeeRow self = repository
+                 .findEmployeeByIamUser(tenantId, TenantContext.userId()).orElse(null);
+         if (self == null) {
+-            return HcmScope.self(null, TenantContext.userId(), paths);
++            return HcmScope.self(null, TenantContext.userId(), null, paths);
+         }
+         if (roles.contains("HR_MANAGER") && self.departmentId() != null) {
+             String path = paths.get(self.departmentId());
+@@ -40,7 +40,8 @@ public class HcmScopeResolver {
+                 return HcmScope.subtree(path, self.id(), self.iamUserId(), paths);
+             }
+         }
+-        return HcmScope.self(self.id(), self.iamUserId(), paths);
++        return HcmScope.self(self.id(), self.iamUserId(),
++                self.departmentId() == null ? null : paths.get(self.departmentId()), paths);
+     }
+ 
+     public Map<String, String> departmentPaths(String tenantId) {
+diff --git a/platform/billing/src/main/resources/application.yml b/platform/billing/src/main/resources/application.yml
+index 949b68c..e33985b 100644
+--- a/platform/billing/src/main/resources/application.yml
++++ b/platform/billing/src/main/resources/application.yml
+@@ -32,6 +32,9 @@ fl:
+     transport: ${FL_EVENTS_TRANSPORT:logging}
+     relay:
+       source: fl-mid-billing
++    http:
++      # 订阅/席位/套餐变更事件投递到租户中台，驱动租户状态与权益快照重算
++      subscribers: ${FL_BILLING_EVENT_SUBSCRIBERS:}
+     kafka:
+       bootstrap-servers: ${FL_KAFKA_BOOTSTRAP:localhost:9092}
+   billing:
+diff --git a/platform/iam/src/main/java/com/fenglin/cloud/iam/IamAccountDtos.java b/platform/iam/src/main/java/com/fenglin/cloud/iam/IamAccountDtos.java
+index 0e0744d..20ffd7f 100644
+--- a/platform/iam/src/main/java/com/fenglin/cloud/iam/IamAccountDtos.java
++++ b/platform/iam/src/main/java/com/fenglin/cloud/iam/IamAccountDtos.java
+@@ -10,7 +10,7 @@ public final class IamAccountDtos {
+ 
+     public record ProvisionRequest(String tenantId, String username, String displayName,
+                                    String employeeId, String departmentId, String positionId,
+-                                   String roleCode) {
++                                   String roleCode, String tenantName) {
+     }
+ 
+     /**
+diff --git a/platform/iam/src/main/java/com/fenglin/cloud/iam/IamAccountService.java b/platform/iam/src/main/java/com/fenglin/cloud/iam/IamAccountService.java
+index 1d83fb3..cc19da6 100644
+--- a/platform/iam/src/main/java/com/fenglin/cloud/iam/IamAccountService.java
++++ b/platform/iam/src/main/java/com/fenglin/cloud/iam/IamAccountService.java
+@@ -79,7 +79,10 @@ public class IamAccountService {
+         repository.insertUser(userId, username,
+                 passwordEncoder.encode(UUID.randomUUID().toString()), clip(displayName, 64),
+                 STATUS_PENDING);
+-        repository.insertMembership(userId, tenantId, repository.tenantName(tenantId), roleCode);
++        // 开通时由租户中台传入租户名称（IAM 不持有租户主数据）；缺省回退到既有 membership 或 tenantId
++        String tenantName = trim(request.tenantName());
++        repository.insertMembership(userId, tenantId,
++                tenantName == null ? repository.tenantName(tenantId) : tenantName, roleCode);
+         repository.insertBinding(userId, tenantId, employeeId, trim(request.departmentId()),
+                 trim(request.positionId()), STATUS_ACTIVE);
+         ActivationToken token = issueActivationToken(userId);
+diff --git a/platform/tenant/src/main/java/com/fenglin/cloud/tenant/HttpTenantAdminAccountClient.java b/platform/tenant/src/main/java/com/fenglin/cloud/tenant/HttpTenantAdminAccountClient.java
+index cc42b94..533358f 100644
+--- a/platform/tenant/src/main/java/com/fenglin/cloud/tenant/HttpTenantAdminAccountClient.java
++++ b/platform/tenant/src/main/java/com/fenglin/cloud/tenant/HttpTenantAdminAccountClient.java
+@@ -36,10 +36,11 @@ public class HttpTenantAdminAccountClient implements TenantAdminAccountClient {
+     }
+ 
+     @Override
+-    public Result ensureAdmin(String tenantId, String username, String displayName,
+-                              String employeeId, String mobile, String email) {
++    public Result ensureAdmin(String tenantId, String tenantName, String username,
++                              String displayName, String employeeId, String mobile, String email) {
+         Map<String, Object> body = new LinkedHashMap<>();
+         body.put("tenantId", tenantId);
++        body.put("tenantName", tenantName);
+         body.put("username", username);
+         body.put("displayName", displayName);
+         body.put("employeeId", employeeId);
+diff --git a/platform/tenant/src/main/java/com/fenglin/cloud/tenant/TenantAdminAccountClient.java b/platform/tenant/src/main/java/com/fenglin/cloud/tenant/TenantAdminAccountClient.java
+index da06e7c..2335fc0 100644
+--- a/platform/tenant/src/main/java/com/fenglin/cloud/tenant/TenantAdminAccountClient.java
++++ b/platform/tenant/src/main/java/com/fenglin/cloud/tenant/TenantAdminAccountClient.java
+@@ -6,8 +6,8 @@ package com.fenglin.cloud.tenant;
+  */
+ public interface TenantAdminAccountClient {
+ 
+-    Result ensureAdmin(String tenantId, String username, String displayName, String employeeId,
+-                       String mobile, String email);
++    Result ensureAdmin(String tenantId, String tenantName, String username, String displayName,
++                       String employeeId, String mobile, String email);
+ 
+     Result reissue(String tenantId, String userId);
+ 
+diff --git a/platform/tenant/src/main/java/com/fenglin/cloud/tenant/TenantAdminAccountService.java b/platform/tenant/src/main/java/com/fenglin/cloud/tenant/TenantAdminAccountService.java
+index d19ceaf..8407865 100644
+--- a/platform/tenant/src/main/java/com/fenglin/cloud/tenant/TenantAdminAccountService.java
++++ b/platform/tenant/src/main/java/com/fenglin/cloud/tenant/TenantAdminAccountService.java
+@@ -32,10 +32,11 @@ public class TenantAdminAccountService {
+     }
+ 
+     /** 开通步骤：建号并生成激活链接；IAM 已有同 employeeId 账号时补发令牌。 */
+-    public TenantAdminAccountRepository.Row provision(String tenantId, String provisioningId,
++    public TenantAdminAccountRepository.Row provision(String tenantId, String tenantName,
++                                                      String provisioningId,
+                                                       String username, String displayName,
+                                                       String mobile, String email) {
+-        TenantAdminAccountClient.Result result = client.ensureAdmin(tenantId, username,
++        TenantAdminAccountClient.Result result = client.ensureAdmin(tenantId, tenantName, username,
+                 displayName, INITIAL_ADMIN_EMPLOYEE_ID, mobile, email);
+         return persist(tenantId, provisioningId, result);
+     }
+diff --git a/platform/tenant/src/main/java/com/fenglin/cloud/tenant/suite/TenantProvisioningService.java b/platform/tenant/src/main/java/com/fenglin/cloud/tenant/suite/TenantProvisioningService.java
+index 37132cc..9d0de2e 100644
+--- a/platform/tenant/src/main/java/com/fenglin/cloud/tenant/suite/TenantProvisioningService.java
++++ b/platform/tenant/src/main/java/com/fenglin/cloud/tenant/suite/TenantProvisioningService.java
+@@ -189,8 +189,8 @@ public class TenantProvisioningService {
+                             CreateTenantRequest request = requestOf(provisioning);
+                             CreateTenantRequest.Admin admin = request.admin();
+                             var account = adminAccounts.provision(provisioning.tenantId(),
+-                                    provisioningId, admin.username(), admin.displayName(),
+-                                    admin.mobile(), admin.email());
++                                    request.tenantName(), provisioningId, admin.username(),
++                                    admin.displayName(), admin.mobile(), admin.email());
+                             Map<String, Object> result = new LinkedHashMap<>();
+                             result.put("userId", account.userId());
+                             result.put("username", account.username());
+diff --git a/platform/tenant/src/test/java/com/fenglin/cloud/tenant/TenantAdminAccountTest.java b/platform/tenant/src/test/java/com/fenglin/cloud/tenant/TenantAdminAccountTest.java
+index da01fee..5ae43e6 100644
+--- a/platform/tenant/src/test/java/com/fenglin/cloud/tenant/TenantAdminAccountTest.java
++++ b/platform/tenant/src/test/java/com/fenglin/cloud/tenant/TenantAdminAccountTest.java
+@@ -58,7 +58,7 @@ class TenantAdminAccountTest {
+                 Map.of(), Map.of(), null, null, null);
+         when(billingClient.createSubscription(any())).thenReturn(snapshot);
+         when(billingClient.snapshot(anyString())).thenReturn(snapshot);
+-        when(adminAccountClient.ensureAdmin(anyString(), anyString(), anyString(), anyString(),
++        when(adminAccountClient.ensureAdmin(anyString(), anyString(), anyString(), anyString(), anyString(),
+                 any(), any())).thenReturn(new TenantAdminAccountClient.Result("usr_admin_1", "admin",
+                 "tenant-admin", "PENDING", "activation-token-1", "2026-12-21T08:00:00Z",
+                 "TENANT_ADMIN"));
+diff --git a/platform/tenant/src/test/java/com/fenglin/cloud/tenant/suite/P6ProvisioningSmokeTest.java b/platform/tenant/src/test/java/com/fenglin/cloud/tenant/suite/P6ProvisioningSmokeTest.java
+index 7ed1aa5..c0cedba 100644
+--- a/platform/tenant/src/test/java/com/fenglin/cloud/tenant/suite/P6ProvisioningSmokeTest.java
++++ b/platform/tenant/src/test/java/com/fenglin/cloud/tenant/suite/P6ProvisioningSmokeTest.java
+@@ -68,7 +68,7 @@ class P6ProvisioningSmokeTest {
+                 "2026-12-01T00:00:00Z", "2027-01-01T00:00:00Z", null);
+         when(billingClient.createSubscription(any())).thenReturn(snapshot);
+         when(billingClient.snapshot(anyString())).thenReturn(snapshot);
+-        when(adminAccountClient.ensureAdmin(anyString(), anyString(), anyString(), anyString(),
++        when(adminAccountClient.ensureAdmin(anyString(), anyString(), anyString(), anyString(), anyString(),
+                 any(), any())).thenReturn(new com.fenglin.cloud.tenant.TenantAdminAccountClient.Result(
+                 "usr_p6_admin", "admin", "tenant-admin", "PENDING", "activation-token",
+                 "2027-01-01T00:00:00Z", "TENANT_ADMIN"));
+diff --git a/platform/tenant/src/test/java/com/fenglin/cloud/tenant/suite/TenantProvisioningTest.java b/platform/tenant/src/test/java/com/fenglin/cloud/tenant/suite/TenantProvisioningTest.java
+index c76cdc6..20e4445 100644
+--- a/platform/tenant/src/test/java/com/fenglin/cloud/tenant/suite/TenantProvisioningTest.java
++++ b/platform/tenant/src/test/java/com/fenglin/cloud/tenant/suite/TenantProvisioningTest.java
+@@ -65,6 +65,7 @@ class TenantProvisioningTest {
+                         org.mockito.ArgumentMatchers.anyString(),
+                         org.mockito.ArgumentMatchers.anyString(),
+                         org.mockito.ArgumentMatchers.anyString(),
++                        org.mockito.ArgumentMatchers.anyString(),
+                         org.mockito.ArgumentMatchers.any(),
+                         org.mockito.ArgumentMatchers.any()))
+                 .thenReturn(new com.fenglin.cloud.tenant.TenantAdminAccountClient.Result(
+diff --git a/scripts/start-local.sh b/scripts/start-local.sh
+index 3478c06..ffcebe2 100755
+--- a/scripts/start-local.sh
++++ b/scripts/start-local.sh
+@@ -157,7 +157,10 @@ start_service fl-mid-audit 8084 "$ROOT/platform/audit/target/fl-mid-audit-0.1.0-
+ start_service fl-mid-iam 8081 "$ROOT/platform/iam/target/fl-mid-iam-0.1.0-SNAPSHOT.jar"
+ start_service fl-mid-tenant 8082 "$ROOT/platform/tenant/target/fl-mid-tenant-0.1.0-SNAPSHOT.jar"
+ export FL_BILLING_URI="${FL_BILLING_URI:-http://localhost:8100}"
++# 订阅/席位/套餐变更事件投递租户中台，触发租户状态与权益快照重算（跨端一致性）
++export FL_BILLING_EVENT_SUBSCRIBERS="${FL_BILLING_EVENT_SUBSCRIBERS:-http://localhost:8082/internal/events}"
+ start_service fl-mid-billing 8100 "$ROOT/platform/billing/target/fl-mid-billing-0.1.0-SNAPSHOT.jar"
++unset FL_BILLING_EVENT_SUBSCRIBERS
+ # 套件工厂：bundle 导入/导出与市场审核，租户侧投影经 FL_TENANT_URI 回写
+ export FL_TENANT_URI="${FL_TENANT_URI:-http://localhost:8082}"
+ export FL_SUITE_URI="${FL_SUITE_URI:-http://localhost:8103}"

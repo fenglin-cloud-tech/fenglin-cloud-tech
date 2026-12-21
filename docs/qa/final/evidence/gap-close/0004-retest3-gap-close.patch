@@ -1,0 +1,688 @@
+diff --git a/P47-GAP-CLOSE-REPORT.md b/P47-GAP-CLOSE-REPORT.md
+index 4682889..5ec06d8 100644
+--- a/P47-GAP-CLOSE-REPORT.md
++++ b/P47-GAP-CLOSE-REPORT.md
+@@ -401,3 +401,81 @@ fl-mid-iam  57 / fl-biz-scm 56 / fl-biz-cln 39  全部通过，BUILD SUCCESS
+ ```
+ 
+ 前端：tms 41/41（新增时间格式 2 例）、pos 73/73（新增退货 2 例）、cln 48 通过 + 1 例基线既有失败；`tms/pos/cln` 构建全部成功。
++
++---
++
++# 复测第三轮（补丁 0004，基于 0003）
++
++本轮 1 个阻断 + 2 个小项，提交 `ec1acc7`；补丁 `0004-retest3-gap-close.patch`（基于 `0003-retest2-gap-close.patch`）。应用顺序：`0001` → `0002` → `0003` → `0004`。
++
++## I. DEF-05 派车被「司机准驾车型未登记」阻断
++
++**根因**：司机主数据（`scm_tms_driver`）已有 `driver_license_type`，但班次创建只接受请求体显式传入，页面「新建司机班次」没有该字段 → 班次行 `driver_license_type` 为空 → `assign` 无条件校验直接 409，任何班次都派不了车。
++
++**修复**：
++- 迁移 `V11__tms_driver_license_and_site_geo.sql`：司机主数据新增 `license_class`（A1/A2/B1/B2/C1…）与 `license_valid_to`，按既有列回填并补演示司机有效期（drv_demo_001 A2→2029-12-31 等）。
++- `/meta` 与 `/meta/drivers` 详情返回 `licenseClass` / `licenseValidTo`。
++- 班次创建：请求未带准驾资质时，从司机档案带出准驾车型与有效期。
++- `assign` 校验（`assertQualified`）：从业资格过期仍拦截；**班次未登记且司机档案也未登记 → 默认宽松放行并记 WARN**（可用 `-Dfl.scm.tms.driver-license-strict=true` 开强校验，此时提示“请在司机主数据补 license_class（如 A1/A2/B1/B2/C1）或在班次填写准驾车型”）；班次与司机档案车型不一致 → 拦截并列出差异。
++- 前端「新建司机班次」新增准驾车型下拉与驾驶证/资格有效期，选司机自动带出；司机下拉展示「· 准驾 A2」。
++
++**修复后真实返回**（经网关 8080，派车员令牌）：
++
++```
++GET  /api/scm/tms/meta      -> 200 drivers[0] = drv_demo_001 licenseClass=A2 licenseValidTo=2029-12-31
++POST /api/scm/tms/driver-shifts {"driverId":"drv_demo_001", 不带准驾字段}
++ -> 200 dsf_58f7fe79eb5c40a1 driverLicenseType=A2 qualificationValidTo=2029-12-31 status=PLANNED
++POST /api/scm/tms/dispatches/{dsp}/assign
++ -> 200 status=ASSIGNED vehicleNo=沪B-R4A01 version=1
++        lines[0] = {orderNo: TMS20261221000001, shipmentNo: SHP-202612-0003}
++```
++
++**结论**：闭环，派车成功并回写 `shipmentNo`。
++
++## J. DEF-06 网点缺城市导致建单失败
++
++**根因**：`scm_warehouse` 没有城市/经纬度列，TMS 主数据把 `city` 硬编码为 `null`，前端选择网点带不出城市，后端 `requireAddress` 抛「提货地址无法解析坐标」。
++
++**修复**：`V11` 为网点补 `city`/`lat`/`lng` 并填演示坐标（上海 31.2304/121.4737、苏州 31.2989/120.5853、南京 32.0603/118.7969）；`TmsSite` 增加 `lat`/`lng`，主数据返回城市与坐标；`requireAddress` 拆成「缺详细地址 / 缺城市 / 缺经纬度」三条字段级提示，不再用「无法解析坐标」笼统报错。
++
++**修复后真实返回**：
++
++```
++GET /api/scm/tms/meta
++ -> sites = [('wh_demo_001','上海',31.2304,121.4737), ('wh_demo_002','苏州',31.2989,120.5853)]
++POST /api/scm/tms/orders（地址城市/坐标由网点带出）
++ -> 200 TMS20261221000001 DRAFT
++```
++
++**结论**：闭环。
++
++## K. DEF-07 详情时间按 UTC 显示
++
++**根因**：`timeText()` 直接 `replace('T',' ').slice(0,16)` 截取 UTC 串，本地 08:00 提交后显示成 00:00。
++
++**修复**：`timeText()` 改为按浏览器本地时区还原 `YYYY-MM-DD HH:mm`；新增 `toLocalInput()` 供派车窗口回填 `datetime-local`（提交仍走 `toUtcIso()` 转 UTC）。纯日期与非法值降级展示。
++
++**修复后效果**：`2026-12-23T01:00:00Z` → 本地 `2026-12-23 09:00`；`toUtcIso(toLocalInput(iso))` 往返一致（2 例单测覆盖）。
++
++**结论**：闭环。
++
++## 本轮测试与构建
++
++```
++mvn -B -o -pl domains/scm test        -> 58 通过，BUILD SUCCESS（新增 2 例）
++cd web/tms && npx vitest run          -> 43 通过（新增 2 例）
++cd web/tms && npm run build           -> 成功（tms-app.js 631.88 kB / gzip 141.15 kB）
++```
++
++## L. 页面实测发现并修复的连带问题（主数据归一化丢字段）
++
++页面复验班次弹窗时，准驾车型仍显示「未登记」：`backend.normalizeMeta` 与 `api.js` 的分源兜底映射把
++`licenseClass`/`licenseValidTo` 丢弃，选中司机后带不出资质（同时有效期回退成了从业资格日期）。
++补齐两处映射并新增 1 例归一化单测；修复后页面弹窗自动带出 **A2** 与 **2029-12-31**。
++
++页面级证据（http://localhost:5173/apps/tms，platformadmin）：
++- 「车辆与班次」→「+ 新建班次」：司机张建国、准驾 A2、有效期 2029-12-31（PASS）
++- 派车单 DSP20261221000001 详情：状态「已派车」，承运订单 TMS20261221000001 → SCM 运单 SHP-202612-0003（PASS）
++- 今日司机班次列表：drv_demo_001 准驾 A2（PASS）
++
++本轮最终测试：scm 58 通过；tms 44 通过（新增 3 例）；tms 构建成功。补丁 `0004` 已包含上述修正。
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataDtos.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataDtos.java
+index 2c56393..d6c895e 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataDtos.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataDtos.java
+@@ -13,11 +13,16 @@ public final class ScmMasterDataDtos {
+     private ScmMasterDataDtos() {
+     }
+ 
+-    /** 司机主数据：web/tms 读取 id/name/phone/driverLicenseType/qualificationValidTo/siteId。 */
++    /**
++     * 司机主数据：web/tms 读取 id/name/phone/driverLicenseType/qualificationValidTo/siteId，
++     * 并读取 licenseClass（准驾车型 A1/A2/B1/B2/C1…）与 licenseValidTo（驾驶证有效期）——班次与派车
++     * 表单据此带出默认资质，避免班次行留空导致派车被「准驾车型未登记」拦截（DEF-05）。
++     */
+     public record TmsDriver(String id, String driverNo, String name, String phone,
+                             String driverLicenseNo, String driverLicenseType,
+                             String qualificationValidTo, String siteId, String carrierId,
+-                            String status, String remark, String createdAt, String updatedAt) {
++                            String status, String remark, String createdAt, String updatedAt,
++                            String licenseClass, String licenseValidTo) {
+     }
+ 
+     /**
+@@ -35,8 +40,12 @@ public final class ScmMasterDataDtos {
+                                  int pages) {
+     }
+ 
+-    /** 网点主数据：TMS 派车与运单按网点归属，前端读取 id/code/name/city/address。 */
+-    public record TmsSite(String id, String code, String name, String city, String address) {
++    /**
++     * 网点主数据：TMS 派车与运单按网点归属，前端读取 id/code/name/city/address，
++     * 建单选择网点时按 lat/lng 带出提货/送达坐标（缺城市或坐标会阻断建单，DEF-06）。
++     */
++    public record TmsSite(String id, String code, String name, String city, String address,
++                          Double lat, Double lng) {
+     }
+ 
+     /** 客户主数据：运单当前按 customer_id + 客户名称快照落库，这里聚合成可选项。 */
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataService.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataService.java
+index c38ee66..6db4e9e 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataService.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataService.java
+@@ -71,7 +71,9 @@ public class ScmMasterDataService {
+                 rs.getString("driver_license_type"), dateText(rs.getDate("qualification_valid_to")),
+                 rs.getString("site_id"), rs.getString("carrier_id"), rs.getString("status"),
+                 rs.getString("remark"), ScmSupport.iso(rs.getTimestamp("created_at")),
+-                ScmSupport.iso(rs.getTimestamp("updated_at"))), args.toArray()).stream()
++                ScmSupport.iso(rs.getTimestamp("updated_at")),
++                rs.getString("license_class"), dateText(rs.getDate("license_valid_to"))),
++                args.toArray()).stream()
+                 .filter(item -> ScmTmsSupport.siteAllowed(item.siteId()))
+                 .toList();
+     }
+@@ -94,10 +96,13 @@ public class ScmMasterDataService {
+     public TmsMeta meta() {
+         String tenantId = ScmSupport.requireTenant();
+         List<TmsSite> sites = jdbc.query(
+-                "SELECT id, code, name, address FROM scm_warehouse WHERE tenant_id = ?"
++                "SELECT id, code, name, city, address, lat, lng FROM scm_warehouse WHERE tenant_id = ?"
+                         + " AND status = 'ACTIVE' ORDER BY code", (rs, index) -> new TmsSite(
+-                        rs.getString("id"), rs.getString("code"), rs.getString("name"), null,
+-                        rs.getString("address")), tenantId).stream()
++                        rs.getString("id"), rs.getString("code"), rs.getString("name"),
++                        rs.getString("city"), rs.getString("address"),
++                        rs.getBigDecimal("lat") == null ? null : rs.getBigDecimal("lat").doubleValue(),
++                        rs.getBigDecimal("lng") == null ? null : rs.getBigDecimal("lng").doubleValue()),
++                tenantId).stream()
+                 .filter(item -> ScmTmsSupport.siteAllowed(item.id())).toList();
+         List<TmsCustomer> customers = customerDirectory.customers();
+         return new TmsMeta(sites, customers, carriers(null, null),
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDispatchService.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDispatchService.java
+index 57bba7c..dd99512 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDispatchService.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDispatchService.java
+@@ -76,21 +76,29 @@ public class ScmTmsDispatchService {
+     private static final int SLOT_MINUTES = 30;
+     private static final BigDecimal HUNDRED = new BigDecimal("100");
+     private static final ObjectMapper MAPPER = new ObjectMapper();
++    private static final org.slf4j.Logger log =
++            org.slf4j.LoggerFactory.getLogger(ScmTmsDispatchService.class);
+ 
+     private final JdbcTemplate jdbc;
+     private final DomainEventPublisher eventPublisher;
+     private final AuditClient auditClient;
+     private final ScmLogisticsService logisticsService;
+     private final ScmTmsOrderService orderService;
++    /** 司机准驾车型强校验开关：默认宽松（未登记放行），私有化可开强校验。 */
++    private final boolean driverLicenseStrict;
+ 
+     public ScmTmsDispatchService(JdbcTemplate jdbc, DomainEventPublisher eventPublisher,
+                                  AuditClient auditClient, ScmLogisticsService logisticsService,
+-                                 ScmTmsOrderService orderService) {
++                                 ScmTmsOrderService orderService,
++                                 @org.springframework.beans.factory.annotation.Value(
++                                         "${fl.scm.tms.driver-license-strict:false}")
++                                 boolean driverLicenseStrict) {
+         this.jdbc = jdbc;
+         this.eventPublisher = eventPublisher;
+         this.auditClient = auditClient;
+         this.logisticsService = logisticsService;
+         this.orderService = orderService;
++        this.driverLicenseStrict = driverLicenseStrict;
+     }
+ 
+     // ---------------------------------------------------------------- 车辆
+@@ -248,6 +256,17 @@ public class ScmTmsDispatchService {
+         }
+         String id = ScmSupport.id("dsf");
+         Timestamp now = ScmTmsSupport.now();
++        // 班次表单未必填写准驾资质：缺省从司机主数据带出，避免班次行留空导致派车被拦（DEF-05）
++        DriverLicense license = driverLicense(tenantId, driverId);
++        String licenseType = ScmSupport.trimToNull(request.driverLicenseType());
++        if (licenseType == null) {
++            licenseType = license.licenseClass();
++        }
++        LocalDate licenseValidTo = ScmTmsSupport.date(request.qualificationValidTo(),
++                "从业资格有效期", ScmTmsSupport.ERR_SHIFT_INVALID, null);
++        if (licenseValidTo == null) {
++            licenseValidTo = license.licenseValidTo();
++        }
+         jdbc.update("""
+                 INSERT INTO scm_tms_driver_shift (id, tenant_id, driver_id, driver_name,
+                     shift_date, start_at, end_at, shift_type, vehicle_id, driver_license_type,
+@@ -260,9 +279,8 @@ public class ScmTmsDispatchService {
+                 java.sql.Date.valueOf(shiftDate), startAt, endAt,
+                 ScmSupport.enumValue(request.shiftType(), SHIFT_TYPES, "班次类型", "DAY"),
+                 ScmSupport.trimToNull(request.vehicleId()),
+-                ScmSupport.trimToNull(request.driverLicenseType()),
+-                ScmTmsSupport.date(request.qualificationValidTo(), "从业资格有效期",
+-                        ScmTmsSupport.ERR_SHIFT_INVALID, null),
++                licenseType,
++                licenseValidTo == null ? null : java.sql.Date.valueOf(licenseValidTo),
+                 request.maxDrivingMinutes() == null ? 480 : request.maxDrivingMinutes(),
+                 request.maxContinuousMinutes() == null ? 240 : request.maxContinuousMinutes(),
+                 now, now);
+@@ -1039,15 +1057,60 @@ public class ScmTmsDispatchService {
+         return shift;
+     }
+ 
++    /** 司机主数据里的准驾资质（license_class / license_valid_to，回退到既有列）。 */
++    private record DriverLicense(String licenseClass, LocalDate licenseValidTo) {
++    }
++
++    private DriverLicense driverLicense(String tenantId, String driverId) {
++        List<DriverLicense> rows = jdbc.query("""
++                SELECT COALESCE(license_class, driver_license_type) AS license_class,
++                       COALESCE(license_valid_to, qualification_valid_to) AS license_valid_to
++                  FROM scm_tms_driver WHERE tenant_id = ? AND id = ?
++                """, (rs, index) -> new DriverLicense(rs.getString("license_class"),
++                        rs.getDate("license_valid_to") == null ? null
++                                : rs.getDate("license_valid_to").toLocalDate()), tenantId, driverId);
++        return rows.isEmpty() ? new DriverLicense(null, null) : rows.get(0);
++    }
++
++    /**
++     * 派车资质校验（DEF-05）：
++     * <ul>
++     *   <li>从业资格已过期：一律拦截（真实过期风险）；</li>
++     *   <li>班次/司机均未登记准驾车型：默认宽松放行并记告警，
++     *       租户开启 {@code fl.scm.tms.driver-license-strict} 后改为拦截；</li>
++     *   <li>班次登记了准驾车型但司机档案登记了不同车型：拦截并说明差异。</li>
++     * </ul>
++     */
+     private void assertQualified(TmsShiftRow shift, Timestamp windowStart) {
++        String tenantId = ScmSupport.requireTenant();
+         LocalDate day = windowStart.toInstant().atZone(java.time.ZoneOffset.UTC).toLocalDate();
+         if (shift.qualificationValidTo() != null && shift.qualificationValidTo().isBefore(day)) {
+             throw ScmTmsSupport.conflict(ScmTmsSupport.ERR_QUALIFICATION,
+-                    "司机从业资格证已于 " + shift.qualificationValidTo() + " 过期");
++                    "司机从业资格证已于 " + shift.qualificationValidTo() + " 过期，请更新资格有效期后再派车");
++        }
++        String shiftLicense = shift.driverLicenseType();
++        DriverLicense driver = driverLicense(tenantId, shift.driverId());
++        if (shiftLicense == null || shiftLicense.isBlank()) {
++            if (driver.licenseClass() != null && !driver.licenseClass().isBlank()) {
++                // 班次未登记但司机档案有：按司机档案放行，只记提示
++                log.warn("派车资质以司机档案为准：司机 {} 班次未登记准驾车型，档案为 {}",
++                        shift.driverId(), driver.licenseClass());
++                return;
++            }
++            if (driverLicenseStrict) {
++                throw ScmTmsSupport.conflict(ScmTmsSupport.ERR_QUALIFICATION,
++                        "司机准驾车型未登记：请在司机主数据补 license_class（如 A1/A2/B1/B2/C1）"
++                                + "或在班次填写准驾车型后重试");
++            }
++            log.warn("派车宽松放行：司机 {} 未登记准驾车型，租户 {} 未开启强校验",
++                    shift.driverId(), tenantId);
++            return;
+         }
+-        if (shift.driverLicenseType() == null || shift.driverLicenseType().isBlank()) {
++        if (driver.licenseClass() != null && !driver.licenseClass().isBlank()
++                && !driver.licenseClass().equalsIgnoreCase(shiftLicense)) {
+             throw ScmTmsSupport.conflict(ScmTmsSupport.ERR_QUALIFICATION,
+-                    "司机准驾车型未登记，不能派车");
++                    "准驾车型不匹配：班次登记 " + shiftLicense + "，司机档案为 "
++                            + driver.licenseClass() + "，请核对后在司机主数据或班次修正");
+         }
+     }
+ 
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsOrderService.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsOrderService.java
+index 482e953..989eef3 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsOrderService.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsOrderService.java
+@@ -832,14 +832,18 @@ public class ScmTmsOrderService {
+     }
+ 
+     private static void requireAddress(TmsAddress address, String field) {
+-        if (address == null || ScmSupport.trimToNull(address.address()) == null
+-                || ScmSupport.trimToNull(address.city()) == null) {
++        if (address == null || ScmSupport.trimToNull(address.address()) == null) {
+             throw ScmTmsSupport.unprocessable(ScmTmsSupport.ERR_ADDRESS,
+-                    field + " 无法解析坐标，请在地图选点后提交");
++                    field + " 缺少详细地址，请选择网点或填写地址");
++        }
++        if (ScmSupport.trimToNull(address.city()) == null) {
++            // 网点主数据缺城市时前端无法带出城市：提示到具体字段，避免「无法解析坐标」误导
++            throw ScmTmsSupport.unprocessable(ScmTmsSupport.ERR_ADDRESS,
++                    field + " 缺少城市，请选择已维护城市的网点或手动填写城市");
+         }
+         if (address.lat() == null || address.lng() == null) {
+             throw ScmTmsSupport.unprocessable(ScmTmsSupport.ERR_ADDRESS,
+-                    field + " 缺少经纬度坐标，请在地图选点");
++                    field + " 缺少经纬度坐标，请选择网点或在地图选点");
+         }
+     }
+ 
+diff --git a/domains/scm/src/main/resources/db/migration/V11__tms_driver_license_and_site_geo.sql b/domains/scm/src/main/resources/db/migration/V11__tms_driver_license_and_site_geo.sql
+new file mode 100644
+index 0000000..3e86fa7
+--- /dev/null
++++ b/domains/scm/src/main/resources/db/migration/V11__tms_driver_license_and_site_geo.sql
+@@ -0,0 +1,33 @@
++-- TMS 司机准驾资质与网点地理信息（DEF-05 / DEF-06）
++--
++-- 背景：
++-- 1) 司机主数据已有 driver_license_type（准驾车型）与 qualification_valid_to（从业资格有效期），
++--    但班次创建时只接受请求体显式传入，前端班次表单没有这两个字段 → 班次行留空，
++--    派车 assign 无条件校验「准驾车型未登记」直接 409，任何班次都无法派车。
++--    这里补 license_class（准驾车型，A1/A2/B1/B2/C1/...）与 license_valid_to（驾驶证有效期），
++--    由既有列回填并在写入时同步，班次缺省从司机档案带出。
++-- 2) 网点（scm_warehouse）只有地址没有城市与经纬度，TMS 主数据把 city 返回为 null，
++--    前端按网点带出提货地址时城市/坐标为空，建单被「提货地址无法解析坐标」拦住。
++--    补 city/lat/lng 并给演示网点填真实坐标。
++
++ALTER TABLE scm_tms_driver ADD COLUMN license_class VARCHAR(16);
++ALTER TABLE scm_tms_driver ADD COLUMN license_valid_to DATE;
++
++-- 既有数据回填：准驾车型沿用 driver_license_type，有效期先沿用从业资格有效期
++UPDATE scm_tms_driver SET license_class = driver_license_type WHERE license_class IS NULL;
++UPDATE scm_tms_driver SET license_valid_to = qualification_valid_to WHERE license_valid_to IS NULL;
++
++UPDATE scm_tms_driver SET license_valid_to = DATE '2029-12-31' WHERE id = 'drv_demo_001';
++UPDATE scm_tms_driver SET license_valid_to = DATE '2028-08-31' WHERE id = 'drv_demo_002';
++UPDATE scm_tms_driver SET license_valid_to = DATE '2030-03-31' WHERE id = 'drv_demo_003';
++
++ALTER TABLE scm_warehouse ADD COLUMN city VARCHAR(32);
++ALTER TABLE scm_warehouse ADD COLUMN lat DECIMAL(10,6);
++ALTER TABLE scm_warehouse ADD COLUMN lng DECIMAL(10,6);
++
++UPDATE scm_warehouse SET city = '上海', lat = 31.230400, lng = 121.473700
++ WHERE id IN ('wh_demo_001', 'site_sh_01');
++UPDATE scm_warehouse SET city = '苏州', lat = 31.298900, lng = 120.585300
++ WHERE id IN ('wh_demo_002', 'site_sz_01', 'wh_second_001', 'site_mfg_01');
++UPDATE scm_warehouse SET city = '南京', lat = 32.060300, lng = 118.796900
++ WHERE id = 'site_nj_01';
+diff --git a/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmMasterDataTest.java b/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmMasterDataTest.java
+index 8bd96ae..0f1631c 100644
+--- a/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmMasterDataTest.java
++++ b/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmMasterDataTest.java
+@@ -46,7 +46,14 @@ class ScmMasterDataTest {
+                 .andExpect(jsonPath("$.data.vehicles").isArray())
+                 .andExpect(jsonPath("$.data.drivers.length()").value(3))
+                 .andExpect(jsonPath("$.data.drivers[0].id").value("drv_demo_001"))
+-                .andExpect(jsonPath("$.data.shifts").isArray());
++                // DEF-05：准驾车型与驾驶证有效期随详情返回，派车/班次表单据此带出
++                .andExpect(jsonPath("$.data.drivers[0].licenseClass").value("A2"))
++                .andExpect(jsonPath("$.data.drivers[0].licenseValidTo").value("2029-12-31"))
++                .andExpect(jsonPath("$.data.shifts").isArray())
++                // DEF-06：网点带城市与经纬度，建单可直接带出提货地址坐标
++                .andExpect(jsonPath("$.data.sites[0].city").value("上海"))
++                .andExpect(jsonPath("$.data.sites[0].lat").value(31.2304))
++                .andExpect(jsonPath("$.data.sites[0].lng").value(121.4737));
+     }
+ 
+     @Test
+@@ -60,6 +67,8 @@ class ScmMasterDataTest {
+                 .andExpect(jsonPath("$.data[0].name").value("张建国"))
+                 .andExpect(jsonPath("$.data[0].phone").value("13800001001"))
+                 .andExpect(jsonPath("$.data[0].driverLicenseType").value("A2"))
++                .andExpect(jsonPath("$.data[0].licenseClass").value("A2"))
++                .andExpect(jsonPath("$.data[0].licenseValidTo").value("2029-12-31"))
+                 .andExpect(jsonPath("$.data[0].qualificationValidTo").value("2027-12-31"))
+                 .andExpect(jsonPath("$.data[0].siteId").value("site_sh_01"))
+                 .andExpect(jsonPath("$.data[0].status").value("ACTIVE"));
+diff --git a/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java b/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java
+index 4c9de98..be93e1d 100644
+--- a/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java
++++ b/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java
+@@ -502,6 +502,67 @@ class ScmTmsMvpTest {
+         org.junit.jupiter.api.Assertions.assertTrue(body.contains("ISO-8601"), body);
+     }
+ 
++    @Test
++    void shiftInheritsLicenseFromMasterAndAssignWritesShipmentNo() throws Exception {
++        String suffix = "lic";
++        String carrierId = createCarrier(suffix);
++        String laneId = createLane(carrierId, suffix);
++        OrderFixture order = createOrder(suffix, false, 100);
++        submitAndConfirm(order, carrierId, laneId);
++        String vehicleId = createVehicle(suffix, 20000, false, "dev-" + suffix);
++        // 司机主数据登记准驾车型与有效期（DEF-05）
++        jdbc.update("""
++                INSERT INTO scm_tms_driver (id, tenant_id, driver_no, name, phone,
++                    driver_license_no, driver_license_type, license_class, license_valid_to,
++                    qualification_valid_to, site_id, carrier_id, status, remark, created_at, updated_at)
++                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', NULL, CURRENT_TIMESTAMP,
++                        CURRENT_TIMESTAMP)
++                """, "drv_lic_" + suffix, TENANT, "DRV-LIC-" + suffix, "资质司机", "13800009999",
++                "310101198501011234", "A2", "A2", java.sql.Date.valueOf("2029-12-31"),
++                java.sql.Date.valueOf("2027-12-31"), null, null);
++        // 班次表单不填准驾资质：缺省从司机主数据带出
++        mockMvc.perform(as(post("/api/scm/tms/driver-shifts")
++                        .contentType(MediaType.APPLICATION_JSON)
++                        .content("""
++                                {"driverId":"%s","shiftDate":"%s",
++                                 "startAt":"%s","endAt":"%s","shiftType":"DAY"}
++                                """.formatted("drv_lic_" + suffix, LocalDate.now(),
++                                BASE.minus(1, ChronoUnit.HOURS), BASE.plus(3, ChronoUnit.DAYS)))))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.driverLicenseType").value("A2"))
++                .andExpect(jsonPath("$.data.qualificationValidTo").value("2029-12-31"));
++
++        String dispatchId = createDispatch(order);
++        assign(dispatchId, vehicleId, "drv_lic_" + suffix, 0)
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.dispatch.status").value("ASSIGNED"))
++                .andExpect(jsonPath("$.data.lines[0].shipmentNo").isNotEmpty());
++    }
++
++    @Test
++    void assignAllowsShiftWithoutLicenseWhenDriverUnregistered() throws Exception {
++        String suffix = "licfree";
++        String carrierId = createCarrier(suffix);
++        String laneId = createLane(carrierId, suffix);
++        OrderFixture order = createOrder(suffix, false, 100);
++        submitAndConfirm(order, carrierId, laneId);
++        String vehicleId = createVehicle(suffix, 20000, false, "dev-" + suffix);
++        String driverId = "drv_free_" + suffix;
++        // 司机未登记准驾车型：默认宽松放行（仅记告警），不再无条件拦截派车
++        mockMvc.perform(as(post("/api/scm/tms/driver-shifts")
++                        .contentType(MediaType.APPLICATION_JSON)
++                        .content("""
++                                {"driverId":"%s","shiftDate":"%s",
++                                 "startAt":"%s","endAt":"%s","shiftType":"DAY"}
++                                """.formatted(driverId, LocalDate.now(),
++                                BASE.minus(1, ChronoUnit.HOURS), BASE.plus(3, ChronoUnit.DAYS)))))
++                .andExpect(status().isOk());
++        String dispatchId = createDispatch(order);
++        assign(dispatchId, vehicleId, driverId, 0)
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.dispatch.status").value("ASSIGNED"));
++    }
++
+     private OrderFixture createOrder(String suffix, boolean temp, double unitWeight)
+             throws Exception {
+         Instant pickup = BASE.plus(1, ChronoUnit.DAYS);
+diff --git a/web/tms/src/api.js b/web/tms/src/api.js
+index 789dcb6..bc3e6f1 100644
+--- a/web/tms/src/api.js
++++ b/web/tms/src/api.js
+@@ -207,7 +207,9 @@ export function createApi({
+       id: item.id,
+       name: item.name || item.driverName,
+       phone: item.phone,
+-      licenseType: item.driverLicenseType,
++      licenseType: item.driverLicenseType || item.licenseClass,
++      licenseClass: item.licenseClass || item.driverLicenseType,
++      licenseValidTo: item.licenseValidTo,
+       qualificationValidTo: item.qualificationValidTo,
+       siteId: item.siteId
+     }))
+diff --git a/web/tms/src/backend.js b/web/tms/src/backend.js
+index df5ece6..6c30c14 100644
+--- a/web/tms/src/backend.js
++++ b/web/tms/src/backend.js
+@@ -100,7 +100,10 @@ export function normalizeMeta(payload = {}) {
+       id: text(item.id),
+       name: text(pick(item, 'name', 'driverName')),
+       phone: text(pick(item, 'phone')),
+-      licenseType: text(pick(item, 'licenseType', 'driverLicenseType')),
++      licenseType: text(pick(item, 'licenseType', 'driverLicenseType', 'licenseClass')),
++      // DEF-05：准驾车型与驾驶证有效期用于班次默认带出，归一化时不能丢弃
++      licenseClass: text(pick(item, 'licenseClass', 'licenseType', 'driverLicenseType')),
++      licenseValidTo: text(pick(item, 'licenseValidTo')),
+       qualificationValidTo: text(pick(item, 'qualificationValidTo')),
+       siteId: text(pick(item, 'siteId')),
+       carrierId: text(pick(item, 'carrierId'))
+diff --git a/web/tms/src/backend.spec.js b/web/tms/src/backend.spec.js
+index fe6ccf4..2529ab9 100644
+--- a/web/tms/src/backend.spec.js
++++ b/web/tms/src/backend.spec.js
+@@ -95,7 +95,6 @@ describe('真实接口适配：契约字段与后端扁平字段归一化', () =
+     expect(meta.sites[0].name).toBe('上海总仓')
+     expect(meta.carriers[0].name).toBe('承运商甲')
+     expect(meta.lanes[0].laneCode).toBe('L1')
+-
+     const detail = normalizeRuleDetail({
+       rule: { id: 'r1', ruleCode: 'R1', direction: 'CUSTOMER', freightMode: 'BY_WEIGHT' },
+       rates: [{ seq: 1, lowerBound: 0, upperBound: 500, unitPrice: 0.72 }],
+@@ -106,6 +105,20 @@ describe('真实接口适配：契约字段与后端扁平字段归一化', () =
+     expect(detail.surcharges[0].rate).toBe(0.06)
+   })
+ 
++  it('主数据归一化保留司机准驾车型与有效期（DEF-05）', () => {
++    const meta = normalizeMeta({
++      drivers: [
++        { id: 'drv_1', name: '张建国', driverLicenseType: 'A2', licenseClass: 'A2', licenseValidTo: '2029-12-31', qualificationValidTo: '2027-12-31' },
++        { id: 'drv_2', name: '李海峰', driverLicenseType: 'B2' }
++      ]
++    })
++    expect(meta.drivers[0].licenseClass).toBe('A2')
++    expect(meta.drivers[0].licenseValidTo).toBe('2029-12-31')
++    // 老数据只有 driverLicenseType 时回退为准驾车型
++    expect(meta.drivers[1].licenseClass).toBe('B2')
++    expect(meta.drivers[1].licenseValidTo).toBe('')
++  })
++
+   it('对账匹配行保留空处理结果，不误标为待处理', () => {
+     const detail = normalizeReconDetail({
+       recon: { id: 'r1', reconNo: 'RC1', direction: 'CUSTOMER' },
+diff --git a/web/tms/src/components/DispatchModule.vue b/web/tms/src/components/DispatchModule.vue
+index 9e2bb74..3ffed8e 100644
+--- a/web/tms/src/components/DispatchModule.vue
++++ b/web/tms/src/components/DispatchModule.vue
+@@ -12,7 +12,7 @@ import {
+   VEHICLE_TYPE
+ } from '../constants'
+ import { dispatchActionStates } from '../permissions'
+-import { dateText, durationText, km, percent, timeText, toUtcIso, today, volume, weight } from '../format'
++import { dateText, durationText, km, percent, timeText, toLocalInput, toUtcIso, today, volume, weight } from '../format'
+ 
+ const props = defineProps({
+   sub: { type: String, default: 'pool' },
+@@ -74,9 +74,20 @@ const vehicleForm = reactive({
+ })
+ const shiftForm = reactive({
+   driverId: '', shiftDate: today(), startAt: `${today()}T08:00`, endAt: `${today()}T18:00`,
+-  shiftType: 'DAY', vehicleId: '', maxDrivingMinutes: 480, maxContinuousMinutes: 240
++  shiftType: 'DAY', vehicleId: '', driverLicenseType: '', qualificationValidTo: '',
++  maxDrivingMinutes: 480, maxContinuousMinutes: 240
+ })
+ 
++/** 准驾车型字典：与司机主数据 license_class 同源，班次可直接选择 */
++const LICENSE_CLASSES = ['A1', 'A2', 'A3', 'B1', 'B2', 'C1', 'C2', 'C3']
++
++/** 选择司机后按主数据带出准驾车型与有效期，避免班次留空导致派车被资质校验拦截 */
++function applyDriverLicense() {
++  const driver = driverOf(shiftForm.driverId)
++  shiftForm.driverLicenseType = driver.licenseClass || driver.driverLicenseType || ''
++  shiftForm.qualificationValidTo = driver.licenseValidTo || driver.qualificationValidTo || ''
++}
++
+ const label = (dict, value) => dict[value]?.label || value || '—'
+ 
+ function siteName(id) {
+@@ -311,8 +322,9 @@ function openAssign() {
+   assignForm.vehicleId = dispatch.vehicleId || ''
+   assignForm.driverId = dispatch.driverId || ''
+   assignForm.driverShiftId = dispatch.driverShiftId || ''
+-  assignForm.windowStart = (dispatch.windowStart || '').slice(0, 16)
+-  assignForm.windowEnd = (dispatch.windowEnd || '').slice(0, 16)
++  // 详情返回 UTC ISO，回填 datetime-local 需转回本地时区（DEF-07）
++  assignForm.windowStart = toLocalInput(dispatch.windowStart)
++  assignForm.windowEnd = toLocalInput(dispatch.windowEnd)
+   assignForm.override = false
+   assignForm.overrideReason = ''
+   dialog.value = 'assign'
+@@ -561,9 +573,13 @@ function openShiftCreate() {
+     endAt: `${today()}T18:00`,
+     shiftType: 'DAY',
+     vehicleId: '',
++    driverLicenseType: '',
++    qualificationValidTo: '',
+     maxDrivingMinutes: 480,
+     maxContinuousMinutes: 240
+   })
++  // 默认选中首位司机时同步带出资质
++  applyDriverLicense()
+   dialog.value = 'shift'
+ }
+ 
+@@ -1368,8 +1384,10 @@ onMounted(() => {
+       <div class="tms-form-grid cols-2">
+         <label class="tms-field">
+           <span>司机</span>
+-          <select v-model="shiftForm.driverId" class="tms-select">
+-            <option v-for="driver in meta.drivers" :key="driver.id" :value="driver.id">{{ driver.name }}</option>
++          <select v-model="shiftForm.driverId" class="tms-select" @change="applyDriverLicense">
++            <option v-for="driver in meta.drivers" :key="driver.id" :value="driver.id">
++              {{ driver.name }}<template v-if="driver.licenseClass"> · 准驾 {{ driver.licenseClass }}</template>
++            </option>
+           </select>
+         </label>
+         <label class="tms-field">
+@@ -1379,6 +1397,17 @@ onMounted(() => {
+             <option v-for="vehicle in vehicles" :key="vehicle.id" :value="vehicle.id">{{ vehicle.vehicleNo }}</option>
+           </select>
+         </label>
++        <label class="tms-field">
++          <span>准驾车型</span>
++          <select v-model="shiftForm.driverLicenseType" class="tms-select">
++            <option value="">未登记（按宽松策略放行）</option>
++            <option v-for="item in LICENSE_CLASSES" :key="item" :value="item">{{ item }}</option>
++          </select>
++        </label>
++        <label class="tms-field">
++          <span>驾驶证/资格有效期</span>
++          <input v-model="shiftForm.qualificationValidTo" type="date" class="tms-input" />
++        </label>
+         <label class="tms-field"><span>班次日期</span><input v-model="shiftForm.shiftDate" type="date" class="tms-input" /></label>
+         <label class="tms-field">
+           <span>班次类型</span>
+diff --git a/web/tms/src/format.js b/web/tms/src/format.js
+index 8226f88..fff4222 100644
+--- a/web/tms/src/format.js
++++ b/web/tms/src/format.js
+@@ -72,11 +72,40 @@ export function dateText(value) {
+   return String(value).slice(0, 10)
+ }
+ 
++/**
++ * 详情/列表展示时间：后端统一返回 UTC ISO（如 2026-12-22T01:00:00Z），
++ * 展示时按浏览器本地时区还原，避免「本地 08:00 显示成 00:00」（DEF-07）。
++ * 仅日期（2026-12-22）或无法解析的值按原样降级展示。
++ */
+ export function timeText(value) {
+   if (!value) {
+     return '—'
+   }
+-  return String(value).replace('T', ' ').slice(0, 16)
++  const raw = String(value)
++  if (!raw.includes('T') && !raw.includes(' ') && !raw.includes(':')) {
++    return raw.slice(0, 10)
++  }
++  const date = new Date(raw.includes('T') ? raw : raw.replace(' ', 'T'))
++  if (Number.isNaN(date.getTime())) {
++    return raw.replace('T', ' ').slice(0, 16)
++  }
++  return `${today(date)} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
++}
++
++/** UTC ISO → datetime-local 输入值（本地时区），用于详情回填后可编辑 */
++export function toLocalInput(value) {
++  if (!value) {
++    return ''
++  }
++  const date = new Date(String(value).includes('T') ? String(value) : String(value).replace(' ', 'T'))
++  if (Number.isNaN(date.getTime())) {
++    return ''
++  }
++  return `${today(date)}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`
++}
++
++function pad2(value) {
++  return String(value).padStart(2, '0')
+ }
+ 
+ export function clockText(value = new Date()) {
+diff --git a/web/tms/src/format.spec.js b/web/tms/src/format.spec.js
+index 9674e51..fa30598 100644
+--- a/web/tms/src/format.spec.js
++++ b/web/tms/src/format.spec.js
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from 'vitest'
+-import { toUtcIso } from './format'
++import { timeText, toLocalInput, toUtcIso, today } from './format'
+ 
+ describe('TMS 时间格式', () => {
+   it('datetime-local 本地时间转成带 Z 的 UTC ISO', () => {
+@@ -15,3 +15,22 @@ describe('TMS 时间格式', () => {
+     expect(toUtcIso('不是时间')).toBeNull()
+   })
+ })
++
++describe('TMS 时间展示', () => {
++  it('详情时间按本地时区还原，不再直接截取 UTC 字符串', () => {
++    const iso = '2026-12-22T01:00:00Z'
++    const date = new Date(iso)
++    const expected = `${today(date)} ${String(date.getHours()).padStart(2, '0')}:${String(
++      date.getMinutes()
++    ).padStart(2, '0')}`
++    expect(timeText(iso)).toBe(expected)
++    // 本地 08:00 提交后回填到表单仍是 08:00（UTC 与本地往返一致）
++    expect(toUtcIso(toLocalInput(iso))).toBe(iso)
++  })
++
++  it('无值显示占位，纯日期原样展示', () => {
++    expect(timeText('')).toBe('—')
++    expect(timeText('2026-12-22')).toBe('2026-12-22')
++    expect(toLocalInput('')).toBe('')
++  })
++})

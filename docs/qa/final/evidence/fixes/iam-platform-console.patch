@@ -1,0 +1,111 @@
+diff --git a/platform/iam/src/main/java/com/fenglin/cloud/iam/IamRepository.java b/platform/iam/src/main/java/com/fenglin/cloud/iam/IamRepository.java
+index 68c0922..ecd3a1d 100644
+--- a/platform/iam/src/main/java/com/fenglin/cloud/iam/IamRepository.java
++++ b/platform/iam/src/main/java/com/fenglin/cloud/iam/IamRepository.java
+@@ -7,8 +7,10 @@ import java.sql.Timestamp;
+ import java.time.Instant;
+ import java.util.ArrayList;
+ import java.util.Arrays;
++import java.util.LinkedHashMap;
+ import java.util.LinkedHashSet;
+ import java.util.List;
++import java.util.Map;
+ import java.util.Optional;
+ import java.util.Set;
+ 
+@@ -130,10 +132,28 @@ public class IamRepository {
+             params.add(like);
+         }
+         sql.append(" ORDER BY u.username, m.tenant_id");
+-        return jdbc.query(sql.toString(), (rs, i) -> new PlatformUserRow(rs.getString("id"),
+-                rs.getString("username"), rs.getString("display_name"), rs.getString("status"),
+-                rs.getInt("token_version"), rs.getString("tenant_id"),
++        List<PlatformUserRow> rows = jdbc.query(sql.toString(), (rs, i) -> new PlatformUserRow(
++                rs.getString("id"), rs.getString("username"), rs.getString("display_name"),
++                rs.getString("status"), rs.getInt("token_version"), rs.getString("tenant_id"),
+                 splitRoles(rs.getString("roles"))), params.toArray());
++        // 同一账号可能属于多个租户（如平台账号同时挂在平台租户与演示租户），
++        // 控制台按账号维度展示，角色取并集，避免同一账号重复出现多行。
++        Map<String, PlatformUserRow> merged = new LinkedHashMap<>();
++        for (PlatformUserRow row : rows) {
++            PlatformUserRow existing = merged.get(row.userId());
++            if (existing == null) {
++                merged.put(row.userId(), row);
++                continue;
++            }
++            Set<String> roles = new LinkedHashSet<>(existing.roles());
++            roles.addAll(row.roles());
++            String tenantId = "tnt_platform".equals(row.tenantId()) ? row.tenantId()
++                    : existing.tenantId();
++            merged.put(row.userId(), new PlatformUserRow(existing.userId(), existing.username(),
++                    existing.displayName(), existing.status(), existing.tokenVersion(),
++                    tenantId, List.copyOf(roles)));
++        }
++        return List.copyOf(merged.values());
+     }
+ 
+     public void insertUser(String id, String username, String passwordHash, String displayName,
+diff --git a/platform/iam/src/main/java/com/fenglin/cloud/iam/PlatformAdminService.java b/platform/iam/src/main/java/com/fenglin/cloud/iam/PlatformAdminService.java
+index 1246103..2fe40de 100644
+--- a/platform/iam/src/main/java/com/fenglin/cloud/iam/PlatformAdminService.java
++++ b/platform/iam/src/main/java/com/fenglin/cloud/iam/PlatformAdminService.java
+@@ -184,6 +184,7 @@ public class PlatformAdminService {
+         if (value.isEmpty() || value.length() > 256) {
+             throw ApiException.badRequest("策略值不能为空且不得超过 256 字符");
+         }
++        validatePolicyValue(request.key(), value);
+         String previous = jdbc.query("SELECT policy_value FROM platform_security_policy"
+                         + " WHERE policy_key = ?",
+                 (rs, i) -> rs.getString("policy_value"), request.key()).stream()
+@@ -202,8 +203,7 @@ public class PlatformAdminService {
+                 .findFirst().orElseThrow();
+     }
+ 
+-    public List<PlatformConsoleDtos.KeyInfo> keys() {
+-        requireRole(PlatformRoles.SECURITY_ADMIN);
++    public List<PlatformConsoleDtos.KeyInfo> keys() {        requireRole(PlatformRoles.SECURITY_ADMIN);
+         KmsKeyRef active = kmsProvider.activeKey();
+         return kmsProvider.keys().stream()
+                 .map(ref -> new PlatformConsoleDtos.KeyInfo(ref.keyId(), ref.algorithm(),
+@@ -222,6 +222,41 @@ public class PlatformAdminService {
+                 rotated.status(), rotated.createdAt().toString(), true);
+     }
+ 
++    /**
++     * 策略值按 key 做类型与范围校验：布尔项只接受 true/false，
++     * 秒数/口令长度必须为整数且在安全区间内，避免把非法值写入策略表后影响登录链路。
++     */
++    private void validatePolicyValue(String key, String value) {
++        switch (key) {
++            case "mfa.required.for.platform.admins", "audit.anchor.required" -> {
++                if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
++                    throw ApiException.badRequest("策略 " + key + " 只能为 true 或 false");
++                }
++            }
++            case "session.ttl.seconds" -> {
++                int ttl = parsePolicyInt(key, value, "会话有效期");
++                if (ttl < 60 || ttl > 86400) {
++                    throw ApiException.badRequest("策略 " + key + " 需为 60-86400 的整数（秒）");
++                }
++            }
++            case "password.min.length" -> {
++                int min = parsePolicyInt(key, value, "口令最小长度");
++                if (min < 8 || min > 64) {
++                    throw ApiException.badRequest("策略 " + key + " 需为 8-64 的整数");
++                }
++            }
++            default -> throw ApiException.badRequest("不支持的安全策略项：" + key);
++        }
++    }
++
++    private int parsePolicyInt(String key, String value, String label) {
++        try {
++            return Integer.parseInt(value);
++        } catch (NumberFormatException ex) {
++            throw ApiException.badRequest("策略 " + key + " 的" + label + "需为整数：" + value);
++        }
++    }
++
+     private void requireAdminClient() {
+         if (!"fl-admin".equals(TenantContext.clientId())) {
+             throw ApiException.forbidden("平台控制台仅允许管理端登录凭证访问");

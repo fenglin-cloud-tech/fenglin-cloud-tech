@@ -1,0 +1,82 @@
+From ac5de03d0ceb42aa1efde4451ccf9f493b12ced7 Mon Sep 17 00:00:00 2001
+From: QA Bot <qa@fenglin.local>
+Date: Mon, 21 Dec 2026 05:35:59 +0800
+Subject: [PATCH] =?UTF-8?q?fix(qa):=20=E4=BF=AE=E5=A4=8D=20POS=20=E9=80=80?=
+ =?UTF-8?q?=E8=B4=A7=E6=9C=AA=E5=8A=A0=E8=BD=BD=E8=AE=A2=E5=8D=95=E6=98=8E?=
+ =?UTF-8?q?=E7=BB=86=E4=B8=8E=E7=A7=9F=E6=88=B7=E6=BF=80=E6=B4=BB=E7=BC=BA?=
+ =?UTF-8?q?=E5=B0=91=20API=20=E6=96=B9=E6=B3=95?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- web/pos: 订单列表进入退货前拉取订单详情，避免可退行为空导致无法退货
+- web/workbench: 补齐 api.activate，修复激活页 'activate is not a function'
+- scripts/serve-spa: 本地静态服务补充 cln/edu/tms/pos 微应用映射（测试环境前置）
+---
+ scripts/serve-spa.mjs                       |  6 ++++--
+ web/pos/src/components/pos/PosOrderList.vue | 10 ++++++++--
+ web/workbench/src/api.js                    |  3 +++
+ 3 files changed, 15 insertions(+), 4 deletions(-)
+
+diff --git a/scripts/serve-spa.mjs b/scripts/serve-spa.mjs
+index 9b57c59..7faa846 100644
+--- a/scripts/serve-spa.mjs
++++ b/scripts/serve-spa.mjs
+@@ -13,14 +13,16 @@ const port = Number(portArg)
+ const target = apiTarget ? new URL(apiTarget) : null
+ // 与交付镜像一致：/micro/<app>/<app>-app.js 从同级微应用 dist 目录读取。
+ const microRoot = path.resolve(root, '../..')
+-const MICRO_APPS = new Set(['expense', 'hcm', 'fin', 'eam', 'grc', 'pay', 'oac', 'scm', 'crm', 'pm', 'bi', 'mom', 'ai'])
++const MICRO_APPS = new Set(['expense', 'hcm', 'fin', 'eam', 'grc', 'pay', 'oac', 'scm', 'crm', 'pm', 'bi', 'mom', 'ai', 'cln', 'edu', 'tms', 'pos'])
+ 
+ function resolveMicro(pathname) {
+   const match = /^\/micro\/([a-z0-9-]+)\/([A-Za-z0-9._-]+)$/.exec(pathname)
+   if (!match || !MICRO_APPS.has(match[1])) {
+     return null
+   }
+-  return path.join(microRoot, `${match[1]}-app`, 'dist', match[2])
++  // 行业微应用目录为 web/cln、web/tms 等（不带 -app 后缀），与 deploy/Dockerfile.web 对齐
++  const dirName = fs.existsSync(path.join(microRoot, `${match[1]}-app`)) ? `${match[1]}-app` : match[1]
++  return path.join(microRoot, dirName, 'dist', match[2])
+ }
+ 
+ const MIME = {
+diff --git a/web/pos/src/components/pos/PosOrderList.vue b/web/pos/src/components/pos/PosOrderList.vue
+index cf58c88..c1003b5 100644
+--- a/web/pos/src/components/pos/PosOrderList.vue
++++ b/web/pos/src/components/pos/PosOrderList.vue
+@@ -111,9 +111,15 @@ async function refreshDetail() {
+   }
+ }
+ 
+-function openRefund(order) {
+-  refund.order = order
++async function openRefund(order) {
+   refund.error = ''
++  try {
++    // 列表接口不返回订单行明细，退货前必须先取订单详情，否则可退行与可退数量为空
++    refund.order = await props.client.order(order.id)
++  } catch (error) {
++    refund.error = error.message
++    refund.order = order
++  }
+   refund.open = true
+ }
+ 
+diff --git a/web/workbench/src/api.js b/web/workbench/src/api.js
+index 51e933d..1e31292 100644
+--- a/web/workbench/src/api.js
++++ b/web/workbench/src/api.js
+@@ -50,6 +50,9 @@ async function request(path, { method = 'GET', body, token } = {}) {
+ export const api = {
+   login: (username, password, clientId = 'fl-work') =>
+     request('/api/auth/login', { method: 'POST', body: { username, password, clientId } }),
++  // 租户管理员一次性激活：校验令牌并设置首登口令
++  activate: (activationToken, newPassword) =>
++    request('/api/auth/activate', { method: 'POST', body: { activationToken, newPassword } }),
+   switchTenant: (tenantId, token) =>
+     request('/api/auth/switch-tenant', { method: 'POST', body: { tenantId }, token }),
+   me: token => request('/api/auth/me', { token }),
+-- 
+2.47.3
+

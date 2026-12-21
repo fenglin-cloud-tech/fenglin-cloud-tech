@@ -1,0 +1,745 @@
+diff --git a/web/admin/src/api.js b/web/admin/src/api.js
+index 896f0be..00a9fb1 100644
+--- a/web/admin/src/api.js
++++ b/web/admin/src/api.js
+@@ -205,6 +205,16 @@ export const api = {
+       { method: 'DELETE', token, idempotencyKey: createIdempotencyKey() }
+     ),
+   createTenant: (token, payload) => write('/api/admin/tenants', { token, body: payload }),
++  // 租户成员与角色授权（管理端 → IAM /api/admin/console/tenants/{tenantId}/members）
++  tenantMembers: (token, tenantId) =>
++    request(`/api/admin/console/tenants/${encodeURIComponent(tenantId)}/members`, { token }),
++  assignTenantRoles: (token, tenantId, userId, roles) =>
++    request(
++      `/api/admin/console/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(userId)}/roles`,
++      { method: 'POST', token, body: { roles } }
++    ),
++  tenantAdminAccount: (token, tenantId) =>
++    request(`/api/admin/tenants/${encodeURIComponent(tenantId)}/admin-account`, { token }),
+ 
+   // 开通编排读取（套件向导与计费开通页共用同一实例）
+   provisioning: (token, tenantId) =>
+diff --git a/web/admin/src/components/AdminShell.vue b/web/admin/src/components/AdminShell.vue
+index ebc57d4..018becb 100644
+--- a/web/admin/src/components/AdminShell.vue
++++ b/web/admin/src/components/AdminShell.vue
+@@ -20,6 +20,7 @@ const links = [
+   { name: 'suite-catalog', label: '行业套件目录', to: '/suites' },
+   { name: 'suite-provisioning', label: '租户开通向导', to: '/tenants/provision' },
+   { name: 'tenant-suites', label: '租户套件管理', to: '/tenant-suites' },
++  { name: 'tenant-members', label: '租户成员与角色', to: '/tenants/members' },
+   // 生态控制台（P7）
+   { name: 'suite-factory', label: '套件工厂', to: '/ecosystem/suite-factory' },
+   { name: 'connector-console', label: '连接器控制台', to: '/ecosystem/connectors' },
+diff --git a/web/admin/src/router.js b/web/admin/src/router.js
+index 6775543..9bf021f 100644
+--- a/web/admin/src/router.js
++++ b/web/admin/src/router.js
+@@ -8,6 +8,7 @@ import AuditConsoleView from './views/AuditConsoleView.vue'
+ import SuiteCatalogView from './views/SuiteCatalogView.vue'
+ import SuiteProvisioningView from './views/SuiteProvisioningView.vue'
+ import TenantSuitesView from './views/TenantSuitesView.vue'
++import TenantMembersView from './views/TenantMembersView.vue'
+ import SuiteFactoryView from './views/SuiteFactoryView.vue'
+ import ConnectorConsoleView from './views/ConnectorConsoleView.vue'
+ import BillingPlansView from './views/BillingPlansView.vue'
+@@ -31,6 +32,8 @@ export const router = createRouter({
+     { path: '/suites', name: 'suite-catalog', component: SuiteCatalogView },
+     { path: '/tenants/provision', name: 'suite-provisioning', component: SuiteProvisioningView },
+     { path: '/tenant-suites', name: 'tenant-suites', component: TenantSuitesView },
++    // 租户成员与角色授权（IAM /api/admin/console/tenants/{tenantId}/members）
++    { path: '/tenants/members', name: 'tenant-members', component: TenantMembersView },
+     // 生态控制台：套件工厂（制品/评审/市场）与连接器控制台（P7 后端）
+     { path: '/ecosystem/suite-factory', name: 'suite-factory', component: SuiteFactoryView },
+     { path: '/ecosystem/connectors', name: 'connector-console', component: ConnectorConsoleView },
+diff --git a/web/admin/src/views/SuiteProvisioningView.vue b/web/admin/src/views/SuiteProvisioningView.vue
+index ed08a7d..ee5e5c3 100644
+--- a/web/admin/src/views/SuiteProvisioningView.vue
++++ b/web/admin/src/views/SuiteProvisioningView.vue
+@@ -94,7 +94,8 @@ const presetPreview = computed(() => {
+ })
+ 
+ const provisioningStatus = computed(() => provisioning.value?.status || result.value?.status || '')
+-const canRetryProvisioning = computed(() => provisioningStatus.value === 'PROVISION_FAILED')
++const canRetryProvisioning = computed(() => provisioningStatus.value === 'FAILED')
++const adminAccount = ref(null)
+ 
+ function toggleSuite(suite) {
+   const index = form.suiteCodes.indexOf(suite.suiteCode)
+@@ -180,6 +181,7 @@ async function submit() {
+   }
+   submitting.value = true
+   error.value = ''
++  adminAccount.value = null
+   try {
+     result.value = await api.createTenant(session.token, buildProvisionRequest(form))
+     current.value = 4
+@@ -213,6 +215,7 @@ async function poll() {
+     provisioning.value = await api.provisioning(session.token, result.value.tenantId)
+     if (provisioning.value.status !== 'PROVISIONING') {
+       stopPolling()
++      loadAdminAccount()
+     }
+   } catch (e) {
+     error.value = describeError(e)
+@@ -220,6 +223,29 @@ async function poll() {
+   }
+ }
+ 
++async function loadAdminAccount() {
++  if (!result.value?.tenantId) {
++    return
++  }
++  try {
++    adminAccount.value = await api.tenantAdminAccount(session.token, result.value.tenantId)
++  } catch {
++    adminAccount.value = null
++  }
++}
++
++async function copyActivationLink() {
++  const link = adminAccount.value?.activationLink
++  if (!link) {
++    return
++  }
++  try {
++    await navigator.clipboard.writeText(link)
++  } catch {
++    // 非安全上下文下剪贴板不可用，链接仍可在输入框中手工复制
++  }
++}
++
+ function startPolling() {
+   stopPolling()
+   poll()
+@@ -522,6 +548,27 @@ onBeforeUnmount(stopPolling)
+ 
+       <div v-if="provisioning?.lastError" class="notice-box">{{ provisioning.lastError }}</div>
+ 
++      <div v-if="adminAccount" class="card" style="background: #f7fbfd; margin-bottom: 12px;">
++        <div class="section-head-row">
++          <h3 style="font-size: 14px;">租户管理员账号与激活链接</h3>
++          <span class="pill" :class="{ gray: adminAccount.status !== 'ACTIVE' }">{{ adminAccount.status }}</span>
++        </div>
++        <p class="muted" style="font-size: 12px; margin: 8px 0;">
++          账号 {{ adminAccount.username }}（{{ adminAccount.employeeId }}）。
++          激活链接含一次性令牌，仅本次可读取，请通过可信渠道交付租户管理员，24 小时内完成首次口令设置。
++        </p>
++        <div class="field" style="margin: 0;">
++          <label>激活链接</label>
++          <input :value="adminAccount.activationLink || '—'" readonly data-testid="activation-link" />
++        </div>
++        <p class="muted" style="font-size: 12px; margin-top: 8px;">
++          有效期至 {{ adminAccount.activationExpiresAt?.replace('T', ' ').slice(0, 19) || '—' }}
++        </p>
++        <button class="btn small" type="button" :disabled="!adminAccount.activationLink" @click="copyActivationLink">
++          复制链接
++        </button>
++      </div>
++
+       <table>
+         <thead><tr><th>步骤</th><th>状态</th><th>尝试</th><th>开始</th><th>结束</th><th>错误</th></tr></thead>
+         <tbody>
+@@ -548,7 +595,7 @@ onBeforeUnmount(stopPolling)
+         <button v-if="canRetryProvisioning" class="btn primary" type="button" @click="retryProvisioning">
+           重试失败步骤
+         </button>
+-        <button v-if="provisioningStatus === 'ACTIVE'" class="btn primary" type="button" @click="goTenantSuites">
++        <button v-if="provisioningStatus === 'SUCCEEDED'" class="btn primary" type="button" @click="goTenantSuites">
+           查看租户套件
+         </button>
+         <button class="btn" type="button" @click="router.push({ name: 'suite-catalog' })">返回套件目录</button>
+diff --git a/web/admin/src/views/TenantMembersView.vue b/web/admin/src/views/TenantMembersView.vue
+new file mode 100644
+index 0000000..2ab2a18
+--- /dev/null
++++ b/web/admin/src/views/TenantMembersView.vue
+@@ -0,0 +1,217 @@
++<script setup>
++import { computed, onMounted, ref } from 'vue'
++import { api } from '../api'
++import { session } from '../store'
++import AdminShell from '../components/AdminShell.vue'
++
++// 租户成员与角色授权：管理端修改 tenant_membership.roles，
++// 变更后 IAM 自增令牌版本，成员旧令牌失效，重新登录后按新权限渲染菜单与按钮。
++const tenants = ref([])
++const tenantId = ref('')
++const members = ref([])
++const tenantRoles = ref([])
++const loading = ref(false)
++const saving = ref(false)
++const error = ref('')
++const notice = ref('')
++const editing = ref(null)
++const roleInput = ref('')
++
++const currentTenant = computed(() => tenants.value.find(item => item.tenantId === tenantId.value))
++const knownRoles = computed(() => {
++  const codes = new Set(members.value.flatMap(member => member.roles || []))
++  tenantRoles.value.forEach(role => codes.add(role.roleCode))
++  ;['TENANT_ADMIN', 'EMPLOYEE', 'FINANCE_MANAGER', 'HR_MANAGER'].forEach(code => codes.add(code))
++  return [...codes].sort()
++})
++
++function normalizeError(e) {
++  return `${e.code ? `[${e.code}] ` : ''}${e.message}`
++}
++
++async function loadTenants() {
++  try {
++    tenants.value = await api.tenants(session.token)
++    const preferred = tenants.value.find(item => item.tenantCode === 'qa-cross-01')
++      || tenants.value.find(item => item.tenantCode === 'demo')
++      || tenants.value[0]
++    if (preferred) {
++      tenantId.value = preferred.tenantId
++      await loadMembers()
++    }
++  } catch (e) {
++    error.value = normalizeError(e)
++  }
++}
++
++async function loadMembers() {
++  if (!tenantId.value) {
++    return
++  }
++  loading.value = true
++  error.value = ''
++  notice.value = ''
++  try {
++    const data = await api.tenantMembers(session.token, tenantId.value)
++    members.value = data.members || []
++    tenantRoles.value = data.tenantRoles || []
++  } catch (e) {
++    members.value = []
++    tenantRoles.value = []
++    error.value = normalizeError(e)
++  } finally {
++    loading.value = false
++  }
++}
++
++function editRoles(member) {
++  editing.value = { ...member, selected: [...(member.roles || [])] }
++  roleInput.value = ''
++  error.value = ''
++  notice.value = ''
++}
++
++function toggleRole(code) {
++  const list = editing.value.selected
++  const index = list.indexOf(code)
++  if (index >= 0) {
++    list.splice(index, 1)
++  } else {
++    list.push(code)
++  }
++}
++
++function addRole() {
++  const code = roleInput.value.trim().toUpperCase()
++  if (!code) {
++    return
++  }
++  if (!editing.value.selected.includes(code)) {
++    editing.value.selected.push(code)
++  }
++  roleInput.value = ''
++}
++
++async function saveRoles() {
++  if (!editing.value || saving.value) {
++    return
++  }
++  saving.value = true
++  error.value = ''
++  notice.value = ''
++  try {
++    const result = await api.assignTenantRoles(
++      session.token,
++      tenantId.value,
++      editing.value.userId,
++      editing.value.selected
++    )
++    notice.value = `已更新 ${editing.value.displayName}（${editing.value.username}）的角色：`
++      + `${(result.before || []).join('、') || '—'} → ${(result.roles || []).join('、')}；`
++      + `${result.permissions?.length || 0} 个权限点生效，旧令牌已失效`
++    editing.value = null
++    await loadMembers()
++  } catch (e) {
++    error.value = normalizeError(e)
++  } finally {
++    saving.value = false
++  }
++}
++
++onMounted(loadTenants)
++</script>
++
++<template>
++  <AdminShell
++    title="租户成员与角色"
++    subtitle="租户成员角色存放在 tenant_membership.roles；授权变更后令牌版本自增，成员需重新登录后按新权限渲染菜单与按钮"
++  >
++    <template #actions>
++      <button class="btn" type="button" @click="loadMembers">刷新成员</button>
++    </template>
++
++    <section class="card">
++      <div class="form-grid">
++        <div class="field">
++          <label>租户</label>
++          <select v-model="tenantId" data-testid="tenant-select" @change="loadMembers">
++            <option v-for="item in tenants" :key="item.tenantId" :value="item.tenantId">
++              {{ item.tenantName }}（{{ item.tenantCode }}）
++            </option>
++          </select>
++        </div>
++      </div>
++      <p class="muted" style="font-size: 12px;">
++        当前租户 {{ currentTenant?.tenantName || '—' }} · {{ currentTenant?.planCode || '—' }} ·
++        成员 {{ members.length }} 人，套件角色 {{ tenantRoles.length }} 个
++      </p>
++    </section>
++
++    <div v-if="error" class="notice-box">{{ error }}</div>
++    <div v-if="notice" class="pill" style="margin-bottom: 12px;">{{ notice }}</div>
++
++    <section v-if="loading" class="card muted">正在加载租户成员…</section>
++    <section v-else-if="!members.length" class="card muted">该租户暂无成员</section>
++    <section v-else class="card">
++      <table>
++        <thead>
++          <tr>
++            <th style="width: 160px;">账号</th>
++            <th style="width: 160px;">姓名</th>
++            <th style="width: 110px;">状态</th>
++            <th>角色</th>
++            <th style="width: 120px;">操作</th>
++          </tr>
++        </thead>
++        <tbody>
++          <tr v-for="member in members" :key="member.userId" :data-user="member.username">
++            <td class="mono">{{ member.username }}</td>
++            <td>{{ member.displayName }}</td>
++            <td><span class="pill" :class="{ gray: member.status !== 'ACTIVE' }">{{ member.status }}</span></td>
++            <td>
++              <span v-for="role in member.roles" :key="role" class="pill" style="margin-right: 6px;">{{ role }}</span>
++              <span v-if="!member.roles?.length" class="muted">—</span>
++            </td>
++            <td>
++              <button class="btn small" type="button" @click="editRoles(member)">授权角色</button>
++            </td>
++          </tr>
++        </tbody>
++      </table>
++    </section>
++
++    <section v-if="editing" class="card" data-testid="role-editor">
++      <div class="section-head-row">
++        <h2 style="font-size: 15px;">角色授权 · {{ editing.displayName }}（{{ editing.username }}）</h2>
++        <button class="btn small" type="button" @click="editing = null">取消</button>
++      </div>
++      <p class="muted" style="font-size: 12px; margin: 6px 0 10px;">
++        勾选目标角色；租户角色优先列在下方，平台控制台角色不允许授予租户成员。
++      </p>
++      <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
++        <label v-for="code in knownRoles" :key="code" class="check-inline">
++          <input
++            type="checkbox"
++            :data-role="code"
++            :checked="editing.selected.includes(code)"
++            @change="toggleRole(code)"
++          />
++          {{ code }}
++        </label>
++      </div>
++      <div class="field" style="max-width: 360px;">
++        <label>追加角色编码</label>
++        <div style="display: flex; gap: 8px;">
++          <input v-model="roleInput" placeholder="如 EXPENSE_FINANCE" data-testid="role-input" @keyup.enter="addRole" />
++          <button class="btn small" type="button" @click="addRole">加入</button>
++        </div>
++      </div>
++      <div style="margin-top: 12px; display: flex; gap: 8px; align-items: center;">
++        <button class="btn primary" type="button" :disabled="saving" data-testid="save-roles" @click="saveRoles">
++          {{ saving ? '提交中…' : '保存角色' }}
++        </button>
++        <span class="muted" style="font-size: 12px;">当前选择：{{ editing.selected.join('、') || '（空）' }}</span>
++      </div>
++    </section>
++  </AdminShell>
++</template>
+diff --git a/web/admin/src/views/TenantSuitesView.vue b/web/admin/src/views/TenantSuitesView.vue
+index 4fd4858..0cf4fea 100644
+--- a/web/admin/src/views/TenantSuitesView.vue
++++ b/web/admin/src/views/TenantSuitesView.vue
+@@ -26,6 +26,7 @@ const dialog = reactive({
+   type: '',
+   install: null,
+   version: '',
++  suiteCode: '',
+   acknowledged: false
+ })
+ 
+@@ -173,13 +174,61 @@ function openUninstall(install) {
+   dialog.acknowledged = false
+ }
+ 
++function openReinstall(install) {
++  dialog.type = 'reinstall'
++  dialog.install = install
++  dialog.version = latestVersion(install.suiteCode) || install.suiteVersion
++  dialog.acknowledged = false
++}
++
++// 已有租户安装新套件：套件目录来自 /api/admin/suites，版本取目录最新版本
++function openInstall() {
++  dialog.type = 'install'
++  dialog.install = null
++  dialog.suiteCode = Object.keys(catalog.value)[0] || ''
++  dialog.version = latestVersion(dialog.suiteCode)
++  dialog.acknowledged = false
++}
++
++function selectSuite(suiteCode) {
++  dialog.suiteCode = suiteCode
++  dialog.version = latestVersion(suiteCode)
++}
++
+ function closeDialog() {
+   dialog.type = ''
+   dialog.install = null
+   dialog.version = ''
++  dialog.suiteCode = ''
+   dialog.acknowledged = false
+ }
+ 
++async function submitInstall() {
++  if (!dialog.suiteCode || !dialog.version || !tenantId.value) {
++    return
++  }
++  busy.value = 'install'
++  error.value = ''
++  notice.value = ''
++  try {
++    await api.installSuite(session.token, tenantId.value, {
++      suiteCode: dialog.suiteCode,
++      version: dialog.version,
++      mode: 'PRODUCTION',
++      sampleData: false
++    })
++    notice.value = `已提交安装 ${suiteName(dialog.suiteCode)} v${dialog.version}，`
++      + '完成后该套件来源的单元、应用入口与角色在用户端生效'
++    closeDialog()
++    detailId.value = ''
++    await loadInstalls()
++  } catch (e) {
++    error.value = describeError(e)
++  } finally {
++    busy.value = ''
++  }
++}
++
+ async function submitUpgrade() {
+   if (!dialog.install || !dialog.version) {
+     return
+@@ -222,8 +271,32 @@ async function submitUninstall() {
+   }
+ }
+ 
+-async function retry(install) {
+-  busy.value = install.installId
++async function submitReinstall() {
++  if (!dialog.install || !dialog.version) {
++    return
++  }
++  busy.value = dialog.install.installId
++  error.value = ''
++  notice.value = ''
++  try {
++    await api.installSuite(session.token, tenantId.value, {
++      suiteCode: dialog.install.suiteCode,
++      version: dialog.version,
++      mode: 'PRODUCTION',
++      sampleData: false
++    })
++    notice.value = `已提交重新安装 v${dialog.version}，完成后该套件来源的应用入口与权益恢复`
++    closeDialog()
++    detailId.value = ''
++    await loadInstalls()
++  } catch (e) {
++    error.value = describeError(e)
++  } finally {
++    busy.value = ''
++  }
++}
++
++async function retry(install) {  busy.value = install.installId
+   error.value = ''
+   notice.value = ''
+   try {
+@@ -250,6 +323,7 @@ onBeforeUnmount(stopPolling)
+     subtitle="已安装套件、升级与卸载：卸载只停用入口与权益，不删除业务数据；基础套件（含 P0-2/P0-4/P0-8）不可卸载"
+   >
+     <template #actions>
++      <button class="btn primary" type="button" :disabled="!tenantId" @click="openInstall">安装套件</button>
+       <button class="btn" type="button" @click="loadInstalls()">刷新</button>
+     </template>
+ 
+@@ -286,7 +360,7 @@ onBeforeUnmount(stopPolling)
+       <div v-else-if="!installs.length" class="muted">
+         该租户尚未安装行业套件；可在
+         <router-link :to="{ name: 'suite-provisioning' }" style="color: var(--teal);">租户开通向导</router-link>
+-        或套件目录发起安装。
++        新建租户，或点击右上角「安装套件」直接为本租户安装行业套件。
+       </div>
+ 
+       <table v-else>
+@@ -339,6 +413,15 @@ onBeforeUnmount(stopPolling)
+                   >
+                     卸载
+                   </button>
++                  <button
++                    v-if="['UNINSTALLED', 'CANCELLED', 'FAILED'].includes(install.status)"
++                    class="btn small"
++                    type="button"
++                    :disabled="busy === install.installId"
++                    @click="openReinstall(install)"
++                  >
++                    重新安装
++                  </button>
+                 </div>
+               </td>
+             </tr>
+@@ -395,14 +478,28 @@ onBeforeUnmount(stopPolling)
+     <div v-if="dialog.type" class="modal-mask" @click.self="closeDialog">
+       <div class="modal-box">
+         <h3 style="font-size: 16px; margin-bottom: 10px;">
+-          {{ dialog.type === 'upgrade' ? '升级套件' : '卸载套件确认' }}
++          {{ dialog.type === 'install' ? '安装行业套件' : dialog.type === 'upgrade' ? '升级套件' : dialog.type === 'reinstall' ? '重新安装套件' : '卸载套件确认' }}
+         </h3>
+-        <p class="muted" style="font-size: 13px;">
++        <p v-if="dialog.type !== 'install'" class="muted" style="font-size: 13px;">
+           {{ suiteName(dialog.install?.suiteCode) }}（{{ dialog.install?.suiteCode }}）当前版本
+           v{{ dialog.install?.suiteVersion }}
+         </p>
+ 
+-        <template v-if="dialog.type === 'upgrade'">
++        <template v-if="dialog.type === 'install'">
++          <div class="field">
++            <label>目标套件</label>
++            <select v-model="dialog.suiteCode" data-testid="install-suite" @change="selectSuite(dialog.suiteCode)">
++              <option v-for="(item, code) in catalog" :key="code" :value="code">
++                {{ item.suiteName }}（{{ code }} · v{{ item.latestVersion }}）
++              </option>
++            </select>
++          </div>
++          <p class="muted hint">
++            为当前租户 {{ selectedTenant?.tenantName }} 安装 {{ suiteName(dialog.suiteCode) }} v{{ dialog.version }}；
++            调用 POST /api/admin/tenants/{tenantId}/suite-installations，按套件必选单元写入权益快照并在用户端生成入口。
++          </p>
++        </template>
++        <template v-else-if="dialog.type === 'upgrade'">
+           <div class="field">
+             <label>目标版本（SemVer，需高于当前版本）</label>
+             <input v-model="dialog.version" placeholder="1.1.0" />
+@@ -413,7 +510,17 @@ onBeforeUnmount(stopPolling)
+           </p>
+         </template>
+ 
+-        <template v-else>
++        <template v-else-if="dialog.type === 'reinstall'">
++          <div class="field">
++            <label>安装版本</label>
++            <input v-model="dialog.version" placeholder="1.0.0" />
++          </div>
++          <p class="muted hint">
++            重新安装调用 POST .../suite-installations，按套件定义重建单元、入口与角色，业务数据保留。
++          </p>
++        </template>
++
++        <template v-else-if="dialog.type === 'uninstall'">
+           <ul class="consequence-list">
+             <li>应用入口停用：工作台不再展示该套件来源的应用（wb_app_subscription 置 DISABLED）。</li>
+             <li>权益撤销：该套件来源的 tenant_entitlement 与功能开关失效，套餐来源不受影响。</li>
+@@ -430,7 +537,17 @@ onBeforeUnmount(stopPolling)
+         <div class="wizard-actions" style="margin-top: 16px;">
+           <button class="btn" type="button" @click="closeDialog">取消</button>
+           <button
+-            v-if="dialog.type === 'upgrade'"
++            v-if="dialog.type === 'install'"
++            class="btn primary"
++            type="button"
++            :disabled="!dialog.suiteCode || !dialog.version || busy === 'install'"
++            data-testid="submit-install"
++            @click="submitInstall"
++          >
++            {{ busy === 'install' ? '提交中…' : '提交安装' }}
++          </button>
++          <button
++            v-else-if="dialog.type === 'upgrade'"
+             class="btn primary"
+             type="button"
+             :disabled="!dialog.version || busy === dialog.install?.installId"
+@@ -438,6 +555,15 @@ onBeforeUnmount(stopPolling)
+           >
+             提交升级
+           </button>
++          <button
++            v-else-if="dialog.type === 'reinstall'"
++            class="btn primary"
++            type="button"
++            :disabled="!dialog.version || busy === dialog.install?.installId"
++            @click="submitReinstall"
++          >
++            提交安装
++          </button>
+           <button
+             v-else
+             class="btn danger"
+diff --git a/web/workbench/src/views/ActivateView.vue b/web/workbench/src/views/ActivateView.vue
+new file mode 100644
+index 0000000..4fd436b
+--- /dev/null
++++ b/web/workbench/src/views/ActivateView.vue
+@@ -0,0 +1,92 @@
++<script setup>
++import { computed, ref } from 'vue'
++import { useRoute, useRouter } from 'vue-router'
++import { api } from '../api'
++
++const route = useRoute()
++const router = useRouter()
++const token = computed(() => String(route.query.token || ''))
++const password = ref('')
++const confirm = ref('')
++const loading = ref(false)
++const error = ref('')
++const done = ref(false)
++
++async function submit() {
++  error.value = ''
++  if (!token.value) {
++    error.value = '激活链接缺少令牌，请向管理员重新获取'
++    return
++  }
++  if (password.value !== confirm.value) {
++    error.value = '两次输入的口令不一致'
++    return
++  }
++  loading.value = true
++  try {
++    await api.activate(token.value, password.value)
++    done.value = true
++  } catch (e) {
++    error.value = e.message || '激活失败，请确认链接未过期'
++  } finally {
++    loading.value = false
++  }
++}
++</script>
++
++<template>
++  <div class="login-shell">
++    <aside class="login-brand">
++      <div>
++        <div class="logo">丰麟云枢</div>
++        <div class="sub">FENGLIN CLOUD HUB</div>
++        <p style="margin-top: 28px; color: #cfe2f1; line-height: 1.9;">
++          企业综合管理操作系统 / 企业数字化中枢
++        </p>
++      </div>
++      <ul>
++        <li>一次性激活链接，24 小时内有效</li>
++        <li>首次设置口令须满足等保强度基线</li>
++        <li>激活后使用账号口令登录并选择租户</li>
++      </ul>
++    </aside>
++
++    <main class="login-panel">
++      <div class="login-box">
++        <template v-if="done">
++          <h1>激活成功</h1>
++          <p class="muted" style="margin: 8px 0 24px;">口令已设置，请使用新口令登录统一工作台。</p>
++          <button class="btn primary" style="width: 100%;" type="button" @click="router.push('/login')">
++            前往登录
++          </button>
++        </template>
++
++        <template v-else>
++          <h1>激活租户管理员账号</h1>
++          <p class="muted" style="margin: 6px 0 22px;">
++            设置首次登录口令（至少 12 位，含大写、小写、数字、特殊字符中至少 3 类，且不含账号名）
++          </p>
++          <div v-if="!token" class="error">激活链接缺少令牌，请向管理员重新获取</div>
++          <form @submit.prevent="submit">
++            <div class="field">
++              <label>新口令</label>
++              <input v-model="password" type="password" autocomplete="new-password" placeholder="请输入新口令" />
++            </div>
++            <div class="field">
++              <label>确认口令</label>
++              <input v-model="confirm" type="password" autocomplete="new-password" placeholder="请再次输入新口令" />
++            </div>
++            <div class="error">{{ error }}</div>
++            <button class="btn primary" style="width: 100%;" :disabled="loading || !token">
++              {{ loading ? '激活中…' : '激活并设置口令' }}
++            </button>
++          </form>
++        </template>
++
++        <div class="demo">
++          <router-link to="/login">← 返回登录</router-link>
++        </div>
++      </div>
++    </main>
++  </div>
++</template>
+diff --git a/web/workbench/src/views/NotFoundView.vue b/web/workbench/src/views/NotFoundView.vue
+new file mode 100644
+index 0000000..cb5ac63
+--- /dev/null
++++ b/web/workbench/src/views/NotFoundView.vue
+@@ -0,0 +1,39 @@
++<script setup>
++import { computed } from 'vue'
++import { useRoute, useRouter } from 'vue-router'
++import { session } from '../store'
++
++const route = useRoute()
++const router = useRouter()
++const target = computed(() => route.fullPath)
++
++function backWorkbench() {
++  router.push('/workbench')
++}
++
++function backApps() {
++  router.push('/workbench/apps')
++}
++</script>
++
++<template>
++  <div
++    style="min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f4f7fa;"
++  >
++    <div class="card" style="max-width: 560px; text-align: center; padding: 40px 32px;">
++      <div style="font-size: 46px; font-weight: 700; color: #1f4e79;">404</div>
++      <h1 style="font-size: 18px; margin: 12px 0;">页面不存在</h1>
++      <p class="muted" style="font-size: 13px; line-height: 1.9;">
++        访问路径 <code>{{ target }}</code> 未匹配任何工作台页面或已安装应用入口。
++        请返回工作台或应用中心继续操作。
++      </p>
++      <div style="display: flex; gap: 10px; justify-content: center; margin-top: 22px;">
++        <button class="btn primary" type="button" @click="backWorkbench">返回工作台</button>
++        <button class="btn" type="button" @click="backApps">打开应用中心</button>
++        <router-link v-if="!session.token" to="/login" class="btn" style="line-height: 2.1;">
++          去登录
++        </router-link>
++      </div>
++    </div>
++  </div>
++</template>

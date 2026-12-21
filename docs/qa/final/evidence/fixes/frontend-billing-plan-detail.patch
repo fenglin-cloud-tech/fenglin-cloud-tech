@@ -1,0 +1,43 @@
+diff --git a/web/admin/src/views/BillingPlansView.vue b/web/admin/src/views/BillingPlansView.vue
+index d89cfe7..c8b462e 100644
+--- a/web/admin/src/views/BillingPlansView.vue
++++ b/web/admin/src/views/BillingPlansView.vue
+@@ -52,10 +52,15 @@ const versionForm = ref({
+ })
+ 
+ const sortedVersions = computed(() => {
+-  // 后端详情契约（04 §2.2.1）：单个 version + meters/units；兼容历史上的 versions 数组。
+-  const versions = detail.value?.versions
++  // 后端详情契约（04 §2.2.1）：单个 version + 平级 meters/units；
++  // 兼容历史上的 versions 数组（数组元素自带 meters/units）。
++  const raw = detail.value?.versions
+     || (detail.value?.version ? [detail.value.version] : [])
+-  return [...versions].sort((a, b) => b.version - a.version)
++  return raw.map(version => ({
++    ...version,
++    meters: version.meters || detail.value?.meters || [],
++    units: version.units || detail.value?.units || []
++  })).sort((a, b) => b.version - a.version)
+ })
+ 
+ function normalizeError(e) {
+diff --git a/web/admin/src/views/BillingSubscriptionsView.vue b/web/admin/src/views/BillingSubscriptionsView.vue
+index be14cee..860cb11 100644
+--- a/web/admin/src/views/BillingSubscriptionsView.vue
++++ b/web/admin/src/views/BillingSubscriptionsView.vue
+@@ -54,10 +54,13 @@ const activeVersion = computed(() => {
+   if (!planDetail.value || !subscription.value) {
+     return null
+   }
+-  // 后端详情契约（04 §2.2.1）：单个 version；兼容 versions 数组。
++  // 后端详情契约（04 §2.2.1）：单个 version，units 平级返回；兼容 versions 数组。
+   const versions = planDetail.value.versions
+     || (planDetail.value.version ? [planDetail.value.version] : [])
+-  return versions.find(version => version.version === subscription.value.planVersion) || null
++  const found = versions.find(version => version.version === subscription.value.planVersion) || null
++  return found
++    ? { ...found, units: found.units || planDetail.value.units || [] }
++    : null
+ })
+ const addonUnits = computed(() =>
+   (activeVersion.value?.units || []).filter(unit => !unit.included && Number(unit.addonPrice) > 0)

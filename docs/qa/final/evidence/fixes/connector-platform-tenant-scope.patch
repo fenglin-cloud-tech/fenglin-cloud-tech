@@ -1,0 +1,219 @@
+diff --git a/docs/design-any/contracts/connector.openapi.yaml b/docs/design-any/contracts/connector.openapi.yaml
+index d760d72..520bf53 100644
+--- a/docs/design-any/contracts/connector.openapi.yaml
++++ b/docs/design-any/contracts/connector.openapi.yaml
+@@ -6,6 +6,8 @@ info:
+     归属服务：`fl-mid-integration`（连接器目录、实例、字段映射、同步任务、Webhook、死信）。
+     设计文档：`docs/design-any/02-连接器平台.md`。
+     所有实例与映射均以 `tenant_id` 隔离；凭据只写不读（读取返回指纹 `credentialFingerprint`）。
++    平台管理员在管理端可通过请求头 `X-FL-Active-Tenant` 指定本次请求的租户上下文（连接器控制台
++    页面上选择租户后由前端注入）；网关仅对 `PLATFORM_ADMIN` 生效，其他角色忽略该头并沿用令牌租户。
+ servers:
+   - url: https://admin.fenglincloud.com
+     description: 管理端（连接器控制台）
+@@ -88,6 +90,11 @@ paths:
+       operationId: listConnectorInstances
+       summary: 租户连接器实例
+       parameters:
++        - name: X-FL-Active-Tenant
++          in: header
++          required: false
++          description: 平台管理员指定租户上下文（如 tnt_demo）；非 PLATFORM_ADMIN 忽略
++          schema: { type: string, pattern: '^tnt_[A-Za-z0-9_-]{2,64}$' }
+         - name: status
+           in: query
+           schema: { enum: [DRAFT, ACTIVE, DEGRADED, PAUSED, DISABLED] }
+diff --git a/platform/gateway/src/main/java/com/fenglin/cloud/gateway/JwtAuthFilter.java b/platform/gateway/src/main/java/com/fenglin/cloud/gateway/JwtAuthFilter.java
+index 184bc4b..d1636e8 100644
+--- a/platform/gateway/src/main/java/com/fenglin/cloud/gateway/JwtAuthFilter.java
++++ b/platform/gateway/src/main/java/com/fenglin/cloud/gateway/JwtAuthFilter.java
+@@ -48,6 +48,9 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
+     @Override
+     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+         String path = exchange.getRequest().getURI().getPath();
++        // 必须在剥离伪造头之前读取：平台管理员可指定本次请求的租户上下文。
++        String requestedActiveTenant =
++                exchange.getRequest().getHeaders().getFirst("X-FL-Active-Tenant");
+         ServerHttpRequest.Builder builder = exchange.getRequest().mutate().headers(this::stripSpoofed);
+         ServerWebExchange sanitized = exchange.mutate().request(builder.build()).build();
+ 
+@@ -94,12 +97,23 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
+             requestId = UUID.randomUUID().toString();
+         }
+ 
++        // 平台管理员在管理端可通过 X-FL-Active-Tenant 指定本次请求的租户上下文
++        // （连接器控制台等平台级页面没有租户归属）。仅 PLATFORM_ADMIN 生效，
++        // 其余角色一律忽略该头，仍使用令牌内的租户。
++        String activeTenant = requestedActiveTenant;
++        String tenantHeader = claims.tenantId() == null ? "" : claims.tenantId();
++        if ("admin".equals(mode) && activeTenant != null
++                && claims.roles().contains("PLATFORM_ADMIN")
++                && activeTenant.matches("^tnt_[A-Za-z0-9_-]{2,64}$")) {
++            tenantHeader = activeTenant;
++        }
++
+         ServerHttpRequest request = sanitized.getRequest().mutate()
+                 .headers(headers -> headers.remove(HttpHeaders.AUTHORIZATION))
+                 .header("X-FL-Request-Id", requestId)
+                 .header("X-FL-User", claims.userId())
+                 .header("X-FL-User-Name", encode(claims.userName()))
+-                .header("X-FL-Tenant", claims.tenantId() == null ? "" : claims.tenantId())
++                .header("X-FL-Tenant", tenantHeader)
+                 .header("X-FL-Roles", String.join(",", claims.roles()))
+                 .header("X-FL-Perms", String.join(",", claims.permissions()))
+                 .header("X-FL-Client", claims.clientId() == null ? "" : claims.clientId())
+diff --git a/web/admin/src/api.js b/web/admin/src/api.js
+index 896f0be..84aedf9 100644
+--- a/web/admin/src/api.js
++++ b/web/admin/src/api.js
+@@ -4,8 +4,15 @@ const BASE = import.meta.env.VITE_API_BASE || ''
+ 
+ export const USING_MOCK = isMockEnabled()
+ 
+-function queryString(params = {}) {
+-  const query = new URLSearchParams()
++// 连接器控制台等平台级页面没有租户归属：平台管理员选定租户后经 X-FL-Active-Tenant 传入，
++// 网关仅对 PLATFORM_ADMIN 生效（其他角色忽略），服务端仍按租户隔离校验。
++let activeTenantId = ''
++
++export function setActiveTenant(tenantId) {
++  activeTenantId = tenantId || ''
++}
++
++function queryString(params = {}) {  const query = new URLSearchParams()
+   Object.entries(params).forEach(([key, value]) => {
+     if (value !== undefined && value !== null && String(value).trim() !== '') {
+       query.set(key, value)
+@@ -31,6 +38,9 @@ async function request(path, { method = 'GET', body, token, headers = {}, idempo
+   if (idempotencyKey) {
+     finalHeaders['Idempotency-Key'] = idempotencyKey
+   }
++  if (activeTenantId && /^\/api\/(admin\/connectors|internal\/integration)\//.test(path)) {
++    finalHeaders['X-FL-Active-Tenant'] = activeTenantId
++  }
+ 
+   if (USING_MOCK) {
+     return mockTransport.handle(path, { method, body, headers: finalHeaders })
+diff --git a/web/admin/src/views/ConnectorConsoleView.vue b/web/admin/src/views/ConnectorConsoleView.vue
+index eb32caa..1a0dc80 100644
+--- a/web/admin/src/views/ConnectorConsoleView.vue
++++ b/web/admin/src/views/ConnectorConsoleView.vue
+@@ -1,6 +1,6 @@
+ <script setup>
+ import { computed, onMounted, reactive, ref } from 'vue'
+-import { api } from '../api'
++import { api, setActiveTenant } from '../api'
+ import { session } from '../store'
+ import AdminShell from '../components/AdminShell.vue'
+ import {
+@@ -73,6 +73,30 @@ const testResult = ref(null)
+ const rotateForm = reactive({ authType: 'NONE', credentialText: '{}', overlapMinutes: 10 })
+ const rotateResult = ref(null)
+ 
++// 平台级控制台：实例/映射/同步/Webhook 均按租户隔离，需先选定租户并随请求传给网关。
++const tenants = ref([])
++const activeTenant = ref('')
++
++async function loadTenants() {
++  try {
++    tenants.value = await api.tenants(session.token)
++    if (!activeTenant.value) {
++      activeTenant.value = tenants.value[0]?.tenantId || ''
++    }
++    setActiveTenant(activeTenant.value)
++  } catch (e) {
++    globalError.value = e.message
++  }
++}
++
++function switchTenant() {
++  setActiveTenant(activeTenant.value)
++  selectedInstance.value = null
++  showCreate.value = false
++  instanceError.value = ''
++  loadInstances()
++}
++
+ async function loadInstances() {
+   try {
+     const page = await api.connectorInstances(session.token, instanceFilters)
+@@ -110,12 +134,39 @@ function openCreateForm() {
+   instanceError.value = ''
+ }
+ 
+-function onConnectorPicked() {
++async function onConnectorPicked() {
+   const connector = catalog.value.find(item => item.connectorCode === instanceForm.connectorCode)
+   const authType = connector?.authTypes?.[0]
+   if (authType) {
+     instanceForm.authType = authType
+   }
++  if (instanceForm.connectorCode) {
++    await openCatalog(instanceForm.connectorCode)
++  }
++}
++
++// 创建实例必须至少带 1 个对象的字段映射（契约 required: mappings）。
++// 控制台在新建时按目录对象声明生成“同名直连”的初始映射，创建后可在「字段映射」页签细化。
++function buildDefaultMappings() {
++  const object = catalogDetail.value?.objects?.[0]
++  if (!object) {
++    return []
++  }
++  const fields = (object.fields || []).filter(field => field.path && !field.pii).slice(0, 2)
++  const rules = fields.map(field => ({
++    source: field.path,
++    target: field.path,
++    transforms: [],
++    required: Boolean(field.required),
++    pii: Boolean(field.pii),
++    onError: 'FAIL'
++  }))
++  return [{
++    objectCode: object.objectCode,
++    direction: 'INBOUND',
++    mode: 'UPSERT',
++    rules
++  }]
+ }
+ 
+ async function createInstance() {
+@@ -124,10 +175,17 @@ async function createInstance() {
+     instanceError.value = errors.join('；')
+     return
+   }
++  const mappings = buildDefaultMappings()
++  if (!mappings.length) {
++    instanceError.value = '请选择连接器后再创建（缺少可映射的对象字段）'
++    return
++  }
+   instanceBusy.value = true
+   instanceError.value = ''
+   try {
+-    const created = await api.createConnectorInstance(session.token, buildInstancePayload(instanceForm))
++    const payload = buildInstancePayload(instanceForm)
++    payload.mappings = mappings
++    const created = await api.createConnectorInstance(session.token, payload)
+     showCreate.value = false
+     await loadInstances()
+     await openInstance(created)
+@@ -532,6 +590,7 @@ async function resolveConflict(item, resolution) {
+ }
+ 
+ onMounted(async () => {
++  await loadTenants()
+   await Promise.all([loadCatalog(), loadInstances()])
+   if (catalog.value[0]) {
+     await openCatalog(catalog.value[0].connectorCode)
+@@ -637,6 +696,11 @@ onMounted(async () => {
+           <button class="btn primary" type="button" @click="openCreateForm">新建实例</button>
+         </div>
+         <div class="eco-filter-row">
++          <select v-model="activeTenant" aria-label="租户" @change="switchTenant">
++            <option v-for="tenant in tenants" :key="tenant.tenantId" :value="tenant.tenantId">
++              {{ tenant.tenantName }}（{{ tenant.tenantCode }}）
++            </option>
++          </select>
+           <select v-model="instanceFilters.status" aria-label="实例状态" @change="loadInstances">
+             <option value="">全部状态</option>
+             <option v-for="(meta, key) in INSTANCE_STATUS_META" :key="key" :value="key">{{ key }} · {{ meta.label }}</option>

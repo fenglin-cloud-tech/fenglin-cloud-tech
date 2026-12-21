@@ -1,0 +1,121 @@
+From 9b36c58a6118376a8cd71eec3742c1bb130c494c Mon Sep 17 00:00:00 2001
+From: Fenglin QA <qa@fenglin.local>
+Date: Mon, 21 Dec 2026 02:31:16 +0800
+Subject: [PATCH ops-slice] =?UTF-8?q?fix(ops-slice):=20=E4=BF=AE=E5=A4=8D?=
+ =?UTF-8?q?=20HCM=20=E6=B7=B1=E9=93=BE=E7=A9=BA=E5=88=97=E8=A1=A8=E3=80=81?=
+ =?UTF-8?q?=E5=AE=A2=E6=88=B7=E5=9F=9F=E5=85=A5=E5=8F=A3=E6=98=A0=E5=B0=84?=
+ =?UTF-8?q?=E4=B8=8E=E6=9C=AA=E7=9F=A5=E6=8E=A5=E5=8F=A3=20404?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- HCM: 深链进入花名册/通讯录时挂载即加载数据，修复首屏空列表
+- Workbench: fl-crm* 单元由未声明的 P2-11 归一到 P1-10，恢复客户入口
+- Common: NoResourceFoundException 返回 404 FL100404，并补单测
+---
+ .../db/migration/V125__crm_app_unit_fix.sql   |  6 +++++
+ .../common/api/GlobalExceptionHandler.java    |  8 ++++++
+ .../api/GlobalExceptionHandlerTest.java       | 26 +++++++++++++++++++
+ web/hcm-app/src/App.vue                       |  7 +++++
+ 4 files changed, 47 insertions(+)
+ create mode 100644 domains/workbench/src/main/resources/db/migration/V125__crm_app_unit_fix.sql
+ create mode 100644 platform/common/src/test/java/com/fenglin/cloud/common/api/GlobalExceptionHandlerTest.java
+
+diff --git a/domains/workbench/src/main/resources/db/migration/V125__crm_app_unit_fix.sql b/domains/workbench/src/main/resources/db/migration/V125__crm_app_unit_fix.sql
+new file mode 100644
+index 0000000..dd714d2
+--- /dev/null
++++ b/domains/workbench/src/main/resources/db/migration/V125__crm_app_unit_fix.sql
+@@ -0,0 +1,6 @@
++-- 客户域应用入口单元修正（缺陷 QA-OPS-01）：
++-- V121 将 fl-crm* 映射到 P2-11，但行业套件清单中客户域通用单元为 P1-10（客户 360），
++-- P2-11 未被任何套件声明，导致已安装客户域套件的租户在应用中心看不到客户入口。
++-- 客户域主入口按 P1-10 归属，子应用沿用同一单元。
++
++UPDATE wb_app SET unit_code = 'P1-10' WHERE unit_code = 'P2-11' AND app_id LIKE 'fl-crm%';
+diff --git a/platform/common/src/main/java/com/fenglin/cloud/common/api/GlobalExceptionHandler.java b/platform/common/src/main/java/com/fenglin/cloud/common/api/GlobalExceptionHandler.java
+index 35839a5..21bf94e 100644
+--- a/platform/common/src/main/java/com/fenglin/cloud/common/api/GlobalExceptionHandler.java
++++ b/platform/common/src/main/java/com/fenglin/cloud/common/api/GlobalExceptionHandler.java
+@@ -3,6 +3,7 @@ package com.fenglin.cloud.common.api;
+ import jakarta.servlet.http.HttpServletRequest;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
++import org.springframework.http.HttpStatus;
+ import org.springframework.http.ResponseEntity;
+ import org.springframework.http.converter.HttpMessageNotReadableException;
+ import org.springframework.web.bind.annotation.ExceptionHandler;
+@@ -10,6 +11,7 @@ import org.springframework.web.bind.MissingRequestHeaderException;
+ import org.springframework.web.bind.MissingServletRequestParameterException;
+ import org.springframework.web.bind.annotation.RestControllerAdvice;
+ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
++import org.springframework.web.servlet.resource.NoResourceFoundException;
+ 
+ @RestControllerAdvice
+ public class GlobalExceptionHandler {
+@@ -34,6 +36,12 @@ public class GlobalExceptionHandler {
+                 .body(ApiResponse.fail("FL100400", "请求参数或请求体格式非法"));
+     }
+ 
++    @ExceptionHandler(NoResourceFoundException.class)
++    public ResponseEntity<ApiResponse<Void>> handleNotFound(NoResourceFoundException ex) {
++        return ResponseEntity.status(HttpStatus.NOT_FOUND)
++                .body(ApiResponse.fail("FL100404", "接口不存在：" + ex.getResourcePath()));
++    }
++
+     @ExceptionHandler(Exception.class)
+     public ResponseEntity<ApiResponse<Void>> handleOther(Exception ex, HttpServletRequest request) {
+         log.error("Unhandled error on {} {}", request.getMethod(), request.getRequestURI(), ex);
+diff --git a/platform/common/src/test/java/com/fenglin/cloud/common/api/GlobalExceptionHandlerTest.java b/platform/common/src/test/java/com/fenglin/cloud/common/api/GlobalExceptionHandlerTest.java
+new file mode 100644
+index 0000000..1954f0d
+--- /dev/null
++++ b/platform/common/src/test/java/com/fenglin/cloud/common/api/GlobalExceptionHandlerTest.java
+@@ -0,0 +1,26 @@
++package com.fenglin.cloud.common.api;
++
++import org.junit.jupiter.api.Test;
++import org.springframework.http.HttpStatus;
++import org.springframework.http.ResponseEntity;
++import org.springframework.web.servlet.resource.NoResourceFoundException;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++
++class GlobalExceptionHandlerTest {
++
++    private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
++
++    @Test
++    void unmatchedApiPathReturns404InsteadOf500() {
++        NoResourceFoundException ex = new NoResourceFoundException(
++                org.springframework.http.HttpMethod.GET, "api/hcm/org/departments");
++
++        ResponseEntity<ApiResponse<Void>> response = handler.handleNotFound(ex);
++
++        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
++        assertNotNull(response.getBody());
++        assertEquals("FL100404", response.getBody().code());
++    }
++}
+diff --git a/web/hcm-app/src/App.vue b/web/hcm-app/src/App.vue
+index 5aa6877..b216b79 100644
+--- a/web/hcm-app/src/App.vue
++++ b/web/hcm-app/src/App.vue
+@@ -675,6 +675,13 @@ onMounted(() => {
+   if (activeTab.value === 'attendance') {
+     loadAttendanceMeta()
+   }
++  // 深链直接进入花名册 / 通讯录时，首次挂载即加载数据（否则列表恒为空态）
++  if (activeTab.value === 'roster') {
++    loadRoster(1)
++  }
++  if (activeTab.value === 'directory') {
++    loadDirectory()
++  }
+ })
+ 
+ onBeforeUnmount(() => {
+-- 
+2.47.3
+

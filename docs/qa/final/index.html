@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>丰麟云枢 · 三条链路真实浏览器全量点击测试报告（一页索引）</title>
+<style>
+  :root{
+    --ink:#101828; --sub:#475467; --line:#e4e7ec; --bg:#f6f8fb;
+    --brand:#2f5bff; --ok:#067647; --okbg:#ecfdf3; --warn:#b54708; --warnbg:#fffaeb;
+    --risk:#b42318; --riskbg:#fef3f2; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;}
+  .wrap{max-width:1120px;margin:0 auto;padding:36px 24px 64px}
+  header{background:linear-gradient(135deg,#0b1b4d 0%,#1e3aa8 55%,#2f5bff 100%);color:#fff;border-radius:16px;padding:30px 32px}
+  .eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;opacity:.75}
+  h1{margin:10px 0 6px;font-size:27px;line-height:1.32;font-weight:700}
+  .meta{font-size:13px;opacity:.86;display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:14px}
+  .verdict{margin-top:20px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);
+    border-radius:10px;padding:14px 16px;font-size:14px}
+  .verdict b{color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0 8px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px}
+  .kpi .n{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+  .kpi .n small{font-size:13px;font-weight:600;color:var(--sub);margin-left:4px}
+  .kpi .l{font-size:12px;color:var(--sub);margin-top:4px}
+  section{margin-top:30px}
+  h2{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:9px}
+  h2::before{content:"";width:4px;height:16px;background:var(--brand);border-radius:2px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;color:var(--sub);font-weight:600;background:#fafbfc}
+  tr:last-child td{border-bottom:none}
+  .tag{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .t-ok{color:var(--ok);background:var(--okbg)}
+  .t-warn{color:var(--warn);background:var(--warnbg)}
+  .t-risk{color:var(--risk);background:var(--riskbg)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  ul{margin:6px 0 0;padding-left:20px}
+  li{margin:5px 0}
+  .muted{color:var(--sub);font-size:13px}
+  a{color:var(--brand);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .links{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:4px}
+  .link{display:block;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
+  .link b{display:block;font-size:14px;margin-bottom:2px}
+  footer{margin-top:34px;font-size:12px;color:var(--sub);line-height:1.8}
+  @media (max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.two,.links{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Fenglin Cloud Hub · QA Delivery</div>
+    <h1>丰麟云枢 三条链路真实浏览器全量点击测试报告</h1>
+    <div class="meta">
+      <span>被测版本：main <code>3bc3683</code>（前置 <code>e67e72a</code>）</span>
+      <span>报告日期：2026-12-21</span>
+      <span>形态：Playwright 真实点击 + 真实网关/鉴权（H2）</span>
+      <span>产品代码零改动 · 未 push</span>
+    </div>
+    <div class="verdict">
+      <b>结论：</b>在限定环境与覆盖范围内，<b>三条链路跑通、用户端单一工作台入口成立</b>；跨端遗留 3 项，另有 6 类未覆盖项。
+      <b>本报告不构成生产就绪结论</b>，请连同边界与遗留项一并阅读。
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="kpi"><div class="n">249<small>页面/页签</small></div><div class="l">工作台 8 + 微应用 225 + 管理端 16</div></div>
+    <div class="kpi"><div class="n">396<small>基线用例</small></div><div class="l">用户端 302 / 管理端 64 / 两端联动 30</div></div>
+    <div class="kpi"><div class="n">383<small>执行条次</small></div><div class="l">六批分批执行，不与 396 相加</div></div>
+    <div class="kpi"><div class="n">49<small>角色</small></div><div class="l">26 条用例跑 4 浏览器环境</div></div>
+  </div>
+
+  <section>
+    <h2>三条链路判定</h2>
+    <div class="card">
+      <table>
+        <thead><tr><th style="width:16%">对象</th><th style="width:13%">判定</th><th>事实依据</th><th style="width:26%">限定</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>单一工作台</td><td><span class="tag t-ok">满足</span></td>
+            <td>用户端 233 个页面/页签（8 + 225）自工作台单入口进入并加载，应用中心、待办、消息、搜索、订阅均在壳内</td>
+            <td>仅用户端；管理端为分离部署，单独测评</td>
+          </tr>
+          <tr>
+            <td>用户端链路</td><td><span class="tag t-ok">满足（限定）</span></td>
+            <td>运营 52/52；财务 61 通过 / 2 跳过 / 0 失败；垂直首轮 46/59（78%），经 4 轮补齐与回归收敛</td>
+            <td>垂直类 10 个缺陷原单号未留存，不虚构</td>
+          </tr>
+          <tr>
+            <td>管理端链路</td><td><span class="tag t-warn">满足（限定）</span></td>
+            <td>102 PASS / 107；2 FAIL 的缺陷修复后复测通过；连接器租户上下文补齐 1 项</td>
+            <td>3 条 BLOCKED 无逐条原因，不计通过</td>
+          </tr>
+          <tr>
+            <td>跨端联动</td><td><span class="tag t-warn">满足（限定）</span></td>
+            <td>47/50 通过（修复后 10 + 补齐后 5）；1 部分、1 阻塞、1 后端未启动</td>
+            <td>遗留 3 项：部门编制契约、通讯录数据范围、上级未绑账号</td>
+          </tr>
+          <tr>
+            <td>生产就绪</td><td><span class="tag t-risk">不判定</span></td>
+            <td>未跑 Docker/K8s、真实 PostgreSQL RLS、性能压测</td>
+            <td>见完整报告 §1.4 / §11.2</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>分批执行结果</h2>
+    <div class="card">
+      <table>
+        <thead><tr><th>批次</th><th>执行</th><th>结果</th><th>通过率</th><th>修复 / 补齐</th></tr></thead>
+        <tbody>
+          <tr><td>用户端·运营</td><td>52</td><td>52 通过</td><td><span class="tag t-ok">100%</span></td><td>3 项（CRM 单元映射 QA-OPS-01、未知 API 500→404、HCM 深链首屏）</td></tr>
+          <tr><td>用户端·垂直</td><td>59</td><td>首轮 46 通过</td><td><span class="tag t-warn">78%</span></td><td>22 个缺陷、12 个修复；后续 4 组能力补齐</td></tr>
+          <tr><td>用户端·财务</td><td>63</td><td>61 通过、2 跳过、0 失败</td><td><span class="tag t-ok">已执行 100%</span></td><td>3 项（V130 搜索权限、报销中文化、AR 看板 12s→272/835ms）</td></tr>
+          <tr><td>管理端</td><td>107</td><td>102 PASS / 2 FAIL / 3 BLOCKED</td><td><span class="tag t-warn">95.3%</span></td><td>4 个缺陷（前端 2 / 后端 2）全修复复测；补齐 1</td></tr>
+          <tr><td>跨端联动</td><td>50</td><td>47 通过 / 1 部分 / 1 阻塞 / 1 未执行</td><td><span class="tag t-warn">94.0%</span></td><td>前端 10 / 后端 3 全修复；补齐 5；遗留 3</td></tr>
+          <tr><td>最终回归</td><td>52</td><td>44 通过 + 2 当场修复 + 6 缺口</td><td><span class="tag t-warn">84.6% → 闭环</span></td><td>DEF-05～DEF-10 全部闭环</td></tr>
+        </tbody>
+      </table>
+      <p class="muted" style="margin:10px 0 0">口径：396 为基线用例集，383 为分批执行条次，同一用例跨轮重复执行，二者不可相加。</p>
+    </div>
+  </section>
+
+  <section class="two">
+    <div class="card">
+      <h2 style="margin-bottom:10px">合并验证（门禁证据）</h2>
+      <table>
+        <tbody>
+          <tr><td>后端测试</td><td><b>872 例通过</b>，1 跳过（23 模块 BUILD SUCCESS）</td></tr>
+          <tr><td>前端测试</td><td><b>1161 例全绿</b>（18 个有测试脚本工作区）</td></tr>
+          <tr><td>前端构建</td><td>19/19 成功（仅代表可编译，不等于功能通过）</td></tr>
+          <tr><td>H2 冒烟</td><td><b>69/69 断言</b>，真实网关 8080/8090</td></tr>
+          <tr><td>最终 main</td><td><code>e67e72a</code>（120 文件）→ <code>3bc3683</code>（73 文件）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2 style="margin-bottom:10px">遗留与未覆盖</h2>
+      <ul>
+        <li><b>跨端遗留 3</b>：部门编制字段契约、员工通讯录数据范围、上级未绑定平台账号</li>
+        <li><b>3 例基线时间依赖测试</b>：crm 日结、grc 提醒/幂等，默认时区窗口失败，基线可复现</li>
+        <li><b>设计如此</b>：员工无院区声明时医疗建档受限</li>
+        <li><b>P2</b>：390×844 管理端横向溢出</li>
+        <li><b>未覆盖</b>：Docker/K8s、真实 PostgreSQL RLS、压测、原生 Safari（以 WebKit 代替）</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>交付物</h2>
+    <div class="links">
+      <a class="link" href="01-%E4%B8%89%E6%9D%A1%E9%93%BE%E8%B7%AF%E7%9C%9F%E5%AE%9E%E6%B5%8F%E8%A7%88%E5%99%A8%E5%85%A8%E9%87%8F%E7%82%B9%E5%87%BB%E6%B5%8B%E8%AF%95%E6%8A%A5%E5%91%8A.md">
+        <b>完整报告（Markdown）</b><span class="muted">12 章：结论、方法与清单、三条链路、权限矩阵、缺陷明细 R01–R37、修复轮次、兼容性、专项、遗留、附录</span>
+      </a>
+      <a class="link" href="evidence/merge-final/merge-final-report.md">
+        <b>最终合并验证报告</b><span class="muted">872 / 1161 / 19 / 69 与基线失败复现原文</span>
+      </a>
+      <a class="link" href="evidence/merge/merge-report.md">
+        <b>QA 合并报告</b><span class="muted">13 个补丁合并顺序、迁移号复核、时区口径对照</span>
+      </a>
+      <a class="link" href="evidence/gaps/P46-vertical-gaps-report.md">
+        <b>垂直缺口补齐报告</b><span class="muted">SCM 主数据、搜索 6 类对象、教育主数据与退费权限</span>
+      </a>
+      <a class="link" href="evidence/gaps/CLN-GAP-BACKEND-REPORT.md">
+        <b>CLN 5 类接口补齐</b><span class="muted">医嘱/就诊/退费/LIS/PACS/测算 + 37 项冒烟</span>
+      </a>
+      <a class="link" href="evidence/gap-close/0001-gap-close.patch">
+        <b>6 个真实缺口闭环补丁</b><span class="muted">含 P47 缺口报告全文：教育/TMS/搜索/挂号/令牌/院区</span>
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    证据规范：每轮均留存「可复现补丁 + 原始日志 + 轮次报告」，索引见完整报告 §12.2–§12.4。
+    本轮批量截图未归档，缺口报告引用的 2 张截图位于原执行沙箱，未随报告交付；<code>docs/screenshots/</code> 为既有截图，不是本轮产物。
+    <br>构建/单测通过仅作为交付门禁辅助证据，不替代浏览器点击结论。
+  </footer>
+
+</div>
+</body>
+</html>

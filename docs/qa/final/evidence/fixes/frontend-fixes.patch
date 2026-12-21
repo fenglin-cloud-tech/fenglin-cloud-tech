@@ -1,0 +1,418 @@
+diff --git a/web/admin/src/views/BillingPlansView.vue b/web/admin/src/views/BillingPlansView.vue
+index 04b8ad7..ea9bcaa 100644
+--- a/web/admin/src/views/BillingPlansView.vue
++++ b/web/admin/src/views/BillingPlansView.vue
+@@ -52,7 +52,8 @@ const versionForm = ref({
+ })
+ 
+ const sortedVersions = computed(() => {
+-  const versions = detail.value?.versions || []
++  const versions = detail.value?.versions
++    || (detail.value?.version ? [detail.value.version] : [])
+   return [...versions].sort((a, b) => b.version - a.version)
+ })
+ 
+diff --git a/web/admin/src/views/BillingSubscriptionsView.vue b/web/admin/src/views/BillingSubscriptionsView.vue
+index 9d53ae6..40168b4 100644
+--- a/web/admin/src/views/BillingSubscriptionsView.vue
++++ b/web/admin/src/views/BillingSubscriptionsView.vue
+@@ -54,7 +54,9 @@ const activeVersion = computed(() => {
+   if (!planDetail.value || !subscription.value) {
+     return null
+   }
+-  return planDetail.value.versions.find(version => version.version === subscription.value.planVersion) || null
++  const versions = planDetail.value.versions
++    || (planDetail.value.version ? [planDetail.value.version] : [])
++  return versions.find(version => version.version === subscription.value.planVersion) || null
+ })
+ const addonUnits = computed(() =>
+   (activeVersion.value?.units || []).filter(unit => !unit.included && Number(unit.addonPrice) > 0)
+diff --git a/web/workbench/src/components/AppShell.vue b/web/workbench/src/components/AppShell.vue
+index 06e9f99..f8be429 100644
+--- a/web/workbench/src/components/AppShell.vue
++++ b/web/workbench/src/components/AppShell.vue
+@@ -1,7 +1,7 @@
+ <script setup>
+ import { computed, onMounted } from 'vue'
+ import { useRouter } from 'vue-router'
+-import { session, logout } from '../store'
++import { session, logout, hasPermission } from '../store'
+ import { workbench, refreshSummary, resetWorkbench } from '../workbench-store'
+ import { USING_MOCK } from '../api'
+ import GlobalSearch from './GlobalSearch.vue'
+@@ -14,14 +14,18 @@ defineProps({
+ 
+ const router = useRouter()
+ 
+-const navItems = computed(() => [
+-  { key: 'home', label: '工作台', to: '/workbench', badge: 0 },
+-  { key: 'search', label: '全局搜索', to: '/workbench/search', badge: 0 },
+-  { key: 'todos', label: '待办中心', to: '/workbench/todos', badge: workbench.summary?.unreadTodoCount || 0 },
+-  { key: 'messages', label: '消息中心', to: '/workbench/messages', badge: workbench.summary?.unreadMessageCount || 0 },
+-  { key: 'apps', label: '应用中心', to: '/workbench/apps', badge: 0 },
+-  { key: 'billing', label: '订阅与用量', to: '/workbench/billing', badge: 0 }
+-])
++const navItems = computed(() => {
++  const items = [
++    { key: 'home', label: '工作台', to: '/workbench', badge: 0 },
++    { key: 'search', label: '全局搜索', to: '/workbench/search', badge: 0 },
++    { key: 'todos', label: '待办中心', to: '/workbench/todos', badge: workbench.summary?.unreadTodoCount || 0 },
++    { key: 'messages', label: '消息中心', to: '/workbench/messages', badge: workbench.summary?.unreadMessageCount || 0 },
++    { key: 'apps', label: '应用中心', to: '/workbench/apps', badge: 0 },
++    { key: 'billing', label: '订阅与用量', to: '/workbench/billing', badge: 0 }
++  ]
++  // 订阅与用量只对具备计费读权限的角色展示（员工无 billing:read）
++  return items.filter(item => item.key !== 'billing' || hasPermission('billing:read'))
++})
+ 
+ onMounted(() => {
+   refreshSummary({ silent: true }).catch(() => {})
+diff --git a/web/workbench/src/components/TodoDrawer.vue b/web/workbench/src/components/TodoDrawer.vue
+index 95987f0..3de1398 100644
+--- a/web/workbench/src/components/TodoDrawer.vue
++++ b/web/workbench/src/components/TodoDrawer.vue
+@@ -1,6 +1,7 @@
+ <script setup>
+ import { computed, ref, watch } from 'vue'
+ import { formatAmount, formatDateTime } from '../format'
++import { hasPermission } from '../store'
+ import { TODO_PRIORITY_META, TODO_STATUS_META, todoTypeLabel } from '../constants'
+ 
+ const props = defineProps({
+@@ -20,6 +21,8 @@ const validation = ref('')
+ const statusMeta = computed(() => TODO_STATUS_META[props.todo?.status] || TODO_STATUS_META.PENDING)
+ const priorityMeta = computed(() => TODO_PRIORITY_META[props.todo?.priority] || TODO_PRIORITY_META.LOW)
+ const actionable = computed(() => props.todo?.status === 'PENDING')
++// 审批动作按权限点渲染：无 workbench:todo:approve 的角色不展示通过/驳回，避免点了才 403
++const canApprove = computed(() => hasPermission('workbench:todo:approve'))
+ 
+ watch(
+   () => props.todo?.id,
+@@ -139,7 +142,7 @@ function confirm() {
+       </div>
+ 
+       <footer class="drawer-foot">
+-        <template v-if="actionable">
++        <template v-if="actionable && canApprove">
+           <template v-if="!mode">
+             <button class="btn" type="button" :disabled="busy" @click="start('REJECT')">驳回</button>
+             <button class="btn primary" type="button" :disabled="busy" @click="start('APPROVE')">通过</button>
+@@ -170,6 +173,9 @@ function confirm() {
+             </div>
+           </template>
+         </template>
++        <p v-else-if="actionable" class="muted drawer-resolved" data-testid="no-approve-permission">
++          当前角色无审批权限（workbench:todo:approve），仅可查看待办详情。
++        </p>
+         <p v-else class="muted drawer-resolved">该待办已处理，无需重复操作。</p>
+       </footer>
+     </aside>
+diff --git a/web/workbench/src/router.js b/web/workbench/src/router.js
+index 641f9ac..6bbecad 100644
+--- a/web/workbench/src/router.js
++++ b/web/workbench/src/router.js
+@@ -1,6 +1,9 @@
+ import { createRouter, createWebHistory } from 'vue-router'
+-import { session } from './store'
++import { session, hasPermission } from './store'
++import { workbench, refreshEntitlements } from './workbench-store'
++import { unitCodesForEntry, entitlementUnits } from './suite/derive'
+ import LoginView from './views/LoginView.vue'
++import ActivateView from './views/ActivateView.vue'
+ import TenantSelectView from './views/TenantSelectView.vue'
+ import WorkbenchView from './views/WorkbenchView.vue'
+ import SearchView from './views/SearchView.vue'
+@@ -25,10 +28,12 @@ import TmsAppView from './views/TmsAppView.vue'
+ import ClnAppView from './views/ClnAppView.vue'
+ import PosAppView from './views/PosAppView.vue'
+ import BillingSelfView from './views/BillingSelfView.vue'
++import NotFoundView from './views/NotFoundView.vue'
+ 
+ const routes = [
+   { path: '/', redirect: '/workbench' },
+   { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
++  { path: '/activate', name: 'activate', component: ActivateView, meta: { public: true } },
+   { path: '/tenants', name: 'tenants', component: TenantSelectView },
+   { path: '/workbench', name: 'workbench', component: WorkbenchView, meta: { requiresTenant: true } },
+   { path: '/workbench/search', name: 'search', component: SearchView, meta: { requiresTenant: true } },
+@@ -52,7 +57,9 @@ const routes = [
+   { path: '/apps/edu', name: 'edu', component: EduAppView, meta: { requiresTenant: true } },
+   { path: '/apps/tms', name: 'tms', component: TmsAppView, meta: { requiresTenant: true } },
+   { path: '/apps/cln', name: 'cln', component: ClnAppView, meta: { requiresTenant: true } },
+-  { path: '/apps/pos', name: 'pos', component: PosAppView, meta: { requiresTenant: true } }
++  { path: '/apps/pos', name: 'pos', component: PosAppView, meta: { requiresTenant: true } },
++  // 死链兜底：未匹配路径展示 404 与返回入口，避免空白页
++  { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView }
+ ]
+ 
+ export const router = createRouter({
+@@ -60,15 +67,38 @@ export const router = createRouter({
+   routes
+ })
+ 
+-router.beforeEach(to => {
++router.beforeEach(async to => {
+   if (to.meta.public) {
+     return session.token && to.name === 'login' ? { name: 'workbench' } : true
+   }
+   if (!session.token) {
+-    return { name: 'login' }
++    // 未登录深链：携带原目标，登录并选租户后回跳
++    const redirect = to.name === 'not-found' || to.fullPath === '/workbench' ? '' : to.fullPath
++    return { name: 'login', query: redirect ? { redirect } : {} }
+   }
+   if (to.meta.requiresTenant && !session.tenantId) {
++    // 已登录但未选租户：记住目标页，选租户后继续跳转（G2 无租户深链）
++    if (to.fullPath !== '/workbench') {
++      sessionStorage.setItem('fl.redirect', to.fullPath)
++    }
+     return { name: 'tenants' }
+   }
++  // 页面级权限：无计费读权限的角色不展示订阅与用量页
++  if (to.name === 'billing' && !hasPermission('billing:read')) {
++    return { name: 'workbench' }
++  }
++  // 深链/直达同样受权益约束：单元未安装时回到应用中心并给出提示，不装载可操作界面
++  if (to.path.startsWith('/apps/')) {
++    if (!workbench.entitlements) {
++      await refreshEntitlements()
++    }
++    const units = entitlementUnits(workbench.entitlements)
++    if (Array.isArray(units)) {
++      const codes = unitCodesForEntry(to.path, to.query.tab)
++      if (codes.length && !codes.some(code => units.includes(code))) {
++        return { name: 'apps', query: { blocked: to.fullPath } }
++      }
++    }
++  }
+   return true
+ })
+diff --git a/web/workbench/src/suite/derive.js b/web/workbench/src/suite/derive.js
+index f7f7db5..00fab76 100644
+--- a/web/workbench/src/suite/derive.js
++++ b/web/workbench/src/suite/derive.js
+@@ -2,12 +2,16 @@ import { SUITES, UNIT_BY_APP_ID, UNIT_BY_CODE } from '../../../shared/suite-cata
+ 
+ // 权益驱动的应用中心裁剪：GET /api/tenants/current/entitlements 返回的 units[]
+ // 是已安装单元；未安装单元对应的应用入口一律不展示（设计文档 05 T5-5）。
+-// units 缺失或为空时保持原清单，避免旧后端 / 未接权益时白屏。
++// units 为 null/undefined 表示权益快照不可用，保持原清单避免白屏；
++// units 为空数组表示租户当前没有任何已安装单元（如套件全部卸载），入口应全部隐藏。
+ export function appsAllowedByUnits(apps = [], units = []) {
+   const list = Array.isArray(apps) ? apps : []
+-  if (!Array.isArray(units) || !units.length) {
++  if (!Array.isArray(units)) {
+     return list
+   }
++  if (!units.length) {
++    return []
++  }
+   const installed = new Set(units)
+   return list.filter(app => {
+     const unitCode = UNIT_BY_APP_ID[app?.appId]
+@@ -26,6 +30,40 @@ export function partitionAppsByUnits(apps = [], units = []) {
+   }
+ }
+ 
++// 权益快照的可用单元：空 units 且 version=0 表示该租户从未计算过权益快照（旧数据/未开通），
++// 此时回退为订阅清单；空 units 且 version>0 表示已安装单元被全部卸载，应隐藏全部入口。
++export function entitlementUnits(snapshot) {
++  if (!snapshot) {
++    return null
++  }
++  const units = Array.isArray(snapshot.units) ? snapshot.units : []
++  if (!units.length && !(Number(snapshot.version) > 0)) {
++    return null
++  }
++  return units
++}
++
++// 深链守卫：把 /apps/xxx?tab=yyy 映射到单元编码集合。
++// 同一路径可能对应多个单元（如 /apps/hcm 对应组织人事，?tab=attendance 对应考勤），
++// 命中任一已安装单元即放行；目录中无匹配时返回空集合（不做拦截，避免误伤新应用）。
++export function unitCodesForEntry(path, tab) {
++  const target = String(path || '')
++  const targetTab = tab === undefined || tab === null ? '' : String(tab)
++  const result = new Set()
++  Object.values(UNIT_BY_CODE).forEach(unit => {
++    const raw = String(unit.entryPath || '').split('?')
++    if (raw[0] !== target) {
++      return
++    }
++    const unitTab = new URLSearchParams(raw[1] || '').get('tab') || ''
++    if (targetTab && unitTab !== targetTab) {
++      return
++    }
++    result.add(unit.unitCode)
++  })
++  return [...result]
++}
++
+ // 单元集合反推行业套件：必选单元是安装的最小集合（required=true 不可被排除），
+ // 覆盖率 ≥90% 才视为该套件的安装单元集；多套件共装时返回全部达标项，
+ // 首页按覆盖率最高的主套件出 KPI，套装名称则全部展示。
+diff --git a/web/workbench/src/views/AppCenterView.vue b/web/workbench/src/views/AppCenterView.vue
+index 9593257..4989cd1 100644
+--- a/web/workbench/src/views/AppCenterView.vue
++++ b/web/workbench/src/views/AppCenterView.vue
+@@ -1,6 +1,6 @@
+ <script setup>
+ import { computed, onMounted, ref, watch } from 'vue'
+-import { useRouter } from 'vue-router'
++import { useRoute, useRouter } from 'vue-router'
+ import { api } from '../api'
+ import { session } from '../store'
+ import { workbench, refreshSummary, refreshEntitlements } from '../workbench-store'
+@@ -9,9 +9,16 @@ import StatusState from '../components/StatusState.vue'
+ import AppTile from '../components/AppTile.vue'
+ import { formatRelative } from '../format'
+ import { normalizeAppManifest, expandAppEntries, appendBiEntries, appendAiEntries, appendOacEntries, appendMomEntries } from '../constants'
+-import { partitionAppsByUnits } from '../suite/derive'
++import { partitionAppsByUnits, entitlementUnits } from '../suite/derive'
+ 
+ const router = useRouter()
++const route = useRoute()
++const blockedNotice = computed(() => {
++  const blocked = String(route.query.blocked || '')
++  return blocked
++    ? `「${blocked}」所属业务单元未安装或已卸载，已拦截直达访问；请先在应用中心确认可用入口。`
++    : ''
++})
+ 
+ const keywordInput = ref('')
+ const keyword = ref('')
+@@ -27,12 +34,16 @@ let noticeTimer = null
+ let searchTimer = null
+ 
+ const hasResult = computed(() => subscribed.value.length + available.value.length > 0)
+-const installedUnitCodes = computed(() => workbench.entitlements?.units || [])
++const installedUnitCodes = computed(() => entitlementUnits(workbench.entitlements) || [])
++const snapshotReady = computed(() => entitlementUnits(workbench.entitlements) !== null)
+ const subtitle = computed(() => {
+   const base = `已订阅 ${subscribed.value.length} 个应用，另有 ${available.value.length} 个可开通；应用入口由租户订阅与角色权限共同决定`
+-  if (!installedUnitCodes.value.length) {
++  if (!snapshotReady.value) {
+     return base
+   }
++  if (!installedUnitCodes.value.length) {
++    return `${base}；当前租户未安装任何业务单元，应用入口已全部隐藏（${hiddenCount.value} 个）`
++  }
+   return `${base}；当前租户已安装 ${installedUnitCodes.value.length} 个业务单元，未安装单元的入口已隐藏（${hiddenCount.value} 个）`
+ })
+ 
+@@ -53,7 +64,8 @@ async function load() {
+       // 权益快照失败时返回 null，应用清单按原样展示（不伪造单元）
+       refreshEntitlements()
+     ])
+-    const units = workbench.entitlements?.units || []
++    // 权益快照不可用（或从未计算）时为 null，保持原清单；已计算时按 units 裁剪
++    const units = entitlementUnits(workbench.entitlements)
+     const normalizedSubscribed = (data.subscribed || []).map(normalizeAppManifest)
+     const normalizedAvailable = (data.available || []).map(normalizeAppManifest)
+     // 前端接管的应用（如固定资产）即使后端仍为未订阅占位，也提升为已订阅可启动入口
+@@ -150,6 +162,12 @@ onMounted(load)
+       <button class="btn" type="button" @click="load">刷新</button>
+     </template>
+ 
++    <div v-if="blockedNotice" class="notice-bar">
++      <span class="notice-tag">已拦截</span>
++      <span>{{ blockedNotice }}</span>
++      <button class="btn small" type="button" @click="router.replace({ name: 'apps' })">知道了</button>
++    </div>
++
+     <section class="toolbar card">
+       <div class="app-search">
+         <input
+@@ -203,6 +221,9 @@ onMounted(load)
+             <template v-if="installedUnitCodes.length">
+               按已安装 {{ installedUnitCodes.length }} 个单元渲染，未安装单元的 {{ hiddenCount }} 个入口已隐藏
+             </template>
++            <template v-else-if="snapshotReady">
++              当前租户未安装业务单元，应用入口已全部隐藏
++            </template>
+             <template v-else>
+               应用入口由租户订阅与角色权限共同决定；权益快照接入后将按已安装单元裁剪
+             </template>
+diff --git a/web/workbench/src/views/LoginView.vue b/web/workbench/src/views/LoginView.vue
+index 24c39bb..b5c5d41 100644
+--- a/web/workbench/src/views/LoginView.vue
++++ b/web/workbench/src/views/LoginView.vue
+@@ -1,10 +1,11 @@
+ <script setup>
+ import { ref } from 'vue'
+-import { useRouter } from 'vue-router'
++import { useRoute, useRouter } from 'vue-router'
+ import { api } from '../api'
+ import { applyLogin } from '../store'
+ 
+ const router = useRouter()
++const route = useRoute()
+ const username = ref('')
+ const password = ref('')
+ const loading = ref(false)
+@@ -17,6 +18,11 @@ async function submit() {
+   try {
+     const data = await api.login(username.value, password.value, 'fl-work')
+     applyLogin(data)
++    // 未登录深链：登录后回到原目标页（选租户后继续跳转）
++    const redirect = String(route.query.redirect || '')
++    if (redirect && redirect.startsWith('/')) {
++      sessionStorage.setItem('fl.redirect', redirect)
++    }
+     router.push('/tenants')
+   } catch (e) {
+     error.value = e.message
+diff --git a/web/workbench/src/views/TenantSelectView.vue b/web/workbench/src/views/TenantSelectView.vue
+index 15ebea3..d374cd7 100644
+--- a/web/workbench/src/views/TenantSelectView.vue
++++ b/web/workbench/src/views/TenantSelectView.vue
+@@ -20,7 +20,10 @@ async function select(tenant) {
+   try {
+     const data = await api.switchTenant(tenant.tenantId, session.token)
+     applyTenant(data)
+-    router.push('/workbench')
++    // 深链回跳：登录前访问的目标页在选租户后继续
++    const redirect = sessionStorage.getItem('fl.redirect')
++    sessionStorage.removeItem('fl.redirect')
++    router.push(redirect && redirect.startsWith('/') ? redirect : '/workbench')
+   } catch (e) {
+     error.value = e.message
+   } finally {
+diff --git a/web/workbench/src/views/WorkbenchView.vue b/web/workbench/src/views/WorkbenchView.vue
+index a9cb50b..2226f80 100644
+--- a/web/workbench/src/views/WorkbenchView.vue
++++ b/web/workbench/src/views/WorkbenchView.vue
+@@ -1,7 +1,7 @@
+ <script setup>
+ import { computed, onMounted, ref } from 'vue'
+ import { api } from '../api'
+-import { session } from '../store'
++import { session, hasPermission } from '../store'
+ import { workbench, refreshSummary, refreshEntitlements } from '../workbench-store'
+ import AppShell from '../components/AppShell.vue'
+ import StatusState from '../components/StatusState.vue'
+@@ -42,13 +42,17 @@ const today = new Intl.DateTimeFormat('zh-CN', {
+   weekday: 'long'
+ }).format(new Date())
+ 
+-const quickLinks = [
+-  { label: '提交报销单', desc: '丰麟云财务·费用报销', to: '/apps/expense', tag: 'EXP' },
+-  { label: '处理我的待办', desc: '审批、会签与系统任务', to: '/workbench/todos', tag: 'TODO' },
+-  { label: '查看未读消息', desc: '审批提醒与平台公告', to: '/workbench/messages', tag: 'MSG' },
+-  { label: '浏览应用中心', desc: '已订阅与可开通应用', to: '/workbench/apps', tag: 'APPS' },
+-  { label: '订阅与用量', desc: '当前套餐、席位与发票', to: '/workbench/billing', tag: 'BILL' }
+-]
++const quickLinks = computed(() => {
++  const links = [
++    { label: '提交报销单', desc: '丰麟云财务·费用报销', to: '/apps/expense', tag: 'EXP' },
++    { label: '处理我的待办', desc: '审批、会签与系统任务', to: '/workbench/todos', tag: 'TODO' },
++    { label: '查看未读消息', desc: '审批提醒与平台公告', to: '/workbench/messages', tag: 'MSG' },
++    { label: '浏览应用中心', desc: '已订阅与可开通应用', to: '/workbench/apps', tag: 'APPS' },
++    { label: '订阅与用量', desc: '当前套餐、席位与发票', to: '/workbench/billing', tag: 'BILL' }
++  ]
++  // 订阅与用量按计费读权限展示，员工不展示
++  return links.filter(link => link.tag !== 'BILL' || hasPermission('billing:read'))
++})
+ 
+ async function load() {
+   loading.value = true

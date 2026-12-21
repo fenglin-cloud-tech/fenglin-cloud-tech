@@ -1,0 +1,57 @@
+From 1adbaf67b765307608c83e0d1cb0dd75cd18983c Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=B5=8B=E8=AF=95=E5=B7=A5=E7=A8=8B=E5=B8=88?=
+ <qa@fenglin.cloud>
+Date: Mon, 21 Dec 2026 02:32:47 +0800
+Subject: [PATCH 2/3] fix(fin): repair AR dashboard remount loop
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+ArDashboard 在 onMounted 中 emit('changed')，父组件 ArView 的 onChanged
+执行 reloadKey += 1，而子组件以 :key 绑定该值，形成挂载-重挂载死循环。
+---
+ web/fin-app/src/ar/ArDashboard.vue | 3 ---
+ web/fin-app/src/ar/ArView.vue      | 2 +-
+ 2 files changed, 1 insertion(+), 4 deletions(-)
+
+diff --git a/web/fin-app/src/ar/ArDashboard.vue b/web/fin-app/src/ar/ArDashboard.vue
+index c714f60..2cda721 100644
+--- a/web/fin-app/src/ar/ArDashboard.vue
++++ b/web/fin-app/src/ar/ArDashboard.vue
+@@ -9,8 +9,6 @@ const props = defineProps({
+   client: { type: Object, required: true }
+ })
+ 
+-const emit = defineEmits(['changed'])
+-
+ const data = ref(null)
+ const loading = ref(true)
+ const error = ref('')
+@@ -46,7 +44,6 @@ function barWidth(ratio) {
+ 
+ onMounted(() => {
+   load()
+-  emit('changed')
+ })
+ </script>
+ 
+diff --git a/web/fin-app/src/ar/ArView.vue b/web/fin-app/src/ar/ArView.vue
+index e30ccae..46ce779 100644
+--- a/web/fin-app/src/ar/ArView.vue
++++ b/web/fin-app/src/ar/ArView.vue
+@@ -94,7 +94,7 @@ onBeforeUnmount(() => clearTimeout(toastTimer))
+         </button>
+       </nav>
+ 
+-      <ArDashboard v-if="active === 'dashboard'" :key="`ar-dash-${reloadKey}`" :client="client" @changed="onChanged" />
++      <ArDashboard v-if="active === 'dashboard'" :key="`ar-dash-${reloadKey}`" :client="client" />
+       <CustomerList
+         v-else-if="active === 'customers'"
+         :key="`ar-cus-${reloadKey}`"
+-- 
+2.47.3
+

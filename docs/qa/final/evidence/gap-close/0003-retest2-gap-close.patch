@@ -1,0 +1,568 @@
+diff --git a/P47-GAP-CLOSE-REPORT.md b/P47-GAP-CLOSE-REPORT.md
+index 52f43b2..4682889 100644
+--- a/P47-GAP-CLOSE-REPORT.md
++++ b/P47-GAP-CLOSE-REPORT.md
+@@ -325,3 +325,79 @@ BUILD SUCCESS
+ ```
+ 
+ 前端：edu 67/67 通过（新增院区提示 1 例）、cln 48 通过 + 1 例基线既有失败、tms 39/39 通过；`edu/cln/tms` 构建成功。
++
++---
++
++# 复测第二轮（补丁 0003，基于 0002）
++
++本轮 1 个阻断 + 3 个小项，提交 `6e4a248`；补丁 `0003-retest2-gap-close.patch`（基于 `0002-retest-gap-close.patch`）。应用顺序：`0001` → `0002` → `0003`。
++
++## E. P0 物流建单时间格式
++
++**根因**：`web/tms/src/components/OrderModule.vue` 直接把 `datetime-local` 的无时区值拼成 `2026-12-22T09:00:00` 提交，后端 `ScmTmsSupport.timestamp` 只接受 `Instant.parse`（必须带 Z），因此建单 400。
++
++**修复**：
++- 前端 `format.js` 新增 `toUtcIso()`：按浏览器本地时区解析后转 `toISOString()` 并去掉毫秒，统一输出 `2026-12-22T01:00:00Z`。覆盖建单提货/送达、派车窗口、交车/完成时间、司机班次起止。
++- 后端 `ScmTmsSupport.timestamp` 改为三段解析：`OffsetDateTime.parse`（兼容 `Z` 与 `+08:00`）→ `LocalDateTime.parse` 按租户时区解释（`-Dfl.scm.tenant-zone` / `FL_SCM_TENANT_ZONE`，缺省 JVM 时区）→ 失败抛可读错误，写明三种可接受格式。
++- 新增测试：`ScmTmsMvpTest.orderAcceptsOffsetAndZoneLessTimestamps`（无时区 + 偏移量均 200，非法值 400 且提示含 ISO-8601）、`web/tms/src/format.spec.js`（2 例）。
++
++**修复后真实返回**（经网关 8080）：
++
++```
++POST /api/scm/tms/orders  无时区 09:00 + 偏移 19:00+08:00
++ -> 200 TMS20261221000001
++    requiredPickupAt=2026-12-22T01:00:00Z   requiredDeliveryAt=2026-12-22T11:00:00Z
++
++POST /api/scm/tms/orders  requiredPickupAt="22/12/2026 09:00"
++ -> 400 FL230102：最早提货时间 必须为 ISO-8601 时间（如 2026-12-22T09:00:00Z、
++    2026-12-22T17:00:00+08:00，或省略时区按租户时区 2026-12-22T09:00:00）：22/12/2026 09:00
++```
++
++派车员全链路（zhangsan，TMS_DISPATCHER）：`TMS20261221000002`（UTC 时间入参）→ `submit` SUBMITTED v1 → `confirm` CONFIRMED v2 → `DSP20261221000001`（veh_c3067a73fead4ac3 / drv_demo_001）。
++
++**结论**：闭环。
++
++## F. P2 POS 列表行退货空弹窗
++
++**根因**：列表接口只返回订单汇总（无 `lines`/可退数量），行内「退货」直接把汇总对象塞进弹窗，弹窗内明细为空。
++
++**修复**：`PosOrderList.openRefund` 改为先 `client.order(order.id)` 拉详情，成功后再打开弹窗；失败时 `toast` 提示「无法打开退货：…。请先打开订单详情后重试」，不再出现空弹窗。
++
++**验证**：
++- 单测 `web/pos/src/components/pos/PosOrderList.spec.js` 2 例：点击退货调用 `order(id)` 且弹窗渲染商品行；详情失败时 emit toast 含「请先打开订单详情」。
++- 页面实测（http://localhost:5190）：订单列表 3 行，点击首行「退货」弹出「退货冲正」对话框，显示 `SO-20261221-0002 · 已支付 ¥1,005.10 · 已退 ¥151.05` 与商品明细「蓝牙降噪耳机 Air / SKU-1004 / 可退 1」，退款合计 ¥854.05。
++
++**结论**：闭环。
++
++## G. 权限补齐（TENANT_ADMIN / FINANCE_MANAGER）
++
++**修复**：`V134__tenant_admin_vertical_permissions.sql`
++- `TENANT_ADMIN` 补齐全部 `cln:*`（按既有权限码 `INSERT ... SELECT` + `NOT EXISTS` 幂等）；
++- `FINANCE_MANAGER` 补 `fin:education:read`（**只读**；首版曾按 `fin:education:%` 授权导致财务经理可改收费项目，已收紧为单码）。
++- 种子测试加断言：TENANT_ADMIN 持有全部 cln:* 且数量等于字典中 cln:* 总数；FINANCE_MANAGER 含 `fin:education:read` 且不含 `fin:education:write/refund`。
++
++**修复后真实返回**：
++
++```
++TENANT_ADMIN   GET /api/cln/patients      -> 200（修复前 403）
++TENANT_ADMIN   GET /api/cln/org/options   -> 200
++FINANCE_MANAGER GET /api/fin/education/fee-items -> 200
++FINANCE_MANAGER POST /api/fin/education/fee-items -> 403 FL100403 无权限访问该资源：fin:education:write
++```
++
++**结论**：闭环。
++
++## H. 实名建档证件前置校验
++
++**修复**：`PatientView` 建档表单「证件类型 / 证件号」标必填，号段按类型给出示例提示（身份证 18 位末位可为 X、护照/就诊卡 4-64 位字母数字等）；提交前本地校验，缺失或格式不符直接给出中文提示，不再提交到后端才 500/400。
++
++**结论**：闭环（前端校验 + 既有后端 `idInvalid` 兜底）。
++
++## 本轮测试与构建
++
++```
++mvn -B -o -pl platform/iam,domains/scm,domains/cln test
++fl-mid-iam  57 / fl-biz-scm 56 / fl-biz-cln 39  全部通过，BUILD SUCCESS
++```
++
++前端：tms 41/41（新增时间格式 2 例）、pos 73/73（新增退货 2 例）、cln 48 通过 + 1 例基线既有失败；`tms/pos/cln` 构建全部成功。
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsSupport.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsSupport.java
+index 5d2c697..1e9e40c 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsSupport.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsSupport.java
+@@ -14,6 +14,8 @@ import java.sql.Timestamp;
+ import java.time.Instant;
+ import java.time.LocalDate;
+ import java.time.LocalDateTime;
++import java.time.OffsetDateTime;
++import java.time.ZoneId;
+ import java.time.ZoneOffset;
+ import java.time.format.DateTimeFormatter;
+ import java.time.format.DateTimeParseException;
+@@ -204,15 +206,47 @@ final class ScmTmsSupport {
+         throw ScmTmsSupport.conflict(ERR_ORDER_VERSION, "单据号生成冲突，请重试");
+     }
+ 
++    /**
++     * 时间解析：兼容三类 ISO-8601 写法。
++     * <ul>
++     *   <li>{@code 2026-12-22T01:00:00Z}：UTC（前端统一提交的形式）</li>
++     *   <li>{@code 2026-12-22T09:00:00+08:00}：带偏移量，按偏移量换算到 UTC</li>
++     *   <li>{@code 2026-12-22T09:00:00}：无时区，按租户默认时区解释
++     *       （{@code -Dfl.scm.tenant-zone} 或 {@code FL_SCM_TENANT_ZONE}，缺省 JVM 时区）</li>
++     * </ul>
++     */
+     static Timestamp timestamp(String value, String field, String code, Timestamp fallback) {
+         if (value == null || value.isBlank()) {
+             return fallback;
+         }
++        String text = value.trim();
+         try {
+-            return Timestamp.from(Instant.parse(value.trim()));
+-        } catch (RuntimeException ex) {
+-            throw badRequest(code, field + " 必须为 ISO-8601 UTC 时间：" + value);
++            return Timestamp.from(OffsetDateTime.parse(text).toInstant());
++        } catch (DateTimeParseException ignored) {
++            // 不带时区，继续按租户时区解释
++        }
++        try {
++            return Timestamp.from(LocalDateTime.parse(text).atZone(tenantZone()).toInstant());
++        } catch (DateTimeParseException ex) {
++            throw badRequest(code, field + " 必须为 ISO-8601 时间（如 2026-12-22T09:00:00Z、"
++                    + "2026-12-22T17:00:00+08:00，或省略时区按租户时区 2026-12-22T09:00:00）：" + value);
++        }
++    }
++
++    /** 租户默认时区：部署侧可通过 {@code -Dfl.scm.tenant-zone=Asia/Shanghai} 显式指定。 */
++    static ZoneId tenantZone() {
++        String configured = System.getProperty("fl.scm.tenant-zone");
++        if (configured == null || configured.isBlank()) {
++            configured = System.getenv("FL_SCM_TENANT_ZONE");
++        }
++        if (configured != null && !configured.isBlank()) {
++            try {
++                return ZoneId.of(configured.trim());
++            } catch (RuntimeException ignored) {
++                // 配置非法时回落 JVM 时区，避免因时区拼写错误阻断建单
++            }
+         }
++        return ZoneId.systemDefault();
+     }
+ 
+     static LocalDate date(String value, String field, String code, LocalDate fallback) {
+diff --git a/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java b/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java
+index eafbd1c..4c9de98 100644
+--- a/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java
++++ b/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java
+@@ -473,6 +473,35 @@ class ScmTmsMvpTest {
+         return ScmTestSupport.readId(result);
+     }
+ 
++    @Test
++    void orderAcceptsOffsetAndZoneLessTimestamps() throws Exception {
++        // 前端历史上提交 datetime-local 无时区值；后端需兼容无时区（按租户时区）与带偏移量
++        String zoneLess = """
++                {"sourceType":"MANUAL","siteId":"site_tms","legalEntityId":"le_tms",
++                 "customerId":"cus_zone","customerName":"时区客户","contractId":"ct_tms",
++                 "origin":{"siteId":"site_tms","address":"上海市浦东新区测试路 1 号","city":"上海",
++                 "lat":31.230000,"lng":121.470000,"contact":"发货人","phone":"021-60000001"},
++                 "destination":{"siteId":"site_sz","address":"苏州市工业园区测试路 8 号","city":"苏州",
++                 "lat":31.300000,"lng":120.600000,"contact":"收货人","phone":"0512-60000002"},
++                 "requiredPickupAt":"2026-12-22T09:00:00","requiredDeliveryAt":"2026-12-22T19:00:00+08:00",
++                 "freightMode":"BY_WEIGHT","podRequired":true,
++                 "lines":[{"materialCode":"SKU-ZONE","materialName":"时区货物","unit":"件",
++                 "quantity":1,"unitWeight":10}]}
++                """;
++        mockMvc.perform(as(post("/api/scm/tms/orders")
++                        .contentType(MediaType.APPLICATION_JSON).content(zoneLess)))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.order.status").value("DRAFT"));
++
++        String broken = zoneLess.replace("2026-12-22T09:00:00", "22/12/2026 09:00");
++        MvcResult result = mockMvc.perform(as(post("/api/scm/tms/orders")
++                        .contentType(MediaType.APPLICATION_JSON).content(broken)))
++                .andExpect(status().isBadRequest()).andReturn();
++        String body = new String(result.getResponse().getContentAsByteArray(),
++                java.nio.charset.StandardCharsets.UTF_8);
++        org.junit.jupiter.api.Assertions.assertTrue(body.contains("ISO-8601"), body);
++    }
++
+     private OrderFixture createOrder(String suffix, boolean temp, double unitWeight)
+             throws Exception {
+         Instant pickup = BASE.plus(1, ChronoUnit.DAYS);
+diff --git a/platform/iam/src/main/resources/db/migration/V134__tenant_admin_vertical_permissions.sql b/platform/iam/src/main/resources/db/migration/V134__tenant_admin_vertical_permissions.sql
+new file mode 100644
+index 0000000..655f01e
+--- /dev/null
++++ b/platform/iam/src/main/resources/db/migration/V134__tenant_admin_vertical_permissions.sql
+@@ -0,0 +1,20 @@
++-- 租户管理员与财务经理的行业权限补齐（复测 P3）：
++-- 1) TENANT_ADMIN 作为租户内最高管理角色，应持有全部医疗（cln:*）权限，
++--    此前只有工作台与平台域权限，进入医疗应用即 403；
++-- 2) FINANCE_MANAGER 负责教育收费出账与退费审批，需具备教育收费**只读**权限
++--    （fin:education:read）；出账/开票/退款等写权限仍由 PLATFORM_ADMIN 或
++--    教育财务岗单独授予，避免财务经理越权改价。
++-- 仅按既有权限码授权，不新增权限点；PLATFORM_ADMIN 仍为全局兜底。
++
++INSERT INTO role_permission (role, permission)
++SELECT 'TENANT_ADMIN', permission
++  FROM (SELECT DISTINCT permission FROM role_permission WHERE permission LIKE 'cln:%') AS cln_perms
++ WHERE NOT EXISTS (
++        SELECT 1 FROM role_permission rp
++         WHERE rp.role = 'TENANT_ADMIN' AND rp.permission = cln_perms.permission);
++
++INSERT INTO role_permission (role, permission)
++SELECT 'FINANCE_MANAGER', 'fin:education:read'
++ WHERE NOT EXISTS (
++        SELECT 1 FROM role_permission rp
++         WHERE rp.role = 'FINANCE_MANAGER' AND rp.permission = 'fin:education:read');
+diff --git a/platform/iam/src/test/java/com/fenglin/cloud/iam/VerticalSuitePermissionSeedTest.java b/platform/iam/src/test/java/com/fenglin/cloud/iam/VerticalSuitePermissionSeedTest.java
+index 339deb4..61380f3 100644
+--- a/platform/iam/src/test/java/com/fenglin/cloud/iam/VerticalSuitePermissionSeedTest.java
++++ b/platform/iam/src/test/java/com/fenglin/cloud/iam/VerticalSuitePermissionSeedTest.java
+@@ -88,6 +88,23 @@ class VerticalSuitePermissionSeedTest {
+         assertThat(permissionsOf("FLEET_MANAGER")).contains("scm:tms:geofence:write");
+         assertThat(permissionsOf("FREIGHT_AUDITOR")).contains("scm:freight:calc");
+ 
++        // V134：租户管理员持有全部 cln:* 权限，财务经理可读教育收费
++        assertThat(permissionsOf("TENANT_ADMIN"))
++                .contains("cln:patient:read", "cln:registration:create", "cln:emr:sign",
++                        "cln:queue:call");
++        Integer clnTotal = jdbc.queryForObject(
++                "SELECT COUNT(DISTINCT permission) FROM role_permission WHERE permission LIKE 'cln:%'",
++                Integer.class);
++        Integer clnGranted = jdbc.queryForObject(
++                "SELECT COUNT(DISTINCT permission) FROM role_permission"
++                        + " WHERE role = 'TENANT_ADMIN' AND permission LIKE 'cln:%'",
++                Integer.class);
++        assertThat(clnGranted).as("TENANT_ADMIN 应持有全部 cln:* 权限").isEqualTo(clnTotal);
++        assertThat(permissionsOf("FINANCE_MANAGER"))
++                .contains("fin:education:read")
++                // 只读：财务经理不应通过本迁移获得教育收费写/退款权限
++                .doesNotContain("fin:education:write", "fin:education:refund");
++
+         // 行业角色模板不得混入平台管理权限，避免租户越权
+         String placeholders = String.join(",", java.util.Collections.nCopies(
+                 INDUSTRY_ROLES.size(), "?"));
+diff --git a/web/cln/src/components/PatientView.vue b/web/cln/src/components/PatientView.vue
+index 42bc65b..2f37086 100644
+--- a/web/cln/src/components/PatientView.vue
++++ b/web/cln/src/components/PatientView.vue
+@@ -208,11 +208,48 @@ function useCandidate(candidate) {
+   emit('notify', `已选择既有患者 ${candidate.patientNo}`)
+ }
+ 
++/** 建档前本地校验证件：必填 + 身份证 18 位（末位可为 X），其余 4-64 位字母数字 */
++const ID_HINT = {
++  ID_CARD: '居民身份证 18 位，末位可为 X',
++  PASSPORT: '护照号 4-64 位字母或数字',
++  HK_MACAO: '港澳居民来往内地通行证号 4-64 位',
++  TAIWAN: '台湾居民来往大陆通行证号 4-64 位',
++  MILITARY: '军官证号 4-64 位',
++  MEDICAL_CARD: '就诊卡号 4-64 位字母或数字',
++  INSURANCE: '医保号 4-64 位字母或数字',
++  OTHER: '其他证件号 4-64 位字母或数字'
++}
++
++const ID_PATTERNS = {
++  ID_CARD: /^\d{17}[\dXx]$/,
++  DEFAULT: /^[A-Za-z0-9-]{4,64}$/
++}
++
++function validateIdentifier() {
++  if (!form.idType) {
++    return '请选择证件类型'
++  }
++  const value = String(form.idNo || '').trim()
++  if (!value) {
++    return `请填写证件号码（${ID_HINT[form.idType] || '4-64 位字母或数字'}）`
++  }
++  const pattern = ID_PATTERNS[form.idType] || ID_PATTERNS.DEFAULT
++  if (!pattern.test(value)) {
++    return `证件号码格式不正确（${ID_HINT[form.idType] || '4-64 位字母或数字'}）`
++  }
++  return ''
++}
++
+ async function submitCreate() {
+   if (!form.name || !form.birthDate) {
+     match.error = '姓名与出生日期为必填项'
+     return
+   }
++  const idError = validateIdentifier()
++  if (idError) {
++    match.error = idError
++    return
++  }
+   if (!form.privacyConsent) {
+     match.error = '需取得患者隐私授权后才能建档'
+     return
+@@ -517,14 +554,16 @@ onMounted(() => {
+               <input v-model="form.birthDate" type="date" :max="today()" required />
+             </label>
+             <label class="cln-field">
+-              <span>证件类型</span>
++              <span>证件类型 *</span>
+               <select v-model="form.idType">
+                 <option v-for="item in ID_TYPES" :key="item.value" :value="item.value">{{ item.label }}</option>
+               </select>
+             </label>
+             <label class="cln-field">
+-              <span>证件号</span>
+-              <input v-model="form.idNo" type="text" autocomplete="off" placeholder="仅入不出，保存后脱敏" />
++              <span>证件号 *</span>
++              <input v-model="form.idNo" type="text" autocomplete="off"
++                     :placeholder="ID_HINT[form.idType] || '仅入不出，保存后脱敏'" />
++              <small class="cln-muted">{{ ID_HINT[form.idType] || '录入后仅用于查重与主索引，保存即脱敏' }}</small>
+             </label>
+             <label class="cln-field">
+               <span>手机号</span>
+diff --git a/web/pos/src/components/pos/PosOrderList.spec.js b/web/pos/src/components/pos/PosOrderList.spec.js
+new file mode 100644
+index 0000000..3383783
+--- /dev/null
++++ b/web/pos/src/components/pos/PosOrderList.spec.js
+@@ -0,0 +1,81 @@
++import { describe, expect, it, vi } from 'vitest'
++import { flushPromises, mount } from '@vue/test-utils'
++import { reactive } from 'vue'
++import PosOrderList from './PosOrderList.vue'
++
++const LIST_ORDER = {
++  id: 'ord_list_1',
++  orderNo: 'POS20261221000001',
++  storeName: '丰麟示范门店',
++  memberName: '散客',
++  status: 'PAID',
++  statusLabel: '已收款',
++  subtotalAmount: 100,
++  discountAmount: 0,
++  promotionDiscountAmount: 0,
++  totalAmount: 100,
++  refundedAmount: 0,
++  salesChannel: 'STORE'
++}
++
++const DETAIL_ORDER = {
++  ...LIST_ORDER,
++  lines: [{ lineId: 'l1', skuId: 'sku_1', skuName: '测试商品', quantity: 1, unitPrice: 100, lineAmount: 100, refundedQuantity: 0 }],
++  refunds: []
++}
++
++function mountList(client) {
++  return mount(PosOrderList, {
++    props: {
++      storeId: 'store_1',
++      client,
++      permissionSet: { has: () => true }
++    },
++    global: {
++      provide: { pos: { workspace: reactive({ registerId: 'reg_1' }) } }
++    }
++  })
++}
++
++describe('POS 订单列表', () => {
++  it('列表行点击退货先拉取订单详情，避免打开空弹窗', async () => {
++    const client = {
++      orders: vi.fn(async () => ({ items: [LIST_ORDER], total: 1, statusCounts: {} })),
++      order: vi.fn(async () => DETAIL_ORDER),
++      refund: vi.fn()
++    }
++    const wrapper = mountList(client)
++    await flushPromises()
++
++    const refundButton = wrapper.findAll('button').find(btn => btn.text() === '退货')
++    expect(refundButton).toBeTruthy()
++    await refundButton.trigger('click')
++    await flushPromises()
++
++    // 列表行只有汇总字段，退货必须先按 id 取详情，弹窗才能带出明细
++    expect(client.order).toHaveBeenCalledWith('ord_list_1')
++    expect(wrapper.text()).toContain('测试商品')
++    wrapper.unmount()
++  })
++
++  it('详情拉取失败时提示先打开订单详情，不弹空窗', async () => {
++    const client = {
++      orders: vi.fn(async () => ({ items: [LIST_ORDER], total: 1, statusCounts: {} })),
++      order: vi.fn(async () => {
++        throw new Error('订单不存在')
++      }),
++      refund: vi.fn()
++    }
++    const wrapper = mountList(client)
++    await flushPromises()
++
++    const refundButton = wrapper.findAll('button').find(btn => btn.text() === '退货')
++    await refundButton.trigger('click')
++    await flushPromises()
++
++    const toasts = wrapper.emitted('toast') || []
++    expect(toasts.length).toBe(1)
++    expect(String(toasts[0][0])).toContain('请先打开订单详情')
++    wrapper.unmount()
++  })
++})
+diff --git a/web/pos/src/components/pos/PosOrderList.vue b/web/pos/src/components/pos/PosOrderList.vue
+index cf58c88..85430b7 100644
+--- a/web/pos/src/components/pos/PosOrderList.vue
++++ b/web/pos/src/components/pos/PosOrderList.vue
+@@ -111,10 +111,20 @@ async function refreshDetail() {
+   }
+ }
+ 
+-function openRefund(order) {
+-  refund.order = order
++/**
++ * 列表行只有汇总字段（没有明细与可退数量），直接开退货弹窗会是空表。
++ * 这里先按订单 id 拉详情，拿到完整明细后再打开弹窗。
++ */
++async function openRefund(order) {
+   refund.error = ''
+-  refund.open = true
++  refund.submitting = false
++  try {
++    const full = await props.client.order(order.id)
++    refund.order = full
++    refund.open = true
++  } catch (error) {
++    emit('toast', `无法打开退货：${error.message || '订单详情加载失败'}。请先打开订单详情后重试`)
++  }
+ }
+ 
+ async function submitRefund(body) {
+diff --git a/web/tms/src/components/DispatchModule.vue b/web/tms/src/components/DispatchModule.vue
+index 5d115a6..9e2bb74 100644
+--- a/web/tms/src/components/DispatchModule.vue
++++ b/web/tms/src/components/DispatchModule.vue
+@@ -12,7 +12,7 @@ import {
+   VEHICLE_TYPE
+ } from '../constants'
+ import { dispatchActionStates } from '../permissions'
+-import { dateText, durationText, km, percent, timeText, today, volume, weight } from '../format'
++import { dateText, durationText, km, percent, timeText, toUtcIso, today, volume, weight } from '../format'
+ 
+ const props = defineProps({
+   sub: { type: String, default: 'pool' },
+@@ -262,8 +262,8 @@ async function doCreateDispatch() {
+       routeMode: createForm.routeMode,
+       vehicleId: createForm.vehicleId || null,
+       driverId: createForm.driverId || null,
+-      windowStart: `${createForm.windowStart}:00`,
+-      windowEnd: `${createForm.windowEnd}:00`,
++      windowStart: toUtcIso(createForm.windowStart),
++      windowEnd: toUtcIso(createForm.windowEnd),
+       remark: createForm.remark || null
+     })
+     dialog.value = ''
+@@ -333,8 +333,8 @@ async function doAssign() {
+       vehicleId: assignForm.vehicleId,
+       driverId: assignForm.driverId,
+       driverShiftId: assignForm.driverShiftId || null,
+-      windowStart: `${assignForm.windowStart}:00`,
+-      windowEnd: `${assignForm.windowEnd}:00`,
++      windowStart: toUtcIso(assignForm.windowStart),
++      windowEnd: toUtcIso(assignForm.windowEnd),
+       override: assignForm.override,
+       overrideReason: assignForm.override ? assignForm.overrideReason : null,
+       version: dispatch.version
+@@ -403,7 +403,7 @@ async function doStart() {
+   try {
+     detail.value = await client.value.dispatches.start(dispatch.id, {
+       startOdometerKm: startForm.startOdometerKm || null,
+-      startedAt: startForm.startedAt ? `${startForm.startedAt}:00` : null,
++      startedAt: toUtcIso(startForm.startedAt),
+       version: dispatch.version
+     })
+     dialog.value = 'detail'
+@@ -433,7 +433,7 @@ async function doComplete() {
+   try {
+     detail.value = await client.value.dispatches.complete(dispatch.id, {
+       endOdometerKm: Number(completeForm.endOdometerKm),
+-      completedAt: completeForm.completedAt ? `${completeForm.completedAt}:00` : null,
++      completedAt: toUtcIso(completeForm.completedAt),
+       waitingMinutes: Number(completeForm.waitingMinutes || 0),
+       goodsDamage: completeForm.goodsDamage,
+       version: dispatch.version
+@@ -576,8 +576,8 @@ async function doCreateShift() {
+   try {
+     await client.value.shifts.create({
+       ...shiftForm,
+-      startAt: `${shiftForm.startAt}:00`,
+-      endAt: `${shiftForm.endAt}:00`,
++      startAt: toUtcIso(shiftForm.startAt),
++      endAt: toUtcIso(shiftForm.endAt),
+       maxDrivingMinutes: Number(shiftForm.maxDrivingMinutes),
+       maxContinuousMinutes: Number(shiftForm.maxContinuousMinutes)
+     })
+diff --git a/web/tms/src/components/OrderModule.vue b/web/tms/src/components/OrderModule.vue
+index 5117a46..2699aab 100644
+--- a/web/tms/src/components/OrderModule.vue
++++ b/web/tms/src/components/OrderModule.vue
+@@ -13,7 +13,7 @@ import {
+   TMS_PERMISSIONS
+ } from '../constants'
+ import { orderActionStates } from '../permissions'
+-import { amount, quantity, round4, timeText, today, volume, weight } from '../format'
++import { amount, quantity, round4, timeText, toUtcIso, today, volume, weight } from '../format'
+ 
+ const props = defineProps({
+   sub: { type: String, default: 'orders' },
+@@ -461,8 +461,9 @@ async function doCreate() {
+       customerContactPhone: createForm.customerContactPhone || null,
+       origin: { ...createForm.origin },
+       destination: { ...createForm.destination },
+-      requiredPickupAt: `${createForm.requiredPickupAt}:00`,
+-      requiredDeliveryAt: `${createForm.requiredDeliveryAt}:00`,
++      // datetime-local 无时区：按本地时区转成 UTC ISO（带 Z），后端按 UTC 解析
++      requiredPickupAt: toUtcIso(createForm.requiredPickupAt),
++      requiredDeliveryAt: toUtcIso(createForm.requiredDeliveryAt),
+       isTimeoutAccepted: true,
+       isTempControlled: createForm.isTempControlled,
+       tempMinC: createForm.isTempControlled ? Number(createForm.tempMinC) : null,
+diff --git a/web/tms/src/format.js b/web/tms/src/format.js
+index 47b1da4..8226f88 100644
+--- a/web/tms/src/format.js
++++ b/web/tms/src/format.js
+@@ -92,6 +92,21 @@ export function nowText(now = new Date()) {
+   return `${today(now)}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
+ }
+ 
++/**
++ * datetime-local 取到的是无时区的本地时间；契约要求带时区的 UTC ISO（如 2026-12-22T01:00:00Z）。
++ * 这里按浏览器本地时区解析后转 UTC，避免直接把「2026-12-22T09:00:00」当作 UTC 提交。
++ */
++export function toUtcIso(localValue) {
++  if (!localValue) {
++    return null
++  }
++  const date = new Date(localValue)
++  if (Number.isNaN(date.getTime())) {
++    return null
++  }
++  return date.toISOString().replace(/\.\d{3}Z$/, 'Z')
++}
++
+ export function addDays(value, days) {
+   const date = value ? new Date(`${String(value).slice(0, 10)}T00:00:00`) : new Date()
+   date.setDate(date.getDate() + Number(days || 0))
+diff --git a/web/tms/src/format.spec.js b/web/tms/src/format.spec.js
+new file mode 100644
+index 0000000..9674e51
+--- /dev/null
++++ b/web/tms/src/format.spec.js
+@@ -0,0 +1,17 @@
++import { describe, expect, it } from 'vitest'
++import { toUtcIso } from './format'
++
++describe('TMS 时间格式', () => {
++  it('datetime-local 本地时间转成带 Z 的 UTC ISO', () => {
++    // 契约要求带时区；浏览器按本地时区解析后转 UTC，不再把本地时间当 UTC 直接提交
++    const expected = new Date('2026-12-22T09:00').toISOString().replace(/\.\d{3}Z$/, 'Z')
++    expect(toUtcIso('2026-12-22T09:00')).toBe(expected)
++    expect(toUtcIso('2026-12-22T09:00')).toMatch(/Z$/)
++  })
++
++  it('空值与非法值返回 null，由页面必填校验兜底', () => {
++    expect(toUtcIso('')).toBeNull()
++    expect(toUtcIso(null)).toBeNull()
++    expect(toUtcIso('不是时间')).toBeNull()
++  })
++})

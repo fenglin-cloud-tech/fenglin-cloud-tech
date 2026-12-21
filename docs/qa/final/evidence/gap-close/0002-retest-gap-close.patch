@@ -1,0 +1,1084 @@
+diff --git a/P47-GAP-CLOSE-REPORT.md b/P47-GAP-CLOSE-REPORT.md
+index 7a9ff86..52f43b2 100644
+--- a/P47-GAP-CLOSE-REPORT.md
++++ b/P47-GAP-CLOSE-REPORT.md
+@@ -201,3 +201,127 @@ curl -H "Authorization: Bearer $T" "http://localhost:8080/api/search?q=TMS2026&t
+ # 挂号列表
+ curl -H "Authorization: Bearer $T" "http://localhost:8080/api/cln/registrations?date=2026-12-21"
+ ```
++
++---
++
++# 复测轮（补丁 0002，基于 0001）
++
++复测暴露 3 个必须闭环的点 + 1 条设计行为记录，全部在 `0001` 之上修复；提交 `6a13404`，补丁 `0002-retest-gap-close.patch`，报告更新为 `0003-retest-report.patch`。应用顺序：`0001` → `0002` → `0003`。
++
++## A. 教育收费项目生效日期
++
++**修复前**：表单未给「生效日期」默认值（提交空串），后端 `effectiveFrom` 空串被拒绝，返回 `400 FL100400 effectiveFrom不能为空`；无收费项目导致招生计划连带提示「请填写 feeStandardItemId」。
++
++**修复**：
++- 前端 `FeeItemsView`：「生效日期」默认今日（`todayText()`）、标必填、纳入提交校验；必填提示改为中文字段名。
++- 后端 `EduSupport.requireDate(value, field, label)` 增中文标签重载，`TuitionService` 生效/失效日期分别提示「生效日期 / 失效日期」并回显契约字段名；失效日期留空按未设置处理（可选）。
++- 收费项目视图补 `refundRuleCode`、`effectiveFrom`、`effectiveTo`（此前列表「有效期」列空白，同属 P3 空字段）。
++- `AdmissionPlansView`：必填提示改中文标签，无收费项目时提示「请先到收费项目新建（含生效日期）」。
++
++**修复后真实返回**（经网关 8080，管理员令牌）：
++
++```
++POST /api/fin/education/fee-items  {"effectiveFrom":""}
++ -> 400 {"code":"FL100400","message":"生效日期不能为空（字段 effectiveFrom）"}
++
++POST /api/fin/education/fee-items  {"itemCode":"FEE-GAP-01","term":"2026-2027-1",
++  "level":"HIGHER_VOCATIONAL","majorCode":"510201","amount":6800,
++  "invoiceType":"FINANCIAL_RECEIPT","effectiveFrom":"2026-12-21"}
++ -> 200 {"feeItemId":"fee_0896959f2a1f4df0","itemCode":"FEE-GAP-01",
++         "effectiveFrom":"2026-12-21","effectiveTo":null,"refundRuleCode":null}
++
++POST /api/edu/admissions/plans (feeStandardItemId=fee_0896959f2a1f4df0)
++ -> 200 {"planNo":"PLN2026FALL000001","majorName":"大数据技术",
++         "feeStandardItemId":"fee_0896959f2a1f4df0","status":"DRAFT"}
++```
++
++页面级（浏览器实测 `/apps/edu` 收费项目）：新建弹窗「生效日期」默认 `2026-12-21`，保存后提示「收费项目 FEE-UI-01 已创建」，列表新增一行且有效期列显示 `2026-12-21 → —`。
++
++**结论**：闭环。
++
++## B. TMS 客户主数据
++
++**修复前**：`GET /api/scm/tms/meta` 的 `customers` 仅由历史运单快照聚合，新租户/新库为 `[]`，建单被拦「请选择接单网点与客户」。
++
++**修复**：
++- 新增迁移 `V10__scm_customer_master.sql`：`scm_customer` 客户主数据（`source` 区分 CRM/SCM）+ tnt_demo 三个客户种子。
++- 新增 `ScmCustomerDirectory`：读取顺序 **CRM 客户域（`fl.scm.crm-base-url`，服务间调用，失败仅告警）→ SCM 客户主数据（CRM 来源优先）→ 运单快照兜底**；`ScmMasterDataService.meta()` 改用该目录。
++- 前端 TMS 已有 `meta.customers` 消费逻辑，无需改动即可渲染下拉。
++
++**修复后真实返回**（派车员 zhangsan 令牌）：
++
++```
++GET /api/scm/tms/meta -> 200
++sites 2 / customers 3 / carriers 3 / drivers 3 / lanes 3
++customers:
++ [{"id":"cus_demo_001","name":"丰麟回归客户","contactName":"李经理"},
++  {"id":"cus_demo_002","name":"华东制造集团","contactName":"陈主管"},
++  {"id":"cus_demo_003","name":"星河零售连锁","contactName":"周经理"}]
++```
++
++建单→提交→确认→派车（同一派车员令牌，车辆/班次由管理员建档）：
++
++```
++POST /api/scm/tms/orders   -> TMS20261221000001 DRAFT (customerName 丰麟回归客户)
++POST .../submit {version:0} -> SUBMITTED v1
++POST .../confirm {version:1} -> CONFIRMED v2
++POST /api/scm/tms/dispatches -> DSP20261221000001
++   {"vehicleId":"veh_de4994c8b0af4f36","driverId":"drv_demo_001","dispatchDate":"2026-12-22"}
++```
++
++页面级（浏览器实测 `/apps/tms`，zhangsan）：新建运输订单客户下拉三项中文名，可选中「华东制造集团」，页面无「请选择接单网点与客户」提示。
++
++**结论**：闭环（CRM 实时读取受 `fl.scm.crm-base-url` 控制；本地栈未部署 CRM，已验证回落链路）。
++
++## C. 挂号列表科室显示 D001
++
++**根因**：号源表单的院区/科室是可自由输入的 datalist，复测时手填 `D001`；挂号科室继承号源，联表按 `id` 匹配不到就回退显示原始标识。
++
++**修复**：
++- 新增 `GET /api/cln/org/options`（院区/科室/医生字典，院区按数据范围裁剪）。
++- 号源写入按 **id 或 code** 归一化为 id；字典未登记返回 `FL210111 科室不存在：D001，请从科室字典选择…`（不再落库裸标识）。
++- 挂号/号源/就诊联表在 id 命中失败后按 `code` 兜底匹配，保证历史数据也能显示中文名。
++- 前端：号源表单院区/科室改为字典下拉（按院区联动），`App.loadOrg` 合并字典接口，避免无当日号源时下拉为空。
++
++**修复后真实返回**（管理员令牌）：
++
++```
++GET /api/cln/org/options -> 200
++campuses    [("cmp_xh","丰麟示范医院·徐汇院区"),("cmp_demo_001","丰麟示范医院·总院")]
++departments [("dep_info","DEP-INF","信息科"),("dep_internal","DEP-INT","内科"),
++             ("dep_pediatrics","DEP-PED","儿科"),("dep_surgery","DEP-SUR","外科")]
++
++POST /api/cln/schedule-slots {"departmentId":"DEP-INT"} 
++ -> 200 {"departmentId":"dep_internal","departmentName":"内科","campusName":"丰麟示范医院·徐汇院区"}
++
++POST /api/cln/schedule-slots {"departmentId":"D001"}
++ -> 400 {"code":"FL210111","message":"科室不存在：D001，请从科室字典选择（如不显示请联系管理员维护组织字典）"}
++
++GET /api/cln/registrations?date=2026-12-21
++ -> {"registrationNo":"REG20261221000001","patientName":"张三丰",
++     "departmentId":"dep_internal","departmentName":"内科","doctorName":"王明"}
++```
++
++页面级（浏览器实测 `/apps/cln`）：号源弹窗院区/科室为下拉（徐汇院区下仅显示本院区科室），挂号记录行显示「张三丰 | 内科 / 王明」（截图 `/data/tool/browser_outputs/registration_records.jpg`、`generate_schedule_dialog.jpg`）。
++
++**结论**：闭环。
++
++## D. 教育校区字典按院区范围裁剪（设计行为记录）
++
++- 现状：`PLATFORM_ADMIN/TENANT_ADMIN/EDU_ADMISSION_MANAGER/EDU_ACADEMIC_MANAGER/FINANCE_*` 为全院区角色；其余角色只返回 `X-FL-Campus/Campuses` 声明的院区，未声明则为空。未放开数据范围（避免越权）。
++- 可读提示：真实模式下 `meta.campuses` 为空时，教育页展示「未分配院区，请联系管理员。当前账号的院区数据范围为空…」。
++- 实测：员工 zhangsan 追加 `EDU_TEACHER`（非全院区角色）且无院区声明时 `GET /api/edu/meta/options` 返回 `campuses 0 / departments 2 / majors 2`；前端单测 `App.spec.js` 新增「真实模式下未分配院区给出可读提示」通过。
++
++**结论**：按要求保留数据范围，仅补可读提示。
++
++## 复测轮测试与构建
++
++```
++mvn -B -o -pl domains/cln,domains/scm,domains/edu test
++fl-biz-scm Tests run: 55, Failures: 0, Errors: 0
++fl-biz-cln Tests run: 39, Failures: 0, Errors: 0   （新增 ClnOrgDictionaryTest 3 例）
++fl-biz-edu Tests run: 32, Failures: 0, Errors: 0   （新增生效日期校验 1 例）
++BUILD SUCCESS
++```
++
++前端：edu 67/67 通过（新增院区提示 1 例）、cln 48 通过 + 1 例基线既有失败、tms 39/39 通过；`edu/cln/tms` 构建成功。
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnOrgController.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnOrgController.java
+new file mode 100644
+index 0000000..c464489
+--- /dev/null
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnOrgController.java
+@@ -0,0 +1,31 @@
++package com.fenglin.cloud.cln;
++
++import com.fenglin.cloud.cln.ClnOrgService.OrgOptions;
++import com.fenglin.cloud.common.api.ApiResponse;
++import com.fenglin.cloud.common.security.RequirePermission;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RestController;
++
++/**
++ * 门诊组织字典接口：/api/cln/org/options。
++ *
++ * <p>供号源生成、挂号与叫号页面渲染院区/科室/医生下拉，避免手填科室标识
++ * （如 {@code D001}）导致列表联表查不到中文名。</p>
++ */
++@RestController
++@RequestMapping("/api/cln")
++public class ClnOrgController {
++
++    private final ClnOrgService orgService;
++
++    ClnOrgController(ClnOrgService orgService) {
++        this.orgService = orgService;
++    }
++
++    @GetMapping("/org/options")
++    @RequirePermission({"cln:schedule:read", "cln:registration:read", "cln:patient:read"})
++    public ApiResponse<OrgOptions> options() {
++        return ApiResponse.ok(orgService.options());
++    }
++}
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnOrgService.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnOrgService.java
+new file mode 100644
+index 0000000..38ca01f
+--- /dev/null
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/ClnOrgService.java
+@@ -0,0 +1,83 @@
++package com.fenglin.cloud.cln;
++
++import org.springframework.jdbc.core.JdbcTemplate;
++import org.springframework.stereotype.Service;
++
++import java.util.List;
++import java.util.Map;
++
++/**
++ * 门诊组织字典：院区、科室与可排班医生。
++ *
++ * <p>号源/挂号只存 id，此前前端只能凭历史号源拼出下拉，新租户或新科室只能手填标识
++ * （例如把科室填成 {@code D001}），列表联表查不到名称就退化成裸 ID。这里把字典显式暴露，
++ * 并在写入号源时按 id 或 code 归一化为 id，保证查询侧永远有中文名可联。</p>
++ */
++@Service
++public class ClnOrgService {
++
++    private final JdbcTemplate jdbc;
++
++    ClnOrgService(JdbcTemplate jdbc) {
++        this.jdbc = jdbc;
++    }
++
++    public record OrgOptions(List<Option> campuses, List<Option> departments,
++                             List<Doctor> doctors) {
++    }
++
++    public record Option(String id, String code, String name, String campusId) {
++    }
++
++    public record Doctor(String id, String name, String departmentId) {
++    }
++
++    public OrgOptions options() {
++        String tenantId = ClnSupport.requireTenant();
++        List<Option> campuses = jdbc.query("""
++                SELECT id, code, name FROM cln_campus
++                 WHERE tenant_id = ? AND status = 'ACTIVE' ORDER BY code
++                """, (rs, index) -> new Option(rs.getString("id"), rs.getString("code"),
++                rs.getString("name"), null), tenantId).stream()
++                .filter(item -> ClnSupport.allCampus()
++                        || ClnSupport.allowedCampuses().contains(item.id())).toList();
++        List<Option> departments = jdbc.query("""
++                SELECT id, code, name, campus_id FROM cln_department
++                 WHERE tenant_id = ? AND status = 'ACTIVE' ORDER BY code
++                """, (rs, index) -> new Option(rs.getString("id"), rs.getString("code"),
++                rs.getString("name"), rs.getString("campus_id")), tenantId);
++        List<Doctor> doctors = jdbc.query("""
++                SELECT DISTINCT doctor_id, doctor_name, department_id
++                  FROM cln_schedule_slot
++                 WHERE tenant_id = ? AND doctor_id IS NOT NULL
++                 ORDER BY doctor_name
++                """, (rs, index) -> new Doctor(rs.getString("doctor_id"),
++                rs.getString("doctor_name"), rs.getString("department_id")), tenantId);
++        return new OrgOptions(campuses, departments, doctors);
++    }
++
++    /** 院区按 id 或 code 归一化为 id；字典未登记时给出可读错误而不是静默写入裸标识。 */
++    public String requireCampusId(String value) {
++        return resolve("cln_campus", "院区", value);
++    }
++
++    /** 科室按 id 或 code 归一化为 id；字典未登记时给出可读错误。 */
++    public String requireDepartmentId(String value) {
++        return resolve("cln_department", "科室", value);
++    }
++
++    private String resolve(String table, String label, String value) {
++        String tenantId = ClnSupport.requireTenant();
++        String trimmed = ClnSupport.requireText(value, label);
++        List<Map<String, Object>> rows = jdbc.queryForList(
++                "SELECT id, code FROM " + table
++                        + " WHERE tenant_id = ? AND status = 'ACTIVE'"
++                        + " AND (id = ? OR UPPER(code) = UPPER(?))",
++                tenantId, trimmed, trimmed);
++        if (rows.isEmpty()) {
++            throw ClnErrors.slotParamInvalid(label + "不存在：" + trimmed
++                    + "，请从" + label + "字典选择（如不显示请联系管理员维护组织字典）");
++        }
++        return String.valueOf(rows.get(0).get("id"));
++    }
++}
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/RegistrationService.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/RegistrationService.java
+index 25138c2..4d573f6 100644
+--- a/domains/cln/src/main/java/com/fenglin/cloud/cln/RegistrationService.java
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/RegistrationService.java
+@@ -50,11 +50,13 @@ public class RegistrationService {
+      */
+     private static final String VIEW_SELECT = """
+             SELECT r.*, p.name AS patient_name,
+-                   COALESCE(d.name, r.department_id) AS department_name,
++                   COALESCE(d.name, dc.name, r.department_id) AS department_name,
+                    COALESCE(s.doctor_name, r.doctor_id) AS doctor_name
+               FROM cln_registration r
+               LEFT JOIN cln_patient p ON p.tenant_id = r.tenant_id AND p.id = r.patient_id
+               LEFT JOIN cln_department d ON d.tenant_id = r.tenant_id AND d.id = r.department_id
++              LEFT JOIN cln_department dc ON dc.tenant_id = r.tenant_id AND d.id IS NULL
++                    AND UPPER(dc.code) = UPPER(r.department_id)
+               LEFT JOIN cln_schedule_slot s ON s.tenant_id = r.tenant_id AND s.id = r.slot_id
+             """;
+ 
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/ScheduleService.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/ScheduleService.java
+index b04520d..73ecc78 100644
+--- a/domains/cln/src/main/java/com/fenglin/cloud/cln/ScheduleService.java
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/ScheduleService.java
+@@ -28,10 +28,13 @@ public class ScheduleService {
+ 
+     private final JdbcTemplate jdbc;
+     private final DomainEventPublisher eventPublisher;
++    private final ClnOrgService orgService;
+ 
+-    ScheduleService(JdbcTemplate jdbc, DomainEventPublisher eventPublisher) {
++    ScheduleService(JdbcTemplate jdbc, DomainEventPublisher eventPublisher,
++                    ClnOrgService orgService) {
+         this.jdbc = jdbc;
+         this.eventPublisher = eventPublisher;
++        this.orgService = orgService;
+     }
+ 
+     public SlotPage list(String campusId, String departmentId, String doctorId, String slotDate,
+@@ -82,10 +85,12 @@ public class ScheduleService {
+         pageArgs.add((currentPage - 1) * pageSize);
+         List<SlotView> items = jdbc.query("""
+                 SELECT s.*, COALESCE(c.name, s.campus_id) AS campus_name,
+-                       COALESCE(d.name, s.department_id) AS department_name
++                       COALESCE(d.name, dc.name, s.department_id) AS department_name
+                   FROM cln_schedule_slot s
+                   LEFT JOIN cln_campus c ON c.tenant_id = s.tenant_id AND c.id = s.campus_id
+                   LEFT JOIN cln_department d ON d.tenant_id = s.tenant_id AND d.id = s.department_id
++                  LEFT JOIN cln_department dc ON dc.tenant_id = s.tenant_id AND d.id IS NULL
++                        AND UPPER(dc.code) = UPPER(s.department_id)
+                 """ + where + " ORDER BY s.slot_date, s.start_time, s.doctor_id LIMIT ? OFFSET ?",
+                 this::toViewFromJoin, pageArgs.toArray());
+         int totalValue = total == null ? 0 : total;
+@@ -96,9 +101,10 @@ public class ScheduleService {
+     @Transactional
+     public SlotView create(SlotCreateRequest request) {
+         String tenantId = ClnSupport.requireTenant();
+-        String campusId = ClnSupport.requireText(request.campusId(), "院区");
++        // 院区/科室按字典归一化为 id：手填标识（如 D001）在写入期就被拒绝，避免列表出现裸 ID
++        String campusId = orgService.requireCampusId(request.campusId());
+         ClnSupport.assertCampus(campusId, "FL210411");
+-        String departmentId = ClnSupport.requireText(request.departmentId(), "科室");
++        String departmentId = orgService.requireDepartmentId(request.departmentId());
+         String doctorId = ClnSupport.requireText(request.doctorId(), "医生");
+         String doctorName = ClnSupport.requireText(request.doctorName(), "医生姓名");
+         LocalDate slotDate = ClnSupport.date(request.slotDate(), "slotDate", null);
+@@ -204,10 +210,12 @@ public class ScheduleService {
+     SlotView requireView(String tenantId, String slotId) {
+         List<SlotView> rows = jdbc.query("""
+                 SELECT s.*, COALESCE(c.name, s.campus_id) AS campus_name,
+-                       COALESCE(d.name, s.department_id) AS department_name
++                       COALESCE(d.name, dc.name, s.department_id) AS department_name
+                   FROM cln_schedule_slot s
+                   LEFT JOIN cln_campus c ON c.tenant_id = s.tenant_id AND c.id = s.campus_id
+                   LEFT JOIN cln_department d ON d.tenant_id = s.tenant_id AND d.id = s.department_id
++                  LEFT JOIN cln_department dc ON dc.tenant_id = s.tenant_id AND d.id IS NULL
++                        AND UPPER(dc.code) = UPPER(s.department_id)
+                  WHERE s.tenant_id = ? AND s.id = ?
+                 """, this::toViewFromJoin, tenantId, slotId);
+         return rows.isEmpty() ? toView(require(tenantId, slotId)) : rows.get(0);
+diff --git a/domains/cln/src/main/java/com/fenglin/cloud/cln/VisitService.java b/domains/cln/src/main/java/com/fenglin/cloud/cln/VisitService.java
+index 692a4bc..c8808f7 100644
+--- a/domains/cln/src/main/java/com/fenglin/cloud/cln/VisitService.java
++++ b/domains/cln/src/main/java/com/fenglin/cloud/cln/VisitService.java
+@@ -286,13 +286,15 @@ public class VisitService {
+     public VisitView detail(String visitId) {
+         String tenantId = ClnSupport.requireTenant();
+         List<VisitWithNames> rows = jdbc.query("SELECT v.*, p.name AS patient_name,"
+-                        + " COALESCE(d.name, v.department_id) AS department_name,"
++                        + " COALESCE(d.name, dc.name, v.department_id) AS department_name,"
+                         + " COALESCE(s.doctor_name, v.doctor_id) AS doctor_name"
+                         + " FROM cln_visit v"
+                         + " LEFT JOIN cln_patient p ON p.id = v.patient_id"
+                         + " AND p.tenant_id = v.tenant_id"
+                         + " LEFT JOIN cln_department d ON d.tenant_id = v.tenant_id"
+                         + " AND d.id = v.department_id"
++                        + " LEFT JOIN cln_department dc ON dc.tenant_id = v.tenant_id"
++                        + " AND d.id IS NULL AND UPPER(dc.code) = UPPER(v.department_id)"
+                         + " LEFT JOIN cln_registration r ON r.tenant_id = v.tenant_id"
+                         + " AND r.id = v.registration_id"
+                         + " LEFT JOIN cln_schedule_slot s ON s.tenant_id = v.tenant_id"
+@@ -377,13 +379,15 @@ public class VisitService {
+         pageArgs.add(pageSize);
+         pageArgs.add((currentPage - 1) * pageSize);
+         List<VisitWithNames> rows = jdbc.query("SELECT v.*, p.name AS patient_name,"
+-                        + " COALESCE(d.name, v.department_id) AS department_name,"
++                        + " COALESCE(d.name, dc.name, v.department_id) AS department_name,"
+                         + " COALESCE(s.doctor_name, v.doctor_id) AS doctor_name"
+                         + " FROM cln_visit v"
+                         + " LEFT JOIN cln_patient p ON p.id = v.patient_id"
+                         + " AND p.tenant_id = v.tenant_id"
+                         + " LEFT JOIN cln_department d ON d.tenant_id = v.tenant_id"
+                         + " AND d.id = v.department_id"
++                        + " LEFT JOIN cln_department dc ON dc.tenant_id = v.tenant_id"
++                        + " AND d.id IS NULL AND UPPER(dc.code) = UPPER(v.department_id)"
+                         + " LEFT JOIN cln_registration r ON r.tenant_id = v.tenant_id"
+                         + " AND r.id = v.registration_id"
+                         + " LEFT JOIN cln_schedule_slot s ON s.tenant_id = v.tenant_id"
+diff --git a/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnOrgDictionaryTest.java b/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnOrgDictionaryTest.java
+new file mode 100644
+index 0000000..0880e3f
+--- /dev/null
++++ b/domains/cln/src/test/java/com/fenglin/cloud/cln/ClnOrgDictionaryTest.java
+@@ -0,0 +1,117 @@
++package com.fenglin.cloud.cln;
++
++import com.fasterxml.jackson.databind.JsonNode;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.test.web.servlet.MvcResult;
++
++import java.nio.charset.StandardCharsets;
++import java.time.LocalDate;
++import java.util.LinkedHashMap;
++import java.util.Map;
++
++import static com.fenglin.cloud.cln.ClnTestSupport.asAll;
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++/**
++ * 门诊组织字典（P3 复测）：科室以 id 或 code 归一化写入，避免号源手填 {@code D001}
++ * 导致挂号列表联表查不到中文名；字典接口为号源/挂号页面提供下拉选项。
++ */
++@SpringBootTest(properties = {
++        "spring.datasource.url=jdbc:h2:mem:cln_org_dict;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;"
++                + "DATABASE_TO_LOWER=TRUE;LOCK_TIMEOUT=15000",
++        "fl.audit.base-url=",
++        "fl.search.backfill.enabled=false"
++})
++@AutoConfigureMockMvc
++class ClnOrgDictionaryTest {
++
++    private static final ObjectMapper MAPPER = new ObjectMapper();
++
++    @Autowired
++    private MockMvc mockMvc;
++
++    @Test
++    void orgOptionsExposeCampusAndDepartmentNames() throws Exception {
++        MvcResult result = mockMvc.perform(asAll(get("/api/cln/org/options"),
++                        ClnTestSupport.DOCTOR, "CLN_DOCTOR"))
++                .andExpect(status().isOk()).andReturn();
++        JsonNode data = data(result);
++        JsonNode campuses = data.path("campuses");
++        JsonNode departments = data.path("departments");
++        assertTrue(campuses.size() >= 1, "院区字典应有值");
++        assertEquals("丰麟示范医院·徐汇院区", campuses.get(0).path("name").asText());
++        assertTrue(departments.size() >= 1, "科室字典应有值");
++        JsonNode internal = null;
++        for (JsonNode item : departments) {
++            if ("DEP-INT".equals(item.path("code").asText())) {
++                internal = item;
++            }
++        }
++        assertTrue(internal != null, "科室字典应包含内科：" + departments);
++        assertEquals("内科", internal.path("name").asText());
++    }
++
++    @Test
++    void slotAcceptsDepartmentCodeAndStoresCanonicalId() throws Exception {
++        String body = slotJson("DEP-INT", "code");
++        MvcResult result = mockMvc.perform(asAll(post("/api/cln/schedule-slots")
++                        .contentType("application/json").content(body)
++                        .header("Idempotency-Key", ClnTestSupport.idem()),
++                        ClnTestSupport.DOCTOR, "CLN_DOCTOR"))
++                .andReturn();
++        String text = new String(result.getResponse().getContentAsByteArray(),
++                StandardCharsets.UTF_8);
++        assertEquals(200, result.getResponse().getStatus(), text);
++        JsonNode slot = MAPPER.readTree(text).path("data");
++        assertEquals("dep_internal", slot.path("departmentId").asText());
++        assertEquals("内科", slot.path("departmentName").asText());
++    }
++
++    @Test
++    void slotRejectsUnknownDepartmentWithReadableMessage() throws Exception {
++        String body = slotJson("D001", "bogus");
++        MvcResult result = mockMvc.perform(asAll(post("/api/cln/schedule-slots")
++                        .contentType("application/json").content(body)
++                        .header("Idempotency-Key", ClnTestSupport.idem()),
++                        ClnTestSupport.DOCTOR, "CLN_DOCTOR"))
++                .andReturn();
++        String text = new String(result.getResponse().getContentAsByteArray(),
++                StandardCharsets.UTF_8);
++        JsonNode root = MAPPER.readTree(text);
++        assertEquals(400, result.getResponse().getStatus(), text);
++        assertEquals("FL210111", root.path("code").asText(), text);
++        assertTrue(root.path("message").asText().contains("科室不存在"), text);
++        assertTrue(root.path("message").asText().contains("D001"), text);
++    }
++
++    private String slotJson(String departmentId, String doctorSuffix) throws Exception {
++        Map<String, Object> body = new LinkedHashMap<>();
++        body.put("campusId", ClnTestSupport.CAMPUS);
++        body.put("departmentId", departmentId);
++        body.put("doctorId", "u_doctor_" + doctorSuffix);
++        body.put("doctorName", "测试医生");
++        body.put("slotDate", LocalDate.now().plusDays(3).toString());
++        body.put("period", "AM");
++        body.put("regType", "NORMAL");
++        body.put("feeAmount", 15);
++        body.put("capacity", 5);
++        return MAPPER.writeValueAsString(body);
++    }
++
++    private JsonNode data(MvcResult result) throws Exception {
++        String body = new String(result.getResponse().getContentAsByteArray(),
++                StandardCharsets.UTF_8);
++        JsonNode root = MAPPER.readTree(body);
++        assertEquals("OK", root.path("code").asText(), body);
++        return root.path("data");
++    }
++}
+diff --git a/domains/edu/src/main/java/com/fenglin/cloud/edu/EduSupport.java b/domains/edu/src/main/java/com/fenglin/cloud/edu/EduSupport.java
+index b0aad57..c915545 100644
+--- a/domains/edu/src/main/java/com/fenglin/cloud/edu/EduSupport.java
++++ b/domains/edu/src/main/java/com/fenglin/cloud/edu/EduSupport.java
+@@ -196,9 +196,14 @@ final class EduSupport {
+     }
+ 
+     static LocalDate requireDate(String value, String field) {
++        return requireDate(value, field, field);
++    }
++
++    /** 带中文标签的必填日期校验：提示语同时给出可读字段名与契约字段名。 */
++    static LocalDate requireDate(String value, String field, String label) {
+         LocalDate parsed = date(value, field, null);
+         if (parsed == null) {
+-            throw ApiException.badRequest(field + "不能为空");
++            throw ApiException.badRequest(label + "不能为空（字段 " + field + "）");
+         }
+         return parsed;
+     }
+diff --git a/domains/edu/src/main/java/com/fenglin/cloud/edu/TuitionService.java b/domains/edu/src/main/java/com/fenglin/cloud/edu/TuitionService.java
+index bdd7d5e..b0365f2 100644
+--- a/domains/edu/src/main/java/com/fenglin/cloud/edu/TuitionService.java
++++ b/domains/edu/src/main/java/com/fenglin/cloud/edu/TuitionService.java
+@@ -116,10 +116,11 @@ public class TuitionService {
+                     EduSupport.trimToNull(request.refundRuleCode()),
+                     request.effectiveFrom() == null ? null
+                             : java.sql.Date.valueOf(EduSupport.requireDate(request.effectiveFrom(),
+-                            "effectiveFrom")),
+-                    request.effectiveTo() == null ? null
++                            "effectiveFrom", "生效日期")),
++                    // 失效日期可选：前端清空时提交空串，按未设置处理
++                    EduSupport.trimToNull(request.effectiveTo()) == null ? null
+                             : java.sql.Date.valueOf(EduSupport.requireDate(request.effectiveTo(),
+-                            "effectiveTo")),
++                            "effectiveTo", "失效日期")),
+                     EduSupport.operatorId(), now, now);
+         } catch (DuplicateKeyException ex) {
+             throw EduErrors.finParam("收费项目已存在（同编码/学期/层次/专业）");
+@@ -1673,6 +1674,10 @@ public class TuitionService {
+         view.put("currency", EduRows.str(row, "currency"));
+         view.put("invoiceType", EduRows.str(row, "invoice_type"));
+         view.put("reductionAllowed", EduRows.bool(row, "reduction_allowed"));
++        view.put("refundRuleCode", EduRows.str(row, "refund_rule_code"));
++        // 有效期回显：表单新建后列表需要展示生效/失效日期（此前视图漏字段导致列表空白）
++        view.put("effectiveFrom", EduRows.isoDate(row, "effective_from"));
++        view.put("effectiveTo", EduRows.isoDate(row, "effective_to"));
+         view.put("status", EduRows.str(row, "status"));
+         return view;
+     }
+diff --git a/domains/edu/src/test/java/com/fenglin/cloud/edu/EduTuitionRefundTest.java b/domains/edu/src/test/java/com/fenglin/cloud/edu/EduTuitionRefundTest.java
+index 2ff320f..1abd5a5 100644
+--- a/domains/edu/src/test/java/com/fenglin/cloud/edu/EduTuitionRefundTest.java
++++ b/domains/edu/src/test/java/com/fenglin/cloud/edu/EduTuitionRefundTest.java
+@@ -237,6 +237,39 @@ class EduTuitionRefundTest {
+         return String.valueOf(student.get("studentId"));
+     }
+ 
++    @Test
++    void feeItemEffectiveFromIsRequiredWithReadableFieldMessage() throws Exception {
++        // 前端清空生效日期时提交空串：必须给出字段级中文提示，而不是笼统 400
++        Map<String, Object> blank = new LinkedHashMap<>();
++        blank.put("itemCode", "FEE-EFF-01");
++        blank.put("name", "生效日期校验学费");
++        blank.put("feeType", "TUITION");
++        blank.put("term", EduTestSupport.currentTerm());
++        blank.put("level", EduTestSupport.LEVEL);
++        blank.put("amount", new BigDecimal("5000"));
++        blank.put("invoiceType", "FINANCIAL_RECEIPT");
++        blank.put("effectiveFrom", "");
++        var failed = mockMvc.perform(asAll(post("/api/fin/education/fee-items")
++                        .contentType("application/json").header("Idempotency-Key", idem())
++                        .content(json(blank))))
++                .andExpect(status().isBadRequest()).andReturn();
++        String message = new String(failed.getResponse().getContentAsByteArray(),
++                java.nio.charset.StandardCharsets.UTF_8);
++        assertTrue(message.contains("生效日期"), "提示应包含中文字段名：" + message);
++        assertTrue(message.contains("effectiveFrom"), "提示应包含契约字段名：" + message);
++
++        // 生效日期填今日、失效日期留空：可正常创建
++        Map<String, Object> body = new LinkedHashMap<>(blank);
++        body.put("itemCode", "FEE-EFF-02");
++        body.put("effectiveFrom", LocalDate.now().toString());
++        body.put("effectiveTo", "");
++        mockMvc.perform(asAll(post("/api/fin/education/fee-items")
++                        .contentType("application/json").header("Idempotency-Key", idem())
++                        .content(json(body))))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.effectiveFrom").value(LocalDate.now().toString()));
++    }
++
+     private String feeItem(String code, String majorCode, BigDecimal amount) throws Exception {
+         var result = mockMvc.perform(asAll(post("/api/fin/education/fee-items")
+                         .contentType("application/json").header("Idempotency-Key", idem())
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmCustomerDirectory.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmCustomerDirectory.java
+new file mode 100644
+index 0000000..e9e37a2
+--- /dev/null
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmCustomerDirectory.java
+@@ -0,0 +1,127 @@
++package com.fenglin.cloud.scm;
++
++import com.fasterxml.jackson.databind.JsonNode;
++import com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor;
++import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
++import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsCustomer;
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.http.client.JdkClientHttpRequestFactory;
++import org.springframework.jdbc.core.JdbcTemplate;
++import org.springframework.stereotype.Service;
++import org.springframework.web.client.RestClient;
++
++import java.net.http.HttpClient;
++import java.time.Duration;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++
++/**
++ * TMS 客户来源：CRM 客户域（优先） → SCM 客户主数据 → 运单快照兜底。
++ *
++ * <p>客户域是客户档案的唯一事实来源，SCM 只保存运输侧需要的名称与联系人：
++ * 配置 {@code fl.scm.crm-base-url} 时先读 CRM 账号，读不到（未部署/无权限/超时）
++ * 再回落到 {@code scm_customer}；两者都没有时用历史运单快照，保证老租户升级后下拉不为空。</p>
++ */
++@Service
++public class ScmCustomerDirectory {
++
++    private static final Logger log = LoggerFactory.getLogger(ScmCustomerDirectory.class);
++    private static final int LIMIT = 500;
++
++    private final JdbcTemplate jdbc;
++    private final RestClient crm;
++
++    public ScmCustomerDirectory(JdbcTemplate jdbc,
++                                @Value("${fl.scm.crm-base-url:}") String crmBaseUrl,
++                                @Value("${fl.scm.integration-timeout-ms:1500}") long timeoutMillis,
++                                ServiceTokenService tokenService) {
++        this.jdbc = jdbc;
++        if (crmBaseUrl == null || crmBaseUrl.isBlank()) {
++            this.crm = null;
++            return;
++        }
++        Duration timeout = Duration.ofMillis(Math.max(200, timeoutMillis));
++        HttpClient httpClient = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
++                .connectTimeout(timeout).build();
++        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
++        factory.setReadTimeout(timeout);
++        this.crm = RestClient.builder().baseUrl(crmBaseUrl).requestFactory(factory)
++                .requestInterceptor(new ServiceAuthInterceptor(tokenService)).build();
++    }
++
++    public List<TmsCustomer> customers() {
++        String tenantId = ScmSupport.requireTenant();
++        Map<String, TmsCustomer> merged = new LinkedHashMap<>();
++        crmCustomers(tenantId).forEach(item -> merged.putIfAbsent(item.id(), item));
++        masterCustomers(tenantId).forEach(item -> merged.putIfAbsent(item.id(), item));
++        snapshotCustomers(tenantId).forEach(item -> merged.putIfAbsent(item.id(), item));
++        return new ArrayList<>(merged.values());
++    }
++
++    /** CRM 客户账号；未配置或调用失败时返回空列表，由 SCM 主数据兜底。 */
++    private List<TmsCustomer> crmCustomers(String tenantId) {
++        if (crm == null) {
++            return List.of();
++        }
++        try {
++            JsonNode response = crm.get()
++                    .uri("/api/crm/accounts?status=ACTIVE&page=1&size=" + LIMIT)
++                    .header("X-FL-User", "fl-biz-scm")
++                    .header("X-FL-User-Name", "fl-biz-scm")
++                    .header("X-FL-Client", "fl-biz-scm")
++                    .header("X-FL-Tenant", tenantId)
++                    .retrieve().body(JsonNode.class);
++            JsonNode items = response == null ? null : response.path("data").path("items");
++            if (items == null || !items.isArray()) {
++                return List.of();
++            }
++            List<TmsCustomer> customers = new ArrayList<>();
++            items.forEach(node -> {
++                String id = node.path("id").asText("");
++                if (id.isBlank()) {
++                    return;
++                }
++                customers.add(new TmsCustomer(id, node.path("code").asText(id),
++                        node.path("name").asText(id), null, node.path("phone").asText(null),
++                        node.path("city").asText(null)));
++            });
++            return customers;
++        } catch (RuntimeException ex) {
++            log.warn("[scm] CRM 客户读取失败，回落 SCM 客户主数据：{}", ex.getMessage());
++            return List.of();
++        }
++    }
++
++    private List<TmsCustomer> masterCustomers(String tenantId) {
++        return jdbc.query("""
++                SELECT id, code, name, contact_name, contact_phone, city
++                  FROM scm_customer
++                 WHERE tenant_id = ? AND status = 'ACTIVE'
++                 ORDER BY CASE source WHEN 'CRM' THEN 0 ELSE 1 END, code
++                 LIMIT ?
++                """, (rs, index) -> new TmsCustomer(rs.getString("id"), rs.getString("code"),
++                        rs.getString("name"), rs.getString("contact_name"),
++                        rs.getString("contact_phone"), rs.getString("city")), tenantId, LIMIT);
++    }
++
++    private List<TmsCustomer> snapshotCustomers(String tenantId) {
++        return jdbc.query("""
++                SELECT customer_id, MAX(customer_name) AS customer_name,
++                       MAX(customer_contact_name) AS contact_name,
++                       MAX(customer_contact_phone) AS contact_phone
++                  FROM scm_tms_order
++                 WHERE tenant_id = ? AND deleted_at IS NULL
++                 GROUP BY customer_id
++                 ORDER BY customer_id
++                 LIMIT ?
++                """, (rs, index) -> {
++                    String id = rs.getString("customer_id");
++                    return new TmsCustomer(id, id, rs.getString("customer_name"),
++                            rs.getString("contact_name"), rs.getString("contact_phone"), null);
++                }, tenantId, LIMIT);
++    }
++}
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataService.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataService.java
+index ed6f175..c38ee66 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataService.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmMasterDataService.java
+@@ -30,12 +30,15 @@ public class ScmMasterDataService {
+     private final JdbcTemplate jdbc;
+     private final ScmLogisticsService logisticsService;
+     private final ScmTmsDispatchService dispatchService;
++    private final ScmCustomerDirectory customerDirectory;
+ 
+     public ScmMasterDataService(JdbcTemplate jdbc, ScmLogisticsService logisticsService,
+-                                ScmTmsDispatchService dispatchService) {
++                                ScmTmsDispatchService dispatchService,
++                                ScmCustomerDirectory customerDirectory) {
+         this.jdbc = jdbc;
+         this.logisticsService = logisticsService;
+         this.dispatchService = dispatchService;
++        this.customerDirectory = customerDirectory;
+     }
+ 
+     // ---------------------------------------------------------------- 司机
+@@ -84,8 +87,9 @@ public class ScmMasterDataService {
+     /**
+      * TMS 主数据聚合：网点/客户/承运商/车辆/司机/线路/班次一次返回。
+      *
+-     * <p>网点取 {@code scm_warehouse}（TMS 网点与仓网同源），客户按运单快照去重聚合；
+-     * 车辆/司机/班次/线路沿用 TMS 既有的网点范围裁剪，越界网点不返回。</p>
++     * <p>网点取 {@code scm_warehouse}（TMS 网点与仓网同源），客户由 {@link ScmCustomerDirectory}
++     * 依次取 CRM 客户、SCM 客户主数据、运单快照；车辆/司机/班次/线路沿用 TMS 既有的网点范围
++     * 裁剪，越界网点不返回。</p>
+      */
+     public TmsMeta meta() {
+         String tenantId = ScmSupport.requireTenant();
+@@ -95,19 +99,7 @@ public class ScmMasterDataService {
+                         rs.getString("id"), rs.getString("code"), rs.getString("name"), null,
+                         rs.getString("address")), tenantId).stream()
+                 .filter(item -> ScmTmsSupport.siteAllowed(item.id())).toList();
+-        List<TmsCustomer> customers = jdbc.query("""
+-                SELECT customer_id, MAX(customer_name) AS customer_name,
+-                       MAX(customer_contact_name) AS contact_name,
+-                       MAX(customer_contact_phone) AS contact_phone
+-                  FROM scm_tms_order
+-                 WHERE tenant_id = ? AND deleted_at IS NULL
+-                 GROUP BY customer_id
+-                 ORDER BY customer_id
+-                 LIMIT 500
+-                """, (rs, index) -> new TmsCustomer(
+-                        rs.getString("customer_id"), rs.getString("customer_id"),
+-                        rs.getString("customer_name"), rs.getString("contact_name"),
+-                        rs.getString("contact_phone"), null), tenantId);
++        List<TmsCustomer> customers = customerDirectory.customers();
+         return new TmsMeta(sites, customers, carriers(null, null),
+                 logisticsService.allLanes(), dispatchService.vehicles(null, null, null),
+                 drivers(null, null, null), dispatchService.shifts(null, null));
+diff --git a/domains/scm/src/main/resources/db/migration/V10__scm_customer_master.sql b/domains/scm/src/main/resources/db/migration/V10__scm_customer_master.sql
+new file mode 100644
+index 0000000..63b569d
+--- /dev/null
++++ b/domains/scm/src/main/resources/db/migration/V10__scm_customer_master.sql
+@@ -0,0 +1,33 @@
++-- TMS 客户主数据（P3 复测：/api/scm/tms/meta 的 customers 为空，建单被拦「请选择接单网点与客户」）。
++-- 此前客户只作为运单快照存在（scm_tms_order.customer_id/customer_name），
++-- 新租户没有任何历史运单时客户下拉必然为空。本表补客户主数据，
++-- source 区分来源：CRM（客户域同步）/ SCM（运输侧自建），供查询侧优先取 CRM。
++
++CREATE TABLE scm_customer (
++    id            VARCHAR(40)  PRIMARY KEY,
++    tenant_id     VARCHAR(32)  NOT NULL,
++    code          VARCHAR(40)  NOT NULL,
++    name          VARCHAR(128) NOT NULL,
++    contact_name  VARCHAR(64),
++    contact_phone VARCHAR(32),
++    city          VARCHAR(64),
++    source        VARCHAR(16)  NOT NULL,
++    status        VARCHAR(16)  NOT NULL,
++    version       INT          NOT NULL DEFAULT 0,
++    created_at    TIMESTAMP    NOT NULL,
++    updated_at    TIMESTAMP    NOT NULL
++);
++
++CREATE UNIQUE INDEX uk_scm_customer_code ON scm_customer (tenant_id, code);
++CREATE INDEX idx_scm_customer_query ON scm_customer (tenant_id, status, source);
++
++INSERT INTO scm_customer (id, tenant_id, code, name, contact_name, contact_phone, city,
++    source, status, version, created_at, updated_at) VALUES
++ ('cus_demo_001', 'tnt_demo', 'CUS-0001', '丰麟回归客户', '李经理', '13900001000', '上海',
++  'CRM', 'ACTIVE', 0, TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00'),
++ ('cus_demo_002', 'tnt_demo', 'CUS-0002', '华东制造集团', '陈主管', '13900001002', '苏州',
++  'CRM', 'ACTIVE', 0, TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00'),
++ ('cus_demo_003', 'tnt_demo', 'CUS-0003', '星河零售连锁', '周经理', '13900001003', '杭州',
++  'SCM', 'ACTIVE', 0, TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00'),
++ ('cus_second_001', 'tnt_second', 'CUS-S001', '第二演示租户客户', '赵经理', '13900002001', '南京',
++  'SCM', 'ACTIVE', 0, TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00');
+diff --git a/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmMasterDataTest.java b/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmMasterDataTest.java
+index 25131ec..8bd96ae 100644
+--- a/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmMasterDataTest.java
++++ b/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmMasterDataTest.java
+@@ -36,6 +36,10 @@ class ScmMasterDataTest {
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath("$.data.sites").isArray())
+                 .andExpect(jsonPath("$.data.customers").isArray())
++                // 客户主数据（CRM 来源优先）：新租户没有历史运单也能选出客户
++                .andExpect(jsonPath("$.data.customers.length()").value(3))
++                .andExpect(jsonPath("$.data.customers[0].id").value("cus_demo_001"))
++                .andExpect(jsonPath("$.data.customers[0].name").value("丰麟回归客户"))
+                 .andExpect(jsonPath("$.data.carriers").isArray())
+                 .andExpect(jsonPath("$.data.carriers.length()").value(3))
+                 .andExpect(jsonPath("$.data.lanes").isArray())
+diff --git a/web/cln/src/App.vue b/web/cln/src/App.vue
+index 1b7048f..4eecd5a 100644
+--- a/web/cln/src/App.vue
++++ b/web/cln/src/App.vue
+@@ -240,6 +240,21 @@ async function loadOrg() {
+   try {
+     const page = await client.value.listSlots({ slotDate: today(), size: 100 })
+     applyOrgContext(page)
++    // 组织字典（院区/科室/医生）优先补全：新租户当天无号源时也能从字典选择，避免手填标识
++    try {
++      const options = await client.value.orgOptions()
++      ;(options?.campuses || []).forEach(item =>
++        addOption(org.campuses, item.id, item.name)
++      )
++      ;(options?.departments || []).forEach(item =>
++        addOption(org.departments, item.id, item.name, { campusId: item.campusId || '' })
++      )
++      ;(options?.doctors || []).forEach(item =>
++        addOption(org.doctors, item.id, item.name, { departmentId: item.departmentId || '' })
++      )
++    } catch {
++      // 字典接口不可用时仍保留号源聚合出的选项与 props 注入
++    }
+   } catch (error) {
+     applyOrgContext({})
+     org.error = error.message || '院区与科室上下文加载失败'
+diff --git a/web/cln/src/api.js b/web/cln/src/api.js
+index 6cb6742..6af841b 100644
+--- a/web/cln/src/api.js
++++ b/web/cln/src/api.js
+@@ -305,6 +305,8 @@ export function createApi({
+     },
+ 
+     /* ---------- 号源与挂号 ---------- */
++    orgOptions: async () => request('/api/cln/org/options'),
++
+     listSlots: async (params = {}) =>
+       toPage(
+         await request(withQuery('/api/cln/schedule-slots', toSlotQuery(params))),
+diff --git a/web/cln/src/components/RegistrationView.vue b/web/cln/src/components/RegistrationView.vue
+index acc5d61..f345907 100644
+--- a/web/cln/src/components/RegistrationView.vue
++++ b/web/cln/src/components/RegistrationView.vue
+@@ -108,6 +108,19 @@ const departmentOptions = computed(() => {
+   )
+ })
+ 
++// 号源表单按所选院区联动科室，取值只能来自组织字典，避免手填 D001 这类裸标识
++const slotDepartmentOptions = computed(() =>
++  (props.org.departments || []).filter(
++    item => !slotForm.campusId || !item.campusId || item.campusId === slotForm.campusId
++  )
++)
++
++function changeSlotCampus() {
++  if (!slotDepartmentOptions.value.some(item => item.id === slotForm.departmentId)) {
++    slotForm.departmentId = slotDepartmentOptions.value[0]?.id || ''
++  }
++}
++
+ const deskSlots = computed(() =>
+   slots.items.filter(
+     slot =>
+@@ -146,10 +159,7 @@ async function loadSlots() {
+ function openSlotForm() {
+   slotForm.open = true
+   slotForm.campusId = campusOptions.value[0]?.id || ''
+-  slotForm.departmentId =
+-    departmentOptions.value.find(item => !slotForm.campusId || item.campusId === slotForm.campusId)?.id ||
+-    props.org.departments[0]?.id ||
+-    ''
++  slotForm.departmentId = slotDepartmentOptions.value[0]?.id || ''
+   slotForm.doctorId = props.org.doctors[0]?.id || ''
+   slotForm.doctorName = props.org.doctors[0]?.name || ''
+   slotForm.slotDate = today()
+@@ -831,17 +841,21 @@ onMounted(() => {
+         <div class="cln-modal-body cln-form grid-2">
+           <label class="cln-field">
+             <span>院区 *</span>
+-            <input v-model="slotForm.campusId" list="cln-campus-options" placeholder="选择或输入院区标识（如 C001）" />
+-            <datalist id="cln-campus-options">
+-              <option v-for="item in campusOptions" :key="item.id" :value="item.id">{{ item.name }}</option>
+-            </datalist>
++            <select v-model="slotForm.campusId" @change="changeSlotCampus">
++              <option value="">请选择院区</option>
++              <option v-for="item in campusOptions" :key="item.id" :value="item.id">
++                {{ item.name || item.id }}
++              </option>
++            </select>
+           </label>
+           <label class="cln-field">
+             <span>科室 *</span>
+-            <input v-model="slotForm.departmentId" list="cln-department-options" placeholder="选择或输入科室标识（如 D001）" />
+-            <datalist id="cln-department-options">
+-              <option v-for="item in props.org.departments" :key="item.id" :value="item.id">{{ item.name }}</option>
+-            </datalist>
++            <select v-model="slotForm.departmentId">
++              <option value="">请选择科室</option>
++              <option v-for="item in slotDepartmentOptions" :key="item.id" :value="item.id">
++                {{ item.name || item.id }}
++              </option>
++            </select>
+           </label>
+           <label class="cln-field">
+             <span>医生 *</span>
+diff --git a/web/edu/src/App.spec.js b/web/edu/src/App.spec.js
+index 8eb1187..ac93c47 100644
+--- a/web/edu/src/App.spec.js
++++ b/web/edu/src/App.spec.js
+@@ -19,6 +19,20 @@ describe('教育工作台外壳', () => {
+     wrapper.unmount()
+   })
+ 
++  it('真实模式下未分配院区给出可读提示', async () => {
++    const wrapper = mount(App, {
++      props: {
++        mock: false,
++        currentTerm: '2026-2027-1',
++        permissions: ['edu:admission:read', 'edu:student:read', 'edu:academic:read']
++      }
++    })
++    await settle(6)
++    // 院区数据范围为空时不再静默留白，提示管理员分配院区
++    expect(wrapper.text()).toContain('未分配院区，请联系管理员')
++    wrapper.unmount()
++  })
++
+   it('切换演示视角后按权限收敛导航与页面', async () => {
+     const wrapper = mount(App, {
+       props: { mock: true, currentTerm: '2026-2027-1' }
+diff --git a/web/edu/src/App.vue b/web/edu/src/App.vue
+index d1c0eee..3bdb38b 100644
+--- a/web/edu/src/App.vue
++++ b/web/edu/src/App.vue
+@@ -371,6 +371,14 @@ provide('edu', context)
+               </div>
+             </header>
+ 
++            <div v-if="!mockEnabled && !meta.campuses.length" class="edu-note">
++              <div>
++                <strong>未分配院区，请联系管理员。</strong>
++                当前账号的院区数据范围为空，校区下拉因此没有可选项，学籍/班级/招生计划等表单
++                无法选择校区；请管理员在角色数据范围中分配院区后重新进入。
++              </div>
++            </div>
++
+             <component :is="activeView" v-if="activeView" :key="viewKey" />
+           </template>
+         </main>
+diff --git a/web/edu/src/views/admission/AdmissionPlansView.vue b/web/edu/src/views/admission/AdmissionPlansView.vue
+index 8f94c2f..83165a9 100644
+--- a/web/edu/src/views/admission/AdmissionPlansView.vue
++++ b/web/edu/src/views/admission/AdmissionPlansView.vue
+@@ -156,10 +156,26 @@ function changeMajor() {
+   }
+ }
+ 
++const REQUIRED_LABELS = {
++  schoolYear: '学年',
++  batchCode: '招生批次',
++  campusId: '校区',
++  departmentId: '院系',
++  majorCode: '专业',
++  majorName: '专业名称',
++  level: '培养层次',
++  planCount: '计划人数',
++  feeStandardItemId: '收费项目',
++  applicationStartAt: '报名开始时间',
++  applicationEndAt: '报名截止时间'
++}
++
+ async function submit() {
+   const required = ['schoolYear', 'batchCode', 'campusId', 'departmentId', 'majorCode',
+     'majorName', 'level', 'planCount', 'feeStandardItemId', 'applicationStartAt', 'applicationEndAt']
+-  const missing = required.filter(key => form[key] === '' || form[key] === null || form[key] === undefined)
++  const missing = required
++    .filter(key => form[key] === '' || form[key] === null || form[key] === undefined)
++    .map(key => REQUIRED_LABELS[key] || key)
+   if (missing.length) {
+     dialog.error = `请填写：${missing.join('、')}`
+     return
+@@ -478,7 +494,12 @@ onMounted(async () => {
+               {{ item.name }} · {{ money(item.amount, 2) }}
+             </option>
+           </select>
+-          <span class="edu-hint">来源于 FIN 教育收费项目，学期切换后需重新选择。</span>
++          <span class="edu-hint">
++            来源于 FIN 教育收费项目，学期切换后需重新选择。
++            <template v-if="!feeItems.length">
++              当前学期暂无收费项目，请先到「收费项目」新建（含生效日期）后再建计划。
++            </template>
++          </span>
+         </div>
+         <div class="edu-field">
+           <label>录取定金</label>
+diff --git a/web/edu/src/views/finance/FeeItemsView.vue b/web/edu/src/views/finance/FeeItemsView.vue
+index 30cab25..a0a45f3 100644
+--- a/web/edu/src/views/finance/FeeItemsView.vue
++++ b/web/edu/src/views/finance/FeeItemsView.vue
+@@ -6,7 +6,7 @@ import StatTile from '../../components/StatTile.vue'
+ import PaginationBar from '../../components/PaginationBar.vue'
+ import ModalDialog from '../../components/ModalDialog.vue'
+ import { useEdu } from '../../composables'
+-import { dateText, money } from '../../format'
++import { dateText, money, todayText } from '../../format'
+ import {
+   EDU_PERMISSIONS,
+   FEE_TYPES,
+@@ -79,7 +79,8 @@ function resetForm() {
+     invoiceType: 'FINANCIAL_RECEIPT',
+     reductionAllowed: true,
+     refundRuleCode: 'BY_TERM_RATIO',
+-    effectiveFrom: '',
++    // 生效日期默认今日（可改）：后端以此作为收费标准的生效锚点，缺省会被拒绝
++    effectiveFrom: todayText(),
+     effectiveTo: '',
+     status: 'ACTIVE',
+     version: 1
+@@ -104,9 +105,21 @@ function openEdit(row) {
+   dialog.open = true
+ }
+ 
++const REQUIRED_LABELS = {
++  itemCode: '收费项目编码',
++  name: '收费项目名称',
++  feeType: '费用类型',
++  level: '培养层次',
++  amount: '标准金额',
++  invoiceType: '票据类型',
++  effectiveFrom: '生效日期'
++}
++
+ async function submit() {
+-  const required = ['itemCode', 'name', 'feeType', 'level', 'amount', 'invoiceType']
+-  const missing = required.filter(key => form[key] === '' || form[key] === undefined)
++  const required = ['itemCode', 'name', 'feeType', 'level', 'amount', 'invoiceType', 'effectiveFrom']
++  const missing = required
++    .filter(key => form[key] === '' || form[key] === null || form[key] === undefined)
++    .map(key => REQUIRED_LABELS[key] || key)
+   if (missing.length) {
+     dialog.error = `请填写：${missing.join('、')}`
+     return
+@@ -313,7 +326,7 @@ onMounted(load)
+           </label>
+         </div>
+         <div class="edu-field">
+-          <label>生效日期</label>
++          <label>生效日期 <span class="edu-required">*</span></label>
+           <input v-model="form.effectiveFrom" class="edu-input" type="date" />
+         </div>
+         <div class="edu-field">

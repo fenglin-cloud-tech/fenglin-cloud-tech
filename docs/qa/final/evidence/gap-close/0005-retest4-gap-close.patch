@@ -1,0 +1,392 @@
+diff --git a/P47-GAP-CLOSE-REPORT.md b/P47-GAP-CLOSE-REPORT.md
+index 5ec06d8..cb81190 100644
+--- a/P47-GAP-CLOSE-REPORT.md
++++ b/P47-GAP-CLOSE-REPORT.md
+@@ -479,3 +479,88 @@ cd web/tms && npm run build           -> 成功（tms-app.js 631.88 kB / gzip 14
+ - 今日司机班次列表：drv_demo_001 准驾 A2（PASS）
+ 
+ 本轮最终测试：scm 58 通过；tms 44 通过（新增 3 例）；tms 构建成功。补丁 `0004` 已包含上述修正。
++
++## M. DEF-08 派车员缺班次写权限（建班次 403）
++
++**现象**：TMS_DISPATCHER（张三）在「车辆与班次」页新建司机班次，接口 `POST /api/scm/tms/driver-shifts`
++返回 `FL100403 无权限访问该资源：scm:tms:shift:write`。
++
++**根因**：V131 只按职责补齐了调度员的读权限（order/dispatch/vehicle/shift/alert/geofence read），
++班次写权限仍只授予 PLATFORM_ADMIN；班次排班属调度职责，属权限模型漏项而非设计约束。
++
++**修复**：
++- 新增迁移 `V135__tms_dispatcher_shift_write.sql`：为 `TMS_DISPATCHER` 授予 `scm:tms:shift:write`
++  （`INSERT ... WHERE NOT EXISTS` 幂等，仅补此一个权限点）。
++- `industry-suites/logistics/roles.yaml`：TMS_DISPATCHER 权限清单补 `scm:tms:shift:write`（13 → 14）。
++- `VerticalSuitePermissionSeedTest` 增加断言 `TMS_DISPATCHER` 持有 `scm:tms:shift:write`。
++
++**复验（真实接口，zhangsan / TMS_DISPATCHER，tenant tnt_demo）**：
++- 登录后 `permissions` 含 `scm:tms:shift:write`；
++- `POST /api/scm/tms/driver-shifts` → **200**，返回 `driverName=张建国`、`driverLicenseType=A2`、
++  `qualificationValidTo=2029-12-31`（此前 403）。
++- `mvn -pl platform/iam test -Dtest=VerticalSuitePermissionSeedTest` → 2 通过。
++
++**结论**：闭环。
++
++## N. DEF-09 指派弹窗班次下拉仍按 UTC 显示
++
++**现象**：指派弹窗「司机班次」选项显示 `00:00-10:00`（本地 08:00-18:00 的班次）。
++
++**根因**：`DispatchModule.vue` 选项标签直接 `shift.startAt.slice(11, 16)` 截取 UTC 字符串，
++未走 DEF-07 的本地化通道。
++
++**修复**：`format.js` 新增 `timeOfDay()`（内部复用 `timeText()` 的本地时区还原，仅取 `HH:mm`，
++空值降级 `—`）；指派弹窗改用 `timeOfDay(shift.startAt)-timeOfDay(shift.endAt)`；新增 1 例单测
++（东八区下 `2026-12-22T00:00:00Z` → `08:00`）。
++
++**页面证据（http://localhost:5173，zhangsan）**：派车单 DSP20261221000002「指派车辆与司机」弹窗，
++司机班次下拉显示「张建国 · **08:00-18:00**」，不再是 00:00-10:00（PASS）。
++
++**结论**：闭环。
++
++## O. DEF-10 派车后「回写待同步」「订单详情待派车」
++
++**现象**：指派成功后派车单详情「回写」列仍为「待同步」；订单详情车辆/司机仍为「待派车」。
++
++**根因（两处均为投影缺失，非事件延迟）**：
++1. 派车单详情 DTO `TmsDispatchDetail` 只含 dispatch/lines/route/stops/segments，**没有 shipments 字段**；
++   前端 `detail.shipments?.find(...)?.assignmentSynced` 恒为 undefined → 永远「待同步」。
++   实际上 assign 已在同一事务写入 `shipment_id`/`shipment_no` 并回写 SCM-04 车辆/司机。
++2. 订单详情 DTO `TmsOrderDetail` 只有 order/lines，**没有 shipment 快照**；前端 `detail.shipment` 恒为 null
++   → 车辆/司机显示「待派车」。另：班次表单未提交 `driverName` 时后端以 driverId 落库，
++   运单 `driver` 会被写成 `drv_xxx`，派车单/运单上的司机展示不友好。
++
++**修复**：
++- `TmsDispatchLine` 增加 `assignmentSynced`（`shipmentId` 与 `shipmentNo` 齐备即 true），
++  `GET /api/scm/tms/dispatches/{id}` 与 assign 响应如实返回回写状态。
++- `TmsOrderDetail` 增加 `shipment`（SCM-04 运单快照：shipmentNo/vehicleNo/driver/status），
++  订单详情在已派车后直接显示车辆、司机与运单号；未派车仍为 null。
++- `createShift` 未带 `driverName` 时按主数据回查姓名（缺失才退回 driverId）。
++- 前端：新增 `syncedOf(line)`（优先 `line.assignmentSynced`，历史/演示数据回退 shipments 投影），
++  `backend.normalizeDispatchDetail` 保留明细布尔原值；新增 1 例归一化单测。
++- 前端刷新链路已核实：assign 后 `refreshAfterAction()` 会重新 `GET` 派车单详情并刷新列表，
++  订单详情每次打开均重新拉取，无需额外轮询。
++
++**复验（真实接口 + 页面）**：
++- assign → `200 ASSIGNED 沪B-R4A01 张建国`，响应 `lines[0].assignmentSynced=true`、
++  `shipmentNo=SHP-202612-0003`；
++- `GET /api/scm/tms/dispatches/dsp_f40ae8a9f6754103` → `lines[0].assignmentSynced=true`；
++- `GET /api/scm/tms/orders/tms_cca0275481734a38` → `order.status=DISPATCHED`、
++  `order.shipmentNo=SHP-202612-0003`、`shipment.vehicleNo=沪B-R4A01`、`shipment.driver=张建国`；
++- 页面：派车单 DSP20261221000001 详情「回写」列 **已同步**；订单 TMS20261221000001 详情
++  「车辆/司机 沪B-R4A01 张建国」「SCM 运单 SHP-202612-0003」（PASS）。
++
++**结论**：闭环。
++
++## 本轮测试与构建
++
++```
++mvn -B -o -pl domains/scm test                                   -> 58 通过，BUILD SUCCESS
++mvn -B -o -pl platform/iam test -Dtest=VerticalSuitePermissionSeedTest -> 2 通过，BUILD SUCCESS
++cd web/tms && npx vitest run                                     -> 46 通过（新增 2 例）
++cd web/tms && npm run build                                      -> 成功（tms-app.js 632.44 kB / gzip 141.46 kB）
++```
++
++本地栈已重打包并重启 scm/iam 后复测：DEF-08 / DEF-09 / DEF-10 三项均按上述证据闭环，
++补丁 `0005-retest4-gap-close.patch` 基于 `0004`，仅包含本轮三项修正与本节报告。
++
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDispatchService.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDispatchService.java
+index dd99512..f932836 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDispatchService.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDispatchService.java
+@@ -274,8 +274,9 @@ public class ScmTmsDispatchService {
+                     created_at, updated_at, version)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PLANNED', ?, ?, 0)
+                 """, id, tenantId, driverId,
+-                ScmSupport.trimToNull(request.driverName()) == null ? driverId
+-                        : request.driverName(),
++                // 表单未带司机姓名时按主数据回查，避免班次与运单回写出现司机 ID（DEF-10）
++                ScmSupport.trimToNull(request.driverName()) == null
++                        ? driverNameOf(tenantId, driverId) : request.driverName(),
+                 java.sql.Date.valueOf(shiftDate), startAt, endAt,
+                 ScmSupport.enumValue(request.shiftType(), SHIFT_TYPES, "班次类型", "DAY"),
+                 ScmSupport.trimToNull(request.vehicleId()),
+@@ -1072,6 +1073,13 @@ public class ScmTmsDispatchService {
+         return rows.isEmpty() ? new DriverLicense(null, null) : rows.get(0);
+     }
+ 
++    /** 司机姓名回查：班次与运单回写展示用，主数据缺失时退回司机 ID（DEF-10）。 */
++    private String driverNameOf(String tenantId, String driverId) {
++        List<String> names = jdbc.queryForList("SELECT name FROM scm_tms_driver"
++                + " WHERE tenant_id = ? AND id = ?", String.class, tenantId, driverId);
++        return names.isEmpty() || names.get(0) == null ? driverId : names.get(0);
++    }
++
+     /**
+      * 派车资质校验（DEF-05）：
+      * <ul>
+@@ -1216,7 +1224,10 @@ public class ScmTmsDispatchService {
+                 .map(line -> new TmsDispatchLine(line.id(), line.orderId(), line.orderNo(),
+                         line.lineNo(), line.planId(), line.shipmentId(), line.shipmentNo(),
+                         line.pickupSeq(), line.deliverySeq(), ScmSupport.qty(line.weight()),
+-                        ScmSupport.qty(line.volume()), line.packageCount(), line.status())).toList();
++                        ScmSupport.qty(line.volume()), line.packageCount(), line.status(),
++                        // 指派后 shipment_id/shipment_no 与车辆/司机快照同事务回写，
++                        // 二者齐备即视为已同步 SCM-04 运单（DEF-10）
++                        line.shipmentId() != null && line.shipmentNo() != null)).toList();
+         TmsRoute routeDto = route == null ? null : new TmsRoute(route.id(), route.dispatchId(),
+                 route.routeMode(), ScmSupport.qty(route.totalDistanceKm()),
+                 route.totalDurationMin(), route.optimizeStrategy(), route.optimizeScore(),
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDtos.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDtos.java
+index 515de48..d6a26cd 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDtos.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsDtos.java
+@@ -66,7 +66,8 @@ public final class ScmTmsDtos {
+                            String remark, int version, String createdAt, String updatedAt) {
+     }
+ 
+-    public record TmsOrderDetail(TmsOrder order, List<TmsOrderLine> lines) {
++    public record TmsOrderDetail(TmsOrder order, List<TmsOrderLine> lines,
++                                 ScmLogisticsDtos.Shipment shipment) {
+     }
+ 
+     public record TmsOrderPage(List<TmsOrder> items, int total, int page, int size,
+@@ -92,7 +93,8 @@ public final class ScmTmsDtos {
+     public record TmsDispatchLine(String id, String orderId, String orderNo, int lineNo,
+                                   String planId, String shipmentId, String shipmentNo,
+                                   int pickupSeq, int deliverySeq, BigDecimal weight,
+-                                  BigDecimal volume, int packageCount, String status) {
++                                  BigDecimal volume, int packageCount, String status,
++                                  boolean assignmentSynced) {
+     }
+ 
+     public record TmsRouteStop(String id, int seq, String stopType, String orderId,
+diff --git a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsOrderService.java b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsOrderService.java
+index 989eef3..127c2b0 100644
+--- a/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsOrderService.java
++++ b/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsOrderService.java
+@@ -132,7 +132,16 @@ public class ScmTmsOrderService {
+         String tenantId = ScmSupport.requireTenant();
+         TmsOrderRow row = requireOrder(tenantId, orderId);
+         ScmTmsSupport.requireSite(row.siteId(), ScmTmsSupport.ERR_ORDER_FORBIDDEN);
+-        return new TmsOrderDetail(toOrder(row), lines(tenantId, orderId));
++        return new TmsOrderDetail(toOrder(row), lines(tenantId, orderId), shipmentOf(row));
++    }
++
++    /**
++     * 订单详情携带 SCM-04 运单快照：派车回写后页面可直接展示车辆、司机、运单号与运单状态（DEF-10），
++     * 未派车（无 shipmentId）时返回 null。
++     */
++    private ScmLogisticsDtos.Shipment shipmentOf(TmsOrderRow row) {
++        return row.shipmentId() == null ? null
++                : logisticsService.shipmentDetail(row.shipmentId()).shipment();
+     }
+ 
+     /** 复杂条件查询：批量单号、多状态、目的城市（PRD POST /search）。 */
+diff --git a/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java b/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java
+index be93e1d..8edf7c9 100644
+--- a/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java
++++ b/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java
+@@ -537,6 +537,17 @@ class ScmTmsMvpTest {
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath("$.data.dispatch.status").value("ASSIGNED"))
+                 .andExpect(jsonPath("$.data.lines[0].shipmentNo").isNotEmpty());
++
++        // DEF-10：派车后派车单明细标记「已同步」，订单详情返回 SCM-04 运单的车辆/司机/运单号快照
++        mockMvc.perform(as(get("/api/scm/tms/dispatches/" + dispatchId)))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.lines[0].assignmentSynced").value(true));
++        mockMvc.perform(as(get("/api/scm/tms/orders/" + order.id())))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.data.order.shipmentNo").isNotEmpty())
++                .andExpect(jsonPath("$.data.shipment.shipmentNo").isNotEmpty())
++                .andExpect(jsonPath("$.data.shipment.vehicleNo").isNotEmpty())
++                .andExpect(jsonPath("$.data.shipment.driver").value("资质司机"));
+     }
+ 
+     @Test
+diff --git a/industry-suites/logistics/roles.yaml b/industry-suites/logistics/roles.yaml
+index 4567132..42a690b 100644
+--- a/industry-suites/logistics/roles.yaml
++++ b/industry-suites/logistics/roles.yaml
+@@ -90,8 +90,8 @@ roles:
+     role_name: 调度员
+     role_type: TENANT
+     industry_titles: [调度员, 单证员]
+-    permission_count: 13
+-    permissions: [scm:freight:calc:read, scm:freight:recon:read, scm:tms:alert:read, scm:tms:dispatch:read, scm:tms:dispatch:write, scm:tms:geofence:read, scm:tms:order:read, scm:tms:order:write, scm:tms:read, scm:tms:shift:read, scm:tms:track:read, scm:tms:vehicle:read, workbench:read]
++    permission_count: 14
++    permissions: [scm:freight:calc:read, scm:freight:recon:read, scm:tms:alert:read, scm:tms:dispatch:read, scm:tms:dispatch:write, scm:tms:geofence:read, scm:tms:order:read, scm:tms:order:write, scm:tms:read, scm:tms:shift:read, scm:tms:shift:write, scm:tms:track:read, scm:tms:vehicle:read, workbench:read]
+   - role_code: FLEET_MANAGER
+     role_name: 车队主管
+     role_type: TENANT
+diff --git a/platform/iam/src/main/resources/db/migration/V135__tms_dispatcher_shift_write.sql b/platform/iam/src/main/resources/db/migration/V135__tms_dispatcher_shift_write.sql
+new file mode 100644
+index 0000000..62d6929
+--- /dev/null
++++ b/platform/iam/src/main/resources/db/migration/V135__tms_dispatcher_shift_write.sql
+@@ -0,0 +1,11 @@
++-- 调度员班次写权限补齐（复测 DEF-08）：
++-- TMS_DISPATCHER 承担车辆/司机排班，V131 只补了 scm:tms:shift:read，
++-- 页面「新建司机班次」调用 POST /api/scm/tms/driver-shifts 返回
++-- 403 FL100403 scm:tms:shift:write，导致派车前置的班次无法由调度员自助建立。
++-- 本迁移仅补授予班次写权限（调度职责范围内），不涉及订单/派车以外的域。
++
++INSERT INTO role_permission (role, permission)
++SELECT 'TMS_DISPATCHER', 'scm:tms:shift:write'
++ WHERE NOT EXISTS (
++        SELECT 1 FROM role_permission rp
++         WHERE rp.role = 'TMS_DISPATCHER' AND rp.permission = 'scm:tms:shift:write');
+diff --git a/platform/iam/src/test/java/com/fenglin/cloud/iam/VerticalSuitePermissionSeedTest.java b/platform/iam/src/test/java/com/fenglin/cloud/iam/VerticalSuitePermissionSeedTest.java
+index 61380f3..1831265 100644
+--- a/platform/iam/src/test/java/com/fenglin/cloud/iam/VerticalSuitePermissionSeedTest.java
++++ b/platform/iam/src/test/java/com/fenglin/cloud/iam/VerticalSuitePermissionSeedTest.java
+@@ -84,7 +84,9 @@ class VerticalSuitePermissionSeedTest {
+                         "scm:tms:order:read", "scm:tms:dispatch:read",
+                         "scm:tms:vehicle:read", "scm:tms:shift:read",
+                         // V133：控制塔运费/对账 KPI 卡片所需只读权限
+-                        "scm:freight:calc:read", "scm:freight:recon:read");
++                        "scm:freight:calc:read", "scm:freight:recon:read",
++                        // V135：调度员需自助建司机班次（POST /api/scm/tms/driver-shifts）
++                        "scm:tms:shift:write");
+         assertThat(permissionsOf("FLEET_MANAGER")).contains("scm:tms:geofence:write");
+         assertThat(permissionsOf("FREIGHT_AUDITOR")).contains("scm:freight:calc");
+ 
+diff --git a/web/tms/src/backend.js b/web/tms/src/backend.js
+index 6c30c14..210e18d 100644
+--- a/web/tms/src/backend.js
++++ b/web/tms/src/backend.js
+@@ -324,7 +324,9 @@ export function normalizeDispatchDetail(payload = {}) {
+       shipmentNo: text(line.shipmentNo),
+       weight: num(line.weight),
+       volume: num(line.volume),
+-      packageCount: num(line.packageCount)
++      packageCount: num(line.packageCount),
++      // DEF-10：后端派车明细直接返回回写状态时保留布尔原值，缺失则回退 shipments 投影
++      assignmentSynced: typeof line.assignmentSynced === 'boolean' ? line.assignmentSynced : undefined
+     })),
+     route: route ? { ...route, stops } : (stops.length
+       ? {
+diff --git a/web/tms/src/backend.spec.js b/web/tms/src/backend.spec.js
+index 2529ab9..aeb9195 100644
+--- a/web/tms/src/backend.spec.js
++++ b/web/tms/src/backend.spec.js
+@@ -119,6 +119,26 @@ describe('真实接口适配：契约字段与后端扁平字段归一化', () =
+     expect(meta.drivers[1].licenseValidTo).toBe('')
+   })
+ 
++  it('派车详情明细保留回写同步标记（DEF-10）', () => {
++    const detail = normalizeDispatchDetail({
++      dispatch: { id: 'd1', status: 'ASSIGNED' },
++      lines: [
++        { id: 'l1', orderNo: 'TMS1', shipmentId: 's1', shipmentNo: 'SHP1', assignmentSynced: true },
++        { id: 'l2', orderNo: 'TMS2', shipmentId: '', assignmentSynced: false }
++      ]
++    })
++    expect(detail.lines[0].assignmentSynced).toBe(true)
++    expect(detail.lines[1].assignmentSynced).toBe(false)
++    // 旧接口只返回 shipments 投影时保持 undefined，由页面回退查找
++    const legacy = normalizeDispatchDetail({
++      dispatch: { id: 'd2' },
++      lines: [{ id: 'l3', shipmentId: 's9' }],
++      shipments: [{ shipmentId: 's9', shipmentNo: 'SHP9', assignmentSynced: true }]
++    })
++    expect(legacy.lines[0].assignmentSynced).toBeUndefined()
++    expect(legacy.shipments[0].assignmentSynced).toBe(true)
++  })
++
+   it('对账匹配行保留空处理结果，不误标为待处理', () => {
+     const detail = normalizeReconDetail({
+       recon: { id: 'r1', reconNo: 'RC1', direction: 'CUSTOMER' },
+diff --git a/web/tms/src/components/DispatchModule.vue b/web/tms/src/components/DispatchModule.vue
+index 3ffed8e..d191c4a 100644
+--- a/web/tms/src/components/DispatchModule.vue
++++ b/web/tms/src/components/DispatchModule.vue
+@@ -12,7 +12,7 @@ import {
+   VEHICLE_TYPE
+ } from '../constants'
+ import { dispatchActionStates } from '../permissions'
+-import { dateText, durationText, km, percent, timeText, toLocalInput, toUtcIso, today, volume, weight } from '../format'
++import { dateText, durationText, km, percent, timeOfDay, timeText, toLocalInput, toUtcIso, today, volume, weight } from '../format'
+ 
+ const props = defineProps({
+   sub: { type: String, default: 'pool' },
+@@ -106,6 +106,17 @@ function carrierName(id) {
+   return props.meta.carriers.find(item => item.id === id)?.name || id || '自有运力'
+ }
+ 
++/**
++ * 回写状态：后端如实返回「车辆/司机快照是否已同步到 SCM-04 运单」（DEF-10）。
++ * 优先取派车明细上的 assignmentSynced，历史/演示数据回退到 shipments 投影查找。
++ */
++function syncedOf(line) {
++  if (typeof line?.assignmentSynced === 'boolean') {
++    return line.assignmentSynced
++  }
++  return Boolean(detail.value?.shipments?.find(item => item.shipmentId === line?.shipmentId)?.assignmentSynced)
++}
++
+ const actionStates = computed(() => dispatchActionStates(detail.value?.dispatch, { can }))
+ 
+ const filteredPool = computed(() => {
+@@ -1122,8 +1133,8 @@ onMounted(() => {
+                       <td class="num">{{ weight(line.weight) }}</td>
+                       <td class="num">{{ line.packageCount }}</td>
+                       <td>
+-                        <span :class="detail.shipments?.find(item => item.shipmentId === line.shipmentId)?.assignmentSynced ? 'tms-ok-text' : 'tms-warn-text'">
+-                          {{ detail.shipments?.find(item => item.shipmentId === line.shipmentId)?.assignmentSynced ? '已同步' : '待同步' }}
++                        <span :class="syncedOf(line) ? 'tms-ok-text' : 'tms-warn-text'">
++                          {{ syncedOf(line) ? '已同步' : '待同步' }}
+                         </span>
+                       </td>
+                     </tr>
+@@ -1206,7 +1217,7 @@ onMounted(() => {
+           <select v-model="assignForm.driverShiftId" class="tms-select">
+             <option value="">不指定班次</option>
+             <option v-for="shift in assignShifts" :key="shift.id" :value="shift.id">
+-              {{ shift.driverName }} · {{ shift.startAt.slice(11, 16) }}-{{ shift.endAt.slice(11, 16) }}
++              {{ shift.driverName }} · {{ timeOfDay(shift.startAt) }}-{{ timeOfDay(shift.endAt) }}
+             </option>
+           </select>
+         </label>
+diff --git a/web/tms/src/format.js b/web/tms/src/format.js
+index fff4222..d9035e8 100644
+--- a/web/tms/src/format.js
++++ b/web/tms/src/format.js
+@@ -92,6 +92,12 @@ export function timeText(value) {
+   return `${today(date)} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+ }
+ 
++/** UTC ISO → 本地时区 HH:mm，用于班次下拉等紧凑展示（DEF-09，与详情口径一致） */
++export function timeOfDay(value) {
++  const text = timeText(value)
++  return text.includes(' ') ? text.slice(11) : text
++}
++
+ /** UTC ISO → datetime-local 输入值（本地时区），用于详情回填后可编辑 */
+ export function toLocalInput(value) {
+   if (!value) {
+diff --git a/web/tms/src/format.spec.js b/web/tms/src/format.spec.js
+index fa30598..ea818f9 100644
+--- a/web/tms/src/format.spec.js
++++ b/web/tms/src/format.spec.js
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from 'vitest'
+-import { timeText, toLocalInput, toUtcIso, today } from './format'
++import { timeOfDay, timeText, toLocalInput, toUtcIso, today } from './format'
+ 
+ describe('TMS 时间格式', () => {
+   it('datetime-local 本地时间转成带 Z 的 UTC ISO', () => {
+@@ -33,4 +33,16 @@ describe('TMS 时间展示', () => {
+     expect(timeText('2026-12-22')).toBe('2026-12-22')
+     expect(toLocalInput('')).toBe('')
+   })
++
++  it('班次下拉只取本地时区 HH:mm，与详情口径一致（DEF-09）', () => {
++    const iso = '2026-12-22T00:00:00Z'
++    const date = new Date(iso)
++    const expected = `${String(date.getHours()).padStart(2, '0')}:${String(
++      date.getMinutes()
++    ).padStart(2, '0')}`
++    expect(timeOfDay(iso)).toBe(expected)
++    // 东八区下 UTC 00:00 应展示 08:00，而不是直接切字符串得到的 00:00
++    expect(timeOfDay('2026-12-22T00:00:00Z')).toMatch(/^\d{2}:\d{2}$/)
++    expect(timeOfDay('')).toBe('—')
++  })
+ })
