@@ -208,9 +208,46 @@ function useCandidate(candidate) {
   emit('notify', `已选择既有患者 ${candidate.patientNo}`)
 }
 
+/** 建档前本地校验证件：必填 + 身份证 18 位（末位可为 X），其余 4-64 位字母数字 */
+const ID_HINT = {
+  ID_CARD: '居民身份证 18 位，末位可为 X',
+  PASSPORT: '护照号 4-64 位字母或数字',
+  HK_MACAO: '港澳居民来往内地通行证号 4-64 位',
+  TAIWAN: '台湾居民来往大陆通行证号 4-64 位',
+  MILITARY: '军官证号 4-64 位',
+  MEDICAL_CARD: '就诊卡号 4-64 位字母或数字',
+  INSURANCE: '医保号 4-64 位字母或数字',
+  OTHER: '其他证件号 4-64 位字母或数字'
+}
+
+const ID_PATTERNS = {
+  ID_CARD: /^\d{17}[\dXx]$/,
+  DEFAULT: /^[A-Za-z0-9-]{4,64}$/
+}
+
+function validateIdentifier() {
+  if (!form.idType) {
+    return '请选择证件类型'
+  }
+  const value = String(form.idNo || '').trim()
+  if (!value) {
+    return `请填写证件号码（${ID_HINT[form.idType] || '4-64 位字母或数字'}）`
+  }
+  const pattern = ID_PATTERNS[form.idType] || ID_PATTERNS.DEFAULT
+  if (!pattern.test(value)) {
+    return `证件号码格式不正确（${ID_HINT[form.idType] || '4-64 位字母或数字'}）`
+  }
+  return ''
+}
+
 async function submitCreate() {
   if (!form.name || !form.birthDate) {
     match.error = '姓名与出生日期为必填项'
+    return
+  }
+  const idError = validateIdentifier()
+  if (idError) {
+    match.error = idError
     return
   }
   if (!form.privacyConsent) {
@@ -517,14 +554,16 @@ onMounted(() => {
               <input v-model="form.birthDate" type="date" :max="today()" required />
             </label>
             <label class="cln-field">
-              <span>证件类型</span>
+              <span>证件类型 *</span>
               <select v-model="form.idType">
                 <option v-for="item in ID_TYPES" :key="item.value" :value="item.value">{{ item.label }}</option>
               </select>
             </label>
             <label class="cln-field">
-              <span>证件号</span>
-              <input v-model="form.idNo" type="text" autocomplete="off" placeholder="仅入不出，保存后脱敏" />
+              <span>证件号 *</span>
+              <input v-model="form.idNo" type="text" autocomplete="off"
+                     :placeholder="ID_HINT[form.idType] || '仅入不出，保存后脱敏'" />
+              <small class="cln-muted">{{ ID_HINT[form.idType] || '录入后仅用于查重与主索引，保存即脱敏' }}</small>
             </label>
             <label class="cln-field">
               <span>手机号</span>

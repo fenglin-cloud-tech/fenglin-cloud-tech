@@ -92,6 +92,21 @@ export function nowText(now = new Date()) {
   return `${today(now)}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
 }
 
+/**
+ * datetime-local 取到的是无时区的本地时间；契约要求带时区的 UTC ISO（如 2026-12-22T01:00:00Z）。
+ * 这里按浏览器本地时区解析后转 UTC，避免直接把「2026-12-22T09:00:00」当作 UTC 提交。
+ */
+export function toUtcIso(localValue) {
+  if (!localValue) {
+    return null
+  }
+  const date = new Date(localValue)
+  if (Number.isNaN(date.getTime())) {
+    return null
+  }
+  return date.toISOString().replace(/\.\d{3}Z$/, 'Z')
+}
+
 export function addDays(value, days) {
   const date = value ? new Date(`${String(value).slice(0, 10)}T00:00:00`) : new Date()
   date.setDate(date.getDate() + Number(days || 0))
