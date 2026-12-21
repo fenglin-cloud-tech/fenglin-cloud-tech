@@ -466,3 +466,16 @@ mvn -B -o -pl domains/scm test        -> 58 通过，BUILD SUCCESS（新增 2 �
 cd web/tms && npx vitest run          -> 43 通过（新增 2 例）
 cd web/tms && npm run build           -> 成功（tms-app.js 631.88 kB / gzip 141.15 kB）
 ```
+
+## L. 页面实测发现并修复的连带问题（主数据归一化丢字段）
+
+页面复验班次弹窗时，准驾车型仍显示「未登记」：`backend.normalizeMeta` 与 `api.js` 的分源兜底映射把
+`licenseClass`/`licenseValidTo` 丢弃，选中司机后带不出资质（同时有效期回退成了从业资格日期）。
+补齐两处映射并新增 1 例归一化单测；修复后页面弹窗自动带出 **A2** 与 **2029-12-31**。
+
+页面级证据（http://localhost:5173/apps/tms，platformadmin）：
+- 「车辆与班次」→「+ 新建班次」：司机张建国、准驾 A2、有效期 2029-12-31（PASS）
+- 派车单 DSP20261221000001 详情：状态「已派车」，承运订单 TMS20261221000001 → SCM 运单 SHP-202612-0003（PASS）
+- 今日司机班次列表：drv_demo_001 准驾 A2（PASS）
+
+本轮最终测试：scm 58 通过；tms 44 通过（新增 3 例）；tms 构建成功。补丁 `0004` 已包含上述修正。
