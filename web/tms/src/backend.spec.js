@@ -119,6 +119,26 @@ describe('真实接口适配：契约字段与后端扁平字段归一化', () =
     expect(meta.drivers[1].licenseValidTo).toBe('')
   })
 
+  it('派车详情明细保留回写同步标记（DEF-10）', () => {
+    const detail = normalizeDispatchDetail({
+      dispatch: { id: 'd1', status: 'ASSIGNED' },
+      lines: [
+        { id: 'l1', orderNo: 'TMS1', shipmentId: 's1', shipmentNo: 'SHP1', assignmentSynced: true },
+        { id: 'l2', orderNo: 'TMS2', shipmentId: '', assignmentSynced: false }
+      ]
+    })
+    expect(detail.lines[0].assignmentSynced).toBe(true)
+    expect(detail.lines[1].assignmentSynced).toBe(false)
+    // 旧接口只返回 shipments 投影时保持 undefined，由页面回退查找
+    const legacy = normalizeDispatchDetail({
+      dispatch: { id: 'd2' },
+      lines: [{ id: 'l3', shipmentId: 's9' }],
+      shipments: [{ shipmentId: 's9', shipmentNo: 'SHP9', assignmentSynced: true }]
+    })
+    expect(legacy.lines[0].assignmentSynced).toBeUndefined()
+    expect(legacy.shipments[0].assignmentSynced).toBe(true)
+  })
+
   it('对账匹配行保留空处理结果，不误标为待处理', () => {
     const detail = normalizeReconDetail({
       recon: { id: 'r1', reconNo: 'RC1', direction: 'CUSTOMER' },

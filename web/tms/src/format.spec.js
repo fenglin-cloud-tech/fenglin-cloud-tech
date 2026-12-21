@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { timeText, toLocalInput, toUtcIso, today } from './format'
+import { timeOfDay, timeText, toLocalInput, toUtcIso, today } from './format'
 
 describe('TMS 时间格式', () => {
   it('datetime-local 本地时间转成带 Z 的 UTC ISO', () => {
@@ -32,5 +32,17 @@ describe('TMS 时间展示', () => {
     expect(timeText('')).toBe('—')
     expect(timeText('2026-12-22')).toBe('2026-12-22')
     expect(toLocalInput('')).toBe('')
+  })
+
+  it('班次下拉只取本地时区 HH:mm，与详情口径一致（DEF-09）', () => {
+    const iso = '2026-12-22T00:00:00Z'
+    const date = new Date(iso)
+    const expected = `${String(date.getHours()).padStart(2, '0')}:${String(
+      date.getMinutes()
+    ).padStart(2, '0')}`
+    expect(timeOfDay(iso)).toBe(expected)
+    // 东八区下 UTC 00:00 应展示 08:00，而不是直接切字符串得到的 00:00
+    expect(timeOfDay('2026-12-22T00:00:00Z')).toMatch(/^\d{2}:\d{2}$/)
+    expect(timeOfDay('')).toBe('—')
   })
 })

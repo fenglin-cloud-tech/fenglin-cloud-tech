@@ -12,7 +12,7 @@ import {
   VEHICLE_TYPE
 } from '../constants'
 import { dispatchActionStates } from '../permissions'
-import { dateText, durationText, km, percent, timeText, toLocalInput, toUtcIso, today, volume, weight } from '../format'
+import { dateText, durationText, km, percent, timeOfDay, timeText, toLocalInput, toUtcIso, today, volume, weight } from '../format'
 
 const props = defineProps({
   sub: { type: String, default: 'pool' },
@@ -104,6 +104,17 @@ function driverOf(id) {
 
 function carrierName(id) {
   return props.meta.carriers.find(item => item.id === id)?.name || id || '自有运力'
+}
+
+/**
+ * 回写状态：后端如实返回「车辆/司机快照是否已同步到 SCM-04 运单」（DEF-10）。
+ * 优先取派车明细上的 assignmentSynced，历史/演示数据回退到 shipments 投影查找。
+ */
+function syncedOf(line) {
+  if (typeof line?.assignmentSynced === 'boolean') {
+    return line.assignmentSynced
+  }
+  return Boolean(detail.value?.shipments?.find(item => item.shipmentId === line?.shipmentId)?.assignmentSynced)
 }
 
 const actionStates = computed(() => dispatchActionStates(detail.value?.dispatch, { can }))
@@ -1122,8 +1133,8 @@ onMounted(() => {
                       <td class="num">{{ weight(line.weight) }}</td>
                       <td class="num">{{ line.packageCount }}</td>
                       <td>
-                        <span :class="detail.shipments?.find(item => item.shipmentId === line.shipmentId)?.assignmentSynced ? 'tms-ok-text' : 'tms-warn-text'">
-                          {{ detail.shipments?.find(item => item.shipmentId === line.shipmentId)?.assignmentSynced ? '已同步' : '待同步' }}
+                        <span :class="syncedOf(line) ? 'tms-ok-text' : 'tms-warn-text'">
+                          {{ syncedOf(line) ? '已同步' : '待同步' }}
                         </span>
                       </td>
                     </tr>
@@ -1206,7 +1217,7 @@ onMounted(() => {
           <select v-model="assignForm.driverShiftId" class="tms-select">
             <option value="">不指定班次</option>
             <option v-for="shift in assignShifts" :key="shift.id" :value="shift.id">
-              {{ shift.driverName }} · {{ shift.startAt.slice(11, 16) }}-{{ shift.endAt.slice(11, 16) }}
+              {{ shift.driverName }} · {{ timeOfDay(shift.startAt) }}-{{ timeOfDay(shift.endAt) }}
             </option>
           </select>
         </label>

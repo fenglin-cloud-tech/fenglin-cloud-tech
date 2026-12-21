@@ -479,3 +479,88 @@ cd web/tms && npm run build           -> 成功（tms-app.js 631.88 kB / gzip 14
 - 今日司机班次列表：drv_demo_001 准驾 A2（PASS）
 
 本轮最终测试：scm 58 通过；tms 44 通过（新增 3 例）；tms 构建成功。补丁 `0004` 已包含上述修正。
+
+## M. DEF-08 派车员缺班次写权限（建班次 403）
+
+**现象**：TMS_DISPATCHER（张三）在「车辆与班次」页新建司机班次，接口 `POST /api/scm/tms/driver-shifts`
+返回 `FL100403 无权限访问该资源：scm:tms:shift:write`。
+
+**根因**：V131 只按职责补齐了调度员的读权限（order/dispatch/vehicle/shift/alert/geofence read），
+班次写权限仍只授予 PLATFORM_ADMIN；班次排班属调度职责，属权限模型漏项而非设计约束。
+
+**修复**：
+- 新增迁移 `V135__tms_dispatcher_shift_write.sql`：为 `TMS_DISPATCHER` 授予 `scm:tms:shift:write`
+  （`INSERT ... WHERE NOT EXISTS` 幂等，仅补此一个权限点）。
+- `industry-suites/logistics/roles.yaml`：TMS_DISPATCHER 权限清单补 `scm:tms:shift:write`（13 → 14）。
+- `VerticalSuitePermissionSeedTest` 增加断言 `TMS_DISPATCHER` 持有 `scm:tms:shift:write`。
+
+**复验（真实接口，zhangsan / TMS_DISPATCHER，tenant tnt_demo）**：
+- 登录后 `permissions` 含 `scm:tms:shift:write`；
+- `POST /api/scm/tms/driver-shifts` → **200**，返回 `driverName=张建国`、`driverLicenseType=A2`、
+  `qualificationValidTo=2029-12-31`（此前 403）。
+- `mvn -pl platform/iam test -Dtest=VerticalSuitePermissionSeedTest` → 2 通过。
+
+**结论**：闭环。
+
+## N. DEF-09 指派弹窗班次下拉仍按 UTC 显示
+
+**现象**：指派弹窗「司机班次」选项显示 `00:00-10:00`（本地 08:00-18:00 的班次）。
+
+**根因**：`DispatchModule.vue` 选项标签直接 `shift.startAt.slice(11, 16)` 截取 UTC 字符串，
+未走 DEF-07 的本地化通道。
+
+**修复**：`format.js` 新增 `timeOfDay()`（内部复用 `timeText()` 的本地时区还原，仅取 `HH:mm`，
+空值降级 `—`）；指派弹窗改用 `timeOfDay(shift.startAt)-timeOfDay(shift.endAt)`；新增 1 例单测
+（东八区下 `2026-12-22T00:00:00Z` → `08:00`）。
+
+**页面证据（http://localhost:5173，zhangsan）**：派车单 DSP20261221000002「指派车辆与司机」弹窗，
+司机班次下拉显示「张建国 · **08:00-18:00**」，不再是 00:00-10:00（PASS）。
+
+**结论**：闭环。
+
+## O. DEF-10 派车后「回写待同步」「订单详情待派车」
+
+**现象**：指派成功后派车单详情「回写」列仍为「待同步」；订单详情车辆/司机仍为「待派车」。
+
+**根因（两处均为投影缺失，非事件延迟）**：
+1. 派车单详情 DTO `TmsDispatchDetail` 只含 dispatch/lines/route/stops/segments，**没有 shipments 字段**；
+   前端 `detail.shipments?.find(...)?.assignmentSynced` 恒为 undefined → 永远「待同步」。
+   实际上 assign 已在同一事务写入 `shipment_id`/`shipment_no` 并回写 SCM-04 车辆/司机。
+2. 订单详情 DTO `TmsOrderDetail` 只有 order/lines，**没有 shipment 快照**；前端 `detail.shipment` 恒为 null
+   → 车辆/司机显示「待派车」。另：班次表单未提交 `driverName` 时后端以 driverId 落库，
+   运单 `driver` 会被写成 `drv_xxx`，派车单/运单上的司机展示不友好。
+
+**修复**：
+- `TmsDispatchLine` 增加 `assignmentSynced`（`shipmentId` 与 `shipmentNo` 齐备即 true），
+  `GET /api/scm/tms/dispatches/{id}` 与 assign 响应如实返回回写状态。
+- `TmsOrderDetail` 增加 `shipment`（SCM-04 运单快照：shipmentNo/vehicleNo/driver/status），
+  订单详情在已派车后直接显示车辆、司机与运单号；未派车仍为 null。
+- `createShift` 未带 `driverName` 时按主数据回查姓名（缺失才退回 driverId）。
+- 前端：新增 `syncedOf(line)`（优先 `line.assignmentSynced`，历史/演示数据回退 shipments 投影），
+  `backend.normalizeDispatchDetail` 保留明细布尔原值；新增 1 例归一化单测。
+- 前端刷新链路已核实：assign 后 `refreshAfterAction()` 会重新 `GET` 派车单详情并刷新列表，
+  订单详情每次打开均重新拉取，无需额外轮询。
+
+**复验（真实接口 + 页面）**：
+- assign → `200 ASSIGNED 沪B-R4A01 张建国`，响应 `lines[0].assignmentSynced=true`、
+  `shipmentNo=SHP-202612-0003`；
+- `GET /api/scm/tms/dispatches/dsp_f40ae8a9f6754103` → `lines[0].assignmentSynced=true`；
+- `GET /api/scm/tms/orders/tms_cca0275481734a38` → `order.status=DISPATCHED`、
+  `order.shipmentNo=SHP-202612-0003`、`shipment.vehicleNo=沪B-R4A01`、`shipment.driver=张建国`；
+- 页面：派车单 DSP20261221000001 详情「回写」列 **已同步**；订单 TMS20261221000001 详情
+  「车辆/司机 沪B-R4A01 张建国」「SCM 运单 SHP-202612-0003」（PASS）。
+
+**结论**：闭环。
+
+## 本轮测试与构建
+
+```
+mvn -B -o -pl domains/scm test                                   -> 58 通过，BUILD SUCCESS
+mvn -B -o -pl platform/iam test -Dtest=VerticalSuitePermissionSeedTest -> 2 通过，BUILD SUCCESS
+cd web/tms && npx vitest run                                     -> 46 通过（新增 2 例）
+cd web/tms && npm run build                                      -> 成功（tms-app.js 632.44 kB / gzip 141.46 kB）
+```
+
+本地栈已重打包并重启 scm/iam 后复测：DEF-08 / DEF-09 / DEF-10 三项均按上述证据闭环，
+补丁 `0005-retest4-gap-close.patch` 基于 `0004`，仅包含本轮三项修正与本节报告。
+

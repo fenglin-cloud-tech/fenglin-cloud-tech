@@ -84,7 +84,9 @@ class VerticalSuitePermissionSeedTest {
                         "scm:tms:order:read", "scm:tms:dispatch:read",
                         "scm:tms:vehicle:read", "scm:tms:shift:read",
                         // V133：控制塔运费/对账 KPI 卡片所需只读权限
-                        "scm:freight:calc:read", "scm:freight:recon:read");
+                        "scm:freight:calc:read", "scm:freight:recon:read",
+                        // V135：调度员需自助建司机班次（POST /api/scm/tms/driver-shifts）
+                        "scm:tms:shift:write");
         assertThat(permissionsOf("FLEET_MANAGER")).contains("scm:tms:geofence:write");
         assertThat(permissionsOf("FREIGHT_AUDITOR")).contains("scm:freight:calc");
 

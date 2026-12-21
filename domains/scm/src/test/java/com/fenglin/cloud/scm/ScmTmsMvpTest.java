@@ -537,6 +537,17 @@ class ScmTmsMvpTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.dispatch.status").value("ASSIGNED"))
                 .andExpect(jsonPath("$.data.lines[0].shipmentNo").isNotEmpty());
+
+        // DEF-10：派车后派车单明细标记「已同步」，订单详情返回 SCM-04 运单的车辆/司机/运单号快照
+        mockMvc.perform(as(get("/api/scm/tms/dispatches/" + dispatchId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.lines[0].assignmentSynced").value(true));
+        mockMvc.perform(as(get("/api/scm/tms/orders/" + order.id())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.order.shipmentNo").isNotEmpty())
+                .andExpect(jsonPath("$.data.shipment.shipmentNo").isNotEmpty())
+                .andExpect(jsonPath("$.data.shipment.vehicleNo").isNotEmpty())
+                .andExpect(jsonPath("$.data.shipment.driver").value("资质司机"));
     }
 
     @Test

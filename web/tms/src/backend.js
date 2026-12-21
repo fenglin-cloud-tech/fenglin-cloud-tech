@@ -324,7 +324,9 @@ export function normalizeDispatchDetail(payload = {}) {
       shipmentNo: text(line.shipmentNo),
       weight: num(line.weight),
       volume: num(line.volume),
-      packageCount: num(line.packageCount)
+      packageCount: num(line.packageCount),
+      // DEF-10：后端派车明细直接返回回写状态时保留布尔原值，缺失则回退 shipments 投影
+      assignmentSynced: typeof line.assignmentSynced === 'boolean' ? line.assignmentSynced : undefined
     })),
     route: route ? { ...route, stops } : (stops.length
       ? {

@@ -274,8 +274,9 @@ public class ScmTmsDispatchService {
                     created_at, updated_at, version)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PLANNED', ?, ?, 0)
                 """, id, tenantId, driverId,
-                ScmSupport.trimToNull(request.driverName()) == null ? driverId
-                        : request.driverName(),
+                // 表单未带司机姓名时按主数据回查，避免班次与运单回写出现司机 ID（DEF-10）
+                ScmSupport.trimToNull(request.driverName()) == null
+                        ? driverNameOf(tenantId, driverId) : request.driverName(),
                 java.sql.Date.valueOf(shiftDate), startAt, endAt,
                 ScmSupport.enumValue(request.shiftType(), SHIFT_TYPES, "班次类型", "DAY"),
                 ScmSupport.trimToNull(request.vehicleId()),
@@ -1072,6 +1073,13 @@ public class ScmTmsDispatchService {
         return rows.isEmpty() ? new DriverLicense(null, null) : rows.get(0);
     }
 
+    /** 司机姓名回查：班次与运单回写展示用，主数据缺失时退回司机 ID（DEF-10）。 */
+    private String driverNameOf(String tenantId, String driverId) {
+        List<String> names = jdbc.queryForList("SELECT name FROM scm_tms_driver"
+                + " WHERE tenant_id = ? AND id = ?", String.class, tenantId, driverId);
+        return names.isEmpty() || names.get(0) == null ? driverId : names.get(0);
+    }
+
     /**
      * 派车资质校验（DEF-05）：
      * <ul>
@@ -1216,7 +1224,10 @@ public class ScmTmsDispatchService {
                 .map(line -> new TmsDispatchLine(line.id(), line.orderId(), line.orderNo(),
                         line.lineNo(), line.planId(), line.shipmentId(), line.shipmentNo(),
                         line.pickupSeq(), line.deliverySeq(), ScmSupport.qty(line.weight()),
-                        ScmSupport.qty(line.volume()), line.packageCount(), line.status())).toList();
+                        ScmSupport.qty(line.volume()), line.packageCount(), line.status(),
+                        // 指派后 shipment_id/shipment_no 与车辆/司机快照同事务回写，
+                        // 二者齐备即视为已同步 SCM-04 运单（DEF-10）
+                        line.shipmentId() != null && line.shipmentNo() != null)).toList();
         TmsRoute routeDto = route == null ? null : new TmsRoute(route.id(), route.dispatchId(),
                 route.routeMode(), ScmSupport.qty(route.totalDistanceKm()),
                 route.totalDurationMin(), route.optimizeStrategy(), route.optimizeScore(),

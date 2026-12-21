@@ -132,7 +132,16 @@ public class ScmTmsOrderService {
         String tenantId = ScmSupport.requireTenant();
         TmsOrderRow row = requireOrder(tenantId, orderId);
         ScmTmsSupport.requireSite(row.siteId(), ScmTmsSupport.ERR_ORDER_FORBIDDEN);
-        return new TmsOrderDetail(toOrder(row), lines(tenantId, orderId));
+        return new TmsOrderDetail(toOrder(row), lines(tenantId, orderId), shipmentOf(row));
+    }
+
+    /**
+     * 订单详情携带 SCM-04 运单快照：派车回写后页面可直接展示车辆、司机、运单号与运单状态（DEF-10），
+     * 未派车（无 shipmentId）时返回 null。
+     */
+    private ScmLogisticsDtos.Shipment shipmentOf(TmsOrderRow row) {
+        return row.shipmentId() == null ? null
+                : logisticsService.shipmentDetail(row.shipmentId()).shipment();
     }
 
     /** 复杂条件查询：批量单号、多状态、目的城市（PRD POST /search）。 */

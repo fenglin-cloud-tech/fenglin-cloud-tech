@@ -92,6 +92,12 @@ export function timeText(value) {
   return `${today(date)} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
 }
 
+/** UTC ISO → 本地时区 HH:mm，用于班次下拉等紧凑展示（DEF-09，与详情口径一致） */
+export function timeOfDay(value) {
+  const text = timeText(value)
+  return text.includes(' ') ? text.slice(11) : text
+}
+
 /** UTC ISO → datetime-local 输入值（本地时区），用于详情回填后可编辑 */
 export function toLocalInput(value) {
   if (!value) {
