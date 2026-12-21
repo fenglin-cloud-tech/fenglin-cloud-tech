@@ -13,11 +13,16 @@ public final class ScmMasterDataDtos {
     private ScmMasterDataDtos() {
     }
 
-    /** 司机主数据：web/tms 读取 id/name/phone/driverLicenseType/qualificationValidTo/siteId。 */
+    /**
+     * 司机主数据：web/tms 读取 id/name/phone/driverLicenseType/qualificationValidTo/siteId，
+     * 并读取 licenseClass（准驾车型 A1/A2/B1/B2/C1…）与 licenseValidTo（驾驶证有效期）——班次与派车
+     * 表单据此带出默认资质，避免班次行留空导致派车被「准驾车型未登记」拦截（DEF-05）。
+     */
     public record TmsDriver(String id, String driverNo, String name, String phone,
                             String driverLicenseNo, String driverLicenseType,
                             String qualificationValidTo, String siteId, String carrierId,
-                            String status, String remark, String createdAt, String updatedAt) {
+                            String status, String remark, String createdAt, String updatedAt,
+                            String licenseClass, String licenseValidTo) {
     }
 
     /**
@@ -35,8 +40,12 @@ public final class ScmMasterDataDtos {
                                  int pages) {
     }
 
-    /** 网点主数据：TMS 派车与运单按网点归属，前端读取 id/code/name/city/address。 */
-    public record TmsSite(String id, String code, String name, String city, String address) {
+    /**
+     * 网点主数据：TMS 派车与运单按网点归属，前端读取 id/code/name/city/address，
+     * 建单选择网点时按 lat/lng 带出提货/送达坐标（缺城市或坐标会阻断建单，DEF-06）。
+     */
+    public record TmsSite(String id, String code, String name, String city, String address,
+                          Double lat, Double lng) {
     }
 
     /** 客户主数据：运单当前按 customer_id + 客户名称快照落库，这里聚合成可选项。 */
