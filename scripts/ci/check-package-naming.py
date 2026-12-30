@@ -6,10 +6,13 @@
 - 类型名：大驼峰，禁止下划线；
 - 文件名与公共类型名一致（在 scripts/ci/pre-commit.sh 中校验）。
 
-用法：python3 scripts/ci/check-package-naming.py <file.java> [...]
+用法：
+- python3 scripts/ci/check-package-naming.py <file.java> [...]  # 仅检查指定文件（pre-commit 增量）
+- python3 scripts/ci/check-package-naming.py                   # 不带参数时全仓扫描 git ls-files '*.java'
 """
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -43,16 +46,22 @@ def check(path):
     return problems
 
 
+def tracked_java_files():
+    """不带参数时扫描全仓 Java 文件，避免“空参数=0 个文件=误判通过”。"""
+    out = subprocess.run(["git", "ls-files", "*.java"], capture_output=True, text=True, check=True)
+    return [line for line in out.stdout.split("\n") if line]
+
+
 def main(argv):
+    targets = [path for path in argv if path.endswith(".java")] if argv else tracked_java_files()
     problems = []
-    for path in argv:
-        if path.endswith(".java"):
-            problems.extend(check(path))
+    for path in targets:
+        problems.extend(check(path))
     for item in problems:
         print("  [FAIL] " + item)
     if problems:
         return 1
-    print("  包名与类型命名合规（%d 个文件）" % len(argv))
+    print("  包名与类型命名合规（%d 个文件）" % len(targets))
     return 0
 
 

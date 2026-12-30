@@ -11,10 +11,13 @@
 
 以字符（而非字节）计长度，避免中文注释被误判。
 
-用法：python3 scripts/ci/check-java-style.py <file.java> [...]
+用法：
+- python3 scripts/ci/check-java-style.py <file.java> [...]  # 仅检查指定文件（pre-commit 增量）
+- python3 scripts/ci/check-java-style.py                   # 不带参数时全仓扫描 git ls-files '*.java'
 """
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -52,8 +55,14 @@ def check(path):
     return problems
 
 
+def tracked_java_files():
+    """不带参数时扫描全仓 Java 文件，避免“空参数=0 个文件=误判通过”。"""
+    out = subprocess.run(["git", "ls-files", "*.java"], capture_output=True, text=True, check=True)
+    return [line for line in out.stdout.split("\n") if line]
+
+
 def main(argv):
-    targets = [path for path in argv if path.endswith(".java")]
+    targets = [path for path in argv if path.endswith(".java")] if argv else tracked_java_files()
     problems = []
     for path in targets:
         problems.extend(check(path))
