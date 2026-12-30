@@ -3,6 +3,7 @@ package com.fenglin.cloud.grc;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -45,7 +46,7 @@ import com.fenglin.cloud.grc.GrcLegalAuditDtos.UpdateLegalCaseRequest;
  */
 @Tag(name = "治理合规 · GrcLegal")
 @RestController
-@RequestMapping("/api/grc/legal")
+@RequestMapping({"/api/v1/grc/legal", "/api/grc/legal"})
 public class GrcLegalController {
 
     private final GrcLegalService legalService;
@@ -75,7 +76,7 @@ public class GrcLegalController {
 
     @PostMapping("/cases")
     @RequirePermission({"grc:legal:write"})
-    public ApiResponse<LegalCase> createCase(@RequestBody CreateLegalCaseRequest request) {
+    public ApiResponse<LegalCase> createCase(@Valid @RequestBody CreateLegalCaseRequest request) {
         return ApiResponse.ok(legalService.createCase(request));
     }
 
@@ -88,35 +89,35 @@ public class GrcLegalController {
     @PutMapping("/cases/{caseId}")
     @RequirePermission({"grc:legal:write"})
     public ApiResponse<LegalCase> updateCase(@PathVariable String caseId,
-                                             @RequestBody UpdateLegalCaseRequest request) {
+                                             @Valid @RequestBody UpdateLegalCaseRequest request) {
         return ApiResponse.ok(legalService.updateCase(caseId, request));
     }
 
     @PostMapping("/cases/{caseId}/stages")
     @RequirePermission({"grc:legal:write"})
     public ApiResponse<LegalCase> advanceStage(@PathVariable String caseId,
-                                               @RequestBody CaseStageRequest request) {
+                                               @Valid @RequestBody CaseStageRequest request) {
         return ApiResponse.ok(legalService.advanceStage(caseId, request));
     }
 
     @PostMapping("/cases/{caseId}/close")
     @RequirePermission({"grc:legal:close"})
     public ApiResponse<LegalCase> closeCase(@PathVariable String caseId,
-                                            @RequestBody(required = false) CloseCaseRequest request) {
+                                            @Valid @RequestBody(required = false) CloseCaseRequest request) {
         return ApiResponse.ok(legalService.closeCase(caseId, request));
     }
 
     @PostMapping("/cases/{caseId}/fees")
     @RequirePermission({"grc:legal:write"})
     public ApiResponse<LegalFee> addFee(@PathVariable String caseId,
-                                        @RequestBody LegalFeeRequest request) {
+                                        @Valid @RequestBody LegalFeeRequest request) {
         return ApiResponse.ok(legalService.addFee(caseId, request));
     }
 
     @PostMapping("/cases/{caseId}/recoveries")
     @RequirePermission({"grc:legal:write"})
     public ApiResponse<LegalRecovery> addRecovery(@PathVariable String caseId,
-                                                  @RequestBody LegalRecoveryRequest request) {
+                                                  @Valid @RequestBody LegalRecoveryRequest request) {
         return ApiResponse.ok(legalService.addRecovery(caseId, request));
     }
 
@@ -131,7 +132,7 @@ public class GrcLegalController {
 
     @PostMapping("/law-firms")
     @RequirePermission({"grc:legal:write"})
-    public ApiResponse<LawFirm> createLawFirm(@RequestBody LawFirmRequest request) {
+    public ApiResponse<LawFirm> createLawFirm(@Valid @RequestBody LawFirmRequest request) {
         return ApiResponse.ok(legalService.createLawFirm(request));
     }
 
@@ -145,7 +146,7 @@ public class GrcLegalController {
 
     @PostMapping("/lawyers")
     @RequirePermission({"grc:legal:write"})
-    public ApiResponse<Lawyer> createLawyer(@RequestBody LawyerRequest request) {
+    public ApiResponse<Lawyer> createLawyer(@Valid @RequestBody LawyerRequest request) {
         return ApiResponse.ok(legalService.createLawyer(request));
     }
 
@@ -163,7 +164,7 @@ public class GrcLegalController {
     @PostMapping("/consultations")
     @RequirePermission({"grc:legal:write"})
     public ApiResponse<LegalConsultation> createConsultation(
-            @RequestBody LegalConsultationRequest request) {
+            @Valid @RequestBody LegalConsultationRequest request) {
         return ApiResponse.ok(legalService.createConsultation(request));
     }
 
@@ -171,7 +172,7 @@ public class GrcLegalController {
     @RequirePermission({"grc:legal:write"})
     public ApiResponse<LegalConsultation> answerConsultation(
             @PathVariable String consultationId,
-            @RequestBody ConsultationAnswerRequest request) {
+            @Valid @RequestBody ConsultationAnswerRequest request) {
         return ApiResponse.ok(legalService.answerConsultation(consultationId, request));
     }
 
@@ -194,14 +195,14 @@ public class GrcLegalController {
 
     @PostMapping("/ip-assets")
     @RequirePermission({"grc:legal:write"})
-    public ApiResponse<IpAsset> createIpAsset(@RequestBody IpAssetRequest request) {
+    public ApiResponse<IpAsset> createIpAsset(@Valid @RequestBody IpAssetRequest request) {
         return ApiResponse.ok(legalService.createIpAsset(request));
     }
 
     @PutMapping("/ip-assets/{ipAssetId}")
     @RequirePermission({"grc:legal:write"})
     public ApiResponse<IpAsset> updateIpAsset(@PathVariable String ipAssetId,
-                                              @RequestBody IpAssetRequest request) {
+                                              @Valid @RequestBody IpAssetRequest request) {
         return ApiResponse.ok(legalService.updateIpAsset(ipAssetId, request));
     }
 
@@ -217,14 +218,14 @@ public class GrcLegalController {
 
     @PostMapping("/risks")
     @RequirePermission({"grc:legal:write"})
-    public ApiResponse<LegalRisk> createRisk(@RequestBody LegalRiskRequest request) {
+    public ApiResponse<LegalRisk> createRisk(@Valid @RequestBody LegalRiskRequest request) {
         return ApiResponse.ok(legalService.createRisk(request));
     }
 
     @PutMapping("/risks/{riskId}")
     @RequirePermission({"grc:legal:write"})
     public ApiResponse<LegalRisk> updateRisk(@PathVariable String riskId,
-                                             @RequestBody LegalRiskStatusRequest request) {
+                                             @Valid @RequestBody LegalRiskStatusRequest request) {
         return ApiResponse.ok(legalService.updateRisk(riskId, request));
     }
 }

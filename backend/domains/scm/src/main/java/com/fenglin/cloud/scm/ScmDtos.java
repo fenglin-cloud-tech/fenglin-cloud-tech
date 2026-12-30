@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 供应链接口数据传输对象：字段与 ecosystem/contracts/openapi/scm.yaml 一一对应。
  * 金额与数量统一使用 BigDecimal，JSON 序列化为数字。
@@ -23,7 +25,7 @@ public final class ScmDtos {
                                    int sortOrder, int supplierCount) {
     }
 
-    public record SupplierCategoryRequest(String code, String name, String status,
+    public record SupplierCategoryRequest(@NotBlank String code, @NotBlank String name, String status,
                                           Integer sortOrder) {
     }
 
@@ -44,7 +46,7 @@ public final class ScmDtos {
                                 String createdAt) {
     }
 
-    public record QualificationRequest(String type, String name, String fileRef, String fileName,
+    public record QualificationRequest(String type, @NotBlank String name, @NotBlank String fileRef, String fileName,
                                        String issuedAt, String expiresAt, String status,
                                        String remark) {
     }
@@ -56,7 +58,7 @@ public final class ScmDtos {
                              String remark) {
     }
 
-    public record EvaluationRequest(String periodNo, BigDecimal deliveryScore,
+    public record EvaluationRequest(@NotBlank String periodNo, BigDecimal deliveryScore,
                                     BigDecimal qualityScore, BigDecimal priceScore,
                                     BigDecimal serviceScore, String remark) {
     }
@@ -69,7 +71,7 @@ public final class ScmDtos {
                                Map<String, Integer> statusCounts) {
     }
 
-    public record SupplierRequest(String code, String name, String categoryId, String level,
+    public record SupplierRequest(String code, @NotBlank String name, String categoryId, String level,
                                   String taxNo, String contactName, String contactPhone,
                                   String contactEmail, String address, String bankName,
                                   String bankAccount, String paymentTerms, String remark) {
@@ -82,7 +84,7 @@ public final class ScmDtos {
                                        BigDecimal estimatedUnitPrice, String remark) {
     }
 
-    public record RequisitionRequest(String title, String departmentId, String departmentName,
+    public record RequisitionRequest(@NotBlank String title, @NotBlank String departmentId, String departmentName,
                                      String applicant, String requiredDate, String currency,
                                      String remark, List<RequisitionLineInput> lines) {
     }
@@ -106,7 +108,7 @@ public final class ScmDtos {
                                   Map<String, Integer> statusCounts) {
     }
 
-    public record RfqRequest(String requisitionId, String title, String deadline, String buyer,
+    public record RfqRequest(@NotBlank String requisitionId, String title, String deadline, String buyer,
                              String remark) {
     }
 
@@ -114,7 +116,7 @@ public final class ScmDtos {
                                  String unit, BigDecimal quantity, BigDecimal unitPrice) {
     }
 
-    public record QuoteRequest(String supplierId, String quoteNo, Integer leadDays,
+    public record QuoteRequest(@NotBlank String supplierId, String quoteNo, Integer leadDays,
                                String validUntil, String remark, List<QuoteLineInput> lines) {
     }
 
@@ -151,7 +153,7 @@ public final class ScmDtos {
                                  BigDecimal unitPrice) {
     }
 
-    public record PurchaseOrderRequest(String supplierId, String contractId, String orderDate,
+    public record PurchaseOrderRequest(@NotBlank String supplierId, String contractId, String orderDate,
                                        String expectedDate, String currency, String paymentTerms,
                                        String remark, List<OrderLineInput> lines) {
     }
@@ -181,7 +183,7 @@ public final class ScmDtos {
                                    String locationId, String remark) {
     }
 
-    public record ReceiptRequest(String type, String warehouseId, String receiptDate,
+    public record ReceiptRequest(String type, @NotBlank String warehouseId, String receiptDate,
                                  String remark, List<ReceiptLineInput> lines) {
     }
 
@@ -217,7 +219,7 @@ public final class ScmDtos {
                             String createdAt, String updatedAt) {
     }
 
-    public record WarehouseRequest(String code, String name, String address, String manager,
+    public record WarehouseRequest(@NotBlank String code, @NotBlank String name, String address, String manager,
                                    String status) {
     }
 
@@ -225,7 +227,7 @@ public final class ScmDtos {
                            String createdAt) {
     }
 
-    public record LocationRequest(String code, String name, String status) {
+    public record LocationRequest(@NotBlank String code, @NotBlank String name, String status) {
     }
 
     public record Material(String id, String sku, String name, String spec, String unit,
@@ -235,8 +237,8 @@ public final class ScmDtos {
                            String updatedAt) {
     }
 
-    public record MaterialRequest(String sku, String name, String spec, String unit, String category,
-                                  Boolean batchManaged, BigDecimal safetyStock, String status) {
+    public record MaterialRequest(@NotBlank String sku, @NotBlank String name, String spec, @NotBlank String unit,
+                                  String category, Boolean batchManaged, BigDecimal safetyStock, String status) {
     }
 
     public record Stock(String id, String warehouseId, String warehouseName, String locationId,
@@ -256,17 +258,17 @@ public final class ScmDtos {
                                 BigDecimal reservedQuantity) {
     }
 
-    public record IssueRequest(String materialId, String warehouseId, String locationId,
+    public record IssueRequest(String materialId, @NotBlank String warehouseId, String locationId,
                                String batchNo, BigDecimal quantity, String sourceType,
                                String sourceRef, String remark) {
     }
 
-    public record TransferRequest(String materialId, String fromWarehouseId, String fromLocationId,
-                                  String batchNo, String toWarehouseId, String toLocationId,
+    public record TransferRequest(String materialId, @NotBlank String fromWarehouseId, String fromLocationId,
+                                  String batchNo, @NotBlank String toWarehouseId, String toLocationId,
                                   BigDecimal quantity, String remark) {
     }
 
-    public record ReserveRequest(String materialId, String warehouseId, BigDecimal quantity,
+    public record ReserveRequest(String materialId, @NotBlank String warehouseId, BigDecimal quantity,
                                  String sourceType, String sourceRef, String remark) {
     }
 
@@ -285,7 +287,7 @@ public final class ScmDtos {
                                 String operator, String occurredAt, String remark) {
     }
 
-    public record StocktakeRequest(String warehouseId, String name, String plannedDate,
+    public record StocktakeRequest(@NotBlank String warehouseId, String name, String plannedDate,
                                    String remark) {
     }
 

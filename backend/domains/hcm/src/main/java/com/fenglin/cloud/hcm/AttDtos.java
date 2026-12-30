@@ -3,6 +3,8 @@ package com.fenglin.cloud.hcm;
 import java.math.BigDecimal;
 import java.util.List;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 考勤与排班接口出参/入参：与 ecosystem/contracts/openapi/hcm.yaml 的考勤 schema 一一对应。
  */
@@ -16,8 +18,8 @@ public final class AttDtos {
                         int earlyGraceMinutes, String status, double workHours) {
     }
 
-    public record ShiftRequest(String id, String code, String name, String startTime, String endTime,
-                               Integer breakMinutes, Integer flexMinutes, Integer lateGraceMinutes,
+    public record ShiftRequest(String id, @NotBlank String code, @NotBlank String name, String startTime,
+                               String endTime, Integer breakMinutes, Integer flexMinutes, Integer lateGraceMinutes,
                                Integer earlyGraceMinutes, String status) {
     }
 
@@ -30,12 +32,12 @@ public final class AttDtos {
                            String shiftStart, String shiftEnd, String source) {
     }
 
-    public record ScheduleRequest(String employeeId, String departmentId, String shiftId,
+    public record ScheduleRequest(String employeeId, String departmentId, @NotBlank String shiftId,
                                   String templateId, String startDate, String endDate,
                                   List<Integer> workdays, String source) {
     }
 
-    public record ClockRequest(String employeeId, String clockType, String clockTime, String source,
+    public record ClockRequest(String employeeId, @NotBlank String clockType, String clockTime, String source,
                                String ip, String wifiSsid, BigDecimal latitude, BigDecimal longitude,
                                String location, String locationSource, String device,
                                String idempotencyKey, String remark) {
@@ -109,7 +111,7 @@ public final class AttDtos {
     }
 
     public record ApplyOvertimeRequest(String employeeId, String overtimeDate, String startTime,
-                                       String endTime, String type, String reason,
+                                       String endTime, @NotBlank String type, String reason,
                                        Boolean compTime) {
     }
 

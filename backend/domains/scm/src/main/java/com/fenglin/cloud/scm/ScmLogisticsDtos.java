@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 物流与运输（SCM-04）接口数据传输对象：
  * 字段与 ecosystem/contracts/openapi/scm.yaml 物流与运输部分一一对应。
@@ -22,7 +24,7 @@ public final class ScmLogisticsDtos {
                           int laneCount, String createdAt, String updatedAt) {
     }
 
-    public record CarrierRequest(String code, String name, String carrierType, String serviceLevel,
+    public record CarrierRequest(String code, @NotBlank String name, String carrierType, String serviceLevel,
                                  String contactName, String contactPhone, String settlementCycle,
                                  String status, String remark) {
     }
@@ -34,11 +36,10 @@ public final class ScmLogisticsDtos {
                               String status, String createdAt, String updatedAt) {
     }
 
-    public record CarrierLaneRequest(String laneCode, String originCity, String destinationCity,
-                                     String transportMode, BigDecimal distanceKm,
-                                     BigDecimal transitHours, BigDecimal baseFreight,
-                                     BigDecimal pricePerKg, BigDecimal pricePerKm,
-                                     BigDecimal minCharge, String status) {
+    public record CarrierLaneRequest(@NotBlank String laneCode, @NotBlank String originCity,
+                                     @NotBlank String destinationCity, String transportMode, BigDecimal distanceKm,
+                                     BigDecimal transitHours, BigDecimal baseFreight, BigDecimal pricePerKg,
+                                     BigDecimal pricePerKm, BigDecimal minCharge, String status) {
     }
 
     // ---------------------------------------------------------------- 运输计划与配载
@@ -49,8 +50,8 @@ public final class ScmLogisticsDtos {
                                          BigDecimal volume) {
     }
 
-    public record TransportPlanRequest(String carrierId, String laneId, String originWarehouseId,
-                                       String originName, String destinationWarehouseId,
+    public record TransportPlanRequest(String carrierId, String laneId, @NotBlank String originWarehouseId,
+                                       String originName, @NotBlank String destinationWarehouseId,
                                        String destinationName, String planDate,
                                        String expectedArrival, BigDecimal vehicleCapacity,
                                        String remark,

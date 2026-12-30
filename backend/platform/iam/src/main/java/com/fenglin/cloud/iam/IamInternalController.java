@@ -23,7 +23,9 @@ public class IamInternalController {
         this.seatQuotaService = seatQuotaService;
     }
 
-    @GetMapping("/api/internal/iam/tenants/{tenantId}/seat-usage")
+    @GetMapping({
+            "/api/v1/internal/iam/tenants/{tenantId}/seat-usage",
+            "/api/internal/iam/tenants/{tenantId}/seat-usage"})
     public ApiResponse<Map<String, Object>> seatUsage(@PathVariable String tenantId) {
         SeatQuotaService.SeatUsage usage = seatQuotaService.usage(tenantId);
         Map<String, Object> data = new LinkedHashMap<>();

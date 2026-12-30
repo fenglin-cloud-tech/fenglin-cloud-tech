@@ -3,6 +3,7 @@ package com.fenglin.cloud.billing.web;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,7 +21,7 @@ import com.fenglin.cloud.common.api.ApiResponse;
  */
 @Tag(name = "计费 · PaymentCallback")
 @RestController
-@RequestMapping("/api/billing/payments/callback")
+@RequestMapping({"/api/v1/billing/payments/callback", "/api/billing/payments/callback"})
 public class PaymentCallbackController {
 
     private final PaymentGatewayService gateway;
@@ -33,7 +34,7 @@ public class PaymentCallbackController {
     public ApiResponse<BillingDtos.PaymentCallbackResult> callback(
             @PathVariable String channel,
             @RequestHeader Map<String, String> headers,
-            @RequestBody String body) {
+            @Valid @RequestBody String body) {
         return ApiResponse.ok(gateway.handleCallback(channel, headers, body));
     }
 }

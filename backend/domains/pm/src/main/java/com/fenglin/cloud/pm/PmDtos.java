@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 项目域接口数据传输对象：字段与 ecosystem/contracts/openapi/pm.yaml 一一对应。
  * 金额为 BigDecimal（DECIMAL(20,2)），工时为 DECIMAL(10,2)，比例为小数（0.20 = 20%）。
@@ -31,7 +33,7 @@ public final class PmDtos {
                           String updatedAt) {
     }
 
-    public record ProjectRequest(String name, String projectType, String customerId,
+    public record ProjectRequest(@NotBlank String name, String projectType, String customerId,
                                  String customerName, String managerId, String managerName,
                                  String department, String priority, String plannedStart,
                                  String plannedEnd, BigDecimal contractAmount,
@@ -60,7 +62,7 @@ public final class PmDtos {
                           String createdAt) {
     }
 
-    public record WbsRequest(String parentId, String code, String name, BigDecimal weight,
+    public record WbsRequest(String parentId, @NotBlank String code, @NotBlank String name, BigDecimal weight,
                              String description) {
     }
 
@@ -72,7 +74,7 @@ public final class PmDtos {
                        String createdAt, String updatedAt) {
     }
 
-    public record TaskRequest(String wbsId, String name, String assigneeId, String assigneeName,
+    public record TaskRequest(String wbsId, @NotBlank String name, String assigneeId, String assigneeName,
                               String priority, Integer progress, String plannedStart,
                               String plannedEnd, BigDecimal estimatedHours, String description) {
     }
@@ -87,7 +89,7 @@ public final class PmDtos {
                             String updatedAt) {
     }
 
-    public record MilestoneRequest(String name, String plannedDate, BigDecimal weight,
+    public record MilestoneRequest(@NotBlank String name, String plannedDate, BigDecimal weight,
                                    BigDecimal revenueAmount, String description) {
     }
 
@@ -100,8 +102,8 @@ public final class PmDtos {
                              int lagDays, String createdAt) {
     }
 
-    public record DependencyRequest(String predecessorType, String predecessorId,
-                                    String successorType, String successorId,
+    public record DependencyRequest(String predecessorType, @NotBlank String predecessorId,
+                                    String successorType, @NotBlank String successorId,
                                     String dependencyType, Integer lagDays) {
     }
 
@@ -117,7 +119,7 @@ public final class PmDtos {
                            List<BaselineItem> items) {
     }
 
-    public record BaselineRequest(String name, String baselineDate, String description) {
+    public record BaselineRequest(@NotBlank String name, String baselineDate, String description) {
     }
 
     public record ResourcePlan(String id, String projectId, String roleName, String userId,
@@ -126,7 +128,7 @@ public final class PmDtos {
                                String remark, String createdAt) {
     }
 
-    public record ResourcePlanRequest(String roleName, String userId, String userName,
+    public record ResourcePlanRequest(@NotBlank String roleName, String userId, String userName,
                                       BigDecimal plannedHours, BigDecimal hourlyRate,
                                       String startDate, String endDate, String remark) {
     }
@@ -151,7 +153,7 @@ public final class PmDtos {
     }
 
     public record TimesheetRequest(String projectId, String userId, String userName,
-                                   String weekStart, String remark,
+                                   @NotBlank String weekStart, String remark,
                                    List<TimesheetEntryInput> entries) {
     }
 
@@ -174,7 +176,7 @@ public final class PmDtos {
                         String createdAt, String updatedAt) {
     }
 
-    public record IssueRequest(String taskId, String itemType, String title, String description,
+    public record IssueRequest(String taskId, String itemType, @NotBlank String title, String description,
                                String severity, String ownerId, String ownerName, String dueDate) {
     }
 
@@ -220,7 +222,7 @@ public final class PmDtos {
                               String remark, String createdAt, String updatedAt) {
     }
 
-    public record InvoicePlanRequest(String milestoneId, String name, BigDecimal amount,
+    public record InvoicePlanRequest(String milestoneId, @NotBlank String name, BigDecimal amount,
                                      String planDate, String remark) {
     }
 

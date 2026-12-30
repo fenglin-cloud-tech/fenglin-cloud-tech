@@ -3,6 +3,7 @@ package com.fenglin.cloud.pm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -60,7 +61,7 @@ import com.fenglin.cloud.pm.PmDtos.WbsRequest;
  */
 @Tag(name = "项目管理 · Pm")
 @RestController
-@RequestMapping("/api/pm")
+@RequestMapping({"/api/v1/pm", "/api/pm"})
 public class PmController {
 
     private final PmProjectService projectService;
@@ -90,7 +91,7 @@ public class PmController {
 
     @PostMapping("/projects")
     @RequirePermission({"pm:project:write"})
-    public ApiResponse<Project> createProject(@RequestBody ProjectRequest request) {
+    public ApiResponse<Project> createProject(@Valid @RequestBody ProjectRequest request) {
         return ApiResponse.ok(projectService.create(request));
     }
 
@@ -103,7 +104,7 @@ public class PmController {
     @PutMapping("/projects/{projectId}")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<Project> updateProject(@PathVariable String projectId,
-                                              @RequestBody ProjectRequest request) {
+                                              @Valid @RequestBody ProjectRequest request) {
         return ApiResponse.ok(projectService.update(projectId, request));
     }
 
@@ -116,14 +117,14 @@ public class PmController {
     @PostMapping("/projects/{projectId}/approve")
     @RequirePermission({"pm:project:approve"})
     public ApiResponse<Project> approveProject(@PathVariable String projectId,
-                                               @RequestBody(required = false) ActionRequest request) {
+                                               @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(projectService.approve(projectId, request));
     }
 
     @PostMapping("/projects/{projectId}/reject")
     @RequirePermission({"pm:project:approve"})
     public ApiResponse<Project> rejectProject(@PathVariable String projectId,
-                                              @RequestBody ActionRequest request) {
+                                              @Valid @RequestBody ActionRequest request) {
         return ApiResponse.ok(projectService.reject(projectId, request));
     }
 
@@ -136,7 +137,7 @@ public class PmController {
     @PutMapping("/projects/{projectId}/charter")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<Charter> saveCharter(@PathVariable String projectId,
-                                            @RequestBody CharterRequest request) {
+                                            @Valid @RequestBody CharterRequest request) {
         return ApiResponse.ok(projectService.saveCharter(projectId, request));
     }
 
@@ -149,7 +150,7 @@ public class PmController {
     @PostMapping("/projects/{projectId}/wbs")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<WbsNode> createWbs(@PathVariable String projectId,
-                                          @RequestBody WbsRequest request) {
+                                          @Valid @RequestBody WbsRequest request) {
         return ApiResponse.ok(projectService.createWbs(projectId, request));
     }
 
@@ -162,7 +163,7 @@ public class PmController {
     @PostMapping("/projects/{projectId}/milestones")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<Milestone> createMilestone(@PathVariable String projectId,
-                                                  @RequestBody MilestoneRequest request) {
+                                                  @Valid @RequestBody MilestoneRequest request) {
         return ApiResponse.ok(projectService.createMilestone(projectId, request));
     }
 
@@ -170,7 +171,7 @@ public class PmController {
     @RequirePermission({"pm:project:write"})
     public ApiResponse<Milestone> reachMilestone(@PathVariable String projectId,
                                                  @PathVariable String milestoneId,
-                                                 @RequestBody(required = false)
+                                                 @Valid @RequestBody(required = false)
                                                  MilestoneReachRequest request) {
         return ApiResponse.ok(projectService.reachMilestone(projectId, milestoneId, request));
     }
@@ -184,7 +185,7 @@ public class PmController {
     @PostMapping("/projects/{projectId}/dependencies")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<Dependency> createDependency(@PathVariable String projectId,
-                                                    @RequestBody DependencyRequest request) {
+                                                    @Valid @RequestBody DependencyRequest request) {
         return ApiResponse.ok(projectService.createDependency(projectId, request));
     }
 
@@ -197,14 +198,14 @@ public class PmController {
     @PostMapping("/projects/{projectId}/baselines")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<Baseline> createBaseline(@PathVariable String projectId,
-                                                @RequestBody BaselineRequest request) {
+                                                @Valid @RequestBody BaselineRequest request) {
         return ApiResponse.ok(projectService.createBaseline(projectId, request));
     }
 
     @PostMapping("/baselines/{baselineId}/approve")
     @RequirePermission({"pm:project:approve"})
     public ApiResponse<Baseline> approveBaseline(@PathVariable String baselineId,
-                                                 @RequestBody(required = false)
+                                                 @Valid @RequestBody(required = false)
                                                  ActionRequest request) {
         return ApiResponse.ok(projectService.approveBaseline(baselineId, request));
     }
@@ -218,7 +219,7 @@ public class PmController {
     @PostMapping("/projects/{projectId}/resources")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<ResourcePlan> createResource(@PathVariable String projectId,
-                                                    @RequestBody ResourcePlanRequest request) {
+                                                    @Valid @RequestBody ResourcePlanRequest request) {
         return ApiResponse.ok(projectService.createResource(projectId, request));
     }
 
@@ -231,7 +232,7 @@ public class PmController {
     @PostMapping("/projects/{projectId}/budgets")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<Budget> createBudget(@PathVariable String projectId,
-                                            @RequestBody BudgetRequest request) {
+                                            @Valid @RequestBody BudgetRequest request) {
         return ApiResponse.ok(projectService.createBudget(projectId, request));
     }
 
@@ -248,21 +249,21 @@ public class PmController {
     @PostMapping("/projects/{projectId}/tasks")
     @RequirePermission({"pm:task:write"})
     public ApiResponse<Task> createTask(@PathVariable String projectId,
-                                        @RequestBody TaskRequest request) {
+                                        @Valid @RequestBody TaskRequest request) {
         return ApiResponse.ok(executionService.createTask(projectId, request));
     }
 
     @PutMapping("/tasks/{taskId}")
     @RequirePermission({"pm:task:write"})
     public ApiResponse<Task> updateTask(@PathVariable String taskId,
-                                        @RequestBody TaskRequest request) {
+                                        @Valid @RequestBody TaskRequest request) {
         return ApiResponse.ok(executionService.updateTask(taskId, request));
     }
 
     @PostMapping("/tasks/{taskId}/status")
     @RequirePermission({"pm:task:write"})
     public ApiResponse<Task> updateTaskStatus(@PathVariable String taskId,
-                                              @RequestBody TaskStatusRequest request) {
+                                              @Valid @RequestBody TaskStatusRequest request) {
         return ApiResponse.ok(executionService.updateTaskStatus(taskId, request));
     }
 
@@ -278,7 +279,7 @@ public class PmController {
 
     @PostMapping("/timesheets")
     @RequirePermission({"pm:timesheet:write"})
-    public ApiResponse<Timesheet> createTimesheet(@RequestBody TimesheetRequest request) {
+    public ApiResponse<Timesheet> createTimesheet(@Valid @RequestBody TimesheetRequest request) {
         return ApiResponse.ok(timesheetService.create(request));
     }
 
@@ -297,7 +298,7 @@ public class PmController {
     @PostMapping("/timesheets/{timesheetId}/approve")
     @RequirePermission({"pm:timesheet:approve"})
     public ApiResponse<Timesheet> approveTimesheet(@PathVariable String timesheetId,
-                                                   @RequestBody(required = false)
+                                                   @Valid @RequestBody(required = false)
                                                    ActionRequest request) {
         return ApiResponse.ok(timesheetService.approve(timesheetId, request));
     }
@@ -305,7 +306,7 @@ public class PmController {
     @PostMapping("/timesheets/{timesheetId}/reject")
     @RequirePermission({"pm:timesheet:approve"})
     public ApiResponse<Timesheet> rejectTimesheet(@PathVariable String timesheetId,
-                                                  @RequestBody ActionRequest request) {
+                                                  @Valid @RequestBody ActionRequest request) {
         return ApiResponse.ok(timesheetService.reject(timesheetId, request));
     }
 
@@ -320,14 +321,14 @@ public class PmController {
     @PostMapping("/projects/{projectId}/issues")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<Issue> createIssue(@PathVariable String projectId,
-                                          @RequestBody IssueRequest request) {
+                                          @Valid @RequestBody IssueRequest request) {
         return ApiResponse.ok(executionService.createIssue(projectId, request));
     }
 
     @PostMapping("/issues/{issueId}/status")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<Issue> updateIssueStatus(@PathVariable String issueId,
-                                                @RequestBody IssueStatusRequest request) {
+                                                @Valid @RequestBody IssueStatusRequest request) {
         return ApiResponse.ok(executionService.updateIssueStatus(issueId, request));
     }
 
@@ -341,28 +342,28 @@ public class PmController {
     @PostMapping("/projects/{projectId}/change-requests")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<Change> createChange(@PathVariable String projectId,
-                                            @RequestBody ChangeRequestInput request) {
+                                            @Valid @RequestBody ChangeRequestInput request) {
         return ApiResponse.ok(executionService.createChange(projectId, request));
     }
 
     @PostMapping("/change-requests/{changeId}/submit")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<Change> submitChange(@PathVariable String changeId,
-                                            @RequestBody(required = false) ActionRequest request) {
+                                            @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(executionService.submitChange(changeId, request));
     }
 
     @PostMapping("/change-requests/{changeId}/approve")
     @RequirePermission({"pm:project:approve"})
     public ApiResponse<Change> approveChange(@PathVariable String changeId,
-                                             @RequestBody(required = false) ActionRequest request) {
+                                             @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(executionService.decideChange(changeId, true, request));
     }
 
     @PostMapping("/change-requests/{changeId}/reject")
     @RequirePermission({"pm:project:approve"})
     public ApiResponse<Change> rejectChange(@PathVariable String changeId,
-                                            @RequestBody ActionRequest request) {
+                                            @Valid @RequestBody ActionRequest request) {
         return ApiResponse.ok(executionService.decideChange(changeId, false, request));
     }
 
@@ -378,7 +379,7 @@ public class PmController {
     @PostMapping("/projects/{projectId}/costs")
     @RequirePermission({"pm:cost:write"})
     public ApiResponse<CostEntry> createCost(@PathVariable String projectId,
-                                             @RequestBody CostRequest request) {
+                                             @Valid @RequestBody CostRequest request) {
         return ApiResponse.ok(financeService.createCost(projectId, request));
     }
 
@@ -391,7 +392,7 @@ public class PmController {
     @PostMapping("/projects/{projectId}/revenues")
     @RequirePermission({"pm:revenue:write"})
     public ApiResponse<Revenue> recognizeRevenue(@PathVariable String projectId,
-                                                 @RequestBody RevenueRequest request) {
+                                                 @Valid @RequestBody RevenueRequest request) {
         return ApiResponse.ok(financeService.recognizeRevenue(projectId, request));
     }
 
@@ -404,14 +405,14 @@ public class PmController {
     @PostMapping("/projects/{projectId}/invoice-plans")
     @RequirePermission({"pm:revenue:write"})
     public ApiResponse<InvoicePlan> createInvoicePlan(@PathVariable String projectId,
-                                                      @RequestBody InvoicePlanRequest request) {
+                                                      @Valid @RequestBody InvoicePlanRequest request) {
         return ApiResponse.ok(financeService.createInvoicePlan(projectId, request));
     }
 
     @PostMapping("/invoice-plans/{planId}/issue")
     @RequirePermission({"pm:revenue:write"})
     public ApiResponse<InvoicePlan> issueInvoice(@PathVariable String planId,
-                                                 @RequestBody(required = false)
+                                                 @Valid @RequestBody(required = false)
                                                  InvoiceIssuedRequest request) {
         return ApiResponse.ok(financeService.markInvoiceIssued(planId, request));
     }

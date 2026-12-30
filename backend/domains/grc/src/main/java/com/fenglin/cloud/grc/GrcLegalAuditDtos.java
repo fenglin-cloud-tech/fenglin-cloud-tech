@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 法务与诉讼（GRC-02）、内控与审计（GRC-03）接口出参/入参：
  * 与 ecosystem/contracts/openapi/grc.yaml 的 Legal* / Audit* schema 一一对应。
@@ -53,7 +55,7 @@ public final class GrcLegalAuditDtos {
                                 Map<String, Integer> stageCounts) {
     }
 
-    public record CreateLegalCaseRequest(String caseNo, String title, String caseType, String court,
+    public record CreateLegalCaseRequest(String caseNo, @NotBlank String title, String caseType, String court,
                                          String cause, String opposingParty,
                                          BigDecimal claimAmount, String currency,
                                          String departmentId, String departmentName,

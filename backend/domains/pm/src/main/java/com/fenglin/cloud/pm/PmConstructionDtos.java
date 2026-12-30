@@ -3,6 +3,8 @@ package com.fenglin.cloud.pm;
 import java.math.BigDecimal;
 import java.util.List;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 施工进度计量接口对象：工程量清单、进度填报、形象进度、变更签证、月度计量与分包结算。
  * 金额 DECIMAL(20,2)，工程量 DECIMAL(18,4)，比例为小数口径（0.05 = 5%），计量期 yyyy-MM。
@@ -22,7 +24,7 @@ public final class PmConstructionDtos {
                           String createdAt, String updatedAt) {
     }
 
-    public record BoqItemRequest(String wbsId, String itemCode, String name, String unit,
+    public record BoqItemRequest(String wbsId, @NotBlank String itemCode, @NotBlank String name, @NotBlank String unit,
                                  BigDecimal quantity, BigDecimal unitPrice, String remark) {
     }
 
@@ -36,7 +38,7 @@ public final class PmConstructionDtos {
                               String rejectReason, String createdAt, String updatedAt) {
     }
 
-    public record WbsProgressRequest(String wbsId, String period, BigDecimal reportedPercent,
+    public record WbsProgressRequest(@NotBlank String wbsId, String period, BigDecimal reportedPercent,
                                      String description) {
     }
 
@@ -47,7 +49,7 @@ public final class PmConstructionDtos {
                                  String confirmedAt, String createdAt, String updatedAt) {
     }
 
-    public record VisualProgressRequest(String period, String milestoneId, String nodeName,
+    public record VisualProgressRequest(String period, String milestoneId, @NotBlank String nodeName,
                                         BigDecimal plannedPercent, BigDecimal actualPercent,
                                         String description) {
     }
@@ -63,7 +65,7 @@ public final class PmConstructionDtos {
                               String createdAt, String updatedAt) {
     }
 
-    public record ChangeOrderRequest(String changeType, String title, String reason,
+    public record ChangeOrderRequest(String changeType, @NotBlank String title, String reason,
                                      String boqItemId, BigDecimal quantityDelta,
                                      BigDecimal amount) {
     }
@@ -80,7 +82,7 @@ public final class PmConstructionDtos {
                                   BigDecimal unitPrice, BigDecimal amount, String remark) {
     }
 
-    public record MeasurementSheetRequest(String projectId, String contractId, String period,
+    public record MeasurementSheetRequest(@NotBlank String projectId, String contractId, String period,
                                           String measurementDate, BigDecimal retentionRate,
                                           String remark, List<MeasurementLineInput> lines) {
     }
@@ -113,7 +115,7 @@ public final class PmConstructionDtos {
     // ---------------------------------------------------------------- 分包
 
     public record SubcontractRequest(String subcontractNo, String contractId, String supplierId,
-                                     String supplierName, String name, BigDecimal contractAmount,
+                                     @NotBlank String supplierName, @NotBlank String name, BigDecimal contractAmount,
                                      BigDecimal retentionRate, String signedOn, String remark) {
     }
 

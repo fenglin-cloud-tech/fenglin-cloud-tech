@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -51,7 +52,7 @@ public class EntitlementController {
         this.billingClient = billingClient;
     }
 
-    @GetMapping("/api/tenants/current/entitlements")
+    @GetMapping({"/api/v1/tenants/current/entitlements", "/api/tenants/current/entitlements"})
     @RequirePermission({"workbench:read"})
     public ApiResponse<EntitlementView> current() {
         String tenantId = TenantContext.tenantId();
@@ -61,7 +62,7 @@ public class EntitlementController {
         return ApiResponse.ok(withSeatUsage(installService.entitlementView(tenantId)));
     }
 
-    @GetMapping("/api/admin/tenants/{tenantId}/entitlements")
+    @GetMapping({"/api/v1/admin/tenants/{tenantId}/entitlements", "/api/admin/tenants/{tenantId}/entitlements"})
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<EntitlementView> adminView(@PathVariable String tenantId) {
         return ApiResponse.ok(withSeatUsage(installService.entitlementView(tenantId)));
@@ -78,7 +79,7 @@ public class EntitlementController {
                 view.features(), view.routes(), view.expireAt(), view.dataMode());
     }
 
-    @GetMapping("/api/internal/tenant/entitlements")
+    @GetMapping({"/api/v1/internal/tenant/entitlements", "/api/internal/tenant/entitlements"})
     public ApiResponse<SuiteDtos.InternalEntitlementView> internal(@RequestParam String tenantId) {
         EntitlementView view = installService.entitlementView(tenantId);
         Map<String, String> quotas;
@@ -95,7 +96,7 @@ public class EntitlementController {
                 view.expireAt(), view.dataMode(), quotas));
     }
 
-    @GetMapping("/api/internal/tenant/entitlement-version")
+    @GetMapping({"/api/v1/internal/tenant/entitlement-version", "/api/internal/tenant/entitlement-version"})
     public ApiResponse<Map<String, Object>> internalVersion(@RequestParam String tenantId) {
         var tenant = tenantState.findTenant(tenantId)
                 .orElseThrow(() -> SuiteErrors.notFound("租户不存在：" + tenantId));
@@ -103,12 +104,14 @@ public class EntitlementController {
                 tenant.entitlementVersion(), "status", tenant.status()));
     }
 
-    @PutMapping("/api/admin/tenants/{tenantId}/feature-flags/{flagKey}")
+    @PutMapping({
+            "/api/v1/admin/tenants/{tenantId}/feature-flags/{flagKey}",
+            "/api/admin/tenants/{tenantId}/feature-flags/{flagKey}"})
     @RequirePermission({"admin.tenant.write"})
     public ApiResponse<FeatureFlagUpdateResult> updateFlag(
             @PathVariable String tenantId,
             @PathVariable String flagKey,
-            @RequestBody FeatureFlagUpdate request) {
+            @Valid @RequestBody FeatureFlagUpdate request) {
         if (request == null) {
             throw ApiException.badRequest("请求体不能为空");
         }

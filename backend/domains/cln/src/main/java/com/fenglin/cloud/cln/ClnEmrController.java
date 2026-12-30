@@ -3,6 +3,7 @@ package com.fenglin.cloud.cln;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,7 +28,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "连锁医疗 · ClnEmr")
 @RestController
-@RequestMapping("/api/cln/emr")
+@RequestMapping({"/api/v1/cln/emr", "/api/cln/emr"})
 public class ClnEmrController {
 
     private final EmrService emrService;
@@ -42,7 +43,7 @@ public class ClnEmrController {
     @RequirePermission("cln:emr:write")
     public ApiResponse<EmrDocumentView> create(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody EmrCreateRequest request) {
+            @Valid @RequestBody EmrCreateRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("emr.create", key, request,
                 EmrDocumentView.class, () -> emrService.create(request)));
@@ -58,7 +59,7 @@ public class ClnEmrController {
     @RequirePermission("cln:emr:write")
     public ApiResponse<EmrDocumentView> update(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String documentId, @RequestBody EmrUpdateRequest request) {
+            @PathVariable String documentId, @Valid @RequestBody EmrUpdateRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("emr.update", key, request,
                 EmrDocumentView.class, () -> emrService.update(documentId, request)));
@@ -68,7 +69,7 @@ public class ClnEmrController {
     @RequirePermission("cln:emr:sign")
     public ApiResponse<EmrDocumentView> sign(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String documentId, @RequestBody(required = false) EmrSignRequest request) {
+            @PathVariable String documentId, @Valid @RequestBody(required = false) EmrSignRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("emr.sign", key, request, EmrDocumentView.class,
                 () -> emrService.sign(documentId, request)));
@@ -78,7 +79,7 @@ public class ClnEmrController {
     @RequirePermission("cln:emr:sign")
     public ApiResponse<EmrDocumentView> amend(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String documentId, @RequestBody EmrAmendRequest request) {
+            @PathVariable String documentId, @Valid @RequestBody EmrAmendRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("emr.amend", key, request,
                 EmrDocumentView.class, () -> emrService.amend(documentId, request)));

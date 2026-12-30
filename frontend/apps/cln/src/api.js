@@ -69,6 +69,14 @@ import {
   toVisitFinishResult
 } from './backend'
 
+// URL 版本化：对外统一使用 /api/v1 前缀；网关与服务端保留 /api 兼容别名，存量调用不受影响
+function withApiVersion(path) {
+  if (typeof path !== 'string' || !path.startsWith('/api/') || path.startsWith('/api/v1/')) {
+    return path
+  }
+  return `/api/v1${path.slice(4)}`
+}
+
 const BASE = import.meta.env.VITE_API_BASE || ''
 const MOCK_STORAGE_KEY = 'fl.cln.mock'
 const APP_ID = 'fl-cln-web'
@@ -185,7 +193,7 @@ export function createApi({
     if (method !== 'GET') {
       headers['Idempotency-Key'] = idempotencyKey || newIdempotencyKey()
     }
-    const response = await fetch(`${apiBase}${path}`, {
+    const response = await fetch(`${apiBase}${withApiVersion(path)}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body)

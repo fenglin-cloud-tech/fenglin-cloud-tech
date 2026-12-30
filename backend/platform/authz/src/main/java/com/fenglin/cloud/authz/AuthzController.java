@@ -3,6 +3,7 @@ package com.fenglin.cloud.authz;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,7 +19,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
 @RestController
 public class AuthzController {
 
-    @GetMapping("/api/authz/permissions")
+    @GetMapping({"/api/v1/authz/permissions", "/api/authz/permissions"})
     public ApiResponse<PermissionView> permissions() {
         return ApiResponse.ok(new PermissionView(
                 TenantContext.tenantId(),
@@ -27,8 +28,8 @@ public class AuthzController {
                 List.copyOf(TenantContext.permissions())));
     }
 
-    @PostMapping("/api/authz/check")
-    public ApiResponse<CheckResult> check(@RequestBody CheckRequest request) {
+    @PostMapping({"/api/v1/authz/check", "/api/authz/check"})
+    public ApiResponse<CheckResult> check(@Valid @RequestBody CheckRequest request) {
         boolean allowed = TenantContext.isPlatformAdmin()
                 || TenantContext.hasPermission(request.permission());
         return ApiResponse.ok(new CheckResult(request.permission(), allowed,

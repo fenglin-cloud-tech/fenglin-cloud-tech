@@ -3,6 +3,8 @@ package com.fenglin.cloud.oac;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 import com.fenglin.cloud.oac.OacDtos.Attachment;
 
 /**
@@ -19,14 +21,14 @@ public final class OacKnowledgeDtos {
                                  int articleCount, String createdAt, String updatedAt) {
     }
 
-    public record KnowledgeSpaceRequest(String code, String name, String description,
+    public record KnowledgeSpaceRequest(@NotBlank String code, @NotBlank String name, String description,
                                         String visibility, String departmentId) {
     }
 
     public record KnowledgeCategory(String id, String spaceId, String name, int sortOrder) {
     }
 
-    public record KnowledgeCategoryRequest(String name, Integer sortOrder) {
+    public record KnowledgeCategoryRequest(@NotBlank String name, Integer sortOrder) {
     }
 
     public record ArticleSummary(String id, String spaceId, String spaceName, String categoryId,
@@ -53,8 +55,8 @@ public final class OacKnowledgeDtos {
                               Map<String, Integer> statusCounts) {
     }
 
-    public record ArticleRequest(String spaceId, String categoryId, String title, String summary,
-                                 String content, String keywords, String visibility,
+    public record ArticleRequest(@NotBlank String spaceId, String categoryId, @NotBlank String title, String summary,
+                                 @NotBlank String content, String keywords, String visibility,
                                  String departmentId, String changeNote) {
     }
 
@@ -66,7 +68,7 @@ public final class OacKnowledgeDtos {
                                    String authorName, String content, String createdAt) {
     }
 
-    public record KnowledgeCommentRequest(String content) {
+    public record KnowledgeCommentRequest(@NotBlank String content) {
     }
 
     public record RejectRequest(String reason) {

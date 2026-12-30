@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -47,7 +48,7 @@ import com.fenglin.cloud.pay.PayDtos.TaxRecord;
  */
 @Tag(name = "薪酬 · Pay")
 @RestController
-@RequestMapping("/api/pay")
+@RequestMapping({"/api/v1/pay", "/api/pay"})
 public class PayController {
 
     private final PayMasterDataService masterDataService;
@@ -85,14 +86,14 @@ public class PayController {
 
     @PostMapping("/salary-items")
     @RequirePermission({"pay:salary:write"})
-    public ApiResponse<SalaryItem> createSalaryItem(@RequestBody SalaryItemRequest request) {
+    public ApiResponse<SalaryItem> createSalaryItem(@Valid @RequestBody SalaryItemRequest request) {
         return ApiResponse.ok(masterDataService.createSalaryItem(request));
     }
 
     @PutMapping("/salary-items/{itemId}")
     @RequirePermission({"pay:salary:write"})
     public ApiResponse<SalaryItem> updateSalaryItem(@PathVariable String itemId,
-                                                    @RequestBody SalaryItemRequest request) {
+                                                    @Valid @RequestBody SalaryItemRequest request) {
         return ApiResponse.ok(masterDataService.updateSalaryItem(itemId, request));
     }
 
@@ -116,14 +117,14 @@ public class PayController {
 
     @PostMapping("/profiles")
     @RequirePermission({"pay:salary:write"})
-    public ApiResponse<SalaryProfile> createProfile(@RequestBody SalaryProfileRequest request) {
+    public ApiResponse<SalaryProfile> createProfile(@Valid @RequestBody SalaryProfileRequest request) {
         return ApiResponse.ok(profileService.create(request));
     }
 
     @PutMapping("/profiles/{profileId}")
     @RequirePermission({"pay:salary:write"})
     public ApiResponse<SalaryProfile> updateProfile(@PathVariable String profileId,
-                                                    @RequestBody SalaryProfileRequest request) {
+                                                    @Valid @RequestBody SalaryProfileRequest request) {
         return ApiResponse.ok(profileService.update(profileId, request));
     }
 
@@ -139,14 +140,14 @@ public class PayController {
 
     @PostMapping("/social-configs")
     @RequirePermission({"pay:salary:write"})
-    public ApiResponse<SocialConfig> createSocialConfig(@RequestBody SocialConfigRequest request) {
+    public ApiResponse<SocialConfig> createSocialConfig(@Valid @RequestBody SocialConfigRequest request) {
         return ApiResponse.ok(masterDataService.createSocialConfig(request));
     }
 
     @PutMapping("/social-configs/{configId}")
     @RequirePermission({"pay:salary:write"})
     public ApiResponse<SocialConfig> updateSocialConfig(@PathVariable String configId,
-                                                        @RequestBody SocialConfigRequest request) {
+                                                        @Valid @RequestBody SocialConfigRequest request) {
         return ApiResponse.ok(masterDataService.updateSocialConfig(configId, request));
     }
 
@@ -163,14 +164,14 @@ public class PayController {
     @PostMapping("/special-deductions")
     @RequirePermission({"pay:salary:write"})
     public ApiResponse<SpecialDeduction> createSpecialDeduction(
-            @RequestBody SpecialDeductionRequest request) {
+            @Valid @RequestBody SpecialDeductionRequest request) {
         return ApiResponse.ok(masterDataService.createSpecialDeduction(request));
     }
 
     @PutMapping("/special-deductions/{deductionId}")
     @RequirePermission({"pay:salary:write"})
     public ApiResponse<SpecialDeduction> updateSpecialDeduction(
-            @PathVariable String deductionId, @RequestBody SpecialDeductionRequest request) {
+            @PathVariable String deductionId, @Valid @RequestBody SpecialDeductionRequest request) {
         return ApiResponse.ok(masterDataService.updateSpecialDeduction(deductionId, request));
     }
 
@@ -199,7 +200,7 @@ public class PayController {
 
     @PostMapping("/payroll/batches")
     @RequirePermission({"pay:payroll:run"})
-    public ApiResponse<PayrollBatch> createBatch(@RequestBody PayrollBatchRequest request) {
+    public ApiResponse<PayrollBatch> createBatch(@Valid @RequestBody PayrollBatchRequest request) {
         return ApiResponse.ok(payrollService.create(request));
     }
 
@@ -212,21 +213,21 @@ public class PayController {
     @PostMapping("/payroll/batches/{batchId}/submit")
     @RequirePermission({"pay:payroll:approve"})
     public ApiResponse<PayrollBatch> submit(@PathVariable String batchId,
-                                            @RequestBody(required = false) SubmitRequest request) {
+                                            @Valid @RequestBody(required = false) SubmitRequest request) {
         return ApiResponse.ok(payrollService.submit(batchId, request));
     }
 
     @PostMapping("/payroll/batches/{batchId}/approve")
     @RequirePermission({"pay:payroll:approve"})
     public ApiResponse<PayrollBatch> approve(@PathVariable String batchId,
-                                             @RequestBody(required = false) ApprovalRequest request) {
+                                             @Valid @RequestBody(required = false) ApprovalRequest request) {
         return ApiResponse.ok(payrollService.approve(batchId, request));
     }
 
     @PostMapping("/payroll/batches/{batchId}/lock")
     @RequirePermission({"pay:payroll:approve"})
     public ApiResponse<PayrollBatch> lock(@PathVariable String batchId,
-                                          @RequestBody(required = false) ActionRequest request) {
+                                          @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(payrollService.lock(batchId, request));
     }
 
@@ -273,7 +274,7 @@ public class PayController {
     @RequirePermission({"pay:payroll:run"})
     public ApiResponse<AttendanceSyncResult> syncAttendance(
             @RequestParam(required = false) String month,
-            @RequestBody(required = false) Map<String, String> body) {
+            @Valid @RequestBody(required = false) Map<String, String> body) {
         String resolved = month != null && !month.isBlank() ? month
                 : body == null ? null : body.get("month");
         return ApiResponse.ok(attendanceService.sync(resolved));

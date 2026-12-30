@@ -3,6 +3,7 @@ package com.fenglin.cloud.oac;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -53,7 +54,7 @@ import com.fenglin.cloud.oac.OacDtos.WithdrawRequest;
  */
 @Tag(name = "协同办公 · Oac")
 @RestController
-@RequestMapping("/api/oac")
+@RequestMapping({"/api/v1/oac", "/api/oac"})
 public class OacController {
 
     private final OacAnnouncementService announcementService;
@@ -113,14 +114,14 @@ public class OacController {
     @PostMapping("/announcements")
     @RequirePermission({"oac:announcement:write"})
     public ApiResponse<AnnouncementDetail> createAnnouncement(
-            @RequestBody AnnouncementRequest request) {
+            @Valid @RequestBody AnnouncementRequest request) {
         return ApiResponse.ok(announcementService.create(request));
     }
 
     @PutMapping("/announcements/{announcementId}")
     @RequirePermission({"oac:announcement:write"})
     public ApiResponse<AnnouncementDetail> updateAnnouncement(
-            @PathVariable String announcementId, @RequestBody AnnouncementRequest request) {
+            @PathVariable String announcementId, @Valid @RequestBody AnnouncementRequest request) {
         return ApiResponse.ok(announcementService.update(announcementId, request));
     }
 
@@ -135,7 +136,7 @@ public class OacController {
     @RequirePermission({"oac:announcement:write"})
     public ApiResponse<AnnouncementDetail> withdrawAnnouncement(
             @PathVariable String announcementId,
-            @RequestBody(required = false) WithdrawRequest request) {
+            @Valid @RequestBody(required = false) WithdrawRequest request) {
         return ApiResponse.ok(announcementService.withdraw(announcementId,
                 request == null ? null : request.reason()));
     }
@@ -144,7 +145,7 @@ public class OacController {
     @RequirePermission({"oac:announcement:write"})
     public ApiResponse<AnnouncementDetail> pinAnnouncement(
             @PathVariable String announcementId,
-            @RequestBody(required = false) PinRequest request) {
+            @Valid @RequestBody(required = false) PinRequest request) {
         return ApiResponse.ok(announcementService.pin(announcementId,
                 request == null ? Boolean.TRUE : request.pinned()));
     }
@@ -172,7 +173,7 @@ public class OacController {
 
     @PostMapping("/document-folders")
     @RequirePermission({"oac:document:write"})
-    public ApiResponse<Folder> createFolder(@RequestBody FolderRequest request) {
+    public ApiResponse<Folder> createFolder(@Valid @RequestBody FolderRequest request) {
         return ApiResponse.ok(documentService.createFolder(request));
     }
 
@@ -203,14 +204,14 @@ public class OacController {
 
     @PostMapping("/documents")
     @RequirePermission({"oac:document:write"})
-    public ApiResponse<DocumentDetail> createDocument(@RequestBody DocumentRequest request) {
+    public ApiResponse<DocumentDetail> createDocument(@Valid @RequestBody DocumentRequest request) {
         return ApiResponse.ok(documentService.create(request));
     }
 
     @PutMapping("/documents/{documentId}")
     @RequirePermission({"oac:document:write"})
     public ApiResponse<DocumentDetail> updateDocument(@PathVariable String documentId,
-                                                      @RequestBody DocumentRequest request) {
+                                                      @Valid @RequestBody DocumentRequest request) {
         return ApiResponse.ok(documentService.update(documentId, request));
     }
 
@@ -237,7 +238,7 @@ public class OacController {
 
     @PostMapping("/meeting-rooms")
     @RequirePermission({"oac:meeting:write"})
-    public ApiResponse<MeetingRoom> createMeetingRoom(@RequestBody MeetingRoomRequest request) {
+    public ApiResponse<MeetingRoom> createMeetingRoom(@Valid @RequestBody MeetingRoomRequest request) {
         return ApiResponse.ok(meetingService.createRoom(request));
     }
 
@@ -268,14 +269,14 @@ public class OacController {
 
     @PostMapping("/meetings")
     @RequirePermission({"oac:meeting:write"})
-    public ApiResponse<Meeting> createMeeting(@RequestBody MeetingRequest request) {
+    public ApiResponse<Meeting> createMeeting(@Valid @RequestBody MeetingRequest request) {
         return ApiResponse.ok(meetingService.create(request));
     }
 
     @PutMapping("/meetings/{meetingId}")
     @RequirePermission({"oac:meeting:write"})
     public ApiResponse<Meeting> updateMeeting(@PathVariable String meetingId,
-                                              @RequestBody MeetingRequest request) {
+                                              @Valid @RequestBody MeetingRequest request) {
         return ApiResponse.ok(meetingService.update(meetingId, request));
     }
 
@@ -294,7 +295,7 @@ public class OacController {
     @PutMapping("/meetings/{meetingId}/minutes")
     @RequirePermission({"oac:meeting:write"})
     public ApiResponse<Minutes> saveMeetingMinutes(@PathVariable String meetingId,
-                                                   @RequestBody MinutesRequest request) {
+                                                   @Valid @RequestBody MinutesRequest request) {
         return ApiResponse.ok(meetingService.saveMinutes(meetingId, request));
     }
 
@@ -310,14 +311,14 @@ public class OacController {
 
     @PostMapping("/schedules")
     @RequirePermission({"oac:read"})
-    public ApiResponse<Schedule> createSchedule(@RequestBody ScheduleRequest request) {
+    public ApiResponse<Schedule> createSchedule(@Valid @RequestBody ScheduleRequest request) {
         return ApiResponse.ok(scheduleService.create(request));
     }
 
     @PutMapping("/schedules/{scheduleId}")
     @RequirePermission({"oac:read"})
     public ApiResponse<Schedule> updateSchedule(@PathVariable String scheduleId,
-                                                @RequestBody ScheduleRequest request) {
+                                                @Valid @RequestBody ScheduleRequest request) {
         return ApiResponse.ok(scheduleService.update(scheduleId, request));
     }
 
@@ -342,14 +343,14 @@ public class OacController {
 
     @PostMapping("/tasks")
     @RequirePermission({"oac:task:write"})
-    public ApiResponse<TaskDetail> createTask(@RequestBody TaskRequest request) {
+    public ApiResponse<TaskDetail> createTask(@Valid @RequestBody TaskRequest request) {
         return ApiResponse.ok(taskService.create(request));
     }
 
     @PutMapping("/tasks/{taskId}")
     @RequirePermission({"oac:task:write"})
     public ApiResponse<TaskDetail> updateTask(@PathVariable String taskId,
-                                              @RequestBody TaskRequest request) {
+                                              @Valid @RequestBody TaskRequest request) {
         return ApiResponse.ok(taskService.update(taskId, request));
     }
 
@@ -362,7 +363,7 @@ public class OacController {
     @PostMapping("/tasks/{taskId}/comments")
     @RequirePermission({"oac:task:write"})
     public ApiResponse<TaskComment> commentTask(@PathVariable String taskId,
-                                                @RequestBody CommentRequest request) {
+                                                @Valid @RequestBody CommentRequest request) {
         return ApiResponse.ok(taskService.comment(taskId, request));
     }
 
@@ -378,7 +379,7 @@ public class OacController {
     @PostMapping("/attachments")
     @RequirePermission({"oac:announcement:write", "oac:document:write", "oac:meeting:write",
             "oac:task:write"})
-    public ApiResponse<Attachment> createAttachment(@RequestBody AttachmentRequest request) {
+    public ApiResponse<Attachment> createAttachment(@Valid @RequestBody AttachmentRequest request) {
         return ApiResponse.ok(attachmentService.create(request));
     }
 }

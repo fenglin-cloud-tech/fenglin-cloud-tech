@@ -1,6 +1,7 @@
 package com.fenglin.cloud.fin;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,7 +28,7 @@ import com.fenglin.cloud.fin.FinDtos.ActionRequest;
  */
 @Tag(name = "财务 · FinPayable")
 @RestController
-@RequestMapping("/api/fin/ap")
+@RequestMapping({"/api/v1/fin/ap", "/api/fin/ap"})
 public class FinPayableController {
 
     private final FinPayableService payableService;
@@ -60,21 +61,21 @@ public class FinPayableController {
 
     @PostMapping("/invoices")
     @RequirePermission({"fin:ap:write"})
-    public ApiResponse<ApInvoice> createInvoice(@RequestBody CreateApInvoiceRequest request) {
+    public ApiResponse<ApInvoice> createInvoice(@Valid @RequestBody CreateApInvoiceRequest request) {
         return ApiResponse.ok(payableService.createInvoice(request));
     }
 
     @PutMapping("/invoices/{invoiceId}")
     @RequirePermission({"fin:ap:write"})
     public ApiResponse<ApInvoice> updateInvoice(@PathVariable String invoiceId,
-                                                @RequestBody CreateApInvoiceRequest request) {
+                                                @Valid @RequestBody CreateApInvoiceRequest request) {
         return ApiResponse.ok(payableService.updateInvoice(invoiceId, request));
     }
 
     @PostMapping("/invoices/{invoiceId}/register")
     @RequirePermission({"fin:ap:register"})
     public ApiResponse<ApInvoice> register(@PathVariable String invoiceId,
-                                           @RequestBody(required = false) ActionRequest request) {
+                                           @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(payableService.register(invoiceId, request));
     }
 
@@ -82,7 +83,7 @@ public class FinPayableController {
     @RequirePermission({"fin:ap:write"})
     public ApiResponse<ApInvoice> cancelInvoice(
             @PathVariable String invoiceId,
-            @RequestBody(required = false) ActionRequest request) {
+            @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(payableService.cancelInvoice(invoiceId, request));
     }
 
@@ -106,7 +107,7 @@ public class FinPayableController {
 
     @PostMapping("/payments")
     @RequirePermission({"fin:ap:payment"})
-    public ApiResponse<ApPayment> createPayment(@RequestBody CreateApPaymentRequest request) {
+    public ApiResponse<ApPayment> createPayment(@Valid @RequestBody CreateApPaymentRequest request) {
         return ApiResponse.ok(payableService.createPayment(request));
     }
 
@@ -114,14 +115,14 @@ public class FinPayableController {
     @RequirePermission({"fin:ap:payment"})
     public ApiResponse<ApPayment> confirmPayment(
             @PathVariable String paymentId,
-            @RequestBody(required = false) ActionRequest request) {
+            @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(payableService.confirmPayment(paymentId, request));
     }
 
     @PostMapping("/payments/{paymentId}/allocations")
     @RequirePermission({"fin:ap:payment"})
     public ApiResponse<ApPayment> allocate(@PathVariable String paymentId,
-                                           @RequestBody AllocationRequest request) {
+                                           @Valid @RequestBody AllocationRequest request) {
         return ApiResponse.ok(payableService.allocate(paymentId, request));
     }
 

@@ -3,6 +3,8 @@ package com.fenglin.cloud.hcm;
 import java.math.BigDecimal;
 import java.util.List;
 
+import jakarta.validation.constraints.NotBlank;
+
 import com.fenglin.cloud.hcm.HcmDtos.Attachment;
 import com.fenglin.cloud.hcm.HcmDtos.Option;
 
@@ -33,13 +35,13 @@ public final class TrainingDtos {
     public record CoursePage(List<Course> items, int total, int page, int size) {
     }
 
-    public record CourseRequest(String courseNo, String title, String category,
-                                String deliveryMode, String provider, BigDecimal creditHours,
+    public record CourseRequest(@NotBlank String courseNo, @NotBlank String title, @NotBlank String category,
+                                @NotBlank String deliveryMode, @NotBlank String provider, BigDecimal creditHours,
                                 Boolean compliance, String description, String targetAudience,
                                 String coverArticleId, String ownerEmployeeId) {
     }
 
-    public record MaterialRequest(String title, String materialType, String articleId,
+    public record MaterialRequest(@NotBlank String title, @NotBlank String materialType, String articleId,
                                   Attachment file, Integer durationMinutes, Integer sortOrder) {
     }
 
@@ -51,10 +53,10 @@ public final class TrainingDtos {
                              String status, String createdAt) {
     }
 
-    public record InstructorRequest(String instructorNo, String name, String instructorType,
-                                    String employeeId, String organization, String title,
-                                    String mobile, String email, String expertise,
-                                    String status) {
+    public record InstructorRequest(@NotBlank String instructorNo, @NotBlank String name,
+                                    @NotBlank String instructorType, String employeeId, String organization,
+                                    String title, String mobile, String email, String expertise,
+                                    @NotBlank String status) {
     }
 
     // ---------------------------------------------------------------- 计划与预算
@@ -70,12 +72,12 @@ public final class TrainingDtos {
     public record PlanPage(List<TrainingPlan> items, int total, int page, int size) {
     }
 
-    public record PlanRequest(String planNo, String name, Integer year, String periodStart,
-                              String periodEnd, String departmentId, String ownerEmployeeId,
-                              BigDecimal budgetAmount, String currency) {
+    public record PlanRequest(@NotBlank String planNo, @NotBlank String name, Integer year, String periodStart,
+                              String periodEnd, @NotBlank String departmentId, String ownerEmployeeId,
+                              BigDecimal budgetAmount, @NotBlank String currency) {
     }
 
-    public record PlanStatusRequest(String status, String comment) {
+    public record PlanStatusRequest(@NotBlank String status, String comment) {
     }
 
     // ---------------------------------------------------------------- 班次与排课
@@ -91,13 +93,13 @@ public final class TrainingDtos {
     public record SessionPage(List<Session> items, int total, int page, int size) {
     }
 
-    public record SessionRequest(String sessionNo, String planId, String courseId,
-                                 String instructorId, String title, String startAt, String endAt,
-                                 String location, String deliveryMode, Integer capacity,
+    public record SessionRequest(@NotBlank String sessionNo, @NotBlank String planId, @NotBlank String courseId,
+                                 String instructorId, @NotBlank String title, String startAt, String endAt,
+                                 String location, @NotBlank String deliveryMode, Integer capacity,
                                  BigDecimal costAmount, String scheduleNote) {
     }
 
-    public record SessionStatusRequest(String status, String note) {
+    public record SessionStatusRequest(@NotBlank String status, String note) {
     }
 
     public record SessionDetail(Session session, List<Enrollment> enrollments,
@@ -115,7 +117,7 @@ public final class TrainingDtos {
     public record EnrollmentPage(List<Enrollment> items, int total, int page, int size) {
     }
 
-    public record EnrollmentRequest(String sessionId, String employeeId) {
+    public record EnrollmentRequest(@NotBlank String sessionId, @NotBlank String employeeId) {
     }
 
     public record EnrollmentApprovalRequest(String comment) {
@@ -129,7 +131,7 @@ public final class TrainingDtos {
     }
 
     public record AttendanceRequest(String employeeId, String checkInAt, String checkOutAt,
-                                    String status, BigDecimal earnedHours, String remark) {
+                                    @NotBlank String status, BigDecimal earnedHours, String remark) {
     }
 
     // ---------------------------------------------------------------- 考试与题库
@@ -138,9 +140,9 @@ public final class TrainingDtos {
                            String optionsJson, String answer, int score, String difficulty) {
     }
 
-    public record QuestionRequest(String questionId, String questionType, String stem,
-                                  String optionsJson, String answer, Integer score,
-                                  String difficulty) {
+    public record QuestionRequest(String questionId, @NotBlank String questionType, @NotBlank String stem,
+                                  String optionsJson, @NotBlank String answer, Integer score,
+                                  @NotBlank String difficulty) {
     }
 
     public record Exam(String id, String courseId, String courseTitle, String sessionId,
@@ -149,8 +151,8 @@ public final class TrainingDtos {
                        String createdAt) {
     }
 
-    public record ExamRequest(String courseId, String sessionId, String title, String examType,
-                              Integer passScore, Integer durationMinutes) {
+    public record ExamRequest(@NotBlank String courseId, String sessionId, @NotBlank String title,
+                              @NotBlank String examType, Integer passScore, Integer durationMinutes) {
     }
 
     public record ExamAttempt(String id, String examId, String employeeId, String employeeName,
@@ -174,7 +176,7 @@ public final class TrainingDtos {
     public record CertificatePage(List<Certificate> items, int total, int page, int size) {
     }
 
-    public record CertificateRequest(String attemptId, String issuer, String expiresOn,
+    public record CertificateRequest(@NotBlank String attemptId, String issuer, String expiresOn,
                                      Integer reminderDays) {
     }
 

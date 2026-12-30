@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,7 +37,7 @@ import com.fenglin.cloud.scm.ScmTmsDtos.FreightVoidRequest;
 /** SCM-V03 运费计费与对账接口。 */
 @Tag(name = "供应链 · ScmFreight")
 @RestController
-@RequestMapping("/api/scm/freight")
+@RequestMapping({"/api/v1/scm/freight", "/api/scm/freight"})
 public class ScmFreightController {
 
     private final ScmFreightService freightService;
@@ -57,7 +58,7 @@ public class ScmFreightController {
 
     @PostMapping("/rules")
     @RequirePermission({"scm:freight:rule:write"})
-    public ApiResponse<FreightRuleDetail> createRule(@RequestBody FreightRuleRequest request) {
+    public ApiResponse<FreightRuleDetail> createRule(@Valid @RequestBody FreightRuleRequest request) {
         return ApiResponse.ok(freightService.createRule(request));
     }
 
@@ -71,21 +72,21 @@ public class ScmFreightController {
     @RequirePermission({"scm:freight:rule:write"})
     public ApiResponse<FreightRuleDetail> updateRule(@PathVariable String ruleId,
                                                      @RequestParam(required = false) Integer version,
-                                                     @RequestBody FreightRuleRequest request) {
+                                                     @Valid @RequestBody FreightRuleRequest request) {
         return ApiResponse.ok(freightService.updateRule(ruleId, request, version));
     }
 
     @PutMapping("/rules/{ruleId}/rates")
     @RequirePermission({"scm:freight:rule:write"})
     public ApiResponse<List<FreightRate>> replaceRates(@PathVariable String ruleId,
-                                                       @RequestBody List<FreightRateInput> rates) {
+                                                       @Valid @RequestBody List<FreightRateInput> rates) {
         return ApiResponse.ok(freightService.replaceRates(ruleId, rates));
     }
 
     @PutMapping("/rules/{ruleId}/surcharges")
     @RequirePermission({"scm:freight:rule:write"})
     public ApiResponse<List<FreightSurcharge>> replaceSurcharges(
-            @PathVariable String ruleId, @RequestBody List<FreightSurchargeInput> surcharges) {
+            @PathVariable String ruleId, @Valid @RequestBody List<FreightSurchargeInput> surcharges) {
         return ApiResponse.ok(freightService.replaceSurcharges(ruleId, surcharges));
     }
 
@@ -98,7 +99,7 @@ public class ScmFreightController {
     @PostMapping("/rules/{ruleId}/supersede")
     @RequirePermission({"scm:freight:rule:publish"})
     public ApiResponse<FreightRuleDetail> supersede(@PathVariable String ruleId,
-                                                    @RequestBody Map<String, String> request) {
+                                                    @Valid @RequestBody Map<String, String> request) {
         return ApiResponse.ok(freightService.supersede(ruleId,
                 request == null ? null : request.get("replacedByRuleId")));
     }
@@ -107,13 +108,13 @@ public class ScmFreightController {
 
     @PostMapping("/calculate")
     @RequirePermission({"scm:freight:calc:write"})
-    public ApiResponse<FreightCalcDetail> calculate(@RequestBody FreightCalcRequest request) {
+    public ApiResponse<FreightCalcDetail> calculate(@Valid @RequestBody FreightCalcRequest request) {
         return ApiResponse.ok(freightService.calculate(request));
     }
 
     @PostMapping("/batch")
     @RequirePermission({"scm:freight:calc:write"})
-    public ApiResponse<Map<String, Object>> batch(@RequestBody Map<String, Object> request) {
+    public ApiResponse<Map<String, Object>> batch(@Valid @RequestBody Map<String, Object> request) {
         @SuppressWarnings("unchecked")
         List<String> shipmentIds = request == null ? null
                 : (List<String>) request.get("shipmentIds");
@@ -150,7 +151,7 @@ public class ScmFreightController {
     @PostMapping("/calcs/{calcId}/adjust")
     @RequirePermission({"scm:freight:calc:write"})
     public ApiResponse<FreightCalcDetail> adjustCalc(@PathVariable String calcId,
-                                                     @RequestBody FreightAdjustRequest request) {
+                                                     @Valid @RequestBody FreightAdjustRequest request) {
         return ApiResponse.ok(freightService.adjustCalc(calcId,
                 request == null ? null : request.adjustAmount(),
                 request == null ? null : request.reason()));
@@ -159,7 +160,7 @@ public class ScmFreightController {
     @PostMapping("/calcs/{calcId}/void")
     @RequirePermission({"scm:freight:calc:write"})
     public ApiResponse<FreightCalcDetail> voidCalc(@PathVariable String calcId,
-                                                   @RequestBody(required = false)
+                                                   @Valid @RequestBody(required = false)
                                                    FreightVoidRequest request) {
         return ApiResponse.ok(freightService.voidCalc(calcId,
                 request == null ? null : request.reason()));
@@ -179,7 +180,7 @@ public class ScmFreightController {
 
     @PostMapping("/reconciliations")
     @RequirePermission({"scm:freight:recon:write"})
-    public ApiResponse<FreightReconDetail> createRecon(@RequestBody FreightReconRequest request) {
+    public ApiResponse<FreightReconDetail> createRecon(@Valid @RequestBody FreightReconRequest request) {
         return ApiResponse.ok(freightService.createRecon(request));
     }
 
@@ -193,7 +194,7 @@ public class ScmFreightController {
     @RequirePermission({"scm:freight:recon:write"})
     public ApiResponse<FreightReconDetail> resolve(@PathVariable String reconId,
                                                    @PathVariable String lineId,
-                                                   @RequestBody FreightResolveRequest request) {
+                                                   @Valid @RequestBody FreightResolveRequest request) {
         return ApiResponse.ok(freightService.resolveLine(reconId, lineId,
                 request == null ? null : request.resolution(),
                 request == null ? null : request.note(),
@@ -203,7 +204,7 @@ public class ScmFreightController {
     @PostMapping("/reconciliations/{reconId}/confirm")
     @RequirePermission({"scm:freight:recon:confirm"})
     public ApiResponse<FreightReconDetail> confirmRecon(@PathVariable String reconId,
-                                                        @RequestBody(required = false)
+                                                        @Valid @RequestBody(required = false)
                                                         FreightConfirmRequest request) {
         return ApiResponse.ok(freightService.confirmRecon(reconId,
                 request == null ? null : request.confirmNote(),

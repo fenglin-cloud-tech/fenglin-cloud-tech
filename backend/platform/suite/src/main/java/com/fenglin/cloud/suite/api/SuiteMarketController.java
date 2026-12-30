@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,7 +30,7 @@ import com.fenglin.cloud.suite.market.ReviewService;
  */
 @Tag(name = "行业套件 · SuiteMarket")
 @RestController
-@RequestMapping("/api/admin/suite-market")
+@RequestMapping({"/api/v1/admin/suite-market", "/api/admin/suite-market"})
 public class SuiteMarketController {
 
     private final MarketRepository repository;
@@ -69,7 +70,7 @@ public class SuiteMarketController {
     @RequirePermission({"admin.suite.review"})
     public ApiResponse<ReviewTaskView> review(@PathVariable String entryId,
                                               @RequestHeader("Idempotency-Key") String idempotencyKey,
-                                              @RequestBody ReviewRequest request) {
+                                              @Valid @RequestBody ReviewRequest request) {
         guard.idempotencyKey(idempotencyKey);
         if (request == null) {
             throw SuiteFactoryErrors.reviewForbidden("评审请求体不能为空");

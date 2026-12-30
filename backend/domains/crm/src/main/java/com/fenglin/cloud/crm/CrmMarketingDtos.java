@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 会员与营销接口数据传输对象：字段与 ecosystem/contracts/openapi/crm.yaml 一一对应。
  */
@@ -14,7 +16,7 @@ public final class CrmMarketingDtos {
 
     // ---------------------------------------------------------------- 会员与等级
 
-    public record MemberRequest(String name, String mobile, String email, String gender,
+    public record MemberRequest(@NotBlank String name, String mobile, String email, String gender,
                                 String birthday, String accountId, String status, List<String> tags,
                                 String remark) {
     }
@@ -45,12 +47,12 @@ public final class CrmMarketingDtos {
                                     String createdAt) {
     }
 
-    public record LevelRequest(String levelCode, String reason) {
+    public record LevelRequest(@NotBlank String levelCode, String reason) {
     }
 
     // ---------------------------------------------------------------- 优惠券
 
-    public record CouponRequest(String couponCode, String name, String type, BigDecimal faceValue,
+    public record CouponRequest(String couponCode, @NotBlank String name, String type, BigDecimal faceValue,
                                 BigDecimal discountRate, BigDecimal minAmount, String memberId,
                                 String campaignId, String validFrom, String validTo,
                                 String remark) {
@@ -68,7 +70,7 @@ public final class CrmMarketingDtos {
 
     // ---------------------------------------------------------------- 客群分群
 
-    public record SegmentRequest(String name, String criteria, Integer memberCount, String status) {
+    public record SegmentRequest(@NotBlank String name, String criteria, Integer memberCount, String status) {
     }
 
     public record Segment(String id, String segmentNo, String name, String criteria,
@@ -77,7 +79,7 @@ public final class CrmMarketingDtos {
 
     // ---------------------------------------------------------------- 营销活动与 ROI
 
-    public record CampaignRequest(String name, String type, String channel, String segmentId,
+    public record CampaignRequest(@NotBlank String name, String type, String channel, String segmentId,
                                   BigDecimal budget, String startDate, String endDate, Integer goal,
                                   String description) {
     }
@@ -94,7 +96,7 @@ public final class CrmMarketingDtos {
                                Map<String, Integer> statusCounts) {
     }
 
-    public record CampaignMemberRequest(String memberId, String remark) {
+    public record CampaignMemberRequest(@NotBlank String memberId, String remark) {
     }
 
     public record CampaignMember(String id, String campaignId, String memberId, String memberNo,
@@ -118,7 +120,7 @@ public final class CrmMarketingDtos {
                               List<CampaignMetric> metrics) {
     }
 
-    public record MarketingEventRequest(String memberId, String campaignId, String eventType,
+    public record MarketingEventRequest(String memberId, String campaignId, @NotBlank String eventType,
                                         String channel, String occurredAt, String payload) {
     }
 

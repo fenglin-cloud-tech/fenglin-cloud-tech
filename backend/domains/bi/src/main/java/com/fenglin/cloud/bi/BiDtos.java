@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.validation.constraints.NotBlank;
 
 /**
  * 数据域接口 DTO：字段命名与 ecosystem/contracts/openapi/bi.yaml 保持一致。
@@ -36,7 +37,7 @@ public final class BiDtos {
                                 JsonNode relationships, int version, String updatedAt) {
     }
 
-    public record SemanticModelRequest(String name, String description, String status,
+    public record SemanticModelRequest(@NotBlank String name, String description, String status,
                                        JsonNode dimensions, JsonNode measures,
                                        JsonNode relationships) {
     }
@@ -75,7 +76,7 @@ public final class BiDtos {
     public record ReportPage(List<Report> items, int total, int page, int size) {
     }
 
-    public record ReportRequest(String code, String name, String datasetId, String semanticModelId,
+    public record ReportRequest(@NotBlank String code, @NotBlank String name, String datasetId, String semanticModelId,
                                 String description, QuerySpec definition, String status,
                                 List<String> tags, String ownerId, String ownerName) {
     }
@@ -92,7 +93,7 @@ public final class BiDtos {
                             int columnCount, String generatedBy, String generatedAt) {
     }
 
-    public record ScheduleRequest(String name, String frequency, String cron, String format,
+    public record ScheduleRequest(@NotBlank String name, String frequency, String cron, String format,
                                   List<String> recipients) {
     }
 
@@ -123,7 +124,7 @@ public final class BiDtos {
                                 JsonNode drill, Integer sortOrder) {
     }
 
-    public record DashboardRequest(String code, String name, String description,
+    public record DashboardRequest(@NotBlank String code, @NotBlank String name, String description,
                                    JsonNode layout, JsonNode filters, Integer refreshIntervalSec,
                                    String ownerId, String ownerName,
                                    List<WidgetRequest> widgets) {
@@ -156,8 +157,8 @@ public final class BiDtos {
                                 String changeNote, String changedBy, String changedAt) {
     }
 
-    public record MetricRequest(String code, String name, String domain, String type,
-                                String formula, String caliber, String unit,
+    public record MetricRequest(@NotBlank String code, @NotBlank String name, String domain, String type,
+                                @NotBlank String formula, @NotBlank String caliber, String unit,
                                 String sourceDatasetId, List<String> dimensions, String status,
                                 String ownerId, String ownerName, String description,
                                 String changeNote) {
@@ -170,7 +171,7 @@ public final class BiDtos {
                           String relationType) {
     }
 
-    public record LineageRequest(String upstreamType, String upstreamId, String upstreamName,
+    public record LineageRequest(String upstreamType, @NotBlank String upstreamId, @NotBlank String upstreamName,
                                  String relationType) {
     }
 
@@ -198,7 +199,7 @@ public final class BiDtos {
                               String lastCheckedAt, int failCount) {
     }
 
-    public record QualityRuleRequest(String assetId, String datasetId, String code, String name,
+    public record QualityRuleRequest(String assetId, String datasetId, String code, @NotBlank String name,
                                      String ruleType, String fieldCode, String expression,
                                      String threshold, String severity) {
     }
@@ -213,7 +214,7 @@ public final class BiDtos {
                                String updatedAt) {
     }
 
-    public record GlossaryRequest(String code, String term, String definition, String domain,
+    public record GlossaryRequest(String code, @NotBlank String term, @NotBlank String definition, String domain,
                                   List<String> synonyms, String relatedMetricCode,
                                   String ownerName, String status) {
     }

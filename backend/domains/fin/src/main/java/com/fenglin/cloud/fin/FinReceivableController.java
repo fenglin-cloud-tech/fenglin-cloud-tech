@@ -1,6 +1,7 @@
 package com.fenglin.cloud.fin;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,7 +33,7 @@ import com.fenglin.cloud.fin.FinDtos.ActionRequest;
  */
 @Tag(name = "财务 · FinReceivable")
 @RestController
-@RequestMapping("/api/fin/ar")
+@RequestMapping({"/api/v1/fin/ar", "/api/fin/ar"})
 public class FinReceivableController {
 
     private final FinReceivableService receivableService;
@@ -65,14 +66,14 @@ public class FinReceivableController {
 
     @PostMapping("/invoices")
     @RequirePermission({"fin:ar:write"})
-    public ApiResponse<ArInvoice> createInvoice(@RequestBody CreateArInvoiceRequest request) {
+    public ApiResponse<ArInvoice> createInvoice(@Valid @RequestBody CreateArInvoiceRequest request) {
         return ApiResponse.ok(receivableService.createInvoice(request));
     }
 
     @PutMapping("/invoices/{invoiceId}")
     @RequirePermission({"fin:ar:write"})
     public ApiResponse<ArInvoice> updateInvoice(@PathVariable String invoiceId,
-                                                @RequestBody CreateArInvoiceRequest request) {
+                                                @Valid @RequestBody CreateArInvoiceRequest request) {
         return ApiResponse.ok(receivableService.updateInvoice(invoiceId, request));
     }
 
@@ -80,14 +81,14 @@ public class FinReceivableController {
     @RequirePermission({"fin:ar:issue"})
     public ApiResponse<ArInvoice> recognizeRevenue(
             @PathVariable String invoiceId,
-            @RequestBody(required = false) RecognizeRevenueRequest request) {
+            @Valid @RequestBody(required = false) RecognizeRevenueRequest request) {
         return ApiResponse.ok(receivableService.recognizeRevenue(invoiceId, request));
     }
 
     @PostMapping("/invoices/{invoiceId}/issue")
     @RequirePermission({"fin:ar:issue"})
     public ApiResponse<ArInvoice> issue(@PathVariable String invoiceId,
-                                        @RequestBody(required = false) IssueInvoiceRequest request) {
+                                        @Valid @RequestBody(required = false) IssueInvoiceRequest request) {
         return ApiResponse.ok(receivableService.issue(invoiceId, request));
     }
 
@@ -95,7 +96,7 @@ public class FinReceivableController {
     @RequirePermission({"fin:ar:write"})
     public ApiResponse<ArInvoice> cancelInvoice(
             @PathVariable String invoiceId,
-            @RequestBody(required = false) ActionRequest request) {
+            @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(receivableService.cancelInvoice(invoiceId, request));
     }
 
@@ -103,14 +104,14 @@ public class FinReceivableController {
     @RequirePermission({"fin:ar:issue"})
     public ApiResponse<ArInvoice> voidInvoice(
             @PathVariable String invoiceId,
-            @RequestBody(required = false) ActionRequest request) {
+            @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(receivableService.voidInvoice(invoiceId, request));
     }
 
     @PostMapping("/invoices/{invoiceId}/dunning")
     @RequirePermission({"fin:ar:write"})
     public ApiResponse<DunningRecord> remind(@PathVariable String invoiceId,
-                                             @RequestBody(required = false) DunningRequest request) {
+                                             @Valid @RequestBody(required = false) DunningRequest request) {
         return ApiResponse.ok(receivableService.remind(invoiceId, request));
     }
 
@@ -134,7 +135,7 @@ public class FinReceivableController {
 
     @PostMapping("/receipts")
     @RequirePermission({"fin:ar:receipt"})
-    public ApiResponse<ArReceipt> createReceipt(@RequestBody CreateArReceiptRequest request) {
+    public ApiResponse<ArReceipt> createReceipt(@Valid @RequestBody CreateArReceiptRequest request) {
         return ApiResponse.ok(receivableService.createReceipt(request));
     }
 
@@ -142,14 +143,14 @@ public class FinReceivableController {
     @RequirePermission({"fin:ar:receipt"})
     public ApiResponse<ArReceipt> confirmReceipt(
             @PathVariable String receiptId,
-            @RequestBody(required = false) ActionRequest request) {
+            @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(receivableService.confirmReceipt(receiptId, request));
     }
 
     @PostMapping("/receipts/{receiptId}/allocations")
     @RequirePermission({"fin:ar:receipt"})
     public ApiResponse<ArReceipt> allocate(@PathVariable String receiptId,
-                                           @RequestBody AllocationRequest request) {
+                                           @Valid @RequestBody AllocationRequest request) {
         return ApiResponse.ok(receivableService.allocate(receiptId, request));
     }
 

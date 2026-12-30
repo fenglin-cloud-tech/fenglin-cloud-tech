@@ -3,6 +3,7 @@ package com.fenglin.cloud.ai;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,7 +28,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "智能助手 · AiForecast")
 @RestController
-@RequestMapping("/api/ai/forecast")
+@RequestMapping({"/api/v1/ai/forecast", "/api/ai/forecast"})
 public class AiForecastController {
 
     private final AiForecastService forecastService;
@@ -51,7 +52,7 @@ public class AiForecastController {
     @PutMapping("/models/{modelId}")
     @RequirePermission({"ai:forecast:run"})
     public ApiResponse<ModelProfile> updateModel(@PathVariable String modelId,
-                                                 @RequestBody ModelProfileRequest request) {
+                                                 @Valid @RequestBody ModelProfileRequest request) {
         return ApiResponse.ok(forecastService.updateModel(modelId, request));
     }
 
@@ -66,7 +67,7 @@ public class AiForecastController {
 
     @PostMapping("/runs")
     @RequirePermission({"ai:forecast:run"})
-    public ApiResponse<ForecastRunDetail> createRun(@RequestBody ForecastRunRequest request) {
+    public ApiResponse<ForecastRunDetail> createRun(@Valid @RequestBody ForecastRunRequest request) {
         return ApiResponse.ok(forecastService.createRun(request));
     }
 

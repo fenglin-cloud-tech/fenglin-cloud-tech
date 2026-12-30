@@ -24,7 +24,7 @@ public class RouteController {
         this.profileService = profileService;
     }
 
-    @GetMapping("/api/admin/isolation/routes")
+    @GetMapping({"/api/v1/admin/isolation/routes", "/api/admin/isolation/routes"})
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<PagedRoutes> list(
             @RequestParam(value = "level", required = false) String level,
@@ -34,7 +34,7 @@ public class RouteController {
         return ApiResponse.ok(profileService.listRoutes(level, clusterCode, page, size));
     }
 
-    @GetMapping("/api/internal/tenant/route")
+    @GetMapping({"/api/v1/internal/tenant/route", "/api/internal/tenant/route"})
     public ApiResponse<DbRouteView> resolve(
             @RequestHeader(value = "X-FL-Tenant", required = false) String tenantId,
             @RequestParam(value = "database", required = false) String database) {

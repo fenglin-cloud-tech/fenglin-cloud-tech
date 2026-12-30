@@ -29,7 +29,7 @@ public class TenantController {
         this.auditClient = auditClient;
     }
 
-    @GetMapping("/api/admin/tenants")
+    @GetMapping({"/api/v1/admin/tenants", "/api/admin/tenants"})
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<List<TenantView>> listAll() {
         List<TenantView> tenants = jdbc.query("""
@@ -47,7 +47,7 @@ public class TenantController {
         return ApiResponse.ok(tenants);
     }
 
-    @GetMapping("/api/tenants/current")
+    @GetMapping({"/api/v1/tenants/current", "/api/tenants/current"})
     public ApiResponse<TenantView> current() {
         String tenantId = TenantContext.tenantId();
         if (tenantId == null || tenantId.isBlank()) {

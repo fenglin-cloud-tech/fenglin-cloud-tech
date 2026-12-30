@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 集团合并（FL-FIN-09）接口出参/入参：与 ecosystem/contracts/openapi/fin.yaml 的
  * Consolidation* schema 一一对应。
@@ -25,7 +27,7 @@ public final class FinConsolidationDtos {
                                   int equityCount) {
     }
 
-    public record GroupEntityRequest(String code, String name, String parentCode,
+    public record GroupEntityRequest(@NotBlank String code, @NotBlank String name, String parentCode,
                                      BigDecimal ownershipPct, String consolidationMethod,
                                      BigDecimal investmentAmount, String currency, String status,
                                      Integer sortOrder) {
@@ -116,6 +118,6 @@ public final class FinConsolidationDtos {
                                        Map<String, Integer> statusCounts) {
     }
 
-    public record ConsolidationRunRequest(String periodNo, List<String> calibers, String remark) {
+    public record ConsolidationRunRequest(@NotBlank String periodNo, List<String> calibers, String remark) {
     }
 }

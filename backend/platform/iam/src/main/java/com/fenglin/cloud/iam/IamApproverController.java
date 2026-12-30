@@ -18,7 +18,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
  */
 @Tag(name = "身份与权限 · IamApprover")
 @RestController
-@RequestMapping("/api/internal/iam")
+@RequestMapping({"/api/v1/internal/iam", "/api/internal/iam"})
 public class IamApproverController {
 
     private final IamRepository repository;

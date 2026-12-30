@@ -3,6 +3,7 @@ package com.fenglin.cloud.crm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,7 +37,7 @@ import com.fenglin.cloud.crm.CrmServiceDtos.SlaView;
  */
 @Tag(name = "客户关系 · CrmService")
 @RestController
-@RequestMapping("/api/crm")
+@RequestMapping({"/api/v1/crm", "/api/crm"})
 public class CrmServiceController {
 
     private final CrmServiceService serviceService;
@@ -56,7 +57,7 @@ public class CrmServiceController {
 
     @PostMapping("/service-engineers")
     @RequirePermission({"crm:service:write"})
-    public ApiResponse<Engineer> createEngineer(@RequestBody EngineerRequest request) {
+    public ApiResponse<Engineer> createEngineer(@Valid @RequestBody EngineerRequest request) {
         return ApiResponse.ok(serviceService.createEngineer(request));
     }
 
@@ -74,7 +75,7 @@ public class CrmServiceController {
     @PostMapping("/service-contracts")
     @RequirePermission({"crm:service:write"})
     public ApiResponse<ServiceContract> createServiceContract(
-            @RequestBody ServiceContractRequest request) {
+            @Valid @RequestBody ServiceContractRequest request) {
         return ApiResponse.ok(serviceService.createServiceContract(request));
     }
 
@@ -95,7 +96,7 @@ public class CrmServiceController {
     @PostMapping("/maintenance-plans")
     @RequirePermission({"crm:service:write"})
     public ApiResponse<MaintenancePlan> createMaintenancePlan(
-            @RequestBody MaintenancePlanRequest request) {
+            @Valid @RequestBody MaintenancePlanRequest request) {
         return ApiResponse.ok(serviceService.createMaintenancePlan(request));
     }
 
@@ -117,7 +118,7 @@ public class CrmServiceController {
 
     @PostMapping("/service-requests")
     @RequirePermission({"crm:service:write"})
-    public ApiResponse<ServiceRequest> createServiceRequest(@RequestBody CreateRequest request) {
+    public ApiResponse<ServiceRequest> createServiceRequest(@Valid @RequestBody CreateRequest request) {
         return ApiResponse.ok(serviceService.create(request));
     }
 
@@ -136,7 +137,7 @@ public class CrmServiceController {
     @PostMapping("/service-requests/{requestId}/dispatch")
     @RequirePermission({"crm:service:dispatch"})
     public ApiResponse<ServiceRequest> dispatchServiceRequest(@PathVariable String requestId,
-                                                              @RequestBody DispatchRequest request) {
+                                                              @Valid @RequestBody DispatchRequest request) {
         return ApiResponse.ok(serviceService.dispatch(requestId, request));
     }
 
@@ -149,21 +150,21 @@ public class CrmServiceController {
     @PostMapping("/service-requests/{requestId}/complete")
     @RequirePermission({"crm:service:write"})
     public ApiResponse<ServiceRequest> completeServiceRequest(@PathVariable String requestId,
-                                                              @RequestBody CompleteRequest request) {
+                                                              @Valid @RequestBody CompleteRequest request) {
         return ApiResponse.ok(serviceService.complete(requestId, request));
     }
 
     @PostMapping("/service-requests/{requestId}/follow-ups")
     @RequirePermission({"crm:service:write"})
     public ApiResponse<ServiceRequest> followUpServiceRequest(@PathVariable String requestId,
-                                                              @RequestBody FollowUpRequest request) {
+                                                              @Valid @RequestBody FollowUpRequest request) {
         return ApiResponse.ok(serviceService.followUp(requestId, request));
     }
 
     @PostMapping("/service-requests/{requestId}/close")
     @RequirePermission({"crm:service:write"})
     public ApiResponse<ServiceRequest> closeServiceRequest(@PathVariable String requestId,
-                                                           @RequestBody(required = false)
+                                                           @Valid @RequestBody(required = false)
                                                            CloseRequest request) {
         return ApiResponse.ok(serviceService.close(requestId, request));
     }
@@ -171,7 +172,7 @@ public class CrmServiceController {
     @PostMapping("/service-requests/{requestId}/cancel")
     @RequirePermission({"crm:service:write"})
     public ApiResponse<ServiceRequest> cancelServiceRequest(@PathVariable String requestId,
-                                                            @RequestBody CancelRequest request) {
+                                                            @Valid @RequestBody CancelRequest request) {
         return ApiResponse.ok(serviceService.cancel(requestId, request));
     }
 
@@ -184,7 +185,7 @@ public class CrmServiceController {
     @PostMapping("/service-requests/{requestId}/parts")
     @RequirePermission({"crm:service:write"})
     public ApiResponse<ServiceRequest> usePart(@PathVariable String requestId,
-                                               @RequestBody PartUsageRequest request) {
+                                               @Valid @RequestBody PartUsageRequest request) {
         return ApiResponse.ok(serviceService.usePart(requestId, request));
     }
 }

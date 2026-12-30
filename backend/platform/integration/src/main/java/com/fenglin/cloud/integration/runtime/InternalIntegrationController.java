@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,7 +38,7 @@ import com.fenglin.cloud.integration.sync.SyncService;
  */
 @Tag(name = "集成中台 · InternalIntegration")
 @RestController
-@RequestMapping("/api/internal/integration")
+@RequestMapping({"/api/v1/internal/integration", "/api/internal/integration"})
 public class InternalIntegrationController {
 
     private final InstanceRepository instanceRepository;
@@ -119,7 +120,7 @@ public class InternalIntegrationController {
     }
 
     @PostMapping("/sync/run")
-    public ApiResponse<RunView> run(@RequestBody InternalRunRequest request) {
+    public ApiResponse<RunView> run(@Valid @RequestBody InternalRunRequest request) {
         if (request == null || request.jobId() == null) {
             throw ApiException.badRequest("jobId 必填");
         }
@@ -129,7 +130,7 @@ public class InternalIntegrationController {
     }
 
     @PostMapping("/outbound-records")
-    public ApiResponse<Map<String, Object>> outbound(@RequestBody OutboundRequest request) {
+    public ApiResponse<Map<String, Object>> outbound(@Valid @RequestBody OutboundRequest request) {
         String tenantId = TenantContext.requireTenantId();
         if (request == null || request.instanceId() == null || request.objectCode() == null
                 || request.externalId() == null || request.payload() == null) {
@@ -153,7 +154,7 @@ public class InternalIntegrationController {
 
     @PostMapping("/conflicts/{conflictId}/resolve")
     public ApiResponse<Map<String, Object>> resolve(@PathVariable String conflictId,
-                                                     @RequestBody ResolveRequest request) {
+                                                     @Valid @RequestBody ResolveRequest request) {
         String tenantId = TenantContext.requireTenantId();
         String resolution = request == null || request.resolution() == null ? null
                 : request.resolution().toUpperCase();

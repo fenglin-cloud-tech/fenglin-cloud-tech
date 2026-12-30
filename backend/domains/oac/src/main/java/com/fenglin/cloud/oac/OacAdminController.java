@@ -3,6 +3,7 @@ package com.fenglin.cloud.oac;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -68,7 +69,7 @@ import com.fenglin.cloud.oac.OacAdminDtos.VisitorRequest;
  */
 @Tag(name = "协同办公 · OacAdmin")
 @RestController
-@RequestMapping("/api/oac/admin")
+@RequestMapping({"/api/v1/oac/admin", "/api/oac/admin"})
 public class OacAdminController {
 
     private final OacAdminMetaService metaService;
@@ -120,7 +121,7 @@ public class OacAdminController {
 
     @PostMapping("/vehicles")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<Vehicle> createVehicle(@RequestBody VehicleSaveRequest request) {
+    public ApiResponse<Vehicle> createVehicle(@Valid @RequestBody VehicleSaveRequest request) {
         return ApiResponse.ok(vehicleService.createVehicle(request));
     }
 
@@ -133,7 +134,7 @@ public class OacAdminController {
 
     @PostMapping("/drivers")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<Driver> createDriver(@RequestBody DriverSaveRequest request) {
+    public ApiResponse<Driver> createDriver(@Valid @RequestBody DriverSaveRequest request) {
         return ApiResponse.ok(vehicleService.createDriver(request));
     }
 
@@ -150,7 +151,7 @@ public class OacAdminController {
 
     @PostMapping("/vehicle-requests")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<VehicleTrip> createVehicleRequest(@RequestBody TripRequest request) {
+    public ApiResponse<VehicleTrip> createVehicleRequest(@Valid @RequestBody TripRequest request) {
         return ApiResponse.ok(vehicleService.createTrip(request));
     }
 
@@ -169,21 +170,21 @@ public class OacAdminController {
     @PostMapping("/vehicle-requests/{requestId}/reject")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<VehicleTrip> rejectVehicleRequest(@PathVariable String requestId,
-                                                         @RequestBody RejectRequest request) {
+                                                         @Valid @RequestBody RejectRequest request) {
         return ApiResponse.ok(vehicleService.rejectTrip(requestId, request));
     }
 
     @PostMapping("/vehicle-requests/{requestId}/dispatch")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<VehicleTrip> dispatchVehicleRequest(@PathVariable String requestId,
-                                                           @RequestBody TripDispatchRequest request) {
+                                                           @Valid @RequestBody TripDispatchRequest request) {
         return ApiResponse.ok(vehicleService.dispatchTrip(requestId, request));
     }
 
     @PostMapping("/vehicle-requests/{requestId}/return")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<VehicleTrip> returnVehicleRequest(@PathVariable String requestId,
-                                                         @RequestBody TripReturnRequest request) {
+                                                         @Valid @RequestBody TripReturnRequest request) {
         return ApiResponse.ok(vehicleService.returnTrip(requestId, request));
     }
 
@@ -206,7 +207,7 @@ public class OacAdminController {
 
     @PostMapping("/visitors")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<Visitor> createVisitor(@RequestBody VisitorRequest request) {
+    public ApiResponse<Visitor> createVisitor(@Valid @RequestBody VisitorRequest request) {
         return ApiResponse.ok(visitorService.createVisitor(request));
     }
 
@@ -225,14 +226,14 @@ public class OacAdminController {
     @PostMapping("/visitors/{visitorId}/reject")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<Visitor> rejectVisitor(@PathVariable String visitorId,
-                                              @RequestBody RejectRequest request) {
+                                              @Valid @RequestBody RejectRequest request) {
         return ApiResponse.ok(visitorService.rejectVisitor(visitorId, request));
     }
 
     @PostMapping("/visitors/{visitorId}/check-in")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<Visitor> checkInVisitor(@PathVariable String visitorId,
-                                               @RequestBody(required = false)
+                                               @Valid @RequestBody(required = false)
                                                VisitorCheckInRequest request) {
         return ApiResponse.ok(visitorService.checkIn(visitorId, request));
     }
@@ -259,7 +260,7 @@ public class OacAdminController {
 
     @PostMapping("/access-passes")
     @RequirePermission({"oac:admin:approve"})
-    public ApiResponse<AccessPass> createAccessPass(@RequestBody AccessPassRequest request) {
+    public ApiResponse<AccessPass> createAccessPass(@Valid @RequestBody AccessPassRequest request) {
         return ApiResponse.ok(visitorService.createPass(request));
     }
 
@@ -280,7 +281,7 @@ public class OacAdminController {
 
     @PostMapping("/supply-items")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<SupplyItem> createSupplyItem(@RequestBody SupplyItemRequest request) {
+    public ApiResponse<SupplyItem> createSupplyItem(@Valid @RequestBody SupplyItemRequest request) {
         return ApiResponse.ok(supplyService.createItem(request));
     }
 
@@ -297,7 +298,7 @@ public class OacAdminController {
 
     @PostMapping("/supply-requests")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<SupplyRequest> createSupplyRequest(@RequestBody SupplyCreateRequest request) {
+    public ApiResponse<SupplyRequest> createSupplyRequest(@Valid @RequestBody SupplyCreateRequest request) {
         return ApiResponse.ok(supplyService.createRequest(request));
     }
 
@@ -316,14 +317,14 @@ public class OacAdminController {
     @PostMapping("/supply-requests/{requestId}/reject")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<SupplyRequest> rejectSupplyRequest(@PathVariable String requestId,
-                                                          @RequestBody RejectRequest request) {
+                                                          @Valid @RequestBody RejectRequest request) {
         return ApiResponse.ok(supplyService.rejectRequest(requestId, request));
     }
 
     @PostMapping("/supply-requests/{requestId}/issue")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<SupplyRequest> issueSupplyRequest(@PathVariable String requestId,
-                                                         @RequestBody(required = false)
+                                                         @Valid @RequestBody(required = false)
                                                          SupplyIssueRequest request) {
         return ApiResponse.ok(supplyService.issueRequest(requestId, request));
     }
@@ -352,7 +353,7 @@ public class OacAdminController {
 
     @PostMapping("/meal-menus")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<MealMenu> createMealMenu(@RequestBody MealMenuRequest request) {
+    public ApiResponse<MealMenu> createMealMenu(@Valid @RequestBody MealMenuRequest request) {
         return ApiResponse.ok(mealService.createMenu(request));
     }
 
@@ -369,7 +370,7 @@ public class OacAdminController {
 
     @PostMapping("/meal-orders")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<MealOrder> createMealOrder(@RequestBody MealOrderRequest request) {
+    public ApiResponse<MealOrder> createMealOrder(@Valid @RequestBody MealOrderRequest request) {
         return ApiResponse.ok(mealService.createOrder(request));
     }
 
@@ -396,7 +397,7 @@ public class OacAdminController {
     @PostMapping("/meal-subsidies/generate")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<SubsidyGenerateResult> generateMealSubsidies(
-            @RequestBody SubsidyGenerateRequest request) {
+            @Valid @RequestBody SubsidyGenerateRequest request) {
         return ApiResponse.ok(mealService.generateSubsidies(request));
     }
 
@@ -417,7 +418,7 @@ public class OacAdminController {
 
     @PostMapping("/dorm-rooms")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<DormRoom> createDormRoom(@RequestBody DormRoomRequest request) {
+    public ApiResponse<DormRoom> createDormRoom(@Valid @RequestBody DormRoomRequest request) {
         return ApiResponse.ok(dormService.createRoom(request));
     }
 
@@ -435,7 +436,7 @@ public class OacAdminController {
     @PostMapping("/dorm-assignments")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<DormAssignment> createDormAssignment(
-            @RequestBody DormAssignmentRequest request) {
+            @Valid @RequestBody DormAssignmentRequest request) {
         return ApiResponse.ok(dormService.assign(request));
     }
 
@@ -443,7 +444,7 @@ public class OacAdminController {
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<DormAssignment> checkOutDormAssignment(
             @PathVariable String assignmentId,
-            @RequestBody(required = false) CheckOutRequest request) {
+            @Valid @RequestBody(required = false) CheckOutRequest request) {
         return ApiResponse.ok(dormService.checkOut(assignmentId, request));
     }
 
@@ -461,7 +462,7 @@ public class OacAdminController {
 
     @PostMapping("/expenses")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<AdminExpense> createExpense(@RequestBody AdminExpenseRequest request) {
+    public ApiResponse<AdminExpense> createExpense(@Valid @RequestBody AdminExpenseRequest request) {
         return ApiResponse.ok(expenseService.createExpense(request));
     }
 
@@ -486,7 +487,7 @@ public class OacAdminController {
     @PostMapping("/expenses/{expenseId}/reject")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<AdminExpense> rejectExpense(@PathVariable String expenseId,
-                                                   @RequestBody RejectRequest request) {
+                                                   @Valid @RequestBody RejectRequest request) {
         return ApiResponse.ok(expenseService.rejectExpense(expenseId, request));
     }
 
@@ -507,14 +508,14 @@ public class OacAdminController {
     @PostMapping("/expense-claims")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<AdminExpenseClaim> createExpenseClaim(
-            @RequestBody ClaimCreateRequest request) {
+            @Valid @RequestBody ClaimCreateRequest request) {
         return ApiResponse.ok(expenseService.createClaim(request));
     }
 
     @PostMapping("/expense-claims/{claimId}/submit")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<AdminExpenseClaim> submitExpenseClaim(@PathVariable String claimId,
-                                                             @RequestBody ClaimSubmitRequest request) {
+                                                             @Valid @RequestBody ClaimSubmitRequest request) {
         return ApiResponse.ok(expenseService.submitClaim(claimId, request));
     }
 
@@ -531,7 +532,7 @@ public class OacAdminController {
     @PostMapping("/service-catalogs")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<ServiceCatalog> createServiceCatalog(
-            @RequestBody ServiceCatalogRequest request) {
+            @Valid @RequestBody ServiceCatalogRequest request) {
         return ApiResponse.ok(ticketService.createCatalog(request));
     }
 
@@ -550,7 +551,7 @@ public class OacAdminController {
 
     @PostMapping("/tickets")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<Ticket> createTicket(@RequestBody TicketCreateRequest request) {
+    public ApiResponse<Ticket> createTicket(@Valid @RequestBody TicketCreateRequest request) {
         return ApiResponse.ok(ticketService.createTicket(request));
     }
 
@@ -569,7 +570,7 @@ public class OacAdminController {
     @PostMapping("/tickets/{ticketId}/accept")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<Ticket> acceptTicket(@PathVariable String ticketId,
-                                            @RequestBody(required = false)
+                                            @Valid @RequestBody(required = false)
                                             TicketAcceptRequest request) {
         return ApiResponse.ok(ticketService.accept(ticketId, request));
     }
@@ -577,7 +578,7 @@ public class OacAdminController {
     @PostMapping("/tickets/{ticketId}/process")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<Ticket> processTicket(@PathVariable String ticketId,
-                                             @RequestBody(required = false)
+                                             @Valid @RequestBody(required = false)
                                              TicketProcessRequest request) {
         return ApiResponse.ok(ticketService.process(ticketId, request));
     }
@@ -585,14 +586,14 @@ public class OacAdminController {
     @PostMapping("/tickets/{ticketId}/complete")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<Ticket> completeTicket(@PathVariable String ticketId,
-                                              @RequestBody TicketCompleteRequest request) {
+                                              @Valid @RequestBody TicketCompleteRequest request) {
         return ApiResponse.ok(ticketService.complete(ticketId, request));
     }
 
     @PostMapping("/asset-issues")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<OacAdminAssetService.AssetIssue> issueAsset(
-            @RequestBody OacAdminAssetService.AssetIssueRequest request) {
+            @Valid @RequestBody OacAdminAssetService.AssetIssueRequest request) {
         return ApiResponse.ok(assetService.issue(request));
     }
 
@@ -605,7 +606,7 @@ public class OacAdminController {
     @PostMapping("/tickets/{ticketId}/cancel")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<Ticket> cancelTicket(@PathVariable String ticketId,
-                                            @RequestBody(required = false)
+                                            @Valid @RequestBody(required = false)
                                             TicketProcessRequest request) {
         return ApiResponse.ok(ticketService.cancel(ticketId, request));
     }

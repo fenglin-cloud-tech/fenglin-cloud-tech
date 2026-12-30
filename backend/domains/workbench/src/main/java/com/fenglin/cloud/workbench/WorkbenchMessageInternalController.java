@@ -1,6 +1,7 @@
 package com.fenglin.cloud.workbench;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -13,7 +14,7 @@ import com.fenglin.cloud.common.api.ApiResponse;
  */
 @Tag(name = "统一工作台 · WorkbenchMessageInternal")
 @RestController
-@RequestMapping("/api/internal/workbench/messages")
+@RequestMapping({"/api/v1/internal/workbench/messages", "/api/internal/workbench/messages"})
 public class WorkbenchMessageInternalController {
 
     private final MessageCenterService messageService;
@@ -24,7 +25,7 @@ public class WorkbenchMessageInternalController {
 
     @PostMapping
     public ApiResponse<MessageCenterService.MessageCreateResult> create(
-            @RequestBody(required = false) MessageCenterService.MessageCreate request) {
+            @Valid @RequestBody(required = false) MessageCenterService.MessageCreate request) {
         return ApiResponse.ok(messageService.create(request));
     }
 }

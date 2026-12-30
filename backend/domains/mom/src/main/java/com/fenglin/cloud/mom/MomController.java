@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -113,7 +114,7 @@ import com.fenglin.cloud.mom.MomDtos.WorkstationRequest;
  */
 @Tag(name = "制造执行 · Mom")
 @RestController
-@RequestMapping("/api/mom")
+@RequestMapping({"/api/v1/mom", "/api/mom"})
 public class MomController {
 
     private final MomMasterDataService masterDataService;
@@ -174,14 +175,14 @@ public class MomController {
 
     @PostMapping("/materials")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<Material> createMaterial(@RequestBody MaterialRequest request) {
+    public ApiResponse<Material> createMaterial(@Valid @RequestBody MaterialRequest request) {
         return ApiResponse.ok(masterDataService.createMaterial(request));
     }
 
     @PutMapping("/materials/{materialId}")
     @RequirePermission({"mom:bom:write"})
     public ApiResponse<Material> updateMaterial(@PathVariable String materialId,
-                                                @RequestBody MaterialRequest request) {
+                                                @Valid @RequestBody MaterialRequest request) {
         return ApiResponse.ok(masterDataService.updateMaterial(materialId, request));
     }
 
@@ -194,7 +195,7 @@ public class MomController {
 
     @PostMapping("/plants")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<Plant> createPlant(@RequestBody PlantRequest request) {
+    public ApiResponse<Plant> createPlant(@Valid @RequestBody PlantRequest request) {
         return ApiResponse.ok(masterDataService.createPlant(request));
     }
 
@@ -207,7 +208,7 @@ public class MomController {
 
     @PostMapping("/workshops")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<Workshop> createWorkshop(@RequestBody WorkshopRequest request) {
+    public ApiResponse<Workshop> createWorkshop(@Valid @RequestBody WorkshopRequest request) {
         return ApiResponse.ok(masterDataService.createWorkshop(request));
     }
 
@@ -222,7 +223,7 @@ public class MomController {
 
     @PostMapping("/work-centers")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<WorkCenter> createWorkCenter(@RequestBody WorkCenterRequest request) {
+    public ApiResponse<WorkCenter> createWorkCenter(@Valid @RequestBody WorkCenterRequest request) {
         return ApiResponse.ok(masterDataService.createWorkCenter(request));
     }
 
@@ -237,7 +238,7 @@ public class MomController {
     @PostMapping("/work-centers/{workCenterId}/calendar")
     @RequirePermission({"mom:bom:write"})
     public ApiResponse<CalendarDay> upsertCalendarDay(@PathVariable String workCenterId,
-                                                      @RequestBody CalendarDayRequest request) {
+                                                      @Valid @RequestBody CalendarDayRequest request) {
         return ApiResponse.ok(masterDataService.upsertCalendarDay(workCenterId, request));
     }
 
@@ -253,7 +254,7 @@ public class MomController {
      */
     @PostMapping("/inventory/sync")
     @RequirePermission({"mom:plan:write"})
-    public ApiResponse<InventorySyncResult> syncInventory(@RequestBody(required = false) String body) {
+    public ApiResponse<InventorySyncResult> syncInventory(@Valid @RequestBody(required = false) String body) {
         return ApiResponse.ok(scmSnapshotClient.sync());
     }
 
@@ -289,13 +290,13 @@ public class MomController {
 
     @PostMapping("/boms")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<Bom> createBom(@RequestBody BomRequest request) {
+    public ApiResponse<Bom> createBom(@Valid @RequestBody BomRequest request) {
         return ApiResponse.ok(bomService.create(request));
     }
 
     @PutMapping("/boms/{bomId}")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<Bom> updateBom(@PathVariable String bomId, @RequestBody BomRequest request) {
+    public ApiResponse<Bom> updateBom(@PathVariable String bomId, @Valid @RequestBody BomRequest request) {
         return ApiResponse.ok(bomService.update(bomId, request));
     }
 
@@ -329,14 +330,14 @@ public class MomController {
 
     @PostMapping("/routings")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<Routing> createRouting(@RequestBody RoutingRequest request) {
+    public ApiResponse<Routing> createRouting(@Valid @RequestBody RoutingRequest request) {
         return ApiResponse.ok(routingService.create(request));
     }
 
     @PutMapping("/routings/{routingId}")
     @RequirePermission({"mom:bom:write"})
     public ApiResponse<Routing> updateRouting(@PathVariable String routingId,
-                                              @RequestBody RoutingRequest request) {
+                                              @Valid @RequestBody RoutingRequest request) {
         return ApiResponse.ok(routingService.update(routingId, request));
     }
 
@@ -363,28 +364,28 @@ public class MomController {
 
     @PostMapping("/ecns")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<Ecn> createEcn(@RequestBody EcnRequest request) {
+    public ApiResponse<Ecn> createEcn(@Valid @RequestBody EcnRequest request) {
         return ApiResponse.ok(ecnService.create(request));
     }
 
     @PostMapping("/ecns/{ecnId}/submit")
     @RequirePermission({"mom:bom:write"})
     public ApiResponse<Ecn> submitEcn(@PathVariable String ecnId,
-                                      @RequestBody(required = false) MomActionRequest request) {
+                                      @Valid @RequestBody(required = false) MomActionRequest request) {
         return ApiResponse.ok(ecnService.submit(ecnId, request));
     }
 
     @PostMapping("/ecns/{ecnId}/approve")
     @RequirePermission({"mom:bom:release"})
     public ApiResponse<Ecn> approveEcn(@PathVariable String ecnId,
-                                       @RequestBody(required = false) MomActionRequest request) {
+                                       @Valid @RequestBody(required = false) MomActionRequest request) {
         return ApiResponse.ok(ecnService.approve(ecnId, request));
     }
 
     @PostMapping("/ecns/{ecnId}/reject")
     @RequirePermission({"mom:bom:release"})
     public ApiResponse<Ecn> rejectEcn(@PathVariable String ecnId,
-                                      @RequestBody(required = false) MomActionRequest request) {
+                                      @Valid @RequestBody(required = false) MomActionRequest request) {
         return ApiResponse.ok(ecnService.reject(ecnId, request));
     }
 
@@ -412,14 +413,14 @@ public class MomController {
 
     @PostMapping("/mps")
     @RequirePermission({"mom:plan:write"})
-    public ApiResponse<Mps> createMps(@RequestBody MpsRequest request) {
+    public ApiResponse<Mps> createMps(@Valid @RequestBody MpsRequest request) {
         return ApiResponse.ok(planningService.create(request));
     }
 
     @PostMapping("/mps/{mpsId}/lines")
     @RequirePermission({"mom:plan:write"})
     public ApiResponse<Mps> addMpsLines(@PathVariable String mpsId,
-                                        @RequestBody List<MpsLineInput> lines) {
+                                        @Valid @RequestBody List<MpsLineInput> lines) {
         return ApiResponse.ok(planningService.addLines(mpsId, lines));
     }
 
@@ -451,7 +452,7 @@ public class MomController {
 
     @PostMapping("/mrp/runs")
     @RequirePermission({"mom:plan:run"})
-    public ApiResponse<MrpRunDetail> runMrp(@RequestBody MrpRunRequest request) {
+    public ApiResponse<MrpRunDetail> runMrp(@Valid @RequestBody MrpRunRequest request) {
         return ApiResponse.ok(mrpService.run(request));
     }
 
@@ -466,7 +467,7 @@ public class MomController {
     @PostMapping("/capacity/loads")
     @RequirePermission({"mom:plan:run"})
     public ApiResponse<List<CapacityLoad>> computeCapacityLoads(
-            @RequestBody CapacityLoadRequest request) {
+            @Valid @RequestBody CapacityLoadRequest request) {
         return ApiResponse.ok(capacityService.computeLoads(request));
     }
 
@@ -479,7 +480,7 @@ public class MomController {
 
     @PostMapping("/schedules")
     @RequirePermission({"mom:plan:run"})
-    public ApiResponse<ScheduleResult> schedule(@RequestBody ScheduleRequest request) {
+    public ApiResponse<ScheduleResult> schedule(@Valid @RequestBody ScheduleRequest request) {
         return ApiResponse.ok(capacityService.schedule(request));
     }
 
@@ -503,7 +504,7 @@ public class MomController {
     @PostMapping("/production-orders")
     @RequirePermission({"mom:plan:write"})
     public ApiResponse<ProductionOrder> createProductionOrder(
-            @RequestBody ProductionOrderRequest request) {
+            @Valid @RequestBody ProductionOrderRequest request) {
         return ApiResponse.ok(workOrderService.create(request));
     }
 
@@ -517,7 +518,7 @@ public class MomController {
     @RequirePermission({"mom:plan:write"})
     public ApiResponse<ProductionOrder> cancelProductionOrder(
             @PathVariable String orderId,
-            @RequestBody(required = false) MomActionRequest request) {
+            @Valid @RequestBody(required = false) MomActionRequest request) {
         return ApiResponse.ok(workOrderService.cancel(orderId, request));
     }
 
@@ -532,7 +533,7 @@ public class MomController {
 
     @PostMapping("/teams")
     @RequirePermission({"mom:execution:write"})
-    public ApiResponse<Team> createTeam(@RequestBody TeamRequest request) {
+    public ApiResponse<Team> createTeam(@Valid @RequestBody TeamRequest request) {
         return ApiResponse.ok(executionService.createTeam(request));
     }
 
@@ -547,7 +548,7 @@ public class MomController {
 
     @PostMapping("/workstations")
     @RequirePermission({"mom:execution:write"})
-    public ApiResponse<Workstation> createWorkstation(@RequestBody WorkstationRequest request) {
+    public ApiResponse<Workstation> createWorkstation(@Valid @RequestBody WorkstationRequest request) {
         return ApiResponse.ok(executionService.createWorkstation(request));
     }
 
@@ -563,7 +564,7 @@ public class MomController {
 
     @PostMapping("/dispatches")
     @RequirePermission({"mom:execution:write"})
-    public ApiResponse<Dispatch> dispatch(@RequestBody DispatchRequest request) {
+    public ApiResponse<Dispatch> dispatch(@Valid @RequestBody DispatchRequest request) {
         return ApiResponse.ok(executionService.dispatch(request));
     }
 
@@ -590,7 +591,7 @@ public class MomController {
     @PostMapping("/production-reports")
     @RequirePermission({"mom:execution:report"})
     public ApiResponse<ProductionReport> reportProduction(
-            @RequestBody ProductionReportRequest request) {
+            @Valid @RequestBody ProductionReportRequest request) {
         return ApiResponse.ok(executionService.report(request));
     }
 
@@ -604,7 +605,7 @@ public class MomController {
 
     @PostMapping("/barcodes")
     @RequirePermission({"mom:execution:write"})
-    public ApiResponse<Barcode> createBarcode(@RequestBody BarcodeRequest request) {
+    public ApiResponse<Barcode> createBarcode(@Valid @RequestBody BarcodeRequest request) {
         return ApiResponse.ok(executionService.createBarcode(request));
     }
 
@@ -623,7 +624,7 @@ public class MomController {
 
     @PostMapping("/andon-calls")
     @RequirePermission({"mom:execution:write"})
-    public ApiResponse<AndonCall> createAndonCall(@RequestBody AndonCallRequest request) {
+    public ApiResponse<AndonCall> createAndonCall(@Valid @RequestBody AndonCallRequest request) {
         return ApiResponse.ok(executionService.createAndonCall(request));
     }
 
@@ -637,7 +638,7 @@ public class MomController {
     @RequirePermission({"mom:execution:write"})
     public ApiResponse<AndonCall> resolveAndon(
             @PathVariable String callId,
-            @RequestBody(required = false) MomActionRequest request) {
+            @Valid @RequestBody(required = false) MomActionRequest request) {
         return ApiResponse.ok(executionService.resolveAndon(callId, request));
     }
 
@@ -661,7 +662,7 @@ public class MomController {
     @PostMapping("/sampling-plans")
     @RequirePermission({"mom:quality:write"})
     public ApiResponse<SamplingPlan> createSamplingPlan(
-            @RequestBody SamplingPlanRequest request) {
+            @Valid @RequestBody SamplingPlanRequest request) {
         return ApiResponse.ok(qualityService.createSamplingPlan(request));
     }
 
@@ -683,7 +684,7 @@ public class MomController {
 
     @PostMapping("/inspections")
     @RequirePermission({"mom:quality:inspect"})
-    public ApiResponse<Inspection> createInspection(@RequestBody InspectionRequest request) {
+    public ApiResponse<Inspection> createInspection(@Valid @RequestBody InspectionRequest request) {
         return ApiResponse.ok(qualityService.createInspection(request));
     }
 
@@ -696,14 +697,14 @@ public class MomController {
 
     @PostMapping("/ncrs")
     @RequirePermission({"mom:quality:write"})
-    public ApiResponse<Ncr> createNcr(@RequestBody NcrRequest request) {
+    public ApiResponse<Ncr> createNcr(@Valid @RequestBody NcrRequest request) {
         return ApiResponse.ok(qualityService.createNcr(request));
     }
 
     @PostMapping("/ncrs/{ncrId}/dispose")
     @RequirePermission({"mom:quality:write"})
     public ApiResponse<Ncr> disposeNcr(@PathVariable String ncrId,
-                                       @RequestBody NcrActionRequest request) {
+                                       @Valid @RequestBody NcrActionRequest request) {
         return ApiResponse.ok(qualityService.disposeNcr(ncrId, request));
     }
 
@@ -723,7 +724,7 @@ public class MomController {
 
     @PostMapping("/8d-reports")
     @RequirePermission({"mom:quality:write"})
-    public ApiResponse<EightDReport> createEightD(@RequestBody EightDRequest request) {
+    public ApiResponse<EightDReport> createEightD(@Valid @RequestBody EightDRequest request) {
         return ApiResponse.ok(qualityService.createEightD(request));
     }
 
@@ -753,7 +754,7 @@ public class MomController {
 
     @PostMapping("/spc/samples")
     @RequirePermission({"mom:quality:inspect"})
-    public ApiResponse<SpcSample> recordSpc(@RequestBody SpcSampleRequest request) {
+    public ApiResponse<SpcSample> recordSpc(@Valid @RequestBody SpcSampleRequest request) {
         return ApiResponse.ok(qualityService.recordSpc(request));
     }
 
@@ -778,7 +779,7 @@ public class MomController {
 
     @PostMapping("/equipment")
     @RequirePermission({"mom:equipment:write"})
-    public ApiResponse<Equipment> createEquipment(@RequestBody EquipmentRequest request) {
+    public ApiResponse<Equipment> createEquipment(@Valid @RequestBody EquipmentRequest request) {
         return ApiResponse.ok(equipmentService.createEquipment(request));
     }
 
@@ -793,7 +794,7 @@ public class MomController {
 
     @PostMapping("/equipment-check-plans")
     @RequirePermission({"mom:equipment:write"})
-    public ApiResponse<CheckPlan> createCheckPlan(@RequestBody CheckPlanRequest request) {
+    public ApiResponse<CheckPlan> createCheckPlan(@Valid @RequestBody CheckPlanRequest request) {
         return ApiResponse.ok(equipmentService.createCheckPlan(request));
     }
 
@@ -808,7 +809,7 @@ public class MomController {
 
     @PostMapping("/equipment-check-tasks")
     @RequirePermission({"mom:equipment:maintain"})
-    public ApiResponse<CheckTask> createCheckTask(@RequestBody CheckTaskRequest request) {
+    public ApiResponse<CheckTask> createCheckTask(@Valid @RequestBody CheckTaskRequest request) {
         return ApiResponse.ok(equipmentService.createCheckTask(request));
     }
 
@@ -816,7 +817,7 @@ public class MomController {
     @RequirePermission({"mom:equipment:maintain"})
     public ApiResponse<CheckTask> executeCheckTask(
             @PathVariable String taskId,
-            @RequestBody CheckTaskResultRequest request) {
+            @Valid @RequestBody CheckTaskResultRequest request) {
         return ApiResponse.ok(equipmentService.executeCheckTask(taskId, request));
     }
 
@@ -831,7 +832,7 @@ public class MomController {
     @PostMapping("/maintenance-orders")
     @RequirePermission({"mom:equipment:write"})
     public ApiResponse<MaintenanceOrder> createMaintenanceOrder(
-            @RequestBody MaintenanceOrderRequest request) {
+            @Valid @RequestBody MaintenanceOrderRequest request) {
         return ApiResponse.ok(equipmentService.createMaintenanceOrder(request));
     }
 
@@ -845,7 +846,7 @@ public class MomController {
     @RequirePermission({"mom:equipment:maintain"})
     public ApiResponse<MaintenanceOrder> completeMaintenance(
             @PathVariable String orderId,
-            @RequestBody(required = false) MaintenanceCompleteRequest request) {
+            @Valid @RequestBody(required = false) MaintenanceCompleteRequest request) {
         return ApiResponse.ok(equipmentService.completeMaintenance(orderId, request));
     }
 
@@ -860,7 +861,7 @@ public class MomController {
     @PostMapping("/spare-part-issues")
     @RequirePermission({"mom:equipment:maintain"})
     public ApiResponse<SparePartIssue> createSparePartIssue(
-            @RequestBody SparePartIssueRequest request) {
+            @Valid @RequestBody SparePartIssueRequest request) {
         return ApiResponse.ok(equipmentService.createSparePartIssue(request));
     }
 
@@ -876,7 +877,7 @@ public class MomController {
     @PostMapping("/equipment-downtimes")
     @RequirePermission({"mom:equipment:maintain"})
     public ApiResponse<EquipmentDowntime> createEquipmentDowntime(
-            @RequestBody EquipmentDowntimeRequest request) {
+            @Valid @RequestBody EquipmentDowntimeRequest request) {
         return ApiResponse.ok(equipmentService.createDowntime(request));
     }
 
@@ -900,7 +901,7 @@ public class MomController {
 
     @PostMapping("/iot/readings")
     @RequirePermission({"mom:equipment:write"})
-    public ApiResponse<IotReading> ingestIotReading(@RequestBody IotReadingRequest request) {
+    public ApiResponse<IotReading> ingestIotReading(@Valid @RequestBody IotReadingRequest request) {
         return ApiResponse.ok(equipmentService.ingestIot(request));
     }
 
@@ -924,7 +925,7 @@ public class MomController {
 
     @PostMapping("/cost/standards")
     @RequirePermission({"mom:cost:run"})
-    public ApiResponse<CostStandard> createCostStandard(@RequestBody CostStandardRequest request) {
+    public ApiResponse<CostStandard> createCostStandard(@Valid @RequestBody CostStandardRequest request) {
         return ApiResponse.ok(costStandardService.create(request));
     }
 
@@ -933,7 +934,7 @@ public class MomController {
      */
     @PostMapping("/cost/standards/rollup")
     @RequirePermission({"mom:cost:run"})
-    public ApiResponse<CostStandard> rollupCostStandard(@RequestBody CostRollupRequest request) {
+    public ApiResponse<CostStandard> rollupCostStandard(@Valid @RequestBody CostRollupRequest request) {
         return ApiResponse.ok(costStandardService.rollup(request));
     }
 
@@ -953,7 +954,7 @@ public class MomController {
 
     @PostMapping("/cost/collect")
     @RequirePermission({"mom:cost:run"})
-    public ApiResponse<CostCollection> collectCost(@RequestBody CostCollectRequest request) {
+    public ApiResponse<CostCollection> collectCost(@Valid @RequestBody CostCollectRequest request) {
         return ApiResponse.ok(costService.collect(request));
     }
 
@@ -971,7 +972,7 @@ public class MomController {
 
     @PostMapping("/cost/run")
     @RequirePermission({"mom:cost:run"})
-    public ApiResponse<CostRun> runCostSettlement(@RequestBody CostRunRequest request) {
+    public ApiResponse<CostRun> runCostSettlement(@Valid @RequestBody CostRunRequest request) {
         return ApiResponse.ok(costService.settle(request));
     }
 

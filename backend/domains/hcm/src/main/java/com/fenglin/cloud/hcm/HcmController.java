@@ -3,6 +3,7 @@ package com.fenglin.cloud.hcm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -42,7 +43,7 @@ import com.fenglin.cloud.hcm.HcmDtos.UpdatePositionRequest;
  */
 @Tag(name = "人力资本 · Hcm")
 @RestController
-@RequestMapping("/api/hcm")
+@RequestMapping({"/api/v1/hcm", "/api/hcm"})
 public class HcmController {
 
     private final HcmOrgService orgService;
@@ -78,7 +79,7 @@ public class HcmController {
     @PostMapping("/departments")
     @RequirePermission({"hcm:org:write"})
     public ApiResponse<Department> createDepartment(
-            @RequestBody CreateDepartmentRequest request) {
+            @Valid @RequestBody CreateDepartmentRequest request) {
         return ApiResponse.ok(orgService.createDepartment(request));
     }
 
@@ -86,7 +87,7 @@ public class HcmController {
     @RequirePermission({"hcm:org:write"})
     public ApiResponse<Department> updateDepartment(
             @PathVariable String departmentId,
-            @RequestBody UpdateDepartmentRequest request) {
+            @Valid @RequestBody UpdateDepartmentRequest request) {
         return ApiResponse.ok(orgService.updateDepartment(departmentId, request));
     }
 
@@ -104,14 +105,14 @@ public class HcmController {
 
     @PostMapping("/positions")
     @RequirePermission({"hcm:org:write"})
-    public ApiResponse<Position> createPosition(@RequestBody CreatePositionRequest request) {
+    public ApiResponse<Position> createPosition(@Valid @RequestBody CreatePositionRequest request) {
         return ApiResponse.ok(orgService.createPosition(request));
     }
 
     @PutMapping("/positions/{positionId}")
     @RequirePermission({"hcm:org:write"})
     public ApiResponse<Position> updatePosition(@PathVariable String positionId,
-                                                @RequestBody UpdatePositionRequest request) {
+                                                @Valid @RequestBody UpdatePositionRequest request) {
         return ApiResponse.ok(orgService.updatePosition(positionId, request));
     }
 
@@ -130,7 +131,7 @@ public class HcmController {
 
     @PutMapping("/headcount")
     @RequirePermission({"hcm:org:write"})
-    public ApiResponse<Headcount> upsertHeadcount(@RequestBody HeadcountRequest request) {
+    public ApiResponse<Headcount> upsertHeadcount(@Valid @RequestBody HeadcountRequest request) {
         return ApiResponse.ok(orgService.upsertHeadcount(request));
     }
 
@@ -155,7 +156,7 @@ public class HcmController {
 
     @PostMapping("/employees")
     @RequirePermission({"hcm:employee:write"})
-    public ApiResponse<EmployeeDetail> onboard(@RequestBody OnboardRequest request) {
+    public ApiResponse<EmployeeDetail> onboard(@Valid @RequestBody OnboardRequest request) {
         return ApiResponse.ok(employeeService.onboard(request));
     }
 
@@ -163,21 +164,21 @@ public class HcmController {
     @RequirePermission({"hcm:employee:write"})
     public ApiResponse<EmployeeDetail> regularize(
             @PathVariable String employeeId,
-            @RequestBody(required = false) RegularizeRequest request) {
+            @Valid @RequestBody(required = false) RegularizeRequest request) {
         return ApiResponse.ok(employeeService.regularize(employeeId, request));
     }
 
     @PostMapping("/employees/{employeeId}/transfer")
     @RequirePermission({"hcm:employee:write"})
     public ApiResponse<EmployeeDetail> transfer(@PathVariable String employeeId,
-                                                @RequestBody TransferRequest request) {
+                                                @Valid @RequestBody TransferRequest request) {
         return ApiResponse.ok(employeeService.transfer(employeeId, request));
     }
 
     @PostMapping("/employees/{employeeId}/offboard")
     @RequirePermission({"hcm:employee:offboard"})
     public ApiResponse<EmployeeDetail> offboard(@PathVariable String employeeId,
-                                                @RequestBody OffboardRequest request) {
+                                                @Valid @RequestBody OffboardRequest request) {
         return ApiResponse.ok(employeeService.offboard(employeeId, request));
     }
 
@@ -196,7 +197,7 @@ public class HcmController {
     @PostMapping("/employees/{employeeId}/contracts")
     @RequirePermission({"hcm:employee:write"})
     public ApiResponse<Contract> addContract(@PathVariable String employeeId,
-                                             @RequestBody ContractRequest request) {
+                                             @Valid @RequestBody ContractRequest request) {
         return ApiResponse.ok(employeeService.addContract(employeeId, request));
     }
 

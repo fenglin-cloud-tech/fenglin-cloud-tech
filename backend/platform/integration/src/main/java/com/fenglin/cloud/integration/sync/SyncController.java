@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,7 +32,7 @@ import com.fenglin.cloud.integration.sync.SyncDtos.RunView;
  */
 @Tag(name = "集成中台 · Sync")
 @RestController
-@RequestMapping("/api/admin/connectors")
+@RequestMapping({"/api/v1/admin/connectors", "/api/admin/connectors"})
 @RequirePermission({"admin.connector.write"})
 public class SyncController {
 
@@ -56,7 +57,7 @@ public class SyncController {
     public ResponseEntity<ApiResponse<JobView>> create(
             @PathVariable String instanceId,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
-            @RequestBody JobCreateRequest request) {
+            @Valid @RequestBody JobCreateRequest request) {
         String idempotencyKey = idempotency.requireKey(key);
         JobView view = service.createJob(instanceId, request);
         idempotency.remember("connector.sync.job.create:" + instanceId, idempotencyKey,
@@ -68,7 +69,7 @@ public class SyncController {
     public ResponseEntity<ApiResponse<RunView>> run(
             @PathVariable String jobId,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
-            @RequestBody(required = false) RunRequest request) {
+            @Valid @RequestBody(required = false) RunRequest request) {
         idempotency.requireKey(key);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(ApiResponse.ok(
                 service.run(jobId, request == null

@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 临床域请求/响应模型：字段与 contracts/healthcare.openapi.yaml 的 schema 逐项对齐。
  */
@@ -17,14 +19,14 @@ public final class ClnDtos {
     public record Address(String province, String city, String district, String detail) {
     }
 
-    public record PatientCreateRequest(String name, String gender, String birthDate, String idType,
+    public record PatientCreateRequest(@NotBlank String name, String gender, String birthDate, String idType,
                                        String idNo, String phone, String insuranceType,
                                        String insuranceNo, String primaryCampusId,
                                        String guardianName, String guardianPhone, Address address,
                                        Boolean privacyConsent, String allergySummary) {
     }
 
-    public record PatientUpdateRequest(String name, String gender, String birthDate, String phone,
+    public record PatientUpdateRequest(@NotBlank String name, String gender, String birthDate, String phone,
                                        String insuranceType, String insuranceNo,
                                        String primaryCampusId, String guardianName,
                                        String guardianPhone, Address address, String allergySummary,
@@ -67,7 +69,7 @@ public final class ClnDtos {
     public record PatientSplitRequest(String reason, Boolean restoreIdentifiers) {
     }
 
-    public record PatientIdentifierRequest(String idType, String idNo, String issuer,
+    public record PatientIdentifierRequest(String idType, @NotBlank String idNo, String issuer,
                                            Boolean isPrimary) {
     }
 
@@ -82,8 +84,8 @@ public final class ClnDtos {
 
     // ---------------------------------------------------------------- 号源与挂号
 
-    public record SlotCreateRequest(String campusId, String departmentId, String doctorId,
-                                    String doctorName, String slotDate, String period,
+    public record SlotCreateRequest(String campusId, String departmentId, @NotBlank String doctorId,
+                                    @NotBlank String doctorName, String slotDate, String period,
                                     String startTime, String endTime, String regType,
                                     BigDecimal feeAmount, Integer capacity) {
     }
@@ -190,7 +192,7 @@ public final class ClnDtos {
                                 String overrideReason, String note) {
     }
 
-    public record VisitTransferRequest(String toDepartmentId, String toDoctorId, String reason) {
+    public record VisitTransferRequest(@NotBlank String toDepartmentId, String toDoctorId, @NotBlank String reason) {
     }
 
     public record QueueSkipRequest(String reason) {

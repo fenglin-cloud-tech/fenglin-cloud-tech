@@ -1,6 +1,14 @@
 // 使用带编译器的完整构建，便于以 template 字符串交付独立微应用
 import { computed, createApp, onMounted, reactive } from 'vue/dist/vue.esm-bundler.js'
 
+// URL 版本化：对外统一使用 /api/v1 前缀；网关与服务端保留 /api 兼容别名，存量调用不受影响
+function withApiVersion(path) {
+  if (typeof path !== 'string' || !path.startsWith('/api/') || path.startsWith('/api/v1/')) {
+    return path
+  }
+  return `/api/v1${path.slice(4)}`
+}
+
 const STYLE_ID = 'fl-expense-app-style'
 let currentApp = null
 
@@ -96,7 +104,7 @@ export function mount(el, props) {
     Boolean(state.employee && state.employee.canSubmit && !state.authExpired))
 
   async function request(path, options = {}) {
-    const response = await fetch(`${props.apiBase}${path}`, {
+    const response = await fetch(`${props.apiBase}${withApiVersion(path)}`, {
       method: options.method || 'GET',
       headers: {
         'Content-Type': 'application/json',

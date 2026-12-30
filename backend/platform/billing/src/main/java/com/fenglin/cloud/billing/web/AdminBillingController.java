@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,7 +37,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "计费 · AdminBilling")
 @RestController
-@RequestMapping("/api/admin/billing")
+@RequestMapping({"/api/v1/admin/billing", "/api/admin/billing"})
 public class AdminBillingController {
 
     private final PlanCatalogService plans;
@@ -84,7 +85,7 @@ public class AdminBillingController {
     @PostMapping("/plans")
     @RequirePermission({"admin.billing.price"})
     public ApiResponse<BillingDtos.PlanDetail> createPlan(
-            @RequestBody BillingDtos.CreatePlanRequest request,
+            @Valid @RequestBody BillingDtos.CreatePlanRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         return ApiResponse.ok(idem("plan.create", key, request,
                 BillingDtos.PlanDetail.class, () -> plans.createPlan(request)));
@@ -93,7 +94,7 @@ public class AdminBillingController {
     @PostMapping("/plans/{planCode}/versions")
     @RequirePermission({"admin.billing.price"})
     public ApiResponse<BillingDtos.PlanDetail> createVersion(
-            @PathVariable String planCode, @RequestBody BillingDtos.VersionRequest request,
+            @PathVariable String planCode, @Valid @RequestBody BillingDtos.VersionRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         return ApiResponse.ok(idem("plan.version:" + planCode, key, request,
                 BillingDtos.PlanDetail.class, () -> plans.createVersion(planCode, request)));
@@ -121,7 +122,7 @@ public class AdminBillingController {
     @PostMapping("/subscriptions")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> createSubscription(
-            @RequestBody BillingDtos.CreateSubscriptionRequest request,
+            @Valid @RequestBody BillingDtos.CreateSubscriptionRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         String idempotencyKey = resolveKey(key, request == null ? null : request.idempotencyKey());
         if (idempotencyKey == null) {
@@ -136,7 +137,7 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> activate(
             @PathVariable String subscriptionId,
-            @RequestBody(required = false) BillingDtos.ActivateRequest request) {
+            @Valid @RequestBody(required = false) BillingDtos.ActivateRequest request) {
         return ApiResponse.ok(subscriptions.activate(subscriptionId,
                 request == null ? null : request.reason()));
     }
@@ -145,21 +146,21 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> changePlan(
             @PathVariable String subscriptionId,
-            @RequestBody BillingDtos.ChangePlanRequest request) {
+            @Valid @RequestBody BillingDtos.ChangePlanRequest request) {
         return ApiResponse.ok(subscriptions.changePlan(subscriptionId, request));
     }
 
     @PostMapping("/subscriptions/{subscriptionId}/seats")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> changeSeats(
-            @PathVariable String subscriptionId, @RequestBody BillingDtos.SeatsRequest request) {
+            @PathVariable String subscriptionId, @Valid @RequestBody BillingDtos.SeatsRequest request) {
         return ApiResponse.ok(subscriptions.changeSeats(subscriptionId, request));
     }
 
     @PostMapping("/subscriptions/{subscriptionId}/items")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> changeItem(
-            @PathVariable String subscriptionId, @RequestBody BillingDtos.ItemRequest request) {
+            @PathVariable String subscriptionId, @Valid @RequestBody BillingDtos.ItemRequest request) {
         return ApiResponse.ok(subscriptions.changeItem(subscriptionId, request));
     }
 
@@ -172,7 +173,7 @@ public class AdminBillingController {
     @PostMapping("/subscriptions/{subscriptionId}/suspend")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> suspend(
-            @PathVariable String subscriptionId, @RequestBody BillingDtos.LifecycleRequest request) {
+            @PathVariable String subscriptionId, @Valid @RequestBody BillingDtos.LifecycleRequest request) {
         return ApiResponse.ok(subscriptions.suspend(subscriptionId,
                 request == null ? null : request.reason()));
     }
@@ -186,7 +187,8 @@ public class AdminBillingController {
     @PostMapping("/subscriptions/{subscriptionId}/cancel")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> cancel(
-            @PathVariable String subscriptionId, @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
+                        @PathVariable String subscriptionId,
+            @Valid @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
         return ApiResponse.ok(subscriptions.cancel(subscriptionId,
                 request == null ? null : request.reason()));
     }
@@ -216,14 +218,14 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.BillView> voidBill(
             @PathVariable String billId,
-            @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
+            @Valid @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
         return ApiResponse.ok(bills.voidBill(billId, request == null ? null : request.reason()));
     }
 
     @PostMapping("/bills/{billId}/payments")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.PaymentView> registerPayment(
-            @PathVariable String billId, @RequestBody BillingDtos.PaymentRequest request,
+            @PathVariable String billId, @Valid @RequestBody BillingDtos.PaymentRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         return ApiResponse.ok(idem("payment.register:" + billId, key, request,
                 BillingDtos.PaymentView.class,
@@ -241,7 +243,7 @@ public class AdminBillingController {
     @PostMapping("/bills/{billId}/payment-orders")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.PaymentOrderView> createPaymentOrder(
-            @PathVariable String billId, @RequestBody BillingDtos.PaymentOrderRequest request,
+            @PathVariable String billId, @Valid @RequestBody BillingDtos.PaymentOrderRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         String idempotencyKey = resolveKey(key, request == null ? null : request.idempotencyKey());
         return ApiResponse.ok(paymentGateway.createOrder(billId, request, idempotencyKey));
@@ -291,7 +293,7 @@ public class AdminBillingController {
     @PostMapping("/bills/{billId}/invoices")
     @RequirePermission({"admin.billing.invoice"})
     public ApiResponse<BillingDtos.InvoiceView> applyInvoice(
-            @PathVariable String billId, @RequestBody BillingDtos.InvoiceApplyRequest request,
+            @PathVariable String billId, @Valid @RequestBody BillingDtos.InvoiceApplyRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         return ApiResponse.ok(idem("invoice.apply:" + billId, key, request,
                 BillingDtos.InvoiceView.class, () -> invoices.apply(billId, request)));
@@ -306,7 +308,7 @@ public class AdminBillingController {
     @PostMapping("/invoices/{invoiceId}/issue")
     @RequirePermission({"admin.billing.invoice"})
     public ApiResponse<BillingDtos.InvoiceView> issueInvoice(
-            @PathVariable String invoiceId, @RequestBody BillingDtos.InvoiceIssueRequest request) {
+            @PathVariable String invoiceId, @Valid @RequestBody BillingDtos.InvoiceIssueRequest request) {
         return ApiResponse.ok(invoices.issue(invoiceId, request));
     }
 
@@ -320,7 +322,7 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.invoice"})
     public ApiResponse<BillingDtos.InvoiceView> submitInvoice(
             @PathVariable String invoiceId,
-            @RequestBody(required = false) BillingDtos.InvoiceSubmitRequest request) {
+            @Valid @RequestBody(required = false) BillingDtos.InvoiceSubmitRequest request) {
         return ApiResponse.ok(invoices.submit(invoiceId, request));
     }
 
@@ -328,7 +330,7 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.invoice"})
     public ApiResponse<BillingDtos.InvoiceView> redFlush(
             @PathVariable String invoiceId,
-            @RequestBody(required = false) BillingDtos.RedFlushRequest request) {
+            @Valid @RequestBody(required = false) BillingDtos.RedFlushRequest request) {
         return ApiResponse.ok(invoices.redFlush(invoiceId, request));
     }
 
@@ -338,7 +340,7 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.ProrationPreview> prorationPreview(
             @PathVariable String subscriptionId,
-            @RequestBody BillingDtos.AdjustmentRequest request) {
+            @Valid @RequestBody BillingDtos.AdjustmentRequest request) {
         return ApiResponse.ok(prorations.preview(subscriptionId, request));
     }
 
@@ -346,7 +348,7 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.AdjustmentView> createAdjustment(
             @PathVariable String subscriptionId,
-            @RequestBody BillingDtos.AdjustmentRequest request,
+            @Valid @RequestBody BillingDtos.AdjustmentRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         String idempotencyKey = resolveKey(key,
                 request == null ? null : request.idempotencyKey());
@@ -392,7 +394,7 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.AdjustmentView> voidAdjustment(
             @PathVariable String adjustmentId,
-            @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
+            @Valid @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
         return ApiResponse.ok(prorations.voidAdjustment(adjustmentId,
                 request == null ? null : request.reason()));
     }
@@ -402,7 +404,7 @@ public class AdminBillingController {
     public ApiResponse<BillingDtos.RefundView> requestRefund(
             @RequestParam String subscriptionId,
             @RequestParam(required = false) String billId,
-            @RequestBody BillingDtos.RefundRequest request,
+            @Valid @RequestBody BillingDtos.RefundRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         String idempotencyKey = resolveKey(key,
                 request == null ? null : request.idempotencyKey());
@@ -449,14 +451,14 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.RefundView> rejectRefund(
             @PathVariable String refundId,
-            @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
+            @Valid @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
         return ApiResponse.ok(refunds.reject(refundId, request == null ? null : request.reason()));
     }
 
     @PostMapping("/refunds/{refundId}/pay")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.RefundView> payRefund(
-            @PathVariable String refundId, @RequestBody BillingDtos.RefundSettleRequest request) {
+            @PathVariable String refundId, @Valid @RequestBody BillingDtos.RefundSettleRequest request) {
         return ApiResponse.ok(refunds.pay(refundId, request));
     }
 

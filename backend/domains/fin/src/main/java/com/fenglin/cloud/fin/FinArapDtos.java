@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 应收应付接口出参/入参：与 ecosystem/contracts/openapi/fin.yaml 的 AR/AP schema 一一对应。
  */
@@ -24,7 +26,7 @@ public final class FinArapDtos {
     public record PartnerPage(List<Partner> items, int total, int page, int size) {
     }
 
-    public record CreatePartnerRequest(String type, String code, String name, String taxNo,
+    public record CreatePartnerRequest(String type, @NotBlank String code, @NotBlank String name, String taxNo,
                                        BigDecimal creditLimit, Integer creditDays,
                                        String contactName, String contactPhone,
                                        String contactEmail, String status, String remark) {
@@ -57,7 +59,7 @@ public final class FinArapDtos {
                                 Map<String, Integer> statusCounts, ArCreditSummary credit) {
     }
 
-    public record CreateArInvoiceRequest(String invoiceDate, String dueDate, String customerId,
+    public record CreateArInvoiceRequest(String invoiceDate, String dueDate, @NotBlank String customerId,
                                          String source, String sourceRef, String contractNo,
                                          String currency, BigDecimal amountNet, BigDecimal taxRate,
                                          BigDecimal taxAmount, String description) {
@@ -81,7 +83,7 @@ public final class FinArapDtos {
                                 Map<String, Integer> statusCounts) {
     }
 
-    public record CreateArReceiptRequest(String receiptDate, String customerId, BigDecimal amount,
+    public record CreateArReceiptRequest(String receiptDate, @NotBlank String customerId, BigDecimal amount,
                                          String method, String referenceNo, String currency,
                                          String remark) {
     }
@@ -146,7 +148,7 @@ public final class FinArapDtos {
                                 Map<String, Integer> statusCounts) {
     }
 
-    public record CreateApInvoiceRequest(String invoiceDate, String dueDate, String supplierId,
+    public record CreateApInvoiceRequest(String invoiceDate, String dueDate, @NotBlank String supplierId,
                                          String source, String sourceRef, String currency,
                                          BigDecimal amountNet, BigDecimal taxRate,
                                          BigDecimal taxAmount, String expenseAccountCode,
@@ -166,7 +168,7 @@ public final class FinArapDtos {
                                 Map<String, Integer> statusCounts) {
     }
 
-    public record CreateApPaymentRequest(String paymentDate, String supplierId, BigDecimal amount,
+    public record CreateApPaymentRequest(String paymentDate, @NotBlank String supplierId, BigDecimal amount,
                                          String paymentType, String method, String referenceNo,
                                          String currency, String remark) {
     }

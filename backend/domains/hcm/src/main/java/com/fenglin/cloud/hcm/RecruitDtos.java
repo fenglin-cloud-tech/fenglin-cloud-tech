@@ -3,6 +3,8 @@ package com.fenglin.cloud.hcm;
 import java.math.BigDecimal;
 import java.util.List;
 
+import jakarta.validation.constraints.NotBlank;
+
 import com.fenglin.cloud.hcm.HcmDtos.Attachment;
 
 /**
@@ -54,27 +56,27 @@ public final class RecruitDtos {
                                   List<Interview> interviews, List<Offer> offers) {
     }
 
-    public record RequisitionRequest(String requisitionNo, String title, String departmentId,
-                                     String positionId, Integer headcount, String employmentType,
-                                     String ownerEmployeeId, String description) {
+    public record RequisitionRequest(@NotBlank String requisitionNo, @NotBlank String title,
+                                     @NotBlank String departmentId, @NotBlank String positionId, Integer headcount,
+                                     @NotBlank String employmentType, String ownerEmployeeId, String description) {
     }
 
-    public record RequisitionStatusRequest(String status, String reason) {
+    public record RequisitionStatusRequest(@NotBlank String status, String reason) {
     }
 
-    public record CandidateRequest(String requisitionId, String name, String mobile, String email,
-                                   String source, String currentCompany, BigDecimal expectedSalary,
+    public record CandidateRequest(@NotBlank String requisitionId, @NotBlank String name, String mobile, String email,
+                                   @NotBlank String source, String currentCompany, BigDecimal expectedSalary,
                                    Attachment resume, String ownerEmployeeId) {
     }
 
-    public record CandidateStageRequest(String stage, String reason) {
+    public record CandidateStageRequest(@NotBlank String stage, String reason) {
     }
 
     public record InterviewRequest(Integer roundNo, String roundName, String interviewerEmployeeId,
-                                   String scheduledAt, Integer durationMinutes, String mode) {
+                                   String scheduledAt, Integer durationMinutes, @NotBlank String mode) {
     }
 
-    public record InterviewFeedbackRequest(String feedback, Integer score, String result) {
+    public record InterviewFeedbackRequest(@NotBlank String feedback, Integer score, String result) {
     }
 
     public record OfferRequest(BigDecimal baseSalary, BigDecimal bonus, String currency,

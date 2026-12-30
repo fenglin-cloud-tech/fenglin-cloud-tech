@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 import com.fenglin.cloud.oac.OacDtos.Option;
 
 /**
@@ -39,7 +41,7 @@ public final class OacAdminDtos {
                           String statusLabel, String remark, String updatedAt) {
     }
 
-    public record VehicleSaveRequest(String plateNo, String model, Integer seats, String status,
+    public record VehicleSaveRequest(@NotBlank String plateNo, String model, Integer seats, String status,
                                      String remark) {
     }
 
@@ -48,7 +50,7 @@ public final class OacAdminDtos {
                          String updatedAt) {
     }
 
-    public record DriverSaveRequest(String name, String phone, String licenseNo,
+    public record DriverSaveRequest(@NotBlank String name, String phone, @NotBlank String licenseNo,
                                     String licenseType, String status) {
     }
 
@@ -64,7 +66,7 @@ public final class OacAdminDtos {
                               String updatedAt) {
     }
 
-    public record TripRequest(String purpose, String origin, String destination,
+    public record TripRequest(@NotBlank String purpose, String origin, @NotBlank String destination,
                               Integer passengerCount, String startTime, String endTime,
                               String departmentId) {
     }
@@ -90,7 +92,7 @@ public final class OacAdminDtos {
                           String updatedAt) {
     }
 
-    public record VisitorRequest(String visitorName, String company, String phone, String hostId,
+    public record VisitorRequest(@NotBlank String visitorName, String company, String phone, @NotBlank String hostId,
                                  String hostName, String purpose, String visitStart,
                                  String visitEnd, String eamVisitId, String remark) {
     }
@@ -105,7 +107,7 @@ public final class OacAdminDtos {
                              String revokedBy, String revokedAt, String remark) {
     }
 
-    public record AccessPassRequest(String visitorId, String gateId, String area,
+    public record AccessPassRequest(@NotBlank String visitorId, @NotBlank String gateId, String area,
                                     String validFrom, String validTo, String eamAccessId,
                                     String remark) {
     }
@@ -117,8 +119,8 @@ public final class OacAdminDtos {
                              String status, String updatedAt) {
     }
 
-    public record SupplyItemRequest(String code, String name, String category, String unit,
-                                    BigDecimal unitPrice, String scmMaterialCode,
+    public record SupplyItemRequest(@NotBlank String code, @NotBlank String name, String category,
+                                    @NotBlank String unit, BigDecimal unitPrice, String scmMaterialCode,
                                     Integer safetyStock, String status) {
     }
 
@@ -160,8 +162,8 @@ public final class OacAdminDtos {
                            String updatedAt) {
     }
 
-    public record MealMenuRequest(String menuDate, String mealType, String items,
-                                  BigDecimal price, String cutoffTime, String status) {
+    public record MealMenuRequest(String menuDate, String mealType, @NotBlank String items,
+                                  BigDecimal price, @NotBlank String cutoffTime, String status) {
     }
 
     public record MealOrder(String id, String orderNo, String menuId, String menuDate,
@@ -172,7 +174,7 @@ public final class OacAdminDtos {
                             String updatedAt) {
     }
 
-    public record MealOrderRequest(String menuId, Integer quantity, String remark) {
+    public record MealOrderRequest(@NotBlank String menuId, Integer quantity, String remark) {
     }
 
     public record MealSubsidy(String id, String period, String userId, String userName,
@@ -195,7 +197,7 @@ public final class OacAdminDtos {
                            String statusLabel, String remark, String updatedAt) {
     }
 
-    public record DormRoomRequest(String building, String roomNo, Integer capacity,
+    public record DormRoomRequest(@NotBlank String building, @NotBlank String roomNo, Integer capacity,
                                   String gender, String status, String remark) {
     }
 
@@ -206,7 +208,7 @@ public final class OacAdminDtos {
                                  String createdAt, String updatedAt) {
     }
 
-    public record DormAssignmentRequest(String roomId, String employeeId, String employeeName,
+    public record DormAssignmentRequest(@NotBlank String roomId, @NotBlank String employeeId, String employeeName,
                                         String departmentId, String bedNo, String checkInDate,
                                         String remark) {
     }
@@ -225,7 +227,7 @@ public final class OacAdminDtos {
                                String submittedAt, String createdAt, String updatedAt) {
     }
 
-    public record AdminExpenseRequest(String category, String title, BigDecimal amount,
+    public record AdminExpenseRequest(String category, @NotBlank String title, BigDecimal amount,
                                       String occurredOn, String departmentId, String description) {
     }
 
@@ -249,7 +251,7 @@ public final class OacAdminDtos {
                                  String status, String updatedAt) {
     }
 
-    public record ServiceCatalogRequest(String code, String name, String category,
+    public record ServiceCatalogRequest(@NotBlank String code, @NotBlank String name, String category,
                                         Integer slaHours, String description, String status) {
     }
 
@@ -263,7 +265,7 @@ public final class OacAdminDtos {
                          String createdAt, String updatedAt) {
     }
 
-    public record TicketCreateRequest(String catalogId, String title, String description,
+    public record TicketCreateRequest(@NotBlank String catalogId, @NotBlank String title, String description,
                                       String priority, String departmentId, String location,
                                       String remark) {
     }

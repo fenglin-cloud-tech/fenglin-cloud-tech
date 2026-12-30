@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,7 +36,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
  */
 @Tag(name = "身份与权限 · TenantMemberAdmin")
 @RestController
-@RequestMapping("/api/admin/console/tenants/{tenantId}/members")
+@RequestMapping({"/api/v1/admin/console/tenants/{tenantId}/members", "/api/admin/console/tenants/{tenantId}/members"})
 public class TenantMemberAdminController {
 
     private final JdbcTemplate jdbc;
@@ -98,7 +99,7 @@ public class TenantMemberAdminController {
     @RequirePermission({"admin.tenant.write"})
     public ApiResponse<Map<String, Object>> assignRoles(@PathVariable String tenantId,
                                                         @PathVariable String userId,
-                                                        @RequestBody AssignTenantRolesRequest request) {
+                                                        @Valid @RequestBody AssignTenantRolesRequest request) {
         requireTenant(tenantId);
         Integer member = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM tenant_membership WHERE tenant_id = ? AND user_id = ?

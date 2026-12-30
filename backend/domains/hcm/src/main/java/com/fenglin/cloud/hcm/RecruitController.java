@@ -3,6 +3,7 @@ package com.fenglin.cloud.hcm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,7 +40,7 @@ import com.fenglin.cloud.hcm.RecruitDtos.RequisitionStatusRequest;
  */
 @Tag(name = "人力资本 · Recruit")
 @RestController
-@RequestMapping("/api/hcm/recruit")
+@RequestMapping({"/api/v1/hcm/recruit", "/api/hcm/recruit"})
 public class RecruitController {
 
     private final RecruitService recruitService;
@@ -71,14 +72,14 @@ public class RecruitController {
 
     @PostMapping("/requisitions")
     @RequirePermission({"hcm:recruit:write"})
-    public ApiResponse<Requisition> createRequisition(@RequestBody RequisitionRequest request) {
+    public ApiResponse<Requisition> createRequisition(@Valid @RequestBody RequisitionRequest request) {
         return ApiResponse.ok(recruitService.createRequisition(request));
     }
 
     @PutMapping("/requisitions/{requisitionId}")
     @RequirePermission({"hcm:recruit:write"})
     public ApiResponse<Requisition> updateRequisition(@PathVariable String requisitionId,
-                                                      @RequestBody RequisitionRequest request) {
+                                                      @Valid @RequestBody RequisitionRequest request) {
         return ApiResponse.ok(recruitService.updateRequisition(requisitionId, request));
     }
 
@@ -86,7 +87,7 @@ public class RecruitController {
     @RequirePermission({"hcm:recruit:write"})
     public ApiResponse<Requisition> changeRequisitionStatus(
             @PathVariable String requisitionId,
-            @RequestBody RequisitionStatusRequest request) {
+            @Valid @RequestBody RequisitionStatusRequest request) {
         return ApiResponse.ok(recruitService.changeRequisitionStatus(requisitionId, request));
     }
 
@@ -111,7 +112,7 @@ public class RecruitController {
 
     @PostMapping("/candidates")
     @RequirePermission({"hcm:recruit:write"})
-    public ApiResponse<CandidateDetail> createCandidate(@RequestBody CandidateRequest request) {
+    public ApiResponse<CandidateDetail> createCandidate(@Valid @RequestBody CandidateRequest request) {
         return ApiResponse.ok(recruitService.createCandidate(request));
     }
 
@@ -119,7 +120,7 @@ public class RecruitController {
     @RequirePermission({"hcm:recruit:write"})
     public ApiResponse<CandidateDetail> changeCandidateStage(
             @PathVariable String candidateId,
-            @RequestBody CandidateStageRequest request) {
+            @Valid @RequestBody CandidateStageRequest request) {
         return ApiResponse.ok(recruitService.changeCandidateStage(candidateId, request));
     }
 
@@ -134,14 +135,14 @@ public class RecruitController {
     @PostMapping("/candidates/{candidateId}/interviews")
     @RequirePermission({"hcm:recruit:write"})
     public ApiResponse<Interview> scheduleInterview(@PathVariable String candidateId,
-                                                    @RequestBody InterviewRequest request) {
+                                                    @Valid @RequestBody InterviewRequest request) {
         return ApiResponse.ok(recruitService.scheduleInterview(candidateId, request));
     }
 
     @PostMapping("/interviews/{interviewId}/feedback")
     @RequirePermission({"hcm:recruit:write"})
     public ApiResponse<Interview> submitFeedback(@PathVariable String interviewId,
-                                                 @RequestBody InterviewFeedbackRequest request) {
+                                                 @Valid @RequestBody InterviewFeedbackRequest request) {
         return ApiResponse.ok(recruitService.submitFeedback(interviewId, request));
     }
 
@@ -164,35 +165,35 @@ public class RecruitController {
     @PostMapping("/candidates/{candidateId}/offers")
     @RequirePermission({"hcm:recruit:write"})
     public ApiResponse<CandidateDetail> createOffer(@PathVariable String candidateId,
-                                                    @RequestBody OfferRequest request) {
+                                                    @Valid @RequestBody OfferRequest request) {
         return ApiResponse.ok(offerService.createOffer(candidateId, request));
     }
 
     @PostMapping("/offers/{offerId}/approve")
     @RequirePermission({"hcm:recruit:approve"})
     public ApiResponse<Offer> approve(@PathVariable String offerId,
-                                      @RequestBody(required = false) OfferApprovalRequest request) {
+                                      @Valid @RequestBody(required = false) OfferApprovalRequest request) {
         return ApiResponse.ok(offerService.approve(offerId, request));
     }
 
     @PostMapping("/offers/{offerId}/reject")
     @RequirePermission({"hcm:recruit:approve"})
     public ApiResponse<Offer> reject(@PathVariable String offerId,
-                                     @RequestBody(required = false) OfferApprovalRequest request) {
+                                     @Valid @RequestBody(required = false) OfferApprovalRequest request) {
         return ApiResponse.ok(offerService.reject(offerId, request));
     }
 
     @PostMapping("/offers/{offerId}/accept")
     @RequirePermission({"hcm:recruit:write"})
     public ApiResponse<Offer> accept(@PathVariable String offerId,
-                                     @RequestBody(required = false) OfferAcceptRequest request) {
+                                     @Valid @RequestBody(required = false) OfferAcceptRequest request) {
         return ApiResponse.ok(offerService.accept(offerId, request));
     }
 
     @PostMapping("/offers/{offerId}/decline")
     @RequirePermission({"hcm:recruit:write"})
     public ApiResponse<Offer> decline(@PathVariable String offerId,
-                                      @RequestBody(required = false) OfferDeclineRequest request) {
+                                      @Valid @RequestBody(required = false) OfferDeclineRequest request) {
         return ApiResponse.ok(offerService.decline(offerId, request));
     }
 
@@ -201,7 +202,7 @@ public class RecruitController {
     @PostMapping("/candidates/{candidateId}/convert")
     @RequirePermission({"hcm:recruit:write"})
     public ApiResponse<CandidateDetail> convert(@PathVariable String candidateId,
-                                                @RequestBody(required = false) ConvertRequest request) {
+                                                @Valid @RequestBody(required = false) ConvertRequest request) {
         return ApiResponse.ok(offerService.convert(candidateId, request));
     }
 }

@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 售后服务与工单接口数据传输对象：字段与 ecosystem/contracts/openapi/crm.yaml 一一对应。
  * 金额使用 BigDecimal（DECIMAL(20,2)），数量与单价使用 BigDecimal（DECIMAL(20,4)）。
@@ -13,7 +15,7 @@ public final class CrmServiceDtos {
     private CrmServiceDtos() {
     }
 
-    public record EngineerRequest(String engineerNo, String name, String phone, String email,
+    public record EngineerRequest(String engineerNo, @NotBlank String name, String phone, String email,
                                   String skillTags, String region, String level, String status) {
     }
 
@@ -23,7 +25,7 @@ public final class CrmServiceDtos {
                            String createdAt, String updatedAt) {
     }
 
-    public record ServiceContractRequest(String contractNo, String name, String accountId,
+    public record ServiceContractRequest(String contractNo, @NotBlank String name, @NotBlank String accountId,
                                          String salesContractId, String serviceLevel,
                                          String startDate, String endDate, BigDecimal amount,
                                          Integer responseMinutes, Integer resolveMinutes,
@@ -40,8 +42,8 @@ public final class CrmServiceDtos {
                                   String createdAt, String updatedAt) {
     }
 
-    public record MaintenancePlanRequest(String planNo, String name, String serviceContractId,
-                                         String equipmentName, String equipmentCode,
+    public record MaintenancePlanRequest(String planNo, @NotBlank String name, @NotBlank String serviceContractId,
+                                         @NotBlank String equipmentName, String equipmentCode,
                                          String cycleType, Integer cycleDays,
                                          String lastServiceDate, String nextServiceDate,
                                          String status, String ownerId, String ownerName,
@@ -57,13 +59,13 @@ public final class CrmServiceDtos {
                                   String updatedAt) {
     }
 
-    public record CreateRequest(String title, String description, String accountId,
+    public record CreateRequest(@NotBlank String title, String description, @NotBlank String accountId,
                                 String contactName, String contactPhone, String serviceType,
                                 String priority, String serviceContractId,
                                 String maintenancePlanId, String reportedAt) {
     }
 
-    public record DispatchRequest(String engineerId, String remark) {
+    public record DispatchRequest(@NotBlank String engineerId, String remark) {
     }
 
     public record CompleteRequest(String completionSummary, String remark) {
@@ -76,10 +78,10 @@ public final class CrmServiceDtos {
     public record CloseRequest(String closeRemark) {
     }
 
-    public record CancelRequest(String reason) {
+    public record CancelRequest(@NotBlank String reason) {
     }
 
-    public record PartUsageRequest(String materialCode, String materialName, BigDecimal quantity,
+    public record PartUsageRequest(@NotBlank String materialCode, @NotBlank String materialName, BigDecimal quantity,
                                    String unit, String warehouseId, String stockRef,
                                    BigDecimal unitPrice, String remark) {
     }

@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 丰麟云资产·固定资产接口出参/入参：与 ecosystem/contracts/openapi/eam.yaml 的 schema 一一对应。
  */
@@ -29,7 +31,7 @@ public final class EamDtos {
                            int assetCount) {
     }
 
-    public record CategoryRequest(String code, String name, String parentId,
+    public record CategoryRequest(@NotBlank String code, @NotBlank String name, String parentId,
                                   String depreciationMethod, Integer usefulLifeMonths,
                                   BigDecimal residualRate, String expenseAccountCode,
                                   String accumulatedAccountCode, String status, Integer sortOrder) {
@@ -39,7 +41,7 @@ public final class EamDtos {
                            String status, int assetCount) {
     }
 
-    public record LocationRequest(String code, String name, String address, String manager,
+    public record LocationRequest(@NotBlank String code, @NotBlank String name, String address, String manager,
                                   String status) {
     }
 
@@ -53,7 +55,7 @@ public final class EamDtos {
                             BigDecimal amount, String remark) {
     }
 
-    public record AccessoryRequest(String name, String spec, Integer quantity, String unit,
+    public record AccessoryRequest(@NotBlank String name, String spec, Integer quantity, String unit,
                                    BigDecimal amount, String remark) {
     }
 
@@ -74,7 +76,7 @@ public final class EamDtos {
                             Map<String, Integer> statusCounts) {
     }
 
-    public record CreateAssetRequest(String assetNo, String name, String categoryId, String spec,
+    public record CreateAssetRequest(String assetNo, @NotBlank String name, String categoryId, String spec,
                                      String purchaseDate, BigDecimal originalCost,
                                      BigDecimal residualRate, Integer usefulLifeMonths,
                                      String depreciationMethod, String departmentId,
@@ -98,12 +100,12 @@ public final class EamDtos {
     public record ReturnRequest(String locationId, String date, String remark) {
     }
 
-    public record TransferRequest(String departmentId, String departmentName, String custodianId,
+    public record TransferRequest(@NotBlank String departmentId, String departmentName, String custodianId,
                                   String custodianName, String locationId, String date,
                                   String reason) {
     }
 
-    public record BorrowRequest(String borrower, String borrowerDepartment, String date,
+    public record BorrowRequest(@NotBlank String borrower, String borrowerDepartment, String date,
                                 String remark) {
     }
 
@@ -180,12 +182,12 @@ public final class EamDtos {
     public record InventoryPlanPage(List<InventoryPlan> items, int total, int page, int size) {
     }
 
-    public record CreatePlanRequest(String name, String startDate, String endDate,
+    public record CreatePlanRequest(@NotBlank String name, String startDate, String endDate,
                                     String scopeDepartmentId, String scopeDepartmentName,
                                     String owner, List<String> assetIds, String remark) {
     }
 
-    public record CheckTaskRequest(String actualLocationId, String result, String surplusName,
+    public record CheckTaskRequest(String actualLocationId, String result, @NotBlank String surplusName,
                                    String surplusSpec, String surplusCategoryId,
                                    BigDecimal surplusOriginalCost, String remark) {
     }

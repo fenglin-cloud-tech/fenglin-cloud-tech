@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,7 +28,7 @@ import com.fenglin.cloud.common.api.ApiResponse;
  */
 @Tag(name = "计费 · InternalBilling")
 @RestController
-@RequestMapping("/api/internal/billing")
+@RequestMapping({"/api/v1/internal/billing", "/api/internal/billing"})
 public class InternalBillingController {
 
     private final SubscriptionService subscriptions;
@@ -46,7 +47,7 @@ public class InternalBillingController {
 
     @PostMapping("/subscriptions")
     public ApiResponse<BillingDtos.SubscriptionView> create(
-            @RequestBody BillingDtos.CreateSubscriptionRequest request,
+            @Valid @RequestBody BillingDtos.CreateSubscriptionRequest request,
             @RequestHeader(value = "X-FL-Idempotency-Key", required = false) String headerKey) {
         String key = headerKey;
         if (key == null || key.isBlank()) {
@@ -62,7 +63,7 @@ public class InternalBillingController {
 
     @PostMapping("/subscriptions/{subscriptionId}/items")
     public ApiResponse<BillingDtos.SubscriptionView> addItem(
-            @PathVariable String subscriptionId, @RequestBody BillingDtos.ItemRequest request,
+            @PathVariable String subscriptionId, @Valid @RequestBody BillingDtos.ItemRequest request,
             @RequestHeader(value = "X-FL-Idempotency-Key", required = false) String key) {
         if (key == null || key.isBlank()) {
             return ApiResponse.ok(subscriptions.changeItem(subscriptionId, request));
@@ -97,13 +98,13 @@ public class InternalBillingController {
 
     @PostMapping("/entitlement-check")
     public ApiResponse<BillingDtos.EntitlementCheckResponse> entitlementCheck(
-            @RequestBody BillingDtos.EntitlementCheckRequest request) {
+            @Valid @RequestBody BillingDtos.EntitlementCheckRequest request) {
         return ApiResponse.ok(subscriptions.checkUnits(request));
     }
 
     @PostMapping("/usage")
     public ApiResponse<BillingDtos.UsageResponse> reportUsage(
-            @RequestBody BillingDtos.UsageReportRequest request) {
+            @Valid @RequestBody BillingDtos.UsageReportRequest request) {
         return ApiResponse.ok(usage.report(request));
     }
 
@@ -119,13 +120,13 @@ public class InternalBillingController {
 
     @PostMapping("/quotas/check")
     public ApiResponse<BillingDtos.QuotaCheckResponse> checkQuota(
-            @RequestBody BillingDtos.QuotaCheckRequest request) {
+            @Valid @RequestBody BillingDtos.QuotaCheckRequest request) {
         return ApiResponse.ok(quotas.check(request));
     }
 
     @PostMapping("/quotas/consume")
     public ApiResponse<BillingDtos.QuotaConsumeResponse> consumeQuota(
-            @RequestBody BillingDtos.QuotaConsumeRequest request) {
+            @Valid @RequestBody BillingDtos.QuotaConsumeRequest request) {
         return ApiResponse.ok(quotas.consume(request));
     }
 }

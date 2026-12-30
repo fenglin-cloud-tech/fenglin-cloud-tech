@@ -3,6 +3,7 @@ package com.fenglin.cloud.pm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,7 +43,7 @@ import com.fenglin.cloud.pm.PmDtos.ActionRequest;
  */
 @Tag(name = "项目管理 · PmConstruction")
 @RestController
-@RequestMapping("/api/pm")
+@RequestMapping({"/api/v1/pm", "/api/pm"})
 public class PmConstructionController {
 
     private final PmMeasurementService measurementService;
@@ -68,7 +69,7 @@ public class PmConstructionController {
     @PostMapping("/projects/{projectId}/boq-items")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<BoqItem> createBoqItem(@PathVariable String projectId,
-                                              @RequestBody BoqItemRequest request) {
+                                              @Valid @RequestBody BoqItemRequest request) {
         return ApiResponse.ok(measurementService.createBoqItem(projectId, request));
     }
 
@@ -85,7 +86,7 @@ public class PmConstructionController {
     @PostMapping("/projects/{projectId}/wbs-progress")
     @RequirePermission({"pm:task:write"})
     public ApiResponse<WbsProgress> createWbsProgress(@PathVariable String projectId,
-                                                      @RequestBody WbsProgressRequest request) {
+                                                      @Valid @RequestBody WbsProgressRequest request) {
         return ApiResponse.ok(progressService.createWbsReport(projectId, request));
     }
 
@@ -98,7 +99,7 @@ public class PmConstructionController {
     @PostMapping("/wbs-progress/{reportId}/approve")
     @RequirePermission({"pm:project:approve"})
     public ApiResponse<WbsProgress> approveWbsProgress(@PathVariable String reportId,
-                                                       @RequestBody(required = false)
+                                                       @Valid @RequestBody(required = false)
                                                        ActionRequest request) {
         return ApiResponse.ok(progressService.approveWbsReport(reportId, request));
     }
@@ -106,7 +107,7 @@ public class PmConstructionController {
     @PostMapping("/wbs-progress/{reportId}/reject")
     @RequirePermission({"pm:project:approve"})
     public ApiResponse<WbsProgress> rejectWbsProgress(@PathVariable String reportId,
-                                                      @RequestBody ActionRequest request) {
+                                                      @Valid @RequestBody ActionRequest request) {
         return ApiResponse.ok(progressService.rejectWbsReport(reportId, request));
     }
 
@@ -121,7 +122,7 @@ public class PmConstructionController {
     @PostMapping("/projects/{projectId}/visual-progress")
     @RequirePermission({"pm:task:write"})
     public ApiResponse<VisualProgress> createVisualProgress(
-            @PathVariable String projectId, @RequestBody VisualProgressRequest request) {
+            @PathVariable String projectId, @Valid @RequestBody VisualProgressRequest request) {
         return ApiResponse.ok(progressService.createVisualProgress(projectId, request));
     }
 
@@ -144,7 +145,7 @@ public class PmConstructionController {
     @PostMapping("/projects/{projectId}/change-orders")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<ChangeOrder> createChangeOrder(@PathVariable String projectId,
-                                                      @RequestBody ChangeOrderRequest request) {
+                                                      @Valid @RequestBody ChangeOrderRequest request) {
         return ApiResponse.ok(measurementService.createChangeOrder(projectId, request));
     }
 
@@ -157,7 +158,7 @@ public class PmConstructionController {
     @PostMapping("/change-orders/{changeId}/approve")
     @RequirePermission({"pm:project:approve"})
     public ApiResponse<ChangeOrder> approveChangeOrder(@PathVariable String changeId,
-                                                       @RequestBody(required = false)
+                                                       @Valid @RequestBody(required = false)
                                                        ActionRequest request) {
         return ApiResponse.ok(measurementService.decideChangeOrder(changeId, true, request));
     }
@@ -165,7 +166,7 @@ public class PmConstructionController {
     @PostMapping("/change-orders/{changeId}/reject")
     @RequirePermission({"pm:project:approve"})
     public ApiResponse<ChangeOrder> rejectChangeOrder(@PathVariable String changeId,
-                                                      @RequestBody ActionRequest request) {
+                                                      @Valid @RequestBody ActionRequest request) {
         return ApiResponse.ok(measurementService.decideChangeOrder(changeId, false, request));
     }
 
@@ -183,7 +184,7 @@ public class PmConstructionController {
     @PostMapping("/measurement/sheets")
     @RequirePermission({"pm:revenue:write"})
     public ApiResponse<MeasurementSheet> createMeasurementSheet(
-            @RequestBody MeasurementSheetRequest request) {
+            @Valid @RequestBody MeasurementSheetRequest request) {
         return ApiResponse.ok(measurementService.createMeasurementSheet(request));
     }
 
@@ -203,14 +204,14 @@ public class PmConstructionController {
     @RequirePermission({"pm:project:approve"})
     public ApiResponse<MeasurementSheet> approveMeasurementSheet(
             @PathVariable String sheetId,
-            @RequestBody(required = false) ActionRequest request) {
+            @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(measurementService.approveMeasurementSheet(sheetId, request));
     }
 
     @PostMapping("/measurement/sheets/{sheetId}/reject")
     @RequirePermission({"pm:project:approve"})
     public ApiResponse<MeasurementSheet> rejectMeasurementSheet(
-            @PathVariable String sheetId, @RequestBody ActionRequest request) {
+            @PathVariable String sheetId, @Valid @RequestBody ActionRequest request) {
         return ApiResponse.ok(measurementService.rejectMeasurementSheet(sheetId, request));
     }
 
@@ -231,7 +232,7 @@ public class PmConstructionController {
     @PostMapping("/projects/{projectId}/subcontracts")
     @RequirePermission({"pm:cost:write"})
     public ApiResponse<Subcontract> createSubcontract(@PathVariable String projectId,
-                                                      @RequestBody SubcontractRequest request) {
+                                                      @Valid @RequestBody SubcontractRequest request) {
         return ApiResponse.ok(subcontractService.createSubcontract(projectId, request));
     }
 
@@ -246,7 +247,7 @@ public class PmConstructionController {
     @RequirePermission({"pm:cost:write"})
     public ApiResponse<SubcontractMeasurement> createSubcontractMeasurement(
             @PathVariable String subcontractId,
-            @RequestBody SubcontractMeasurementRequest request) {
+            @Valid @RequestBody SubcontractMeasurementRequest request) {
         return ApiResponse.ok(subcontractService.createMeasurement(subcontractId, request));
     }
 
@@ -268,7 +269,7 @@ public class PmConstructionController {
     @RequirePermission({"pm:cost:write"})
     public ApiResponse<SubcontractSettlement> createSubcontractSettlement(
             @PathVariable String subcontractId,
-            @RequestBody SubcontractSettlementRequest request) {
+            @Valid @RequestBody SubcontractSettlementRequest request) {
         return ApiResponse.ok(subcontractService.createSettlement(subcontractId, request));
     }
 
@@ -276,7 +277,7 @@ public class PmConstructionController {
     @PostMapping("/settlements")
     @RequirePermission({"pm:cost:write"})
     public ApiResponse<SubcontractSettlement> createSettlement(
-            @RequestBody SubcontractSettlementRequest request) {
+            @Valid @RequestBody SubcontractSettlementRequest request) {
         String subcontractId = PmSupport.requireText(request.subcontractId(), "分包合同");
         return ApiResponse.ok(subcontractService.createSettlement(subcontractId, request));
     }

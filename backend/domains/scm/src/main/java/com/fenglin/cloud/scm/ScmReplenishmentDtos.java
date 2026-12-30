@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 需求计划与补货（SCM-05）接口数据传输对象：
  * 字段与 ecosystem/contracts/openapi/scm.yaml 需求计划与补货部分一一对应。
@@ -21,7 +23,7 @@ public final class ScmReplenishmentDtos {
                                 String sourceType, String updatedAt) {
     }
 
-    public record ForecastRunRequest(String periodNo, String warehouseId, String method,
+    public record ForecastRunRequest(String periodNo, @NotBlank String warehouseId, String method,
                                      Integer windowPeriods, BigDecimal smoothingAlpha,
                                      String remark) {
     }
@@ -62,7 +64,7 @@ public final class ScmReplenishmentDtos {
                                     String createdAt, String updatedAt) {
     }
 
-    public record SafetyStockPolicyRequest(String materialId, String warehouseId,
+    public record SafetyStockPolicyRequest(String materialId, @NotBlank String warehouseId,
                                            BigDecimal serviceLevel, BigDecimal leadTimeDays,
                                            String status) {
     }
@@ -79,7 +81,7 @@ public final class ScmReplenishmentDtos {
                                       String createdAt, String updatedAt) {
     }
 
-    public record ReplenishmentPolicyRequest(String materialId, String warehouseId,
+    public record ReplenishmentPolicyRequest(String materialId, @NotBlank String warehouseId,
                                              String policyType, BigDecimal minQty,
                                              BigDecimal maxQty, BigDecimal reorderPoint,
                                              BigDecimal orderQty, Integer leadTimeDays,

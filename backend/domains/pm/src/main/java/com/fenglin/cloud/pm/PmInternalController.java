@@ -17,7 +17,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
 /** 项目内部接口：供费用等业务域校验项目状态与编码，不经过用户端网关。 */
 @Tag(name = "项目管理 · PmInternal")
 @RestController
-@RequestMapping("/api/internal/pm")
+@RequestMapping({"/api/v1/internal/pm", "/api/internal/pm"})
 public class PmInternalController {
 
     private final JdbcTemplate jdbc;

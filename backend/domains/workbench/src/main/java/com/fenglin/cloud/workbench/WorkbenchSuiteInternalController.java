@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,7 +31,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
  */
 @Tag(name = "统一工作台 · WorkbenchSuiteInternal")
 @RestController
-@RequestMapping("/api/internal/workbench/apps")
+@RequestMapping({"/api/v1/internal/workbench/apps", "/api/internal/workbench/apps"})
 public class WorkbenchSuiteInternalController {
 
     private final JdbcTemplate jdbc;
@@ -56,7 +57,7 @@ public class WorkbenchSuiteInternalController {
 
     @PostMapping("/materialize")
     @Transactional
-    public ApiResponse<Map<String, Object>> materialize(@RequestBody MaterializeRequest request) {
+    public ApiResponse<Map<String, Object>> materialize(@Valid @RequestBody MaterializeRequest request) {
         String tenantId = requireTenant(request == null ? null : request.tenantId());
         if (request.suiteCode() == null || request.suiteCode().isBlank()) {
             throw ApiException.badRequest("suiteCode 不能为空");
@@ -156,7 +157,7 @@ public class WorkbenchSuiteInternalController {
 
     @PostMapping("/disable")
     @Transactional
-    public ApiResponse<Map<String, Object>> disable(@RequestBody DisableRequest request) {
+    public ApiResponse<Map<String, Object>> disable(@Valid @RequestBody DisableRequest request) {
         String tenantId = requireTenant(request == null ? null : request.tenantId());
         if (request.appIds() == null || request.appIds().isEmpty()) {
             return ApiResponse.ok(Map.of("disabled", 0));

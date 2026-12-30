@@ -11,6 +11,7 @@ import java.util.Map;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,7 +34,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
  */
 @Tag(name = "身份与权限 · IamTenantRole")
 @RestController
-@RequestMapping("/api/internal/iam/tenants/{tenantId}/roles")
+@RequestMapping({"/api/v1/internal/iam/tenants/{tenantId}/roles", "/api/internal/iam/tenants/{tenantId}/roles"})
 public class IamTenantRoleController {
 
     private final JdbcTemplate jdbc;
@@ -57,7 +58,7 @@ public class IamTenantRoleController {
     @PostMapping
     @Transactional
     public ApiResponse<Map<String, Object>> apply(@PathVariable String tenantId,
-                                                  @RequestBody ApplyRolesRequest request) {
+                                                  @Valid @RequestBody ApplyRolesRequest request) {
         requireTenant(tenantId);
         if (request == null || request.roles() == null) {
             throw ApiException.badRequest("roles 不能为空");
@@ -148,7 +149,7 @@ public class IamTenantRoleController {
     @PostMapping("/disable")
     @Transactional
     public ApiResponse<Map<String, Object>> disable(@PathVariable String tenantId,
-                                                    @RequestBody DisableRolesRequest request) {
+                                                    @Valid @RequestBody DisableRolesRequest request) {
         requireTenant(tenantId);
         String suiteCode = request == null ? null : request.suiteCode();
         if (suiteCode == null || suiteCode.isBlank()) {

@@ -3,6 +3,8 @@ package com.fenglin.cloud.eam;
 import java.math.BigDecimal;
 import java.util.List;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 设施与空间接口出参/入参：与 ecosystem/contracts/openapi/eam.yaml 的 Facility 相关 schema
  * 一一对应。金额为 DECIMAL(20,2)，面积 DECIMAL(14,2)，日期 yyyy-MM-dd，时间为 HH:mm:ss，
@@ -21,7 +23,7 @@ public final class EamFacilityDtos {
                            BigDecimal occupancyRate, String createdAt, String updatedAt) {
     }
 
-    public record BuildingRequest(String code, String name, String address, String manager,
+    public record BuildingRequest(@NotBlank String code, @NotBlank String name, String address, String manager,
                                   BigDecimal areaSqm, String status, String remark) {
     }
 
@@ -31,8 +33,8 @@ public final class EamFacilityDtos {
                         String updatedAt) {
     }
 
-    public record FloorRequest(String buildingId, String code, String name, Integer floorNo,
-                               BigDecimal areaSqm, String status, String remark) {
+    public record FloorRequest(@NotBlank String buildingId, @NotBlank String code, @NotBlank String name,
+                               Integer floorNo, BigDecimal areaSqm, String status, String remark) {
     }
 
     public record Room(String id, String buildingId, String buildingName, String floorId,
@@ -41,9 +43,9 @@ public final class EamFacilityDtos {
                        String remark, String createdAt, String updatedAt) {
     }
 
-    public record RoomRequest(String buildingId, String floorId, String code, String name,
-                              String roomType, BigDecimal areaSqm, Integer capacity, String status,
-                              String remark) {
+    public record RoomRequest(@NotBlank String buildingId, @NotBlank String floorId, @NotBlank String code,
+                              @NotBlank String name, String roomType, BigDecimal areaSqm, Integer capacity,
+                              String status, String remark) {
     }
 
     public record BuildingDetail(Building building, List<Floor> floors, List<Room> rooms) {
@@ -59,12 +61,12 @@ public final class EamFacilityDtos {
                               String remark, String createdAt, String updatedAt) {
     }
 
-    public record WorkstationRequest(String buildingId, String floorId, String roomId, String code,
+    public record WorkstationRequest(String buildingId, @NotBlank String floorId, String roomId, @NotBlank String code,
                                      String zoneName, String seatType, String status,
                                      String remark) {
     }
 
-    public record AssignRequest(String occupantId, String occupantName, String departmentId,
+    public record AssignRequest(@NotBlank String occupantId, @NotBlank String occupantName, String departmentId,
                                 String departmentName) {
     }
 
@@ -88,11 +90,11 @@ public final class EamFacilityDtos {
                               String updatedAt) {
     }
 
-    public record MeetingRoomRequest(String buildingId, String floorId, String roomId, String code,
-                                     String name, Integer capacity, String equipment,
-                                     String openTime, String closeTime, Integer minDurationMinutes,
-                                     Integer maxDurationMinutes, Integer advanceDays,
-                                     Boolean allowWeekend, String status, String remark) {
+    public record MeetingRoomRequest(@NotBlank String buildingId, @NotBlank String floorId, String roomId,
+                                     @NotBlank String code, @NotBlank String name, Integer capacity,
+                                     String equipment, String openTime, String closeTime, Integer minDurationMinutes,
+                                     Integer maxDurationMinutes, Integer advanceDays, Boolean allowWeekend,
+                                     String status, String remark) {
     }
 
     public record Booking(String id, String meetingRoomId, String roomCode, String roomName,
@@ -106,13 +108,13 @@ public final class EamFacilityDtos {
     public record BookingPage(List<Booking> items, int total, int page, int size) {
     }
 
-    public record BookingRequest(String meetingRoomId, String title, String organizerId,
+    public record BookingRequest(@NotBlank String meetingRoomId, @NotBlank String title, String organizerId,
                                  String organizerName, String departmentName, String bookingDate,
                                  String startTime, String endTime, Integer attendeeCount,
                                  String remark) {
     }
 
-    public record CancelRequest(String reason) {
+    public record CancelRequest(@NotBlank String reason) {
     }
 
     // ---------------------------------------------------------------- 门禁权限与通行记录
@@ -124,7 +126,7 @@ public final class EamFacilityDtos {
                              String createdAt, String updatedAt) {
     }
 
-    public record AccessRuleRequest(String subjectType, String subjectId, String subjectName,
+    public record AccessRuleRequest(String subjectType, @NotBlank String subjectId, String subjectName,
                                     String buildingId, String floorId, String zoneName,
                                     String validFrom, String validTo, String timeStart,
                                     String timeEnd, String status, String remark) {
@@ -140,8 +142,8 @@ public final class EamFacilityDtos {
     public record AccessRecordPage(List<AccessRecord> items, int total, int page, int size) {
     }
 
-    public record AccessRequest(String subjectType, String subjectId, String subjectName,
-                                String buildingId, String floorId, String deviceId,
+    public record AccessRequest(String subjectType, @NotBlank String subjectId, String subjectName,
+                                String buildingId, String floorId, @NotBlank String deviceId,
                                 String direction) {
     }
 
@@ -157,8 +159,8 @@ public final class EamFacilityDtos {
                           String updatedAt) {
     }
 
-    public record VisitorRequest(String visitorName, String visitorPhone, String visitorCompany,
-                                 String hostId, String hostName, String hostDepartment,
+    public record VisitorRequest(@NotBlank String visitorName, String visitorPhone, String visitorCompany,
+                                 @NotBlank String hostId, String hostName, String hostDepartment,
                                  String purpose, String buildingId, String floorId, String roomId,
                                  String scheduledStart, String scheduledEnd, String remark) {
     }
@@ -177,8 +179,8 @@ public final class EamFacilityDtos {
                               String remark, String createdAt, String updatedAt) {
     }
 
-    public record EnergyMeterRequest(String meterNo, String name, String meterType,
-                                     String buildingId, String floorId, String unit,
+    public record EnergyMeterRequest(@NotBlank String meterNo, @NotBlank String name, String meterType,
+                                     @NotBlank String buildingId, String floorId, @NotBlank String unit,
                                      BigDecimal unitPrice, String status, String remark) {
     }
 
@@ -188,7 +190,7 @@ public final class EamFacilityDtos {
                                 String reader, String remark, String createdAt) {
     }
 
-    public record EnergyReadingRequest(String meterId, String period, String readingDate,
+    public record EnergyReadingRequest(@NotBlank String meterId, String period, String readingDate,
                                        BigDecimal currentReading, String reader, String remark) {
     }
 
@@ -221,7 +223,7 @@ public final class EamFacilityDtos {
                             String updatedAt) {
     }
 
-    public record WorkOrderRequest(String orderType, String title, String description,
+    public record WorkOrderRequest(String orderType, @NotBlank String title, @NotBlank String description,
                                    String buildingId, String floorId, String roomId,
                                    String locationText, String priority, String reporterId,
                                    String reporterName, String vendor, String remark) {

@@ -3,6 +3,7 @@ package com.fenglin.cloud.grc;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,7 +16,7 @@ import com.fenglin.cloud.common.api.ApiResponse;
 /** 合同内部接口：供 CRM（合同 SoR = GRC）与跨域生效流程调用。 */
 @Tag(name = "治理合规 · GrcInternal")
 @RestController
-@RequestMapping("/api/internal/grc")
+@RequestMapping({"/api/v1/internal/grc", "/api/internal/grc"})
 public class GrcInternalController {
 
     private final GrcInternalService internalService;
@@ -25,7 +26,7 @@ public class GrcInternalController {
     }
 
     @PostMapping("/contracts")
-    public ApiResponse<Map<String, Object>> create(@RequestBody Map<String, Object> request) {
+    public ApiResponse<Map<String, Object>> create(@Valid @RequestBody Map<String, Object> request) {
         return ApiResponse.ok(internalService.createFromCrm(request));
     }
 
@@ -41,7 +42,7 @@ public class GrcInternalController {
 
     @PostMapping("/contracts/{contractId}/sign")
     public ApiResponse<Map<String, Object>> sign(@PathVariable String contractId,
-                                                 @RequestBody(required = false)
+                                                 @Valid @RequestBody(required = false)
                                                  Map<String, Object> request) {
         return ApiResponse.ok(internalService.sign(contractId, request));
     }
@@ -53,7 +54,7 @@ public class GrcInternalController {
 
     @PostMapping("/contracts/{contractId}/terminate")
     public ApiResponse<Map<String, Object>> terminate(@PathVariable String contractId,
-                                                      @RequestBody(required = false)
+                                                      @Valid @RequestBody(required = false)
                                                       Map<String, Object> request) {
         return ApiResponse.ok(internalService.terminate(contractId, request));
     }

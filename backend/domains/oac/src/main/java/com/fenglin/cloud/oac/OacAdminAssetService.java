@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -37,7 +38,7 @@ public class OacAdminAssetService {
         this.linkageEnabled = linkageEnabled;
     }
 
-    public record AssetIssueRequest(String assetId, String assetNo, String departmentId,
+    public record AssetIssueRequest(@NotBlank String assetId, String assetNo, String departmentId,
                                     String departmentName, String custodianId,
                                     String custodianName, String remark) {
     }

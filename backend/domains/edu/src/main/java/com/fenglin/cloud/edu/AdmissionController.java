@@ -3,6 +3,7 @@ package com.fenglin.cloud.edu;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,7 +32,7 @@ import com.fenglin.cloud.edu.AdmissionDtos.ReviewRequest;
  */
 @Tag(name = "教育 · Admission")
 @RestController
-@RequestMapping("/api/edu/admissions")
+@RequestMapping({"/api/v1/edu/admissions", "/api/edu/admissions"})
 public class AdmissionController {
 
     private final AdmissionService admissionService;
@@ -46,7 +47,7 @@ public class AdmissionController {
     @RequirePermission("edu:admission:write")
     public ApiResponse<Object> createPlan(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody PlanRequest request) {
+            @Valid @RequestBody PlanRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("admission.plan.create", key, request, Map.class,
                 () -> admissionService.createPlan(request)));
@@ -75,7 +76,7 @@ public class AdmissionController {
     public ApiResponse<Object> updatePlan(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @RequestHeader(value = "If-Match", required = false) String ifMatch,
-            @PathVariable String planId, @RequestBody PlanRequest request) {
+            @PathVariable String planId, @Valid @RequestBody PlanRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         Integer version = parseVersion(ifMatch);
         return ApiResponse.ok(idempotency.execute("admission.plan.update:" + planId, key, request,
@@ -106,7 +107,7 @@ public class AdmissionController {
     @RequirePermission("edu:admission:write")
     public ApiResponse<Object> createApplication(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody ApplicationRequest request) {
+            @Valid @RequestBody ApplicationRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("admission.application.create", key, request,
                 Map.class, () -> admissionService.createApplication(request)));
@@ -134,7 +135,7 @@ public class AdmissionController {
     @RequirePermission("edu:admission:write")
     public ApiResponse<Object> review(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String applicationId, @RequestBody ReviewRequest request) {
+            @PathVariable String applicationId, @Valid @RequestBody ReviewRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("admission.application.review:" + applicationId,
                 key, request, Map.class, () -> admissionService.review(applicationId, request)));
@@ -144,7 +145,7 @@ public class AdmissionController {
     @RequirePermission("edu:admission:write")
     public ApiResponse<Object> examResult(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String applicationId, @RequestBody ExamResultRequest request) {
+            @PathVariable String applicationId, @Valid @RequestBody ExamResultRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("admission.exam.result:" + applicationId, key,
                 request, Map.class, () -> admissionService.recordExamResult(applicationId, request)));
@@ -155,7 +156,7 @@ public class AdmissionController {
     public ApiResponse<Object> cancelApplication(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @PathVariable String applicationId,
-            @RequestBody(required = false) CancelRequest request) {
+            @Valid @RequestBody(required = false) CancelRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("admission.application.cancel:" + applicationId,
                 key, request, Map.class,
@@ -166,7 +167,7 @@ public class AdmissionController {
     @RequirePermission("edu:admission:write")
     public ApiResponse<Object> createExam(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody AdmissionExamRequest request) {
+            @Valid @RequestBody AdmissionExamRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("admission.exam.create", key, request, Map.class,
                 () -> admissionService.createExam(request)));
@@ -186,7 +187,7 @@ public class AdmissionController {
     @RequirePermission("edu:admission:offer")
     public ApiResponse<Object> offers(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody OfferBatchRequest request) {
+            @Valid @RequestBody OfferBatchRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("admission.offer.batch", key, request, Map.class,
                 () -> admissionService.createOffers(request)));
@@ -206,7 +207,7 @@ public class AdmissionController {
     public ApiResponse<Object> confirmOffer(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @PathVariable String offerId,
-            @RequestBody(required = false) OfferConfirmRequest request) {
+            @Valid @RequestBody(required = false) OfferConfirmRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("admission.offer.confirm:" + offerId, key, request,
                 Map.class, () -> admissionService.confirmOffer(offerId, request)));
@@ -217,7 +218,7 @@ public class AdmissionController {
     public ApiResponse<Object> declineOffer(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @PathVariable String offerId,
-            @RequestBody(required = false) CancelRequest request) {
+            @Valid @RequestBody(required = false) CancelRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("admission.offer.decline:" + offerId, key, request,
                 Map.class, () -> admissionService.declineOffer(offerId, request)));
@@ -228,7 +229,7 @@ public class AdmissionController {
     public ApiResponse<Object> revokeOffer(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @PathVariable String offerId,
-            @RequestBody(required = false) CancelRequest request) {
+            @Valid @RequestBody(required = false) CancelRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("admission.offer.revoke:" + offerId, key, request,
                 Map.class, () -> admissionService.revokeOffer(offerId, request)));
@@ -238,7 +239,7 @@ public class AdmissionController {
     @RequirePermission("edu:admission:confirm")
     public ApiResponse<Object> enroll(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody EnrollmentRequest request) {
+            @Valid @RequestBody EnrollmentRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("admission.enrollment.create", key, request,
                 Map.class, () -> admissionService.createEnrollment(request)));
@@ -257,7 +258,7 @@ public class AdmissionController {
     @RequirePermission("edu:admission:confirm")
     public ApiResponse<Object> defer(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String enrollmentId, @RequestBody DeferRequest request) {
+            @PathVariable String enrollmentId, @Valid @RequestBody DeferRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("admission.enrollment.defer:" + enrollmentId, key,
                 request, Map.class, () -> admissionService.deferEnrollment(enrollmentId, request)));

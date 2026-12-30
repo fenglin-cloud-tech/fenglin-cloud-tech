@@ -1,6 +1,7 @@
 package com.fenglin.cloud.ai;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -23,9 +24,9 @@ public class AiEventController {
         this.consumer = consumer;
     }
 
-    @PostMapping("/internal/events")
+    @PostMapping({"/internal/v1/events", "/internal/events"})
     public ApiResponse<EventIngestResult> ingest(
-            @RequestBody String body,
+            @Valid @RequestBody String body,
             @RequestHeader(value = "X-FL-Event-Topic", required = false) String topic) {
         return ApiResponse.ok(consumer.ingest(body, topic));
     }

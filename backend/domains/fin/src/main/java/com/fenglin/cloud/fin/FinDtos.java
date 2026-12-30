@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 财务会计接口出参/入参：与 ecosystem/contracts/openapi/fin.yaml 的 schema 一一对应。
  */
@@ -134,7 +136,7 @@ public final class FinDtos {
                                      String project) {
     }
 
-    public record AttachmentRequest(String fileName, String contentType, Long sizeBytes,
+    public record AttachmentRequest(@NotBlank String fileName, String contentType, Long sizeBytes,
                                     String storageKey) {
     }
 

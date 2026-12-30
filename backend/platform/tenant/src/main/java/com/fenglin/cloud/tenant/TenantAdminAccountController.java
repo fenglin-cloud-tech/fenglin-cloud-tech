@@ -16,7 +16,7 @@ import com.fenglin.cloud.tenant.suite.SuiteDtos;
  */
 @Tag(name = "租户 · TenantAdminAccount")
 @RestController
-@RequestMapping("/api/admin/tenants/{tenantId}/admin-account")
+@RequestMapping({"/api/v1/admin/tenants/{tenantId}/admin-account", "/api/admin/tenants/{tenantId}/admin-account"})
 public class TenantAdminAccountController {
 
     private final TenantAdminAccountService service;

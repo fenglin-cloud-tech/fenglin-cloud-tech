@@ -1,5 +1,13 @@
 import { isMockEnabled, mockTransport } from './mock'
 
+// URL 版本化：对外统一使用 /api/v1 前缀；网关与服务端保留 /api 兼容别名，存量调用不受影响
+function withApiVersion(path) {
+  if (typeof path !== 'string' || !path.startsWith('/api/') || path.startsWith('/api/v1/')) {
+    return path
+  }
+  return `/api/v1${path.slice(4)}`
+}
+
 const BASE = import.meta.env.VITE_API_BASE || ''
 
 export const USING_MOCK = isMockEnabled()
@@ -46,7 +54,7 @@ async function request(path, { method = 'GET', body, token, headers = {}, idempo
     return mockTransport.handle(path, { method, body, headers: finalHeaders })
   }
 
-  const response = await fetch(`${BASE}${path}`, {
+  const response = await fetch(`${BASE}${withApiVersion(path)}`, {
     method,
     headers: finalHeaders,
     body: body === undefined ? undefined : JSON.stringify(body)
@@ -80,7 +88,7 @@ async function putBinary(path, { token, content, idempotencyKey } = {}) {
       binary: content
     })
   }
-  const response = await fetch(/^https?:\/\//i.test(path) ? path : `${BASE}${path}`, {
+  const response = await fetch(/^https?:\/\//i.test(path) ? path : `${BASE}${withApiVersion(path)}`, {
     method: 'PUT',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -104,7 +112,7 @@ async function download(path, { token } = {}) {
   if (USING_MOCK) {
     return mockTransport.download(path)
   }
-  const response = await fetch(`${BASE}${path}`, {
+  const response = await fetch(`${BASE}${withApiVersion(path)}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {}
   })
   if (!response.ok) {
@@ -177,7 +185,7 @@ export const api = {
       token
     }),
   auditExport: async (token, params = {}) => {
-    const response = await fetch(`${BASE}/api/audit/export?${queryString(params)}`, {
+    const response = await fetch(`${BASE}${withApiVersion(`/api/audit/export?${queryString(params)}`)}`, {
       headers: { Authorization: `Bearer ${token}` }
     })
     if (!response.ok) {

@@ -11,6 +11,7 @@ import java.util.Map;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -59,9 +60,9 @@ public class PmEventController {
         this.financeService = financeService;
     }
 
-    @PostMapping("/internal/events")
+    @PostMapping({"/internal/v1/events", "/internal/events"})
     public ApiResponse<Map<String, Object>> ingest(
-            @RequestBody String body,
+            @Valid @RequestBody String body,
             @RequestHeader(value = "X-FL-Event-Topic", required = false) String topic) {
         EventEnvelope envelope;
         try {

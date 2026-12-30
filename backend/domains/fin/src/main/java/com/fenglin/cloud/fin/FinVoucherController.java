@@ -1,6 +1,7 @@
 package com.fenglin.cloud.fin;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,7 +25,7 @@ import com.fenglin.cloud.fin.FinDtos.VoucherPage;
  */
 @Tag(name = "财务 · FinVoucher")
 @RestController
-@RequestMapping("/api/fin/vouchers")
+@RequestMapping({"/api/v1/fin/vouchers", "/api/fin/vouchers"})
 public class FinVoucherController {
 
     private final FinVoucherService voucherService;
@@ -54,13 +55,13 @@ public class FinVoucherController {
 
     @PostMapping
     @RequirePermission({"fin:voucher:write"})
-    public ApiResponse<Voucher> create(@RequestBody CreateVoucherRequest request) {
+    public ApiResponse<Voucher> create(@Valid @RequestBody CreateVoucherRequest request) {
         return ApiResponse.ok(voucherService.create(request));
     }
 
     @PutMapping
     @RequirePermission({"fin:voucher:write"})
-    public ApiResponse<Voucher> update(@RequestBody UpdateVoucherRequest request) {
+    public ApiResponse<Voucher> update(@Valid @RequestBody UpdateVoucherRequest request) {
         if (request.id() == null || request.id().isBlank()) {
             throw ApiException.badRequest("缺少凭证 ID");
         }
@@ -70,7 +71,7 @@ public class FinVoucherController {
     @PutMapping("/{voucherId}")
     @RequirePermission({"fin:voucher:write"})
     public ApiResponse<Voucher> updateById(@PathVariable String voucherId,
-                                           @RequestBody UpdateVoucherRequest request) {
+                                           @Valid @RequestBody UpdateVoucherRequest request) {
         return ApiResponse.ok(voucherService.update(voucherId, request));
     }
 
@@ -83,21 +84,21 @@ public class FinVoucherController {
     @PostMapping("/{voucherId}/review")
     @RequirePermission({"fin:voucher:review"})
     public ApiResponse<Voucher> review(@PathVariable String voucherId,
-                                       @RequestBody(required = false) ActionRequest request) {
+                                       @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(voucherService.review(voucherId, request));
     }
 
     @PostMapping("/{voucherId}/post")
     @RequirePermission({"fin:voucher:post"})
     public ApiResponse<Voucher> post(@PathVariable String voucherId,
-                                     @RequestBody(required = false) ActionRequest request) {
+                                     @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(voucherService.post(voucherId, request));
     }
 
     @PostMapping("/{voucherId}/reverse")
     @RequirePermission({"fin:voucher:post"})
     public ApiResponse<Voucher> reverse(@PathVariable String voucherId,
-                                        @RequestBody(required = false) ActionRequest request) {
+                                        @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(voucherService.reverse(voucherId, request));
     }
 }

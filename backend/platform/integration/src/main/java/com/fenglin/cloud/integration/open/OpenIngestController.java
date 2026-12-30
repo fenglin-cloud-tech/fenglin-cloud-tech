@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,7 +20,7 @@ import com.fenglin.cloud.common.api.ApiResponse;
  */
 @Tag(name = "集成中台 · OpenIngest")
 @RestController
-@RequestMapping("/api/open/connectors/{instanceId}/ingest")
+@RequestMapping({"/api/v1/open/connectors/{instanceId}/ingest", "/api/open/connectors/{instanceId}/ingest"})
 public class OpenIngestController {
 
     private final OpenIngestService service;
@@ -34,7 +35,7 @@ public class OpenIngestController {
             @RequestHeader(value = "X-FL-Timestamp", required = false) String timestamp,
             @RequestHeader(value = "X-FL-Nonce", required = false) String nonce,
             @RequestHeader(value = "X-FL-Signature", required = false) String signature,
-            @RequestBody(required = false) byte[] body) {
+            @Valid @RequestBody(required = false) byte[] body) {
         // 以原始字节按 UTF-8 解码，保证签名校验覆盖客户端发送的原始报文
         return ApiResponse.ok(service.ingest(instanceId, timestamp, nonce, signature,
                 body == null ? "" : new String(body, StandardCharsets.UTF_8)));

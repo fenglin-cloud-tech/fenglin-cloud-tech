@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,7 +44,7 @@ public class EduOpenController {
     @RequirePermission("edu.admission.write")
     public ApiResponse<Object> createApplication(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody ApplicationRequest request) {
+            @Valid @RequestBody ApplicationRequest request) {
         Map<String, Object> created = admissionService.createApplication(request);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("applicationNo", created.get("applicationNo"));

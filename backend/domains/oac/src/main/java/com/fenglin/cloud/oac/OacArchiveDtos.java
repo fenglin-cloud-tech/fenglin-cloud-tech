@@ -2,6 +2,8 @@ package com.fenglin.cloud.oac;
 
 import java.util.List;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 档案管理接口出参/入参：与 ecosystem/contracts/openapi/oac.yaml 的 archive 部分一一对应。
  */
@@ -14,7 +16,7 @@ public final class OacArchiveDtos {
                                   int sortOrder) {
     }
 
-    public record ArchiveCategoryRequest(String code, String name, Integer retentionYears,
+    public record ArchiveCategoryRequest(@NotBlank String code, @NotBlank String name, Integer retentionYears,
                                          Integer sortOrder) {
     }
 
@@ -46,9 +48,9 @@ public final class OacArchiveDtos {
     public record ArchivePage(List<ArchiveRecordSummary> items, int total, int page, int size) {
     }
 
-    public record ArchiveRequest(String categoryId, String parentId, String archiveNo,
-                                 String title, String description, String archiveLevel,
-                                 String securityLevel, String departmentId, String custodianId,
+    public record ArchiveRequest(String categoryId, String parentId, @NotBlank String archiveNo,
+                                 @NotBlank String title, String description, String archiveLevel,
+                                 String securityLevel, String departmentId, @NotBlank String custodianId,
                                  String custodianName, String storageLocation,
                                  Integer retentionYears, String changeNote) {
     }
@@ -68,7 +70,7 @@ public final class OacArchiveDtos {
     public record BorrowPage(List<Borrow> items, int total, int page, int size) {
     }
 
-    public record BorrowRequest(String recordId, String departmentId, String reason,
+    public record BorrowRequest(@NotBlank String recordId, String departmentId, @NotBlank String reason,
                                 String dueDate) {
     }
 

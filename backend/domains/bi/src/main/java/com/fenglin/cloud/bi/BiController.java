@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -62,7 +63,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
  */
 @Tag(name = "商业智能 · Bi")
 @RestController
-@RequestMapping("/api/bi")
+@RequestMapping({"/api/v1/bi", "/api/bi"})
 public class BiController {
 
     private final BiDashboardService dashboardService;
@@ -103,7 +104,7 @@ public class BiController {
     @PostMapping("/datasets/{datasetId}/query")
     @RequirePermission({"bi:report:read"})
     public ApiResponse<QueryResult> query(@PathVariable String datasetId,
-                                          @RequestBody QuerySpec request) {
+                                          @Valid @RequestBody QuerySpec request) {
         return ApiResponse.ok(analysisService.query(datasetId, request));
     }
 
@@ -116,7 +117,7 @@ public class BiController {
     @PutMapping("/datasets/{datasetId}/semantic-model")
     @RequirePermission({"bi:report:write"})
     public ApiResponse<SemanticModel> saveSemanticModel(@PathVariable String datasetId,
-                                                        @RequestBody SemanticModelRequest request) {
+                                                        @Valid @RequestBody SemanticModelRequest request) {
         return ApiResponse.ok(analysisService.saveSemanticModel(datasetId, request));
     }
 
@@ -133,7 +134,7 @@ public class BiController {
 
     @PostMapping("/reports")
     @RequirePermission({"bi:report:write"})
-    public ApiResponse<Report> createReport(@RequestBody ReportRequest request) {
+    public ApiResponse<Report> createReport(@Valid @RequestBody ReportRequest request) {
         return ApiResponse.ok(analysisService.createReport(request));
     }
 
@@ -146,7 +147,7 @@ public class BiController {
     @PutMapping("/reports/{reportId}")
     @RequirePermission({"bi:report:write"})
     public ApiResponse<Report> updateReport(@PathVariable String reportId,
-                                            @RequestBody ReportRequest request) {
+                                            @Valid @RequestBody ReportRequest request) {
         return ApiResponse.ok(analysisService.updateReport(reportId, request));
     }
 
@@ -189,7 +190,7 @@ public class BiController {
     @PostMapping("/reports/{reportId}/schedules")
     @RequirePermission({"bi:report:write"})
     public ApiResponse<Schedule> subscribe(@PathVariable String reportId,
-                                           @RequestBody ScheduleRequest request) {
+                                           @Valid @RequestBody ScheduleRequest request) {
         return ApiResponse.ok(analysisService.subscribe(reportId, request));
     }
 
@@ -228,7 +229,7 @@ public class BiController {
 
     @PostMapping("/dashboards")
     @RequirePermission({"bi:dashboard:write"})
-    public ApiResponse<Dashboard> createDashboard(@RequestBody DashboardRequest request) {
+    public ApiResponse<Dashboard> createDashboard(@Valid @RequestBody DashboardRequest request) {
         return ApiResponse.ok(dashboardService.create(request));
     }
 
@@ -241,7 +242,7 @@ public class BiController {
     @PutMapping("/dashboards/{dashboardId}")
     @RequirePermission({"bi:dashboard:write"})
     public ApiResponse<Dashboard> updateDashboard(@PathVariable String dashboardId,
-                                                  @RequestBody DashboardRequest request) {
+                                                  @Valid @RequestBody DashboardRequest request) {
         return ApiResponse.ok(dashboardService.update(dashboardId, request));
     }
 
@@ -277,7 +278,7 @@ public class BiController {
 
     @PostMapping("/metrics")
     @RequirePermission({"bi:metric:write"})
-    public ApiResponse<Metric> createMetric(@RequestBody MetricRequest request) {
+    public ApiResponse<Metric> createMetric(@Valid @RequestBody MetricRequest request) {
         return ApiResponse.ok(metricService.createMetric(request));
     }
 
@@ -290,7 +291,7 @@ public class BiController {
     @PutMapping("/metrics/{metricId}")
     @RequirePermission({"bi:metric:write"})
     public ApiResponse<Metric> updateMetric(@PathVariable String metricId,
-                                            @RequestBody MetricRequest request) {
+                                            @Valid @RequestBody MetricRequest request) {
         return ApiResponse.ok(metricService.updateMetric(metricId, request));
     }
 
@@ -303,7 +304,7 @@ public class BiController {
     @PostMapping("/metrics/{metricId}/lineage")
     @RequirePermission({"bi:metric:write"})
     public ApiResponse<Lineage> addLineage(@PathVariable String metricId,
-                                           @RequestBody LineageRequest request) {
+                                           @Valid @RequestBody LineageRequest request) {
         return ApiResponse.ok(metricService.addLineage(metricId, request));
     }
 
@@ -339,7 +340,7 @@ public class BiController {
 
     @PostMapping("/quality-rules")
     @RequirePermission({"bi:metric:write"})
-    public ApiResponse<QualityRule> createQualityRule(@RequestBody QualityRuleRequest request) {
+    public ApiResponse<QualityRule> createQualityRule(@Valid @RequestBody QualityRuleRequest request) {
         return ApiResponse.ok(metricService.createQualityRule(request));
     }
 
@@ -366,7 +367,7 @@ public class BiController {
 
     @PostMapping("/glossary")
     @RequirePermission({"bi:metric:write"})
-    public ApiResponse<GlossaryTerm> createGlossaryTerm(@RequestBody GlossaryRequest request) {
+    public ApiResponse<GlossaryTerm> createGlossaryTerm(@Valid @RequestBody GlossaryRequest request) {
         return ApiResponse.ok(metricService.createGlossaryTerm(request));
     }
 

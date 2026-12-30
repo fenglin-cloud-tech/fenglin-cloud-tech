@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,7 +29,7 @@ import com.fenglin.cloud.eventbus.DomainEventPublisher;
  */
 @Tag(name = "设备资产 · EamInternal")
 @RestController
-@RequestMapping("/api/internal/eam")
+@RequestMapping({"/api/v1/internal/eam", "/api/internal/eam"})
 public class EamInternalController {
 
     private final EamWorkOrderService workOrderService;
@@ -59,7 +60,7 @@ public class EamInternalController {
     @PostMapping("/work-orders")
     @Transactional
     public ApiResponse<Map<String, Object>> createWorkOrder(
-            @RequestBody SourceWorkOrderRequest request) {
+            @Valid @RequestBody SourceWorkOrderRequest request) {
         String tenantId = TenantContext.requireTenantId();
         String sourceType = text(request.sourceType(), "OAC_REPAIR");
         String sourceRef = require(request.sourceRef(), "sourceRef");
@@ -127,7 +128,7 @@ public class EamInternalController {
     @PostMapping("/assets/{assetId}/issue")
     @Transactional
     public ApiResponse<Map<String, Object>> issueAsset(@PathVariable String assetId,
-                                                       @RequestBody SourceAssetIssueRequest request) {
+                                                       @Valid @RequestBody SourceAssetIssueRequest request) {
         String tenantId = TenantContext.requireTenantId();
         String sourceType = text(request.sourceType(), "OAC_ASSET");
         String sourceRef = require(request.sourceRef(), "sourceRef");

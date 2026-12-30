@@ -3,6 +3,7 @@ package com.fenglin.cloud.edu;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,7 +35,7 @@ import com.fenglin.cloud.edu.TuitionDtos.RefundRequest;
  */
 @Tag(name = "教育 · Tuition")
 @RestController
-@RequestMapping("/api/fin/education")
+@RequestMapping({"/api/v1/fin/education", "/api/fin/education"})
 public class TuitionController {
 
     private final TuitionService tuitionService;
@@ -51,7 +52,7 @@ public class TuitionController {
     @RequirePermission("fin:education:write")
     public ApiResponse<Object> createFeeItem(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody FeeItemRequest request) {
+            @Valid @RequestBody FeeItemRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.fee-item.create", key, request, Map.class,
                 () -> tuitionService.createFeeItem(request)));
@@ -73,7 +74,7 @@ public class TuitionController {
     @RequirePermission("fin:education:write")
     public ApiResponse<Object> updateFeeItem(
             @RequestHeader(value = "If-Match", required = false) String ifMatch,
-            @PathVariable String itemId, @RequestBody FeeItemRequest request) {
+            @PathVariable String itemId, @Valid @RequestBody FeeItemRequest request) {
         return ApiResponse.ok(tuitionService.updateFeeItem(itemId, request, parseVersion(ifMatch)));
     }
 
@@ -83,7 +84,7 @@ public class TuitionController {
     @RequirePermission("fin:education:bill")
     public ApiResponse<Object> createBill(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody BillRequest request) {
+            @Valid @RequestBody BillRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.bill.create", key, request, Map.class,
                 () -> tuitionService.createBill(request)));
@@ -112,7 +113,7 @@ public class TuitionController {
     @RequirePermission("fin:education:bill")
     public ApiResponse<Object> cancelBill(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String billId, @RequestBody(required = false) AcademicDtos.CancelRequest
+            @PathVariable String billId, @Valid @RequestBody(required = false) AcademicDtos.CancelRequest
                     request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.bill.cancel:" + billId, key, request,
@@ -134,7 +135,7 @@ public class TuitionController {
     @RequirePermission("fin:education:bill")
     public ApiResponse<Object> billBatch(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody BillBatchRequest request) {
+            @Valid @RequestBody BillBatchRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.bill-batch.create", key, request, Map.class,
                 () -> tuitionService.createBillBatch(request)));
@@ -152,7 +153,7 @@ public class TuitionController {
     @RequirePermission("fin:education:write")
     public ApiResponse<Object> createPayment(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody PaymentRequest request) {
+            @Valid @RequestBody PaymentRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.payment.create", key, request, Map.class,
                 () -> tuitionService.createPayment(request)));
@@ -170,7 +171,7 @@ public class TuitionController {
     @PostMapping("/payments/{paymentId}/notify")
     public ApiResponse<Object> notifyPayment(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String paymentId, @RequestBody PaymentNotifyRequest request) {
+            @PathVariable String paymentId, @Valid @RequestBody PaymentNotifyRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.payment.notify:" + paymentId, key, request,
                 Map.class, () -> tuitionService.notifyPayment(paymentId, request)));
@@ -180,7 +181,7 @@ public class TuitionController {
     @RequirePermission("fin:education:bill")
     public ApiResponse<Object> batchDeduct(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody BatchDeductRequest request) {
+            @Valid @RequestBody BatchDeductRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.payment.batch-deduct", key, request,
                 Map.class, () -> tuitionService.batchDeduct(request)));
@@ -201,7 +202,7 @@ public class TuitionController {
     public ApiResponse<Object> reversePayment(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @PathVariable String paymentId,
-            @RequestBody(required = false) AcademicDtos.CancelRequest request) {
+            @Valid @RequestBody(required = false) AcademicDtos.CancelRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.payment.reverse:" + paymentId, key, request,
                 Map.class, () -> tuitionService.reversePayment(paymentId,
@@ -212,7 +213,7 @@ public class TuitionController {
     @RequirePermission("fin:education:write")
     public ApiResponse<Object> receipt(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String paymentId, @RequestBody(required = false) ReceiptRequest request) {
+            @PathVariable String paymentId, @Valid @RequestBody(required = false) ReceiptRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.payment.receipt:" + paymentId, key, request,
                 Map.class, () -> tuitionService.issueReceipt(paymentId, request)));
@@ -222,7 +223,7 @@ public class TuitionController {
 
     @PostMapping("/refunds/quote")
     @RequirePermission("fin:education:read")
-    public ApiResponse<Object> quoteRefund(@RequestBody RefundQuoteRequest request) {
+    public ApiResponse<Object> quoteRefund(@Valid @RequestBody RefundQuoteRequest request) {
         return ApiResponse.ok(tuitionService.quoteRefund(request));
     }
 
@@ -230,7 +231,7 @@ public class TuitionController {
     @RequirePermission("fin:education:write")
     public ApiResponse<Object> createRefund(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody RefundRequest request) {
+            @Valid @RequestBody RefundRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.refund.create", key, request, Map.class,
                 () -> tuitionService.createRefund(request)));
@@ -249,7 +250,7 @@ public class TuitionController {
     @RequirePermission({"edu:tuition:refund:approve", "fin:education:refund"})
     public ApiResponse<Object> approveRefund(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String refundId, @RequestBody RefundApproveRequest request) {
+            @PathVariable String refundId, @Valid @RequestBody RefundApproveRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.refund.approve:" + refundId, key, request,
                 Map.class, () -> tuitionService.approveRefund(refundId, request.decision(),
@@ -260,7 +261,7 @@ public class TuitionController {
     @RequirePermission("fin:education:refund")
     public ApiResponse<Object> confirmRefundPaid(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String refundId, @RequestBody RefundPaidRequest request) {
+            @PathVariable String refundId, @Valid @RequestBody RefundPaidRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.refund.pay:" + refundId, key, request,
                 Map.class, () -> tuitionService.confirmRefundPaid(refundId, request.voucherNo(),
@@ -283,7 +284,7 @@ public class TuitionController {
     @RequirePermission("fin:education:write")
     public ApiResponse<Object> createReduction(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody ReductionRequest request) {
+            @Valid @RequestBody ReductionRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.reduction.create", key, request, Map.class,
                 () -> tuitionService.createReduction(request)));
@@ -302,7 +303,7 @@ public class TuitionController {
     @RequirePermission("fin:education:write")
     public ApiResponse<Object> approveReduction(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String reductionId, @RequestBody RefundApproveRequest request) {
+            @PathVariable String reductionId, @Valid @RequestBody RefundApproveRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.reduction.approve:" + reductionId, key,
                 request, Map.class, () -> tuitionService.approveReduction(reductionId,
@@ -325,7 +326,7 @@ public class TuitionController {
     @RequirePermission("fin:education:write")
     public ApiResponse<Object> createInvoice(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody InvoiceRequest request) {
+            @Valid @RequestBody InvoiceRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.invoice.create", key, request, Map.class,
                 () -> tuitionService.createInvoice(request)));

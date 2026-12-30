@@ -3,6 +3,8 @@ package com.fenglin.cloud.oac;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 协同办公接口出参/入参：与 ecosystem/contracts/openapi/oac.yaml 的 schema 一一对应。
  */
@@ -30,8 +32,8 @@ public final class OacDtos {
                              String uploadedAt) {
     }
 
-    public record AttachmentRequest(String bizType, String bizId, String fileName, String fileUrl,
-                                    Long fileSize, String contentType) {
+    public record AttachmentRequest(String bizType, @NotBlank String bizId, @NotBlank String fileName,
+                                    @NotBlank String fileUrl, Long fileSize, String contentType) {
     }
 
     // ---------------------------------------------------------------- 公告
@@ -59,8 +61,8 @@ public final class OacDtos {
                                    Map<String, Integer> statusCounts) {
     }
 
-    public record AnnouncementRequest(String categoryId, String title, String summary,
-                                      String content, Boolean pinned) {
+    public record AnnouncementRequest(String categoryId, @NotBlank String title, String summary,
+                                      @NotBlank String content, Boolean pinned) {
     }
 
     public record PinRequest(Boolean pinned) {
@@ -82,7 +84,7 @@ public final class OacDtos {
                          int documentCount, String createdAt) {
     }
 
-    public record FolderRequest(String parentId, String name, Integer sortOrder) {
+    public record FolderRequest(String parentId, @NotBlank String name, Integer sortOrder) {
     }
 
     public record DocumentSummary(String id, String folderId, String folderName, String title,
@@ -102,8 +104,8 @@ public final class OacDtos {
     public record DocumentPage(List<DocumentSummary> items, int total, int page, int size) {
     }
 
-    public record DocumentRequest(String folderId, String title, String summary, String visibility,
-                                  String departmentId, String content, String changeNote) {
+    public record DocumentRequest(String folderId, @NotBlank String title, String summary, String visibility,
+                                  String departmentId, @NotBlank String content, String changeNote) {
     }
 
     public record DocumentVersion(int versionNo, String content, String changeNote,
@@ -116,7 +118,7 @@ public final class OacDtos {
                               String equipment, String status) {
     }
 
-    public record MeetingRoomRequest(String code, String name, String location, Integer capacity,
+    public record MeetingRoomRequest(@NotBlank String code, @NotBlank String name, String location, Integer capacity,
                                      String equipment, String status) {
     }
 
@@ -137,7 +139,7 @@ public final class OacDtos {
     public record MeetingPage(List<Meeting> items, int total, int page, int size) {
     }
 
-    public record MeetingRequest(String title, String roomId, String startTime, String endTime,
+    public record MeetingRequest(@NotBlank String title, String roomId, String startTime, String endTime,
                                  String agenda, Integer reminderMinutes,
                                  List<ParticipantRequest> participants) {
     }
@@ -146,7 +148,7 @@ public final class OacDtos {
                           String recorderName, String createdAt, String updatedAt) {
     }
 
-    public record MinutesRequest(String content) {
+    public record MinutesRequest(@NotBlank String content) {
     }
 
     // ---------------------------------------------------------------- 日程
@@ -157,7 +159,7 @@ public final class OacDtos {
                            String updatedAt) {
     }
 
-    public record ScheduleRequest(String title, String scheduleType, String ownerId,
+    public record ScheduleRequest(@NotBlank String title, String scheduleType, String ownerId,
                                   String ownerName, String departmentId, String startTime,
                                   String endTime, String location, String description) {
     }
@@ -183,7 +185,7 @@ public final class OacDtos {
                            Map<String, Integer> statusCounts) {
     }
 
-    public record TaskRequest(String title, String description, String taskType,
+    public record TaskRequest(@NotBlank String title, String description, String taskType,
                               String assigneeId, String assigneeName, String departmentId,
                               String priority, String dueDate, String status) {
     }
@@ -192,6 +194,6 @@ public final class OacDtos {
                               String content, String createdAt) {
     }
 
-    public record CommentRequest(String content) {
+    public record CommentRequest(@NotBlank String content) {
     }
 }

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,7 +40,7 @@ import com.fenglin.cloud.crm.CrmChannelDtos.SuspendRequest;
  */
 @Tag(name = "客户关系 · CrmChannel")
 @RestController
-@RequestMapping("/api/crm")
+@RequestMapping({"/api/v1/crm", "/api/crm"})
 public class CrmChannelController {
 
     private final CrmChannelService channelService;
@@ -62,7 +63,7 @@ public class CrmChannelController {
 
     @PostMapping("/channel/dealers")
     @RequirePermission({"crm:channel:write"})
-    public ApiResponse<Dealer> createDealer(@RequestBody DealerRequest request) {
+    public ApiResponse<Dealer> createDealer(@Valid @RequestBody DealerRequest request) {
         return ApiResponse.ok(channelService.createDealer(request));
     }
 
@@ -75,28 +76,28 @@ public class CrmChannelController {
     @PutMapping("/channel/dealers/{dealerId}")
     @RequirePermission({"crm:channel:write"})
     public ApiResponse<Dealer> updateDealer(@PathVariable String dealerId,
-                                            @RequestBody DealerRequest request) {
+                                            @Valid @RequestBody DealerRequest request) {
         return ApiResponse.ok(channelService.updateDealer(dealerId, request));
     }
 
     @PostMapping("/channel/dealers/{dealerId}/approve")
     @RequirePermission({"crm:channel:write"})
     public ApiResponse<Dealer> approveDealer(@PathVariable String dealerId,
-                                             @RequestBody(required = false) ApproveRequest request) {
+                                             @Valid @RequestBody(required = false) ApproveRequest request) {
         return ApiResponse.ok(channelService.approveDealer(dealerId, request));
     }
 
     @PostMapping("/channel/dealers/{dealerId}/reject")
     @RequirePermission({"crm:channel:write"})
     public ApiResponse<Dealer> rejectDealer(@PathVariable String dealerId,
-                                            @RequestBody RejectRequest request) {
+                                            @Valid @RequestBody RejectRequest request) {
         return ApiResponse.ok(channelService.rejectDealer(dealerId, request));
     }
 
     @PostMapping("/channel/dealers/{dealerId}/suspend")
     @RequirePermission({"crm:channel:write"})
     public ApiResponse<Dealer> suspendDealer(@PathVariable String dealerId,
-                                             @RequestBody SuspendRequest request) {
+                                             @Valid @RequestBody SuspendRequest request) {
         return ApiResponse.ok(channelService.suspendDealer(dealerId, request));
     }
 
@@ -118,7 +119,7 @@ public class CrmChannelController {
 
     @PostMapping("/channel/policies")
     @RequirePermission({"crm:channel:write"})
-    public ApiResponse<Policy> createPolicy(@RequestBody PolicyRequest request) {
+    public ApiResponse<Policy> createPolicy(@Valid @RequestBody PolicyRequest request) {
         return ApiResponse.ok(channelService.createPolicy(request));
     }
 
@@ -140,7 +141,7 @@ public class CrmChannelController {
 
     @PostMapping("/channel/rebate-rules")
     @RequirePermission({"crm:channel:write"})
-    public ApiResponse<RebateRule> createRebateRule(@RequestBody RebateRuleRequest request) {
+    public ApiResponse<RebateRule> createRebateRule(@Valid @RequestBody RebateRuleRequest request) {
         return ApiResponse.ok(channelService.createRebateRule(request));
     }
 
@@ -159,7 +160,7 @@ public class CrmChannelController {
 
     @PostMapping("/channel/rebate-settlements")
     @RequirePermission({"crm:channel:settle"})
-    public ApiResponse<Settlement> createSettlement(@RequestBody SettlementRequest request) {
+    public ApiResponse<Settlement> createSettlement(@Valid @RequestBody SettlementRequest request) {
         return ApiResponse.ok(channelService.createSettlement(request));
     }
 
@@ -189,7 +190,7 @@ public class CrmChannelController {
 
     @PostMapping("/channel/orders")
     @RequirePermission({"crm:channel:write"})
-    public ApiResponse<ChannelOrder> createOrder(@RequestBody ChannelOrderRequest request) {
+    public ApiResponse<ChannelOrder> createOrder(@Valid @RequestBody ChannelOrderRequest request) {
         return ApiResponse.ok(channelService.createOrder(request));
     }
 
@@ -218,7 +219,7 @@ public class CrmChannelController {
     @PostMapping("/channel/inventory-reports")
     @RequirePermission({"crm:channel:write"})
     public ApiResponse<List<InventoryItem>> reportInventory(
-            @RequestBody InventoryReportRequest request) {
+            @Valid @RequestBody InventoryReportRequest request) {
         return ApiResponse.ok(channelService.reportInventory(request));
     }
 }

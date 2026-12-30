@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 渠道与经销接口数据传输对象：字段与 ecosystem/contracts/openapi/crm.yaml 一一对应。
  * 金额使用 BigDecimal（DECIMAL(20,2)），数量与单价使用 BigDecimal（DECIMAL(20,4)）。
@@ -13,7 +15,7 @@ public final class CrmChannelDtos {
     private CrmChannelDtos() {
     }
 
-    public record DealerRequest(String name, String shortName, String level, String region,
+    public record DealerRequest(@NotBlank String name, String shortName, String level, String region,
                                 String contactName, String phone, String email, String taxNo,
                                 String address, String qualificationNo, BigDecimal creditLimit,
                                 String ownerId, String ownerName, String remark) {
@@ -46,7 +48,7 @@ public final class CrmChannelDtos {
                                    BigDecimal minPrice, String remark) {
     }
 
-    public record PolicyRequest(String name, String dealerLevel, String productCategory,
+    public record PolicyRequest(@NotBlank String name, String dealerLevel, String productCategory,
                                 BigDecimal discountRate, BigDecimal minAmount, String startDate,
                                 String endDate, String status, String remark,
                                 List<PolicyPriceInput> prices) {
@@ -64,7 +66,7 @@ public final class CrmChannelDtos {
                          List<PolicyPrice> prices) {
     }
 
-    public record RebateRuleRequest(String name, String dealerLevel, String basis,
+    public record RebateRuleRequest(@NotBlank String name, String dealerLevel, String basis,
                                     BigDecimal rebateRate, BigDecimal minAmount,
                                     String periodType, String startDate, String endDate,
                                     String status, String remark) {
@@ -78,7 +80,7 @@ public final class CrmChannelDtos {
                              String updatedAt) {
     }
 
-    public record SettlementRequest(String dealerId, String ruleId, String periodStart,
+    public record SettlementRequest(@NotBlank String dealerId, @NotBlank String ruleId, String periodStart,
                                     String periodEnd, String remark) {
     }
 
@@ -90,7 +92,7 @@ public final class CrmChannelDtos {
                              String createdAt, String updatedAt) {
     }
 
-    public record ChannelOrderRequest(String dealerId, String orderDate, BigDecimal totalAmount,
+    public record ChannelOrderRequest(@NotBlank String dealerId, String orderDate, BigDecimal totalAmount,
                                       String productSummary, String crmOrderId, String ownerId,
                                       String ownerName, String remark) {
     }
@@ -108,7 +110,7 @@ public final class CrmChannelDtos {
                                      BigDecimal quantitySold, String warehouseName, String remark) {
     }
 
-    public record InventoryReportRequest(String dealerId, String reportDate,
+    public record InventoryReportRequest(@NotBlank String dealerId, String reportDate,
                                          List<InventoryItemInput> items) {
     }
 

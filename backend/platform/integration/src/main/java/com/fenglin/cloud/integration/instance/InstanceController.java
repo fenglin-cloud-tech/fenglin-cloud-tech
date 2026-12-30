@@ -3,6 +3,7 @@ package com.fenglin.cloud.integration.instance;
 import java.util.Optional;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -35,7 +36,7 @@ import com.fenglin.cloud.integration.support.Pages.Paged;
  */
 @Tag(name = "集成中台 · Instance")
 @RestController
-@RequestMapping("/api/admin/connectors/instances")
+@RequestMapping({"/api/v1/admin/connectors/instances", "/api/admin/connectors/instances"})
 public class InstanceController {
 
     private final InstanceService service;
@@ -66,7 +67,7 @@ public class InstanceController {
     @RequirePermission({"admin.connector.write"})
     public ResponseEntity<ApiResponse<InstanceView>> create(
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
-            @RequestBody CreateRequest request) {
+            @Valid @RequestBody CreateRequest request) {
         String idempotencyKey = idempotency.requireKey(key);
         String body = json.write(request);
         Optional<String> replay = idempotency.replay("connector.instance.create",
@@ -92,7 +93,7 @@ public class InstanceController {
     public ApiResponse<InstanceView> update(
             @PathVariable String instanceId,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
-            @RequestBody UpdateRequest request) {
+            @Valid @RequestBody UpdateRequest request) {
         idempotency.requireKey(key);
         return ApiResponse.ok(service.update(instanceId, request));
     }
@@ -111,7 +112,7 @@ public class InstanceController {
     @RequirePermission({"admin.connector.read"})
     public ResponseEntity<ApiResponse<?>> testConnection(
             @PathVariable String instanceId,
-            @RequestBody(required = false) ConnectionTestRequest request) {
+            @Valid @RequestBody(required = false) ConnectionTestRequest request) {
         return connectionTestService.test(instanceId, request);
     }
 
@@ -120,7 +121,7 @@ public class InstanceController {
     public ApiResponse<RotateResult> rotate(
             @PathVariable String instanceId,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
-            @RequestBody RotateRequest request) {
+            @Valid @RequestBody RotateRequest request) {
         idempotency.requireKey(key);
         return ApiResponse.ok(service.rotate(instanceId, request));
     }

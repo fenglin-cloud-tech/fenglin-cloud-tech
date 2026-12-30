@@ -3,6 +3,8 @@ package com.fenglin.cloud.mom;
 import java.math.BigDecimal;
 import java.util.List;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 制造域接口数据传输对象：字段与 ecosystem/contracts/openapi/mom.yaml 一一对应。
  * 数量与工时统一使用 BigDecimal，JSON 序列化为数字。
@@ -25,17 +27,17 @@ public final class MomDtos {
                            String status, String statusLabel, String createdAt) {
     }
 
-    public record MaterialRequest(String code, String name, String spec, String unit, String category,
-                                  String materialType, String sourceType, String scmMaterialId,
-                                  String planningStrategy, Integer leadDays, BigDecimal safetyStock,
-                                  String status) {
+    public record MaterialRequest(@NotBlank String code, @NotBlank String name, String spec, @NotBlank String unit,
+                                  String category, @NotBlank String materialType, String sourceType,
+                                  String scmMaterialId, String planningStrategy, Integer leadDays,
+                                  BigDecimal safetyStock, String status) {
     }
 
     public record Plant(String id, String code, String name, String address, String manager,
                         String status, String createdAt) {
     }
 
-    public record PlantRequest(String code, String name, String address, String manager,
+    public record PlantRequest(@NotBlank String code, @NotBlank String name, String address, String manager,
                                String status) {
     }
 
@@ -43,8 +45,8 @@ public final class MomDtos {
                            String manager, String status, String createdAt) {
     }
 
-    public record WorkshopRequest(String plantId, String code, String name, String manager,
-                                  String status) {
+    public record WorkshopRequest(@NotBlank String plantId, @NotBlank String code, @NotBlank String name,
+                                  String manager, String status) {
     }
 
     public record WorkCenter(String id, String plantId, String workshopId, String workshopCode,
@@ -52,7 +54,7 @@ public final class MomDtos {
                              BigDecimal efficiency, String status, String createdAt) {
     }
 
-    public record WorkCenterRequest(String workshopId, String code, String name,
+    public record WorkCenterRequest(@NotBlank String workshopId, @NotBlank String code, @NotBlank String name,
                                     BigDecimal capacityMinutesPerDay, BigDecimal efficiency,
                                     String status) {
     }
@@ -94,7 +96,7 @@ public final class MomDtos {
                       String createdAt, int lineCount, List<BomLine> lines) {
     }
 
-    public record BomRequest(String materialId, String materialCode, String materialName,
+    public record BomRequest(@NotBlank String materialId, String materialCode, String materialName,
                              Integer version, BigDecimal baseQty, String plantId,
                              String effectiveFrom, String effectiveTo, String description,
                              List<BomLineInput> lines) {
@@ -141,7 +143,7 @@ public final class MomDtos {
                           List<RoutingOperation> operations) {
     }
 
-    public record RoutingRequest(String materialId, Integer version, String plantId,
+    public record RoutingRequest(@NotBlank String materialId, Integer version, String plantId,
                                  String effectiveFrom, String effectiveTo, String description,
                                  List<RoutingOperationInput> operations) {
     }
@@ -168,8 +170,9 @@ public final class MomDtos {
                       String effectiveAt, String createdAt, List<EcnLine> lines) {
     }
 
-    public record EcnRequest(String title, String changeReason, String changeType, String materialId,
-                             String targetBomId, String effectiveDate, List<EcnLineInput> lines) {
+    public record EcnRequest(@NotBlank String title, String changeReason, String changeType,
+                             @NotBlank String materialId, String targetBomId, String effectiveDate,
+                             List<EcnLineInput> lines) {
     }
 
     // ---------------------------------------------------------------- 主生产计划 MPS
@@ -189,7 +192,7 @@ public final class MomDtos {
                       BigDecimal totalQuantity, List<MpsLine> lines) {
     }
 
-    public record MpsRequest(String name, String plantId, String period, String remark,
+    public record MpsRequest(@NotBlank String name, @NotBlank String plantId, String period, String remark,
                              List<MpsLineInput> lines) {
     }
 
@@ -200,7 +203,7 @@ public final class MomDtos {
                          String remark) {
     }
 
-    public record MrpRunRequest(String mpsId, String remark) {
+    public record MrpRunRequest(@NotBlank String mpsId, String remark) {
     }
 
     public record MrpDemand(String id, int level, String materialId, String materialCode,
@@ -229,7 +232,7 @@ public final class MomDtos {
                                BigDecimal loadRate, String sourceType, String sourceRef) {
     }
 
-    public record CapacityLoadRequest(String mpsId, String runId) {
+    public record CapacityLoadRequest(String mpsId, @NotBlank String runId) {
     }
 
     public record Schedule(String id, String scheduleNo, String plantId, String orderId,
@@ -240,7 +243,7 @@ public final class MomDtos {
                            BigDecimal requiredMinutes, int priority, String status) {
     }
 
-    public record ScheduleRequest(String runId, String priorityRule, String startDate,
+    public record ScheduleRequest(@NotBlank String runId, String priorityRule, String startDate,
                                   Integer horizonDays) {
     }
 
@@ -266,7 +269,7 @@ public final class MomDtos {
                                   List<ProductionOrderLine> lines) {
     }
 
-    public record ProductionOrderRequest(String plannedOrderId, String materialId, String plantId,
+    public record ProductionOrderRequest(String plannedOrderId, @NotBlank String materialId, @NotBlank String plantId,
                                          BigDecimal quantity, String plannedStartDate,
                                          String plannedEndDate, String remark) {
     }
@@ -278,7 +281,7 @@ public final class MomDtos {
                        String createdAt) {
     }
 
-    public record TeamRequest(String plantId, String workshopId, String code, String name,
+    public record TeamRequest(String plantId, @NotBlank String workshopId, @NotBlank String code, @NotBlank String name,
                               String leader, String shift, String status) {
     }
 
@@ -287,8 +290,8 @@ public final class MomDtos {
                               String status, String statusLabel, String createdAt) {
     }
 
-    public record WorkstationRequest(String workshopId, String workCenterId, String teamId,
-                                     String equipmentId, String code, String name, String status) {
+    public record WorkstationRequest(String workshopId, @NotBlank String workCenterId, String teamId,
+                                     String equipmentId, @NotBlank String code, @NotBlank String name, String status) {
     }
 
     public record Dispatch(String id, String dispatchNo, String orderId, String orderNo,
@@ -303,7 +306,7 @@ public final class MomDtos {
                            String startedAt, String completedAt, String remark) {
     }
 
-    public record DispatchRequest(String orderId, Integer operationSeq, String workstationId,
+    public record DispatchRequest(@NotBlank String orderId, Integer operationSeq, @NotBlank String workstationId,
                                   String teamId, String assignedTo, BigDecimal plannedQty,
                                   String plannedStart, String plannedEnd, String remark) {
     }
@@ -318,7 +321,7 @@ public final class MomDtos {
                                    String reportedAt, String remark) {
     }
 
-    public record ProductionReportRequest(String dispatchId, BigDecimal goodQty,
+    public record ProductionReportRequest(@NotBlank String dispatchId, BigDecimal goodQty,
                                           BigDecimal defectQty, BigDecimal reworkQty,
                                           BigDecimal laborMinutes, String equipmentId,
                                           String batchNo, String shift, String defectReason,
@@ -331,7 +334,7 @@ public final class MomDtos {
                           String statusLabel, String printedAt, String createdAt) {
     }
 
-    public record BarcodeRequest(String barcodeType, String orderId, String batchNo,
+    public record BarcodeRequest(String barcodeType, @NotBlank String orderId, String batchNo,
                                  Integer operationSeq, BigDecimal quantity, Boolean printed) {
     }
 
@@ -350,7 +353,7 @@ public final class MomDtos {
     }
 
     public record AndonCallRequest(String orderId, String dispatchId, String workstationId,
-                                   String callType, String callLevel, String description) {
+                                   String callType, String callLevel, @NotBlank String description) {
     }
 
     public record ExecutionOrderProgress(String orderId, String orderNo, String materialCode,
@@ -375,7 +378,7 @@ public final class MomDtos {
                                String remark, String createdAt) {
     }
 
-    public record SamplingPlanRequest(String name, String inspectionType, Integer lotSizeMin,
+    public record SamplingPlanRequest(@NotBlank String name, String inspectionType, Integer lotSizeMin,
                                       Integer lotSizeMax, Integer sampleSize, BigDecimal aql,
                                       Integer acceptQty, Integer rejectQty, String status,
                                       String remark) {
@@ -400,7 +403,7 @@ public final class MomDtos {
                              String remark, String createdAt, List<InspectionItem> items) {
     }
 
-    public record InspectionRequest(String inspectionType, String orderId, String materialId,
+    public record InspectionRequest(String inspectionType, String orderId, @NotBlank String materialId,
                                     String batchNo, String serialNo, String samplingPlanId,
                                     BigDecimal lotQty, Integer sampleQty, String inspector,
                                     String remark, List<InspectionItemInput> items) {
@@ -415,9 +418,9 @@ public final class MomDtos {
                       String remark, String createdAt) {
     }
 
-    public record NcrRequest(String inspectionId, String orderId, String materialId,
+    public record NcrRequest(String inspectionId, String orderId, @NotBlank String materialId,
                              String batchNo, BigDecimal defectQty, String defectType,
-                             String defectDesc, String severity, String owner, String remark) {
+                             @NotBlank String defectDesc, String severity, String owner, String remark) {
     }
 
     public record NcrActionRequest(String disposition, String comment) {
@@ -430,7 +433,7 @@ public final class MomDtos {
                                String createdBy, String createdAt) {
     }
 
-    public record EightDRequest(String ncrId, String title, String teamLeader, String teamMembers,
+    public record EightDRequest(@NotBlank String ncrId, @NotBlank String title, String teamLeader, String teamMembers,
                                 String d1, String d2, String d3, String d4, String d5, String d6,
                                 String d7, String d8) {
     }
@@ -449,7 +452,7 @@ public final class MomDtos {
                             String recordedBy) {
     }
 
-    public record SpcSampleRequest(String chartType, String itemName, String materialCode,
+    public record SpcSampleRequest(String chartType, @NotBlank String itemName, String materialCode,
                                    String batchNo, Integer subgroupNo,
                                    List<BigDecimal> sampleValues, BigDecimal ucl, BigDecimal lcl,
                                    String measuredAt) {
@@ -464,9 +467,9 @@ public final class MomDtos {
                             String commissionedDate, String remark, String createdAt) {
     }
 
-    public record EquipmentRequest(String equipmentNo, String name, String eamAssetId,
+    public record EquipmentRequest(@NotBlank String equipmentNo, @NotBlank String name, @NotBlank String eamAssetId,
                                    String eamAssetNo, String equipmentType, String model,
-                                   String spec, String plantId, String workCenterId,
+                                   String spec, @NotBlank String plantId, String workCenterId,
                                    String location, String status, String commissionedDate,
                                    String remark) {
     }
@@ -478,7 +481,7 @@ public final class MomDtos {
                             String createdAt) {
     }
 
-    public record CheckPlanRequest(String equipmentId, String planType, String name,
+    public record CheckPlanRequest(@NotBlank String equipmentId, String planType, @NotBlank String name,
                                    Integer cycleDays, BigDecimal standardMinutes, String items,
                                    String nextDueDate, String assignee, String status,
                                    String remark) {
@@ -491,7 +494,7 @@ public final class MomDtos {
                             String remark, String createdAt) {
     }
 
-    public record CheckTaskRequest(String planId, String plannedDate, String executor,
+    public record CheckTaskRequest(@NotBlank String planId, String plannedDate, String executor,
                                    String remark) {
     }
 
@@ -506,8 +509,8 @@ public final class MomDtos {
                                    BigDecimal downtimeMinutes, String remark, String createdAt) {
     }
 
-    public record MaintenanceOrderRequest(String equipmentId, String maintenanceType,
-                                          String priority, String faultDesc, String assignedTo,
+    public record MaintenanceOrderRequest(@NotBlank String equipmentId, String maintenanceType,
+                                          String priority, @NotBlank String faultDesc, String assignedTo,
                                           String remark) {
     }
 
@@ -522,8 +525,8 @@ public final class MomDtos {
                                  String remark) {
     }
 
-    public record SparePartIssueRequest(String maintenanceOrderId, String equipmentId,
-                                        String scmMaterialId, String materialCode,
+    public record SparePartIssueRequest(String maintenanceOrderId, @NotBlank String equipmentId,
+                                        @NotBlank String scmMaterialId, @NotBlank String materialCode,
                                         String materialName, String warehouseId,
                                         BigDecimal quantity, String unit, String remark) {
     }
@@ -535,9 +538,9 @@ public final class MomDtos {
                                     String recordedBy, String recordedAt, String remark) {
     }
 
-    public record EquipmentDowntimeRequest(String equipmentId, String maintenanceOrderId,
+    public record EquipmentDowntimeRequest(@NotBlank String equipmentId, String maintenanceOrderId,
                                            String orderId, String downtimeType,
-                                           String reasonCode, String reason, String startAt,
+                                           @NotBlank String reasonCode, String reason, String startAt,
                                            String endAt, String remark) {
     }
 
@@ -553,7 +556,7 @@ public final class MomDtos {
                              String collectedAt) {
     }
 
-    public record IotReadingRequest(String equipmentId, String metric, BigDecimal value,
+    public record IotReadingRequest(@NotBlank String equipmentId, @NotBlank String metric, BigDecimal value,
                                     String unit, String quality, String source,
                                     String collectedAt) {
     }

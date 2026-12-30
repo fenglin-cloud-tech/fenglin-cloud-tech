@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,7 +33,7 @@ public class ScmInternalController {
         this.inventoryService = inventoryService;
     }
 
-    @GetMapping("/internal/scm/stock-snapshot")
+    @GetMapping({"/internal/v1/scm/stock-snapshot", "/internal/scm/stock-snapshot"})
     public ApiResponse<List<ScmDtos.StockSnapshot>> stockSnapshot(
             @RequestParam(required = false) String tenantId) {
         String contextTenant = TenantContext.tenantId();
@@ -48,27 +49,27 @@ public class ScmInternalController {
         return ApiResponse.ok(inventoryService.stockSnapshot(tenantId));
     }
 
-    @PostMapping("/api/internal/scm/stock-reservations")
+    @PostMapping({"/api/v1/internal/scm/stock-reservations", "/api/internal/scm/stock-reservations"})
     public ApiResponse<Map<String, Object>> reserve(
-            @RequestBody ScmCrossDomainDtos.ReserveBatch request) {
+            @Valid @RequestBody ScmCrossDomainDtos.ReserveBatch request) {
         return ApiResponse.ok(inventoryService.reserveForSource(request));
     }
 
-    @PostMapping("/api/internal/scm/stock-issues")
+    @PostMapping({"/api/v1/internal/scm/stock-issues", "/api/internal/scm/stock-issues"})
     public ApiResponse<Map<String, Object>> issue(
-            @RequestBody ScmCrossDomainDtos.IssueBatch request) {
+            @Valid @RequestBody ScmCrossDomainDtos.IssueBatch request) {
         return ApiResponse.ok(inventoryService.issueFromReservation(request));
     }
 
-    @PostMapping("/api/internal/scm/stock-returns")
+    @PostMapping({"/api/v1/internal/scm/stock-returns", "/api/internal/scm/stock-returns"})
     public ApiResponse<Map<String, Object>> stockReturn(
-            @RequestBody ScmCrossDomainDtos.ReturnBatch request) {
+            @Valid @RequestBody ScmCrossDomainDtos.ReturnBatch request) {
         return ApiResponse.ok(inventoryService.stockReturn(request));
     }
 
-    @PostMapping("/api/internal/scm/stock-reservations/release")
+    @PostMapping({"/api/v1/internal/scm/stock-reservations/release", "/api/internal/scm/stock-reservations/release"})
     public ApiResponse<Map<String, Object>> release(
-            @RequestBody ScmCrossDomainDtos.ReleaseRequest request) {
+            @Valid @RequestBody ScmCrossDomainDtos.ReleaseRequest request) {
         return ApiResponse.ok(inventoryService.releaseBySource(request));
     }
 }

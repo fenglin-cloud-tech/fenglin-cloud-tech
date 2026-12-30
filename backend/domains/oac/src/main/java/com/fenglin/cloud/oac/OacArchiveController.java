@@ -3,6 +3,7 @@ package com.fenglin.cloud.oac;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,7 +36,7 @@ import com.fenglin.cloud.oac.OacArchiveDtos.RetentionRenewRequest;
  */
 @Tag(name = "协同办公 · OacArchive")
 @RestController
-@RequestMapping("/api/oac")
+@RequestMapping({"/api/v1/oac", "/api/oac"})
 public class OacArchiveController {
 
     private final OacArchiveService archiveService;
@@ -63,7 +64,7 @@ public class OacArchiveController {
     @PostMapping("/archive-categories")
     @RequirePermission({"oac:archive:write"})
     public ApiResponse<ArchiveCategory> createCategory(
-            @RequestBody ArchiveCategoryRequest request) {
+            @Valid @RequestBody ArchiveCategoryRequest request) {
         return ApiResponse.ok(archiveService.createCategory(request));
     }
 
@@ -105,14 +106,14 @@ public class OacArchiveController {
 
     @PostMapping("/archives")
     @RequirePermission({"oac:archive:write"})
-    public ApiResponse<ArchiveRecordDetail> createArchive(@RequestBody ArchiveRequest request) {
+    public ApiResponse<ArchiveRecordDetail> createArchive(@Valid @RequestBody ArchiveRequest request) {
         return ApiResponse.ok(archiveService.create(request));
     }
 
     @PutMapping("/archives/{recordId}")
     @RequirePermission({"oac:archive:write"})
     public ApiResponse<ArchiveRecordDetail> updateArchive(@PathVariable String recordId,
-                                                          @RequestBody ArchiveRequest request) {
+                                                          @Valid @RequestBody ArchiveRequest request) {
         return ApiResponse.ok(archiveService.update(recordId, request));
     }
 
@@ -126,7 +127,7 @@ public class OacArchiveController {
     @RequirePermission({"oac:archive:write"})
     public ApiResponse<ArchiveRecordDetail> renewRetention(
             @PathVariable String recordId,
-            @RequestBody(required = false) RetentionRenewRequest request) {
+            @Valid @RequestBody(required = false) RetentionRenewRequest request) {
         return ApiResponse.ok(archiveService.renewRetention(recordId,
                 request == null ? new RetentionRenewRequest(1, null) : request));
     }
@@ -157,7 +158,7 @@ public class OacArchiveController {
 
     @PostMapping("/archive-borrows")
     @RequirePermission({"oac:archive:borrow"})
-    public ApiResponse<Borrow> requestBorrow(@RequestBody BorrowRequest request) {
+    public ApiResponse<Borrow> requestBorrow(@Valid @RequestBody BorrowRequest request) {
         return ApiResponse.ok(archiveService.requestBorrow(request));
     }
 
@@ -170,7 +171,7 @@ public class OacArchiveController {
     @PostMapping("/archive-borrows/{borrowId}/reject")
     @RequirePermission({"oac:archive:borrow"})
     public ApiResponse<Borrow> rejectBorrow(@PathVariable String borrowId,
-                                            @RequestBody(required = false)
+                                            @Valid @RequestBody(required = false)
                                             BorrowRejectRequest request) {
         return ApiResponse.ok(archiveService.rejectBorrow(borrowId, request));
     }

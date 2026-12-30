@@ -3,6 +3,8 @@ package com.fenglin.cloud.mom;
 import java.math.BigDecimal;
 import java.util.List;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * MOM-V01 制造成本核算接口 DTO：标准成本、成本归集、结算、差异、在制与成本还原。
  */
@@ -19,12 +21,12 @@ public final class MomCostDtos {
                                           String unit, String remark) {
     }
 
-    public record CostStandardRequest(String materialId, String plantId, String period,
+    public record CostStandardRequest(@NotBlank String materialId, @NotBlank String plantId, String period,
                                       String currency, String description,
                                       List<CostStandardLineRequest> lines) {
     }
 
-    public record CostRollupRequest(String materialId, String plantId, String period,
+    public record CostRollupRequest(@NotBlank String materialId, @NotBlank String plantId, String period,
                                     String currency, BigDecimal laborRate, BigDecimal overheadRate,
                                     String description) {
     }
@@ -48,8 +50,8 @@ public final class MomCostDtos {
 
     // ---------------------------------------------------------------- 实际成本归集
 
-    public record CostCollectRequest(String orderId, String element, String sourceType,
-                                     String sourceRef, String componentMaterialId,
+    public record CostCollectRequest(@NotBlank String orderId, String element, String sourceType,
+                                     @NotBlank String sourceRef, String componentMaterialId,
                                      BigDecimal quantity, String unit, BigDecimal rate,
                                      BigDecimal amount, String period, String currency,
                                      String remark) {

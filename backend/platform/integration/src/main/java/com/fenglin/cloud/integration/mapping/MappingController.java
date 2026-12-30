@@ -2,6 +2,7 @@ package com.fenglin.cloud.integration.mapping;
 
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,7 +27,9 @@ import com.fenglin.cloud.integration.support.Json;
  */
 @Tag(name = "集成中台 · Mapping")
 @RestController
-@RequestMapping("/api/admin/connectors/instances/{instanceId}/mappings/{objectCode}")
+@RequestMapping({
+        "/api/v1/admin/connectors/instances/{instanceId}/mappings/{objectCode}",
+        "/api/admin/connectors/instances/{instanceId}/mappings/{objectCode}"})
 @RequirePermission({"admin.connector.write"})
 public class MappingController {
 
@@ -44,7 +47,7 @@ public class MappingController {
     public ApiResponse<MappingDocument> save(
             @PathVariable String instanceId, @PathVariable String objectCode,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
-            @RequestBody MappingDocument document) {
+            @Valid @RequestBody MappingDocument document) {
         String idempotencyKey = idempotency.requireKey(key);
         MappingDocument result = service.save(instanceId, objectCode, document);
         idempotency.remember("connector.mapping.save:" + instanceId + ":" + objectCode,
@@ -63,7 +66,7 @@ public class MappingController {
     @PostMapping("/preview")
     public ApiResponse<MappingPreview> preview(@PathVariable String instanceId,
                                                @PathVariable String objectCode,
-                                               @RequestBody(required = false) PreviewRequest request) {
+                                               @Valid @RequestBody(required = false) PreviewRequest request) {
         return ApiResponse.ok(service.preview(instanceId, objectCode,
                 request == null ? new PreviewRequest(20, "INBOUND", null) : request));
     }

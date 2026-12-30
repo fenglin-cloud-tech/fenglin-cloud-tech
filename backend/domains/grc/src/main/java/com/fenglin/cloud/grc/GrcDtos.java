@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 丰麟云合同·合同全生命周期接口出参/入参：与 ecosystem/contracts/openapi/grc.yaml 的 schema 一一对应。
  */
@@ -27,7 +29,7 @@ public final class GrcDtos {
                                String status, int sortOrder) {
     }
 
-    public record ContractTypeRequest(String code, String name, String category,
+    public record ContractTypeRequest(@NotBlank String code, @NotBlank String name, String category,
                                       Integer defaultTermMonths, String description, String status,
                                       Integer sortOrder) {
     }
@@ -38,8 +40,8 @@ public final class GrcDtos {
                          String riskLevelLabel, String content, String status) {
     }
 
-    public record ClauseRequest(String code, String name, String category, String riskLevel,
-                                String content, String status) {
+    public record ClauseRequest(@NotBlank String code, @NotBlank String name, String category, String riskLevel,
+                                @NotBlank String content, String status) {
     }
 
     public record Template(String id, String code, String name, String typeId, String typeCode,
@@ -48,7 +50,7 @@ public final class GrcDtos {
                            String updatedAt) {
     }
 
-    public record TemplateRequest(String code, String name, String typeId, String version,
+    public record TemplateRequest(@NotBlank String code, @NotBlank String name, String typeId, String version,
                                   String status, String content, String remark,
                                   List<String> clauseIds) {
     }
@@ -61,7 +63,7 @@ public final class GrcDtos {
                                int contractCount) {
     }
 
-    public record CounterpartyRequest(String code, String name, String type, String creditCode,
+    public record CounterpartyRequest(@NotBlank String code, @NotBlank String name, String type, String creditCode,
                                       String contact, String phone, String email, String address,
                                       String status, String remark) {
     }
@@ -84,16 +86,16 @@ public final class GrcDtos {
                                Map<String, Integer> statusCounts) {
     }
 
-    public record CreateContractRequest(String contractNo, String name, String typeId,
+    public record CreateContractRequest(String contractNo, @NotBlank String name, String typeId,
                                         String counterpartyId, BigDecimal amount, String currency,
-                                        String startDate, String endDate, String ownerId,
+                                        @NotBlank String startDate, @NotBlank String endDate, String ownerId,
                                         String ownerName, String departmentId, String departmentName,
                                         String remark) {
     }
 
     public record UpdateContractRequest(String name, String typeId, String counterpartyId,
-                                        BigDecimal amount, String currency, String startDate,
-                                        String endDate, String ownerId, String ownerName,
+                                        BigDecimal amount, String currency, @NotBlank String startDate,
+                                        @NotBlank String endDate, String ownerId, String ownerName,
                                         String departmentId, String departmentName, String remark) {
     }
 
@@ -185,7 +187,7 @@ public final class GrcDtos {
                             BigDecimal amount, String completedAt, String remark) {
     }
 
-    public record MilestoneRequest(String name, Integer sequence, String dueDate, String owner,
+    public record MilestoneRequest(@NotBlank String name, Integer sequence, @NotBlank String dueDate, String owner,
                                    BigDecimal amount, String remark) {
     }
 

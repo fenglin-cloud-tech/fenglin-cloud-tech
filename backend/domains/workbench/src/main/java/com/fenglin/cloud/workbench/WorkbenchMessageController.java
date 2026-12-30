@@ -3,6 +3,7 @@ package com.fenglin.cloud.workbench;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,7 +22,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "统一工作台 · WorkbenchMessage")
 @RestController
-@RequestMapping("/api/workbench/messages")
+@RequestMapping({"/api/v1/workbench/messages", "/api/workbench/messages"})
 public class WorkbenchMessageController {
 
     private final MessageCenterService messageService;
@@ -57,7 +58,7 @@ public class WorkbenchMessageController {
     @PutMapping("/preferences")
     @RequirePermission({"workbench:read"})
     public ApiResponse<Map<String, Object>> savePreferences(
-            @RequestBody(required = false) Map<String, Object> preferences) {
+            @Valid @RequestBody(required = false) Map<String, Object> preferences) {
         return ApiResponse.ok(messageService.savePreferences(preferences));
     }
 }

@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 物流运输闭环 MVP 接口对象：SCM-V01a 运输订单、SCM-V01b 调度派车、
  * SCM-V02 轨迹围栏温控、SCM-V03 运费计费对账。
@@ -28,7 +30,7 @@ public final class ScmTmsDtos {
     }
 
     public record TmsOrderRequest(String sourceType, String sourceRef, String legalEntityId,
-                                  String regionId, String siteId, String customerId,
+                                  String regionId, @NotBlank String siteId, @NotBlank String customerId,
                                   String customerName, String contractId,
                                   String customerContactName, String customerContactPhone,
                                   TmsAddress origin, TmsAddress destination,
@@ -143,12 +145,12 @@ public final class ScmTmsDtos {
                                      String windowEnd, String remark) {
     }
 
-    public record TmsAssignRequest(String vehicleId, String driverId, String driverShiftId,
+    public record TmsAssignRequest(@NotBlank String vehicleId, @NotBlank String driverId, String driverShiftId,
                                    String windowStart, String windowEnd, Boolean override,
                                    Integer version) {
     }
 
-    public record TmsReassignRequest(String newVehicleId, String newDriverId, String reason,
+    public record TmsReassignRequest(String newVehicleId, String newDriverId, @NotBlank String reason,
                                      Integer version) {
     }
 
@@ -161,7 +163,7 @@ public final class ScmTmsDtos {
     }
 
     public record TmsAdjustRequest(BigDecimal actualDistanceKm, Integer drivingMinutes,
-                                    String reason, Integer version) {
+                                    @NotBlank String reason, Integer version) {
     }
 
     public record TmsVehicle(String id, String vehicleNo, String assetId, String vehicleType,
@@ -173,12 +175,12 @@ public final class ScmTmsDtos {
                              String updatedAt) {
     }
 
-    public record TmsVehicleRequest(String vehicleNo, String assetId, String vehicleType,
+    public record TmsVehicleRequest(@NotBlank String vehicleNo, String assetId, String vehicleType,
                                     Boolean isRefrigerated, BigDecimal tempMinC,
                                     BigDecimal tempMaxC, BigDecimal ratedWeightKg,
                                     BigDecimal ratedVolumeM3, BigDecimal maxLoadRate,
                                     String ownerType, String carrierId, String deviceId,
-                                    String siteId, String status, String nextMaintenanceAt,
+                                    @NotBlank String siteId, String status, String nextMaintenanceAt,
                                     Integer version) {
     }
 
@@ -189,7 +191,7 @@ public final class ScmTmsDtos {
                                  int version, String createdAt, String updatedAt) {
     }
 
-    public record TmsDriverShiftRequest(String driverId, String driverName, String shiftDate,
+    public record TmsDriverShiftRequest(@NotBlank String driverId, String driverName, String shiftDate,
                                         String startAt, String endAt, String shiftType,
                                         String vehicleId, String driverLicenseType,
                                         String qualificationValidTo, Integer maxDrivingMinutes,
@@ -282,11 +284,10 @@ public final class ScmTmsDtos {
                               String createdAt, String updatedAt) {
     }
 
-    public record TmsGeofenceRequest(String code, String name, String siteId, String fenceType,
-                                     String purpose, BigDecimal centerLat, BigDecimal centerLng,
+    public record TmsGeofenceRequest(@NotBlank String code, @NotBlank String name, @NotBlank String siteId,
+                                     String fenceType, String purpose, BigDecimal centerLat, BigDecimal centerLng,
                                      Integer radiusM, List<List<BigDecimal>> polygon, Integer priority,
-                                     Boolean alertOnEnter, Boolean alertOnExit,
-                                     Integer debounceMinutes) {
+                                     Boolean alertOnEnter, Boolean alertOnExit, Integer debounceMinutes) {
     }
 
     public record TmsAlert(String id, String shipmentId, String dispatchId, String vehicleId,
@@ -316,8 +317,8 @@ public final class ScmTmsDtos {
                                        Boolean isTaxable) {
     }
 
-    public record FreightRuleRequest(String ruleCode, String ruleName, String direction,
-                                     String partyId, String partyName, String contractId,
+    public record FreightRuleRequest(@NotBlank String ruleCode, @NotBlank String ruleName, String direction,
+                                     @NotBlank String partyId, String partyName, String contractId,
                                      String legalEntityId, String laneId, String transportMode,
                                      String vehicleType, String goodsCategory, String freightMode,
                                      String stairMode, BigDecimal volumeWeightRatio,
@@ -396,7 +397,7 @@ public final class ScmTmsDtos {
                                          BigDecimal partyAmount) {
     }
 
-    public record FreightReconRequest(String direction, String partyId, String partyName,
+    public record FreightReconRequest(String direction, @NotBlank String partyId, String partyName,
                                       String legalEntityId, String periodStart, String periodEnd,
                                       String currency, String importBatchId,
                                       List<FreightReconImportLine> lines) {

@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 智能应用域接口 DTO：字段命名与 ecosystem/contracts/openapi/ai.yaml 保持一致。
  */
@@ -139,7 +141,7 @@ public final class AiDtos {
     public record ReviewCaseDetail(ReviewCase reviewCase, List<ReviewFinding> findings) {
     }
 
-    public record ReviewCaseRequest(String docType, String docId, String docNo, String title,
+    public record ReviewCaseRequest(String docType, @NotBlank String docId, @NotBlank String docNo, String title,
                                     String applicantId, String applicantName, String department,
                                     BigDecimal amount, String currency, String vendorId,
                                     String vendorName, String vendorRiskLevel,
@@ -175,7 +177,7 @@ public final class AiDtos {
                                   String askedBy, String askedByName, String askedAt) {
     }
 
-    public record AskRequest(String question, String category) {
+    public record AskRequest(@NotBlank String question, String category) {
     }
 
     public record QuestionPage(List<AssistantAnswer> items, int total, int page, int size) {

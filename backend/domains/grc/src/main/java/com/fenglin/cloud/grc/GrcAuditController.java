@@ -3,6 +3,7 @@ package com.fenglin.cloud.grc;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -46,7 +47,7 @@ import com.fenglin.cloud.grc.GrcLegalAuditDtos.WorkpaperReviewRequest;
  */
 @Tag(name = "治理合规 · GrcAudit")
 @RestController
-@RequestMapping("/api/grc/audit")
+@RequestMapping({"/api/v1/grc/audit", "/api/grc/audit"})
 public class GrcAuditController {
 
     private final GrcAuditService auditService;
@@ -75,7 +76,7 @@ public class GrcAuditController {
 
     @PostMapping("/risk-matrix")
     @RequirePermission({"grc:audit:write"})
-    public ApiResponse<AuditRisk> createRisk(@RequestBody AuditRiskRequest request) {
+    public ApiResponse<AuditRisk> createRisk(@Valid @RequestBody AuditRiskRequest request) {
         return ApiResponse.ok(auditService.createRisk(request));
     }
 
@@ -90,14 +91,14 @@ public class GrcAuditController {
 
     @PostMapping("/processes")
     @RequirePermission({"grc:audit:write"})
-    public ApiResponse<ControlProcess> createProcess(@RequestBody ControlProcessRequest request) {
+    public ApiResponse<ControlProcess> createProcess(@Valid @RequestBody ControlProcessRequest request) {
         return ApiResponse.ok(auditService.createProcess(request));
     }
 
     @PostMapping("/processes/{processId}/control-points")
     @RequirePermission({"grc:audit:write"})
     public ApiResponse<ControlPoint> addControlPoint(@PathVariable String processId,
-                                                     @RequestBody ControlPointRequest request) {
+                                                     @Valid @RequestBody ControlPointRequest request) {
         return ApiResponse.ok(auditService.addControlPoint(processId, request));
     }
 
@@ -112,7 +113,7 @@ public class GrcAuditController {
 
     @PostMapping("/plans")
     @RequirePermission({"grc:audit:write"})
-    public ApiResponse<AuditPlan> createPlan(@RequestBody AuditPlanRequest request) {
+    public ApiResponse<AuditPlan> createPlan(@Valid @RequestBody AuditPlanRequest request) {
         return ApiResponse.ok(auditService.createPlan(request));
     }
 
@@ -133,7 +134,7 @@ public class GrcAuditController {
 
     @PostMapping("/projects")
     @RequirePermission({"grc:audit:write"})
-    public ApiResponse<AuditProject> createProject(@RequestBody AuditProjectRequest request) {
+    public ApiResponse<AuditProject> createProject(@Valid @RequestBody AuditProjectRequest request) {
         return ApiResponse.ok(auditService.createProject(request));
     }
 
@@ -160,7 +161,7 @@ public class GrcAuditController {
     @PostMapping("/projects/{projectId}/workpapers")
     @RequirePermission({"grc:audit:write"})
     public ApiResponse<AuditWorkpaper> createWorkpaper(
-            @PathVariable String projectId, @RequestBody AuditWorkpaperRequest request) {
+            @PathVariable String projectId, @Valid @RequestBody AuditWorkpaperRequest request) {
         return ApiResponse.ok(auditService.createWorkpaper(projectId, request));
     }
 
@@ -174,7 +175,7 @@ public class GrcAuditController {
     @RequirePermission({"grc:audit:execute"})
     public ApiResponse<AuditWorkpaper> reviewWorkpaper(
             @PathVariable String workpaperId,
-            @RequestBody(required = false) WorkpaperReviewRequest request) {
+            @Valid @RequestBody(required = false) WorkpaperReviewRequest request) {
         return ApiResponse.ok(auditService.reviewWorkpaper(workpaperId, request));
     }
 
@@ -190,7 +191,7 @@ public class GrcAuditController {
 
     @PostMapping("/findings")
     @RequirePermission({"grc:audit:execute"})
-    public ApiResponse<AuditFinding> raiseFinding(@RequestBody AuditFindingRequest request) {
+    public ApiResponse<AuditFinding> raiseFinding(@Valid @RequestBody AuditFindingRequest request) {
         return ApiResponse.ok(auditService.raiseFinding(request));
     }
 
@@ -203,7 +204,7 @@ public class GrcAuditController {
     @PostMapping("/findings/{findingId}/rectifications")
     @RequirePermission({"grc:audit:write"})
     public ApiResponse<Rectification> createRectification(
-            @PathVariable String findingId, @RequestBody RectificationRequest request) {
+            @PathVariable String findingId, @Valid @RequestBody RectificationRequest request) {
         return ApiResponse.ok(auditService.createRectification(findingId, request));
     }
 
@@ -211,7 +212,7 @@ public class GrcAuditController {
     @RequirePermission({"grc:audit:execute"})
     public ApiResponse<Rectification> submitRectification(
             @PathVariable String rectificationId,
-            @RequestBody(required = false) RectificationSubmitRequest request) {
+            @Valid @RequestBody(required = false) RectificationSubmitRequest request) {
         return ApiResponse.ok(auditService.submitRectification(rectificationId, request));
     }
 
@@ -219,7 +220,7 @@ public class GrcAuditController {
     @RequirePermission({"grc:audit:execute"})
     public ApiResponse<Rectification> verifyRectification(
             @PathVariable String rectificationId,
-            @RequestBody(required = false) RectificationVerifyRequest request) {
+            @Valid @RequestBody(required = false) RectificationVerifyRequest request) {
         return ApiResponse.ok(auditService.verifyRectification(rectificationId, request));
     }
 
@@ -234,7 +235,7 @@ public class GrcAuditController {
 
     @PostMapping("/reports")
     @RequirePermission({"grc:audit:write"})
-    public ApiResponse<MisconductReport> createReport(@RequestBody MisconductReportRequest request) {
+    public ApiResponse<MisconductReport> createReport(@Valid @RequestBody MisconductReportRequest request) {
         return ApiResponse.ok(auditService.createReport(request));
     }
 
@@ -242,7 +243,7 @@ public class GrcAuditController {
     @RequirePermission({"grc:audit:execute"})
     public ApiResponse<Investigation> startInvestigation(
             @PathVariable String reportId,
-            @RequestBody(required = false) InvestigationRequest request) {
+            @Valid @RequestBody(required = false) InvestigationRequest request) {
         return ApiResponse.ok(auditService.startInvestigation(reportId, request));
     }
 
@@ -257,7 +258,7 @@ public class GrcAuditController {
     @RequirePermission({"grc:audit:execute"})
     public ApiResponse<Investigation> closeInvestigation(
             @PathVariable String investigationId,
-            @RequestBody InvestigationCloseRequest request) {
+            @Valid @RequestBody InvestigationCloseRequest request) {
         return ApiResponse.ok(auditService.closeInvestigation(investigationId, request));
     }
 }

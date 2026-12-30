@@ -22,7 +22,7 @@ import com.fenglin.cloud.hcm.HcmDtos.EmployeeOrgProjection;
  */
 @Tag(name = "人力资本 · HcmInternal")
 @RestController
-@RequestMapping("/internal/hcm")
+@RequestMapping({"/internal/v1/hcm", "/internal/hcm"})
 public class HcmInternalController {
 
     private final HcmRepository repository;

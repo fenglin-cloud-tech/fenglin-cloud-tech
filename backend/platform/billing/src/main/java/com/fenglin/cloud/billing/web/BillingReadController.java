@@ -21,7 +21,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
  */
 @Tag(name = "计费 · BillingRead")
 @RestController
-@RequestMapping("/api/billing")
+@RequestMapping({"/api/v1/billing", "/api/billing"})
 public class BillingReadController {
 
     private final SubscriptionService subscriptions;

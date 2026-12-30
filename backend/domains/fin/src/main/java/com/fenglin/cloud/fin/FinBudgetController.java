@@ -1,6 +1,7 @@
 package com.fenglin.cloud.fin;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,7 +30,7 @@ import com.fenglin.cloud.fin.FinDtos.ActionRequest;
  */
 @Tag(name = "财务 · FinBudget")
 @RestController
-@RequestMapping("/api/fin/budget")
+@RequestMapping({"/api/v1/fin/budget", "/api/fin/budget"})
 public class FinBudgetController {
 
     private final FinBudgetService budgetService;
@@ -58,42 +59,42 @@ public class FinBudgetController {
 
     @PostMapping("/budgets")
     @RequirePermission({"fin:budget:write"})
-    public ApiResponse<Budget> create(@RequestBody CreateBudgetRequest request) {
+    public ApiResponse<Budget> create(@Valid @RequestBody CreateBudgetRequest request) {
         return ApiResponse.ok(budgetService.create(request));
     }
 
     @PutMapping("/budgets/{budgetId}")
     @RequirePermission({"fin:budget:write"})
     public ApiResponse<Budget> update(@PathVariable String budgetId,
-                                      @RequestBody UpdateBudgetRequest request) {
+                                      @Valid @RequestBody UpdateBudgetRequest request) {
         return ApiResponse.ok(budgetService.update(budgetId, request));
     }
 
     @PostMapping("/budgets/{budgetId}/submit")
     @RequirePermission({"fin:budget:write"})
     public ApiResponse<Budget> submit(@PathVariable String budgetId,
-                                      @RequestBody(required = false) ActionRequest request) {
+                                      @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(budgetService.submit(budgetId, request));
     }
 
     @PostMapping("/budgets/{budgetId}/approve")
     @RequirePermission({"fin:budget:approve"})
     public ApiResponse<Budget> approve(@PathVariable String budgetId,
-                                       @RequestBody(required = false) ActionRequest request) {
+                                       @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(budgetService.approve(budgetId, request));
     }
 
     @PostMapping("/budgets/{budgetId}/lock")
     @RequirePermission({"fin:budget:approve"})
     public ApiResponse<Budget> lock(@PathVariable String budgetId,
-                                    @RequestBody(required = false) ActionRequest request) {
+                                    @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(budgetService.lock(budgetId, request));
     }
 
     @PostMapping("/budgets/{budgetId}/executions")
     @RequirePermission({"fin:budget:write"})
     public ApiResponse<BudgetExecution> recordExecution(@PathVariable String budgetId,
-                                                        @RequestBody ExecutionRequest request) {
+                                                        @Valid @RequestBody ExecutionRequest request) {
         return ApiResponse.ok(budgetService.recordExecution(budgetId, request));
     }
 
@@ -113,7 +114,7 @@ public class FinBudgetController {
 
     @PostMapping("/check")
     @RequirePermission({"fin:budget:read"})
-    public ApiResponse<BudgetCheckResult> check(@RequestBody BudgetCheckRequest request) {
+    public ApiResponse<BudgetCheckResult> check(@Valid @RequestBody BudgetCheckRequest request) {
         return ApiResponse.ok(budgetService.check(request));
     }
 }

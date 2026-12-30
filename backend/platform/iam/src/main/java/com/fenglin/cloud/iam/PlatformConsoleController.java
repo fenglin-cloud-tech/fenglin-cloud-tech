@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,7 +22,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "身份与权限 · PlatformConsole")
 @RestController
-@RequestMapping("/api/admin/console")
+@RequestMapping({"/api/v1/admin/console", "/api/admin/console"})
 public class PlatformConsoleController {
 
     private final PlatformAdminService service;
@@ -46,7 +47,7 @@ public class PlatformConsoleController {
     @PostMapping("/users")
     @RequirePermission({"admin.user.write"})
     public ApiResponse<PlatformConsoleDtos.CreatedUser> createUser(
-            @RequestBody PlatformConsoleDtos.CreateUserRequest request) {
+            @Valid @RequestBody PlatformConsoleDtos.CreateUserRequest request) {
         return ApiResponse.ok(service.createUser(request));
     }
 
@@ -54,7 +55,7 @@ public class PlatformConsoleController {
     @RequirePermission({"admin.role.grant"})
     public ApiResponse<Map<String, Object>> assignRoles(
             @PathVariable String userId,
-            @RequestBody PlatformConsoleDtos.AssignRolesRequest request) {
+            @Valid @RequestBody PlatformConsoleDtos.AssignRolesRequest request) {
         service.assignRoles(userId, request);
         return ApiResponse.ok(Map.of("status", "OK"));
     }
@@ -62,7 +63,7 @@ public class PlatformConsoleController {
     @PostMapping("/users/{userId}/disable")
     @RequirePermission({"admin.user.write"})
     public ApiResponse<Map<String, Object>> disable(@PathVariable String userId,
-                                                    @RequestBody(required = false) Map<String, String> body) {
+                                                    @Valid @RequestBody(required = false) Map<String, String> body) {
         service.disable(userId, body == null ? null : body.get("reason"));
         return ApiResponse.ok(Map.of("status", "DISABLED"));
     }
@@ -73,7 +74,7 @@ public class PlatformConsoleController {
     @PostMapping("/users/{userId}/unlock")
     @RequirePermission({"admin.user.write"})
     public ApiResponse<Map<String, Object>> unlock(@PathVariable String userId,
-                                                   @RequestBody(required = false) Map<String, String> body) {
+                                                   @Valid @RequestBody(required = false) Map<String, String> body) {
         return ApiResponse.ok(service.unlock(userId, body == null ? null : body.get("reason")));
     }
 
@@ -85,7 +86,7 @@ public class PlatformConsoleController {
     @PutMapping("/security/policies")
     @RequirePermission({"admin.policy.write"})
     public ApiResponse<PlatformConsoleDtos.Policy> updatePolicy(
-            @RequestBody PlatformConsoleDtos.UpdatePolicyRequest request) {
+            @Valid @RequestBody PlatformConsoleDtos.UpdatePolicyRequest request) {
         return ApiResponse.ok(service.updatePolicy(request));
     }
 
@@ -98,7 +99,7 @@ public class PlatformConsoleController {
     @PostMapping("/security/keys/rotate")
     @RequirePermission({"admin.kms.rotate"})
     public ApiResponse<PlatformConsoleDtos.KeyInfo> rotate(
-            @RequestBody(required = false) Map<String, String> body) {
+            @Valid @RequestBody(required = false) Map<String, String> body) {
         return ApiResponse.ok(service.rotateKey(body == null ? null : body.get("reason")));
     }
 }

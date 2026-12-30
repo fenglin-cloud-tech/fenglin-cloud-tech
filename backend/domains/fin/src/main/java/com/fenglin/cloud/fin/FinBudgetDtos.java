@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 全面预算接口出参/入参：与 ecosystem/contracts/openapi/fin.yaml 的预算 schema 一一对应。
  */
@@ -41,7 +43,7 @@ public final class FinBudgetDtos {
                                     BigDecimal amount) {
     }
 
-    public record CreateBudgetRequest(String budgetNo, String name, Integer fiscalYear,
+    public record CreateBudgetRequest(String budgetNo, @NotBlank String name, Integer fiscalYear,
                                       String periodType, String periodNo, String currency,
                                       String description, List<BudgetItemRequest> items) {
     }
@@ -50,7 +52,7 @@ public final class FinBudgetDtos {
                                       List<BudgetItemRequest> items) {
     }
 
-    public record ExecutionRequest(String itemId, String executionType, BigDecimal amount,
+    public record ExecutionRequest(@NotBlank String itemId, String executionType, BigDecimal amount,
                                    String periodNo, String businessType, String businessId,
                                    String businessNo, String occurredAt, String description) {
     }
@@ -89,8 +91,8 @@ public final class FinBudgetDtos {
                                   Map<String, Integer> levelCounts) {
     }
 
-    public record BudgetCheckRequest(String accountCode, String legalEntity, String department,
-                                     String costCenter, String project, String periodNo,
+    public record BudgetCheckRequest(@NotBlank String accountCode, String legalEntity, String department,
+                                     String costCenter, String project, @NotBlank String periodNo,
                                      BigDecimal amount) {
     }
 

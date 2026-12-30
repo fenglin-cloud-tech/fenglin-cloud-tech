@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 薪酬与个税接口出参/入参：与 ecosystem/contracts/openapi/pay.yaml 的 schema 一一对应。
  */
@@ -31,7 +33,7 @@ public final class PayDtos {
                              String status, int sortOrder, String createdAt, String updatedAt) {
     }
 
-    public record SalaryItemRequest(String code, String name, String itemType, String category,
+    public record SalaryItemRequest(@NotBlank String code, @NotBlank String name, String itemType, String category,
                                     Boolean taxable, Boolean affectsSocialBase,
                                     BigDecimal defaultAmount, String status, Integer sortOrder) {
     }
@@ -48,14 +50,13 @@ public final class PayDtos {
                                 String status, String remark, String createdAt, String updatedAt) {
     }
 
-    public record SalaryProfileRequest(String employeeId, String employeeNo, String employeeName,
-                                       String departmentId, String departmentName,
-                                       String legalEntityId, BigDecimal baseSalary,
-                                       BigDecimal allowanceAmount, BigDecimal bonusAmount,
-                                       BigDecimal otherDeduction, String socialCity,
-                                       BigDecimal socialBase, BigDecimal housingFundBase,
-                                       String bankName, String bankAccountName,
-                                       String bankAccountNo, String effectiveDate, String status,
+    public record SalaryProfileRequest(@NotBlank String employeeId, @NotBlank String employeeNo,
+                                       @NotBlank String employeeName, String departmentId, String departmentName,
+                                       String legalEntityId, BigDecimal baseSalary, BigDecimal allowanceAmount,
+                                       BigDecimal bonusAmount, BigDecimal otherDeduction,
+                                       @NotBlank String socialCity, BigDecimal socialBase,
+                                       BigDecimal housingFundBase, String bankName, String bankAccountName,
+                                       String bankAccountNo, @NotBlank String effectiveDate, String status,
                                        String remark) {
     }
 
@@ -75,7 +76,7 @@ public final class PayDtos {
                                String status, String remark, String createdAt, String updatedAt) {
     }
 
-    public record SocialConfigRequest(String city, String cityName, BigDecimal socialBaseMin,
+    public record SocialConfigRequest(@NotBlank String city, @NotBlank String cityName, BigDecimal socialBaseMin,
                                       BigDecimal socialBaseMax, BigDecimal pensionEmployeeRate,
                                       BigDecimal pensionEmployerRate, BigDecimal medicalEmployeeRate,
                                       BigDecimal medicalEmployerRate,
@@ -85,7 +86,7 @@ public final class PayDtos {
                                       BigDecimal maternityEmployerRate,
                                       BigDecimal housingFundBaseMin, BigDecimal housingFundBaseMax,
                                       BigDecimal housingFundEmployeeRate,
-                                      BigDecimal housingFundEmployerRate, String effectiveDate,
+                                      BigDecimal housingFundEmployerRate, @NotBlank String effectiveDate,
                                       String status, String remark) {
     }
 
@@ -98,7 +99,7 @@ public final class PayDtos {
                                    String updatedAt) {
     }
 
-    public record SpecialDeductionRequest(String employeeId, String employeeName,
+    public record SpecialDeductionRequest(@NotBlank String employeeId, @NotBlank String employeeName,
                                           String deductionType, BigDecimal monthlyAmount,
                                           String startMonth, String endMonth, String status,
                                           String remark) {

@@ -3,6 +3,8 @@ package com.fenglin.cloud.cln;
 import java.math.BigDecimal;
 import java.util.List;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 医疗收费与医保结算请求/响应模型（FIN-V01a / FIN-V01b 医疗扩展）。
  * 金额统一 BigDecimal，JSON 序列化为数值；与 contracts/healthcare.openapi.yaml 对齐。
@@ -14,7 +16,7 @@ public final class FinDtos {
 
     // ---------------------------------------------------------------- 收费项目与价表
 
-    public record MedicalItemRequest(String itemCode, String itemName, String category, String spec,
+    public record MedicalItemRequest(@NotBlank String itemCode, @NotBlank String itemName, String category, String spec,
                                      String unit, BigDecimal currentPrice,
                                      String insuranceCategory, BigDecimal taxRate, String status,
                                      Integer version) {
@@ -42,7 +44,7 @@ public final class FinDtos {
     public record ChargeLineRequest(String itemId, BigDecimal quantity) {
     }
 
-    public record ChargeCreateRequest(String visitId, String registrationId, String patientId,
+    public record ChargeCreateRequest(String visitId, String registrationId, @NotBlank String patientId,
                                       String source, String campusId,
                                       List<ChargeLineRequest> lines) {
     }
@@ -95,7 +97,7 @@ public final class FinDtos {
     public record ChargeCancelRequest(String reason) {
     }
 
-    public record RefundCreateRequest(BigDecimal amount, List<String> lines, String reason,
+    public record RefundCreateRequest(BigDecimal amount, List<String> lines, @NotBlank String reason,
                                       String refundMethod) {
     }
 
@@ -133,8 +135,8 @@ public final class FinDtos {
 
     // ---------------------------------------------------------------- 医保目录与结算
 
-    public record InsuranceCatalogRequest(String regionCode, String policyVersion,
-                                          String catalogType, String insuranceCode, String itemCode,
+    public record InsuranceCatalogRequest(@NotBlank String regionCode, @NotBlank String policyVersion,
+                                          String catalogType, @NotBlank String insuranceCode, String itemCode,
                                           String reimburseGrade, BigDecimal selfPayRatio,
                                           BigDecimal limitAmount, String effectiveFrom,
                                           String effectiveTo, String status) {
@@ -151,11 +153,11 @@ public final class FinDtos {
                                        int size, int pages) {
     }
 
-    public record InsuranceMappingRequest(String regionCode, String policyVersion,
-                                          String insuranceCode, String grade) {
+    public record InsuranceMappingRequest(@NotBlank String regionCode, @NotBlank String policyVersion,
+                                          @NotBlank String insuranceCode, String grade) {
     }
 
-    public record SettlementPreviewRequest(String visitId, String chargeId, String regionCode,
+    public record SettlementPreviewRequest(String visitId, String chargeId, @NotBlank String regionCode,
                                            String policyVersion) {
     }
 
@@ -193,7 +195,7 @@ public final class FinDtos {
                                          List<SettlementLineView> lines) {
     }
 
-    public record SettlementCreateRequest(String chargeId, String visitId, String regionCode,
+    public record SettlementCreateRequest(String chargeId, String visitId, @NotBlank String regionCode,
                                           String policyVersion) {
     }
 

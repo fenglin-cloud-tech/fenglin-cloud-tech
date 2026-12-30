@@ -3,6 +3,7 @@ package com.fenglin.cloud.eam;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -63,7 +64,7 @@ import com.fenglin.cloud.eam.EamFacilityDtos.WorkstationRequest;
  */
 @Tag(name = "设备资产 · EamFacility")
 @RestController
-@RequestMapping("/api/eam/facility")
+@RequestMapping({"/api/v1/eam/facility", "/api/eam/facility"})
 public class EamFacilityController {
 
     private final EamSpaceService spaceService;
@@ -101,7 +102,7 @@ public class EamFacilityController {
 
     @PostMapping("/buildings")
     @RequirePermission({"eam:facility:write"})
-    public ApiResponse<Building> createBuilding(@RequestBody BuildingRequest request) {
+    public ApiResponse<Building> createBuilding(@Valid @RequestBody BuildingRequest request) {
         return ApiResponse.ok(spaceService.createBuilding(request));
     }
 
@@ -120,7 +121,7 @@ public class EamFacilityController {
 
     @PostMapping("/floors")
     @RequirePermission({"eam:facility:write"})
-    public ApiResponse<Floor> createFloor(@RequestBody FloorRequest request) {
+    public ApiResponse<Floor> createFloor(@Valid @RequestBody FloorRequest request) {
         return ApiResponse.ok(spaceService.createFloor(request));
     }
 
@@ -135,7 +136,7 @@ public class EamFacilityController {
 
     @PostMapping("/rooms")
     @RequirePermission({"eam:facility:write"})
-    public ApiResponse<Room> createRoom(@RequestBody RoomRequest request) {
+    public ApiResponse<Room> createRoom(@Valid @RequestBody RoomRequest request) {
         return ApiResponse.ok(spaceService.createRoom(request));
     }
 
@@ -153,14 +154,14 @@ public class EamFacilityController {
 
     @PostMapping("/workstations")
     @RequirePermission({"eam:facility:write"})
-    public ApiResponse<Workstation> createWorkstation(@RequestBody WorkstationRequest request) {
+    public ApiResponse<Workstation> createWorkstation(@Valid @RequestBody WorkstationRequest request) {
         return ApiResponse.ok(spaceService.createWorkstation(request));
     }
 
     @PostMapping("/workstations/{workstationId}/assign")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<Workstation> assign(@PathVariable String workstationId,
-                                           @RequestBody AssignRequest request) {
+                                           @Valid @RequestBody AssignRequest request) {
         return ApiResponse.ok(spaceService.assign(workstationId, request));
     }
 
@@ -189,7 +190,7 @@ public class EamFacilityController {
 
     @PostMapping("/meeting-rooms")
     @RequirePermission({"eam:facility:write"})
-    public ApiResponse<MeetingRoom> createMeetingRoom(@RequestBody MeetingRoomRequest request) {
+    public ApiResponse<MeetingRoom> createMeetingRoom(@Valid @RequestBody MeetingRoomRequest request) {
         return ApiResponse.ok(bookingService.createMeetingRoom(request));
     }
 
@@ -211,14 +212,14 @@ public class EamFacilityController {
 
     @PostMapping("/bookings")
     @RequirePermission({"eam:facility:book"})
-    public ApiResponse<Booking> book(@RequestBody BookingRequest request) {
+    public ApiResponse<Booking> book(@Valid @RequestBody BookingRequest request) {
         return ApiResponse.ok(bookingService.book(request));
     }
 
     @PostMapping("/bookings/{bookingId}/cancel")
     @RequirePermission({"eam:facility:book"})
     public ApiResponse<Booking> cancelBooking(@PathVariable String bookingId,
-                                              @RequestBody(required = false) CancelRequest request) {
+                                              @Valid @RequestBody(required = false) CancelRequest request) {
         return ApiResponse.ok(bookingService.cancel(bookingId, request));
     }
 
@@ -235,7 +236,7 @@ public class EamFacilityController {
 
     @PostMapping("/access-rules")
     @RequirePermission({"eam:facility:write"})
-    public ApiResponse<AccessRule> createAccessRule(@RequestBody AccessRuleRequest request) {
+    public ApiResponse<AccessRule> createAccessRule(@Valid @RequestBody AccessRuleRequest request) {
         return ApiResponse.ok(accessService.createRule(request));
     }
 
@@ -252,7 +253,7 @@ public class EamFacilityController {
 
     @PostMapping("/access-records")
     @RequirePermission({"eam:facility:write"})
-    public ApiResponse<AccessRecord> simulateAccess(@RequestBody AccessRequest request) {
+    public ApiResponse<AccessRecord> simulateAccess(@Valid @RequestBody AccessRequest request) {
         return ApiResponse.ok(accessService.simulate(request));
     }
 
@@ -276,7 +277,7 @@ public class EamFacilityController {
 
     @PostMapping("/visitors")
     @RequirePermission({"eam:visitor:write"})
-    public ApiResponse<Visitor> createVisitor(@RequestBody VisitorRequest request) {
+    public ApiResponse<Visitor> createVisitor(@Valid @RequestBody VisitorRequest request) {
         return ApiResponse.ok(visitorService.create(request));
     }
 
@@ -289,7 +290,7 @@ public class EamFacilityController {
     @PostMapping("/visitors/{visitorId}/check-in")
     @RequirePermission({"eam:visitor:write"})
     public ApiResponse<Visitor> checkInVisitor(@PathVariable String visitorId,
-                                               @RequestBody(required = false) CheckInRequest request) {
+                                               @Valid @RequestBody(required = false) CheckInRequest request) {
         return ApiResponse.ok(visitorService.checkIn(visitorId, request));
     }
 
@@ -302,7 +303,7 @@ public class EamFacilityController {
     @PostMapping("/visitors/{visitorId}/cancel")
     @RequirePermission({"eam:visitor:write"})
     public ApiResponse<Visitor> cancelVisitor(@PathVariable String visitorId,
-                                              @RequestBody(required = false) CancelRequest request) {
+                                              @Valid @RequestBody(required = false) CancelRequest request) {
         return ApiResponse.ok(visitorService.cancel(visitorId, request));
     }
 
@@ -319,7 +320,7 @@ public class EamFacilityController {
 
     @PostMapping("/energy-meters")
     @RequirePermission({"eam:facility:write"})
-    public ApiResponse<EnergyMeter> createEnergyMeter(@RequestBody EnergyMeterRequest request) {
+    public ApiResponse<EnergyMeter> createEnergyMeter(@Valid @RequestBody EnergyMeterRequest request) {
         return ApiResponse.ok(energyService.createMeter(request));
     }
 
@@ -334,7 +335,7 @@ public class EamFacilityController {
     @PostMapping("/energy-readings")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<EnergyReading> createEnergyReading(
-            @RequestBody EnergyReadingRequest request) {
+            @Valid @RequestBody EnergyReadingRequest request) {
         return ApiResponse.ok(energyService.read(request));
     }
 
@@ -348,7 +349,7 @@ public class EamFacilityController {
     @PostMapping("/energy-allocations")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<EnergyAllocationResult> allocateEnergy(
-            @RequestBody EnergyAllocationRequest request) {
+            @Valid @RequestBody EnergyAllocationRequest request) {
         return ApiResponse.ok(energyService.allocate(request));
     }
 
@@ -374,14 +375,14 @@ public class EamFacilityController {
 
     @PostMapping("/work-orders")
     @RequirePermission({"eam:facility:write"})
-    public ApiResponse<WorkOrder> createWorkOrder(@RequestBody WorkOrderRequest request) {
+    public ApiResponse<WorkOrder> createWorkOrder(@Valid @RequestBody WorkOrderRequest request) {
         return ApiResponse.ok(workOrderService.create(request));
     }
 
     @PostMapping("/work-orders/{orderId}/accept")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<WorkOrder> acceptWorkOrder(@PathVariable String orderId,
-                                                  @RequestBody(required = false)
+                                                  @Valid @RequestBody(required = false)
                                                   AcceptRequest request) {
         return ApiResponse.ok(workOrderService.accept(orderId, request));
     }
@@ -395,14 +396,14 @@ public class EamFacilityController {
     @PostMapping("/work-orders/{orderId}/complete")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<WorkOrder> completeWorkOrder(@PathVariable String orderId,
-                                                    @RequestBody CompleteRequest request) {
+                                                    @Valid @RequestBody CompleteRequest request) {
         return ApiResponse.ok(workOrderService.complete(orderId, request));
     }
 
     @PostMapping("/work-orders/{orderId}/close")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<WorkOrder> closeWorkOrder(@PathVariable String orderId,
-                                                 @RequestBody(required = false)
+                                                 @Valid @RequestBody(required = false)
                                                  CloseRequest request) {
         return ApiResponse.ok(workOrderService.close(orderId, request));
     }
@@ -410,7 +411,7 @@ public class EamFacilityController {
     @PostMapping("/work-orders/{orderId}/cancel")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<WorkOrder> cancelWorkOrder(@PathVariable String orderId,
-                                                  @RequestBody(required = false)
+                                                  @Valid @RequestBody(required = false)
                                                   CancelRequest request) {
         return ApiResponse.ok(workOrderService.cancel(orderId, request));
     }

@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 税务与发票接口出参/入参：与 ecosystem/contracts/openapi/fin.yaml 的税务 schema 一一对应。
  */
@@ -19,7 +21,7 @@ public final class FinTaxDtos {
                           String createdAt) {
     }
 
-    public record CreateTaxRateRequest(String code, String name, String taxType, BigDecimal rate,
+    public record CreateTaxRateRequest(@NotBlank String code, @NotBlank String name, String taxType, BigDecimal rate,
                                        String scope, String status, String effectiveFrom,
                                        String remark) {
     }
@@ -40,9 +42,9 @@ public final class FinTaxDtos {
                                  BigDecimal inputTax, BigDecimal netAmount) {
     }
 
-    public record CreateTaxInvoiceRequest(String direction, String invoiceNo, String invoiceCode,
+    public record CreateTaxInvoiceRequest(String direction, @NotBlank String invoiceNo, String invoiceCode,
                                           String invoiceType, String invoiceDate,
-                                          String partnerName, String partnerTaxNo,
+                                          @NotBlank String partnerName, String partnerTaxNo,
                                           String taxCode, String currency, BigDecimal amountNet,
                                           BigDecimal taxRate, BigDecimal taxAmount, String source,
                                           String sourceRef, String remark) {
@@ -89,7 +91,7 @@ public final class FinTaxDtos {
                                  Map<String, Integer> statusCounts) {
     }
 
-    public record CreateTaxPaymentRequest(String summaryId, String taxType, BigDecimal amount,
+    public record CreateTaxPaymentRequest(@NotBlank String summaryId, String taxType, BigDecimal amount,
                                           String paymentDate, String method, String referenceNo,
                                           String remark) {
     }

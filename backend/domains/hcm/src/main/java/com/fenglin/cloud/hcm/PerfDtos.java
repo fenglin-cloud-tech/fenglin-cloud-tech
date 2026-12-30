@@ -3,6 +3,8 @@ package com.fenglin.cloud.hcm;
 import java.math.BigDecimal;
 import java.util.List;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 绩效与目标接口出参/入参：与 ecosystem/contracts/openapi/hcm.yaml 的 performance schema 一一对应。
  */
@@ -51,32 +53,32 @@ public final class PerfDtos {
     public record CyclePage(List<Cycle> items, long total, int page, int size) {
     }
 
-    public record CycleRequest(String code, String name, String periodType, String periodStart,
-                               String periodEnd, String scopeType, String scopeDepartmentId,
-                               String selfReviewDue, String managerReviewDue) {
+    public record CycleRequest(@NotBlank String code, @NotBlank String name, @NotBlank String periodType,
+                               String periodStart, String periodEnd, @NotBlank String scopeType,
+                               String scopeDepartmentId, String selfReviewDue, String managerReviewDue) {
     }
 
-    public record CycleStatusRequest(String status, String comment) {
+    public record CycleStatusRequest(@NotBlank String status, String comment) {
     }
 
     public record KeyResultRequest(String title, BigDecimal targetValue, BigDecimal currentValue,
                                    String unit, BigDecimal weight, BigDecimal progress) {
     }
 
-    public record GoalRequest(String employeeId, String objective, String category,
-                              BigDecimal weight, BigDecimal progress, String status,
+    public record GoalRequest(@NotBlank String employeeId, @NotBlank String objective, String category,
+                              BigDecimal weight, BigDecimal progress, @NotBlank String status,
                               List<KeyResultRequest> keyResults) {
     }
 
-    public record GoalProgressRequest(BigDecimal progress, String status,
+    public record GoalProgressRequest(BigDecimal progress, @NotBlank String status,
                                       List<KeyResultRequest> keyResults) {
     }
 
-    public record ReviewRequest(String employeeId, String reviewerEmployeeId, String reviewType,
+    public record ReviewRequest(@NotBlank String employeeId, String reviewerEmployeeId, @NotBlank String reviewType,
                                 BigDecimal score, String grade, String comment, Boolean submit) {
     }
 
-    public record CalibrationRequest(String employeeId, BigDecimal calibratedScore, String grade,
+    public record CalibrationRequest(@NotBlank String employeeId, BigDecimal calibratedScore, String grade,
                                      String comment) {
     }
 }

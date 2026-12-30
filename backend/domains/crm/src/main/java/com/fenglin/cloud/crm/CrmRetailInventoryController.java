@@ -3,6 +3,7 @@ package com.fenglin.cloud.crm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,7 +24,7 @@ import com.fenglin.cloud.crm.CrmRetailDtos.StockRequest;
  */
 @Tag(name = "客户关系 · CrmRetailInventory")
 @RestController
-@RequestMapping("/api/crm/retail/inventory")
+@RequestMapping({"/api/v1/crm/retail/inventory", "/api/crm/retail/inventory"})
 public class CrmRetailInventoryController {
 
     private final CrmRetailInventoryService inventoryService;
@@ -41,7 +42,7 @@ public class CrmRetailInventoryController {
 
     @PostMapping
     @RequirePermission({"crm:inventory:write"})
-    public ApiResponse<Stock> upsert(@RequestBody StockRequest request) {
+    public ApiResponse<Stock> upsert(@Valid @RequestBody StockRequest request) {
         return ApiResponse.ok(inventoryService.upsert(request));
     }
 
@@ -59,7 +60,7 @@ public class CrmRetailInventoryController {
 
     @PostMapping("/reconcile")
     @RequirePermission({"crm:inventory:reconcile"})
-    public ApiResponse<Recon> reconcile(@RequestBody ReconRequest request) {
+    public ApiResponse<Recon> reconcile(@Valid @RequestBody ReconRequest request) {
         return ApiResponse.ok(inventoryService.reconcile(request));
     }
 

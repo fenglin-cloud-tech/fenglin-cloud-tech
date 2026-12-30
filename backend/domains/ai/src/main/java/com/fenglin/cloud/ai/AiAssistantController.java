@@ -3,6 +3,7 @@ package com.fenglin.cloud.ai;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,7 +26,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "智能助手 · AiAssistant")
 @RestController
-@RequestMapping("/api/ai/assistant")
+@RequestMapping({"/api/v1/ai/assistant", "/api/ai/assistant"})
 public class AiAssistantController {
 
     private final AiAssistantService assistantService;
@@ -43,7 +44,7 @@ public class AiAssistantController {
 
     @PostMapping("/questions")
     @RequirePermission({"ai:assistant:ask"})
-    public ApiResponse<AssistantAnswer> ask(@RequestBody AskRequest request) {
+    public ApiResponse<AssistantAnswer> ask(@Valid @RequestBody AskRequest request) {
         return ApiResponse.ok(assistantService.ask(request));
     }
 

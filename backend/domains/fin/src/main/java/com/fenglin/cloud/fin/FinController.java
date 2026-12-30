@@ -3,6 +3,7 @@ package com.fenglin.cloud.fin;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,7 +36,7 @@ import com.fenglin.cloud.fin.FinDtos.UpdateAccountRequest;
  */
 @Tag(name = "财务 · Fin")
 @RestController
-@RequestMapping("/api/fin")
+@RequestMapping({"/api/v1/fin", "/api/fin"})
 public class FinController {
 
     private final FinAccountService accountService;
@@ -67,13 +68,13 @@ public class FinController {
 
     @PostMapping("/accounts")
     @RequirePermission({"fin:account:write"})
-    public ApiResponse<Account> createAccount(@RequestBody CreateAccountRequest request) {
+    public ApiResponse<Account> createAccount(@Valid @RequestBody CreateAccountRequest request) {
         return ApiResponse.ok(accountService.createAccount(request));
     }
 
     @PutMapping("/accounts")
     @RequirePermission({"fin:account:write"})
-    public ApiResponse<Account> updateAccount(@RequestBody UpdateAccountRequest request) {
+    public ApiResponse<Account> updateAccount(@Valid @RequestBody UpdateAccountRequest request) {
         if (request.id() == null || request.id().isBlank()) {
             throw ApiException.badRequest("缺少科目 ID");
         }
@@ -83,7 +84,7 @@ public class FinController {
     @PutMapping("/accounts/{accountId}")
     @RequirePermission({"fin:account:write"})
     public ApiResponse<Account> updateAccountById(@PathVariable String accountId,
-                                                  @RequestBody UpdateAccountRequest request) {
+                                                  @Valid @RequestBody UpdateAccountRequest request) {
         return ApiResponse.ok(accountService.updateAccount(accountId, request));
     }
 
@@ -101,7 +102,7 @@ public class FinController {
     @RequirePermission({"fin:period:close"})
     public ApiResponse<PeriodCloseResult> closePeriod(
             @PathVariable String periodId,
-            @RequestBody(required = false) PeriodCloseRequest request) {
+            @Valid @RequestBody(required = false) PeriodCloseRequest request) {
         return ApiResponse.ok(periodService.close(periodId, request));
     }
 
@@ -109,7 +110,7 @@ public class FinController {
     @RequirePermission({"fin:period:close"})
     public ApiResponse<Period> reopenPeriod(
             @PathVariable String periodId,
-            @RequestBody(required = false) PeriodCloseRequest request) {
+            @Valid @RequestBody(required = false) PeriodCloseRequest request) {
         return ApiResponse.ok(periodService.reopen(periodId, request));
     }
 
@@ -131,7 +132,7 @@ public class FinController {
     @PostMapping("/exchange-rates")
     @RequirePermission({"fin:voucher:write"})
     public ApiResponse<ExchangeRate> addExchangeRate(
-            @RequestBody ExchangeRateRequest request) {
+            @Valid @RequestBody ExchangeRateRequest request) {
         return ApiResponse.ok(accountService.addExchangeRate(request));
     }
 
@@ -155,7 +156,7 @@ public class FinController {
     @PutMapping("/opening-balances")
     @RequirePermission({"fin:voucher:write"})
     public ApiResponse<OpeningBalancePage> upsertOpeningBalances(
-            @RequestBody OpeningBalanceUpsertRequest request) {
+            @Valid @RequestBody OpeningBalanceUpsertRequest request) {
         return ApiResponse.ok(accountService.upsertOpeningBalances(request));
     }
 

@@ -1,6 +1,7 @@
 package com.fenglin.cloud.fin;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,7 +23,7 @@ import com.fenglin.cloud.fin.FinArapDtos.UpdatePartnerRequest;
  */
 @Tag(name = "财务 · FinParty")
 @RestController
-@RequestMapping("/api/fin/partners")
+@RequestMapping({"/api/v1/fin/partners", "/api/fin/partners"})
 public class FinPartyController {
 
     private final FinPartyService partyService;
@@ -49,14 +50,14 @@ public class FinPartyController {
 
     @PostMapping
     @RequirePermission({"fin:ar:write", "fin:ap:write"})
-    public ApiResponse<Partner> create(@RequestBody CreatePartnerRequest request) {
+    public ApiResponse<Partner> create(@Valid @RequestBody CreatePartnerRequest request) {
         return ApiResponse.ok(partyService.create(request));
     }
 
     @PutMapping("/{partnerId}")
     @RequirePermission({"fin:ar:write", "fin:ap:write"})
     public ApiResponse<Partner> update(@PathVariable String partnerId,
-                                       @RequestBody UpdatePartnerRequest request) {
+                                       @Valid @RequestBody UpdatePartnerRequest request) {
         return ApiResponse.ok(partyService.update(partnerId, request));
     }
 }

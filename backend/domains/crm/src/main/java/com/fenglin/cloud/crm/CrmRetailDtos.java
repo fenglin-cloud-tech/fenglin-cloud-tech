@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 零售 P0 接口数据传输对象：门店与收银台、班次与交班、POS 收银、促销价格、
  * 全渠道订单与门店库存对账。字段口径与 ecosystem/contracts/openapi/crm.yaml 一致。
@@ -16,7 +18,7 @@ public final class CrmRetailDtos {
 
     // ---------------------------------------------------------------- 门店与收银台
 
-    public record StoreRequest(String storeNo, String name, String region, String address,
+    public record StoreRequest(String storeNo, @NotBlank String name, String region, String address,
                                String contactName, String contactPhone, String status, String remark) {
     }
 
@@ -25,7 +27,7 @@ public final class CrmRetailDtos {
                         String remark, int registerCount, String createdAt, String updatedAt) {
     }
 
-    public record RegisterRequest(String registerNo, String name, String status, String remark) {
+    public record RegisterRequest(@NotBlank String registerNo, @NotBlank String name, String status, String remark) {
     }
 
     public record Register(String id, String storeId, String registerNo, String name, String status,
@@ -34,11 +36,11 @@ public final class CrmRetailDtos {
 
     // ---------------------------------------------------------------- 班次与日结
 
-    public record ShiftRequest(String storeId, String registerId, String cashierId,
+    public record ShiftRequest(@NotBlank String storeId, @NotBlank String registerId, String cashierId,
                                String cashierName, BigDecimal openingCash, String remark) {
     }
 
-    public record ShiftCloseRequest(String shiftId, BigDecimal countedCash, String remark) {
+    public record ShiftCloseRequest(@NotBlank String shiftId, BigDecimal countedCash, String remark) {
     }
 
     public record Shift(String id, String shiftNo, String storeId, String storeName,
@@ -49,7 +51,7 @@ public final class CrmRetailDtos {
                         String openedAt, String closedAt, String closedBy, String remark) {
     }
 
-    public record DaycloseRequest(String storeId, String businessDate, BigDecimal countedCash,
+    public record DaycloseRequest(@NotBlank String storeId, String businessDate, BigDecimal countedCash,
                                   String remark) {
     }
 
@@ -72,7 +74,7 @@ public final class CrmRetailDtos {
                                   String transactionNo, String paidAt, String remark) {
     }
 
-    public record PosOrderRequest(String clientOrderNo, String storeId, String registerId,
+    public record PosOrderRequest(String clientOrderNo, @NotBlank String storeId, @NotBlank String registerId,
                                   String shiftId, String memberId, String memberName,
                                   String salesChannel, Boolean offline, String occurredAt,
                                   BigDecimal discountAmount, Boolean autoPricing,
@@ -123,7 +125,7 @@ public final class CrmRetailDtos {
                                Map<String, Integer> statusCounts) {
     }
 
-    public record PosRefundRequest(String refundNo, String paymentId, String reason,
+    public record PosRefundRequest(String refundNo, String paymentId, @NotBlank String reason,
                                    List<PosRefundLineInput> lines) {
     }
 
@@ -137,7 +139,7 @@ public final class CrmRetailDtos {
                                      BigDecimal reduceAmount) {
     }
 
-    public record PromotionRequest(String campaignNo, String name, String type, Integer priority,
+    public record PromotionRequest(String campaignNo, @NotBlank String name, String type, Integer priority,
                                    Boolean stackable, String storeId, String startAt, String endAt,
                                    BigDecimal minAmount, BigDecimal discountRate,
                                    BigDecimal reduceAmount, String description,
@@ -183,7 +185,7 @@ public final class CrmRetailDtos {
 
     // ---------------------------------------------------------------- 全渠道订单
 
-    public record ChannelRequest(String channelCode, String channelName, String channelType,
+    public record ChannelRequest(@NotBlank String channelCode, @NotBlank String channelName, String channelType,
                                  String status, String remark) {
     }
 
@@ -196,7 +198,7 @@ public final class CrmRetailDtos {
                                 BigDecimal unitPrice, String remark) {
     }
 
-    public record OmniOrderRequest(String externalOrderNo, String channelCode, String memberId,
+    public record OmniOrderRequest(@NotBlank String externalOrderNo, @NotBlank String channelCode, String memberId,
                                    String memberName, String receiverName, String receiverPhone,
                                    String receiverAddress, Boolean pickupRequired, String storeId,
                                    String remark, List<OmniLineInput> lines) {
@@ -255,7 +257,7 @@ public final class CrmRetailDtos {
 
     // ---------------------------------------------------------------- 门店库存与对账
 
-    public record StockRequest(String storeId, String skuCode, String skuName,
+    public record StockRequest(@NotBlank String storeId, @NotBlank String skuCode, String skuName,
                                BigDecimal onHandQuantity, BigDecimal unitCost) {
     }
 
@@ -269,7 +271,7 @@ public final class CrmRetailDtos {
                                  BigDecimal unitCost, String reason) {
     }
 
-    public record ReconRequest(String storeId, String businessDate, String remark,
+    public record ReconRequest(@NotBlank String storeId, String businessDate, String remark,
                                Boolean applyAdjustment, List<ReconLineInput> lines) {
     }
 

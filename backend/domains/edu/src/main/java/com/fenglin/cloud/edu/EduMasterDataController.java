@@ -24,7 +24,7 @@ import com.fenglin.cloud.edu.EduMasterDtos.Semester;
  */
 @Tag(name = "教育 · EduMasterData")
 @RestController
-@RequestMapping("/api/edu/master")
+@RequestMapping({"/api/v1/edu/master", "/api/edu/master"})
 public class EduMasterDataController {
 
     private final EduMasterDataService masterDataService;

@@ -3,6 +3,7 @@ package com.fenglin.cloud.oac;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,7 +34,7 @@ import com.fenglin.cloud.oac.OacKnowledgeDtos.RejectRequest;
  */
 @Tag(name = "协同办公 · OacKnowledge")
 @RestController
-@RequestMapping("/api/oac")
+@RequestMapping({"/api/v1/oac", "/api/oac"})
 public class OacKnowledgeController {
 
     private final OacKnowledgeService knowledgeService;
@@ -60,7 +61,7 @@ public class OacKnowledgeController {
 
     @PostMapping("/knowledge-spaces")
     @RequirePermission({"oac:knowledge:write"})
-    public ApiResponse<KnowledgeSpace> createSpace(@RequestBody KnowledgeSpaceRequest request) {
+    public ApiResponse<KnowledgeSpace> createSpace(@Valid @RequestBody KnowledgeSpaceRequest request) {
         return ApiResponse.ok(knowledgeService.createSpace(request));
     }
 
@@ -73,7 +74,7 @@ public class OacKnowledgeController {
     @PostMapping("/knowledge-spaces/{spaceId}/categories")
     @RequirePermission({"oac:knowledge:write"})
     public ApiResponse<KnowledgeCategory> createCategory(
-            @PathVariable String spaceId, @RequestBody KnowledgeCategoryRequest request) {
+            @PathVariable String spaceId, @Valid @RequestBody KnowledgeCategoryRequest request) {
         return ApiResponse.ok(knowledgeService.createCategory(spaceId, request));
     }
 
@@ -108,14 +109,14 @@ public class OacKnowledgeController {
 
     @PostMapping("/knowledge/articles")
     @RequirePermission({"oac:knowledge:write"})
-    public ApiResponse<ArticleDetail> createArticle(@RequestBody ArticleRequest request) {
+    public ApiResponse<ArticleDetail> createArticle(@Valid @RequestBody ArticleRequest request) {
         return ApiResponse.ok(knowledgeService.create(request));
     }
 
     @PutMapping("/knowledge/articles/{articleId}")
     @RequirePermission({"oac:knowledge:write"})
     public ApiResponse<ArticleDetail> updateArticle(@PathVariable String articleId,
-                                                    @RequestBody ArticleRequest request) {
+                                                    @Valid @RequestBody ArticleRequest request) {
         return ApiResponse.ok(knowledgeService.update(articleId, request));
     }
 
@@ -134,7 +135,7 @@ public class OacKnowledgeController {
     @PostMapping("/knowledge/articles/{articleId}/reject")
     @RequirePermission({"oac:knowledge:publish"})
     public ApiResponse<ArticleDetail> rejectArticle(@PathVariable String articleId,
-                                                    @RequestBody(required = false)
+                                                    @Valid @RequestBody(required = false)
                                                     RejectRequest request) {
         return ApiResponse.ok(knowledgeService.reject(articleId, request));
     }
@@ -163,7 +164,7 @@ public class OacKnowledgeController {
     @PostMapping("/knowledge/articles/{articleId}/comments")
     @RequirePermission({"oac:knowledge:write"})
     public ApiResponse<KnowledgeComment> comment(@PathVariable String articleId,
-                                                 @RequestBody KnowledgeCommentRequest request) {
+                                                 @Valid @RequestBody KnowledgeCommentRequest request) {
         return ApiResponse.ok(knowledgeService.comment(articleId, request));
     }
 }

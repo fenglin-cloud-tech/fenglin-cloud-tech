@@ -2,6 +2,8 @@ package com.fenglin.cloud.hcm;
 
 import java.util.List;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 组织人事接口出参/入参：与 ecosystem/contracts/openapi/hcm.yaml 的 schema 一一对应。
  */
@@ -97,42 +99,43 @@ public final class HcmDtos {
                               List<Ref> departments, List<Ref> positions) {
     }
 
-    public record CreateDepartmentRequest(String code, String name, String parentId,
+    public record CreateDepartmentRequest(@NotBlank String code, @NotBlank String name, String parentId,
                                           String legalEntityId, String managerEmployeeId,
                                           Integer sortOrder, String costCenter) {
     }
 
     public record UpdateDepartmentRequest(String name, String managerEmployeeId, Integer sortOrder,
-                                          String status, String costCenter) {
+                                          @NotBlank String status, String costCenter) {
     }
 
-    public record CreatePositionRequest(String code, String name, String jobFamily, String jobLevel) {
+    public record CreatePositionRequest(@NotBlank String code, @NotBlank String name, String jobFamily,
+                                        String jobLevel) {
     }
 
-    public record UpdatePositionRequest(String name, String jobFamily, String jobLevel, String status) {
+    public record UpdatePositionRequest(String name, String jobFamily, String jobLevel, @NotBlank String status) {
     }
 
-    public record HeadcountRequest(String departmentId, String positionId, Integer plannedCount) {
+    public record HeadcountRequest(@NotBlank String departmentId, @NotBlank String positionId, Integer plannedCount) {
     }
 
-    public record OnboardRequest(String employeeNo, String name, String gender, String mobile,
-                                 String email, String idCardNo, String birthDate, String legalEntityId,
-                                 String departmentId, String positionId, String managerId,
-                                 String employmentType, String hireDate, Integer probationMonths,
-                                 String username) {
+    public record OnboardRequest(@NotBlank String employeeNo, @NotBlank String name, @NotBlank String gender,
+                                 String mobile, String email, String idCardNo, String birthDate,
+                                 String legalEntityId, @NotBlank String departmentId, @NotBlank String positionId,
+                                 String managerId, @NotBlank String employmentType, String hireDate,
+                                 Integer probationMonths, String username) {
     }
 
     public record RegularizeRequest(String effectiveDate, String remark) {
     }
 
-    public record TransferRequest(String departmentId, String positionId, String managerId,
+    public record TransferRequest(@NotBlank String departmentId, @NotBlank String positionId, String managerId,
                                   String effectiveDate, String remark) {
     }
 
     public record OffboardRequest(String leaveDate, String reason) {
     }
 
-    public record ContractRequest(String contractNo, String contractType, String startDate,
+    public record ContractRequest(@NotBlank String contractNo, @NotBlank String contractType, String startDate,
                                   String endDate, Attachment attachment) {
     }
 

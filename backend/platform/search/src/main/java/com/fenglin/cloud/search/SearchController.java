@@ -16,7 +16,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "统一搜索 · Search")
 @RestController
-@RequestMapping("/api/search")
+@RequestMapping({"/api/v1/search", "/api/search"})
 public class SearchController {
 
     private final SearchQueryService queryService;

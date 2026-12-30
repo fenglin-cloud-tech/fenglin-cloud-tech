@@ -3,6 +3,7 @@ package com.fenglin.cloud.grc;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -50,7 +51,7 @@ import com.fenglin.cloud.grc.GrcDtos.UpdateContractRequest;
  */
 @Tag(name = "治理合规 · Grc")
 @RestController
-@RequestMapping("/api/grc")
+@RequestMapping({"/api/v1/grc", "/api/grc"})
 public class GrcController {
 
     private final GrcContractService contractService;
@@ -97,14 +98,14 @@ public class GrcController {
 
     @PostMapping("/contracts")
     @RequirePermission({"grc:contract:write"})
-    public ApiResponse<Contract> createContract(@RequestBody CreateContractRequest request) {
+    public ApiResponse<Contract> createContract(@Valid @RequestBody CreateContractRequest request) {
         return ApiResponse.ok(contractService.create(request));
     }
 
     @PutMapping("/contracts/{contractId}")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Contract> updateContract(@PathVariable String contractId,
-                                                @RequestBody UpdateContractRequest request) {
+                                                @Valid @RequestBody UpdateContractRequest request) {
         return ApiResponse.ok(contractService.update(contractId, request));
     }
 
@@ -113,21 +114,21 @@ public class GrcController {
     @PostMapping("/contracts/{contractId}/submit")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Contract> submit(@PathVariable String contractId,
-                                        @RequestBody(required = false) SubmitRequest request) {
+                                        @Valid @RequestBody(required = false) SubmitRequest request) {
         return ApiResponse.ok(contractService.submit(contractId, request));
     }
 
     @PostMapping("/contracts/{contractId}/approve")
     @RequirePermission({"grc:contract:approve"})
     public ApiResponse<Contract> approve(@PathVariable String contractId,
-                                         @RequestBody(required = false) ApprovalRequest request) {
+                                         @Valid @RequestBody(required = false) ApprovalRequest request) {
         return ApiResponse.ok(contractService.approve(contractId, request));
     }
 
     @PostMapping("/contracts/{contractId}/sign")
     @RequirePermission({"grc:contract:sign"})
     public ApiResponse<Contract> sign(@PathVariable String contractId,
-                                      @RequestBody(required = false) SignRequest request) {
+                                      @Valid @RequestBody(required = false) SignRequest request) {
         return ApiResponse.ok(contractService.sign(contractId, request));
     }
 
@@ -140,28 +141,28 @@ public class GrcController {
     @PostMapping("/contracts/{contractId}/changes")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Contract> change(@PathVariable String contractId,
-                                        @RequestBody ChangeRequest request) {
+                                        @Valid @RequestBody ChangeRequest request) {
         return ApiResponse.ok(contractService.change(contractId, request));
     }
 
     @PostMapping("/contracts/{contractId}/renew")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Contract> renew(@PathVariable String contractId,
-                                       @RequestBody(required = false) RenewRequest request) {
+                                       @Valid @RequestBody(required = false) RenewRequest request) {
         return ApiResponse.ok(contractService.renew(contractId, request));
     }
 
     @PostMapping("/contracts/{contractId}/terminate")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Contract> terminate(@PathVariable String contractId,
-                                           @RequestBody(required = false) TerminateRequest request) {
+                                           @Valid @RequestBody(required = false) TerminateRequest request) {
         return ApiResponse.ok(contractService.terminate(contractId, request));
     }
 
     @PostMapping("/contracts/{contractId}/archive")
     @RequirePermission({"grc:contract:archive"})
     public ApiResponse<Contract> archive(@PathVariable String contractId,
-                                         @RequestBody(required = false) ArchiveRequest request) {
+                                         @Valid @RequestBody(required = false) ArchiveRequest request) {
         return ApiResponse.ok(contractService.archive(contractId, request));
     }
 
@@ -176,7 +177,7 @@ public class GrcController {
     @PostMapping("/contracts/{contractId}/milestones")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Milestone> addMilestone(@PathVariable String contractId,
-                                               @RequestBody MilestoneRequest request) {
+                                               @Valid @RequestBody MilestoneRequest request) {
         return ApiResponse.ok(milestoneService.add(contractId, request));
     }
 
@@ -184,7 +185,7 @@ public class GrcController {
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Milestone> updateMilestone(@PathVariable String contractId,
                                                   @PathVariable String milestoneId,
-                                                  @RequestBody MilestoneRequest request) {
+                                                  @Valid @RequestBody MilestoneRequest request) {
         return ApiResponse.ok(milestoneService.update(contractId, milestoneId, request));
     }
 
@@ -192,7 +193,7 @@ public class GrcController {
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Milestone> completeMilestone(
             @PathVariable String contractId, @PathVariable String milestoneId,
-            @RequestBody(required = false) MilestoneCompleteRequest request) {
+            @Valid @RequestBody(required = false) MilestoneCompleteRequest request) {
         return ApiResponse.ok(milestoneService.complete(contractId, milestoneId, request));
     }
 
@@ -211,7 +212,7 @@ public class GrcController {
     @PostMapping("/reminders/scan")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<ReminderScanResult> scanReminders(
-            @RequestBody(required = false) ReminderScanRequest request) {
+            @Valid @RequestBody(required = false) ReminderScanRequest request) {
         return ApiResponse.ok(reminderService.scan(request));
     }
 
@@ -232,14 +233,14 @@ public class GrcController {
 
     @PostMapping("/types")
     @RequirePermission({"grc:contract:write"})
-    public ApiResponse<ContractType> createType(@RequestBody ContractTypeRequest request) {
+    public ApiResponse<ContractType> createType(@Valid @RequestBody ContractTypeRequest request) {
         return ApiResponse.ok(masterDataService.createType(request));
     }
 
     @PutMapping("/types/{typeId}")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<ContractType> updateType(@PathVariable String typeId,
-                                                @RequestBody ContractTypeRequest request) {
+                                                @Valid @RequestBody ContractTypeRequest request) {
         return ApiResponse.ok(masterDataService.updateType(typeId, request));
     }
 
@@ -255,14 +256,14 @@ public class GrcController {
 
     @PostMapping("/clauses")
     @RequirePermission({"grc:contract:write"})
-    public ApiResponse<Clause> createClause(@RequestBody ClauseRequest request) {
+    public ApiResponse<Clause> createClause(@Valid @RequestBody ClauseRequest request) {
         return ApiResponse.ok(masterDataService.createClause(request));
     }
 
     @PutMapping("/clauses/{clauseId}")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Clause> updateClause(@PathVariable String clauseId,
-                                            @RequestBody ClauseRequest request) {
+                                            @Valid @RequestBody ClauseRequest request) {
         return ApiResponse.ok(masterDataService.updateClause(clauseId, request));
     }
 
@@ -284,14 +285,14 @@ public class GrcController {
 
     @PostMapping("/templates")
     @RequirePermission({"grc:contract:write"})
-    public ApiResponse<Template> createTemplate(@RequestBody TemplateRequest request) {
+    public ApiResponse<Template> createTemplate(@Valid @RequestBody TemplateRequest request) {
         return ApiResponse.ok(masterDataService.createTemplate(request));
     }
 
     @PutMapping("/templates/{templateId}")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Template> updateTemplate(@PathVariable String templateId,
-                                                @RequestBody TemplateRequest request) {
+                                                @Valid @RequestBody TemplateRequest request) {
         return ApiResponse.ok(masterDataService.updateTemplate(templateId, request));
     }
 
@@ -309,14 +310,14 @@ public class GrcController {
     @PostMapping("/counterparties")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Counterparty> createCounterparty(
-            @RequestBody CounterpartyRequest request) {
+            @Valid @RequestBody CounterpartyRequest request) {
         return ApiResponse.ok(masterDataService.createCounterparty(request));
     }
 
     @PutMapping("/counterparties/{counterpartyId}")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Counterparty> updateCounterparty(@PathVariable String counterpartyId,
-                                                        @RequestBody CounterpartyRequest request) {
+                                                        @Valid @RequestBody CounterpartyRequest request) {
         return ApiResponse.ok(masterDataService.updateCounterparty(counterpartyId, request));
     }
 

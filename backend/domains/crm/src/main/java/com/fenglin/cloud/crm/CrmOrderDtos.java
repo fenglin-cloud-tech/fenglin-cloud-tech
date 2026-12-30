@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 订单与履约接口数据传输对象：字段与 ecosystem/contracts/openapi/crm.yaml 一一对应。
  * 金额使用 BigDecimal（DECIMAL(20,2)），数量与单价使用 BigDecimal（DECIMAL(20,4)）。
@@ -53,7 +55,7 @@ public final class CrmOrderDtos {
     public record AllocationLineInput(String orderLineId, BigDecimal quantity) {
     }
 
-    public record AllocationRequest(String warehouseId, String warehouseName,
+    public record AllocationRequest(@NotBlank String warehouseId, String warehouseName,
                                     List<AllocationLineInput> lines) {
     }
 
@@ -103,7 +105,7 @@ public final class CrmOrderDtos {
                                String method, String remark, String createdAt) {
     }
 
-    public record InvoiceRequest(String invoiceNo, String invoiceDate, BigDecimal amount,
+    public record InvoiceRequest(@NotBlank String invoiceNo, String invoiceDate, BigDecimal amount,
                                  String status, String remark) {
     }
 

@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 客户域接口数据传输对象：字段与 ecosystem/contracts/openapi/crm.yaml 一一对应。
  * 金额与数量统一使用 BigDecimal，JSON 序列化为数字；折扣率为小数（0.10 = 10%）。
@@ -39,7 +41,7 @@ public final class CrmDtos {
                           String createdBy, String createdAt, String updatedAt) {
     }
 
-    public record AccountRequest(String code, String name, String shortName, String industry,
+    public record AccountRequest(String code, @NotBlank String name, String shortName, String industry,
                                  String scale, String region, String level, String status,
                                  String ownerId, String ownerName, String parentAccountId,
                                  List<String> tags, String phone, String website, String taxNo,
@@ -57,7 +59,7 @@ public final class CrmDtos {
                           String status, String remark, String createdAt, String updatedAt) {
     }
 
-    public record ContactRequest(String name, String title, String department, String phone,
+    public record ContactRequest(@NotBlank String name, String title, String department, String phone,
                                  String mobile, String email, String wechat, Boolean primary,
                                  String status, String remark) {
     }
@@ -68,7 +70,7 @@ public final class CrmDtos {
     }
 
     public record ActivityRequest(String contactId, String opportunityId, String type,
-                                  String subject, String content, String occurredAt) {
+                                  @NotBlank String subject, String content, String occurredAt) {
     }
 
     /** 应收发票只读快照（来源域 FIN）。 */
@@ -107,7 +109,7 @@ public final class CrmDtos {
                        String invalidReason, String remark, String createdAt, String updatedAt) {
     }
 
-    public record LeadRequest(String name, String contactName, String contactPhone,
+    public record LeadRequest(@NotBlank String name, String contactName, String contactPhone,
                               String contactEmail, String source, String ownerId, String ownerName,
                               String industry, String region, String scale,
                               BigDecimal estimatedAmount, String remark) {
@@ -136,7 +138,7 @@ public final class CrmDtos {
                               String updatedAt) {
     }
 
-    public record OpportunityRequest(String name, String accountId, String leadId,
+    public record OpportunityRequest(@NotBlank String name, String accountId, String leadId,
                                      BigDecimal amount, Integer probability,
                                      String expectedCloseDate, String ownerId, String ownerName,
                                      String competitor, String remark) {

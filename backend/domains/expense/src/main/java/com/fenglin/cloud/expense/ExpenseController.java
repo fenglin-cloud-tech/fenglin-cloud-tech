@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -76,13 +77,13 @@ public class ExpenseController {
         this.budgetAccountCode = budgetAccountCode;
     }
 
-    @GetMapping("/api/expense/employee/me")
+    @GetMapping({"/api/v1/expense/employee/me", "/api/expense/employee/me"})
     @RequirePermission({"expense.report.submit"})
     public ApiResponse<ExpenseEmployeeService.EmployeeOrgView> currentEmployee() {
         return ApiResponse.ok(employeeService.view());
     }
 
-    @GetMapping("/api/expense/meta")
+    @GetMapping({"/api/v1/expense/meta", "/api/expense/meta"})
     public ApiResponse<Map<String, String>> meta() {
         return ApiResponse.ok(Map.of(
                 "appId", "fl-exp",
@@ -101,7 +102,7 @@ public class ExpenseController {
      * 旧调用方仍能拿到数据，但响应体从数组变为 {@code items/total/page/size/pages}，
      * 前端已同步（web/expense-app）。</p>
      */
-    @GetMapping("/api/expense/reports")
+    @GetMapping({"/api/v1/expense/reports", "/api/expense/reports"})
     @RequirePermission({"expense.report.read"})
     public ApiResponse<ReportPage> list(
             @RequestParam(required = false) String page,
@@ -181,9 +182,9 @@ public class ExpenseController {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
-    @PostMapping("/api/expense/reports")
+    @PostMapping({"/api/v1/expense/reports", "/api/expense/reports"})
     @RequirePermission({"expense.report.submit"})
-    public ApiResponse<ReportView> submit(@RequestBody SubmitRequest request) {
+    public ApiResponse<ReportView> submit(@Valid @RequestBody SubmitRequest request) {
         if (request.amount() == null || request.amount().compareTo(BigDecimal.ZERO) <= 0) {
             throw ApiException.badRequest("金额必须大于 0");
         }
@@ -298,7 +299,7 @@ public class ExpenseController {
         return value != null && !value.isBlank();
     }
 
-    @GetMapping("/api/expense/summary")
+    @GetMapping({"/api/v1/expense/summary", "/api/expense/summary"})
     @RequirePermission({"expense.report.read"})
     public ApiResponse<Summary> summary() {
         String tenantId = requireTenant();

@@ -3,6 +3,7 @@ package com.fenglin.cloud.fin;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,7 +37,7 @@ import com.fenglin.cloud.fin.FinConsolidationDtos.ReconciliationReport;
  */
 @Tag(name = "财务 · FinConsolidation")
 @RestController
-@RequestMapping("/api/fin/consolidation")
+@RequestMapping({"/api/v1/fin/consolidation", "/api/fin/consolidation"})
 public class FinConsolidationController {
 
     private final FinConsolidationService consolidationService;
@@ -61,14 +62,14 @@ public class FinConsolidationController {
 
     @PostMapping("/entities")
     @RequirePermission({"fin:consolidation:write"})
-    public ApiResponse<GroupEntity> createEntity(@RequestBody GroupEntityRequest request) {
+    public ApiResponse<GroupEntity> createEntity(@Valid @RequestBody GroupEntityRequest request) {
         return ApiResponse.ok(consolidationService.createEntity(request));
     }
 
     @PutMapping("/entities/{entityId}")
     @RequirePermission({"fin:consolidation:write"})
     public ApiResponse<GroupEntity> updateEntity(@PathVariable String entityId,
-                                                 @RequestBody GroupEntityRequest request) {
+                                                 @Valid @RequestBody GroupEntityRequest request) {
         return ApiResponse.ok(consolidationService.updateEntity(entityId, request));
     }
 
@@ -89,7 +90,7 @@ public class FinConsolidationController {
     @PostMapping("/figures")
     @RequirePermission({"fin:consolidation:write"})
     public ApiResponse<List<EntityFigure>> importFigures(
-            @RequestBody List<EntityFigureRequest> requests) {
+            @Valid @RequestBody List<EntityFigureRequest> requests) {
         return ApiResponse.ok(consolidationService.importFigures(requests));
     }
 
@@ -106,7 +107,7 @@ public class FinConsolidationController {
     @PostMapping("/internal-transactions")
     @RequirePermission({"fin:consolidation:write"})
     public ApiResponse<InternalTransaction> createInternalTransaction(
-            @RequestBody InternalTransactionCreate request) {
+            @Valid @RequestBody InternalTransactionCreate request) {
         return ApiResponse.ok(consolidationService.createInternalTransaction(request));
     }
 
@@ -140,7 +141,7 @@ public class FinConsolidationController {
     @PostMapping("/runs")
     @RequirePermission({"fin:consolidation:run"})
     public ApiResponse<ConsolidationRun> runConsolidation(
-            @RequestBody ConsolidationRunRequest request) {
+            @Valid @RequestBody ConsolidationRunRequest request) {
         return ApiResponse.ok(consolidationService.runConsolidation(request));
     }
 }

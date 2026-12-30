@@ -3,6 +3,7 @@ package com.fenglin.cloud.crm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -49,7 +50,7 @@ import com.fenglin.cloud.crm.CrmDtos.WinRequest;
  */
 @Tag(name = "客户关系 · Crm")
 @RestController
-@RequestMapping("/api/crm")
+@RequestMapping({"/api/v1/crm", "/api/crm"})
 public class CrmController {
 
     private final CrmAccountService accountService;
@@ -85,7 +86,7 @@ public class CrmController {
 
     @PostMapping("/accounts")
     @RequirePermission({"crm:account:write"})
-    public ApiResponse<Account> createAccount(@RequestBody AccountRequest request) {
+    public ApiResponse<Account> createAccount(@Valid @RequestBody AccountRequest request) {
         return ApiResponse.ok(accountService.create(request));
     }
 
@@ -98,7 +99,7 @@ public class CrmController {
     @PutMapping("/accounts/{accountId}")
     @RequirePermission({"crm:account:write"})
     public ApiResponse<Account> updateAccount(@PathVariable String accountId,
-                                              @RequestBody AccountRequest request) {
+                                              @Valid @RequestBody AccountRequest request) {
         return ApiResponse.ok(accountService.update(accountId, request));
     }
 
@@ -117,7 +118,7 @@ public class CrmController {
     @PostMapping("/accounts/{accountId}/contacts")
     @RequirePermission({"crm:account:write"})
     public ApiResponse<Contact> createContact(@PathVariable String accountId,
-                                              @RequestBody ContactRequest request) {
+                                              @Valid @RequestBody ContactRequest request) {
         return ApiResponse.ok(accountService.createContact(accountId, request));
     }
 
@@ -125,7 +126,7 @@ public class CrmController {
     @RequirePermission({"crm:account:write"})
     public ApiResponse<Contact> updateContact(@PathVariable String accountId,
                                               @PathVariable String contactId,
-                                              @RequestBody ContactRequest request) {
+                                              @Valid @RequestBody ContactRequest request) {
         return ApiResponse.ok(accountService.updateContact(accountId, contactId, request));
     }
 
@@ -139,7 +140,7 @@ public class CrmController {
     @PostMapping("/accounts/{accountId}/activities")
     @RequirePermission({"crm:account:write"})
     public ApiResponse<Activity> createActivity(@PathVariable String accountId,
-                                                @RequestBody ActivityRequest request) {
+                                                @Valid @RequestBody ActivityRequest request) {
         return ApiResponse.ok(accountService.createActivity(accountId, request));
     }
 
@@ -158,7 +159,7 @@ public class CrmController {
 
     @PostMapping("/leads")
     @RequirePermission({"crm:lead:write"})
-    public ApiResponse<Lead> createLead(@RequestBody LeadRequest request) {
+    public ApiResponse<Lead> createLead(@Valid @RequestBody LeadRequest request) {
         return ApiResponse.ok(leadService.create(request));
     }
 
@@ -171,7 +172,7 @@ public class CrmController {
     @PutMapping("/leads/{leadId}")
     @RequirePermission({"crm:lead:write"})
     public ApiResponse<Lead> updateLead(@PathVariable String leadId,
-                                        @RequestBody LeadRequest request) {
+                                        @Valid @RequestBody LeadRequest request) {
         return ApiResponse.ok(leadService.update(leadId, request));
     }
 
@@ -184,14 +185,14 @@ public class CrmController {
     @PostMapping("/leads/{leadId}/invalid")
     @RequirePermission({"crm:lead:write"})
     public ApiResponse<Lead> invalidateLead(@PathVariable String leadId,
-                                            @RequestBody CrmActionRequest request) {
+                                            @Valid @RequestBody CrmActionRequest request) {
         return ApiResponse.ok(leadService.invalidate(leadId, request));
     }
 
     @PostMapping("/leads/{leadId}/convert")
     @RequirePermission({"crm:lead:write"})
     public ApiResponse<Conversion> convertLead(@PathVariable String leadId,
-                                               @RequestBody(required = false) ConvertRequest request) {
+                                               @Valid @RequestBody(required = false) ConvertRequest request) {
         return ApiResponse.ok(leadService.convert(leadId, request));
     }
 
@@ -218,7 +219,7 @@ public class CrmController {
 
     @PostMapping("/opportunities")
     @RequirePermission({"crm:opportunity:write"})
-    public ApiResponse<Opportunity> createOpportunity(@RequestBody OpportunityRequest request) {
+    public ApiResponse<Opportunity> createOpportunity(@Valid @RequestBody OpportunityRequest request) {
         return ApiResponse.ok(opportunityService.create(request));
     }
 
@@ -231,28 +232,28 @@ public class CrmController {
     @PutMapping("/opportunities/{opportunityId}")
     @RequirePermission({"crm:opportunity:write"})
     public ApiResponse<Opportunity> updateOpportunity(@PathVariable String opportunityId,
-                                                       @RequestBody OpportunityRequest request) {
+                                                       @Valid @RequestBody OpportunityRequest request) {
         return ApiResponse.ok(opportunityService.update(opportunityId, request));
     }
 
     @PostMapping("/opportunities/{opportunityId}/advance")
     @RequirePermission({"crm:opportunity:write"})
     public ApiResponse<Opportunity> advanceOpportunity(@PathVariable String opportunityId,
-                                                        @RequestBody StageRequest request) {
+                                                        @Valid @RequestBody StageRequest request) {
         return ApiResponse.ok(opportunityService.advance(opportunityId, request));
     }
 
     @PostMapping("/opportunities/{opportunityId}/win")
     @RequirePermission({"crm:opportunity:write"})
     public ApiResponse<Opportunity> winOpportunity(@PathVariable String opportunityId,
-                                                    @RequestBody WinRequest request) {
+                                                    @Valid @RequestBody WinRequest request) {
         return ApiResponse.ok(opportunityService.win(opportunityId, request));
     }
 
     @PostMapping("/opportunities/{opportunityId}/lose")
     @RequirePermission({"crm:opportunity:write"})
     public ApiResponse<Opportunity> loseOpportunity(@PathVariable String opportunityId,
-                                                     @RequestBody LoseRequest request) {
+                                                     @Valid @RequestBody LoseRequest request) {
         return ApiResponse.ok(opportunityService.lose(opportunityId, request));
     }
 
@@ -272,7 +273,7 @@ public class CrmController {
 
     @PostMapping("/quotes")
     @RequirePermission({"crm:quote:write"})
-    public ApiResponse<Quote> createQuote(@RequestBody QuoteRequest request) {
+    public ApiResponse<Quote> createQuote(@Valid @RequestBody QuoteRequest request) {
         return ApiResponse.ok(quoteService.create(request));
     }
 
@@ -297,21 +298,21 @@ public class CrmController {
     @PostMapping("/quotes/{quoteId}/approve")
     @RequirePermission({"crm:quote:approve"})
     public ApiResponse<Quote> approveQuote(@PathVariable String quoteId,
-                                           @RequestBody(required = false) CrmActionRequest request) {
+                                           @Valid @RequestBody(required = false) CrmActionRequest request) {
         return ApiResponse.ok(quoteService.approve(quoteId, request));
     }
 
     @PostMapping("/quotes/{quoteId}/reject")
     @RequirePermission({"crm:quote:approve"})
     public ApiResponse<Quote> rejectQuote(@PathVariable String quoteId,
-                                          @RequestBody CrmActionRequest request) {
+                                          @Valid @RequestBody CrmActionRequest request) {
         return ApiResponse.ok(quoteService.reject(quoteId, request));
     }
 
     @PostMapping("/quotes/{quoteId}/convert")
     @RequirePermission({"crm:contract:write"})
     public ApiResponse<Contract> convertQuote(@PathVariable String quoteId,
-                                              @RequestBody(required = false) ContractRequest request) {
+                                              @Valid @RequestBody(required = false) ContractRequest request) {
         return ApiResponse.ok(contractService.createFromQuote(quoteId, request));
     }
 
@@ -329,7 +330,7 @@ public class CrmController {
 
     @PostMapping("/contracts")
     @RequirePermission({"crm:contract:write"})
-    public ApiResponse<Contract> createContract(@RequestBody ContractRequest request) {
+    public ApiResponse<Contract> createContract(@Valid @RequestBody ContractRequest request) {
         return ApiResponse.ok(contractService.create(request));
     }
 
@@ -342,7 +343,7 @@ public class CrmController {
     @PutMapping("/contracts/{contractId}")
     @RequirePermission({"crm:contract:write"})
     public ApiResponse<Contract> updateContract(@PathVariable String contractId,
-                                                @RequestBody ContractRequest request) {
+                                                @Valid @RequestBody ContractRequest request) {
         return ApiResponse.ok(contractService.update(contractId, request));
     }
 
@@ -355,7 +356,7 @@ public class CrmController {
     @PostMapping("/contracts/{contractId}/sign")
     @RequirePermission({"crm:contract:write"})
     public ApiResponse<Contract> signContract(@PathVariable String contractId,
-                                              @RequestBody(required = false) CrmActionRequest request) {
+                                              @Valid @RequestBody(required = false) CrmActionRequest request) {
         return ApiResponse.ok(contractService.sign(contractId, request));
     }
 
@@ -374,7 +375,7 @@ public class CrmController {
     @PostMapping("/contracts/{contractId}/terminate")
     @RequirePermission({"crm:contract:write"})
     public ApiResponse<Contract> terminateContract(@PathVariable String contractId,
-                                                   @RequestBody CrmActionRequest request) {
+                                                   @Valid @RequestBody CrmActionRequest request) {
         return ApiResponse.ok(contractService.terminate(contractId, request));
     }
 }

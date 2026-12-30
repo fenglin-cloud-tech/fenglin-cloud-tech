@@ -19,7 +19,7 @@ import com.fenglin.cloud.integration.support.Pages.Paged;
  */
 @Tag(name = "集成中台 · ConnectorCatalog")
 @RestController
-@RequestMapping("/api/admin/connectors/catalog")
+@RequestMapping({"/api/v1/admin/connectors/catalog", "/api/admin/connectors/catalog"})
 @RequirePermission({"admin.connector.read"})
 public class ConnectorCatalogController {
 

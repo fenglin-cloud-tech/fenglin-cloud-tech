@@ -35,7 +35,7 @@ import com.fenglin.cloud.tenant.suite.SuiteDtos.VersionView;
  */
 @Tag(name = "租户 · SuiteCatalog")
 @RestController
-@RequestMapping("/api/admin/suites")
+@RequestMapping({"/api/v1/admin/suites", "/api/admin/suites"})
 public class SuiteCatalogController {
 
     private final SuiteCatalog catalog;

@@ -3,6 +3,7 @@ package com.fenglin.cloud.tenant.suite;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,7 +30,9 @@ import com.fenglin.cloud.tenant.suite.SuiteDtos.UpgradeRequest;
  */
 @Tag(name = "租户 · SuiteInstall")
 @RestController
-@RequestMapping("/api/admin/tenants/{tenantId}/suite-installations")
+@RequestMapping({
+        "/api/v1/admin/tenants/{tenantId}/suite-installations",
+        "/api/admin/tenants/{tenantId}/suite-installations"})
 public class SuiteInstallController {
 
     private final SuiteInstallService service;
@@ -45,7 +48,7 @@ public class SuiteInstallController {
     public ResponseEntity<ApiResponse<InstallView>> install(
             @PathVariable String tenantId,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody InstallRequest request) {
+            @Valid @RequestBody InstallRequest request) {
         InstallView view = service.createInstall(tenantId, request, idempotencyKey, actor());
         worker.submitInstall(view.installId());
         if (worker.synchronous()) {
@@ -86,7 +89,7 @@ public class SuiteInstallController {
             @PathVariable String tenantId,
             @PathVariable String installId,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody UpgradeRequest request) {
+            @Valid @RequestBody UpgradeRequest request) {
         InstallView view = service.upgrade(tenantId, installId, request, idempotencyKey, actor());
         worker.submitUpgrade(installId);
         if (worker.synchronous()) {

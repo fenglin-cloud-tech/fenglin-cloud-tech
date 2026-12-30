@@ -3,6 +3,7 @@ package com.fenglin.cloud.scm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -66,7 +67,7 @@ import com.fenglin.cloud.scm.ScmDtos.WarehouseRequest;
  */
 @Tag(name = "供应链 · Scm")
 @RestController
-@RequestMapping("/api/scm")
+@RequestMapping({"/api/v1/scm", "/api/scm"})
 public class ScmController {
 
     private final ScmSupplierService supplierService;
@@ -93,7 +94,7 @@ public class ScmController {
     @PostMapping("/supplier-categories")
     @RequirePermission({"scm:supplier:write"})
     public ApiResponse<SupplierCategory> createSupplierCategory(
-            @RequestBody SupplierCategoryRequest request) {
+            @Valid @RequestBody SupplierCategoryRequest request) {
         return ApiResponse.ok(supplierService.createCategory(request));
     }
 
@@ -117,63 +118,63 @@ public class ScmController {
 
     @PostMapping("/suppliers")
     @RequirePermission({"scm:supplier:write"})
-    public ApiResponse<Supplier> createSupplier(@RequestBody SupplierRequest request) {
+    public ApiResponse<Supplier> createSupplier(@Valid @RequestBody SupplierRequest request) {
         return ApiResponse.ok(supplierService.create(request));
     }
 
     @PutMapping("/suppliers/{supplierId}")
     @RequirePermission({"scm:supplier:write"})
     public ApiResponse<Supplier> updateSupplier(@PathVariable String supplierId,
-                                                @RequestBody SupplierRequest request) {
+                                                @Valid @RequestBody SupplierRequest request) {
         return ApiResponse.ok(supplierService.update(supplierId, request));
     }
 
     @PostMapping("/suppliers/{supplierId}/submit")
     @RequirePermission({"scm:supplier:write"})
     public ApiResponse<Supplier> submitSupplier(@PathVariable String supplierId,
-                                                @RequestBody(required = false) ScmActionRequest request) {
+                                                @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(supplierService.submit(supplierId, request));
     }
 
     @PostMapping("/suppliers/{supplierId}/approve")
     @RequirePermission({"scm:supplier:approve"})
     public ApiResponse<Supplier> approveSupplier(@PathVariable String supplierId,
-                                                 @RequestBody(required = false) ScmActionRequest request) {
+                                                 @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(supplierService.approve(supplierId, request));
     }
 
     @PostMapping("/suppliers/{supplierId}/reject")
     @RequirePermission({"scm:supplier:approve"})
     public ApiResponse<Supplier> rejectSupplier(@PathVariable String supplierId,
-                                                @RequestBody(required = false) ScmActionRequest request) {
+                                                @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(supplierService.reject(supplierId, request));
     }
 
     @PostMapping("/suppliers/{supplierId}/freeze")
     @RequirePermission({"scm:supplier:approve"})
     public ApiResponse<Supplier> freezeSupplier(@PathVariable String supplierId,
-                                                @RequestBody(required = false) ScmActionRequest request) {
+                                                @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(supplierService.freeze(supplierId, request));
     }
 
     @PostMapping("/suppliers/{supplierId}/unfreeze")
     @RequirePermission({"scm:supplier:approve"})
     public ApiResponse<Supplier> unfreezeSupplier(@PathVariable String supplierId,
-                                                  @RequestBody(required = false) ScmActionRequest request) {
+                                                  @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(supplierService.unfreeze(supplierId, request));
     }
 
     @PostMapping("/suppliers/{supplierId}/blacklist")
     @RequirePermission({"scm:supplier:approve"})
     public ApiResponse<Supplier> blacklistSupplier(@PathVariable String supplierId,
-                                                   @RequestBody(required = false) ScmActionRequest request) {
+                                                   @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(supplierService.blacklist(supplierId, request));
     }
 
     @PostMapping("/suppliers/{supplierId}/reinstate")
     @RequirePermission({"scm:supplier:approve"})
     public ApiResponse<Supplier> reinstateSupplier(@PathVariable String supplierId,
-                                                   @RequestBody(required = false) ScmActionRequest request) {
+                                                   @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(supplierService.reinstate(supplierId, request));
     }
 
@@ -186,7 +187,7 @@ public class ScmController {
     @PostMapping("/suppliers/{supplierId}/qualifications")
     @RequirePermission({"scm:supplier:write"})
     public ApiResponse<Qualification> addQualification(@PathVariable String supplierId,
-                                                       @RequestBody QualificationRequest request) {
+                                                       @Valid @RequestBody QualificationRequest request) {
         return ApiResponse.ok(supplierService.addQualification(supplierId, request));
     }
 
@@ -199,7 +200,7 @@ public class ScmController {
     @PostMapping("/suppliers/{supplierId}/evaluations")
     @RequirePermission({"scm:supplier:write"})
     public ApiResponse<Evaluation> evaluate(@PathVariable String supplierId,
-                                            @RequestBody EvaluationRequest request) {
+                                            @Valid @RequestBody EvaluationRequest request) {
         return ApiResponse.ok(supplierService.evaluate(supplierId, request));
     }
 
@@ -222,42 +223,42 @@ public class ScmController {
 
     @PostMapping("/requisitions")
     @RequirePermission({"scm:purchase:write"})
-    public ApiResponse<Requisition> createRequisition(@RequestBody RequisitionRequest request) {
+    public ApiResponse<Requisition> createRequisition(@Valid @RequestBody RequisitionRequest request) {
         return ApiResponse.ok(purchaseService.createRequisition(request));
     }
 
     @PutMapping("/requisitions/{requisitionId}")
     @RequirePermission({"scm:purchase:write"})
     public ApiResponse<Requisition> updateRequisition(@PathVariable String requisitionId,
-                                                      @RequestBody RequisitionRequest request) {
+                                                      @Valid @RequestBody RequisitionRequest request) {
         return ApiResponse.ok(purchaseService.updateRequisition(requisitionId, request));
     }
 
     @PostMapping("/requisitions/{requisitionId}/submit")
     @RequirePermission({"scm:purchase:write"})
     public ApiResponse<Requisition> submitRequisition(@PathVariable String requisitionId,
-                                                      @RequestBody(required = false) ScmActionRequest request) {
+                                                      @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(purchaseService.submitRequisition(requisitionId, request));
     }
 
     @PostMapping("/requisitions/{requisitionId}/approve")
     @RequirePermission({"scm:purchase:approve"})
     public ApiResponse<Requisition> approveRequisition(@PathVariable String requisitionId,
-                                                       @RequestBody(required = false) ScmActionRequest request) {
+                                                       @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(purchaseService.approveRequisition(requisitionId, request));
     }
 
     @PostMapping("/requisitions/{requisitionId}/reject")
     @RequirePermission({"scm:purchase:approve"})
     public ApiResponse<Requisition> rejectRequisition(@PathVariable String requisitionId,
-                                                      @RequestBody(required = false) ScmActionRequest request) {
+                                                      @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(purchaseService.rejectRequisition(requisitionId, request));
     }
 
     @PostMapping("/requisitions/{requisitionId}/close")
     @RequirePermission({"scm:purchase:approve"})
     public ApiResponse<Requisition> closeRequisition(@PathVariable String requisitionId,
-                                                     @RequestBody(required = false) ScmActionRequest request) {
+                                                     @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(purchaseService.closeRequisition(requisitionId, request));
     }
 
@@ -278,21 +279,21 @@ public class ScmController {
 
     @PostMapping("/rfqs")
     @RequirePermission({"scm:purchase:write"})
-    public ApiResponse<Rfq> createRfq(@RequestBody RfqRequest request) {
+    public ApiResponse<Rfq> createRfq(@Valid @RequestBody RfqRequest request) {
         return ApiResponse.ok(purchaseService.createRfq(request));
     }
 
     @PostMapping("/rfqs/{rfqId}/quotes")
     @RequirePermission({"scm:purchase:write"})
     public ApiResponse<Quote> addQuote(@PathVariable String rfqId,
-                                       @RequestBody QuoteRequest request) {
+                                       @Valid @RequestBody QuoteRequest request) {
         return ApiResponse.ok(purchaseService.addQuote(rfqId, request));
     }
 
     @PostMapping("/rfqs/{rfqId}/award")
     @RequirePermission({"scm:purchase:approve"})
     public ApiResponse<PurchaseOrder> award(@PathVariable String rfqId,
-                                            @RequestBody ScmDtos.AwardRequest request) {
+                                            @Valid @RequestBody ScmDtos.AwardRequest request) {
         return ApiResponse.ok(purchaseService.award(rfqId, request));
     }
 
@@ -314,28 +315,28 @@ public class ScmController {
 
     @PostMapping("/orders")
     @RequirePermission({"scm:purchase:write"})
-    public ApiResponse<PurchaseOrder> createOrder(@RequestBody PurchaseOrderRequest request) {
+    public ApiResponse<PurchaseOrder> createOrder(@Valid @RequestBody PurchaseOrderRequest request) {
         return ApiResponse.ok(purchaseService.createOrder(request));
     }
 
     @PostMapping("/orders/{orderId}/submit")
     @RequirePermission({"scm:purchase:write"})
     public ApiResponse<PurchaseOrder> submitOrder(@PathVariable String orderId,
-                                                  @RequestBody(required = false) ScmActionRequest request) {
+                                                  @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(purchaseService.submitOrder(orderId, request));
     }
 
     @PostMapping("/orders/{orderId}/approve")
     @RequirePermission({"scm:purchase:approve"})
     public ApiResponse<PurchaseOrder> approveOrder(@PathVariable String orderId,
-                                                   @RequestBody(required = false) ScmActionRequest request) {
+                                                   @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(purchaseService.approveOrder(orderId, request));
     }
 
     @PostMapping("/orders/{orderId}/cancel")
     @RequirePermission({"scm:purchase:approve"})
     public ApiResponse<PurchaseOrder> cancelOrder(@PathVariable String orderId,
-                                                  @RequestBody(required = false) ScmActionRequest request) {
+                                                  @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(purchaseService.cancelOrder(orderId, request));
     }
 
@@ -357,7 +358,7 @@ public class ScmController {
     @PostMapping("/orders/{orderId}/receipts")
     @RequirePermission({"scm:purchase:write"})
     public ApiResponse<GoodsReceipt> createReceipt(@PathVariable String orderId,
-                                                   @RequestBody ReceiptRequest request) {
+                                                   @Valid @RequestBody ReceiptRequest request) {
         return ApiResponse.ok(purchaseService.createReceipt(orderId, request));
     }
 
@@ -385,14 +386,14 @@ public class ScmController {
 
     @PostMapping("/warehouses")
     @RequirePermission({"scm:inventory:write"})
-    public ApiResponse<Warehouse> createWarehouse(@RequestBody WarehouseRequest request) {
+    public ApiResponse<Warehouse> createWarehouse(@Valid @RequestBody WarehouseRequest request) {
         return ApiResponse.ok(inventoryService.createWarehouse(request));
     }
 
     @PutMapping("/warehouses/{warehouseId}")
     @RequirePermission({"scm:inventory:write"})
     public ApiResponse<Warehouse> updateWarehouse(@PathVariable String warehouseId,
-                                                  @RequestBody WarehouseRequest request) {
+                                                  @Valid @RequestBody WarehouseRequest request) {
         return ApiResponse.ok(inventoryService.updateWarehouse(warehouseId, request));
     }
 
@@ -405,7 +406,7 @@ public class ScmController {
     @PostMapping("/warehouses/{warehouseId}/locations")
     @RequirePermission({"scm:inventory:write"})
     public ApiResponse<Location> createLocation(@PathVariable String warehouseId,
-                                                @RequestBody LocationRequest request) {
+                                                @Valid @RequestBody LocationRequest request) {
         return ApiResponse.ok(inventoryService.createLocation(warehouseId, request));
     }
 
@@ -413,7 +414,7 @@ public class ScmController {
     @RequirePermission({"scm:inventory:write"})
     public ApiResponse<Location> updateLocation(@PathVariable String warehouseId,
                                                 @PathVariable String locationId,
-                                                @RequestBody LocationRequest request) {
+                                                @Valid @RequestBody LocationRequest request) {
         return ApiResponse.ok(inventoryService.updateLocation(warehouseId, locationId, request));
     }
 
@@ -427,14 +428,14 @@ public class ScmController {
 
     @PostMapping("/materials")
     @RequirePermission({"scm:inventory:write"})
-    public ApiResponse<Material> createMaterial(@RequestBody MaterialRequest request) {
+    public ApiResponse<Material> createMaterial(@Valid @RequestBody MaterialRequest request) {
         return ApiResponse.ok(inventoryService.createMaterial(request));
     }
 
     @PutMapping("/materials/{materialId}")
     @RequirePermission({"scm:inventory:write"})
     public ApiResponse<Material> updateMaterial(@PathVariable String materialId,
-                                                @RequestBody MaterialRequest request) {
+                                                @Valid @RequestBody MaterialRequest request) {
         return ApiResponse.ok(inventoryService.updateMaterial(materialId, request));
     }
 
@@ -459,19 +460,19 @@ public class ScmController {
 
     @PostMapping("/stocks/issue")
     @RequirePermission({"scm:inventory:write"})
-    public ApiResponse<StockMovement> issue(@RequestBody IssueRequest request) {
+    public ApiResponse<StockMovement> issue(@Valid @RequestBody IssueRequest request) {
         return ApiResponse.ok(inventoryService.issue(request));
     }
 
     @PostMapping("/stocks/transfer")
     @RequirePermission({"scm:inventory:write"})
-    public ApiResponse<List<StockMovement>> transfer(@RequestBody TransferRequest request) {
+    public ApiResponse<List<StockMovement>> transfer(@Valid @RequestBody TransferRequest request) {
         return ApiResponse.ok(inventoryService.transfer(request));
     }
 
     @PostMapping("/stocks/reserve")
     @RequirePermission({"scm:inventory:write"})
-    public ApiResponse<Reservation> reserve(@RequestBody ReserveRequest request) {
+    public ApiResponse<Reservation> reserve(@Valid @RequestBody ReserveRequest request) {
         return ApiResponse.ok(inventoryService.reserve(request));
     }
 
@@ -486,7 +487,7 @@ public class ScmController {
     @PostMapping("/reservations/{reservationId}/release")
     @RequirePermission({"scm:inventory:write"})
     public ApiResponse<Reservation> releaseReservation(@PathVariable String reservationId,
-                                                       @RequestBody(required = false) ScmActionRequest request) {
+                                                       @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(inventoryService.releaseReservation(reservationId, request));
     }
 
@@ -507,7 +508,7 @@ public class ScmController {
 
     @PostMapping("/stocktakes")
     @RequirePermission({"scm:inventory:write"})
-    public ApiResponse<Stocktake> createStocktake(@RequestBody StocktakeRequest request) {
+    public ApiResponse<Stocktake> createStocktake(@Valid @RequestBody StocktakeRequest request) {
         return ApiResponse.ok(inventoryService.createStocktake(request));
     }
 
@@ -521,7 +522,7 @@ public class ScmController {
     @RequirePermission({"scm:inventory:write"})
     public ApiResponse<Stocktake> countStocktakeLine(@PathVariable String stocktakeId,
                                                      @PathVariable String lineId,
-                                                     @RequestBody CountRequest request) {
+                                                     @Valid @RequestBody CountRequest request) {
         return ApiResponse.ok(inventoryService.countLine(stocktakeId, lineId, request));
     }
 

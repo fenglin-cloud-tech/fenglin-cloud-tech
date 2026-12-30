@@ -3,6 +3,7 @@ package com.fenglin.cloud.crm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,7 +35,7 @@ import com.fenglin.cloud.crm.CrmRetailDtos.StoreRequest;
  */
 @Tag(name = "客户关系 · CrmPos")
 @RestController
-@RequestMapping("/api/crm")
+@RequestMapping({"/api/v1/crm", "/api/crm"})
 public class CrmPosController {
 
     private final CrmRetailPosService posService;
@@ -54,7 +55,7 @@ public class CrmPosController {
 
     @PostMapping("/retail/stores")
     @RequirePermission({"crm:retail:write"})
-    public ApiResponse<Store> createStore(@RequestBody StoreRequest request) {
+    public ApiResponse<Store> createStore(@Valid @RequestBody StoreRequest request) {
         return ApiResponse.ok(posService.createStore(request));
     }
 
@@ -73,7 +74,7 @@ public class CrmPosController {
     @PostMapping("/retail/stores/{storeId}/registers")
     @RequirePermission({"crm:retail:write"})
     public ApiResponse<Register> createRegister(@PathVariable String storeId,
-                                                @RequestBody RegisterRequest request) {
+                                                @Valid @RequestBody RegisterRequest request) {
         return ApiResponse.ok(posService.createRegister(storeId, request));
     }
 
@@ -88,19 +89,19 @@ public class CrmPosController {
 
     @PostMapping("/retail/shifts")
     @RequirePermission({"crm:retail:write"})
-    public ApiResponse<Shift> openShift(@RequestBody ShiftRequest request) {
+    public ApiResponse<Shift> openShift(@Valid @RequestBody ShiftRequest request) {
         return ApiResponse.ok(posService.openShift(request));
     }
 
     @PostMapping("/pos/shifts/close")
     @RequirePermission({"crm:pos:shift"})
-    public ApiResponse<Shift> closeShift(@RequestBody ShiftCloseRequest request) {
+    public ApiResponse<Shift> closeShift(@Valid @RequestBody ShiftCloseRequest request) {
         return ApiResponse.ok(posService.closeShift(request));
     }
 
     @PostMapping("/pos/dayclose")
     @RequirePermission({"crm:pos:dayclose"})
-    public ApiResponse<Dayclose> dayclose(@RequestBody DaycloseRequest request) {
+    public ApiResponse<Dayclose> dayclose(@Valid @RequestBody DaycloseRequest request) {
         return ApiResponse.ok(posService.dayclose(request));
     }
 
@@ -118,7 +119,7 @@ public class CrmPosController {
 
     @PostMapping("/pos/orders")
     @RequirePermission({"crm:pos:write"})
-    public ApiResponse<PosOrder> createOrder(@RequestBody PosOrderRequest request) {
+    public ApiResponse<PosOrder> createOrder(@Valid @RequestBody PosOrderRequest request) {
         return ApiResponse.ok(posService.createOrder(request));
     }
 
@@ -131,7 +132,7 @@ public class CrmPosController {
     @PostMapping("/pos/orders/{orderId}/checkout")
     @RequirePermission({"crm:pos:checkout"})
     public ApiResponse<PosOrder> checkout(@PathVariable String orderId,
-                                          @RequestBody(required = false)
+                                          @Valid @RequestBody(required = false)
                                           List<PosPaymentInput> payments) {
         return ApiResponse.ok(posService.checkout(orderId, payments));
     }
@@ -139,7 +140,7 @@ public class CrmPosController {
     @PostMapping("/pos/orders/{orderId}/refunds")
     @RequirePermission({"crm:pos:refund"})
     public ApiResponse<PosOrder> refund(@PathVariable String orderId,
-                                        @RequestBody PosRefundRequest request) {
+                                        @Valid @RequestBody PosRefundRequest request) {
         return ApiResponse.ok(posService.refund(orderId, request));
     }
 }

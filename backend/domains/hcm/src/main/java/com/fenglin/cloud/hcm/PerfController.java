@@ -3,6 +3,7 @@ package com.fenglin.cloud.hcm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,7 +36,7 @@ import com.fenglin.cloud.hcm.PerfDtos.ReviewRequest;
  */
 @Tag(name = "人力资本 · Perf")
 @RestController
-@RequestMapping("/api/hcm/performance")
+@RequestMapping({"/api/v1/hcm/performance", "/api/hcm/performance"})
 public class PerfController {
 
     private final PerfService perfService;
@@ -64,21 +65,21 @@ public class PerfController {
 
     @PostMapping("/cycles")
     @RequirePermission({"hcm:perf:write"})
-    public ApiResponse<Cycle> createCycle(@RequestBody CycleRequest request) {
+    public ApiResponse<Cycle> createCycle(@Valid @RequestBody CycleRequest request) {
         return ApiResponse.ok(perfService.createCycle(request));
     }
 
     @PutMapping("/cycles/{cycleId}")
     @RequirePermission({"hcm:perf:write"})
     public ApiResponse<Cycle> updateCycle(@PathVariable String cycleId,
-                                          @RequestBody CycleRequest request) {
+                                          @Valid @RequestBody CycleRequest request) {
         return ApiResponse.ok(perfService.updateCycle(cycleId, request));
     }
 
     @PostMapping("/cycles/{cycleId}/status")
     @RequirePermission({"hcm:perf:write", "hcm:perf:close"})
     public ApiResponse<Cycle> changeCycleStatus(@PathVariable String cycleId,
-                                                @RequestBody CycleStatusRequest request) {
+                                                @Valid @RequestBody CycleStatusRequest request) {
         return ApiResponse.ok(perfService.changeCycleStatus(cycleId, request));
     }
 
@@ -94,21 +95,21 @@ public class PerfController {
     @PostMapping("/cycles/{cycleId}/goals")
     @RequirePermission({"hcm:perf:write"})
     public ApiResponse<Goal> createGoal(@PathVariable String cycleId,
-                                        @RequestBody GoalRequest request) {
+                                        @Valid @RequestBody GoalRequest request) {
         return ApiResponse.ok(perfService.createGoal(cycleId, request));
     }
 
     @PutMapping("/goals/{goalId}")
     @RequirePermission({"hcm:perf:write"})
     public ApiResponse<Goal> updateGoal(@PathVariable String goalId,
-                                        @RequestBody GoalRequest request) {
+                                        @Valid @RequestBody GoalRequest request) {
         return ApiResponse.ok(perfService.updateGoal(goalId, request));
     }
 
     @PostMapping("/goals/{goalId}/progress")
     @RequirePermission({"hcm:perf:write"})
     public ApiResponse<Goal> updateProgress(@PathVariable String goalId,
-                                            @RequestBody GoalProgressRequest request) {
+                                            @Valid @RequestBody GoalProgressRequest request) {
         return ApiResponse.ok(perfService.updateProgress(goalId, request));
     }
 
@@ -125,7 +126,7 @@ public class PerfController {
     @PostMapping("/cycles/{cycleId}/reviews")
     @RequirePermission({"hcm:perf:write"})
     public ApiResponse<Review> submitReview(@PathVariable String cycleId,
-                                            @RequestBody ReviewRequest request) {
+                                            @Valid @RequestBody ReviewRequest request) {
         return ApiResponse.ok(perfService.submitReview(cycleId, request));
     }
 
@@ -134,7 +135,7 @@ public class PerfController {
     @PostMapping("/cycles/{cycleId}/calibrations")
     @RequirePermission({"hcm:perf:write"})
     public ApiResponse<Calibration> calibrate(@PathVariable String cycleId,
-                                              @RequestBody CalibrationRequest request) {
+                                              @Valid @RequestBody CalibrationRequest request) {
         return ApiResponse.ok(perfService.calibrate(cycleId, request));
     }
 
