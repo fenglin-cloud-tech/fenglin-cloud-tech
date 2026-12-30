@@ -6,9 +6,9 @@
 
 | 交付物 | 路径 | 说明 |
 | --- | --- | --- |
-| Web 镜像 | `deploy/Dockerfile.web` + `deploy/nginx.conf` | 内置 18 个前端：工作台、管理端、16 个微应用 |
-| 服务镜像 | `deploy/Dockerfile.service` | 19 个后端服务（5 中台 + 14 业务域含工作台）+ 2 个网关入口 |
-| Helm Chart | `deploy/helm/fenglin-cloud-hub` | 网关、中台、业务域、计费、PostgreSQL、Redis、Kafka、MinIO、Web、Ingress、NetworkPolicy |
+| Web 镜像 | `infra/images/Dockerfile.web` + `deploy/nginx.conf` | 内置 18 个前端：工作台、管理端、16 个微应用 |
+| 服务镜像 | `infra/images/Dockerfile.service` | 19 个后端服务（5 中台 + 14 业务域含工作台）+ 2 个网关入口 |
+| Helm Chart | `infra/manifests/helm/fenglin-cloud-hub` | 网关、中台、业务域、计费、PostgreSQL、Redis、Kafka、MinIO、Web、Ingress、NetworkPolicy |
 | Compose | `deploy/docker-compose.yml` | 同口径单机编排（含 Redis / MinIO / Kafka） |
 | 离线包构建 | `deploy/private/build-offline-bundle.sh` | 构建/导出镜像、Chart、脚本、校验和 |
 | 安装 | `deploy/private/install.sh` | 导入镜像、生成/校验 Secret、helm upgrade --install、健康检查 |

@@ -1,0 +1,31 @@
+# 丰麟云枢统一编辑器约定（EditorConfig）
+# 与《丰麟云创 Java 开发手册》《丰麟云创 SaaS 全生命周期标准化开发执行手册》保持一致。
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.{java,xml}]
+indent_size = 4
+
+[*.{js,mjs,cjs,ts,vue,json,yml,yaml,html,css,scss}]
+indent_size = 2
+
+[*.{sh,bash}]
+indent_size = 2
+
+[*.md]
+# Markdown 行尾双空格表示换行，不能裁剪
+trim_trailing_whitespace = false
+
+[*.sql]
+indent_size = 4
+
+[Makefile]
+indent_style = tab

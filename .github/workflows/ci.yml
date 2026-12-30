@@ -2,10 +2,30 @@ name: ci
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'refactor/**' ]
   pull_request:
 
 jobs:
+  structure:
+    name: Repository structure gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Legacy top-level directories must be gone
+        run: |
+          for d in platform domains web; do
+            if [ -e "$d" ]; then
+              echo "遗留旧目录：$d（应按 docs/refactor/migration-map.md 迁移至 backend/ frontend/）" >&2
+              exit 1
+            fi
+          done
+      - name: Required directories present
+        run: |
+          for d in backend/platform backend/domains frontend/admin frontend/workbench frontend/apps \
+                   deploy infra infra/database infra/images infra/manifests \
+                   scripts/dev scripts/ci config/env docs/refactor; do
+            test -d "$d" || { echo "缺少目录：$d" >&2; exit 1; }
+          done
   backend:
     name: Backend build & test
     runs-on: ubuntu-latest
@@ -48,8 +68,10 @@ jobs:
           bash -n scripts/compliance/check-hardcoded-secrets.sh \
                   scripts/compliance/audit-verify.sh \
                   scripts/compliance/audit-archive.sh \
-                  scripts/backup/pg-backup.sh \
-                  scripts/backup/pg-restore.sh
+                  scripts/ops/backup/pg-backup.sh \
+                  scripts/ops/backup/pg-restore.sh \
+                  scripts/dev/start-local.sh \
+                  scripts/dev/stop-local.sh
       - name: Nginx template sanity
         run: |
           test -f deploy/nginx/fenglin-tls.conf.template

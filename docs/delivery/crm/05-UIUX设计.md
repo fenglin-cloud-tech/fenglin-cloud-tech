@@ -39,11 +39,11 @@
 
 ## 1. 设计目标与原则
 
-本单元包含两个前端微应用：客户经营工作台 `web/crm-app`（Vue 3 + Vite，104 个文件）与零售门店 POS `web/pos`（61 个文件）。二者均以微应用形式挂在丰麟云枢工作台内，宿主通过 `VITE_CRM_APP_URL` 加载 `crm-app.js`，POS 侧再通过 `web/pos/src/micro.js`、`standalone.js` 支持独立预览。UI/UX 设计围绕三条原则展开，每条原则都能在代码中找到对应实现，而非设计愿景描述。
+本单元包含两个前端微应用：客户经营工作台 `frontend/apps/crm-app`（Vue 3 + Vite，104 个文件）与零售门店 POS `frontend/apps/pos`（61 个文件）。二者均以微应用形式挂在丰麟云枢工作台内，宿主通过 `VITE_CRM_APP_URL` 加载 `crm-app.js`，POS 侧再通过 `frontend/apps/pos/src/micro.js`、`standalone.js` 支持独立预览。UI/UX 设计围绕三条原则展开，每条原则都能在代码中找到对应实现，而非设计愿景描述。
 
 ### 1.1 原则一：单一工作入口，模块左侧纵向导航 + 页签内嵌
 
-两个应用都不使用多级菜单树，而是"左侧模块条（一列）+ 模块内页签（子列表）+ 主区单页渲染"的两级结构：`web/crm-app/src/App.vue` 与 `web/pos/src/App.vue` 均由 `constants.js` 的 `MODULES` 驱动渲染 `navGroups`，模块点击展开其子页签（`crm-nav-sub` / `pos-nav-sub`）。模块与页签的可见性由权限点集合过滤（`navGroups` 中 `tabs.filter(tab => permissionSet.has(tab.permission))`），无权限的模块整体不渲染，而不是渲染后置灰。这样做的直接收益是：售前演示与真实交付的界面差异只体现在"可见模块数量"上，不存在"看得见点不动"的死角。
+两个应用都不使用多级菜单树，而是"左侧模块条（一列）+ 模块内页签（子列表）+ 主区单页渲染"的两级结构：`frontend/apps/crm-app/src/App.vue` 与 `frontend/apps/pos/src/App.vue` 均由 `constants.js` 的 `MODULES` 驱动渲染 `navGroups`，模块点击展开其子页签（`crm-nav-sub` / `pos-nav-sub`）。模块与页签的可见性由权限点集合过滤（`navGroups` 中 `tabs.filter(tab => permissionSet.has(tab.permission))`），无权限的模块整体不渲染，而不是渲染后置灰。这样做的直接收益是：售前演示与真实交付的界面差异只体现在"可见模块数量"上，不存在"看得见点不动"的死角。
 
 ### 1.2 原则二：角色视角差异只体现在入口与动作，不改变信息结构
 
@@ -52,11 +52,11 @@
 1. **入口级隐藏**：权限点缺失 → 模块/页签不渲染（`permissionSet.has()` 过滤）。
 2. **动作级禁用**：权限点存在但状态不满足 → 按钮渲染但 `disabled` 且 `title` 给出原因。
 
-该机制统一封装在 `web/pos/src/permissions.js` 的 `actionState()` 与 `web/crm-app/src/permissions.js` 同名函数中，返回 `{ visible, allowed, reason }` 三元组。例如收银台"开班"按钮：缺少 `crm:retail:write` 时 `visible=false`（按钮不存在）；有权限但已存在当班班次时 `visible=true, allowed=false, reason="该收银台已有当班班次"`。所有页面的按钮显隐都遵循这一约定，不允许出现"点了才报 403"的交互。
+该机制统一封装在 `frontend/apps/pos/src/permissions.js` 的 `actionState()` 与 `frontend/apps/crm-app/src/permissions.js` 同名函数中，返回 `{ visible, allowed, reason }` 三元组。例如收银台"开班"按钮：缺少 `crm:retail:write` 时 `visible=false`（按钮不存在）；有权限但已存在当班班次时 `visible=true, allowed=false, reason="该收银台已有当班班次"`。所有页面的按钮显隐都遵循这一约定，不允许出现"点了才报 403"的交互。
 
 ### 1.3 原则三：收银台以"效率优先"压制"完备性优先"
 
-POS 收银台（`web/pos/src/components/pos/WorkstationView.vue`，910 行）采用三栏布局：左栏扫码与商品、中栏购物车、右栏班次与结算。设计取舍如下：
+POS 收银台（`frontend/apps/pos/src/components/pos/WorkstationView.vue`，910 行）采用三栏布局：左栏扫码与商品、中栏购物车、右栏班次与结算。设计取舍如下：
 
 | 取舍点 | 采用方案 | 代码依据 |
 | --- | --- | --- |
@@ -80,8 +80,8 @@ POS 收银台（`web/pos/src/components/pos/WorkstationView.vue`，910 行）采
 graph TD
     HUB["丰麟云枢工作台<br/>VITE_CRM_APP_URL 加载 crm-app.js"]
 
-    HUB --> CRM["web/crm-app · 客户经营工作台"]
-    HUB --> POS["web/pos · 零售门店 POS"]
+    HUB --> CRM["frontend/apps/crm-app · 客户经营工作台"]
+    HUB --> POS["frontend/apps/pos · 零售门店 POS"]
 
     CRM --> A1["account 客户 360<br/>list / timeline"]
     CRM --> A2["lead 线索与商机<br/>leads / board"]
@@ -106,7 +106,7 @@ graph TD
     P3 -.->|"锁库 / 出库"| P4
 ```
 
-跨模块下钻在代码中是显式实现的，不是设计稿示意：`web/crm-app/src/App.vue` 提供 `openOpportunityFromAccount()`、`openQuoteFromAccount()`、`openContractFromAccount()` 三个跳转函数，先校验目标模块的只读权限（缺失则 toast "缺少商机查看权限 crm:opportunity:read"），通过后切换模块与页签并写入 `focus` 对象，由目标模块按 id 打开详情。这条设计约束保证了"客户 360 → 商机看板 → 报价 → 合同 → 订单"的连续浏览体验，同时避免下钻绕过权限。
+跨模块下钻在代码中是显式实现的，不是设计稿示意：`frontend/apps/crm-app/src/App.vue` 提供 `openOpportunityFromAccount()`、`openQuoteFromAccount()`、`openContractFromAccount()` 三个跳转函数，先校验目标模块的只读权限（缺失则 toast "缺少商机查看权限 crm:opportunity:read"），通过后切换模块与页签并写入 `focus` 对象，由目标模块按 id 打开详情。这条设计约束保证了"客户 360 → 商机看板 → 报价 → 合同 → 订单"的连续浏览体验，同时避免下钻绕过权限。
 
 POS 侧的下钻是"数据依赖"而非"页面跳转"：收银工作台的商品可用量来自 `stocks({ storeId })`，价格来自 `priceCalc(...)`，两者都走同一套 `/api/crm/**` 接口，因此收银台看到的库存与促销结果与"门店库存""价格试算"页签完全一致。
 
@@ -114,17 +114,17 @@ POS 侧的下钻是"数据依赖"而非"页面跳转"：收银工作台的商品
 
 ## 3. CRM 导航与页签
 
-`MODULES` 定义于 `web/crm-app/src/constants.js`（第 71–165 行），模块级 `permission` 决定模块是否出现，页签级 `permission` 决定页签是否出现。模块容器组件与规模如下表（行数为基线提交实测，含模板与脚本）：
+`MODULES` 定义于 `frontend/apps/crm-app/src/constants.js`（第 71–165 行），模块级 `permission` 决定模块是否出现，页签级 `permission` 决定页签是否出现。模块容器组件与规模如下表（行数为基线提交实测，含模板与脚本）：
 
 | 模块 key | 名称 | icon | kicker | 页签（key · 名称 · 所需权限） | 容器组件路径 | 行数 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `account` | 客户 360 | 客 | CUSTOMER 360 | `list` 客户列表 · `crm:account:read`；`timeline` 活动时间线 · `crm:account:read` | `web/crm-app/src/components/account/AccountModule.vue` | 308 |
-| `lead` | 线索与商机 | 线 | LEAD TO CASH | `leads` 线索池 · `crm:lead:read`；`board` 商机看板 · `crm:opportunity:read` | `web/crm-app/src/components/lead/LeadModule.vue` | 474 |
-| `quote` | 报价与销售合同 | 价 | QUOTE TO CONTRACT | `quotes` 报价单 · `crm:quote:read`；`contracts` 销售合同 · `crm:contract:read` | `web/crm-app/src/components/quote/QuoteModule.vue` | 464 |
-| `order` | 订单与履约 | 单 | ORDER TO CASH | `orders` 订单台账 · `crm:order:read`；`fulfillment` 履约看板 · `crm:order:read` | `web/crm-app/src/components/order/OrderModule.vue` | 417 |
-| `member` | 会员与营销 | 会 | MEMBER & GROWTH | `members` 会员档案 · `crm:member:read`；`points` 积分台账 · `crm:member:read`；`coupons` 优惠券 · `crm:campaign:read`；`campaigns` 营销活动 · `crm:campaign:read`；`segments` 客群分群 · `crm:campaign:read` | `web/crm-app/src/components/member/MemberModule.vue` | 694 |
-| `service` | 售后服务与工单 | 服 | SERVICE & TICKET | `requests` 服务工单 · `crm:service:read`；`parts` 备件领用 · `crm:service:read`；`records` 服务记录与回访 · `crm:service:read`；`contracts` 服务合同与保养 · `crm:service:read` | `web/crm-app/src/components/service/ServiceModule.vue` | 494 |
-| `channel` | 渠道与经销 | 渠 | CHANNEL & PARTNER | `dealers` 经销商与准入 · `crm:channel:read`；`policies` 等级与政策 · `crm:channel:read`；`rebates` 返利与结算 · `crm:channel:read`；`orders` 渠道订单 · `crm:channel:read`；`inventory` 渠道库存 · `crm:channel:read`；`portal` 渠道门户 · `crm:channel:read` | `web/crm-app/src/components/channel/ChannelModule.vue` | 405 |
+| `account` | 客户 360 | 客 | CUSTOMER 360 | `list` 客户列表 · `crm:account:read`；`timeline` 活动时间线 · `crm:account:read` | `frontend/apps/crm-app/src/components/account/AccountModule.vue` | 308 |
+| `lead` | 线索与商机 | 线 | LEAD TO CASH | `leads` 线索池 · `crm:lead:read`；`board` 商机看板 · `crm:opportunity:read` | `frontend/apps/crm-app/src/components/lead/LeadModule.vue` | 474 |
+| `quote` | 报价与销售合同 | 价 | QUOTE TO CONTRACT | `quotes` 报价单 · `crm:quote:read`；`contracts` 销售合同 · `crm:contract:read` | `frontend/apps/crm-app/src/components/quote/QuoteModule.vue` | 464 |
+| `order` | 订单与履约 | 单 | ORDER TO CASH | `orders` 订单台账 · `crm:order:read`；`fulfillment` 履约看板 · `crm:order:read` | `frontend/apps/crm-app/src/components/order/OrderModule.vue` | 417 |
+| `member` | 会员与营销 | 会 | MEMBER & GROWTH | `members` 会员档案 · `crm:member:read`；`points` 积分台账 · `crm:member:read`；`coupons` 优惠券 · `crm:campaign:read`；`campaigns` 营销活动 · `crm:campaign:read`；`segments` 客群分群 · `crm:campaign:read` | `frontend/apps/crm-app/src/components/member/MemberModule.vue` | 694 |
+| `service` | 售后服务与工单 | 服 | SERVICE & TICKET | `requests` 服务工单 · `crm:service:read`；`parts` 备件领用 · `crm:service:read`；`records` 服务记录与回访 · `crm:service:read`；`contracts` 服务合同与保养 · `crm:service:read` | `frontend/apps/crm-app/src/components/service/ServiceModule.vue` | 494 |
+| `channel` | 渠道与经销 | 渠 | CHANNEL & PARTNER | `dealers` 经销商与准入 · `crm:channel:read`；`policies` 等级与政策 · `crm:channel:read`；`rebates` 返利与结算 · `crm:channel:read`；`orders` 渠道订单 · `crm:channel:read`；`inventory` 渠道库存 · `crm:channel:read`；`portal` 渠道门户 · `crm:channel:read` | `frontend/apps/crm-app/src/components/channel/ChannelModule.vue` | 405 |
 
 页签导航的运行时行为（三张图合起来即完整导航模型，此处用一张图覆盖页签级跳转与默认落点）：
 
@@ -160,14 +160,14 @@ graph LR
 
 ## 4. POS 导航与页签
 
-`MODULES` 定义于 `web/pos/src/constants.js`（第 45–95 行），4 个模块 9 个页签：
+`MODULES` 定义于 `frontend/apps/pos/src/constants.js`（第 45–95 行），4 个模块 9 个页签：
 
 | 模块 key | 名称 | icon | kicker | 页签（key · 名称 · 所需权限） | 容器组件路径 | 行数 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `cashier` | 收银台 | 收 | POS TERMINAL | `workstation` 收银工作台 · `crm:pos:read`；`stores` 门店与班次 · `crm:retail:read`；`orders` 订单与退货 · `crm:pos:read` | `web/pos/src/components/pos/PosModule.vue` | 49 |
-| `promo` | 促销与分摊 | 促 | PROMOTION & ALLOCATION | `promotions` 促销活动 · `crm:promo:read`；`pricing` 价格试算 · `crm:promo:read` | `web/pos/src/components/promo/PromoModule.vue` | 114 |
-| `omni` | 全渠道履约 | 渠 | OMNI FULFILLMENT | `orders` 全渠道订单 · `crm:omni:read`；`channels` 渠道管理 · `crm:omni:read` | `web/pos/src/components/omni/OmniModule.vue` | 86 |
-| `stock` | 门店库存 | 库 | STORE INVENTORY | `stocks` 门店库存 · `crm:inventory:read`；`recons` 渠道对账 · `crm:inventory:read` | `web/pos/src/components/stock/StockModule.vue` | 242 |
+| `cashier` | 收银台 | 收 | POS TERMINAL | `workstation` 收银工作台 · `crm:pos:read`；`stores` 门店与班次 · `crm:retail:read`；`orders` 订单与退货 · `crm:pos:read` | `frontend/apps/pos/src/components/pos/PosModule.vue` | 49 |
+| `promo` | 促销与分摊 | 促 | PROMOTION & ALLOCATION | `promotions` 促销活动 · `crm:promo:read`；`pricing` 价格试算 · `crm:promo:read` | `frontend/apps/pos/src/components/promo/PromoModule.vue` | 114 |
+| `omni` | 全渠道履约 | 渠 | OMNI FULFILLMENT | `orders` 全渠道订单 · `crm:omni:read`；`channels` 渠道管理 · `crm:omni:read` | `frontend/apps/pos/src/components/omni/OmniModule.vue` | 86 |
+| `stock` | 门店库存 | 库 | STORE INVENTORY | `stocks` 门店库存 · `crm:inventory:read`；`recons` 渠道对账 · `crm:inventory:read` | `frontend/apps/pos/src/components/stock/StockModule.vue` | 242 |
 
 ### 4.1 `TAB_ALIASES` 兼容说明
 
@@ -178,7 +178,7 @@ export const TAB_ALIASES = { pos: 'cashier' }
 export function normalizeTabKey(key = '') { return TAB_ALIASES[key] || key }
 ```
 
-`App.vue` 对 `props.initialTab || ?tab=` 只做一次 `normalizeTabKey` 归一化，归一化结果不在 `allowedModules` 中时回落到首个可用模块（再兜底 `cashier`）。该别名只作用于模块级，页签级不做别名。前端用例 `web/pos/src/App.smoke.spec.js` 中有专门断言"套件深链 tab=pos 归一化为收银台模块"，因此删除该别名会直接导致用例失败，属于受保护行为。
+`App.vue` 对 `props.initialTab || ?tab=` 只做一次 `normalizeTabKey` 归一化，归一化结果不在 `allowedModules` 中时回落到首个可用模块（再兜底 `cashier`）。该别名只作用于模块级，页签级不做别名。前端用例 `frontend/apps/pos/src/App.smoke.spec.js` 中有专门断言"套件深链 tab=pos 归一化为收银台模块"，因此删除该别名会直接导致用例失败，属于受保护行为。
 
 ### 4.2 门店上下文（工作空间）
 
@@ -201,7 +201,7 @@ POS 与 CRM 的最大结构差异是"门店"这一全局上下文：顶部 `AppH
 | `salesops` | 销售运营 | 7 个模块（23 页签） | 客户维护（`crm:account:write`）、线索维护与转客户（`crm:lead:write`）、报价新建与版本（`crm:quote:write`，仅保留审批 `crm:quote:approve`） |
 | `viewer` | 只读查看 | 7 个模块（23 页签） | 全部写动作：客户/线索/商机/报价/合同/订单/会员/活动/服务/渠道的写按钮均不渲染；页面顶部出现权限说明条 |
 
-视角导致的界面差异举例（可在 `web/crm-app/src/permissions.spec.js` 中找到对应断言）：`viewer` 进入报价详情时看不到"审批""驳回""转合同"三个按钮，`quote` 模块的审批动作判定为 `审批需 crm:quote:approve`；`sales` 可见"新建报价""提交审批"但看不到"审批通过"；`salesops` 可见"审批通过"却看不到"新建报价"，二者形成职责分离（后端 `crm:quote:approve` 与 `crm:quote:write` 为独立权限点）。合同签署动作的双重判定为"`crm:contract:write` + 状态为 `PENDING`"，前端字典写作 `PENDING_SIGN`（见第 14 章 G-09）。
+视角导致的界面差异举例（可在 `frontend/apps/crm-app/src/permissions.spec.js` 中找到对应断言）：`viewer` 进入报价详情时看不到"审批""驳回""转合同"三个按钮，`quote` 模块的审批动作判定为 `审批需 crm:quote:approve`；`sales` 可见"新建报价""提交审批"但看不到"审批通过"；`salesops` 可见"审批通过"却看不到"新建报价"，二者形成职责分离（后端 `crm:quote:approve` 与 `crm:quote:write` 为独立权限点）。合同签署动作的双重判定为"`crm:contract:write` + 状态为 `PENDING`"，前端字典写作 `PENDING_SIGN`（见第 14 章 G-09）。
 
 ### 5.2 POS 四个视角
 
@@ -212,7 +212,7 @@ POS 与 CRM 的最大结构差异是"门店"这一全局上下文：顶部 `AppH
 | `omniops` | 全渠道运营 | 4 模块 9 页签 | 收银动作：开单（`crm:pos:write`）、收款（`crm:pos:checkout`）、退货（`crm:pos:refund`）、交班（`crm:pos:shift`）、日结（`crm:pos:dayclose`）、门店维护（`crm:retail:write`） |
 | `viewer` | 只读查看 | 4 模块 9 页签（仅 5 个只读权限点） | 全部写动作 |
 
-POS 的动作矩阵由 `web/pos/src/permissions.js` 的 `cashierActionStates` / `promoActionStates` / `omniActionStates` / `stockActionStates` / `retailActionStates` 五个工厂函数产出，页面只消费 `{visible, allowed, reason}`：
+POS 的动作矩阵由 `frontend/apps/pos/src/permissions.js` 的 `cashierActionStates` / `promoActionStates` / `omniActionStates` / `stockActionStates` / `retailActionStates` 五个工厂函数产出，页面只消费 `{visible, allowed, reason}`：
 
 | 动作 | 权限点 | 额外状态条件 | 禁用原因文案（代码原文） |
 | --- | --- | --- | --- |
@@ -234,7 +234,7 @@ POS 的动作矩阵由 `web/pos/src/permissions.js` 的 `cashierActionStates` / 
 | --- | --- | --- | --- |
 | 无权限 | `resolveViewMode()` 返回 `denied`（权限集中不含任何 `crm:` 或 `*`） | "无零售 POS 访问权限" / "无客户域访问权限"，并列出需要的权限点（POS 列出 `crm:retail:read`、`crm:pos:read`、`crm:promo:read`、`crm:omni:read`、`crm:inventory:read`） | "重新检查权限"按钮 → `retryPermissions()` |
 | 登录态失效 | 接口返回鉴权错误，`onAuthError` 置位 `sessionExpired`（仅 POS 实现） | "登录态已失效"，说明令牌过期或令牌版本失效、本地会话已清理、收银台与操作入口已收起 | 返回工作台重新登录 |
-| 部分动作收起 | 有读权限但缺部分写权限 | 页面顶部 `PermissionNote`（`web/pos/src/components/PermissionNote.vue`、`web/crm-app/src/components/PermissionNote.vue`）列出缺失权限点与中文说明 | 点击"刷新"重新拉取 |
+| 部分动作收起 | 有读权限但缺部分写权限 | 页面顶部 `PermissionNote`（`frontend/apps/pos/src/components/PermissionNote.vue`、`frontend/apps/crm-app/src/components/PermissionNote.vue`）列出缺失权限点与中文说明 | 点击"刷新"重新拉取 |
 
 ---
 
@@ -306,7 +306,7 @@ POS 的动作矩阵由 `web/pos/src/permissions.js` 的 `cashierActionStates` / 
 | 主操作 | 受理、派单（`crm:service:dispatch`）、开工、解决、回访、关闭（`crm:service:write`）、备件领用（实时扣减并拒绝超量）、保养计划执行 |
 | 空态 | 工单列表空态提示"调整优先级或 SLA 筛选"；SLA 列在工单已解决时切换为"已达标/已超时"判定 |
 | 错误态 | 无派单权限时派单按钮不渲染；备件超量领用后端拒绝；关闭后再操作返回 `FL100409` |
-| SLA 呈现 | `web/crm-app/src/sla.js` 按剩余比例推导三态（正常/即将超时/已超时），已响应不再标记响应超时，取消或暂停不计入升级；`sla.spec.js` 有 6 条断言 |
+| SLA 呈现 | `frontend/apps/crm-app/src/sla.js` 按剩余比例推导三态（正常/即将超时/已超时），已响应不再标记响应超时，取消或暂停不计入升级；`sla.spec.js` 有 6 条断言 |
 
 ### 6.7 渠道与经销（`channel`）
 
@@ -477,7 +477,7 @@ stateDiagram-v2
 
 | 组件 | CRM 路径/行数 | POS 路径/行数 | 职责 |
 | --- | --- | --- | --- |
-| `AppHeader` | `web/crm-app/src/components/AppHeader.vue` · 54 | `web/pos/src/components/AppHeader.vue` · 85 | 品牌区、租户/用户信息、演示开关与视角下拉、POS 额外含门店选择 |
+| `AppHeader` | `frontend/apps/crm-app/src/components/AppHeader.vue` · 54 | `frontend/apps/pos/src/components/AppHeader.vue` · 85 | 品牌区、租户/用户信息、演示开关与视角下拉、POS 额外含门店选择 |
 | `DrawerShell` | 40 | 40 | 右侧抽屉容器（详情页），Esc/遮罩关闭，`wide` 加宽 |
 | `ModalShell` | — | 40 | 居中弹窗容器（POS 专用），`width` 可配 |
 | `Pager` | 75 | 74 | 分页器，默认 10 条/页，可选 10/20/50 |
@@ -537,7 +537,7 @@ stateDiagram-v2
 
 ### 11.1 主题变量
 
-| 语义 | CRM（`web/crm-app/src/styles.css`） | POS（`web/pos/src/styles.css`） | 用途 |
+| 语义 | CRM（`frontend/apps/crm-app/src/styles.css`） | POS（`frontend/apps/pos/src/styles.css`） | 用途 |
 | --- | --- | --- | --- |
 | 正文色 | `--crm-ink: #182029` | `--pos-ink: #111a22` | 主文本 |
 | 深色底 | `--crm-deep: #0d1926` / `--crm-navy: #14293d` | `--pos-deep: #08121a` / `--pos-navy: #132f44` | 顶栏渐变、深色背景 |
@@ -581,9 +581,9 @@ stateDiagram-v2
 
 | 应用 | 存储键 | URL 参数 | 环境变量 | 默认逻辑 | 代码位置 |
 | --- | --- | --- | --- | --- | --- |
-| CRM | `fl.crm.mock`（值 `0`/`1`） | `?crmMock=1\|0`，兼容 `?mock=` | `VITE_CRM_MOCK`（`0/false` 关，`1/true` 开） | 未显式指定时 `return !hasToken`，即无登录态用演示数据 | `web/crm-app/src/api.js` |
-| POS | `fl.pos.mock` | `?posMock=1\|0`，兼容 `?mock=` | `VITE_POS_MOCK` | 未显式指定时 `return !hasToken` | `web/pos/src/api.js` |
-| POS 工作空间 | `fl.pos.workspace` | — | — | 保存 `{storeId, registerId}`，恢复门店与收银台选择 | `web/pos/src/App.vue` |
+| CRM | `fl.crm.mock`（值 `0`/`1`） | `?crmMock=1\|0`，兼容 `?mock=` | `VITE_CRM_MOCK`（`0/false` 关，`1/true` 开） | 未显式指定时 `return !hasToken`，即无登录态用演示数据 | `frontend/apps/crm-app/src/api.js` |
+| POS | `fl.pos.mock` | `?posMock=1\|0`，兼容 `?mock=` | `VITE_POS_MOCK` | 未显式指定时 `return !hasToken` | `frontend/apps/pos/src/api.js` |
+| POS 工作空间 | `fl.pos.workspace` | — | — | 保存 `{storeId, registerId}`，恢复门店与收银台选择 | `frontend/apps/pos/src/App.vue` |
 
 优先级从高到低：环境变量 → URL 参数 → localStorage → 默认逻辑。这一顺序在 `api.js` 的 `isMockEnabled()` 中逐条短路实现，任一环节命中即返回，不再继续判断。
 
@@ -591,7 +591,7 @@ stateDiagram-v2
 
 - **演示视角切换**：仅 mock 模式下 `AppHeader` 显示视角下拉（`:show-persona="mockEnabled && !denied"`），可用 `?persona=director|sales|salesops|viewer`（CRM）与 `?persona=manager|cashier|omniops|viewer`（POS）直接指定。真实模式下若登录态权限以 `crm:` 开头，视角下拉被锁定。
 - **切换提示**：POS 切换 mock 时 toast "已切换到演示数据，可直接体验扫码开单与全渠道履约" / "已切换到真实接口 /api/crm/**，请确认网关与客户域零售服务已就绪"；切回真实接口会清空 `registerId`。
-- **数据自洽性**：演示数据来自 `web/crm-app/src/mock/`（`data.js`、`service.js`、`transport.js`、`commerce.js`）与 `web/pos/src/mock/`（`data.js`、`service.js`）；CRM 演示字典与后端枚举存在 9 组差异（G-09），因此演示模式下的状态值不能直接用于真实接口联调。
+- **数据自洽性**：演示数据来自 `frontend/apps/crm-app/src/mock/`（`data.js`、`service.js`、`transport.js`、`commerce.js`）与 `frontend/apps/pos/src/mock/`（`data.js`、`service.js`）；CRM 演示字典与后端枚举存在 9 组差异（G-09），因此演示模式下的状态值不能直接用于真实接口联调。
 - **宿主注入**：工作台通过 `VITE_CRM_APP_URL`（示例 `http://localhost:5183/crm-app.js`）加载微应用并传入 `token` / `apiBase` / `tenantId` / `tenantName` / `userName` / `permissions` / `roles` / `mock` 等 props，`mock` 显式为布尔时覆盖 URL 与存储判定。
 
 ---
@@ -623,7 +623,7 @@ stateDiagram-v2
 | 6 | 库存与价格来源不统一 | 商品来自 `/api/scm/products`，失败回退库存 SKU；条码与称重商品无主数据支撑，价格为空时要求收银员手工录入 | 交付前与 SCM 确认商品接口返回 `unitPrice`；称重商品按整件 SKU 建档 | ⚠ G-05 |
 | 7 | 券与会员价未接入收银台 | 会员输入框仅作为 `memberId` 入参与订单记录，不触发折扣；券只能在会员与营销页签核销 | 界面不得出现"会员自动折扣""券抵扣"类文案 | ⚠ G-01、G-02 |
 | 8 | 行业矩阵文档口径过时 | `docs/industry-matrix/02-gap-module-catalog.md` 仍记载"POS 前端页签待交付、离线补单未实现" | 由产品规划师在下一轮矩阵基线修订；本轮交付文档以代码为准 | ⚠ G-10 |
-| 9 | 全渠道无退货入口 | `web/pos` 全渠道模块只提供接入、路由、拆单、发货、备货、自提核销，**没有退货页签与按钮**；门店侧退货只能走收银台"订单与退货"（POS 退款），线上单退货只能走 `web/crm-app` 销售订单退货 | 全渠道订单详情页增加"退货"入口前，须先补齐后端接口；当前应在前端与培训中明确"线上退货不在 POS 办理" | ⚠ G-03 |
+| 9 | 全渠道无退货入口 | `frontend/apps/pos` 全渠道模块只提供接入、路由、拆单、发货、备货、自提核销，**没有退货页签与按钮**；门店侧退货只能走收银台"订单与退货"（POS 退款），线上单退货只能走 `frontend/apps/crm-app` 销售订单退货 | 全渠道订单详情页增加"退货"入口前，须先补齐后端接口；当前应在前端与培训中明确"线上退货不在 POS 办理" | ⚠ G-03 |
 | 10 | 无组合促销与满赠配置界面 | 促销页签仅支持 `FULL_REDUCTION` / `PERCENT_DISCOUNT` / `THRESHOLD_DISCOUNT` 三类，规则维度为 SKU / 最小数量 / 最小金额；组合促销、满赠、限时特价无表单 | 复杂促销拆分为多条单规则；待类型扩展后再补界面 | ⚠ G-07 |
 | 11 | 无电商平台对接界面 | 全渠道页签仅维护渠道主数据与订单，不含平台授权、拉单配置、商品映射等界面 | 渠道订单由外部系统调用 `POST /api/crm/omni/orders` 接入；对接工作由集成方承担 | ⚠ G-08 |
 

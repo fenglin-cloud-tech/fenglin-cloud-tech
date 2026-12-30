@@ -7,7 +7,7 @@
 | 版本 | v1.0.0 |
 | 编写日期 | 2026-12-22 |
 | 基线 | `fenglin-cloud-tech` `main@3bc3683` |
-| 前端工程 | `web/scm-app`（`@fl/scm-app`，Vue 3.5 + Vite 5） |
+| 前端工程 | `frontend/apps/scm-app`（`@fl/scm-app`，Vue 3.5 + Vite 5） |
 | 运行方式 | 独立开发端口 `5182`；生产构建为 ESM 库 `scm-app.js` + `scm-app.css`，工作台按 `/apps/scm` 装载 |
 | 代码规模 | 5 个模块容器 + 31 个视图 + 5 个通用组件（共 41 个 `.vue`）+ 10 个测试文件，`styles.css` 2,558 行 |
 | 评审状态 | 待评审 |

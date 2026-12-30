@@ -3,24 +3,24 @@
 > 企业综合管理操作系统 / 企业数字化中枢
 > 架构基线：微服务中台 + 业务域产品矩阵 + 开放 API 生态
 > 本仓库在 P0 可运行骨架之上完成底座加固：Flyway 迁移与 PostgreSQL profile、租户 RLS、事务性 Outbox 与事件总线、管理端 MFA、网关租户限流；
-> 同时在 `web/workbench` 内交付 P1 统一工作台前端（统一待办、消息中心、应用中心与工作台首页），接口契约见 `ecosystem/contracts/openapi/workbench.yaml`。
-> P3 在 `domains/hcm` + `web/hcm-app` 交付「丰麟云人力·组织人事」业务域：法人/部门/岗位/编制、组织树、员工花名册、入职（同步开通 IAM 账号）/转正/调岗（同步 IAM 组织归属）/离职（停用 IAM 账号）、异动时间线、劳动合同元数据与通讯录，契约见 `ecosystem/contracts/openapi/hcm.yaml`。
+> 同时在 `frontend/workbench` 内交付 P1 统一工作台前端（统一待办、消息中心、应用中心与工作台首页），接口契约见 `ecosystem/contracts/openapi/workbench.yaml`。
+> P3 在 `backend/domains/hcm` + `frontend/apps/hcm-app` 交付「丰麟云人力·组织人事」业务域：法人/部门/岗位/编制、组织树、员工花名册、入职（同步开通 IAM 账号）/转正/调岗（同步 IAM 组织归属）/离职（停用 IAM 账号）、异动时间线、劳动合同元数据与通讯录，契约见 `ecosystem/contracts/openapi/hcm.yaml`。
 > P5 打通「组织人事 × 费用报销」主数据与审批链路：费用域消费 HCM 员工事件并保存员工组织投影，报销单自动带出部门/成本中心/直属上级，审批路由直属上级优先、无上级回退租户管理员/HR 管理员，离职后阻断新报销并在工作台提示。
-> P7 在 `domains/fin` + `web/fin-app` 交付「丰麟云财务·财务会计」（FL-FIN-03）：会计科目、币种汇率、会计期间、核算维度、期初余额、凭证录入/提交/审核/记账/红冲、期末结转关账与反关账、资产负债表/利润表/现金流量表/科目余额表/明细账；费用报销审批通过自动生成凭证，制单/审核/记账三权分离，契约见 `ecosystem/contracts/openapi/fin.yaml`。
-> P8 在 `domains/hcm` + `web/hcm-app` 交付「丰麟云人力·考勤与排班」（FL-HCM-02）：班次与排班模板、员工/部门排班、Web/移动打卡（GPS 定位与手工地点、幂等）、我的考勤月历、请假与加班申请及审批、考勤异常申诉与处理、团队出勤看板、月度汇总与月结锁定；月结发布 `fl.hcm.attendance.monthly_closed.v1` 供薪酬核算消费，契约见 `ecosystem/contracts/openapi/hcm.yaml` 的 attendance 部分。
-> P9 在 `domains/eam` + `web/eam-app` 交付「丰麟云资产·固定资产」（FL-EAM-01）：资产分类与折旧政策、存放地点、资产来源、资产台账（购置登记、领用、退库、调拨、借用、归还、维修、报废处置，全程变更时间线）、折旧试算/计提批次/折旧明细、盘点计划/任务/盘盈盘亏差异处理；计提完成发布 `fl.eam.depreciation.posted.v1`，财务会计消费后生成折旧凭证，契约见 `ecosystem/contracts/openapi/eam.yaml`。
-> P13 在 `domains/grc` + `web/grc-app` 交付「丰麟云合同·合同全生命周期」（FL-GRC-01）：合同类型、模板/条款库、相对方、合同主档、起草→提交审批→审批→签署→履约→变更/补充→续签/终止→归档状态机、审批与签署记录、履约里程碑、到期/续签提醒与合同看板；关键节点发布 `fl.grc.contract.created/approved/signed/terminated/renewal.due.v1`，契约见 `ecosystem/contracts/openapi/grc.yaml`。
-> P15 在 `domains/pay` + `web/pay-app` 交付「丰麟云人力·薪酬与个税」（FL-HCM-03）：薪资项目与城市社保公积金配置、专项附加扣除、员工薪资档案、月度算薪批次（试算→提交审批→审批→锁定）、工资表逐人明细、工资条发放与员工自助、累计预扣个税明细、银行代发 CSV；审批通过发布 `fl.pay.payroll.approved.v1` 由财务会计幂等生成工资凭证（借职工薪酬 / 贷社保、公积金、个税、银行存款），工资条发布 `fl.pay.payslip.issued.v1`，契约见 `ecosystem/contracts/openapi/pay.yaml`。
-> P16 在 `domains/oac` + `web/oac-app` 交付「丰麟云协同·协同办公」（FL-OAC-01）：公告中心（草稿→发布→撤回、置顶、已读回执按人去重）、文档库（目录、版本历史、公开/部门/私有可见性）、会议室与预约（时段冲突检测、参会人回执、会议纪要）、日程（个人/团队）、任务看板（待处理→进行中→待验收→已完成状态机、评论、改派事件）；发布 `fl.oac.announcement.published.v1`、`fl.oac.meeting.created.v1`、`fl.oac.task.assigned.v1`，契约见 `ecosystem/contracts/openapi/oac.yaml`。
+> P7 在 `backend/domains/fin` + `frontend/apps/fin-app` 交付「丰麟云财务·财务会计」（FL-FIN-03）：会计科目、币种汇率、会计期间、核算维度、期初余额、凭证录入/提交/审核/记账/红冲、期末结转关账与反关账、资产负债表/利润表/现金流量表/科目余额表/明细账；费用报销审批通过自动生成凭证，制单/审核/记账三权分离，契约见 `ecosystem/contracts/openapi/fin.yaml`。
+> P8 在 `backend/domains/hcm` + `frontend/apps/hcm-app` 交付「丰麟云人力·考勤与排班」（FL-HCM-02）：班次与排班模板、员工/部门排班、Web/移动打卡（GPS 定位与手工地点、幂等）、我的考勤月历、请假与加班申请及审批、考勤异常申诉与处理、团队出勤看板、月度汇总与月结锁定；月结发布 `fl.hcm.attendance.monthly_closed.v1` 供薪酬核算消费，契约见 `ecosystem/contracts/openapi/hcm.yaml` 的 attendance 部分。
+> P9 在 `backend/domains/eam` + `frontend/apps/eam-app` 交付「丰麟云资产·固定资产」（FL-EAM-01）：资产分类与折旧政策、存放地点、资产来源、资产台账（购置登记、领用、退库、调拨、借用、归还、维修、报废处置，全程变更时间线）、折旧试算/计提批次/折旧明细、盘点计划/任务/盘盈盘亏差异处理；计提完成发布 `fl.eam.depreciation.posted.v1`，财务会计消费后生成折旧凭证，契约见 `ecosystem/contracts/openapi/eam.yaml`。
+> P13 在 `backend/domains/grc` + `frontend/apps/grc-app` 交付「丰麟云合同·合同全生命周期」（FL-GRC-01）：合同类型、模板/条款库、相对方、合同主档、起草→提交审批→审批→签署→履约→变更/补充→续签/终止→归档状态机、审批与签署记录、履约里程碑、到期/续签提醒与合同看板；关键节点发布 `fl.grc.contract.created/approved/signed/terminated/renewal.due.v1`，契约见 `ecosystem/contracts/openapi/grc.yaml`。
+> P15 在 `backend/domains/pay` + `frontend/apps/pay-app` 交付「丰麟云人力·薪酬与个税」（FL-HCM-03）：薪资项目与城市社保公积金配置、专项附加扣除、员工薪资档案、月度算薪批次（试算→提交审批→审批→锁定）、工资表逐人明细、工资条发放与员工自助、累计预扣个税明细、银行代发 CSV；审批通过发布 `fl.pay.payroll.approved.v1` 由财务会计幂等生成工资凭证（借职工薪酬 / 贷社保、公积金、个税、银行存款），工资条发布 `fl.pay.payslip.issued.v1`，契约见 `ecosystem/contracts/openapi/pay.yaml`。
+> P16 在 `backend/domains/oac` + `frontend/apps/oac-app` 交付「丰麟云协同·协同办公」（FL-OAC-01）：公告中心（草稿→发布→撤回、置顶、已读回执按人去重）、文档库（目录、版本历史、公开/部门/私有可见性）、会议室与预约（时段冲突检测、参会人回执、会议纪要）、日程（个人/团队）、任务看板（待处理→进行中→待验收→已完成状态机、评论、改派事件）；发布 `fl.oac.announcement.published.v1`、`fl.oac.meeting.created.v1`、`fl.oac.task.assigned.v1`，契约见 `ecosystem/contracts/openapi/oac.yaml`。
 > P0 收口：应用中心八个单元（费用报销、组织人事、考勤与排班、财务会计、固定资产、合同全生命周期、薪酬与个税、协同办公）全部可启动并走真实 `/api/**` 接口；「登录 → 选租户 → 工作台 → 应用中心 → 业务域 → 管理端审计」主链保持不变。
-> P17 在 `domains/hcm` + `web/hcm-app` 补齐「丰麟云人力·招聘与人才」（FL-HCM-03）与「丰麟云人力·绩效与目标」（FL-HCM-04）：招聘需求 → 候选人管道 → 面试与反馈 → Offer 审批/接受 → 转员工（同时开通 IAM 账号并回写花名册）；绩效周期 → 目标与 OKR → 自评/上级评/互评 → 校准 → 关闭并生成结果。应用中心新增 `fl-hcm-recruit`「招聘与人才」`/apps/hcm?tab=recruit` 与 `fl-hcm-perf`「绩效与目标」`/apps/hcm?tab=performance`，丰麟云人力自此组织人事、考勤与排班、招聘与人才、绩效与目标、薪酬与个税五个单元齐备；契约见 `ecosystem/contracts/openapi/hcm.yaml` 的 recruit/performance 部分。
-> P21 在 `domains/fin` + `web/fin-app` 补齐「丰麟云财务·应收与收入」（FL-FIN-01）与「丰麟云财务·应付与结算」（FL-FIN-02）：往来单位主数据、销售发票与收入确认、收款登记与核销、应收账龄与信用额度、催收提醒；采购发票登记、付款与核销、预付款、应付账龄；自动凭证复用 P7 总账（1122/1123/2202/6001/2221/1002），发布 `fl.fin.ar.invoice.issued`、`fl.fin.ar.receipt.registered`、`fl.fin.ap.invoice.registered`、`fl.fin.ap.payment.completed` 四类事件；应用中心新增 `fl-fin-ar`「应收与收入」`/apps/fin?tab=ar`、`fl-fin-ap`「应付与结算」`/apps/fin?tab=ap`，P1 财务往来闭环（费用 → 总账 → 应收应付）打通，契约见 `ecosystem/contracts/openapi/fin.yaml` 的 partners/ar/ap 部分。
-> P23 在 `domains/fin` + `web/fin-app` 补齐「丰麟云财务·全面预算」（FL-FIN-04）与「丰麟云财务·税务与发票」（FL-FIN-05）：预算模型与版本（年度/季度/月度，法人/部门/成本中心/项目/科目维度，`DRAFT→SUBMITTED→APPROVED→LOCKED` 状态机）、按期间预算项编制、占用（COMMITTED）/实际（ACTUAL）执行数、差异分析、阈值预警与预算检查（可配置强控）；税率税码、销项/进项发票池、发票查验、增值税汇总（销项−进项 + 留抵）、附加税、企业所得税预缴、纳税申报、税款缴纳与税务台账；申报与缴款自动生成总账凭证（6403/6801/2221/1002），发布 `fl.fin.budget.approved.v1`、`fl.fin.budget.alert.v1`、`fl.fin.tax.filed.v1`；应用中心新增 `fl-fin-budget`「全面预算」`/apps/fin?tab=budget`、`fl-fin-tax`「税务与发票」`/apps/fin?tab=tax`，**P1 财务域五个单元（总账、应收、应付、预算、税务）自此齐备**，契约见 `ecosystem/contracts/openapi/fin.yaml` 的 budget/tax 部分。
-> P25 在 `domains/scm` + `web/scm-app` 交付「丰麟云供应链」三单元：供应商管理（档案、分类/等级、准入审核、资质元数据、冻结/黑名单、季度绩效评分与 A+/A/B/C/D 评级）、采购管理（请购单→审批→询价比价→定标生成采购订单→订单审批→收货→退货）、库存管理（多仓/库位/批次、收货入库、出库、调拨、预留、盘点与差异调整、安全库存预警、移动加权平均成本）；统一入口 `/apps/scm?tab=supplier|purchase|inventory`，真实接口 `/api/scm/**`，契约见 `ecosystem/contracts/openapi/scm.yaml`，发布 `fl.scm.supplier.approved.v1`、`fl.scm.purchase.order.approved.v1`、`fl.scm.inventory.stock.changed.v1` 等事件。
-> P27 在 `domains/crm` + `web/crm-app` 交付「丰麟云客户」三单元：客户 360（客户主数据、联系人、标签、活动时间线，聚合商机/报价/合同与 FIN 应收发票、SCM 订单只读快照）、线索与商机（来源/状态、线索转客户同事务建客户与商机、商机阶段推进与赢率预测、赢输原因与竞争对手）、报价与销售合同（多版本报价、行项目、折扣审批、转销售合同，合同条款/金额/分期/签署/履约/终止）；统一入口 `/apps/crm?tab=account|lead|quote`，真实接口 `/api/crm/**`，契约见 `ecosystem/contracts/openapi/crm.yaml`，发布 `fl.crm.account.created.v1`、`fl.crm.lead.converted.v1`、`fl.crm.opportunity.won.v1`、`fl.crm.quote.approved.v1`、`fl.crm.contract.signed.v1`。
-> P29 在 `domains/pm` + `web/pm-app` 交付「丰麟云项目」四单元：立项与计划（项目立项与审批、项目章程、WBS 与任务树、里程碑与依赖、基线与资源计划、项目预算）、执行与工时（任务状态与进度、周工时填报与审批、问题与风险台账、变更请求与审批）、成本与收入（工时审批自动归集人工成本、费用/采购成本录入、按里程碑或完工百分比确认收入、开票计划、项目损益与毛利率）、施工进度计量（工程量清单、WBS/形象进度、变更签证、月度计量与产值确认、分包计量与结算、财务应付联动）；统一入口 `/apps/pm?tab=list|execution|finance`（施工进度计量本期交付后端与契约，前端页面待接入），真实接口 `/api/pm/**`，契约见 `ecosystem/contracts/openapi/pm.yaml`，发布 `fl.pm.project.approved.v1`、`fl.pm.milestone.reached.v1`、`fl.pm.timesheet.approved.v1`、`fl.pm.cost.posted.v1`、`fl.pm.revenue.recognized.v1`、`fl.pm.wbs_progress.approved.v1`、`fl.pm.change_order.approved.v1`、`fl.pm.measurement.approved.v1`、`fl.pm.output_value.recognized.v1`、`fl.pm.subcontract.measurement.confirmed.v1`、`fl.pm.settlement.confirmed.v1`。
-> P31 在 `domains/crm` + `web/crm-app` 补齐「丰麟云客户·订单与履约」与「丰麟云客户·会员与营销」两单元：订单侧支持报价/合同转入、订单确认、库存分配、发货、签收、退货、回款登记与发票关联（订单状态机 `DRAFT→CONFIRMED→ALLOCATED→SHIPPED→RECEIVED→CLOSED`，行级分配/发货/签收/退货数量与回款状态 `UNPAID/PARTIALLY_PAID/PAID` 全链路闭环）；会员侧支持会员建档、积分台账与等级自动升降、优惠券发放与核销、客群圈选、营销活动创建/启动、活动成员与活动 ROI（曝光/点击/线索/转化/成本/收入）；应用中心新增 `fl-crm-order`「订单与履约」`/apps/crm?tab=order` 与 `fl-crm-member`「会员与营销」`/apps/crm?tab=member`，客户域五单元齐备，契约见 `ecosystem/contracts/openapi/crm.yaml` 的 orders/members/marketing 部分。
-> P33 在 `domains/bi` + `web/bi-app` 交付「丰麟云数据」三单元：经营分析驾驶舱（KPI 卡片与趋势/分布/结构/明细组件、布局与筛选、刷新、发布版本快照与事件）、自助分析与报表（跨域分析快照与语义层、维度/度量/筛选/排序查询构建、保存报表、CSV 导出、定时订阅）、指标与数据资产（指标目录与口径版本、指标血缘、数据资产台账、质量规则与校验、业务术语表）；应用中心 `fl-bi` 升级为「经营分析驾驶舱」`/apps/bi?tab=dashboard`，新增 `fl-bi-analysis`「自助分析与报表」`/apps/bi?tab=analysis`、`fl-bi-metric`「指标与数据资产」`/apps/bi?tab=metric`，统一入口 `/apps/bi?tab=dashboard|analysis|metric`，真实接口 `/api/bi/**`，契约见 `ecosystem/contracts/openapi/bi.yaml`，发布 `fl.bi.dashboard.published.v1`、`fl.bi.report.generated.v1`、`fl.bi.metric.changed.v1`、`fl.bi.quality.failed.v1`；**数据域 P1 三单元全部走真实接口，关闭演示数据后无 mock 请求**。
+> P17 在 `backend/domains/hcm` + `frontend/apps/hcm-app` 补齐「丰麟云人力·招聘与人才」（FL-HCM-03）与「丰麟云人力·绩效与目标」（FL-HCM-04）：招聘需求 → 候选人管道 → 面试与反馈 → Offer 审批/接受 → 转员工（同时开通 IAM 账号并回写花名册）；绩效周期 → 目标与 OKR → 自评/上级评/互评 → 校准 → 关闭并生成结果。应用中心新增 `fl-hcm-recruit`「招聘与人才」`/apps/hcm?tab=recruit` 与 `fl-hcm-perf`「绩效与目标」`/apps/hcm?tab=performance`，丰麟云人力自此组织人事、考勤与排班、招聘与人才、绩效与目标、薪酬与个税五个单元齐备；契约见 `ecosystem/contracts/openapi/hcm.yaml` 的 recruit/performance 部分。
+> P21 在 `backend/domains/fin` + `frontend/apps/fin-app` 补齐「丰麟云财务·应收与收入」（FL-FIN-01）与「丰麟云财务·应付与结算」（FL-FIN-02）：往来单位主数据、销售发票与收入确认、收款登记与核销、应收账龄与信用额度、催收提醒；采购发票登记、付款与核销、预付款、应付账龄；自动凭证复用 P7 总账（1122/1123/2202/6001/2221/1002），发布 `fl.fin.ar.invoice.issued`、`fl.fin.ar.receipt.registered`、`fl.fin.ap.invoice.registered`、`fl.fin.ap.payment.completed` 四类事件；应用中心新增 `fl-fin-ar`「应收与收入」`/apps/fin?tab=ar`、`fl-fin-ap`「应付与结算」`/apps/fin?tab=ap`，P1 财务往来闭环（费用 → 总账 → 应收应付）打通，契约见 `ecosystem/contracts/openapi/fin.yaml` 的 partners/ar/ap 部分。
+> P23 在 `backend/domains/fin` + `frontend/apps/fin-app` 补齐「丰麟云财务·全面预算」（FL-FIN-04）与「丰麟云财务·税务与发票」（FL-FIN-05）：预算模型与版本（年度/季度/月度，法人/部门/成本中心/项目/科目维度，`DRAFT→SUBMITTED→APPROVED→LOCKED` 状态机）、按期间预算项编制、占用（COMMITTED）/实际（ACTUAL）执行数、差异分析、阈值预警与预算检查（可配置强控）；税率税码、销项/进项发票池、发票查验、增值税汇总（销项−进项 + 留抵）、附加税、企业所得税预缴、纳税申报、税款缴纳与税务台账；申报与缴款自动生成总账凭证（6403/6801/2221/1002），发布 `fl.fin.budget.approved.v1`、`fl.fin.budget.alert.v1`、`fl.fin.tax.filed.v1`；应用中心新增 `fl-fin-budget`「全面预算」`/apps/fin?tab=budget`、`fl-fin-tax`「税务与发票」`/apps/fin?tab=tax`，**P1 财务域五个单元（总账、应收、应付、预算、税务）自此齐备**，契约见 `ecosystem/contracts/openapi/fin.yaml` 的 budget/tax 部分。
+> P25 在 `backend/domains/scm` + `frontend/apps/scm-app` 交付「丰麟云供应链」三单元：供应商管理（档案、分类/等级、准入审核、资质元数据、冻结/黑名单、季度绩效评分与 A+/A/B/C/D 评级）、采购管理（请购单→审批→询价比价→定标生成采购订单→订单审批→收货→退货）、库存管理（多仓/库位/批次、收货入库、出库、调拨、预留、盘点与差异调整、安全库存预警、移动加权平均成本）；统一入口 `/apps/scm?tab=supplier|purchase|inventory`，真实接口 `/api/scm/**`，契约见 `ecosystem/contracts/openapi/scm.yaml`，发布 `fl.scm.supplier.approved.v1`、`fl.scm.purchase.order.approved.v1`、`fl.scm.inventory.stock.changed.v1` 等事件。
+> P27 在 `backend/domains/crm` + `frontend/apps/crm-app` 交付「丰麟云客户」三单元：客户 360（客户主数据、联系人、标签、活动时间线，聚合商机/报价/合同与 FIN 应收发票、SCM 订单只读快照）、线索与商机（来源/状态、线索转客户同事务建客户与商机、商机阶段推进与赢率预测、赢输原因与竞争对手）、报价与销售合同（多版本报价、行项目、折扣审批、转销售合同，合同条款/金额/分期/签署/履约/终止）；统一入口 `/apps/crm?tab=account|lead|quote`，真实接口 `/api/crm/**`，契约见 `ecosystem/contracts/openapi/crm.yaml`，发布 `fl.crm.account.created.v1`、`fl.crm.lead.converted.v1`、`fl.crm.opportunity.won.v1`、`fl.crm.quote.approved.v1`、`fl.crm.contract.signed.v1`。
+> P29 在 `backend/domains/pm` + `frontend/apps/pm-app` 交付「丰麟云项目」四单元：立项与计划（项目立项与审批、项目章程、WBS 与任务树、里程碑与依赖、基线与资源计划、项目预算）、执行与工时（任务状态与进度、周工时填报与审批、问题与风险台账、变更请求与审批）、成本与收入（工时审批自动归集人工成本、费用/采购成本录入、按里程碑或完工百分比确认收入、开票计划、项目损益与毛利率）、施工进度计量（工程量清单、WBS/形象进度、变更签证、月度计量与产值确认、分包计量与结算、财务应付联动）；统一入口 `/apps/pm?tab=list|execution|finance`（施工进度计量本期交付后端与契约，前端页面待接入），真实接口 `/api/pm/**`，契约见 `ecosystem/contracts/openapi/pm.yaml`，发布 `fl.pm.project.approved.v1`、`fl.pm.milestone.reached.v1`、`fl.pm.timesheet.approved.v1`、`fl.pm.cost.posted.v1`、`fl.pm.revenue.recognized.v1`、`fl.pm.wbs_progress.approved.v1`、`fl.pm.change_order.approved.v1`、`fl.pm.measurement.approved.v1`、`fl.pm.output_value.recognized.v1`、`fl.pm.subcontract.measurement.confirmed.v1`、`fl.pm.settlement.confirmed.v1`。
+> P31 在 `backend/domains/crm` + `frontend/apps/crm-app` 补齐「丰麟云客户·订单与履约」与「丰麟云客户·会员与营销」两单元：订单侧支持报价/合同转入、订单确认、库存分配、发货、签收、退货、回款登记与发票关联（订单状态机 `DRAFT→CONFIRMED→ALLOCATED→SHIPPED→RECEIVED→CLOSED`，行级分配/发货/签收/退货数量与回款状态 `UNPAID/PARTIALLY_PAID/PAID` 全链路闭环）；会员侧支持会员建档、积分台账与等级自动升降、优惠券发放与核销、客群圈选、营销活动创建/启动、活动成员与活动 ROI（曝光/点击/线索/转化/成本/收入）；应用中心新增 `fl-crm-order`「订单与履约」`/apps/crm?tab=order` 与 `fl-crm-member`「会员与营销」`/apps/crm?tab=member`，客户域五单元齐备，契约见 `ecosystem/contracts/openapi/crm.yaml` 的 orders/members/marketing 部分。
+> P33 在 `backend/domains/bi` + `frontend/apps/bi-app` 交付「丰麟云数据」三单元：经营分析驾驶舱（KPI 卡片与趋势/分布/结构/明细组件、布局与筛选、刷新、发布版本快照与事件）、自助分析与报表（跨域分析快照与语义层、维度/度量/筛选/排序查询构建、保存报表、CSV 导出、定时订阅）、指标与数据资产（指标目录与口径版本、指标血缘、数据资产台账、质量规则与校验、业务术语表）；应用中心 `fl-bi` 升级为「经营分析驾驶舱」`/apps/bi?tab=dashboard`，新增 `fl-bi-analysis`「自助分析与报表」`/apps/bi?tab=analysis`、`fl-bi-metric`「指标与数据资产」`/apps/bi?tab=metric`，统一入口 `/apps/bi?tab=dashboard|analysis|metric`，真实接口 `/api/bi/**`，契约见 `ecosystem/contracts/openapi/bi.yaml`，发布 `fl.bi.dashboard.published.v1`、`fl.bi.report.generated.v1`、`fl.bi.metric.changed.v1`、`fl.bi.quality.failed.v1`；**数据域 P1 三单元全部走真实接口，关闭演示数据后无 mock 请求**。
 
 ---
 
@@ -28,7 +28,8 @@
 
 | 能力 | 实现 |
 | --- | --- |
-| Monorepo | `platform/`（中台）+ `domains/`（业务域）+ `web/`（前端）+ `ecosystem/`（契约）+ `deploy/`（编排） |
+| Monorepo | `backend/platform/`（中台）+ `backend/domains/`（业务域）+ `frontend/`（管理端/工作台/17 个微应用）+ `ecosystem/`（契约）+ `deploy/`（编排）+ `infra/`（数据库初始化/基础镜像/资源清单）+ `scripts/` + `config/` |
+| 工程目录 | 目录标准与旧→新映射见 `docs/refactor/migration-map.md`，迁移结果见 `docs/refactor/migration-report.md`；包名规则 `com.fenglin.cloud.<业务模块>.<子模块>.<层级>` |
 | API 网关 | 用户端网关 8080、管理端网关 8090，同一制品不同 profile；JWT 校验、受信头注入、客户端伪造头剥离 |
 | 身份 IAM | 账密登录、租户选择换取租户令牌、`/me`、用户列表；BCrypt 口令、JWT HS256 |
 | 管理端 MFA | TOTP 绑定/挑战/恢复码，`fl.mfa.enabled` 可开关，本地默认不阻塞，postgres 默认开启 |
@@ -55,19 +56,19 @@
 | 考勤与排班（P8 / FL-HCM-02） | 独立入口 `/apps/hcm?tab=attendance`：班次/模板/排班、Web 与移动打卡（经纬度、地点、来源与幂等键）、我的考勤月历、请假/加班/调休申请、异常申诉与处理、团队出勤看板、月度汇总与月结；月结后锁定打卡与申请 |
 | 考勤事件与权限点（P8） | `fl.hcm.attendance.clocked/leave.approved/overtime.approved/monthly_closed.v1`；权限点 `att:read`、`att:clock`、`att:schedule:write`、`att:leave:approve`、`att:summary:close`，按员工/经理/HR 三级授予 |
 | 固定资产（P9 / FL-EAM-01） | 独立微应用：资产总览、资产台账（关键词/分类/部门/地点/状态筛选与分页）、购置登记、资产卡片（折旧明细 + 变更时间线）、领用/退库/调拨/借用/归还/维修/报废处置、折旧计提（试算/执行/批次明细）、盘点计划/任务录入/盘盈盘亏差异处理、分类与地点主数据维护 |
-| 固定资产服务与事件（P9） | `domains/eam` 独立服务与独立库（Flyway V1~V3）；状态机 `IDLE/IN_USE/BORROWED/REPAIRING/LOST/DISPOSED`；计提发布 `fl.eam.depreciation.posted.v1`，财务会计按 `(tenant, EAM_DEPRECIATION, runId)` 幂等生成「借 折旧费用 / 贷 累计折旧」凭证 |
+| 固定资产服务与事件（P9） | `backend/domains/eam` 独立服务与独立库（Flyway V1~V3）；状态机 `IDLE/IN_USE/BORROWED/REPAIRING/LOST/DISPOSED`；计提发布 `fl.eam.depreciation.posted.v1`，财务会计按 `(tenant, EAM_DEPRECIATION, runId)` 幂等生成「借 折旧费用 / 贷 累计折旧」凭证 |
 | 固定资产权限点（P9） | `eam:read`、`eam:asset:write`、`eam:asset:dispose`、`eam:depreciation:run`、`eam:inventory:write`（IAM `V12__eam_permissions.sql`） |
 | 合同全生命周期（P13 / FL-GRC-01） | 独立微应用「合同全生命周期」：合同看板、合同列表与详情、起草/编辑、提交审批/审批/签署、变更/补充、续签（生成新合同）、终止、归档、模板与条款库、相对方、到期提醒扫描与提醒清单；状态机 `DRAFT/PENDING_APPROVAL/APPROVED/SIGNED/PERFORMING/RENEWED/TERMINATED/ARCHIVED`，非法跳转返回 409 |
-| 合同服务与事件（P13） | `domains/grc` 独立服务与独立库（Flyway V1~V3）；合同/审批/签署/变更/续签/里程碑/提醒均带 `tenant_id`，PostgreSQL 由 `V100__grc_rls.sql` 启用 RLS；发布 `fl.grc.contract.created/approved/signed/terminated/renewal.due.v1` |
+| 合同服务与事件（P13） | `backend/domains/grc` 独立服务与独立库（Flyway V1~V3）；合同/审批/签署/变更/续签/里程碑/提醒均带 `tenant_id`，PostgreSQL 由 `V100__grc_rls.sql` 启用 RLS；发布 `fl.grc.contract.created/approved/signed/terminated/renewal.due.v1` |
 | 合同权限点（P13） | `grc:read`、`grc:contract:write`、`grc:contract:approve`、`grc:contract:sign`、`grc:contract:archive`（IAM `V13__grc_permissions.sql`） |
 | 薪酬与个税（P15 / FL-HCM-03） | 独立微应用：薪资项目（类型/分类/计税/社保基数口径）、城市社保公积金费率与基数上下限、专项附加扣除、员工薪资档案、薪酬看板、算薪向导（建批次→试算→提交审批→审批→锁定）、工资表、工资条与员工自助、个税明细（累计预扣）、银行代发 CSV |
-| 薪酬服务与事件（P15） | `domains/pay` 独立服务与独立库（Flyway V1~V3 + PostgreSQL `V100__pay_rls.sql`；财务会计侧 `V4__payroll_accounts.sql` 补齐工资科目）；批次状态机 `DRAFT/PENDING_APPROVAL/APPROVED/LOCKED`，非法跳转 409；审批通过发布 `fl.pay.payroll.approved.v1`，工资条发布 `fl.pay.payslip.issued.v1`；考勤月结缺失时按无缺勤口径试算并在看板提示 |
+| 薪酬服务与事件（P15） | `backend/domains/pay` 独立服务与独立库（Flyway V1~V3 + PostgreSQL `V100__pay_rls.sql`；财务会计侧 `V4__payroll_accounts.sql` 补齐工资科目）；批次状态机 `DRAFT/PENDING_APPROVAL/APPROVED/LOCKED`，非法跳转 409；审批通过发布 `fl.pay.payroll.approved.v1`，工资条发布 `fl.pay.payslip.issued.v1`；考勤月结缺失时按无缺勤口径试算并在看板提示 |
 | 薪酬权限点（P15） | `pay:read`、`pay:salary:write`、`pay:payroll:run`、`pay:payroll:approve`、`pay:payslip:read`、`pay:tax:read`（IAM `V14__pay_permissions.sql`）；员工自助仅授予 `pay:payslip:read`，工资条列表与详情由服务端强制本人范围 |
 | 协同办公（P16 / FL-OAC-01） | 独立微应用：协同首页（速览 + 公告/会议/待办/任务聚合）、公告中心（发布/撤回/置顶/已读回执）、文档库（目录树、版本历史、公开/部门/私有可见性、关键词检索）、会议室与预约（月历、时段冲突检测、参会人回执、会议纪要）、日程（个人/团队周视图）、任务看板（5 状态、评论、改派） |
-| 协同服务与事件（P16） | `domains/oac` 独立服务与独立库（8093，Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql` + PostgreSQL `V100__oac_rls.sql`）；公告 `DRAFT/PUBLISHED/WITHDRAWN`、会议 `BOOKED/FINISHED/CANCELLED`、任务 `TODO/IN_PROGRESS/REVIEW/DONE/CANCELLED`；发布 `fl.oac.announcement.published.v1`、`fl.oac.meeting.created.v1`、`fl.oac.task.assigned.v1` |
+| 协同服务与事件（P16） | `backend/domains/oac` 独立服务与独立库（8093，Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql` + PostgreSQL `V100__oac_rls.sql`）；公告 `DRAFT/PUBLISHED/WITHDRAWN`、会议 `BOOKED/FINISHED/CANCELLED`、任务 `TODO/IN_PROGRESS/REVIEW/DONE/CANCELLED`；发布 `fl.oac.announcement.published.v1`、`fl.oac.meeting.created.v1`、`fl.oac.task.assigned.v1` |
 | 协同权限点（P16） | `oac:read`、`oac:announcement:write`、`oac:document:write`、`oac:meeting:write`、`oac:task:write`（IAM `V15__oac_permissions.sql`，按平台管理员/租户管理员/OA 管理员/HR 管理员/员工授予）；`EMPLOYEE` 仅 `oac:read` |
 | 招聘与人才（P17 / FL-HCM-03） | 独立入口 `/apps/hcm?tab=recruit`：招聘需求（部门/岗位/编制/状态机 `DRAFT/OPEN/PAUSED/CLOSED`）、候选人管道（`NEW/SCREENING/INTERVIEW/OFFER/HIRED/REJECTED`）、面试安排与单轮反馈评分、Offer 审批（`PENDING_APPROVAL/APPROVED/REJECTED/ACCEPTED/DECLINED`）与候选人接受/拒绝、候选人转员工（复用 HCM 入职并同步开通 IAM 账号、回填花名册与到岗人数，满员自动关闭需求） |
-| 招聘服务与事件（P17） | `domains/hcm` 内 `RecruitController/RecruitService/RecruitOfferService`，Flyway `V8__talent.sql`（10 张业务表均带 `tenant_id`）+ PostgreSQL `V102__talent_rls.sql`；发布 `fl.hcm.requisition.opened.v1`、`fl.hcm.offer.accepted.v1`，经事务性 Outbox 幂等投递 |
+| 招聘服务与事件（P17） | `backend/domains/hcm` 内 `RecruitController/RecruitService/RecruitOfferService`，Flyway `V8__talent.sql`（10 张业务表均带 `tenant_id`）+ PostgreSQL `V102__talent_rls.sql`；发布 `fl.hcm.requisition.opened.v1`、`fl.hcm.offer.accepted.v1`，经事务性 Outbox 幂等投递 |
 | 招聘权限点（P17） | `hcm:recruit:read`、`hcm:recruit:write`、`hcm:recruit:approve`（IAM `V16__talent_permissions.sql`，平台管理员/租户管理员/HR 管理员全量，HR 经理只读+维护） |
 | 绩效与目标（P17 / FL-HCM-04） | 独立入口 `/apps/hcm?tab=performance`：绩效周期（`DRAFT/ACTIVE/CALIBRATION/CLOSED`，`ALL/DEPARTMENT` 范围）、目标与 OKR（目标、关键结果、权重、进度）、自评/上级评/互评（自评仅本人、上级评须直属上级、提交后不可重复）、校准（校准分与等级）与周期关闭生成 `perf_result`（自评分/上级分/最终分/等级/分布桶） |
 | 绩效服务与事件（P17） | `PerfController/PerfService`，同库 `V8/V9/V102`；关闭周期发布 `fl.hcm.performance.cycle.closed.v1`，结果按 `(tenant, cycle, employee)` 幂等 upsert |
@@ -75,37 +76,37 @@
 | 招聘/绩效演示账号（P17） | IAM `V17__talent_self_account.sql` 新增演示账号 `zhengshuang`（郑爽，`emp_demo_010`，EMPLOYEE；口令见 `.run/local-credentials.env`），用于员工自助自评与「招聘转员工」后的账号验证 |
 | 应收与收入（P21 / FL-FIN-01） | 独立入口 `/apps/fin?tab=ar`：应收看板（余额/逾期/30 天内到期/本月回款/信用预警/近三月趋势）、客户主数据（信用额度与占用、冻结）、销售发票（草稿→开具→部分收款→结清，可取消）、收入确认与自动凭证、收款登记与核销、五档账龄与客户维度、催收提醒分级 |
 | 应付与结算（P21 / FL-FIN-02） | 独立入口 `/apps/fin?tab=ap`：应付看板（应付/逾期/30 天内到期/本月付款/预付余额/近三月趋势）、供应商主数据、采购发票（草稿→登记入账→部分付款→付清，可取消）、付款登记与核销、预付款登记与核销、五档账龄与供应商维度 |
-| 财务往来服务与契约（P21） | `domains/fin` 新增 `FinPartyController/FinReceivableController/FinPayableController` 与 Flyway `V5__arap.sql`/`V6__arap_seed.sql`（8 张业务表带 `tenant_id`）+ PostgreSQL `V101__rls_arap.sql`；自动凭证按 `(tenant, source, source_ref)` 幂等；契约 `fin.yaml` 新增 24 个路径、40+ schema 与 4 个事件 schema |
+| 财务往来服务与契约（P21） | `backend/domains/fin` 新增 `FinPartyController/FinReceivableController/FinPayableController` 与 Flyway `V5__arap.sql`/`V6__arap_seed.sql`（8 张业务表带 `tenant_id`）+ PostgreSQL `V101__rls_arap.sql`；自动凭证按 `(tenant, source, source_ref)` 幂等；契约 `fin.yaml` 新增 24 个路径、40+ schema 与 4 个事件 schema |
 | 财务往来权限点（P21） | `fin:ar:read/write/issue/receipt`、`fin:ap:read/write/register/payment`（IAM `V18__fin_arap_permissions.sql` 授予平台管理员/租户管理员/财务会计师/财务主管）；客户维护需 `fin:ar:write`、供应商需 `fin:ap:write`、`BOTH` 需两者 |
 | 全面预算（P23 / FL-FIN-04） | 独立入口 `/apps/fin?tab=budget`：预算看板、模型与版本（同一 `budgetNo` 多版本）、按维度编制（科目 × 法人/部门/成本中心/项目 × 期间）、提交 → 审批 → 锁定、占用/实际执行数登记、部门维度与条目级差异、90% 预警 / 100% 超支、预算检查结果与阻断提示 |
 | 税务与发票（P23 / FL-FIN-05） | 独立入口 `/apps/fin?tab=tax`：发票池（销项/进项、查验登记、待查验/已查验/异常/作废）、增值税汇总（分税率归集、留抵、应纳额）、附加税、企业所得税预缴、纳税申报（生成计提凭证）、税款缴纳（登记缴款单 → 确认缴纳生成凭证）与税务台账（含凭证追溯） |
-| 预算税务服务与契约（P23） | `domains/fin` 新增 `FinBudgetController/FinBudgetService/FinTaxController/FinTaxService` 与 Flyway `V7__budget_tax.sql`/`V8__budget_tax_seed.sql` + PostgreSQL `V102__rls_budget_tax.sql`；预算状态机与预警、申报/缴款凭证按来源幂等；契约 `fin.yaml` 新增 14 个路径、30+ schema 与 3 个事件 schema |
+| 预算税务服务与契约（P23） | `backend/domains/fin` 新增 `FinBudgetController/FinBudgetService/FinTaxController/FinTaxService` 与 Flyway `V7__budget_tax.sql`/`V8__budget_tax_seed.sql` + PostgreSQL `V102__rls_budget_tax.sql`；预算状态机与预警、申报/缴款凭证按来源幂等；契约 `fin.yaml` 新增 14 个路径、30+ schema 与 3 个事件 schema |
 | 预算税务权限点（P23） | `fin:budget:read/write/approve`、`fin:tax:read/write/file`（IAM `V19__fin_budget_tax_permissions.sql`）：财务会计师可编制与登记查验，财务主管负责审批/锁定与申报，平台管理员与租户管理员全量 |
 | 供应商管理（P25 / FL-SCM-01） | 独立入口 `/apps/scm?tab=supplier`：供应商档案（分类/等级/联系人/银行/付款条件）、准入提交与审核（通过/驳回）、资质元数据、冻结/解冻/黑名单、季度绩效评估（交付 30% + 质量 30% + 价格 20% + 服务 20%，A+/A/B/C/D 评级）、供应商列表与绩效台账 |
 | 采购管理（P25 / FL-SCM-02） | 独立入口 `/apps/scm?tab=purchase`：请购单（草稿→提交→审批/驳回，关联已审批请购单关闭）、询价比价（报价、总分对比、定标理由、定标自动生成采购订单）、采购订单（提交→审批→部分收货→已完成）、收货与退货（建单→确认入库/出库，回写订单收货数量） |
 | 库存管理（P25 / FL-SCM-03） | 独立入口 `/apps/scm?tab=inventory`：多仓库/库位、物料与安全库存、实时库存与移动加权平均成本、收货入库、出库、调拨、预留/释放、盘点计划（录入→完成→差异调整）、安全库存预警与库存估值 |
-| 供应链服务与契约（P25） | `domains/scm` 独立服务（8094）与独立库（Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql` + PostgreSQL `V100__scm_rls.sql`）；状态机 `DRAFT/PENDING/APPROVED/REJECTED/CLOSED` 等，非法跳转 409；契约 `scm.yaml` 覆盖供应商/采购/库存 52 个路径与 60+ schema |
+| 供应链服务与契约（P25） | `backend/domains/scm` 独立服务（8094）与独立库（Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql` + PostgreSQL `V100__scm_rls.sql`）；状态机 `DRAFT/PENDING/APPROVED/REJECTED/CLOSED` 等，非法跳转 409；契约 `scm.yaml` 覆盖供应商/采购/库存 52 个路径与 60+ schema |
 | 供应链权限点（P25） | `scm:supplier:read/write/approve`、`scm:purchase:read/write/approve`、`scm:inventory:read/write/adjust`（IAM `V20__scm_permissions.sql`，平台管理员/租户管理员/采购经理/采购员/仓管员/财务按职责授予） |
 | 客户 360（P27 / FL-CRM-01） | 独立入口 `/apps/crm?tab=account`：客户档案（编码自动生成、等级 KA/A/B/C、状态 ACTIVE/INACTIVE、标签、联系人、上级集团）、客户列表筛选分页、客户详情与 360 聚合（商机管道金额/加权预测、报价、合同、应收发票与订单只读快照、最近活动）、联系人新增、标签维护、活动时间线（按客户与全局聚合） |
 | 线索与商机（P27 / FL-CRM-02） | 独立入口 `/apps/crm?tab=lead`：线索池（来源/状态/负责人筛选）、新建与编辑、线索确认、线索作废（须填原因）、线索转客户（同事务建档客户 + 资格阶段商机 + 首要联系人 + 发布 `fl.crm.lead.converted.v1`）；商机看板（阶段列与金额汇总）、商机详情、逐级推进 `QUALIFICATION→SOLUTION→NEGOTIATION`、赢单（仅谈判阶段，记录赢单原因）/输单、赢率与预测金额刷新、竞争对手登记 |
 | 报价与销售合同（P27 / FL-CRM-03） | 独立入口 `/apps/crm?tab=quote`：报价单多版本（`quoteNo` 版本递增、历史版本保留审批痕迹）、行项目（编码/名称/规格/单位/数量/标准价/成交单价）、折扣审批（≤10% 提交自动审批，>10% 须 `crm:quote:approve` 审批，驳回须填原因）、报价转销售合同；合同列表/详情、条款与分期、提交签署→签署→履约→完成/终止 |
 | 订单与履约（P31 / FL-CRM-04） | 独立入口 `/apps/crm?tab=order`：订单台账（状态/回款/关键词筛选、汇总与状态计数）、新建订单、报价或合同转入（`POST /orders` 带 `quoteId`/`contractId`）、订单详情行项目与增减量、确认 → 分配库存（主仓）→ 登记发货（承运商 + 运单号）→ 确认签收 → 发起退货（行级退货数量 + 原因）→ 登记回款（金额/日期/方式）→ 关联发票（发票号/开票日期/金额）；履约视图汇总在途发货、退货记录与应收台账，回款状态与开票金额随明细实时汇总 |
 | 会员与营销（P31 / FL-CRM-05） | 独立入口 `/apps/crm?tab=member`：会员档案（建档、等级、状态、积分余额、标签）、积分台账与积分调整（`EARN/REDEEM/ADJUST/EXPIRE`，按累计积分自动推导等级 `BRONZE→SILVER→GOLD→PLATINUM`，亦可走 `/members/{id}/level` 显式调整）、优惠券（满减/折扣、面额与门槛、未使用/已使用/已过期）、会员参与活动与可用券、客群圈选、营销活动（草稿 → 启动 → 结束/取消、活动成员圈选、ROI 指标按日登记与活动 ROI 看板） |
-| 客户域服务与契约（P27 / P31） | `domains/crm` 独立服务（8095）与独立库（Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql`/`V4__order_member.sql`/`V5__seed_order_member.sql` + PostgreSQL `V100__crm_rls.sql`）；状态机 `NEW→QUALIFIED→CONVERTED`、`QUALIFICATION→SOLUTION→NEGOTIATION→WON/LOST`、`DRAFT→PENDING→APPROVED/REJECTED`、`DRAFT→PENDING→SIGNED→PERFORMING→COMPLETED/TERMINATED`、`DRAFT→CONFIRMED→ALLOCATED→SHIPPED→RECEIVED→CLOSED`、`DRAFT→LAUNCHED→COMPLETED/CANCELLED`，非法跳转 409；契约 `crm.yaml` 覆盖 48 个路径、40+ schema 与 5 个事件 schema |
+| 客户域服务与契约（P27 / P31） | `backend/domains/crm` 独立服务（8095）与独立库（Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql`/`V4__order_member.sql`/`V5__seed_order_member.sql` + PostgreSQL `V100__crm_rls.sql`）；状态机 `NEW→QUALIFIED→CONVERTED`、`QUALIFICATION→SOLUTION→NEGOTIATION→WON/LOST`、`DRAFT→PENDING→APPROVED/REJECTED`、`DRAFT→PENDING→SIGNED→PERFORMING→COMPLETED/TERMINATED`、`DRAFT→CONFIRMED→ALLOCATED→SHIPPED→RECEIVED→CLOSED`、`DRAFT→LAUNCHED→COMPLETED/CANCELLED`，非法跳转 409；契约 `crm.yaml` 覆盖 48 个路径、40+ schema 与 5 个事件 schema |
 | 客户域权限点（P27 / P31） | `crm:account:read/write`、`crm:lead:read/write`、`crm:opportunity:read/write`、`crm:quote:read/write/approve`、`crm:contract:read/write`、`crm:order:read/write/confirm/ship`、`crm:member:read/write`、`crm:campaign:read/write`（IAM `V21__crm_permissions.sql` + `V23__crm_order_member_permissions.sql`，平台管理员/租户管理员全量，销售经理含确认与发货，销售代表不含审批/确认） |
 | 立项与计划（P29 / FL-PM-01） | 独立入口 `/apps/pm`：项目台账（编号自动生成、状态 `DRAFT→PENDING→APPROVED/REJECTED`、立项提交与审批、驳回原因留痕）、项目章程（版本递增、`DRAFT/CONFIRMED`）、WBS 与任务树、里程碑与依赖、基线与资源计划、项目预算（LABOR/EXPENSE/PURCHASE/OTHER 科目） |
 | 执行与工时（P29 / FL-PM-02） | 独立入口 `/apps/pm?tab=execution`：任务看板与状态推进 `TODO→IN_PROGRESS→DONE`（`BLOCKED` 可回到进行中，已完成不可回退）、周工时填报（`DRAFT→SUBMITTED→APPROVED/REJECTED`）、工时审批自动归集人工成本并回写任务实际工时、问题与风险台账、变更请求 `DRAFT→SUBMITTED→APPROVED/REJECTED` |
 | 成本与收入（P29 / FL-PM-03） | 独立入口 `/apps/pm?tab=finance`：成本归集（LABOR 由工时归集、EXPENSE/PURCHASE/OTHER 手工录入）、按里程碑或完工百分比确认收入（同一里程碑仅一次、累计不超合同额）、开票计划 `PLANNED→INVOICED`、项目损益与毛利率（确认收入 − 四类成本，毛利率四位小数）、预算偏差 |
-| 项目域服务与契约（P29） | `domains/pm` 独立服务（8096）与独立库（Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql`/`V5__construction_progress.sql` + PostgreSQL `V100__pm_rls.sql`/`V101__construction_progress_rls.sql`）；契约 `pm.yaml` 覆盖 57 个路径与 62 个 schema、11 个事件 schema；发布 `fl.pm.project.approved.v1`、`fl.pm.milestone.reached.v1`、`fl.pm.timesheet.approved.v1`、`fl.pm.cost.posted.v1`、`fl.pm.revenue.recognized.v1`、`fl.pm.wbs_progress.approved.v1`、`fl.pm.change_order.approved.v1`、`fl.pm.measurement.approved.v1`、`fl.pm.output_value.recognized.v1`、`fl.pm.subcontract.measurement.confirmed.v1`、`fl.pm.settlement.confirmed.v1`；施工进度计量由 `PmConstructionController` 提供，分包结算经 FIN 消费生成应付发票 |
+| 项目域服务与契约（P29） | `backend/domains/pm` 独立服务（8096）与独立库（Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql`/`V5__construction_progress.sql` + PostgreSQL `V100__pm_rls.sql`/`V101__construction_progress_rls.sql`）；契约 `pm.yaml` 覆盖 57 个路径与 62 个 schema、11 个事件 schema；发布 `fl.pm.project.approved.v1`、`fl.pm.milestone.reached.v1`、`fl.pm.timesheet.approved.v1`、`fl.pm.cost.posted.v1`、`fl.pm.revenue.recognized.v1`、`fl.pm.wbs_progress.approved.v1`、`fl.pm.change_order.approved.v1`、`fl.pm.measurement.approved.v1`、`fl.pm.output_value.recognized.v1`、`fl.pm.subcontract.measurement.confirmed.v1`、`fl.pm.settlement.confirmed.v1`；施工进度计量由 `PmConstructionController` 提供，分包结算经 FIN 消费生成应付发票 |
 | 项目域权限点（P29） | `pm:project:read/write/approve`、`pm:task:write`、`pm:timesheet:read/write/approve`、`pm:cost:write`、`pm:revenue:write`（IAM `V22__pm_permissions.sql`，平台管理员/租户管理员全量，项目总监含审批，项目经理维持计划与工时审批，项目成员可填报本人工时，财务 BP 登记成本与收入） |
 | 经营分析驾驶舱（P33 / FL-BI-01） | 独立入口 `/apps/bi?tab=dashboard`：驾驶舱清单（关键词/状态/业务域）、驾驶舱详情（KPI 卡片、趋势/分布/结构/明细组件、期间/组织/区域筛选）、按组件重新计算 KPI 与图表、发布版本快照并发布 `fl.bi.dashboard.published.v1`（已发布且无变更时幂等返回，不重复投递） |
 | 自助分析与报表（P33 / FL-BI-02） | 独立入口 `/apps/bi?tab=analysis`：数据集列表与语义层（维度/度量字段）、查询构建（多维度分组、多度量聚合 `SUM/AVG/COUNT/COUNT_DISTINCT/MIN/MAX`、筛选 `EQ/NE/GT/GTE/LT/LTE/IN/NOT_IN/LIKE/BETWEEN`、排序与行数限制）、结果表格与图表、保存报表（查询定义白名单校验）、按报表执行 `/run`、CSV 导出（UTF-8 BOM，写运行记录并发布 `fl.bi.report.generated.v1`）、定时订阅 `DAILY/WEEKLY/MONTHLY` 与立即执行/取消 |
 | 指标与数据资产（P33 / FL-BI-03） | 独立入口 `/apps/bi?tab=metric`：指标目录（关键词/主题域/状态）、指标详情（业务定义、统计口径、计算逻辑、负责人、质量分、来源表与分析维度、口径版本台账、指标血缘图）、登记新版本（公式或口径变化时版本号递增并发布 `fl.bi.metric.changed.v1`）、数据资产台账（类型/业务域/规模/敏感级别）、质量规则（`NOT_NULL/UNIQUE/RANGE/REGEX/FRESHNESS`）执行校验与校验记录、业务术语表 |
-| 数据域服务与契约（P33） | `domains/bi` 独立服务（8097）与独立库（Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql` + PostgreSQL `V100__bi_rls.sql` 租户 RLS）；契约 `bi.yaml` 覆盖 30 个路径、40+ schema 与 4 个事件 schema；分析数据集为跨域只读快照（订单收入、人力成本、库存成本），数据域不回写来源域 |
+| 数据域服务与契约（P33） | `backend/domains/bi` 独立服务（8097）与独立库（Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql` + PostgreSQL `V100__bi_rls.sql` 租户 RLS）；契约 `bi.yaml` 覆盖 30 个路径、40+ schema 与 4 个事件 schema；分析数据集为跨域只读快照（订单收入、人力成本、库存成本），数据域不回写来源域 |
 | 数据域权限点（P33） | `bi:dashboard:read/write/publish`、`bi:report:read/write`、`bi:metric:read/write`、`bi:asset:read`（IAM `V24__bi_permissions.sql`：平台管理员/租户管理员/财务经理全量，财务会计可维护报表，其余角色按职责授予只读） |
-| 制造域服务与契约（P36） | `domains/mom` 独立服务（8098）与独立库（Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql` + PostgreSQL `V100__mom_rls.sql` 租户 RLS）；契约 `mom.yaml` 覆盖 BOM/工艺路线/ECN/MPS/MRP/产能/APS/工单；发布 `fl.mom.workorder.released.v1` |
+| 制造域服务与契约（P36） | `backend/domains/mom` 独立服务（8098）与独立库（Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql` + PostgreSQL `V100__mom_rls.sql` 租户 RLS）；契约 `mom.yaml` 覆盖 BOM/工艺路线/ECN/MPS/MRP/产能/APS/工单；发布 `fl.mom.workorder.released.v1` |
 | 制造域权限点（P36） | `mom:bom:read/write/release`、`mom:plan:read/write/run`（IAM `V26__mom_permissions.sql`：租户管理员全量，计划员可维护与运行，车间主管只读 + 工单下达） |
-| 制造域微应用（P36） | `web/mom-app` 独立构建的 ESM 模块（5186，`mom-app.js`），由工作台 `/apps/mom` 动态装载，`tab=bom`（清单/多级结构/工艺路线/ECN）、`tab=planning`（MPS/MRP/产能负荷/APS/工单） |
+| 制造域微应用（P36） | `frontend/apps/mom-app` 独立构建的 ESM 模块（5186，`mom-app.js`），由工作台 `/apps/mom` 动态装载，`tab=bom`（清单/多级结构/工艺路线/ECN）、`tab=planning`（MPS/MRP/产能负荷/APS/工单） |
 | P0 八单元收口 | 应用中心八个单元 `fl-exp`、`fl-hcm`、`fl-hcm-att`、`fl-fin`、`fl-asset`、`fl-ctr`、`fl-pay`、`fl-oa` 均为 `SUBSCRIBED + READY` 并可 `launch`；`fl-fin-ar`、`fl-fin-ap`、`fl-fin-budget`、`fl-fin-tax`、`fl-scm`（三单元入口 `fl-scm-supplier/purchase/inventory`）、`fl-crm`（五单元入口 `fl-crm-account/lead/quote/order/member`）、`fl-pm`（三单元入口 `fl-pm-list/execution/finance`）、`fl-bi`（三单元入口 `fl-bi`/`fl-bi-analysis`/`fl-bi-metric`）与 P17 两个入口同为中心已订阅项（含 P34 档案管理、知识库后订阅 33 / 总数 35），冒烟脚本逐单元断言可用性与入口，浏览器逐一打开无 404/降级 |
 | 管理端 | 独立前端、独立网关、独立客户端 `fl-admin`，仅平台管理员可登录 |
 | 数据库迁移 | Flyway 版本化迁移；H2 本地测试与 PostgreSQL 共用可移植 DDL，PG 专属 RLS 单独迁移目录 |
@@ -139,16 +140,16 @@ export JAVA_HOME=/path/to/jdk-21
 export PATH="$JAVA_HOME/bin:$PATH"
 
 # 构建并启动全部服务（首次约 3~5 分钟，取决于依赖下载）
-scripts/start-local.sh
+scripts/dev/start-local.sh
 
 # 已构建过，只启动
-scripts/start-local.sh --no-build
+scripts/dev/start-local.sh --no-build
 
 # 启动并自动执行冒烟测试
-scripts/start-local.sh --verify
+scripts/dev/start-local.sh --verify
 
 # 停止
-scripts/stop-local.sh
+scripts/dev/stop-local.sh
 ```
 
 启动成功后访问：
@@ -183,7 +184,7 @@ scripts/stop-local.sh
 
 ### 2.3 演示账号
 
-> **仓库内不包含任何可登录的演示口令（CE-10）**：种子账号的初始口令在首次启动时由 `scripts/start-local.sh`
+> **仓库内不包含任何可登录的演示口令（CE-10）**：种子账号的初始口令在首次启动时由 `scripts/dev/start-local.sh`
 > 逐个随机生成并写入 `.run/local-credentials.env`（权限 600，已在 .gitignore），再通过 `FL_SEED_CREDENTIALS` 注入 IAM。
 > 未注入口令的种子账号处于不可登录状态，只能由平台管理员签发一次性激活令牌。生产/私有化环境由交付侧注入，
 > 并默认 `FL_SEED_REQUIRE_CHANGE=true` 强制首次改密。
@@ -226,7 +227,7 @@ scripts/stop-local.sh
 也可直接运行：
 
 ```bash
-python3 scripts/smoke-test.py
+python3 scripts/ci/smoke-test.py
 ```
 
 覆盖：8 个服务健康（含组织人事 8087、财务会计 8088）、登录、租户切换、权限点、费用列表/提交/汇总、跨租户隔离、用户端拒绝管理接口、管理端租户与审计查询、未认证 401，组织人事主链（组织树、花名册分页与状态筛选、通讯录、入职开通 IAM 账号、转正、调岗、时间线、离职停用账号、员工自助数据范围、跨租户隔离），、财务会计主链（科目树、借贷不平校验、报销审批自动凭证、三权分离、审核、记账、资产负债表/利润表/科目余额表、月结关账、关账后录入阻断），薪酬与个税主链（元数据字典、薪资档案、社保配置、算薪试算口径、提交/审批/锁定、工资条分页与员工自助本人范围、银行代发 CSV、工资凭证借贷平衡），以及协同办公主链（公告分类、草稿→发布、已读回执去重与回执明细、文档升版与版本历史、会议预约+参会人回执+时段冲突 409+纪要、任务状态机与终态回退 409、评论、跨租户隔离、员工无写权限 403）；脚本最后对 P0 应用中心八单元逐个断言「在应用清单中 + `READY` + 可 `launch`」，并校验数据域三入口（`fl-bi` / `fl-bi-analysis` / `fl-bi-metric`）可启动、数据集可读与查询构建聚合结果。
@@ -303,17 +304,17 @@ npm test -w @fl/crm-app
 npm test -w @fl/pm-app
 
 # 全链路冒烟（需服务已启动）
-python3 scripts/smoke-test.py
+python3 scripts/ci/smoke-test.py
 
 # 本机 8087/8088 被预览代理占用时（本次联调环境即如此），按 README 变量覆盖端口；客户域前端 5183、服务 8095 可分别用 FL_CRM_APP_PORT / FL_CRM_PORT 覆盖
 FL_HCM_PORT=18087 FL_FIN_PORT=18088 \
 FL_HCM_HEALTH_URL=http://localhost:18087 FL_FIN_HEALTH_URL=http://localhost:18088 \
-scripts/start-local.sh --no-build
+scripts/dev/start-local.sh --no-build
 FL_HCM_HEALTH_URL=http://localhost:18087 FL_FIN_HEALTH_URL=http://localhost:18088 \
-python3 scripts/smoke-test.py
-# PostgreSQL 全量冒烟（需本地 PostgreSQL，建库见 deploy/postgres/init.sql）
+python3 scripts/ci/smoke-test.py
+# PostgreSQL 全量冒烟（需本地 PostgreSQL，建库见 infra/database/postgres/init.sql）
 FL_DB_HOST=localhost FL_DB_USER=fenglin FL_DB_PASSWORD='FlPerf#2026pg' \
-SPRING_PROFILES_ACTIVE=postgres scripts/start-local.sh --no-build
+SPRING_PROFILES_ACTIVE=postgres scripts/dev/start-local.sh --no-build
 ```
 
 | 测试 | 覆盖 |
@@ -392,7 +393,7 @@ SPRING_PROFILES_ACTIVE=postgres scripts/start-local.sh --no-build
 
 | 场景 | 命令 / 配置 |
 | --- | --- |
-| 本地 H2（默认） | `mvn test` 或 `scripts/start-local.sh`，Flyway 自动在内存库执行 `db/migration` |
+| 本地 H2（默认） | `mvn test` 或 `scripts/dev/start-local.sh`，Flyway 自动在内存库执行 `db/migration` |
 | PostgreSQL（Compose） | `docker compose up`，服务以 `SPRING_PROFILES_ACTIVE=postgres` 启动，额外执行 `db/postgresql`（RLS） |
 | 新增变更 | 在对应服务 `db/migration` 增加 `V{n}__{说明}.sql`，禁止修改已发布版本 |
 | 重置本地库 | `docker compose down -v` 后重建（旧卷含 P0 手工表结构） |
@@ -412,7 +413,7 @@ scripts/db/repair-flyway-history.sh --dry-run
 # 3) 修正历史版本号（幂等）：IAM 36→102、AI 4→103、MOM 6→103
 scripts/db/repair-flyway-history.sh --yes
 # 4) 启动服务，Flyway 正常执行到最新版本
-mvn -pl platform/iam spring-boot:run -Dspring-boot.run.profiles=postgres
+mvn -pl backend/platform/iam spring-boot:run -Dspring-boot.run.profiles=postgres
 ```
 
 本轮号段占用：IAM `V102/V103/V104` + PG `V105`；Audit `V104` + PG `V105`；AI `V103` + PG `V104`；MOM `V103` + PG `V104`。
@@ -426,7 +427,7 @@ P0 交付时已执行：后端 11 个测试通过、冒烟测试全部通过、�
 
 集成分支 `fin-integration`，基线为 P5 `fbaa687`，合并来源：后端 `3dc3041`（`fin-backend`）、前端 `e3ae9f0`（`fin-frontend`）。两个 bundle 同名分支 `hcm-integration`，按 bundle 分别 fetch 到本地 `fin-backend` / `fin-frontend` 后再合并，两次合并均无冲突。
 
-**契约收敛（`ecosystem/contracts/openapi/fin.yaml` ↔ `web/fin-app/src/backend.js`）**
+**契约收敛（`ecosystem/contracts/openapi/fin.yaml` ↔ `frontend/apps/fin-app/src/backend.js`）**
 
 | 差异 | 处理 |
 | --- | --- |
@@ -460,7 +461,7 @@ P0 交付时已执行：后端 11 个测试通过、冒烟测试全部通过、�
 | `npm install` / `npm run build` | 通过，产出工作台、管理端、费用、组织人事、财务会计五个前端产物 |
 | `npm test -w @fl/workbench` | 4 个测试文件、15 个用例通过 |
 | `npm test -w @fl/fin-app` | 8 个测试文件、44 个用例通过 |
-| `python3 scripts/smoke-test.py`（H2） | 100 项检查全部通过（含 FIN 自动凭证、三权分离、三张报表、月结关账与关账后录入 422） |
+| `python3 scripts/ci/smoke-test.py`（H2） | 100 项检查全部通过（含 FIN 自动凭证、三权分离、三张报表、月结关账与关账后录入 422） |
 | PostgreSQL `postgres` profile | 本环境无 PostgreSQL 实例，未执行（迁移脚本未改动，沿用 3.1 已验证结论） |
 | 端口 | 8087/8088 被占用，使用 `FL_HCM_PORT=18087`、`FL_FIN_PORT=18088`，冒烟用 `FL_HCM_HEALTH_URL`/`FL_FIN_HEALTH_URL` 覆盖 |
 
@@ -470,7 +471,7 @@ P0 交付时已执行：后端 11 个测试通过、冒烟测试全部通过、�
 
 集成分支 `att-integration`，基线 P7 `9aa3cbd`，合并来源：后端 `3e3413b`（`att-backend`）、前端 `0d76bba`（`att-frontend`）。两个 bundle 的同名分支均为 `fin-integration`，分别 fetch 到本地 `att-backend` / `att-frontend` 后再合并，两次合并均无冲突。
 
-**契约收敛（`ecosystem/contracts/openapi/hcm.yaml` ↔ `web/hcm-app/src/attendance/backend.js`）**
+**契约收敛（`ecosystem/contracts/openapi/hcm.yaml` ↔ `frontend/apps/hcm-app/src/attendance/backend.js`）**
 
 | 差异 | 处理 |
 | --- | --- |
@@ -507,7 +508,7 @@ P0 交付时已执行：后端 11 个测试通过、冒烟测试全部通过、�
 ### 3.4 固定资产（FL-EAM-01）集成说明
 集成分支 `eam-integration`，基线 P9 `083e2d8`，合并来源：后端 `2be4ce4`（本地 `eam-backend`）、前端 `9d8acc4`（本地 `eam-frontend`）。两个 bundle 内的分支都叫 `att-integration`，按 bundle 分别 fetch 到本地 `eam-backend` / `eam-frontend` 后再合并；两侧改动文件无交集，两次合并均无冲突、未做手工冲突解决，合并后按契约做了收敛与必要补齐。
 
-**契约收敛（`ecosystem/contracts/openapi/eam.yaml` ↔ `web/eam-app/src/{api.js,backend.js}`）**
+**契约收敛（`ecosystem/contracts/openapi/eam.yaml` ↔ `frontend/apps/eam-app/src/{api.js,backend.js}`）**
 
 以契约与后端实现为事实源，前端适配层做最小修正，未改动业务逻辑：
 
@@ -533,7 +534,7 @@ P0 交付时已执行：后端 11 个测试通过、冒烟测试全部通过、�
 
 - `GET /api/eam/overview`：总览一次性返回在册数量、原值/净值/累计折旧、本月折旧、分类与部门结构、状态分布、最近 8 条变更、当期计提状态、进行中盘点计划与待盘任务；本月折旧与折旧页同口径（已计提取批次金额，未计提取试算金额）。契约、`EamOverviewService`、`EamSmokeFlowTest` 断言同步补齐。
 - 盘点「开始 / 登记盘盈 / 结束」入口与差异处理后刷新计划汇总，使真实模式盘点流程可完整走通。
-- `scripts/start-local.sh` 增加固定资产微应用静态站点（5178）与启动清单输出，工作台 `/apps/eam` 可直接装载。
+- `scripts/dev/start-local.sh` 增加固定资产微应用静态站点（5178）与启动清单输出，工作台 `/apps/eam` 可直接装载。
 
 **已知限制**
 
@@ -553,7 +554,7 @@ P0 交付时已执行：后端 11 个测试通过、冒烟测试全部通过、�
 | `npm install` / `npm run build` | 通过，产出工作台、管理端、费用、组织人事、财务会计、固定资产六个前端产物 |
 | `npm test -w @fl/workbench` | 通过（18 个用例） |
 | `npm test -w @fl/eam-app` | 通过（9 个测试文件、49 个用例） |
-| `python3 scripts/smoke-test.py`（H2） | 通过（120 项检查，含 EAM 购置/领用/折旧/盘点/处置与 FIN 折旧凭证） |
+| `python3 scripts/ci/smoke-test.py`（H2） | 通过（120 项检查，含 EAM 购置/领用/折旧/盘点/处置与 FIN 折旧凭证） |
 | PostgreSQL `postgres` profile | 本机无 PostgreSQL 实例，未执行；沿用 3.1 已验证结论，EAM 另带 `EamRlsPolicyMigrationTest` 覆盖 RLS 迁移脚本 |
 
 端口说明：本机 8087 / 8088 已被占用，按 README 用 `FL_HCM_PORT=18087 FL_FIN_PORT=18088` 覆盖启动，网关 `FL_HCM_URI` / `FL_FIN_URI` 由脚本同步；固定资产服务使用默认 8089。
@@ -566,7 +567,7 @@ P0 交付时已执行：后端 11 个测试通过、冒烟测试全部通过、�
 
 集成分支 `grc-integration`，基线 P11 `b0f9aaf`，合并来源：后端 `67e2feb`（本地 `grc-backend`）、前端 `3c5e4dd`（本地 `grc-frontend`）。两个 bundle 都含 `eam-integration` 分支名，按 bundle 分别 fetch 到本地 `grc-backend` / `grc-frontend` 后再合并；两侧改动文件无交集，两次 `--no-ff` 合并均无冲突。
 
-**契约收敛（`ecosystem/contracts/openapi/grc.yaml` ↔ `web/grc-app/src/{api.js,backend.js}`）**
+**契约收敛（`ecosystem/contracts/openapi/grc.yaml` ↔ `frontend/apps/grc-app/src/{api.js,backend.js}`）**
 
 以契约与后端实现为事实源，前端适配层和少量后端只读投影做最小修正，未改动合同状态机业务规则：
 
@@ -588,7 +589,7 @@ P0 交付时已执行：后端 11 个测试通过、冒烟测试全部通过、�
 
 **能力补齐**
 
-- `scripts/start-local.sh` 增加合同微应用静态站点（5179）与启动清单输出，工作台 `/apps/grc` 可直接装载。
+- `scripts/dev/start-local.sh` 增加合同微应用静态站点（5179）与启动清单输出，工作台 `/apps/grc` 可直接装载。
 - 合同详情时间线、合同看板、提醒扫描与提醒字段补齐后，真实模式可完整走通「起草→提交→审批→签署→变更→续签→终止→归档」并在列表/详情/提醒之间保持状态一致。
 
 **已知限制**
@@ -606,7 +607,7 @@ P0 交付时已执行：后端 11 个测试通过、冒烟测试全部通过、�
 | `npm install` / `npm run build` | 通过：工作台、管理端、费用、组织人事、财务会计、固定资产、合同 7 个前端产物均构建成功 |
 | `npm test -w @fl/workbench` | 通过（5 个测试文件、19 个用例） |
 | `npm test -w @fl/grc-app` | 通过（8 个测试文件、31 个用例） |
-| `python3 scripts/smoke-test.py`（H2） | 通过：全部冒烟用例通过 |
+| `python3 scripts/ci/smoke-test.py`（H2） | 通过：全部冒烟用例通过 |
 | PostgreSQL `postgres` profile | GRC 单域通过：PostgreSQL 16 实例 + RLS 下完成合同全生命周期、看板、提醒扫描；全量 `smoke-test.py` 在 P9 固定资产「领用」处被既有 SQL 的 PostgreSQL 参数类型推断问题阻断（`CASE WHEN ? IS NULL`，`could not determine data type of parameter $5`），与 GRC 无关，未在本分支修复 |
 
 端口说明：本机 8087 被占用，按 README 用 `FL_HCM_PORT=18087` 覆盖启动，网关 `FL_HCM_URI` 由脚本同步；合同服务使用默认 8091，前端合同微应用使用 5179。
@@ -623,8 +624,8 @@ P0 交付时已执行：后端 11 个测试通过、冒烟测试全部通过、�
 
 **交付形态**
 
-- 后端：`domains/pay` 独立服务（8092，独立库 `fl_pay`，Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql`，PostgreSQL `V100__pay_rls.sql`；财务会计 `V4__payroll_accounts.sql` 增加工资凭证科目），网关新增 `/api/pay/**` 路由。
-- 前端：`web/pay-app` 独立 ESM 微应用（5180），由工作台 `/apps/pay` 装载，与管理端分离；权限点驱动「全量 / 员工自助 / 无权限」三种视图。
+- 后端：`backend/domains/pay` 独立服务（8092，独立库 `fl_pay`，Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql`，PostgreSQL `V100__pay_rls.sql`；财务会计 `V4__payroll_accounts.sql` 增加工资凭证科目），网关新增 `/api/pay/**` 路由。
+- 前端：`frontend/apps/pay-app` 独立 ESM 微应用（5180），由工作台 `/apps/pay` 装载，与管理端分离；权限点驱动「全量 / 员工自助 / 无权限」三种视图。
 - 契约：`ecosystem/contracts/openapi/pay.yaml`（1269 行，26 个操作）、`ecosystem/contracts/events/fl.pay.payroll.approved.v1.schema.json`、`fl.pay.payslip.issued.v1.schema.json`。
 
 **算薪状态机（前后端与契约一致）**
@@ -651,15 +652,15 @@ P0 交付时已执行：后端 11 个测试通过、冒烟测试全部通过、�
 
 ```bash
 # H2（默认）全量启动：8 个后端服务 + 网关 + 7 个前端应用（含薪酬微应用 5180）
-bash scripts/start-local.sh
+bash scripts/dev/start-local.sh
 
 # 端口被占用时（本环境 8087/8088 被占用）：
 FL_HCM_PORT=18087 FL_FIN_PORT=18088 \
 FL_HCM_HEALTH_URL=http://localhost:18087 FL_FIN_HEALTH_URL=http://localhost:18088 \
-bash scripts/start-local.sh
+bash scripts/dev/start-local.sh
 
 # 冒烟（含薪酬主链：算薪→审批→工资条→银行代发→工资凭证→锁定→员工自助本人范围）
-python3 scripts/smoke-test.py
+python3 scripts/ci/smoke-test.py
 ```
 
 **已知限制与未完成项**
@@ -676,12 +677,12 @@ python3 scripts/smoke-test.py
 **集成方式**
 
 - 集成分支 `oac-integration`，基线 P15 `f779b6a`；两个 bundle 均含 `pay-integration` 分支，故按 bundle 分别 fetch 为 `oac-backend`（后端 `ee16eeb`）与 `oac-frontend`（前端 `7764950`）后再合并。
-- 两次 `merge --no-ff` 均无冲突（后端只新增 `domains/oac`、契约、网关路由、启动脚本；前端只新增 `web/oac-app` 与工作台路由/清单），合并后统一补齐 README 与部署编排。
-- 后端：`domains/oac` 独立服务（8093，独立库 `fl_oac`，Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql` + PostgreSQL `V100__oac_rls.sql`），网关新增 `/api/oac/**` 路由。
-- 前端：`web/oac-app` 独立 ESM 微应用（5181），由工作台 `/apps/oac` 装载，保留「演示数据 / 真实接口」开关（`VITE_OAC_MOCK`、`?oacMock=0`、localStorage `fl.oac.mock`）。
+- 两次 `merge --no-ff` 均无冲突（后端只新增 `backend/domains/oac`、契约、网关路由、启动脚本；前端只新增 `frontend/apps/oac-app` 与工作台路由/清单），合并后统一补齐 README 与部署编排。
+- 后端：`backend/domains/oac` 独立服务（8093，独立库 `fl_oac`，Flyway `V1__init.sql`/`V2__outbox.sql`/`V3__seed.sql` + PostgreSQL `V100__oac_rls.sql`），网关新增 `/api/oac/**` 路由。
+- 前端：`frontend/apps/oac-app` 独立 ESM 微应用（5181），由工作台 `/apps/oac` 装载，保留「演示数据 / 真实接口」开关（`VITE_OAC_MOCK`、`?oacMock=0`、localStorage `fl.oac.mock`）。
 - 契约：`ecosystem/contracts/openapi/oac.yaml`（1474 行，41 个操作）+ `fl.oac.announcement.published.v1`/`fl.oac.meeting.created.v1`/`fl.oac.task.assigned.v1` 事件 schema。
 
-**契约对齐与最小修正（`oac.yaml` ↔ `web/oac-app/src/api.js`）**
+**契约对齐与最小修正（`oac.yaml` ↔ `frontend/apps/oac-app/src/api.js`）**
 
 | 项目 | 差异 | 处理 |
 | --- | --- | --- |
@@ -705,8 +706,8 @@ python3 scripts/smoke-test.py
 **能力与工程补齐**
 
 - 后端任务状态机新增 `REVIEW`（各态标签、`statusCounts`、`meta/options` 同步），并补 `OacTaskFlowTest` 的 待处理→进行中→待验收→退回→待验收→已完成 用例。
-- `deploy/postgres/init.sql` 增加 `fl_oac` 库；`deploy/docker-compose.yml` 增加 `fl-biz-oac` 服务与网关 `FL_OAC_URI`；`.env.example` 补 `FL_OAC_URI`、`FL_OAC_EVENT_SUBSCRIBERS`、`VITE_OAC_APP_URL`。
-- `scripts/start-local.sh` 增加协同办公微应用静态服务（5181）与启动横幅；`scripts/smoke-test.py` 增加协同办公主链与 P0 应用中心八单元断言。
+- `infra/database/postgres/init.sql` 增加 `fl_oac` 库；`deploy/docker-compose.yml` 增加 `fl-biz-oac` 服务与网关 `FL_OAC_URI`；`config/env/.env.example` 补 `FL_OAC_URI`、`FL_OAC_EVENT_SUBSCRIBERS`、`VITE_OAC_APP_URL`。
+- `scripts/dev/start-local.sh` 增加协同办公微应用静态服务（5181）与启动横幅；`scripts/ci/smoke-test.py` 增加协同办公主链与 P0 应用中心八单元断言。
 
 **验证结果（本次实际执行）**
 
@@ -721,8 +722,8 @@ python3 scripts/smoke-test.py
 | `npm test -w @fl/grc-app` | 通过：8 个测试文件、31 个用例 |
 | `npm test -w @fl/pay-app` | 通过：6 个测试文件、20 个用例 |
 | `npm test -w @fl/oac-app` | 通过：7 个测试文件、33 个用例 |
-| `python3 scripts/smoke-test.py`（H2） | 通过（含协同办公主链与 P0 八单元） |
-| `python3 scripts/smoke-test.py`（`postgres` profile） | 通过；`fl_oac` 迁移 `V1/V2/V3/V100` 成功，14 条租户 RLS 策略生效 |
+| `python3 scripts/ci/smoke-test.py`（H2） | 通过（含协同办公主链与 P0 八单元） |
+| `python3 scripts/ci/smoke-test.py`（`postgres` profile） | 通过；`fl_oac` 迁移 `V1/V2/V3/V100` 成功，14 条租户 RLS 策略生效 |
 | 真实模式浏览器联调 | 通过：协同首页聚合 → 公告发布+已读回执 → 文档 v1→v2 → 会议预约+时段冲突 409+纪要 → 任务看板 待处理→进行中→待验收→已完成；页面全程显示「真实接口」 |
 | P0 应用中心八单元 | 通过：`fl-exp`/`fl-hcm`/`fl-hcm-att`/`fl-fin`/`fl-asset`/`fl-ctr`/`fl-pay`/`fl-oa` 均可见、可启动、有真实业务内容，非 404/降级 |
 
@@ -754,9 +755,9 @@ python3 scripts/smoke-test.py
 
 ## 3.8 P17 招聘与人才 / 绩效与目标集成说明
 
-招聘与绩效由两个独立交付分支（后端 `13575d2`、前端 `4f4a163`）并入 P0 收口基线 `8546e6f`，集成分支 `talent-integration`。两端对接口径不一致，本分支以 `ecosystem/contracts/openapi/hcm.yaml` + `domains/hcm` 现有实现为唯一契约基线，只调整前端真实模式适配层，不改后端业务规则：
+招聘与绩效由两个独立交付分支（后端 `13575d2`、前端 `4f4a163`）并入 P0 收口基线 `8546e6f`，集成分支 `talent-integration`。两端对接口径不一致，本分支以 `ecosystem/contracts/openapi/hcm.yaml` + `backend/domains/hcm` 现有实现为唯一契约基线，只调整前端真实模式适配层，不改后端业务规则：
 
-| # | 能力 | 前端原假设 | 后端契约（hcm.yaml / domains/hcm） | 最小修正 |
+| # | 能力 | 前端原假设 | 后端契约（hcm.yaml / backend/domains/hcm） | 最小修正 |
 | --- | --- | --- | --- | --- |
 | 1 | 招聘/绩效元数据 | `GET /recruit/meta`、`GET /performance/meta` | 无独立 meta 接口 | 复用组织人事 `GET /api/hcm/meta/options`；界面实际未强依赖 |
 | 2 | 招聘需求详情 | 返回需求 + 候选人 + 面试 + Offer | `GET /recruit/requisitions/{id}` 仅返回需求 | 并行拉 `candidates?requisitionId=` 与 `offers` 组装，阶段计数前端派生 |
@@ -784,7 +785,7 @@ python3 scripts/smoke-test.py
 | 前端依赖与构建 | `npm install`、`npm run build` | 六个微应用 + 工作台构建通过 |
 | 工作台测试 | `npm test -w @fl/workbench` | 22 个用例通过 |
 | 人力微应用测试 | `npm test -w @fl/hcm-app` | 62 个用例通过 |
-| H2 全链路冒烟 | `python3 scripts/smoke-test.py` | 全部用例通过（应用清单 14 订阅 / 16 总数） |
+| H2 全链路冒烟 | `python3 scripts/ci/smoke-test.py` | 全部用例通过（应用清单 14 订阅 / 16 总数） |
 | PostgreSQL 冒烟 | `SPRING_PROFILES_ACTIVE=postgres` + 同上 | 全部用例通过；`fl_hcm` 28 条 RLS 策略含 10 张招聘/绩效表 |
 | 招聘真实联调 | 浏览器 HR 全流程 | 新建需求 → 开启 → 管道推进 → 面试+反馈 → Offer 审批/接受 → 转员工 → 花名册出现 `P19-0103`，IAM 账号 `p19-0103`（待激活） |
 | 绩效真实联调 | 浏览器 HR/员工/经理全流程 | 目标 OKR → 郑爽自评 → 王强上级评 → 校准 B → 关闭周期，结果 7 人、分布 A/B/C 正常 |
@@ -793,9 +794,9 @@ python3 scripts/smoke-test.py
 
 ## 3.9 P21 应收与收入 / 应付与结算集成说明
 
-应收应付由两个独立交付分支（后端 `cbe8442`、前端 `ee74c96`）并入 P17/P19 收口基线 `066be98`，集成分支 `arap-integration`。两个分支改动文件互不重叠，`git merge` 无冲突；合并后以 `ecosystem/contracts/openapi/fin.yaml` + `domains/fin` 现有实现为唯一契约基线，只调整前端真实模式适配层（`web/fin-app/src/api.js`、`ar/backend.js`、`ap/backend.js`）与冒烟断言，不改后端业务规则。
+应收应付由两个独立交付分支（后端 `cbe8442`、前端 `ee74c96`）并入 P17/P19 收口基线 `066be98`，集成分支 `arap-integration`。两个分支改动文件互不重叠，`git merge` 无冲突；合并后以 `ecosystem/contracts/openapi/fin.yaml` + `backend/domains/fin` 现有实现为唯一契约基线，只调整前端真实模式适配层（`frontend/apps/fin-app/src/api.js`、`ar/backend.js`、`ap/backend.js`）与冒烟断言，不改后端业务规则。
 
-| # | 能力 | 前端原假设 | 后端契约（fin.yaml / domains/fin） | 最小修正 |
+| # | 能力 | 前端原假设 | 后端契约（fin.yaml / backend/domains/fin） | 最小修正 |
 | --- | --- | --- | --- | --- |
 | 1 | 客户 / 供应商主数据 | `GET/POST /api/fin/ar/customers`、`/api/fin/ap/suppliers` | 统一往来单位 `GET/POST/PUT /api/fin/partners?type=CUSTOMER\|SUPPLIER` | 前端改走 partners，按 `type` 区分；客户等级/行业、简称/地址、供应商类别/开户行契约未建模，以 `remark` 前缀 `extra:` + JSON 透传，编辑往返不丢字段 |
 | 2 | 收款核销 | `POST /ar/receipts/{id}/write-off` | `POST /ar/receipts/{id}/allocations`，请求体 `{allocations:[{invoiceId,amount}]}` | 路径与入参对齐 allocations |
@@ -831,7 +832,7 @@ python3 scripts/smoke-test.py
 | 前端依赖与构建 | `npm install`、`npm run build` | 9 个前端产物全部构建通过（`fin-app.js` 653.64 kB / gzip 148.10 kB） |
 | 工作台测试 | `npm test -w @fl/workbench` | 5 个文件 / 26 个用例通过 |
 | 财务微应用测试 | `npm test -w @fl/fin-app` | 15 个文件 / 80 个用例通过 |
-| H2 全链路冒烟 | `python3 scripts/smoke-test.py` | 全部用例通过（应用清单 16 订阅 / 18 总数，含 AR/AP 两个入口断言） |
+| H2 全链路冒烟 | `python3 scripts/ci/smoke-test.py` | 全部用例通过（应用清单 16 订阅 / 18 总数，含 AR/AP 两个入口断言） |
 | PostgreSQL 冒烟 | `SPRING_PROFILES_ACTIVE=postgres` + 同上 | 全部用例通过；`fl_fin` 库 AR/AP 8 张表（`fin_business_partner` + 7 张单据/核销表）RLS 策略生效，种子 12 客户 / 12 供应商 / 8 销售发票 / 8 采购发票 |
 | 应收真实联调 | 浏览器财务账号全流程 | 见 12.9 |
 | 应付真实联调 | 浏览器财务账号全流程 | 见 12.9 |
@@ -840,11 +841,11 @@ python3 scripts/smoke-test.py
 
 ## 3.10 P23 全面预算 / 税务与发票集成说明
 
-全面预算与税务发票由两个独立交付分支（后端 `ffba76c`、前端 `80dda9e`）并入 P21 收口基线 `d8b0736`，集成分支 `budget-tax-integration`。两个分支改动文件互不重叠（后端 30 个文件、前端 48 个文件），`git merge` 无冲突；合并后以 `ecosystem/contracts/openapi/fin.yaml` 的 budget/tax 部分 + `domains/fin` 实现为唯一契约基线，只调整前端真实模式适配层（`web/fin-app/src/api.js`、`budget/backend.js`、`tax/backend.js`、`budget/actions.js`、`tax/actions.js`）与三个页面的真实模式动作入口，不改后端业务规则。
+全面预算与税务发票由两个独立交付分支（后端 `ffba76c`、前端 `80dda9e`）并入 P21 收口基线 `d8b0736`，集成分支 `budget-tax-integration`。两个分支改动文件互不重叠（后端 30 个文件、前端 48 个文件），`git merge` 无冲突；合并后以 `ecosystem/contracts/openapi/fin.yaml` 的 budget/tax 部分 + `backend/domains/fin` 实现为唯一契约基线，只调整前端真实模式适配层（`frontend/apps/fin-app/src/api.js`、`budget/backend.js`、`tax/backend.js`、`budget/actions.js`、`tax/actions.js`）与三个页面的真实模式动作入口，不改后端业务规则。
 
 契约核对与最小修正（前端原假设 → 契约 → 修正）：
 
-| # | 能力 | 前端原假设 | 后端契约（fin.yaml / domains/fin） | 最小修正 |
+| # | 能力 | 前端原假设 | 后端契约（fin.yaml / backend/domains/fin） | 最小修正 |
 | --- | --- | --- | --- | --- |
 | 1 | 预算资源模型 | `GET /budget/models`、`/budget/versions`、`/budget/versions/{id}` | 预算以「版本」为资源：`GET /budget/budgets`、`/budget/budgets/{id}`；同一 `budgetNo` 的多个 `versionNo` 即多版本 | 适配层按 `budgetNo` 聚合出「模型 + 版本列表」；模型 ID 使用 `budgetNo` |
 | 2 | 预算保存 | `PUT /budget/versions/{id}/lines`，入参 `lines[{templateId,budget,memo}]` | `PUT /budget/budgets/{id}`，入参 `items[{accountCode,periodNo,amount,维度}]`，整体替换预算项 | 改为 PUT budgets，逐条回写科目编码、期间、金额与四维 |
@@ -880,7 +881,7 @@ python3 scripts/smoke-test.py
 | 前端依赖与构建 | `npm install`、`npm run build` | 9 个前端产物全部构建通过 |
 | 工作台测试 | `npm test -w @fl/workbench` | 5 个文件 / 27 个用例通过 |
 | 财务微应用测试 | `npm test -w @fl/fin-app` | 21 个文件 / 105 个用例通过 |
-| H2 全链路冒烟 | `python3 scripts/smoke-test.py` | 204 项断言全部通过（含 `fl-fin-budget`、`fl-fin-tax` 入口断言） |
+| H2 全链路冒烟 | `python3 scripts/ci/smoke-test.py` | 204 项断言全部通过（含 `fl-fin-budget`、`fl-fin-tax` 入口断言） |
 | PostgreSQL 冒烟 | `SPRING_PROFILES_ACTIVE=postgres` + 同上 | 204 项断言全部通过；非超级用户 `fenglin` + `FORCE ROW LEVEL SECURITY`，`fin_budget*`/`fin_tax*` 表 RLS 生效 |
 | 预算真实联调 | 浏览器 `caiwu` / `caiwuzhuguan` 全流程 | 新建 V2 草稿 → 编制改 21,000 → 提交 → 审批 → 锁定 → 登记实际 20,000 → 预警 95% → 检查 5 项通过（见 12.10） |
 | 税务真实联调 | 浏览器 `caiwu` 全流程 | 发票查验 → 增值税申报（记-202612-0005）→ 缴款确认（记-202612-0006）→ 台账借贷平衡（见 12.10） |
@@ -889,11 +890,11 @@ python3 scripts/smoke-test.py
 
 ## 3.11 P25 供应链三单元集成（2026-12-18）
 
-供应链后端 `47f289f`（`scm-backend`）与前端 `59af82e`（`scm-frontend`）分别并入 P23 基线 `e7454fc`，集成分支 `scm-integration`，最终提交打 `scm-complete` 分支。两次 `git merge` 均无冲突：后端改动集中在 `domains/scm`、契约、IAM 权限与工作台应用种子，前端改动集中在 `web/scm-app` 与工作台装载入口，根 `README.md` 两边均未改动，本章为集成后统一补齐。
+供应链后端 `47f289f`（`scm-backend`）与前端 `59af82e`（`scm-frontend`）分别并入 P23 基线 `e7454fc`，集成分支 `scm-integration`，最终提交打 `scm-complete` 分支。两次 `git merge` 均无冲突：后端改动集中在 `backend/domains/scm`、契约、IAM 权限与工作台应用种子，前端改动集中在 `frontend/apps/scm-app` 与工作台装载入口，根 `README.md` 两边均未改动，本章为集成后统一补齐。
 
 契约核对与最小修正（前端原假设 → 契约/后端 → 修正）：
 
-| # | 能力 | 前端原假设 | 后端契约（scm.yaml / domains/scm） | 最小修正 |
+| # | 能力 | 前端原假设 | 后端契约（scm.yaml / backend/domains/scm） | 最小修正 |
 | --- | --- | --- | --- | --- |
 | 1 | 接口前缀 | `/api/scm/purchase/**`、`/api/scm/inventory/**` | 资源扁平：`/api/scm/requisitions|rfqs|orders|receipts|prices`、`/warehouses|materials|stocks|stock-movements|stocktakes|reservations|alerts` | `api.js` 真实模式统一改走契约路径；mock 保留原路径，避免演示数据回归 |
 | 2 | 详情包装 | 供应商、询价详情平铺 | `GET /suppliers/{id}` 返回 `{supplier, qualifications, evaluations}`；`GET /rfqs/{id}` 返回 `{rfq, quotes}` | `backend.js` 统一解包并映射嵌套字段 |
@@ -927,7 +928,7 @@ python3 scripts/smoke-test.py
 | 前端依赖与构建 | `npm install`、`npm run build` | 10 个前端产物全部构建通过（新增 `scm-app`） |
 | 工作台测试 | `npm test -w @fl/workbench` | 5 个文件 / 29 个用例通过 |
 | 供应链微应用测试 | `npm test -w @fl/scm-app` | 5 个文件 / 28 个用例通过 |
-| H2 全链路冒烟 | `python3 scripts/smoke-test.py` | 245 项断言全部通过（新增供应链三单元 39 项，含库存数量/成本一致性） |
+| H2 全链路冒烟 | `python3 scripts/ci/smoke-test.py` | 245 项断言全部通过（新增供应链三单元 39 项，含库存数量/成本一致性） |
 | PostgreSQL 全量冒烟 | `SPRING_PROFILES_ACTIVE=postgres` + 同上 | 245 项断言全部通过；非超级用户 `fenglin` + `FORCE ROW LEVEL SECURITY`，`fl_scm` 23 张表 RLS 生效 |
 | 供应商真实联调 | 浏览器 `/apps/scm?tab=supplier` | 新建 → 提交准入 → 审核通过 → 评分 92.8/A+ → 冻结 → 解冻 → 黑名单，全部命中 `/api/scm/**` |
 | 采购真实联调 | 浏览器 `/apps/scm?tab=purchase` | 请购 PR-202612-0005 → 审批 → 询价 → 报价 6,400 → 定标 PO-202612-0005 → 审批 → 收货 5 → 退货 2，收货数回写 3/5 |
@@ -951,7 +952,7 @@ python3 scripts/smoke-test.py
 | 8 | 活动类型 | 仅 `CALL/VISIT/EMAIL/MEETING/NOTE` | 活动录入与筛选收敛为五种契约类型（原 `OPPORTUNITY/QUOTE/CONTRACT` 会导致 400），展示字典保留聚合类型 |
 | 9 | 权限点 | IAM 仅 `crm:lead:write`、`crm:opportunity:write`、`crm:contract:write` | 前端 `crm:lead:convert`、`crm:opportunity:close`、`crm:contract:sign` 三个不存在的权限点改为复用对应 `*:write`（否则租户管理员也看不到转客户/赢单/签署按钮） |
 | 10 | 后端可选字段 | `AccountRequest.scale`、`LeadRequest.scale` 均可选 | 新增 `CrmSupport.optionalEnumValue`，缺省返回 null，修复“不填企业规模即 400”的阻塞 |
-| 11 | 集成交付 | — | `deploy/postgres/init.sql` 增加 `fl_crm`；`docker-compose.yml` 增加 `fl-biz-crm` 与网关 `FL_CRM_URI`；`start-local.sh` 增加客户域前端 5183（`FL_CRM_APP_PORT` 可覆盖） |
+| 11 | 集成交付 | — | `infra/database/postgres/init.sql` 增加 `fl_crm`；`docker-compose.yml` 增加 `fl-biz-crm` 与网关 `FL_CRM_URI`；`start-local.sh` 增加客户域前端 5183（`FL_CRM_APP_PORT` 可覆盖） |
 | 12 | 冒烟脚本 | 应用清单新增 3 个客户域订阅（24/26） | 更新工作台统计断言并补 4 个客户域入口校验 |
 
 集成验证结果（本机真实运行，2026-12-18）：
@@ -962,7 +963,7 @@ python3 scripts/smoke-test.py
 | 前端依赖与构建 | `npm install`、`npm run build` | 11 个前端产物全部构建通过（新增 `crm-app`） |
 | 工作台测试 | `npm test -w @fl/workbench` | 5 个文件 / 32 个用例通过 |
 | 客户域测试 | `npm test -w @fl/crm-app` | 5 个文件 / 28 个用例通过 |
-| H2 全链路冒烟 | `python3 scripts/smoke-test.py` | 249 项断言全部通过（新增客户域 4 个入口校验） |
+| H2 全链路冒烟 | `python3 scripts/ci/smoke-test.py` | 249 项断言全部通过（新增客户域 4 个入口校验） |
 | PostgreSQL 全量冒烟 | `SPRING_PROFILES_ACTIVE=postgres` + 同上 | 249 项断言全部通过；`fl_crm` 迁移 `V1/V2/V3/V100` 成功，12 条 RLS 策略生效（非超级用户 `fenglin`，fail-closed） |
 | 客户域真实联调 | 浏览器 `/apps/crm?tab=lead` → `quote` → `account` | 新建线索 LEAD-2026-0006 → 转客户（建档 ACC-2026-0006 + 资格商机）→ 推进至方案报价/商务谈判 → 赢单 → 报价 QT-2026-0006 V1/V2/V3（15% 折扣提交审批）→ 审批通过 → 转合同 CT-2026-0005 → 提交签署 → 签署（我方 `u_tadmin`）→ 客户 360 展示 1 商机 / 1 报价 ¥204,000 / 1 合同 ¥204,000 / 活动时间线 2 条（客户内与全局聚合一致），全部命中 `/api/crm/**`，页面标识“真实接口”且无 mock 数据 |
 
@@ -975,7 +976,7 @@ python3 scripts/smoke-test.py
 
 ### 3.13 P29 项目域三单元集成说明（`pm-integration`）
 
-分支来源：项目域三单元后端 `9d94f7b` + 前端 `2e73aa0` 并入 P27 基线 `aaca8db`。两次合并均无文本冲突（后端只改 `domains/pm`、平台与契约，前端只改 `web/`、`docs/screenshots`、根 `package.json`），但前后端契约与集成缺口较多，按「以契约为准、适配层消化、不改后端业务状态机」的原则修正：
+分支来源：项目域三单元后端 `9d94f7b` + 前端 `2e73aa0` 并入 P27 基线 `aaca8db`。两次合并均无文本冲突（后端只改 `backend/domains/pm`、平台与契约，前端只改 `frontend/`、`docs/screenshots`、根 `package.json`），但前后端契约与集成缺口较多，按「以契约为准、适配层消化、不改后端业务状态机」的原则修正：
 
 | # | 差异 | 契约口径（`pm.yaml`） | 修正 |
 | --- | --- | --- | --- |
@@ -998,7 +999,7 @@ python3 scripts/smoke-test.py
 | 17 | 项目损益 | `ProfitLoss` 为扁平字段 + `budgets` 数组，无 `costByType/revenueByMethod/billing/monthly` 聚合 | 适配层由四类成本字段推导成本结构占比、由 `invoicedAmount` 推导开票、`budgetConsumed=总成本/预算`、`recognitionRate=已确认/合同额`；月度趋势无接口按空态展示 |
 | 18 | 权限点 | IAM `V22__pm_permissions.sql` 无 `pm:project:baseline`（基线冻结复用 `pm:project:write`） | 前端常量保留视图语义，基线按钮实际以 `pm:project:write` 判定；`pm:task:read`、`pm:cost:read`、`pm:revenue:read` 由 `pm:project:read` 承担（后端读接口均判 `pm:project:read`） |
 | 19 | 审批请求体 | `ActionRequest{comment, reason}`，驳回原因必填 | `toApprovalRequest` 由视图 `{decision, comment}` 拆为 `comment`（通过）与 `reason`（驳回），并路由 `/approve`、`/reject` |
-| 20 | 集成交付 | — | `deploy/postgres/init.sql` 增加 `fl_pm`；`docker-compose.yml` 增加 `fl-biz-pm` 与网关 `FL_PM_URI`；`start-local.sh` 增加项目域前端 5184（`FL_PM_APP_PORT` 可覆盖）；`.env.example` 增加 `FL_PM_URI`、`VITE_PM_APP_URL`、`VITE_PM_MOCK` |
+| 20 | 集成交付 | — | `infra/database/postgres/init.sql` 增加 `fl_pm`；`docker-compose.yml` 增加 `fl-biz-pm` 与网关 `FL_PM_URI`；`start-local.sh` 增加项目域前端 5184（`FL_PM_APP_PORT` 可覆盖）；`config/env/.env.example` 增加 `FL_PM_URI`、`VITE_PM_APP_URL`、`VITE_PM_MOCK` |
 
 补充说明（本次新增的界面动作，均为契约已有能力、原前端只有 mock 或无入口）：
 
@@ -1008,7 +1009,7 @@ python3 scripts/smoke-test.py
 - **项目默认小时费率**：契约 `ProjectRequest.defaultHourlyRate`，原表单未采集，导致工时审批归集的人工成本恒为 0；补字段并以 200 元/小时参与联调。
 - **权限别名**：前端细粒度读权限点（`pm:task:read`/`pm:cost:read`/`pm:revenue:read`/`pm:project:baseline`）在 IAM V22 未单独下发，`permissions.js` 增加别名回落到 `pm:project:read`/`pm:project:write`，否则任务、成本、收入三个模块对所有人不可见。
 
-合并与冲突：两次合并（`pm-backend` → `pm-frontend`）均无文本冲突，后端只动 `domains/pm`、契约、IAM、部署与网关，前端只动 `web/`、`docs/screenshots` 与根 `package.json`；唯一的语义冲突是 `scripts/smoke-test.py` 中工作台订阅应用数断言（P29 新增三个项目域应用后由 24 变 27），已在合入时修正。
+合并与冲突：两次合并（`pm-backend` → `pm-frontend`）均无文本冲突，后端只动 `backend/domains/pm`、契约、IAM、部署与网关，前端只动 `frontend/`、`docs/screenshots` 与根 `package.json`；唯一的语义冲突是 `scripts/ci/smoke-test.py` 中工作台订阅应用数断言（P29 新增三个项目域应用后由 24 变 27），已在合入时修正。
 
 验证结果（本机 Debian 13 / JDK 21 / Node 20 / PostgreSQL 17）：
 
@@ -1018,7 +1019,7 @@ python3 scripts/smoke-test.py
 | `npm install` + `npm run build` | 依赖安装成功，12 个前端应用（工作台/管理端/10 个微应用）构建成功 |
 | `npm test -w @fl/workbench` | 5 个测试文件、35 个用例通过 |
 | `npm test -w @fl/pm-app` | 4 个测试文件、26 个用例通过 |
-| `python3 scripts/smoke-test.py`（H2） | 283 项断言全部通过；8087/8088 被本机既有进程占用，按 README 用 `FL_HCM_PORT=18087 FL_FIN_PORT=18088` 覆盖 |
+| `python3 scripts/ci/smoke-test.py`（H2） | 283 项断言全部通过；8087/8088 被本机既有进程占用，按 README 用 `FL_HCM_PORT=18087 FL_FIN_PORT=18088` 覆盖 |
 | `SPRING_PROFILES_ACTIVE=postgres` + 全量 smoke | 283 项断言全部通过；`fl_pm` Flyway `V1/V2/V3/V100` 成功，17 条 RLS 策略生效（非超级用户 `fenglin`，`max_connections=600`） |
 | 浏览器真实模式联调（工作台 `/apps/pm`） | 15 步全链路通过，257 次 `/api/pm/**` 请求，除首次章程 `GET` 返回 404（尚未创建，按空章程渲染）外全部 200/正常业务码 |
 
@@ -1046,11 +1047,11 @@ python3 scripts/smoke-test.py
 - 开票「确认收款」无契约接口（仅 `/issue`），点击会提示到财务应收模块登记；开票计划创建后不可修改。
 - 预算科目重复保存返回 409（无更新接口），界面保持原值。
 - 成本类别、工时类型无契约字段：成本类别写入 `vendor` 回读展示，工时类型不落库（说明写入 `workContent`）。
-- `web/pm-app` 产物为微前端 ESM（`dist/pm-app.js`），5184 端口只托管该模块，需经工作台 `/apps/pm` 访问，无独立 `index.html`。
+- `frontend/apps/pm-app` 产物为微前端 ESM（`dist/pm-app.js`），5184 端口只托管该模块，需经工作台 `/apps/pm` 访问，无独立 `index.html`。
 
 ### 3.14 P31 客户域订单与履约 / 会员与营销两单元集成说明（`crm-commerce-integration`）
 
-分支来源：客户域后端 `eaf35af` + 前端 `28b58e6` 并入 P29 基线 `0f0541a`。两个 bundle 的同名分支均为 `pm-complete`，分别 `git fetch … pm-complete:refs/heads/order-backend` / `order-frontend` 后再合并；两次 `--no-ff` 合并均无文本冲突（后端只改 `domains/crm`、契约、IAM、部署与网关，前端只改 `web/crm-app`、`docs/screenshots` 与根 `package.json`），语义冲突只有一处：`scripts/smoke-test.py` 的工作台订阅数与应用清单断言（客户域新增两个单元后订阅 24→29、清单 26→31），已按新基线修正。
+分支来源：客户域后端 `eaf35af` + 前端 `28b58e6` 并入 P29 基线 `0f0541a`。两个 bundle 的同名分支均为 `pm-complete`，分别 `git fetch … pm-complete:refs/heads/order-backend` / `order-frontend` 后再合并；两次 `--no-ff` 合并均无文本冲突（后端只改 `backend/domains/crm`、契约、IAM、部署与网关，前端只改 `frontend/apps/crm-app`、`docs/screenshots` 与根 `package.json`），语义冲突只有一处：`scripts/ci/smoke-test.py` 的工作台订阅数与应用清单断言（客户域新增两个单元后订阅 24→29、清单 26→31），已按新基线修正。
 
 前后端契约差异与修正（以 `ecosystem/contracts/openapi/crm.yaml` 为准，只改适配层与交互入口，不改后端状态机）：
 
@@ -1091,7 +1092,7 @@ python3 scripts/smoke-test.py
 | 前端依赖与构建 | `npm install`、`npm run build` | 12 个前端产物全部构建通过（含 `crm-app`） |
 | 工作台测试 | `npm test -w @fl/workbench` | 5 个测试文件 / 35 个用例通过 |
 | 客户域测试 | `npm test -w @fl/crm-app` | 10 个测试文件 / 50 个用例通过（订单/会员新增 4 个测试文件） |
-| H2 全链路冒烟 | `python3 scripts/smoke-test.py` | 285 项断言全部通过 |
+| H2 全链路冒烟 | `python3 scripts/ci/smoke-test.py` | 285 项断言全部通过 |
 | PostgreSQL 全量冒烟 | `SPRING_PROFILES_ACTIVE=postgres` + 同上 | 285 项断言全部通过；`fl_crm` 迁移 `V1~V5` + `V100__crm_rls.sql` 成功（非超级用户 `fenglin`，fail-closed；14 个服务连接池叠加需 `max_connections≥500`） |
 | 订单真实联调 | 浏览器 `/apps/crm?tab=order` | 报价 `quote_demo_002` 转入 → `SO-2026-0008`（¥400,000）→ 确认 → 分配（主仓）→ 发货 `SHP-2026-0003`（顺丰速运）→ 签收 → 退货 `RTN-2026-0002`（1 套 / ¥15,000）→ 回款 ¥368,000（状态 `PAID`）→ 发票 `INV-2026-INT-0001`（¥368,000 / 已开票），全部命中 `/api/crm/**` |
 | 会员真实联调 | 浏览器 `/apps/crm?tab=member` | 建档 `MB-2026-0005`（青铜）→ 积分 +6,000 → 等级自动升黄金会员 → 满减券 `INT50` → 活动 `MC-2026-0004` 启动 → 加入会员 → 指标（成本 20,000 / 收入 86,000 / 点击 2,600 / 转化 36）→ ROI 330%、会员转化率 36.0% |
@@ -1111,7 +1112,7 @@ python3 scripts/smoke-test.py
 
 ## 3.12 P33 数据域三单元集成（2026-12-18）
 
-数据域后端 `40704b1`（`domains/bi` 三单元服务与契约）与前端 `4b852d1`（`web/bi-app` 三单元微应用）在 P31 基线 `fdd1f26` 上分别以 `bi-backend` / `bi-frontend` 分支合入集成分支 `bi-integration`（先合后端、再合前端）。两次合并均无文本冲突（业务文件互不重叠），真正的冲突面在「契约字段 ↔ 前端视图模型」的适配层与枚举/权限口径，逐项修正如下。
+数据域后端 `40704b1`（`backend/domains/bi` 三单元服务与契约）与前端 `4b852d1`（`frontend/apps/bi-app` 三单元微应用）在 P31 基线 `fdd1f26` 上分别以 `bi-backend` / `bi-frontend` 分支合入集成分支 `bi-integration`（先合后端、再合前端）。两次合并均无文本冲突（业务文件互不重叠），真正的冲突面在「契约字段 ↔ 前端视图模型」的适配层与枚举/权限口径，逐项修正如下。
 
 ### 3.12.1 契约与前端适配修正（不改变后端业务逻辑）
 
@@ -1133,7 +1134,7 @@ python3 scripts/smoke-test.py
 | 14 | 指标版本登记 | `PUT /api/bi/metrics/{id}`：公式或口径变化时版本 +1 并写版本台账 | 「登记新版本」仅演示 toast | 新增版本弹窗，提交真实 PUT（口径/变更说明），成功后刷新详情与版本记录 |
 | 15 | 质量校验 | `POST /api/bi/quality-rules/{ruleId}/check` | 质量规则页只读、无动作 | 每条规则补「执行校验」，回显「通过/失败 + 失败行数」，停用规则禁用 |
 | 16 | 冒烟脚本 | 数据域断言需携带 `bi:report:read`，且 URL 需编码中文 | 用员工令牌（仅 `bi:dashboard:read`）查数据集 403；`keyword=订单` 未编码抛 `UnicodeEncodeError`；工作台订阅数仍断言 29 | 改用租户管理员令牌、`urllib.parse.quote`、订阅数断言 29→31（数据域新增两个入口） |
-| 17 | 启动与文档 | `scripts/start-local.sh` 只启动了数据域服务 | 数据域前端 5185 未纳入一键启动 | 增加 `fl-bi-app` 静态站点（`FL_BI_APP_PORT`）与启动清单，README 补齐能力、端口与 P1 进度 |
+| 17 | 启动与文档 | `scripts/dev/start-local.sh` 只启动了数据域服务 | 数据域前端 5185 未纳入一键启动 | 增加 `fl-bi-app` 静态站点（`FL_BI_APP_PORT`）与启动清单，README 补齐能力、端口与 P1 进度 |
 
 ### 3.12.2 集成验证结果（本机真实运行，2026-12-18）
 
@@ -1143,7 +1144,7 @@ python3 scripts/smoke-test.py
 | 前端依赖与构建 | `npm install`、`npm run build` | 13 个前端产物全部构建通过（`bi-app` 370.47 kB / gzip 100.11 kB） |
 | 工作台测试 | `npm test -w @fl/workbench` | 5 个测试文件 / 37 个用例通过（含数据域入口展开与去重） |
 | 数据域测试 | `npm test -w @fl/bi-app` | 6 个测试文件 / 24 个用例通过 |
-| H2 全链路冒烟 | `python3 scripts/smoke-test.py` | 291 项断言全部通过（新增数据域三入口可启动、数据集可读、查询构建聚合） |
+| H2 全链路冒烟 | `python3 scripts/ci/smoke-test.py` | 291 项断言全部通过（新增数据域三入口可启动、数据集可读、查询构建聚合） |
 | PostgreSQL 全量冒烟 | `SPRING_PROFILES_ACTIVE=postgres` + 同上 | 291 项断言全部通过；`fl_bi` 迁移 `V1/V2/V3` + `V100__bi_rls.sql` 成功，`fl.bi.*` 事件经事务性 Outbox 投递 |
 
 端口说明：本机 8087 / 8088 已被预览代理占用，按 README 用 `FL_HCM_PORT=18087 FL_FIN_PORT=18088` 覆盖启动（网关 `FL_HCM_URI` / `FL_FIN_URI` 由脚本同步，冒烟用 `FL_HCM_HEALTH_URL` / `FL_FIN_HEALTH_URL` 覆盖）；数据域服务 8097、数据域微应用 5185 使用默认端口。
@@ -1175,7 +1176,7 @@ python3 scripts/smoke-test.py
 
 ### 3.15 P36 制造域两单元集成（`mom-integration`，2026-12-18）
 
-制造域后端 `5251f7e`（`domains/mom` 微服务、契约 `mom.yaml`、Flyway 迁移、网关路由、工作台应用清单）与前端 `bf233f0`（`web/mom-app` 工艺与 BOM / 生产计划与排程微应用、`/apps/mom` 宿主）在 P1 收口基线 `5f7527d` 上分别以 `mom-backend` / `mom-frontend` 分支合入集成分支 `mom-integration`（先合后端、再合前端），交付分支 `mom-plan-complete`。两次合并均无文本冲突（后端改 `domains/`、`platform/`、`scripts/`，前端改 `web/` 与根 `package.json`），真实冲突面在「契约 ↔ 前端适配层」。
+制造域后端 `5251f7e`（`backend/domains/mom` 微服务、契约 `mom.yaml`、Flyway 迁移、网关路由、工作台应用清单）与前端 `bf233f0`（`frontend/apps/mom-app` 工艺与 BOM / 生产计划与排程微应用、`/apps/mom` 宿主）在 P1 收口基线 `5f7527d` 上分别以 `mom-backend` / `mom-frontend` 分支合入集成分支 `mom-integration`（先合后端、再合前端），交付分支 `mom-plan-complete`。两次合并均无文本冲突（后端改 `backend/domains/`、`backend/platform/`、`scripts/`，前端改 `frontend/` 与根 `package.json`），真实冲突面在「契约 ↔ 前端适配层」。
 
 两个业务单元（服务 `fl-biz-mom`，端口 8098，库 `fl_mom`，权限点 `mom:bom:*` / `mom:plan:*`）：
 
@@ -1204,7 +1205,7 @@ python3 scripts/smoke-test.py
 | 16 | APS 排程 | `GET/POST /api/mom/schedules` 返回工序级扁平行（`plannedStart/End`、`operationSeq`、`priority` 整数） | `GET/POST /api/mom/aps/schedule|reschedule`（契约不存在） | 改为 `/schedules`；按工作中心分组成泳道，日期取 `plannedStart/End`，重新排程传 `{runId, priorityRule, startDate, horizonDays}`（`runId` 取最新 MRP 运行）；无工单量的计划订单任务以工序名展示 |
 | 17 | 工单 | `GET /api/mom/production-orders`、`POST /production-orders/{id}/release`，状态 `DRAFT/RELEASED/CANCELLED`，计划期为 `plannedStartDate/plannedEndDate` | `/api/mom/work-orders`、状态 `PLANNED/…`、`planStart/planEnd` | 路径与字段对齐，`DRAFT→计划`、`CANCELLED` 新增枚举；工单无工作中心字段，页面显示「—」 |
 | 18 | 应用中心清单 | 后端 `wb_app` 应用 ID 为 `fl-mom-bom` / `fl-mom-planning` | 前端 `MOM_PLAN_APP_ID = fl-mom-plan`，与后端 ID 不同 | 前端 ID 对齐后端，`appendMomEntries` 去重后应用中心不再出现重复的「生产计划与排程」 |
-| 19 | 一键启动 | `scripts/start-local.sh` 只启动了 8098 服务 | 制造域微应用 5186 未纳入启动与清单 | 增加 `fl-mom-app` 静态站点（5186）与启动摘要，`/apps/mom` 可直接装载 |
+| 19 | 一键启动 | `scripts/dev/start-local.sh` 只启动了 8098 服务 | 制造域微应用 5186 未纳入启动与清单 | 增加 `fl-mom-app` 静态站点（5186）与启动摘要，`/apps/mom` 可直接装载 |
 
 #### 3.15.2 集成验证结果（本机真实运行，2026-12-18）
 
@@ -1214,7 +1215,7 @@ python3 scripts/smoke-test.py
 | 前端依赖与构建 | `npm install`、`npm run build` | 232 个包安装通过，14 个前端产物全部构建成功（`mom-app` 393.26 kB / gzip 100.94 kB） |
 | 工作台测试 | `npm test -w @fl/workbench` | 5 个测试文件 / 42 个用例通过（含制造域入口展开与去重） |
 | 制造域测试 | `npm test -w @fl/mom-app` | 4 个测试文件 / 17 个用例通过 |
-| H2 全链路冒烟 | `python3 scripts/smoke-test.py` | 327 项断言全部通过（含制造域 8098 健康、两个应用入口、BOM→工艺→MPS→MRP→产能→APS→工单下达与跨租户隔离） |
+| H2 全链路冒烟 | `python3 scripts/ci/smoke-test.py` | 327 项断言全部通过（含制造域 8098 健康、两个应用入口、BOM→工艺→MPS→MRP→产能→APS→工单下达与跨租户隔离） |
 | PostgreSQL 全量冒烟 | `SPRING_PROFILES_ACTIVE=postgres` + 同上 | 327 项断言全部通过；`fl_mom` 迁移 `V1/V2/V3` + `V100__mom_rls.sql` 成功，`fl.mom.workorder.released.v1` 经 Outbox `SENT` |
 
 端口说明：本机 8087 / 8088 被预览代理占用，按 README 用 `FL_HCM_PORT=18087 FL_FIN_PORT=18088` 覆盖启动（网关 `FL_HCM_URI` / `FL_FIN_URI` 由脚本同步，冒烟用 `FL_HCM_HEALTH_URL` / `FL_FIN_HEALTH_URL` 覆盖）；制造域服务 8098 与微应用 5186 使用默认端口。
@@ -1263,7 +1264,7 @@ P2 批次三在批次二基线 `7624c8b` 上合入四个业务单元：SCM 后�
 | --- | --- | --- |
 | 1 | SCM 与 CRM 都新增 IAM 权限迁移 `V30__*`，同一 `fl_iam` 历史重复版本 | 保留 SCM `V30__scm_logistics_replenishment_permissions.sql`，CRM 改为 `V31__crm_service_channel_permissions.sql`，内容不变 |
 | 2 | 两侧都新增工作台应用迁移 `V25__*`，同一 `fl_workbench` 历史重复版本 | 保留 SCM `V25__scm_logistics_replenishment_apps.sql`，CRM 改为 `V26__crm_service_channel_apps.sql`，内容不变 |
-| 3 | 两侧各自把工作台应用计数从 43/45 改到 45/47，合并后应为 47 已订阅 + 2 未开通 = 49 条 | `WorkbenchAppTest`、`WorkbenchTenantIsolationTest` 断言改为 47/49（订阅后 48），`scripts/smoke-test.py` 的应用清单断言同步为 47/49 |
+| 3 | 两侧各自把工作台应用计数从 43/45 改到 45/47，合并后应为 47 已订阅 + 2 未开通 = 49 条 | `WorkbenchAppTest`、`WorkbenchTenantIsolationTest` 断言改为 47/49（订阅后 48），`scripts/ci/smoke-test.py` 的应用清单断言同步为 47/49 |
 | 4 | 迁移顺序验证 | H2 与 PostgreSQL（`fl_iam` V30→V31、`fl_workbench` V25→V26）均从空库全量迁移成功，`flyway_schema_history` 无重复版本 |
 
 #### 3.16.2 契约与前端适配修正（不改变后端业务逻辑）
@@ -1299,7 +1300,7 @@ P2 批次三在批次二基线 `7624c8b` 上合入四个业务单元：SCM 后�
 | 工作台测试 | `npm test -w @fl/workbench` | 5 个测试文件 / 46 个用例通过（应用清单 47 已订阅 + 2 未开通） |
 | 供应链测试 | `npm test -w @fl/scm-app` | 10 个测试文件 / 56 个用例通过 |
 | 客户域测试 | `npm test -w @fl/crm-app` | 14 个测试文件 / 79 个用例通过 |
-| H2 全链路冒烟 | `python3 scripts/smoke-test.py` | 358 项断言全部通过 |
+| H2 全链路冒烟 | `python3 scripts/ci/smoke-test.py` | 358 项断言全部通过 |
 | PostgreSQL 全量冒烟 | `SPRING_PROFILES_ACTIVE=postgres` + 同上（空库） | 358 项断言全部通过；`fl_iam` V30/V31、`fl_workbench` V25/V26、`fl_scm` V4/V5/V101、`fl_crm` V6/V7/V102 全部 success |
 
 端口说明：本机 8087 / 8088 被预览代理占用，按 README 用 `FL_HCM_PORT=18087 FL_FIN_PORT=18088` 覆盖启动（网关 `FL_HCM_URI` / `FL_FIN_URI` 由脚本同步，冒烟用 `FL_HCM_HEALTH_URL` / `FL_FIN_HEALTH_URL` 覆盖）；SCM 8094、CRM 8095 与微应用 5182 / 5183 使用默认端口。
@@ -1349,7 +1350,7 @@ P2 批次三在批次二基线 `7624c8b` 上合入四个业务单元：SCM 后�
 | EAM-02 设施与空间 | `V27__eam_facility_app.sql` → `V28__eam_facility_app.sql` | `V32__eam_facility_permissions.sql` → `V33__eam_facility_permissions.sql` | 顺延 |
 | OAC-03 行政服务 | `V27__oac_admin_app.sql` → `V29__oac_admin_app.sql` | `V32__oac_admin_permissions.sql` → `V34__oac_admin_permissions.sql` | 顺延 |
 
-工作台应用清单从 47 已订阅 + 2 未开通（49 条）调整为 50 已订阅 + 2 未开通（52 条），订阅后计数 48 → 51；`scripts/smoke-test.py` 同步计数并新增培训、设施、行政三个入口的 `entryPath` 断言。H2 与 PostgreSQL 空库启动时 `flyway_schema_history` 均为 `success=true`，无重复版本。
+工作台应用清单从 47 已订阅 + 2 未开通（49 条）调整为 50 已订阅 + 2 未开通（52 条），订阅后计数 48 → 51；`scripts/ci/smoke-test.py` 同步计数并新增培训、设施、行政三个入口的 `entryPath` 断言。H2 与 PostgreSQL 空库启动时 `flyway_schema_history` 均为 `success=true`，无重复版本。
 
 联调中发现租户管理员权限点增至 170 个后，网关同时转发 JWT 与 `X-FL-Perms` 使下游 Tomcat 请求头超过 8 KB 返回 400；已在 `JwtAuthFilter` 校验后剥离下游不再使用的 `Authorization` 头（下游仅消费 `X-FL-*` 受信头）。
 
@@ -1359,9 +1360,9 @@ P2 批次三在批次二基线 `7624c8b` 上合入四个业务单元：SCM 后�
 
 | 模块 | 主要收敛点 |
 | --- | --- |
-| 培训 `web/hcm-app/src/training/backend.js` + `api.js` | 课程详情 `{course,materials}`；计划 `POST /plans/{id}/status`；班次 `POST /sessions/{id}/status`；签到改 `POST /sessions/{sessionId}/attendance`；报名仅接受 `sessionId` 并反查班次/课程拼装视图；证书 `expiresOn/daysToExpire` 派生有效/临期；档案按员工聚合 `TrainingRecord`；合规 `targetType/targetCount` 映射；权限点收敛为 `hcm:training:read/write/publish` |
-| 设施 `web/eam-app/src/backend.js` + `api.js` | `seats→workstations`、`meeting-bookings→bookings`、`access/*→access-rules\|access-records`、`visitor/appointments→visitors`、`energy/*→energy-meters\|energy-readings\|energy-allocations`；楼宇层级按 `/buildings/{id}` 聚合；预约权限改 `eam:facility:book`，访客审批/放行对齐 `eam:visitor:write`；优先级/状态双向映射（`NORMAL↔MEDIUM`、`SUBMITTED→PENDING` 等） |
-| 行政 `web/oac-app/src/adapters/admin.js` | 全部前缀改为 `/api/oac/admin/**`；用车派车/归还、用品出库、宿舍退宿、工单 `accept/process/complete`、费用 `submit/approve/reject` 动作映射；费用 `DRAFT/PENDING/SUBMITTED` 统一显示待审批；权限点收敛为 `oac:admin:read/write/approve` |
+| 培训 `frontend/apps/hcm-app/src/training/backend.js` + `api.js` | 课程详情 `{course,materials}`；计划 `POST /plans/{id}/status`；班次 `POST /sessions/{id}/status`；签到改 `POST /sessions/{sessionId}/attendance`；报名仅接受 `sessionId` 并反查班次/课程拼装视图；证书 `expiresOn/daysToExpire` 派生有效/临期；档案按员工聚合 `TrainingRecord`；合规 `targetType/targetCount` 映射；权限点收敛为 `hcm:training:read/write/publish` |
+| 设施 `frontend/apps/eam-app/src/backend.js` + `api.js` | `seats→workstations`、`meeting-bookings→bookings`、`access/*→access-rules\|access-records`、`visitor/appointments→visitors`、`energy/*→energy-meters\|energy-readings\|energy-allocations`；楼宇层级按 `/buildings/{id}` 聚合；预约权限改 `eam:facility:book`，访客审批/放行对齐 `eam:visitor:write`；优先级/状态双向映射（`NORMAL↔MEDIUM`、`SUBMITTED→PENDING` 等） |
+| 行政 `frontend/apps/oac-app/src/adapters/admin.js` | 全部前缀改为 `/api/oac/admin/**`；用车派车/归还、用品出库、宿舍退宿、工单 `accept/process/complete`、费用 `submit/approve/reject` 动作映射；费用 `DRAFT/PENDING/SUBMITTED` 统一显示待审批；权限点收敛为 `oac:admin:read/write/approve` |
 
 同期修复的真实缺陷：
 
@@ -1378,8 +1379,8 @@ P2 批次三在批次二基线 `7624c8b` 上合入四个业务单元：SCM 后�
 | `mvn -B test`（22 个模块） | 通过，234 个测试类 / 545 条用例，0 失败 0 错误 |
 | `npm install` + `npm run build` | 通过，14 个前端产物全部构建成功（hcm-app 1.06 MB、eam-app 573.62 kB、oac-app 330.62 kB） |
 | workbench / hcm-app / eam-app / oac-app 测试 | 5 文件 48 条 / 22 文件 110 条 / 16 文件 102 条 / 13 文件 81 条，全部通过 |
-| `scripts/smoke-test.py`（H2） | 362 条断言全部通过（端口冲突时以 `FL_HCM_PORT`/`FL_FIN_PORT` 覆盖） |
-| `scripts/smoke-test.py`（postgres profile，空库） | 362 条断言全部通过，Flyway 全量迁移成功 |
+| `scripts/ci/smoke-test.py`（H2） | 362 条断言全部通过（端口冲突时以 `FL_HCM_PORT`/`FL_FIN_PORT` 覆盖） |
+| `scripts/ci/smoke-test.py`（postgres profile，空库） | 362 条断言全部通过，Flyway 全量迁移成功 |
 
 #### 3.17.4 真实模式浏览器联调（PostgreSQL + 网关 8080）
 
@@ -1405,50 +1406,47 @@ P2 批次三在批次二基线 `7624c8b` 上合入四个业务单元：SCM 后�
 ```
 fenglin-cloud-hub/
 ├── pom.xml                          # Maven 父工程（Java 21 / Spring Boot 3.3.5）
-├── package.json                     # npm workspaces（十一个前端应用）
-├── platform/
-│   ├── common/                      # 租户上下文、JWT、权限拦截、审计事件模型、统一响应
-│   ├── rls/                         # PostgreSQL RLS 会话变量注入（fl-rls）
-│   ├── eventbus/                    # 事务性 Outbox、事件总线适配器、幂等消费（fl-eventbus）
-│   ├── gateway/                     # Spring Cloud Gateway（用户端/管理端双实例、租户限流）
-│   ├── iam/                         # 登录、租户切换、用户与角色权限、MFA（TOTP）
-│   ├── tenant/                      # 租户中心
-│   ├── authz/                       # 权限判定
-│   └── audit/                       # 审计写入与查询（幂等 ingest）
-├── domains/
-│   ├── expense/                     # 示例业务域：丰麟云财务·费用报销
-│   ├── workbench/                   # 工作台聚合服务（待办/消息/应用清单）
-│   └── hcm/                         # 人力业务域：组织人事 + 考勤与排班（班次/排班/打卡/请假加班/异常/月结）
-│   └── eam/                         # 资产域：固定资产台账、折旧计提、盘点（FL-EAM-01）
-│   └── scm/                         # 供应链域：供应商准入与绩效、请购/询价/订单/收货退货、库存/盘点/预警（P25）
-│   └── crm/                         # 客户域：客户 360、线索与商机、报价与销售合同、订单与履约、会员与营销（P27/P31）
-│   └── pm/                          # 项目域：立项与计划、执行与工时、成本与收入（P29）
-├── web/
-│   ├── workbench/                   # 用户端统一工作台（Vue 3 + Vite，含 P1 待办/消息/应用中心）
-│   ├── admin/                       # 管理端（独立构建）
-│   ├── expense-app/                 # 费用微应用（独立 ESM 产物）
-│   └── hcm-app/                     # 人力微应用（组织人事 + 考勤与排班 + 招聘与人才 + 绩效与目标，经 /apps/hcm?tab= 装载）
-│   ├── eam-app/                     # 固定资产微应用（独立 ESM 产物，经 /apps/eam 装载）
-│   ├── grc-app/                     # 合同微应用（独立 ESM 产物，经 /apps/grc 装载）
-│   ├── pay-app/                     # 薪酬与个税微应用（独立 ESM 产物，经 /apps/pay 装载）
-│   ├── fin-app/                     # 财务微应用（总账/应收/应付/预算/税务）
-│   ├── oac-app/                     # 协同办公微应用
-│   └── scm-app/                     # 供应链微应用（供应商/采购/库存，经 /apps/scm?tab= 装载）
-│   └── crm-app/                     # 客户域微应用（客户 360/线索与商机/报价与销售合同/订单与履约/会员与营销，经 /apps/crm?tab= 装载）
-│   └── pm-app/                     # 项目域微应用（立项与计划/执行与工时/成本与收入，经 /apps/pm?tab= 装载）
+├── package.json                     # npm workspaces（19 个前端产物：工作台 + 管理端 + 17 个微应用）
+├── backend/
+│   ├── platform/                    # ① 微服务中台（12 个模块）
+│   │   ├── common/                  # 租户上下文、JWT、权限拦截、审计事件模型、统一响应（fl-common）
+│   │   ├── rls/                     # PostgreSQL RLS 会话变量注入（fl-rls）
+│   │   ├── eventbus/                # 事务性 Outbox、事件总线适配器、幂等消费（fl-eventbus，包 com.fenglin.cloud.eventbus）
+│   │   ├── gateway/                 # Spring Cloud Gateway（用户端/管理端双实例、租户限流）
+│   │   ├── iam/ tenant/ authz/ audit/          # 身份、租户、权限、审计
+│   │   ├── suite/ integration/ search/         # 套件工厂、连接器平台、搜索中台
+│   │   └── billing/                 # 订阅计费
+│   └── domains/                     # ② 业务域产品矩阵（16 个模块）
+│       ├── hcm/                     # 组织人事 + 考勤排班 + 招聘人才 + 绩效目标
+│       ├── fin/ pay/                # 财务（总账/应收/应付/预算/税务）、薪酬与个税（payroll，非支付）
+│       ├── scm/ crm/ pm/ mom/ eam/  # 供应链、客户、项目、制造、资产
+│       ├── grc/ oac/ bi/            # 合同、协同、数据
+│       └── cln/ edu/ expense/ ai/ workbench/   # 医疗、教育、费用报销、智能、工作台聚合
+├── frontend/
+│   ├── admin/                       # 管理端（独立构建、独立网关）
+│   ├── workbench/                   # 用户端统一工作台（唯一入口，含待办/消息/应用中心）
+│   ├── apps/                        # 17 个业务微应用（独立 ESM，经 /micro/<app>/<app>-app.js 装载）
+│   └── shared/                      # 前端共享源码（应用清单、套件目录）
 ├── ecosystem/
-│   ├── contracts/openapi/           # OpenAPI 3.1 契约基线（platform/expense/workbench/hcm）
+│   ├── contracts/openapi/           # OpenAPI 3.1 契约基线（platform 各服务 + 业务域）
 │   ├── contracts/events/            # 事件信封与业务事件 JSON Schema
-│   └── contracts/adr/               # P1 关键架构决策记录
-├── deploy/                          # Dockerfile、docker-compose、PostgreSQL 初始化（仅建库）
-├── scripts/                         # 一键启动/停止、SPA 静态服务、冒烟测试
-├── docs/
-│   ├── architecture/                # 既有架构规划文档（v1.1，原样收录）
-│   └── screenshots/                 # UI 验证截图
-└── .github/workflows/ci.yml         # 后端测试 + 前端构建
+│   └── contracts/adr/               # 关键架构决策记录
+├── deploy/                          # 部署编排：docker-compose、nginx、私有化安装/升级/回滚
+├── infra/
+│   ├── database/postgres/init.sql   # 数据库初始化（仅建库）
+│   ├── images/                      # Dockerfile.service / Dockerfile.web（19 产物镜像）
+│   └── manifests/{k8s,helm}/        # 资源清单
+├── scripts/{dev,ci,db,ops,security,perf,compliance}/   # 生命周期脚本（见 scripts/README.md）
+├── config/env/.env.example          # 非密配置基线（见 config/README.md）
+├── docs/{architecture,design,delivery,compliance,perf,refactor,reports}/   # 文档（迁移映射见 docs/refactor/）
+├── sdk/ integrations/ packages/     # 生态与共享包边界说明
+├── monitoring/ logging/ security/   # 可观测性与安全基线
+├── tenant/ payment/ support/        # 跨服务治理与业务边界说明（不含实现）
+├── analytics/ statistics/           # 分析能力与统计口径
+└── .github/workflows/ci.yml         # 后端测试 + 前端构建 + 安全基线门禁
 
 每个服务的数据层：
-platform/iam|tenant|audit、domains/expense|hcm
+backend/platform/iam|tenant|audit、backend/domains/expense|hcm
 ├── src/main/resources/db/migration/V*__*.sql       # H2 / PostgreSQL 共用（招聘绩效见 hcm V8/V9，IAM V16/V17）
 └── src/main/resources/db/postgresql/V100__rls.sql  # 仅 postgres profile（招聘绩效见 V102__talent_rls.sql）
 ```
@@ -1460,9 +1458,9 @@ platform/iam|tenant|audit、domains/expense|hcm
 
 | 架构基线 | P0 实现 | 关键代码 |
 | --- | --- | --- |
-| 微服务中台 | IAM / 租户 / 权限 / 审计独立服务，公共能力下沉 `fl-common` | `platform/*` |
-| 业务域矩阵 | 费用域独立服务、独立数据库、独立前端产物，只依赖中台 | `domains/expense`、`web/expense-app` |
-| 开放 API 生态 | 管理端/用户端双网关 + OpenAPI 3.1 契约基线 | `platform/gateway`、`ecosystem/contracts` |
+| 微服务中台 | IAM / 租户 / 权限 / 审计独立服务，公共能力下沉 `fl-common` | `backend/platform/*` |
+| 业务域矩阵 | 费用域独立服务、独立数据库、独立前端产物，只依赖中台 | `backend/domains/expense`、`frontend/apps/expense-app` |
+| 开放 API 生态 | 管理端/用户端双网关 + OpenAPI 3.1 契约基线 | `backend/platform/gateway`、`ecosystem/contracts` |
 | SaaS 多租户 | 令牌 `tid` → 网关覆盖 `X-FL-Tenant` → 线程上下文 → SQL `tenant_id` 过滤；缺少身份 fail-closed | `TenantContext`、`TenantContextFilter`、各域 SQL |
 | 管理端/用户端分离 | 两套域名/端口、两套网关实例、两个 `client_id`、不同权限域；用户端网关不暴露 `/api/admin/**` | `JwtAuthFilter`、`application.yml` admin profile |
 | 统一认证 | OAuth2.1 思路的登录 + 租户切换重新签发令牌（P0 简化为账密 + JWT） | `AuthService` |
@@ -1553,7 +1551,7 @@ platform/iam|tenant|audit、domains/expense|hcm
 | `VITE_PAY_APP_URL` | `http://localhost:5180/pay-app.js` | 薪酬与个税微应用模块地址 |
 | `VITE_PAY_MOCK` | 空 | 薪酬演示数据开关；工作台内嵌且已登录默认真实 `/api/pay/**`，`=1` 强制演示数据，`?payMock=0` 强制真实 |
 
-样例见 [.env.example](.env.example)。
+样例见 [config/env/.env.example](config/env/.env.example)。
 
 ---
 
@@ -1598,29 +1596,29 @@ P0 决策（Vue 3 + ESM、HS256、受信头、双网关同制品等）继续有�
 
 | 产品单元 | 应用 ID / 入口 | 后端 | 前端 | 状态 |
 | --- | --- | --- | --- | --- |
-| 组织人事 | `fl-hcm` / `/apps/hcm` | `domains/hcm` | `web/hcm-app`（总览/花名册/详情） | 已交付（P3） |
-| 考勤与排班 | `fl-hcm` / `/apps/hcm?tab=attendance` | `domains/hcm` | `web/hcm-app`（打卡/排班） | 已交付（P8） |
+| 组织人事 | `fl-hcm` / `/apps/hcm` | `backend/domains/hcm` | `frontend/apps/hcm-app`（总览/花名册/详情） | 已交付（P3） |
+| 考勤与排班 | `fl-hcm` / `/apps/hcm?tab=attendance` | `backend/domains/hcm` | `frontend/apps/hcm-app`（打卡/排班） | 已交付（P8） |
 | 招聘与人才 | `fl-hcm-recruit` / `/apps/hcm?tab=recruit` | `RecruitController/RecruitService/RecruitOfferService` | 需求、管道、面试、Offer 审批、转员工 | **本次并入，真实接口联调通过** |
 | 绩效与目标 | `fl-hcm-perf` / `/apps/hcm?tab=performance` | `PerfController/PerfService` | 周期、目标/OKR、自评/上级评、校准、结果 | **本次并入，真实接口联调通过** |
-| 薪酬与个税 | `fl-pay` / `/apps/pay` | `domains/pay` | `web/pay-app` | 已交付（P15） |
-| 应收与收入 | `fl-fin-ar` / `/apps/fin?tab=ar` | `FinPartyController/FinReceivableController` | `web/fin-app/src/ar` | 已交付（P21），真实接口联调通过 |
-| 应付与结算 | `fl-fin-ap` / `/apps/fin?tab=ap` | `FinPartyController/FinPayableController` | `web/fin-app/src/ap` | 已交付（P21），真实接口联调通过 |
-| 全面预算 | `fl-fin-budget` / `/apps/fin?tab=budget` | `FinBudgetController/FinBudgetService` | `web/fin-app/src/budget` | **本次并入，真实接口联调通过（P23）** |
-| 税务与发票 | `fl-fin-tax` / `/apps/fin?tab=tax` | `FinTaxController/FinTaxService` | `web/fin-app/src/tax` | **本次并入，真实接口联调通过（P23）** |
-| 财务会计（总账） | `fl-fin` / `/apps/fin` | `domains/fin` | `web/fin-app` | 已交付（P7），P21/P23 复用其科目/期间/凭证服务 |
-| 供应链·供应商管理 | `fl-scm` / `/apps/scm?tab=supplier` | `domains/scm`（`ScmSupplierService`） | `web/scm-app`（档案/准入/绩效） | **本次并入，真实接口联调通过（P25）** |
-| 供应链·采购管理 | `fl-scm` / `/apps/scm?tab=purchase` | `domains/scm`（`ScmPurchaseService`） | `web/scm-app`（请购/询价/订单/收货/退货） | **本次并入，真实接口联调通过（P25）** |
-| 供应链·库存管理 | `fl-scm` / `/apps/scm?tab=inventory` | `domains/scm`（`ScmInventoryService`） | `web/scm-app`（库存/调拨/盘点/预警） | **本次并入，真实接口联调通过（P25）** |
-| 客户·客户 360 | `fl-crm` / `/apps/crm?tab=account` | `domains/crm`（`CrmAccountService/CrmAccount360Service`） | `web/crm-app`（客户/联系人/标签/时间线/360） | **本次并入，真实接口联调通过（P27）** |
-| 客户·线索与商机 | `fl-crm` / `/apps/crm?tab=lead` | `domains/crm`（`CrmLeadService/CrmOpportunityService`） | `web/crm-app`（线索池/转客户/商机看板） | **本次并入，真实接口联调通过（P27）** |
-| 客户·报价与销售合同 | `fl-crm` / `/apps/crm?tab=quote` | `domains/crm`（`CrmQuoteService/CrmContractService`） | `web/crm-app`（报价版本/折扣审批/合同签署） | **本次并入，真实接口联调通过（P27）** |
-| 客户·订单与履约 | `fl-crm` / `/apps/crm?tab=order` | `domains/crm`（`CrmOrderService`） | `web/crm-app`（订单/分配/发货/签收/退货/回款/发票） | **本次并入，真实接口联调通过（P31）** |
-| 客户·会员与营销 | `fl-crm` / `/apps/crm?tab=member` | `domains/crm`（`CrmMemberService/CrmCampaignService`） | `web/crm-app`（会员/积分/等级/优惠券/客群/活动 ROI） | **本次并入，真实接口联调通过（P31）** |
-| 项目·立项与计划 | `fl-pm` / `/apps/pm` | `domains/pm`（`PmProjectService`） | `web/pm-app`（台账/章程/WBS/甘特/基线） | **本次并入，真实接口联调通过（P29）** |
-| 项目·执行与工时 | `fl-pm` / `/apps/pm?tab=execution` | `domains/pm`（`PmExecutionService/PmTimesheetService`） | `web/pm-app`（任务看板/工时填报与审批/问题风险/变更） | **本次并入，真实接口联调通过（P29）** |
-| 项目·成本与收入 | `fl-pm` / `/apps/pm?tab=finance` | `domains/pm`（`PmFinanceService`） | `web/pm-app`（成本/收入/开票/损益） | **本次并入，真实接口联调通过（P29）** |
+| 薪酬与个税 | `fl-pay` / `/apps/pay` | `backend/domains/pay` | `frontend/apps/pay-app` | 已交付（P15） |
+| 应收与收入 | `fl-fin-ar` / `/apps/fin?tab=ar` | `FinPartyController/FinReceivableController` | `frontend/apps/fin-app/src/ar` | 已交付（P21），真实接口联调通过 |
+| 应付与结算 | `fl-fin-ap` / `/apps/fin?tab=ap` | `FinPartyController/FinPayableController` | `frontend/apps/fin-app/src/ap` | 已交付（P21），真实接口联调通过 |
+| 全面预算 | `fl-fin-budget` / `/apps/fin?tab=budget` | `FinBudgetController/FinBudgetService` | `frontend/apps/fin-app/src/budget` | **本次并入，真实接口联调通过（P23）** |
+| 税务与发票 | `fl-fin-tax` / `/apps/fin?tab=tax` | `FinTaxController/FinTaxService` | `frontend/apps/fin-app/src/tax` | **本次并入，真实接口联调通过（P23）** |
+| 财务会计（总账） | `fl-fin` / `/apps/fin` | `backend/domains/fin` | `frontend/apps/fin-app` | 已交付（P7），P21/P23 复用其科目/期间/凭证服务 |
+| 供应链·供应商管理 | `fl-scm` / `/apps/scm?tab=supplier` | `backend/domains/scm`（`ScmSupplierService`） | `frontend/apps/scm-app`（档案/准入/绩效） | **本次并入，真实接口联调通过（P25）** |
+| 供应链·采购管理 | `fl-scm` / `/apps/scm?tab=purchase` | `backend/domains/scm`（`ScmPurchaseService`） | `frontend/apps/scm-app`（请购/询价/订单/收货/退货） | **本次并入，真实接口联调通过（P25）** |
+| 供应链·库存管理 | `fl-scm` / `/apps/scm?tab=inventory` | `backend/domains/scm`（`ScmInventoryService`） | `frontend/apps/scm-app`（库存/调拨/盘点/预警） | **本次并入，真实接口联调通过（P25）** |
+| 客户·客户 360 | `fl-crm` / `/apps/crm?tab=account` | `backend/domains/crm`（`CrmAccountService/CrmAccount360Service`） | `frontend/apps/crm-app`（客户/联系人/标签/时间线/360） | **本次并入，真实接口联调通过（P27）** |
+| 客户·线索与商机 | `fl-crm` / `/apps/crm?tab=lead` | `backend/domains/crm`（`CrmLeadService/CrmOpportunityService`） | `frontend/apps/crm-app`（线索池/转客户/商机看板） | **本次并入，真实接口联调通过（P27）** |
+| 客户·报价与销售合同 | `fl-crm` / `/apps/crm?tab=quote` | `backend/domains/crm`（`CrmQuoteService/CrmContractService`） | `frontend/apps/crm-app`（报价版本/折扣审批/合同签署） | **本次并入，真实接口联调通过（P27）** |
+| 客户·订单与履约 | `fl-crm` / `/apps/crm?tab=order` | `backend/domains/crm`（`CrmOrderService`） | `frontend/apps/crm-app`（订单/分配/发货/签收/退货/回款/发票） | **本次并入，真实接口联调通过（P31）** |
+| 客户·会员与营销 | `fl-crm` / `/apps/crm?tab=member` | `backend/domains/crm`（`CrmMemberService/CrmCampaignService`） | `frontend/apps/crm-app`（会员/积分/等级/优惠券/客群/活动 ROI） | **本次并入，真实接口联调通过（P31）** |
+| 项目·立项与计划 | `fl-pm` / `/apps/pm` | `backend/domains/pm`（`PmProjectService`） | `frontend/apps/pm-app`（台账/章程/WBS/甘特/基线） | **本次并入，真实接口联调通过（P29）** |
+| 项目·执行与工时 | `fl-pm` / `/apps/pm?tab=execution` | `backend/domains/pm`（`PmExecutionService/PmTimesheetService`） | `frontend/apps/pm-app`（任务看板/工时填报与审批/问题风险/变更） | **本次并入，真实接口联调通过（P29）** |
+| 项目·成本与收入 | `fl-pm` / `/apps/pm?tab=finance` | `backend/domains/pm`（`PmFinanceService`） | `frontend/apps/pm-app`（成本/收入/开票/损益） | **本次并入，真实接口联调通过（P29）** |
 
-P1 收口口径：招聘与绩效均走真实 `/api/hcm/**`，应收应付、全面预算与税务发票均走真实 `/api/fin/**`，供应链三单元走真实 `/api/scm/**`（`VITE_SCM_MOCK=0` / `?scmMock=0`），客户域五单元走真实 `/api/crm/**`（`VITE_CRM_MOCK=0` / `?crmMock=0`），无 mock 开关；工作台应用中心订阅数由 14 → 29，应用总数由 16 → 31，`scripts/smoke-test.py` 已同步断言（含 `fl-fin-ar`、`fl-fin-ap`、`fl-fin-budget`、`fl-fin-tax`、`fl-scm`、`fl-crm`、`fl-pm` 入口）。招聘→转员工会写入 `hcm_employee`、生成 `iam` 账号并把需求到岗数 +1；绩效关闭周期会写入 `perf_result` 并输出等级分布；应收应付开具/登记/付款、预算申报与税款缴纳均生成借贷平衡的总账凭证，并可在财务端凭证列表按来源 `AR_INVOICE/AR_RECEIPT/AP_INVOICE/AP_PAYMENT/TAX_SUMMARY/TAX_PAYMENT` 追溯；供应链收货确认后库存数量/移动加权成本与订单收货数回写，退货与盘点调整反向冲减并保留库存流水；客户域线索转客户同事务建档客户与资格商机，报价审批通过后转销售合同并回写 `convertedContractId`，签署后发布 `fl.crm.contract.signed.v1`，客户 360 实时聚合商机/报价/合同/发票与活动时间线；订单确认后按「分配 → 发货 → 签收 → 退货」推进并回写行级数量，回款与开票金额实时汇总；会员积分变动驱动等级升降，活动启动后按成员与指标行计算 ROI。
+P1 收口口径：招聘与绩效均走真实 `/api/hcm/**`，应收应付、全面预算与税务发票均走真实 `/api/fin/**`，供应链三单元走真实 `/api/scm/**`（`VITE_SCM_MOCK=0` / `?scmMock=0`），客户域五单元走真实 `/api/crm/**`（`VITE_CRM_MOCK=0` / `?crmMock=0`），无 mock 开关；工作台应用中心订阅数由 14 → 29，应用总数由 16 → 31，`scripts/ci/smoke-test.py` 已同步断言（含 `fl-fin-ar`、`fl-fin-ap`、`fl-fin-budget`、`fl-fin-tax`、`fl-scm`、`fl-crm`、`fl-pm` 入口）。招聘→转员工会写入 `hcm_employee`、生成 `iam` 账号并把需求到岗数 +1；绩效关闭周期会写入 `perf_result` 并输出等级分布；应收应付开具/登记/付款、预算申报与税款缴纳均生成借贷平衡的总账凭证，并可在财务端凭证列表按来源 `AR_INVOICE/AR_RECEIPT/AP_INVOICE/AP_PAYMENT/TAX_SUMMARY/TAX_PAYMENT` 追溯；供应链收货确认后库存数量/移动加权成本与订单收货数回写，退货与盘点调整反向冲减并保留库存流水；客户域线索转客户同事务建档客户与资格商机，报价审批通过后转销售合同并回写 `convertedContractId`，签署后发布 `fl.crm.contract.signed.v1`，客户 360 实时聚合商机/报价/合同/发票与活动时间线；订单确认后按「分配 → 发货 → 签收 → 退货」推进并回写行级数量，回款与开票金额实时汇总；会员积分变动驱动等级升降，活动启动后按成员与指标行计算 ROI。
 
 ### 9.2 架构缺口与待办（按优先级）
 
@@ -1737,7 +1735,7 @@ P1 收口口径：招聘与绩效均走真实 `/api/hcm/**`，应收应付、全
 
 | # | 差异 | 说明 / 处理 |
 | --- | --- | --- |
-| 1 | 状态枚举 | 契约用 `PROBATION/ACTIVE/LEFT`，前端标签用 `OFFBOARDED`；`web/hcm-app/src/backend.js` 做双向映射，`PENDING_ONBOARD` 后端无对应状态，筛选回落为全部 |
+| 1 | 状态枚举 | 契约用 `PROBATION/ACTIVE/LEFT`，前端标签用 `OFFBOARDED`；`frontend/apps/hcm-app/src/backend.js` 做双向映射，`PENDING_ONBOARD` 后端无对应状态，筛选回落为全部 |
 | 2 | 通讯录接口 | 前端原用 `/api/hcm/employees` 复用花名册；已改为契约中的 `/api/hcm/directory`（`size` 上限 100），条目字段 `mobile → phone`、`employeeId → id` 由适配层转换 |
 | 3 | 字段命名与 `{data}` 包装 | 后端统一 `{code,message,requestId,data}`；前端 `unwrap()` 取 `data`；员工出参为嵌套 `department/position/manager`，前端视图需要扁平 `departmentName/positionName/managerName`，由适配层摊平 |
 | 4 | 入参字段 | 前端表单用 `phone/toDepartmentId/comment/result` 等展示字段，适配层翻译为契约 `mobile/departmentId/positionId/remark`；入职工号契约必填，前端默认生成可编辑 |
@@ -2132,7 +2130,7 @@ P1 二十一单元（`档案管理与知识库` 同属「档案与知识」单�
 
 前端：`npm install` + `npm run build`（13 个前端产物）通过；`npm test -w @fl/workbench` 5 个测试文件 39 用例通过；`npm test -w @fl/oac-app` 9 个测试文件 51 用例通过。
 
-冒烟：`python3 scripts/smoke-test.py` 在 H2（默认 profile）与 `SPRING_PROFILES_ACTIVE=postgres`（PostgreSQL 16，`deploy/postgres/init.sql` 建 15 个库）下各执行 305 项断言，0 失败；覆盖登录/切租户、权限、11 个业务域主链、OpenAPI 校验、事件 Outbox 与档案/知识新增全链。
+冒烟：`python3 scripts/ci/smoke-test.py` 在 H2（默认 profile）与 `SPRING_PROFILES_ACTIVE=postgres`（PostgreSQL 16，`infra/database/postgres/init.sql` 建 15 个库）下各执行 305 项断言，0 失败；覆盖登录/切租户、权限、11 个业务域主链、OpenAPI 校验、事件 Outbox 与档案/知识新增全链。
 
 ### 13.5 已知缺口（按优先级，20 条）
 
@@ -2172,7 +2170,7 @@ P1 二十一单元（`档案管理与知识库` 同属「档案与知识」单�
 | 质量管理 | `tab=quality`：`inspection` / `sampling` / `ncr` / `trace` / `spc` | `mom:quality:read|write|inspect` | IQC/IPQC/OQC 检验单与检验项、抽样方案、NCR 与 8D、正向批次追溯、SPC 控制图 |
 | 设备与 TPM | `tab=equipment`：`assets` / `maintenance` / `repair` / `spare` / `downtime` | `mom:equipment:read|write|maintain` | 设备台账、点检与保养计划/任务、维修工单、备件领用、停机记录与 OEE |
 
-工作台应用入口新增 `fl-mom-execution`「生产执行」、`fl-mom-quality`「质量管理」、`fl-mom-equipment`「设备与 TPM」（`domains/workbench` `V22__mom_execution_quality_equipment_apps.sql`），制造域应用入口共 5 个（含 P36 的 `fl-mom-bom`、`fl-mom-planning`）。
+工作台应用入口新增 `fl-mom-execution`「生产执行」、`fl-mom-quality`「质量管理」、`fl-mom-equipment`「设备与 TPM」（`backend/domains/workbench` `V22__mom_execution_quality_equipment_apps.sql`），制造域应用入口共 5 个（含 P36 的 `fl-mom-bom`、`fl-mom-planning`）。
 
 ### 14.2 服务与端口
 
@@ -2181,7 +2179,7 @@ P1 二十一单元（`档案管理与知识库` 同属「档案与知识」单�
 | 制造域服务 `fl-biz-mom` | `http://localhost:8098` | `/api/mom/**`，Flyway `V1~V5` + PG `V100/V101`（21 张新表 + RLS） |
 | 用户端网关 | `http://localhost:8080` | 统一鉴权与租户上下文 |
 | 工作台聚合服务 | `http://localhost:8086` | 应用清单与订阅 |
-| 制造域微应用 | `http://localhost:5186` | `web/mom-app`，ESM 挂载与独立访问共用 |
+| 制造域微应用 | `http://localhost:5186` | `frontend/apps/mom-app`，ESM 挂载与独立访问共用 |
 | 统一工作台 | `http://localhost:5173` | 真实模式入口，右上角显示「真实接口」 |
 
 本机联调时 8087/8088 被预览代理占用，按 README 第 3 节约定以 `FL_HCM_PORT=18087 FL_FIN_PORT=18088` 覆盖后启动。
@@ -2197,21 +2195,21 @@ npm install && npm run build
 npm test -w @fl/workbench   # 42 个用例
 npm test -w @fl/mom-app     # 35 个用例
 # 启动（H2 默认 profile）
-FL_HCM_PORT=18087 FL_FIN_PORT=18088 scripts/start-local.sh --no-build --keep-alive
+FL_HCM_PORT=18087 FL_FIN_PORT=18088 scripts/dev/start-local.sh --no-build --keep-alive
 # 全链路冒烟（H2）
-python3 scripts/smoke-test.py
+python3 scripts/ci/smoke-test.py
 # PostgreSQL 全量冒烟
 FL_DB_HOST=localhost FL_DB_USER=fenglin FL_DB_PASSWORD='FlPerf#2026pg' \
 SPRING_PROFILES_ACTIVE=postgres FL_HCM_PORT=18087 FL_FIN_PORT=18088 \
-scripts/start-local.sh --no-build --keep-alive
-python3 scripts/smoke-test.py
+scripts/dev/start-local.sh --no-build --keep-alive
+python3 scripts/ci/smoke-test.py
 ```
 
 - 冒烟断言：H2 与 PostgreSQL 各 **354 项**，0 失败（P36 为 327 项，本批次新增 27 项：3 个制造应用入口、9 个权限点、两条制造链路与 5 个单元入口检查）。
-- Flyway 顺序：新迁移 `V4__execution_quality_equipment.sql` / `V5__seed_execution_quality_equipment.sql` 排在已应用的 `V100` 之前，**沿用旧本地库启动会因乱序校验失败**，需按 `deploy/postgres/init.sql` 重建 `fl_*` 库（本次重建 16 个库后 `V1~V5`、`V100/V101` 全部成功）。
+- Flyway 顺序：新迁移 `V4__execution_quality_equipment.sql` / `V5__seed_execution_quality_equipment.sql` 排在已应用的 `V100` 之前，**沿用旧本地库启动会因乱序校验失败**，需按 `infra/database/postgres/init.sql` 重建 `fl_*` 库（本次重建 16 个库后 `V1~V5`、`V100/V101` 全部成功）。
 - 冒烟脚本单次干净库口径：重复执行会因费用域/服务域计数断言累积失败，重启服务或重建库后再跑。
 
-### 14.4 契约适配层修正（`ecosystem/contracts/openapi/mom.yaml` ↔ `web/mom-app/src/api.js|backend.js`）
+### 14.4 契约适配层修正（`ecosystem/contracts/openapi/mom.yaml` ↔ `frontend/apps/mom-app/src/api.js|backend.js`）
 
 合并后前后端路径与字段口径分叉，按「后端契约优先、视图模型不变」做最小修正，未改业务逻辑：
 
@@ -2282,7 +2280,7 @@ python3 scripts/smoke-test.py
 | 法务与诉讼 | `/apps/grc?tab=legal`：案件管理 / 外聘律师与律所 / 法律咨询工单 / 知识产权台账 / 法律风险台账 / 法律费用 | `grc:legal:read\|write\|close` | 诉讼仲裁案件立案、阶段推进（立案→审理→判决→执行→结案）、律师律所、咨询工单、知识产权、风险台账与案件费用 |
 | 内控与审计 | `/apps/grc?tab=audit`：风险矩阵 / 内控流程与关键控制点 / 审计计划与项目 / 审计底稿 / 问题与整改跟踪 / 举报与调查 | `grc:audit:read\|write\|execute` | 五级风险矩阵、内控流程控制点、审计计划批准与项目启停、底稿编制提交复核、问题登记与整改验证、举报调查结案 |
 
-工作台应用入口沿用 `domains/workbench` `V24__grc_legal_audit_apps.sql`（`fl-grc-legal`、`fl-grc-audit`）与 `V23__fin_travel_treasury_consolidation_apps.sql`（`fl-fin-travel`、`fl-fin-treasury`、`fl-fin-consolidation`），租户 `tnt_demo` 应用清单为 **43 已订阅 + 2 未开通 = 45 项**（批次一为 40/2/42）。
+工作台应用入口沿用 `backend/domains/workbench` `V24__grc_legal_audit_apps.sql`（`fl-grc-legal`、`fl-grc-audit`）与 `V23__fin_travel_treasury_consolidation_apps.sql`（`fl-fin-travel`、`fl-fin-treasury`、`fl-fin-consolidation`），租户 `tnt_demo` 应用清单为 **43 已订阅 + 2 未开通 = 45 项**（批次一为 40/2/42）。
 
 ### 15.2 服务与端口
 
@@ -2292,8 +2290,8 @@ python3 scripts/smoke-test.py
 | 合同全生命周期服务 `fl-biz-grc` | `http://localhost:8091` | `/api/grc/**`，Flyway `V1~V6` + PG `V101`（法务/审计 15 张新表 + RLS） |
 | 用户端网关 | `http://localhost:8080` | 统一鉴权、租户上下文与审计 |
 | 工作台聚合服务 | `http://localhost:8086` | 应用清单与订阅（43/45） |
-| 财务域微应用 | `http://localhost:5177` | `web/fin-app`，ESM 挂载与独立访问共用 |
-| 合同域微应用 | `http://localhost:5179` | `web/grc-app`，ESM 挂载与独立访问共用 |
+| 财务域微应用 | `http://localhost:5177` | `frontend/apps/fin-app`，ESM 挂载与独立访问共用 |
+| 合同域微应用 | `http://localhost:5179` | `frontend/apps/grc-app`，ESM 挂载与独立访问共用 |
 | 统一工作台 | `http://localhost:5173` | 右上角显示「真实接口」 |
 
 本机联调沿用 README 第 3 节约定：8087（HCM）、8088（FIN）被预览代理占用，以 `FL_HCM_PORT=18087 FL_FIN_PORT=18088` 覆盖启动，冒烟脚本同步传 `FL_HCM_HEALTH_URL`/`FL_FIN_HEALTH_URL`。
@@ -2304,14 +2302,14 @@ python3 scripts/smoke-test.py
 | --- | --- |
 | 合并顺序 | `git checkout -B p2-batch2-finance-grc 4814a60` 后依次 `--no-ff` 合并 `fin2-backend`(c69ea88) → `grc2-backend`(1fc940d) → `fin2-frontend`(c36b7d9) → `grc2-frontend`(c1db14c) |
 | 冲突 1 | `WorkbenchAppTest` / `WorkbenchTenantIsolationTest` 应用计数：按并集取 43 已订阅 / 2 未开通 / 45 总数（订阅后 44） |
-| 冲突 2 | `web/workbench/src/constants.js` 可启动入口白名单：两端并集，保留财务三入口与法务/审计入口 |
+| 冲突 2 | `frontend/workbench/src/constants.js` 可启动入口白名单：两端并集，保留财务三入口与法务/审计入口 |
 | 迁移编号 | 两侧都新增 `V23`（workbench）与 `V28`（iam），Flyway 会因重复版本失败：合同侧改为 `V24__grc_legal_audit_apps.sql`、`V29__grc_legal_audit_permissions.sql`，内容不变 |
 | 既有缺陷修复 | `MomEquipmentTpmTest` 把 OEE 查询窗口与停机时间硬编码为 `2026-12-18`，跨零点后必然失败，改为相对当前时间（`LocalDate.now()`）生成停机时间与 OEE 窗口，仅改测试未动业务代码 |
-| 冒烟计数 | `scripts/smoke-test.py` 工作台应用断言由 40/42 更新为 43/45，汇总 `subscribedAppCount` 43 |
+| 冒烟计数 | `scripts/ci/smoke-test.py` 工作台应用断言由 40/42 更新为 43/45，汇总 `subscribedAppCount` 43 |
 
 ### 15.4 契约适配层修正（最小修正，视图模型不变）
 
-财务域（`ecosystem/contracts/openapi/fin.yaml` ↔ `web/fin-app/src/api.js|travel|treasury|consolidation/backend.js`）：
+财务域（`ecosystem/contracts/openapi/fin.yaml` ↔ `frontend/apps/fin-app/src/api.js|travel|treasury|consolidation/backend.js`）：
 
 | 范围 | 前端原路径/字段 | 修正为 | 说明 |
 | --- | --- | --- | --- |
@@ -2331,7 +2329,7 @@ python3 scripts/smoke-test.py
 | 合并三表 / 披露 | `/consolidation/statements`、`/disclosure` | `GET /consolidation/runs?periodNo=&status=COMPLETED` + `/runs/{id}` | 报表与披露由批次快照生成；口径 `CAS→STATUTORY`、`IFRS/管理→MANAGEMENT`，契约无分部数据，分部报告为空 |
 | 权限点 | `fin:consolidation:approve` | `fin:consolidation:run` | 对齐契约权限点（执行合并批次） |
 
-合同域（`ecosystem/contracts/openapi/grc.yaml` ↔ `web/grc-app/src/api.js|backend.js|permissions.js`）：
+合同域（`ecosystem/contracts/openapi/grc.yaml` ↔ `frontend/apps/grc-app/src/api.js|backend.js|permissions.js`）：
 
 | 范围 | 前端原路径/字段 | 修正为 | 说明 |
 | --- | --- | --- | --- |
@@ -2353,12 +2351,12 @@ npm install && npm run build                 # 14 个 workspace 全部构建成�
 npm test -w @fl/workbench                    # 5 文件 / 45 用例
 npm test -w @fl/fin-app                      # 27 文件 / 139 用例
 npm test -w @fl/grc-app                      # 12 文件 / 53 用例
-python3 scripts/smoke-test.py                # H2：356 项，0 失败
+python3 scripts/ci/smoke-test.py                # H2：356 项，0 失败
 SPRING_PROFILES_ACTIVE=postgres ...          # PostgreSQL 17：356 项，0 失败
 ```
 
 - 冒烟脚本单次干净库口径：重复执行会因费用域计数断言累积失败，重启服务或重建库后再跑。
-- PostgreSQL 实例需按 `deploy/postgres/init.sql` 建库；本次 16 库 Flyway 全部成功（含新增 `V24`(workbench) 与 `V29`(iam) 权限迁移），并将实例 `max_connections` 提升到 600 以避免 17 个服务的连接池叠加触发 `too many clients`。
+- PostgreSQL 实例需按 `infra/database/postgres/init.sql` 建库；本次 16 库 Flyway 全部成功（含新增 `V24`(workbench) 与 `V29`(iam) 权限迁移），并将实例 `max_connections` 提升到 600 以避免 17 个服务的连接池叠加触发 `too many clients`。
 
 ### 15.6 真实浏览器两组链路（PostgreSQL profile 实测，27/27 断言通过）
 
@@ -2414,7 +2412,7 @@ P2 共 18 个单元，按四个批次交付完毕：批次一制造 5、批次�
 | 四 · 通用智能 | P2-17 | OAC-03 行政服务 | 协同 | `82a5b09` / `0118785` | `fl-biz-oac`（8093） | `/apps/oac?tab=admin` |
 | 四 · 通用智能 | P2-18 | DAI-04 智能预测与 AI 应用 | 智能 | `p2-complete`（`ffbbb54` / `dd7ab23`） | `fl-biz-ai`（8099） | `/apps/ai?tab=forecast｜risk｜audit｜assistant` |
 
-DAI-04 交付内容：新服务 `fl-biz-ai`（8099、库 `fl_ai`、21 个接口、15 张表、5 类事件）、微应用 `web/ai-app`（5187，四个页签）、工作台四个应用入口（智能预测 / 风险预警 / 智能审单 / 智能问答）。Flyway 编号按集成基线顺延避让：工作台 `V30__ai_apps.sql`、IAM `V35__ai_permissions.sql`（脚本内容与 AI 包一致）。
+DAI-04 交付内容：新服务 `fl-biz-ai`（8099、库 `fl_ai`、21 个接口、15 张表、5 类事件）、微应用 `frontend/apps/ai-app`（5187，四个页签）、工作台四个应用入口（智能预测 / 风险预警 / 智能审单 / 智能问答）。Flyway 编号按集成基线顺延避让：工作台 `V30__ai_apps.sql`、IAM `V35__ai_permissions.sql`（脚本内容与 AI 包一致）。
 
 ### 16.2 服务端口表
 
@@ -2467,9 +2465,9 @@ DAI-04 交付内容：新服务 `fl-biz-ai`（8099、库 `fl_ai`、21 个接口�
 | --- | --- |
 | 后端 `mvn -B test` | 23 个模块 **584 个用例全部通过**（其中 `fl-biz-ai` 39 个） |
 | 前端单元测试 | 工作台 53 + 微应用 770（hcm 110 / fin 139 / eam 102 / oac 81 / crm 79 / scm 56 / grc 53 / ai 45 / mom 35 / pm 26 / bi 24 / pay 20） |
-| 前端构建 | `npm install` + `npm run build` 全部工作区产物构建成功（`web/ai-app` ESM 372.10 kB） |
+| 前端构建 | `npm install` + `npm run build` 全部工作区产物构建成功（`frontend/apps/ai-app` ESM 372.10 kB） |
 | 工作台应用计数 | 已订阅 54 + 未开通 2 = 56 个清单项；订阅一个未开通项后已订阅 55 |
-| 冒烟 `scripts/smoke-test.py` | H2 与 `postgres` profile 均 **388 项断言全绿**（智能域新增 24 项，含四个入口启动与跨租户隔离） |
+| 冒烟 `scripts/ci/smoke-test.py` | H2 与 `postgres` profile 均 **388 项断言全绿**（智能域新增 24 项，含四个入口启动与跨租户隔离） |
 
 智能域真实模式浏览器走查（租户管理员 `tenantadmin` / `tnt_demo`）：预测页「手动重算」生成新批次并回显回测准确率 99.272%（MAPE 0.728%）、置信区间；风险页流失分层「高 2 / 中 1 / 低 1」与四类特征贡献；异常检测 4 个事件（P1/P2、已确认/待确认）；审单抽屉命中规则与证据、建议动作确认后出队并写入审计留痕；问答返回带数值的答案与 3 项来源/口径引用，未知主体返回 `NO_DATA`。
 
@@ -2563,9 +2561,9 @@ python3 docs/perf/report.py --baseline docs/perf/results/baseline --after docs/p
 
 | 文件 | 说明 |
 | --- | --- |
-| `platform/audit/src/main/resources/db/postgresql/V101__audit_immutable.sql` | 审计表只追加：禁止 UPDATE/DELETE/TRUNCATE（仅 PostgreSQL profile） |
-| `platform/audit/src/test/java/com/fenglin/cloud/audit/AuditImmutabilityMigrationTest.java` | 迁移契约测试 |
-| `scripts/backup/pg-backup.sh`、`pg-restore.sh` | 备份（校验/加密/保留/异地）与恢复（预检/护栏/计时） |
+| `backend/platform/audit/src/main/resources/db/postgresql/V101__audit_immutable.sql` | 审计表只追加：禁止 UPDATE/DELETE/TRUNCATE（仅 PostgreSQL profile） |
+| `backend/platform/audit/src/test/java/com/fenglin/cloud/audit/AuditImmutabilityMigrationTest.java` | 迁移契约测试 |
+| `scripts/ops/backup/pg-backup.sh`、`pg-restore.sh` | 备份（校验/加密/保留/异地）与恢复（预检/护栏/计时） |
 | `scripts/compliance/check-hardcoded-secrets.sh` | 硬编码密钥/默认口令扫描，`--strict` 可作 CI 门禁 |
 | `docs/compliance/05-技术加固/nginx/*` | 私有化 HTTPS、TLS 1.2/1.3、HSTS、CSP、安全头、登录限速 |
 | `docs/compliance/05-技术加固/postgres/*` | PostgreSQL 审计日志、180 天轮转、篡改核查 SQL |
@@ -2577,7 +2575,7 @@ python3 docs/perf/report.py --baseline docs/perf/results/baseline --after docs/p
 ./scripts/compliance/check-hardcoded-secrets.sh
 
 # 脚本语法
-bash -n scripts/backup/pg-backup.sh scripts/backup/pg-restore.sh \
+bash -n scripts/ops/backup/pg-backup.sh scripts/ops/backup/pg-restore.sh \
         scripts/compliance/check-hardcoded-secrets.sh
 
 # 审计只追加（需 PostgreSQL profile 且已执行 Flyway V101）
@@ -2595,10 +2593,10 @@ psql -d fl_audit -f docs/compliance/05-技术加固/postgres/audit-immutability-
 
 | 变更 | 文件 |
 | --- | --- |
-| 网关可启用 HTTPS，证书路径/口令全部可配，缺失即失败 | `platform/gateway/src/main/resources/application.yml`、`TlsConfigurationGuard.java` |
+| 网关可启用 HTTPS，证书路径/口令全部可配，缺失即失败 | `backend/platform/gateway/src/main/resources/application.yml`、`TlsConfigurationGuard.java` |
 | TLS 1.2/1.3、AEAD 套件、HSTS、CSP、X-Frame-Options、nosniff、Referrer-Policy、80→443、登录限速 | `deploy/nginx/fenglin-tls.conf.template`、`deploy/nginx/fenglin-proxy.conf` |
 | 本地开发保留 HTTP，但 compose 端口只绑定 `127.0.0.1`；生产用 `--profile tls` 起 Nginx 入口 | `deploy/docker-compose.yml`、`deploy/nginx.conf` |
-| 私有化 k8s：Secret/ConfigMap/Ingress TLS/NetworkPolicy/PostgreSQL（ClusterIP） | `deploy/k8s/` |
+| 私有化 k8s：Secret/ConfigMap/Ingress TLS/NetworkPolicy/PostgreSQL（ClusterIP） | `infra/manifests/k8s/` |
 
 启用方式：`FL_TLS_ENABLED=true` + `FL_TLS_KEY_STORE` / `FL_TLS_KEY_STORE_PASSWORD`（网关直连 TLS），
 或使用 Nginx/Ingress 终止 TLS。两种模式均不允许把明文入口暴露到集群/主机外。
@@ -2640,14 +2638,14 @@ psql -d fl_audit -f docs/compliance/05-技术加固/postgres/audit-immutability-
 | 后端全量测试 | `mvn -B test` | 249 个测试类、593 用例，0 失败 / 0 错误 / 0 跳过 |
 | 前端构建 | `npm run build` | workbench / admin / expense-app 均构建成功 |
 | 密钥扫描 | `scripts/compliance/check-hardcoded-secrets.sh --strict` | PASS（0 命中） |
-| H2 冒烟 | `scripts/smoke-test.py`（默认 profile） | 全部用例通过 |
-| PostgreSQL 冒烟 | `SPRING_PROFILES_ACTIVE=postgres scripts/smoke-test.py` | 全部用例通过；`V102/V103/V36` 迁移成功 |
+| H2 冒烟 | `scripts/ci/smoke-test.py`（默认 profile） | 全部用例通过 |
+| PostgreSQL 冒烟 | `SPRING_PROFILES_ACTIVE=postgres scripts/ci/smoke-test.py` | 全部用例通过；`V102/V103/V36` 迁移成功 |
 | 审计链校验 | `GET /api/audit/chain/verify` | `tnt_demo` / `tnt_second` / `__platform__` 三条链均 valid |
 | 归档保护 | `fl_audit_archive(now()-30d, ...)` | 正确拒绝（保留期不足 180 天） |
 
 #### 18.5.7 迁移与兼容
 
-- 新增迁移：`platform/audit` 的 `db/migration/V102__audit_hash_chain.sql`（H2/PG 通用）、
+- 新增迁移：`backend/platform/audit` 的 `db/migration/V102__audit_hash_chain.sql`（H2/PG 通用）、
   `db/postgresql/V103__audit_retention.sql`（仅 postgres profile）。
 - 未改动 AI/SCM/BI/MOM 与 eventbus 模块的迁移号段，避免与并行缺陷修复分支冲突。
 - 历史审计记录 `chain_seq` 为 NULL，校验报告计入 `legacyRows`，不参与链计算，无需回填。

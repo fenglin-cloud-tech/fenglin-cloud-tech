@@ -1,7 +1,7 @@
 # 物流运输行业套件 · 端到端演示流程
 
 演示租户：`tnt_demo`。流程 1–3 为本次 MVP 已交付的运输闭环；流程 4–5 为仓配与客户服务运营。
-前端入口：`web/tms` 挂载 `/apps/scm?tab=tms`，页签 `order / dispatch / tracking`；计费页 `/apps/scm?tab=freight`。
+前端入口：`frontend/apps/tms` 挂载 `/apps/scm?tab=tms`，页签 `order / dispatch / tracking`；计费页 `/apps/scm?tab=freight`。
 
 ## 流程 1：接单到派车（SCM-TMS-01 → SCM-TMS-02）
 

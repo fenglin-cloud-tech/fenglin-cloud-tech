@@ -107,7 +107,7 @@ evidence_command() {
     case "$1" in
         环境与版本) echo "uname -srm; java -version; psql -Atc 'select version()'" ;;
         全量测试摘要) echo "mvn -B clean test; python3 \${COLLECTOR} # 02 段" ;;
-        冒烟*) echo "python3 scripts/smoke-test.py > /tmp/smoke.log 2>&1" ;;
+        冒烟*) echo "python3 scripts/ci/smoke-test.py > /tmp/smoke.log 2>&1" ;;
         RLS\ 策略清单*) echo "python3 \${COLLECTOR} # 04 静态统计段" ;;
         RLS\ 运行时校验*) echo "psql -d <db> -Atc 'select count(*) from pg_policies'" ;;
         审计链校验*) echo "FL_AUDIT_URL=http://127.0.0.1:8084 ./scripts/compliance/audit-verify.sh" ;;
@@ -120,7 +120,7 @@ evidence_command() {
         三权分离*) echo "curl -sS -H 'X-FL-User: forged' -H 'X-FL-Roles: PLATFORM_ADMIN' http://localhost:8080/api/fin/vouchers" ;;
         三员与职责分离*) echo "python3 scripts/compliance/verify-three-admins.py > /tmp/three-admins.log" ;;
         服务间认证*) echo "curl -sS 'http://localhost:8081/api/internal/iam/token-status?userId=u'（无令牌应 401）" ;;
-        密钥与国密*) echo "grep -n bouncycastle platform/common/pom.xml; stat -c '%a' \$FL_KMS_KEY_FILE" ;;
+        密钥与国密*) echo "grep -n bouncycastle backend/platform/common/pom.xml; stat -c '%a' \$FL_KMS_KEY_FILE" ;;
         审计\ WORM*) echo "psql -d fl_audit -c 'select scope,anchor_date,algorithm,key_id,to_seq from audit_anchor order by to_seq desc limit 5'" ;;
         登录失败锁定*) echo "python3 scripts/compliance/verify-identity-controls.py --gateway http://localhost:8090 > /tmp/identity.txt" ;;
         口令历史与到期*) echo "python3 scripts/compliance/verify-identity-controls.py --gateway http://localhost:8090 > /tmp/identity.txt" ;;
@@ -269,7 +269,7 @@ elif ! http_ok "${GATEWAY}/actuator/health"; then
     step_skip "冒烟" "${SMOKE_FILE}" "网关 ${GATEWAY} 不可达"
 else
     say "   执行冒烟（约数分钟）…"
-    timeout 1200 python3 scripts/smoke-test.py > "${EVID}/${SMOKE_FILE}" 2>&1
+    timeout 1200 python3 scripts/ci/smoke-test.py > "${EVID}/${SMOKE_FILE}" 2>&1
     SMOKE_RC=$?
     if [[ "${SMOKE_RC}" == "0" ]] && ! grep -q "✗" "${EVID}/${SMOKE_FILE}"; then
         step_pass "冒烟" "${SMOKE_FILE}" "$(grep -c '✓' "${EVID}/${SMOKE_FILE}") 项通过"
@@ -286,7 +286,7 @@ import glob, os, re, sys
 
 root, out_csv, out_txt = sys.argv[1], sys.argv[2], sys.argv[3]
 tenant_tables, rls_tables, policies = set(), set(), []
-for path in glob.glob(os.path.join(root, "domains/*/src/main/resources/db/migration/*.sql")):
+for path in glob.glob(os.path.join(root, "backend/domains/*/src/main/resources/db/migration/*.sql")):
     sql = open(path, encoding="utf-8", errors="replace").read()
     for m in re.finditer(r"CREATE TABLE\s+(?:IF NOT EXISTS\s+)?([A-Za-z0-9_]+)\s*\((.*?)\n\);", sql, re.S | re.I):
         cols = [c.lower() for c in re.findall(r"^\s*([A-Za-z0-9_]+)\s+", m.group(2), re.M)]
@@ -295,7 +295,8 @@ for path in glob.glob(os.path.join(root, "domains/*/src/main/resources/db/migrat
 for path in glob.glob(os.path.join(root, "*/**/src/main/resources/db/postgresql/*.sql"), recursive=True):
     sql = open(path, encoding="utf-8", errors="replace").read()
     rel = os.path.relpath(path, root)
-    module = rel.split(os.sep)[0] + "/" + rel.split(os.sep)[1] if rel.startswith(("platform", "domains")) else rel.split(os.sep)[0]
+    parts = rel.split(os.sep)
+    module = parts[1] + "/" + parts[2] if len(parts) > 2 and parts[0] == "backend" else parts[0]
     for m in re.finditer(r"ALTER TABLE\s+([A-Za-z0-9_.]+)\s+(ENABLE|FORCE)\s+ROW LEVEL SECURITY", sql, re.I):
         rls_tables.add(m.group(1).split(".")[-1].lower())
     for m in re.finditer(r"CREATE POLICY\s+([A-Za-z0-9_]+)\s+ON\s+([A-Za-z0-9_.]+)(.*?);", sql, re.S | re.I):
@@ -431,7 +432,7 @@ NGINX_PROXY="deploy/nginx/fenglin-proxy.conf"
     echo "# TLS 与安全头配置校验"
     echo
     echo "- 时间(UTC)：$(date -u +%FT%TZ)"
-    echo "- 校验对象：\`${NGINX_TLS}\`、\`${NGINX_PROXY}\`、\`platform/gateway/src/main/resources/application.yml\`、\`deploy/k8s/05-ingress-tls.yaml\`"
+    echo "- 校验对象：\`${NGINX_TLS}\`、\`${NGINX_PROXY}\`、\`backend/platform/gateway/src/main/resources/application.yml\`、\`infra/manifests/k8s/05-ingress-tls.yaml\`"
     echo
     echo "| 检查项 | 结果 | 证据 |"
     echo "| --- | --- | --- |"
@@ -462,9 +463,9 @@ check_item "Referrer-Policy" "${NGINX_TLS}" 'Referrer-Policy' || TLS_FAIL=1
 check_item "Permissions-Policy" "${NGINX_TLS}" 'Permissions-Policy' || true
 check_item "管理端独立证书" "${NGINX_TLS}" 'admin-(fullchain|privkey)' || TLS_FAIL=1
 check_item "登录限速" "${NGINX_TLS}" 'limit_req' || true
-check_item "网关 TLS 参数化（FL_TLS_*）" "platform/gateway/src/main/resources/application.yml" 'FL_TLS_ENABLED' || TLS_FAIL=1
-check_item "缺证书启动失败（TlsConfigurationGuard）" "platform/gateway/src/main/java/com/fenglin/cloud/gateway/TlsConfigurationGuard.java" 'FL_TLS_KEY_STORE|key-store' || TLS_FAIL=1
-check_item "K8s Ingress TLS" "deploy/k8s/05-ingress-tls.yaml" 'tls:' || TLS_FAIL=1
+check_item "网关 TLS 参数化（FL_TLS_*）" "backend/platform/gateway/src/main/resources/application.yml" 'FL_TLS_ENABLED' || TLS_FAIL=1
+check_item "缺证书启动失败（TlsConfigurationGuard）" "backend/platform/gateway/src/main/java/com/fenglin/cloud/gateway/TlsConfigurationGuard.java" 'FL_TLS_KEY_STORE|key-store' || TLS_FAIL=1
+check_item "K8s Ingress TLS" "infra/manifests/k8s/05-ingress-tls.yaml" 'tls:' || TLS_FAIL=1
 echo "" >> "${EVID}/${TLS_FILE}"
 echo "> 说明：本表为配置静态校验，不能替代 \`testssl.sh\`/\`nmap --script ssl-enum-ciphers\` 对上线域名的实测；上线后需补一份外部扫描报告。" >> "${EVID}/${TLS_FILE}"
 if [[ "${TLS_FAIL}" == "0" ]]; then
@@ -717,7 +718,7 @@ ISO_FILE="10-三权分离与租户隔离断点.md"
     echo
     echo '```'
     grep -n "制单人与审核人不能为同一人\|制单人与记账人不能为同一人\|审核人与记账人不能为同一人" \
-        domains/fin/src/main/java/com/fenglin/cloud/fin/FinVoucherService.java 2>/dev/null || echo "未找到"
+        backend/domains/fin/src/main/java/com/fenglin/cloud/fin/FinVoucherService.java 2>/dev/null || echo "未找到"
     echo '```'
     echo
     echo "## 4. 说明"
@@ -725,7 +726,7 @@ ISO_FILE="10-三权分离与租户隔离断点.md"
     echo "- 平台级三员（SYSTEM_ADMIN/SECURITY_ADMIN/SECURITY_AUDITOR）已在 IAM 分设角色并与 PLATFORM_ADMIN 解耦；"
     echo "  管理端三个控制台入口服务端二次校验，任一账号同时具备授权与审计权限会被拒绝（登录 403 + 审计留痕）；"
     echo "  PG+RLS 下的完整实录见本文档同目录 \`11-三员与职责分离实录.txt\`。"
-    echo "- 租户隔离的完整用例集见 \`scripts/smoke-test.py\` 的“租户隔离”段落，逐条结果在冒烟日志中。"
+    echo "- 租户隔离的完整用例集见 \`scripts/ci/smoke-test.py\` 的“租户隔离”段落，逐条结果在冒烟日志中。"
 } > "${EVID}/${ISO_FILE}" 2>&1
 step_pass "三权分离与租户隔离断点" "${ISO_FILE}"
 
@@ -825,7 +826,7 @@ KMS_FAIL=0
     echo
     echo "## 1. KmsProvider 抽象与本地实现"
     for f in KmsProvider LocalKmsProvider KmsProviderFactory KeyRotationService SmCrypto; do
-        path="platform/common/src/main/java/com/fenglin/cloud/common/crypto/${f}.java"
+        path="backend/platform/common/src/main/java/com/fenglin/cloud/common/crypto/${f}.java"
         if [[ -f "${path}" ]]; then
             echo "- ✓ \`${path}\`（$(grep -c '' "${path}") 行）"
         else
@@ -848,19 +849,19 @@ KMS_FAIL=0
     echo
     echo "## 3. 国密依赖与许可证"
     echo '```'
-    grep -n -A4 'bouncycastle\|bcprov' platform/common/pom.xml 2>/dev/null || echo "未找到 BouncyCastle 依赖"
+    grep -n -A4 'bouncycastle\|bcprov' backend/platform/common/pom.xml 2>/dev/null || echo "未找到 BouncyCastle 依赖"
     echo '```'
     echo "- 许可证：BouncyCastle 采用 MIT 风格许可证，随包保留 LICENSE 即可商用；见 \`docs/compliance/05-技术加固/密钥与配置项清单.md\`。"
     echo
     echo "## 4. 审计签名/哈希算法配置"
     echo '```'
-    grep -n 'hash-algorithm\|algorithm: ${FL_AUDIT_SIGNATURE' platform/audit/src/main/resources/application.yml || true
+    grep -n 'hash-algorithm\|algorithm: ${FL_AUDIT_SIGNATURE' backend/platform/audit/src/main/resources/application.yml || true
     echo '```'
 } > "${EVID}/${KMS_FILE}" 2>&1
-[[ -f platform/common/src/main/java/com/fenglin/cloud/common/crypto/KmsProvider.java ]] || KMS_FAIL=1
-[[ -f platform/common/src/main/java/com/fenglin/cloud/common/crypto/LocalKmsProvider.java ]] || KMS_FAIL=1
-[[ -f platform/common/src/main/java/com/fenglin/cloud/common/crypto/SmCrypto.java ]] || KMS_FAIL=1
-grep -q 'bouncycastle\|bcprov' platform/common/pom.xml || KMS_FAIL=1
+[[ -f backend/platform/common/src/main/java/com/fenglin/cloud/common/crypto/KmsProvider.java ]] || KMS_FAIL=1
+[[ -f backend/platform/common/src/main/java/com/fenglin/cloud/common/crypto/LocalKmsProvider.java ]] || KMS_FAIL=1
+[[ -f backend/platform/common/src/main/java/com/fenglin/cloud/common/crypto/SmCrypto.java ]] || KMS_FAIL=1
+grep -q 'bouncycastle\|bcprov' backend/platform/common/pom.xml || KMS_FAIL=1
 if [[ -n "${FL_KMS_KEY_FILE:-}" && -f "${FL_KMS_KEY_FILE}" ]]; then
     perm="$(stat -c '%a' "${FL_KMS_KEY_FILE}")"
     [[ "${perm}" == "600" || "${perm}" == "400" ]] || KMS_FAIL=1
@@ -1163,7 +1164,7 @@ SUMMARY_FILE="00-证据包摘要.md"
     echo
     echo '```bash'
     echo "# H2 环境"
-    echo "scripts/start-local.sh --no-build --verify   # 或仅启动后另跑 scripts/smoke-test.py"
+    echo "scripts/dev/start-local.sh --no-build --verify   # 或仅启动后另跑 scripts/ci/smoke-test.py"
     echo "./scripts/compliance/collect-evidence.sh --env-label H2 --smoke-log /tmp/smoke-h2.log"
     echo
     echo "# PostgreSQL 环境（需先建库并启动 postgres profile）"

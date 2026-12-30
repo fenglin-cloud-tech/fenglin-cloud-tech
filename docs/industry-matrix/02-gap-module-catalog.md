@@ -23,7 +23,7 @@ HIS/EMR、教务/学籍这类能力，拥有**独立的 SoR、独立的生命周
 | 形态 | 含义 | 代码边界 | 版本节奏 |
 | --- | --- | --- | --- |
 | **扩展包**（EXT） | 挂在宿主域内的插件模块 | 新增表/接口/事件，**不 ALTER 内核表**；可共用宿主库 schema | 跟随宿主域小版本 |
-| **独立域**（DOM） | 新 `domains/{code}` 服务 | 独立库、独立 API、独立事件；不直连他域库 | 独立主版本 |
+| **独立域**（DOM） | 新 `backend/domains/{code}` 服务 | 独立库、独立 API、独立事件；不直连他域库 | 独立主版本 |
 | **连接器优先**（CON） | 以 iPaaS 连接器对接第三方事实标准 | 不复制业务逻辑，只做协议/映射/同步 | 连接器独立版本 |
 | **平台**（PLT） | 中台/平台能力 | 改动平台服务，需 ADR | 平台版本 |
 
@@ -687,9 +687,9 @@ HIS/EMR、教务/学籍这类能力，拥有**独立的 SoR、独立的生命周
 
 - **职责**：feature flag 下发、菜单/角色模板、主数据/KPI/样例单据编排、扩展包与连接器绑定、失败回滚与幂等、安装报告。
 - **核心实体**：`plt_suite_manifest`、`plt_install_plan`、`plt_install_step`、`plt_feature_flag_binding`。
-- **API**：`POST /api/platform/suite-installs`；`GET /api/platform/suite-installs/{id}`；`POST /api/platform/suite-installs/{id}/retry`。
+- **API**：`POST /api/backend/platform/suite-installs`；`GET /api/backend/platform/suite-installs/{id}`；`POST /api/backend/platform/suite-installs/{id}/retry`。
 - **事件**：`fl.platform.suite.install.completed.v1`、`fl.platform.suite.install.failed.v1`。
-- **依赖单元**：平台 `platform/tenant` 套件注册与安装编排、`PLT-V02` 数据范围、`PLT-V04` 连接器。
+- **依赖单元**：平台 `backend/platform/tenant` 套件注册与安装编排、`PLT-V02` 数据范围、`PLT-V04` 连接器。
 - **对应缺口**：全部套件 G-08（套件安装器）。
 
 ### PLT-V02 行级数据范围 DataScope

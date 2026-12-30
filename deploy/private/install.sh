@@ -41,8 +41,8 @@ fi
 
 if [ -d "$BUNDLE/chart/fenglin-cloud-hub" ]; then
   CHART="$BUNDLE/chart/fenglin-cloud-hub"
-elif [ -d "$ROOT/deploy/helm/fenglin-cloud-hub" ]; then
-  CHART="$ROOT/deploy/helm/fenglin-cloud-hub"
+elif [ -d "$ROOT/infra/manifests/helm/fenglin-cloud-hub" ]; then
+  CHART="$ROOT/infra/manifests/helm/fenglin-cloud-hub"
 else
   echo "未找到 Chart：$BUNDLE/chart/fenglin-cloud-hub" >&2
   exit 1

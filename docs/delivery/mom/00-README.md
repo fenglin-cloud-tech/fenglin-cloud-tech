@@ -10,8 +10,8 @@
 | 文档集版本 | V1.0 |
 | 基线仓库 | `fenglin-cloud-tech` |
 | 基线提交 | `main` `3bc3683`（fix(qa): 闭环回归缺口（教育/物流/挂号/权限/令牌）） |
-| 后端服务 | `domains/mom`（Spring Boot，服务名 `fl-biz-mom`，端口 8098） |
-| 前端应用 | `web/mom-app`（Vue 3 + Vite 微应用，产物 `mom-app.js`） |
+| 后端服务 | `backend/domains/mom`（Spring Boot，服务名 `fl-biz-mom`，端口 8098） |
+| 前端应用 | `frontend/apps/mom-app`（Vue 3 + Vite 微应用，产物 `mom-app.js`） |
 | 接口契约 | `ecosystem/contracts/openapi/mom.yaml` |
 | 事件契约 | `ecosystem/contracts/events/fl.mom.*.v1.schema.json` |
 | 交付日期 | 2026-12-22 |
@@ -104,18 +104,18 @@ MOM 是丰麟云枢「业务域产品矩阵」中的制造运营域，承担**�
 
 | 编号 | 事实来源 | 路径 | 用于 |
 | --- | --- | --- | --- |
-| S1 | 接口实现 | `domains/mom/src/main/java/com/fenglin/cloud/mom/MomController.java` | 端点、权限点、117 个接口 |
-| S2 | 业务服务 | `domains/mom/src/main/java/com/fenglin/cloud/mom/*.java`（23 个类，含 13 个 `*Service`） | 状态机、业务规则、计算公式 |
-| S3 | 建表迁移 | `domains/mom/src/main/resources/db/migration/V1__init.sql`、`V4__execution_quality_equipment.sql`、`V6__mfg_costing.sql` | 表结构、索引 |
-| S4 | 行级安全迁移 | `domains/mom/src/main/resources/db/postgresql/V100__mom_rls.sql`、`V101__mom_exec_quality_equipment_rls.sql`、`V104__mom_mrp_run_lock_rls.sql`、`V105__mom_mfg_costing_rls.sql` | 租户隔离 |
+| S1 | 接口实现 | `backend/domains/mom/src/main/java/com/fenglin/cloud/mom/MomController.java` | 端点、权限点、117 个接口 |
+| S2 | 业务服务 | `backend/domains/mom/src/main/java/com/fenglin/cloud/mom/*.java`（23 个类，含 13 个 `*Service`） | 状态机、业务规则、计算公式 |
+| S3 | 建表迁移 | `backend/domains/mom/src/main/resources/db/migration/V1__init.sql`、`V4__execution_quality_equipment.sql`、`V6__mfg_costing.sql` | 表结构、索引 |
+| S4 | 行级安全迁移 | `backend/domains/mom/src/main/resources/db/postgresql/V100__mom_rls.sql`、`V101__mom_exec_quality_equipment_rls.sql`、`V104__mom_mrp_run_lock_rls.sql`、`V105__mom_mfg_costing_rls.sql` | 租户隔离 |
 | S5 | 并发与种子 | `V103__mom_mrp_run_lock.sql`、`V3__seed.sql`、`V5__seed_execution_quality_equipment.sql`、`V2__outbox.sql` | MRP 串行锁、演示数据、事件投递 |
 | S6 | 接口契约 | `ecosystem/contracts/openapi/mom.yaml`（3792 行，70 个 path / 104 个 operation） | 请求响应结构、错误响应 |
 | S7 | 事件契约 | `ecosystem/contracts/events/fl.mom.bom.released.v1.schema.json` 等 5 个 mom 事件 | 事件字段 |
 | S8 | 行业资料 | `docs/industry-matrix/01-unit-industry-matrix.md`、`industry-suites/process-manufacturing/suite.yaml`、`industry-suites/manufacturing/suite.yaml` | 行业适配与最小开通组合 |
-| S9 | 自动化测试 | `domains/mom/src/test/java/com/fenglin/cloud/mom/`（19 个测试类 / 39 个测试方法） | 测试用例与验证点 |
+| S9 | 自动化测试 | `backend/domains/mom/src/test/java/com/fenglin/cloud/mom/`（19 个测试类 / 39 个测试方法） | 测试用例与验证点 |
 | S10 | 性能结果 | `docs/perf/results/after/mom-mrp-summary.json`、`docs/perf/results/after/mom-mrp-endpoints.json` | 性能基线数值 |
-| S11 | 前端实现 | `web/mom-app/src/constants.js`、`api.js`、`components/**` | 页签、枚举映射、交互 |
-| S12 | 部署配置 | `deploy/docker-compose.yml`、`deploy/Dockerfile.service`、`domains/mom/src/main/resources/application.yml`、`.env.example` | 部署与参数 |
+| S11 | 前端实现 | `frontend/apps/mom-app/src/constants.js`、`api.js`、`components/**` | 页签、枚举映射、交互 |
+| S12 | 部署配置 | `deploy/docker-compose.yml`、`infra/images/Dockerfile.service`、`backend/domains/mom/src/main/resources/application.yml`、`config/env/.env.example` | 部署与参数 |
 
 ## 4. 能力实现状态矩阵
 
@@ -172,7 +172,7 @@ MOM 是丰麟云枢「业务域产品矩阵」中的制造运营域，承担**�
 
 ## 6. 单元与页签总览
 
-前端 `web/mom-app/src/constants.js` 定义 6 个顶层模块、31 个子页签：
+前端 `frontend/apps/mom-app/src/constants.js` 定义 6 个顶层模块、31 个子页签：
 
 | 模块 key | 模块名称 | 子页签 | 页签数 |
 | --- | --- | --- | --- |
@@ -187,7 +187,7 @@ MOM 是丰麟云枢「业务域产品矩阵」中的制造运营域，承担**�
 
 ## 7. 角色与权限总览
 
-MOM 共 17 个权限码（`web/mom-app/src/constants.js` 与 `MomController` 一致）；其中成本域新增 2 个：`mom:cost:read`、`mom:cost:run`。
+MOM 共 17 个权限码（`frontend/apps/mom-app/src/constants.js` 与 `MomController` 一致）；其中成本域新增 2 个：`mom:cost:read`、`mom:cost:run`。
 
 | 权限码 | 说明 | 主要接口 |
 | --- | --- | --- |

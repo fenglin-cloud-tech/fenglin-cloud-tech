@@ -9,7 +9,7 @@
 | 编写人 | 业务域产品经理 |
 | 评审状态 | 待评审 |
 | 基线仓库 / commit | `fenglin-cloud-tech` / `main@3bc3683` |
-| 前端工程 | `web/grc-app`（`@fl/grc-app` v0.1.0，Vite 5179，ESM 产物 `grc-app.js`） |
+| 前端工程 | `frontend/apps/grc-app`（`@fl/grc-app` v0.1.0，Vite 5179，ESM 产物 `grc-app.js`） |
 | 关键文件 | `src/App.vue`（771 行）、`src/constants.js`、`src/permissions.js`、`src/api.js`、`src/components/`、`src/legal/`、`src/audit/`、`src/mock/` |
 | 上游文档 | [01-需求规格说明书.md](01-需求规格说明书.md)、[02-功能与工作流设计.md](02-功能与工作流设计.md) |
 | 下游文档 | [06-测试用例.md](06-测试用例.md)、[10-用户操作手册.md](10-用户操作手册.md) |

@@ -10,8 +10,8 @@
 | 评审状态 | 待评审（文档交付稿） |
 | 基线仓库 | `fenglin-cloud-tech` |
 | 基线分支 / commit | `main` / `3bc3683`（`3bc3683f4c9570b83d88a42be95ea5618c5e7654`，2026-12-21） |
-| 服务 | `domains/grc`（Maven 工件 `fl-biz-grc`，`spring.application.name=fl-biz-grc`，缺省端口 8091） |
-| 前端 | `web/grc-app`（`@fl/grc-app` v0.1.0，端口 5179，微应用入口 `/apps/grc`） |
+| 服务 | `backend/domains/grc`（Maven 工件 `fl-biz-grc`，`spring.application.name=fl-biz-grc`，缺省端口 8091） |
+| 前端 | `frontend/apps/grc-app`（`@fl/grc-app` v0.1.0，端口 5179，微应用入口 `/apps/grc`） |
 | 契约 | `ecosystem/contracts/openapi/grc.yaml`（62 path / 85 operation）、`ecosystem/contracts/events/fl.grc.*.v1.schema.json` |
 | 适用范围 | 合同全生命周期（FL-GRC-01 / P0-6）、法务与诉讼（GRC-02 / P2-09）、内控与审计（GRC-03 / P2-10） |
 | 编制口径 | 业务域产品矩阵（单元—能力—交付边界） |
@@ -52,9 +52,9 @@
 
 | 交付码 | 官方码 | 单元名称 | 工作台应用 | 路由 | 代码位置 | 优先级 | 交付状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P0-6 | FL-GRC-01 | 合同全生命周期 | `fl-ctr` | `/apps/grc` | `domains/grc`（`GrcController`、`GrcContractService` 等）、`web/grc-app` | P0 | 已实现（含种子数据） |
-| P2-09 | GRC-02 | 法务与诉讼 | `fl-grc-legal` | `/apps/grc?tab=legal` | `domains/grc`（`GrcLegalController`、`GrcLegalService`）、`web/grc-app/src/legal` | P2 | 已实现（含种子数据） |
-| P2-10 | GRC-03 | 内控与审计 | `fl-grc-audit` | `/apps/grc?tab=audit` | `domains/grc`（`GrcAuditController`、`GrcAuditService`）、`web/grc-app/src/audit` | P2 | 已实现（含种子数据） |
+| P0-6 | FL-GRC-01 | 合同全生命周期 | `fl-ctr` | `/apps/grc` | `backend/domains/grc`（`GrcController`、`GrcContractService` 等）、`frontend/apps/grc-app` | P0 | 已实现（含种子数据） |
+| P2-09 | GRC-02 | 法务与诉讼 | `fl-grc-legal` | `/apps/grc?tab=legal` | `backend/domains/grc`（`GrcLegalController`、`GrcLegalService`）、`frontend/apps/grc-app/src/legal` | P2 | 已实现（含种子数据） |
+| P2-10 | GRC-03 | 内控与审计 | `fl-grc-audit` | `/apps/grc?tab=audit` | `backend/domains/grc`（`GrcAuditController`、`GrcAuditService`）、`frontend/apps/grc-app/src/audit` | P2 | 已实现（含种子数据） |
 
 矩阵统计（`docs/industry-matrix/01-unit-industry-matrix.md` 第 136 行）：`GRC 合同风控 | 3 单元 | 27 项能力 | 22 通用 | 5 需配置 | 0 行业专属 | 0 未覆盖`。
 
@@ -72,15 +72,15 @@
 
 | 单元 | 归属域 | 与本域关系 | 交接方式 |
 | --- | --- | --- | --- |
-| 销售合同台账 | `domains/crm` | GRC 模式下 GRC 为合同 SoR，CRM 只保留商机与销售合同壳 | `POST /api/internal/grc/contracts`；事件 `fl.grc.contract.signed/terminated.v1` |
-| 应收与开票 | `domains/fin` | 本域**不落**应收计划，只发 `effective` 事件与税率/账期字段 | `fl.grc.contract.effective.v1` → `fin_ar_plan` |
-| 项目合同 | `domains/pm` | 本域**不维护**项目合同台账，只提供合同金额/税率/客户名投影 | `fl.grc.contract.effective.v1` → `pm_project_contract` |
+| 销售合同台账 | `backend/domains/crm` | GRC 模式下 GRC 为合同 SoR，CRM 只保留商机与销售合同壳 | `POST /api/internal/grc/contracts`；事件 `fl.grc.contract.signed/terminated.v1` |
+| 应收与开票 | `backend/domains/fin` | 本域**不落**应收计划，只发 `effective` 事件与税率/账期字段 | `fl.grc.contract.effective.v1` → `fin_ar_plan` |
+| 项目合同 | `backend/domains/pm` | 本域**不维护**项目合同台账，只提供合同金额/税率/客户名投影 | `fl.grc.contract.effective.v1` → `pm_project_contract` |
 | 电子签章平台 | 第三方 / 平台生态 | 本域**未实现**电子签章（无 CA、无时间戳、无签章图） | 【缺口】见 07 章与 02 文档 |
 | 文件存储 | 平台对象存储 | 本域**未实现**合同文件本体存储，仅登记 `file_name/file_ref/file_hash` | 【缺口】 |
 
 ## 3. 模块清单
 
-### 3.1 后端（`domains/grc`，18 个 Java 类）
+### 3.1 后端（`backend/domains/grc`，18 个 Java 类）
 
 | 模块 | 主要类 | 数据表 | 表数 | 对外操作 |
 | --- | --- | --- | --- | --- |
@@ -95,7 +95,7 @@
 
 > 表数实测：`db/migration/V1__init.sql` 12 张、`V4__legal_audit.sql` 19 张、`V2__outbox.sql` 2 张，合计 33 张；RLS 覆盖 31 张业务表（`postgresql/V100__grc_rls.sql` 12 张、`V101__grc_legal_audit_rls.sql` 19 张）。
 
-### 3.2 前端（`web/grc-app`）
+### 3.2 前端（`frontend/apps/grc-app`）
 
 | 目录 / 文件 | 职责 | 关键视图 |
 | --- | --- | --- |
@@ -111,7 +111,7 @@
 | 形态 | 产物 | 说明 |
 | --- | --- | --- |
 | 后端服务 | `fl-biz-grc`（Spring Boot 3 + JDBC + Flyway） | H2 内存库（开发）/ PostgreSQL（`postgres` profile） |
-| 前端微应用 | `web/grc-app/dist/grc-app.js`（ESM lib，`name=FlGrcApp`）+ `grc-app.css` | 统一工作台在 `/apps/grc` 动态装载 |
+| 前端微应用 | `frontend/apps/grc-app/dist/grc-app.js`（ESM lib，`name=FlGrcApp`）+ `grc-app.css` | 统一工作台在 `/apps/grc` 动态装载 |
 | 数据库 | `fl_grc` | 迁移 8 个脚本（`db/migration` 6 + `db/postgresql` 2） |
 | 契约 | `grc.yaml`（62 path / 85 op）+ 8 个事件 schema | OpenAPI 3.0.3、JSON Schema |
 
@@ -197,20 +197,20 @@ flowchart LR
 
 | 类别 | 路径 | 本次引用内容 |
 | --- | --- | --- |
-| 代码 | `domains/grc/src/main/java/com/fenglin/cloud/grc/` | `GrcController`、`GrcContractService`、`GrcMasterDataService`、`GrcMilestoneService`、`GrcReminderService`、`GrcInternalController/Service`、`GrcLegalController/Service`、`GrcAuditController/Service`、`GrcSupport`、`GrcLegalAuditSupport`、`GrcRepository`、`GrcTopics` |
-| 迁移 | `domains/grc/src/main/resources/db/migration/V1__init.sql`（12 表）、`V2__outbox.sql`、`V3__seed.sql`、`V4__legal_audit.sql`（19 表）、`V5__seed_legal_audit.sql`、`V6__cross_domain.sql` | 33 张表、索引、种子、跨域字段 |
-| 迁移 | `domains/grc/src/main/resources/db/postgresql/V100__grc_rls.sql`、`V101__grc_legal_audit_rls.sql` | 31 张业务表 RLS |
-| 配置 | `domains/grc/src/main/resources/application.yml` | 端口 8091、数据源、Flyway、事件、审计、32KB 请求头 |
+| 代码 | `backend/domains/grc/src/main/java/com/fenglin/cloud/grc/` | `GrcController`、`GrcContractService`、`GrcMasterDataService`、`GrcMilestoneService`、`GrcReminderService`、`GrcInternalController/Service`、`GrcLegalController/Service`、`GrcAuditController/Service`、`GrcSupport`、`GrcLegalAuditSupport`、`GrcRepository`、`GrcTopics` |
+| 迁移 | `backend/domains/grc/src/main/resources/db/migration/V1__init.sql`（12 表）、`V2__outbox.sql`、`V3__seed.sql`、`V4__legal_audit.sql`（19 表）、`V5__seed_legal_audit.sql`、`V6__cross_domain.sql` | 33 张表、索引、种子、跨域字段 |
+| 迁移 | `backend/domains/grc/src/main/resources/db/postgresql/V100__grc_rls.sql`、`V101__grc_legal_audit_rls.sql` | 31 张业务表 RLS |
+| 配置 | `backend/domains/grc/src/main/resources/application.yml` | 端口 8091、数据源、Flyway、事件、审计、32KB 请求头 |
 | 契约 | `ecosystem/contracts/openapi/grc.yaml` | 62 path / 85 operation |
 | 事件 | `ecosystem/contracts/events/fl.grc.*.v1.schema.json` | 8 个事件主题 |
-| 权限 | `platform/iam/src/main/resources/db/migration/V13__grc_permissions.sql`、`V29__grc_legal_audit_permissions.sql` | 11 个权限码与角色映射 |
-| 前端 | `web/grc-app/src/`（`App.vue`、`permissions.js`、`api.js`、`constants.js`、`components/`、`legal/`、`audit/`、`mock/`） | 页签、视角、组件行数、mock 开关 |
-| 工作台 | `domains/workbench/src/main/resources/db/migration/V23__grc_legal_audit_apps.sql` | 三个应用注册 |
+| 权限 | `backend/platform/iam/src/main/resources/db/migration/V13__grc_permissions.sql`、`V29__grc_legal_audit_permissions.sql` | 11 个权限码与角色映射 |
+| 前端 | `frontend/apps/grc-app/src/`（`App.vue`、`permissions.js`、`api.js`、`constants.js`、`components/`、`legal/`、`audit/`、`mock/`） | 页签、视角、组件行数、mock 开关 |
+| 工作台 | `backend/domains/workbench/src/main/resources/db/migration/V23__grc_legal_audit_apps.sql` | 三个应用注册 |
 | 架构 | `docs/architecture/01–07` | 三层架构、多租户、等保三级、SLO、事件机制 |
 | 矩阵 | `docs/industry-matrix/01-unit-industry-matrix.md`、`02-gap-module-catalog.md` | 单元行、缺口模块 `GRC-V01` |
 | 性能 | `docs/perf/` | 无 GRC 专项压测（见 07 文档标注） |
-| 部署 | `deploy/docker-compose.yml`、`deploy/helm/fenglin-cloud-hub/values.yaml`、`web/grc-app/scripts/start-local.sh` | 服务定义、库列表、本地启动 |
-| 测试 | `domains/grc/src/test/java/com/fenglin/cloud/grc/`（17 个测试类）、`web/grc-app/src/**/__tests__`（12 个 spec） | 33 个后端用例、前端单测 |
+| 部署 | `deploy/docker-compose.yml`、`infra/manifests/helm/fenglin-cloud-hub/values.yaml`、`frontend/apps/grc-app/scripts/dev/start-local.sh` | 服务定义、库列表、本地启动 |
+| 测试 | `backend/domains/grc/src/test/java/com/fenglin/cloud/grc/`（17 个测试类）、`frontend/apps/grc-app/src/**/__tests__`（12 个 spec） | 33 个后端用例、前端单测 |
 
 ### 6.2 标注约定（贯穿全部文档）
 
@@ -250,7 +250,7 @@ flowchart LR
 ```bash
 JAVA_HOME=/home/trae/toolchain/jdk-21.0.13.1+2 \
 PATH=$JAVA_HOME/bin:/home/trae/toolchain/apache-maven-3.9.9/bin:$PATH \
-mvn -o -pl domains/grc test
+mvn -o -pl backend/domains/grc test
 ```
 
 结果：`Tests run: 33, Failures: 2, Errors: 0, Skipped: 0`（通过 31，失败 2）。两条失败均为**日期敏感用例**，非功能缺陷：

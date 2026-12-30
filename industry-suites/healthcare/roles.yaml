@@ -1,11 +1,11 @@
 # 丰麟云枢 · 医疗健康行业套件 角色与权限
 # 运营后台角色复用 IAM 既有角色；门诊闭环新增 CLN_* 行业角色（TENANT），
-# 权限码已登记 platform/suite/src/main/resources/suite/permission-catalog.txt 与 role-catalog.txt。
-# 事实来源：platform/iam/src/main/resources/db/migration/V*__*_permissions.sql、V2__seed.sql、V103/V104、
+# 权限码已登记 backend/platform/suite/src/main/resources/suite/permission-catalog.txt 与 role-catalog.txt。
+# 事实来源：backend/platform/iam/src/main/resources/db/migration/V*__*_permissions.sql、V2__seed.sql、V103/V104、
 # docs/vertical-prd/01-healthcare/README.md §3。
 suite: healthcare
 version: 1.0.0
-permission_source: platform/iam role_permission
+permission_source: backend/platform/iam role_permission
 role_model:
   tenant_bound: true
   data_scope: 未实现行级数据范围（@DataScope 仍为平台缺口），角色仅控制功能权限
@@ -96,7 +96,7 @@ roles:
     permission_count: 26
     permissions: [ai:assistant:ask, att:clock, att:read, bi:dashboard:read, eam:facility:book, eam:facility:read, eam:visitor:read, eam:visitor:write, expense.report.read, expense.report.submit, hcm:perf:read, hcm:perf:write, hcm:read, hcm:training:read, hcm:training:write, oac:admin:read, oac:archive:borrow, oac:archive:read, oac:knowledge:read, oac:knowledge:write, oac:read, pay:payslip:read, workbench.access, workbench:app:subscribe, workbench:message:write, workbench:read]
   # ---------------------------------------------------------------- 门诊闭环新增行业角色（TENANT）
-  # 角色码须先在 IAM 落库；已登记 platform/suite/role-catalog.txt 白名单。
+  # 角色码须先在 IAM 落库；已登记 backend/platform/suite/role-catalog.txt 白名单。
   - role_code: CLN_REGISTRATION_CLERK
     role_name: 挂号员
     role_type: TENANT

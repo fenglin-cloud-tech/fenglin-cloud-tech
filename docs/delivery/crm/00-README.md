@@ -9,8 +9,8 @@
 | 文档版本 | V1.0 |
 | 基线仓库 | `fenglin-cloud-tech` |
 | 基线分支 / 提交 | `main` / `3bc3683` |
-| 服务代码 | `domains/crm`（服务名 `fl-biz-crm`，端口 `8095`） |
-| 前端代码 | `web/crm-app`、`web/pos` |
+| 服务代码 | `backend/domains/crm`（服务名 `fl-biz-crm`，端口 `8095`） |
+| 前端代码 | `frontend/apps/crm-app`、`frontend/apps/pos` |
 | 契约文件 | `ecosystem/contracts/openapi/crm.yaml`、`ecosystem/contracts/openapi/crm-retail.yaml` |
 | 编写角色 | 业务域产品经理 |
 | 评审角色 | 产品规划师、平台架构师、研发负责人、质量负责人、安全负责人 |
@@ -106,12 +106,12 @@ graph LR
 
 | 优先级 | 来源类型 | 具体路径 | 采信规则 |
 | --- | --- | --- | --- |
-| P0 | 数据库迁移脚本 | `domains/crm/src/main/resources/db/migration/V1__init.sql` ~ `V10__seed_retail.sql`、`db/postgresql/V100__crm_rls.sql` ~ `V103__crm_retail_rls.sql` | 表结构、字段、唯一键以迁移为准 |
-| P0 | 后端源码 | `domains/crm/src/main/java/com/fenglin/cloud/crm/` | 状态机迁移、校验规则、幂等键、错误码以源码为准 |
+| P0 | 数据库迁移脚本 | `backend/domains/crm/src/main/resources/db/migration/V1__init.sql` ~ `V10__seed_retail.sql`、`db/postgresql/V100__crm_rls.sql` ~ `V103__crm_retail_rls.sql` | 表结构、字段、唯一键以迁移为准 |
+| P0 | 后端源码 | `backend/domains/crm/src/main/java/com/fenglin/cloud/crm/` | 状态机迁移、校验规则、幂等键、错误码以源码为准 |
 | P0 | OpenAPI 契约 | `ecosystem/contracts/openapi/crm.yaml`、`crm-retail.yaml` | 对外接口路径、参数、响应结构以契约为准 |
 | P1 | 事件 Schema | `ecosystem/contracts/events/fl.crm.*.v1.schema.json`（24 个） | 事件字段与语义以 Schema 为准 |
-| P1 | 权限迁移 | `platform/iam/src/main/resources/db/migration/V126__crm_retail_permissions.sql` | 权限点与角色分配以迁移为准 |
-| P1 | 前端源码 | `web/crm-app/src/`、`web/pos/src/` | 页面结构、交互、视角权限以前端为准 |
+| P1 | 权限迁移 | `backend/platform/iam/src/main/resources/db/migration/V126__crm_retail_permissions.sql` | 权限点与角色分配以迁移为准 |
+| P1 | 前端源码 | `frontend/apps/crm-app/src/`、`frontend/apps/pos/src/` | 页面结构、交互、视角权限以前端为准 |
 | P2 | 既有设计文档 | `docs/design/04-接口与错误码.md`、`docs/architecture/`、`docs/industry-matrix/01-unit-industry-matrix.md`、`02-gap-module-catalog.md` | 仅作交叉印证；与 P0 冲突时以 P0 为准 |
 | P2 | 性能文档 | `docs/perf/01-压测方案.md`、`03-结果与SLO对照.md`、`04-瓶颈定位与优化.md`、`05-容量模型`、`09-第二轮性能补强`、`10-P4-release 收口`、`docs/architecture/04-性能指标与SLO.md` | 性能数据引用来源 |
 
@@ -121,9 +121,9 @@ graph LR
 
 | 冲突点 | 其他来源记载 | P0 代码实证 | 采信结论 |
 | --- | --- | --- | --- |
-| POS 前端交付状态 | `docs/industry-matrix/02-gap-module-catalog.md` 记载"POS 前端页签待交付、离线补单未实现" | `web/pos` 已交付 4 个模块（收银台/促销/全渠道/门店库存，61 文件）；`CrmRetailPosService` 已实现 `offline=true` + `clientOrderNo` 幂等补传 | 以代码为准：POS 前端已交付；离线能力为"幂等补传"，**无本地队列**，矩阵文档记载已过时 |
-| `SALES_REP` 零售权限点数量 | 早期设计口径为 10 个权限点 | `platform/iam/src/main/resources/db/migration/V126__crm_retail_permissions.sql` 实为 **9 个**，且**未包含 `crm:pos:shift`** | 以迁移为准：9 点；以 `SALES_REP` 登录的收银员无法自助开班与交班，须由 `SALES_MANAGER` 或管理员代操作。如需收银员自助交班，须新增 IAM 增量迁移补授该权限点 |
-| 零售域表数量 | 早期设计口径为 22 张 | `domains/crm/src/main/resources/db/migration/V9__retail_pos.sql` 实为 **23 张** `CREATE TABLE` | 以迁移为准：23 张（详见 `03-数据库设计.md`） |
+| POS 前端交付状态 | `docs/industry-matrix/02-gap-module-catalog.md` 记载"POS 前端页签待交付、离线补单未实现" | `frontend/apps/pos` 已交付 4 个模块（收银台/促销/全渠道/门店库存，61 文件）；`CrmRetailPosService` 已实现 `offline=true` + `clientOrderNo` 幂等补传 | 以代码为准：POS 前端已交付；离线能力为"幂等补传"，**无本地队列**，矩阵文档记载已过时 |
+| `SALES_REP` 零售权限点数量 | 早期设计口径为 10 个权限点 | `backend/platform/iam/src/main/resources/db/migration/V126__crm_retail_permissions.sql` 实为 **9 个**，且**未包含 `crm:pos:shift`** | 以迁移为准：9 点；以 `SALES_REP` 登录的收银员无法自助开班与交班，须由 `SALES_MANAGER` 或管理员代操作。如需收银员自助交班，须新增 IAM 增量迁移补授该权限点 |
+| 零售域表数量 | 早期设计口径为 22 张 | `backend/domains/crm/src/main/resources/db/migration/V9__retail_pos.sql` 实为 **23 张** `CREATE TABLE` | 以迁移为准：23 张（详见 `03-数据库设计.md`） |
 
 > 建议由产品规划师在下一轮矩阵基线中同步修订"POS 前端待交付"条目，避免售前口径偏差；`SALES_REP` 交班权限缺口需在实施配置阶段明确责任分工。
 
@@ -135,17 +135,17 @@ graph LR
 
 | 单元编号 | 单元名称 | 后端入口 | 前端模块 | 独立交付能力 |
 | --- | --- | --- | --- | --- |
-| CRM-V01 | 客户与联系人 | `CrmAccountService`、`CrmController` | `web/crm-app` account（客户 360 / 时间线） | 客户主数据、联系人、活动轨迹、客户 360 聚合 |
-| CRM-V02 | 线索与商机 | `CrmLeadService`、`CrmOpportunityService` | `web/crm-app` lead（列表 / 看板） | 线索登记与转化、商机阶段推进与赢单/丢单、销售漏斗 |
-| CRM-V03 | 报价与合同 | `CrmQuoteService`、`CrmContractService` | `web/crm-app` quote（报价 / 合同） | 报价多版本、折扣审批、转合同、合同生命周期、GRC 联动 |
-| CRM-V05 | 销售订单与履约 | `CrmOrderService`、`CrmOrderController` | `web/crm-app` order（订单 / 履约） | 订单确认、库存分配、发货签收、退货、回款、开票 |
-| CRM-V09 | 会员与营销 | `CrmMemberService`、`CrmCampaignService` | `web/crm-app` member | 会员等级、积分台账、优惠券核销、分群、活动与 ROI |
-| CRM-V10 | 售后服务 | `CrmServiceService` | `web/crm-app` service | 服务工单、派单、服务合同、维保计划、备件、回访 |
-| CRM-V11 | 渠道管理 | `CrmChannelService` | `web/crm-app` channel | 经销商准入、渠道政策与价格、返利规则与结算、渠道订单、库存上报 |
-| CRM-R01 | 零售门店与 POS | `CrmRetailPosService`、`CrmPosController` | `web/pos` cashier | 门店/收银台主数据、班次、开单、混合支付、退款、交班、日结 |
-| CRM-R02 | 促销与定价 | `CrmRetailPromotionService` | `web/pos` promo | 促销活动与规则、优先级计算、优惠分摊、定价试算与留痕 |
-| CRM-R03 | 全渠道订单与履约 | `CrmRetailOmniService`、`CrmOmniController` | `web/pos` omni | 渠道接入、订单路由、拆单、发货/备货/自提核销 |
-| CRM-R04 | 渠道库存与对账 | `CrmRetailInventoryService` | `web/pos` stock | 门店库存台账、预留与出库、库存对账与确认 |
+| CRM-V01 | 客户与联系人 | `CrmAccountService`、`CrmController` | `frontend/apps/crm-app` account（客户 360 / 时间线） | 客户主数据、联系人、活动轨迹、客户 360 聚合 |
+| CRM-V02 | 线索与商机 | `CrmLeadService`、`CrmOpportunityService` | `frontend/apps/crm-app` lead（列表 / 看板） | 线索登记与转化、商机阶段推进与赢单/丢单、销售漏斗 |
+| CRM-V03 | 报价与合同 | `CrmQuoteService`、`CrmContractService` | `frontend/apps/crm-app` quote（报价 / 合同） | 报价多版本、折扣审批、转合同、合同生命周期、GRC 联动 |
+| CRM-V05 | 销售订单与履约 | `CrmOrderService`、`CrmOrderController` | `frontend/apps/crm-app` order（订单 / 履约） | 订单确认、库存分配、发货签收、退货、回款、开票 |
+| CRM-V09 | 会员与营销 | `CrmMemberService`、`CrmCampaignService` | `frontend/apps/crm-app` member | 会员等级、积分台账、优惠券核销、分群、活动与 ROI |
+| CRM-V10 | 售后服务 | `CrmServiceService` | `frontend/apps/crm-app` service | 服务工单、派单、服务合同、维保计划、备件、回访 |
+| CRM-V11 | 渠道管理 | `CrmChannelService` | `frontend/apps/crm-app` channel | 经销商准入、渠道政策与价格、返利规则与结算、渠道订单、库存上报 |
+| CRM-R01 | 零售门店与 POS | `CrmRetailPosService`、`CrmPosController` | `frontend/apps/pos` cashier | 门店/收银台主数据、班次、开单、混合支付、退款、交班、日结 |
+| CRM-R02 | 促销与定价 | `CrmRetailPromotionService` | `frontend/apps/pos` promo | 促销活动与规则、优先级计算、优惠分摊、定价试算与留痕 |
+| CRM-R03 | 全渠道订单与履约 | `CrmRetailOmniService`、`CrmOmniController` | `frontend/apps/pos` omni | 渠道接入、订单路由、拆单、发货/备货/自提核销 |
+| CRM-R04 | 渠道库存与对账 | `CrmRetailInventoryService` | `frontend/apps/pos` stock | 门店库存台账、预留与出库、库存对账与确认 |
 
 ### 4.2 与相邻产品域的边界
 
@@ -154,7 +154,7 @@ graph LR
 | 供应链 SCM | `ecosystem/contracts/openapi/scm.yaml` | 发起预留/出库/退货/释放请求，处理失败回滚 | 真实库存持有与仓库作业 | `fl.crm.order-inventory-sync`（默认 `false`） |
 | 财务 FIN | `ecosystem/contracts/openapi/fin.yaml` | 发起开票/收款请求，接收发票与收款投影 | 总账、发票、收款核销 | `fl.crm.order-finance-sync`（默认 `false`） |
 | 治理合规 GRC | `ecosystem/contracts/openapi/grc.yaml` | 合同创建、提交、签署、生效、终止 | 合同合规审查与归档 | 无独立开关，地址 `fl.crm.grc-base-url` |
-| 平台 IAM | `platform/iam/.../V126__crm_retail_permissions.sql` | 声明权限点，消费鉴权结果 | 身份、租户、角色、权限 | `fl.tenancy.rls.enabled`（默认 `true`） |
+| 平台 IAM | `backend/platform/iam/.../V126__crm_retail_permissions.sql` | 声明权限点，消费鉴权结果 | 身份、租户、角色、权限 | `fl.tenancy.rls.enabled`（默认 `true`） |
 | 商品中心 | ⚠ 未实现（CRM-V04 未交付） | 通过 SCM 商品接口或本地库存 SKU 兜底 | 商品主数据、品类、条码 | — |
 | 电商连接器 | ⚠ 未实现（PLT-V04 未交付） | 通过全渠道接入 API 被动接收订单 | 平台订单拉取与映射 | — |
 
@@ -183,7 +183,7 @@ graph LR
 | G-02 | 零售定价 | 优惠券叠加与 POS 抵扣 | ⚠ 未实现 | 券仅有独立核销接口 `POST /api/crm/coupons/{id}/redeem`，不参与 `pricing/calculate`，不抵扣 POS 订单金额 | 券用于会员运营闭环，不用于收银台结算 |
 | G-03 | 全渠道 | 线上订单退货 / 全渠道退货 | ⚠ 未实现 | `CrmOmniController` 无退货端点；退货仅存在于销售订单（`/orders/returns`）与 POS 退款（`/pos/orders/{id}/refunds`） | 线上退货需走销售订单退货流程或线下 POS 退款 |
 | G-04 | POS 离线 | 断网本地队列与自动补传 | ⚠ 未实现 | 前端无 IndexedDB / localStorage 队列；仅支持 `offline=true` 标记 + `clientOrderNo` 幂等，需人工重新提交 | 弱网门店需保证网络；断网期间开单须记录纸质单并事后补录 |
-| G-05 | 商品主数据 | 称重商品、条码主数据、品类中心（CRM-V04） | ⚠ 未实现 | `crm-retail.yaml` 无商品接口；`web/pos` 商品来源为 `/api/scm/products`，失败回退 `/api/crm/retail/inventory`；无条码字段主数据 | 条码仅作为 `skuCode` 手工录入/扫码枪输入；称重商品需按整件 SKU 建档 |
+| G-05 | 商品主数据 | 称重商品、条码主数据、品类中心（CRM-V04） | ⚠ 未实现 | `crm-retail.yaml` 无商品接口；`frontend/apps/pos` 商品来源为 `/api/scm/products`，失败回退 `/api/crm/retail/inventory`；无条码字段主数据 | 条码仅作为 `skuCode` 手工录入/扫码枪输入；称重商品需按整件 SKU 建档 |
 | G-06 | POS 交互 | 挂单取单列表持久化 | ◐ 部分实现 | 挂单即创建 `PENDING_PAYMENT` 订单，通过订单列表继续收款；无独立"挂单池"视图 | 收银员用"待支付订单"入口恢复挂单 |
 | G-07 | 促销 | 组合促销、满赠、限时特价、渠道返利表达式 | ⚠ 未实现 | 促销类型枚举仅 `FULL_REDUCTION` / `PERCENT_DISCOUNT` / `THRESHOLD_DISCOUNT` 三类 | 复杂促销需拆为多条规则或线下执行 |
 | G-08 | 生态 | 电商平台连接器（PLT-V04） | ⚠ 未实现 | 全渠道订单仅通过 `POST /api/crm/omni/orders` 被动接入，无平台拉单/推送适配器 | 需由集成方自行完成平台订单到 CRM 契约的映射 |
@@ -192,7 +192,7 @@ graph LR
 
 ### 6.1 前后端枚举口径差异明细（G-09）
 
-| 序号 | 字典项 | 前端 `web/crm-app` 取值 | 后端枚举取值 | 处置建议 |
+| 序号 | 字典项 | 前端 `frontend/apps/crm-app` 取值 | 后端枚举取值 | 处置建议 |
 | --- | --- | --- | --- | --- |
 | 1 | 客户等级 `ACCOUNT_LEVELS` | `A/B/C/D` | `KA/A/B/C` | 前端改为 `KA/A/B/C` |
 | 2 | 线索状态 `LEAD_STATUSES` | 含 `CONTACTED`、`LOST` | `NEW/QUALIFIED/CONVERTED/INVALID` | 去掉 `CONTACTED/LOST`，补 `INVALID` |
@@ -215,7 +215,7 @@ graph LR
 | 目录 | 每份文档第 2 段为「目录」，锚点链接形式 |
 | 变更记录 | 每份文档末段为「变更记录」表，字段：版本、日期、修订人、修订说明、影响章节 |
 | 图表 | 流程/状态/架构用 Mermaid；结构化信息用表格；不引入外部图片依赖 |
-| 路径引用 | 一律使用仓库相对路径，形如 `domains/crm/src/main/java/com/fenglin/cloud/crm/CrmRetailPosService.java`，不回链到外部地址 |
+| 路径引用 | 一律使用仓库相对路径，形如 `backend/domains/crm/src/main/java/com/fenglin/cloud/crm/CrmRetailPosService.java`，不回链到外部地址 |
 | 错误码 | 统一使用 `FL1004xx` / `FL1005xx` / `FL1106xx` / `FL1107xx` 段位，与 `docs/design/04-接口与错误码.md` 一致 |
 | 金额与比率 | 金额 `DECIMAL(20,2)` 单位元；折扣率 `DECIMAL(8,4)` 小数口径（`0.10` = 10%）；数量与单价 `DECIMAL(20,4)` |
 | 状态标记 | 使用第 5 章四级标记，不自定义 |

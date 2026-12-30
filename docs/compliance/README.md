@@ -57,17 +57,17 @@
 
 | 类型 | 文件 | 说明 |
 | --- | --- | --- |
-| 功能 | `platform/iam` 三员控制台 | `SYSTEM_ADMIN`/`SECURITY_ADMIN`/`SECURITY_AUDITOR` 与 `PLATFORM_ADMIN` 解耦；用户与授权、密钥与策略、审计查询三个独立入口；互斥权限组 + 登录/接口双层校验 |
-| 功能 | `platform/iam` 账号生命周期 | 一次性激活令牌（库内仅存摘要，24h）、首次改密、`token_version` 停用即时生效；网关 `TokenRevocationFilter` |
-| 功能 | `platform/common` 服务间认证 | `ServiceTokenService`（HMAC-SHA256 + nonce 防重放）、`ServiceAuthFilter`（fail-closed）、出站拦截器 |
-| 功能 | `platform/common` 密钥与国密 | `KmsProvider`/`LocalKmsProvider`（文件/环境变量，预留云 KMS/HSM）、轮换审计、SM3/SM2（BC 1.78） |
-| 功能 | `platform/audit` 锚定 | `audit_anchor`（只追加）+ 日终签名 + 区间/锚定校验 + `audit_event.hash_algo`（可选 SM3） |
-| 功能 | `platform/eventbus` | Kafka `SASL_SSL`/truststore 配置基线（`KafkaSecurityConfig`） |
-| 功能 | `domains/pay|expense|bi` | 变更类操作审计埋点与断言测试 |
+| 功能 | `backend/platform/iam` 三员控制台 | `SYSTEM_ADMIN`/`SECURITY_ADMIN`/`SECURITY_AUDITOR` 与 `PLATFORM_ADMIN` 解耦；用户与授权、密钥与策略、审计查询三个独立入口；互斥权限组 + 登录/接口双层校验 |
+| 功能 | `backend/platform/iam` 账号生命周期 | 一次性激活令牌（库内仅存摘要，24h）、首次改密、`token_version` 停用即时生效；网关 `TokenRevocationFilter` |
+| 功能 | `backend/platform/common` 服务间认证 | `ServiceTokenService`（HMAC-SHA256 + nonce 防重放）、`ServiceAuthFilter`（fail-closed）、出站拦截器 |
+| 功能 | `backend/platform/common` 密钥与国密 | `KmsProvider`/`LocalKmsProvider`（文件/环境变量，预留云 KMS/HSM）、轮换审计、SM3/SM2（BC 1.78） |
+| 功能 | `backend/platform/audit` 锚定 | `audit_anchor`（只追加）+ 日终签名 + 区间/锚定校验 + `audit_event.hash_algo`（可选 SM3） |
+| 功能 | `backend/platform/eventbus` | Kafka `SASL_SSL`/truststore 配置基线（`KafkaSecurityConfig`） |
+| 功能 | `backend/domains/pay|expense|bi` | 变更类操作审计埋点与断言测试 |
 | 治理 | `V36→V102`、`V4→V103`、`V6→V103` | 迁移号段重编号 + 存量库修复脚本 + [数据库迁移版本规范](../architecture/07-数据库迁移版本规范.md) |
 | 文档 | `05-技术加固/服务间认证与Kafka传输安全.md`、`TDE方案与实施步骤.md`、`审计WORM与锚定.md` | 取舍说明、国密依赖许可、TDE 步骤、对象存储 WORM 适配 |
 | 状态 | `02-控制项对照表.csv` | CE-09/CE-11/CE-31 按实测证据升为“已实现”（技术缺口 45 → 42）；md 改为与 CSV 同源生成 |
-| 前端 | `web/admin` | 三个控制台路由与页面、登录 MFA/首次改密流程 |
+| 前端 | `frontend/admin` | 三个控制台路由与页面、登录 MFA/首次改密流程 |
 | 证据 | [`08-送测证据包/20261219T201024Z-5612695`](08-送测证据包/README.md) | PG 环境 **17 项 0 FAIL / 0 SKIP**：646 用例、392 冒烟、三员 40 项实录、MFA 实录、服务间认证、KMS/国密、锚定 + 区间比对 + 归档 |
 | 脚本 | `scripts/compliance/collect-evidence.sh` | 第 14 项新增签名/区间比对/归档三项判定；新增逐项 `00-证据项清单.csv`（命令/时间/环境/SHA） |
 
@@ -83,8 +83,8 @@
 | 模板 | [`09-三员任命与职责分离.md`](09-三员任命与职责分离.md) | 三员任命书 + 职责分离矩阵 + 代码对应关系 |
 | 台账 | [`10-制度台账与签署清单.md`](10-制度台账与签署清单.md) | 12 份制度状态与责任人/截止日 |
 | 索引 | [`11-送测材料索引.md`](11-送测材料索引.md) | 送测索要项 → 仓库文件 / 客户侧提供 |
-| 修复 | `platform/iam/.../AuthService.java` | MFA 挑战通过后补写 `TenantContext.setActor`，修复 PostgreSQL + RLS 下平台管理员被误判无权限 |
-| 修复 | `scripts/backup/pg-backup.sh` | manifest 查询补 `-d postgres`；加锁前 `mkdir -p` |
+| 修复 | `backend/platform/iam/.../AuthService.java` | MFA 挑战通过后补写 `TenantContext.setActor`，修复 PostgreSQL + RLS 下平台管理员被误判无权限 |
+| 修复 | `scripts/ops/backup/pg-backup.sh` | manifest 查询补 `-d postgres`；加锁前 `mkdir -p` |
 
 ### 4.2 历史版本（V1.0，`fd29ab3`）
 
@@ -94,7 +94,7 @@ V1.0 的计数为 4 / 33 / 52 / 12，已随 `p3-security` 安全底座与 P50 �
 
 | 类型 | 文件 | 说明 |
 | --- | --- | --- |
-| 迁移 | `platform/iam/.../V106__identity_hardening.sql` | 新增 `failed_login_count`/`locked_until`/`last_failed_login_at` 与 `iam_password_history`；内置种子摘要替换为不可用占位串 |
+| 迁移 | `backend/platform/iam/.../V106__identity_hardening.sql` | 新增 `failed_login_count`/`locked_until`/`last_failed_login_at` 与 `iam_password_history`；内置种子摘要替换为不可用占位串 |
 | 功能 | `AuthService` / `IamRepository` / `IdentityProperties` | 5 次失败锁定 15 分钟（可配置）、锁定窗口内统一 401 防枚举、到期自动解锁、锁定/解锁审计；口令历史最近 5 次不可复用、90 天到期强制改密、改密自增 `token_version`；MFA 先于改密 |
 | 功能 | `SeedCredentialBootstrap`（新增） | 种子账号默认不可登录，仅由 `FL_SEED_CREDENTIALS` 注入且必须过口令策略；未注入即告警并保持不可用 |
 | 管理端 | `POST /api/admin/console/users/{id}/unlock` | 手工解锁（`admin.user.write`）并写审计 `ADMIN_CONSOLE_USER_UNLOCK` |
@@ -112,12 +112,12 @@ V1.0 的计数为 4 / 33 / 52 / 12，已随 `p3-security` 安全底座与 P50 �
 python3 - <<'PY'
 import re,glob
 tables=set(); rls=set()
-for f in glob.glob('domains/*/src/main/resources/db/migration/*.sql'):
+for f in glob.glob('backend/domains/*/src/main/resources/db/migration/*.sql'):
     s=open(f).read()
     for m in re.finditer(r'CREATE TABLE\s+(?:IF NOT EXISTS\s+)?([a-zA-Z0-9_]+)\s*\((.*?)\n\);',s,re.S|re.I):
         if 'tenant_id' in [c.lower() for c in re.findall(r'^\s*([a-zA-Z0-9_]+)\s+',m.group(2),re.M)]:
             tables.add(m.group(1).lower())
-for f in glob.glob('domains/*/src/main/resources/db/postgresql/*.sql'):
+for f in glob.glob('backend/domains/*/src/main/resources/db/postgresql/*.sql'):
     rls|={m.group(1).lower() for m in re.finditer(r'ALTER TABLE\s+([a-zA-Z0-9_]+)\s+ENABLE ROW LEVEL SECURITY',open(f).read(),re.I)}
 print(len(tables), len(tables&rls), len(tables-rls))
 PY

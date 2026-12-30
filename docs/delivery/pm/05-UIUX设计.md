@@ -7,8 +7,8 @@
 | 文档编号 | FL-PM-DOC-05 |
 | 文档版本 | V1.0 |
 | 基线仓库 / 提交 | `fenglin-cloud-tech` / `3bc3683` |
-| 前端工程 | `web/pm-app`（Vue 3.5 + Vite 5 单文件组件，ESM lib 构建产物 `pm-app.js`） |
-| 设计系统 | `web/pm-app/src/styles.css`（2487 行，`.pm-` 前缀限定作用域） |
+| 前端工程 | `frontend/apps/pm-app`（Vue 3.5 + Vite 5 单文件组件，ESM lib 构建产物 `pm-app.js`） |
+| 设计系统 | `frontend/apps/pm-app/src/styles.css`（2487 行，`.pm-` 前缀限定作用域） |
 | 入口 | 工作台 `/apps/pm`，build 后由 `src/micro.js` 暴露 `mount/unmount` |
 | 密级 | 内部 |
 | 编写 / 评审 | 业务域产品经理 / 前端负责人、设计 |

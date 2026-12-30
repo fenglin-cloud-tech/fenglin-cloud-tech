@@ -11,7 +11,7 @@
 | 编写 | 业务域产品经理 |
 | 评审 | 设计负责人、前端负责人、实施负责人 |
 | 基线 | `fenglin-cloud-tech` main `3bc3683` |
-| 前端工程 | `web/eam-app`（Vue 3.5 + Vite，开发端口 5178） |
+| 前端工程 | `frontend/apps/eam-app`（Vue 3.5 + Vite，开发端口 5178） |
 | 关键文件 | `src/App.vue`、`src/constants.js`、`src/permissions.js`、`src/styles.css`、`src/components/**` |
 | 访问方式 | 工作台内嵌 `/apps/eam`；独立访问 `http://<host>:5178/` |
 
@@ -177,7 +177,7 @@ flowchart TB
 | 能耗与分摊 | `energy` | `FacilityEnergyView`、`MeterReadingDialog` | 抄表（展示上次读数并自动计算用量）、按面积/人数分摊、分摊结果按楼层展开 |
 | 物业工单 | `workorder` | `FacilityWorkOrderView`、`WorkOrderDialog` | 建单、受理、开工、完工、闭环、取消；列表按状态与类型筛选 |
 
-> 子页签定义见 `web/eam-app/src/constants.js#FACILITY_VIEWS`；「访客管理」按 `eam:visitor:read` 控制，其余按 `eam:facility:read`。
+> 子页签定义见 `frontend/apps/eam-app/src/constants.js#FACILITY_VIEWS`；「访客管理」按 `eam:visitor:read` 控制，其余按 `eam:facility:read`。
 
 ## 5. 交互规则
 

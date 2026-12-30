@@ -9,8 +9,8 @@
 | 产品单元 | 丰麟云财务（Fenglin Cloud Finance，简称 FIN）；含支付与代发单元 PAY |
 | 所属产品矩阵 | 丰麟云枢（Fenglin Cloud Hub）· 业务域产品矩阵 |
 | 基线仓库 | `fenglin-cloud-tech`，分支 `main`，基线提交 `3bc3683` |
-| 服务 | `domains/fin`（`fl-biz-fin`，端口 8088）、`domains/pay`（`fl-biz-pay`，端口 8092） |
-| 前端 | `web/fin-app`、`web/pay-app` |
+| 服务 | `backend/domains/fin`（`fl-biz-fin`，端口 8088）、`backend/domains/pay`（`fl-biz-pay`，端口 8092） |
+| 前端 | `frontend/apps/fin-app`、`frontend/apps/pay-app` |
 | 契约 | `ecosystem/contracts/openapi/fin.yaml`、`ecosystem/contracts/openapi/pay.yaml` |
 | 文档版本 | v1.0.1 |
 | 文档状态 | 已评审（基线版） |
@@ -52,15 +52,15 @@
 | --- | --- | --- | --- | --- |
 | 00 | `00-README.md` | 全体 | 文档集总览、取证方法、口径、规模统计 | 本文件 |
 | 01 | `01-需求规格说明书.md` | 产品、售前、研发 | 范围、角色、功能需求编号、非功能需求、验收标准 | `ecosystem/contracts/openapi/fin.yaml` 描述段、`docs/architecture` |
-| 02 | `02-功能与工作流设计.md` | 研发、测试 | 凭证/应收/应付/预算/结算/支付六大工作流、状态机、幂等、跨域事件 | `domains/fin/src/main/java/...`、`domains/pay/src/main/java/...` |
-| 03 | `03-数据库设计.md` | 研发、DBA | 53 张表清单、关键字段、索引与唯一约束、RLS、迁移版本 | `domains/fin/src/main/resources/db/**`、`domains/pay/src/main/resources/db/**` |
+| 02 | `02-功能与工作流设计.md` | 研发、测试 | 凭证/应收/应付/预算/结算/支付六大工作流、状态机、幂等、跨域事件 | `backend/domains/fin/src/main/java/...`、`backend/domains/pay/src/main/java/...` |
+| 03 | `03-数据库设计.md` | 研发、DBA | 53 张表清单、关键字段、索引与唯一约束、RLS、迁移版本 | `backend/domains/fin/src/main/resources/db/**`、`backend/domains/pay/src/main/resources/db/**` |
 | 04 | `04-接口文档.md` | 前端、集成方、测试 | 171 个操作、权限点、错误码、内部接口、行业接口 | `ecosystem/contracts/openapi/fin.yaml`、`pay.yaml`、各 Controller |
-| 05 | `05-UIUX设计.md` | 设计、前端 | 11 个页签信息架构、应收看板/应付/凭证/资金/支付页签交互规则 | `web/fin-app/src/**`、`web/pay-app/src/**` |
-| 06 | `06-测试用例.md` | 测试、研发 | 89 个自动化测试映射 + 手工用例、幂等/越权/关账/跨期场景 | `domains/fin/src/test/**`、`domains/pay/src/test/**` |
+| 05 | `05-UIUX设计.md` | 设计、前端 | 11 个页签信息架构、应收看板/应付/凭证/资金/支付页签交互规则 | `frontend/apps/fin-app/src/**`、`frontend/apps/pay-app/src/**` |
+| 06 | `06-测试用例.md` | 测试、研发 | 89 个自动化测试映射 + 手工用例、幂等/越权/关账/跨期场景 | `backend/domains/fin/src/test/**`、`backend/domains/pay/src/test/**` |
 | 07 | `07-性能测试报告.md` | 架构、运维、客户 | FIN 实测 P95、SLO 对照、瓶颈与优化、剩余风险 | `docs/perf/03`、`docs/perf/10`、`docs/architecture/04` |
-| 08 | `08-安全评估报告.md` | 安全、审计、客户 | 等保三级映射、SoD、RLS、审计、资金/支付敏感操作风险 | `docs/architecture/03`、`platform/common`、fin/pay 代码 |
+| 08 | `08-安全评估报告.md` | 安全、审计、客户 | 等保三级映射、SoD、RLS、审计、资金/支付敏感操作风险 | `docs/architecture/03`、`backend/platform/common`、fin/pay 代码 |
 | 09 | `09-部署运维手册.md` | 实施、运维 | 拓扑、端口、环境变量、迁移、健康检查、故障处置 | `deploy/docker-compose.yml`、各 `application.yml` |
-| 10 | `10-用户操作手册.md` | 财务经理、会计、出纳 | 三类角色的任务级操作步骤 | `web/fin-app`、`web/pay-app`、接口行为 |
+| 10 | `10-用户操作手册.md` | 财务经理、会计、出纳 | 三类角色的任务级操作步骤 | `frontend/apps/fin-app`、`frontend/apps/pay-app`、接口行为 |
 | 11 | `11-系统管理员手册.md` | 系统管理员、实施 | 科目、期间、汇率、权限、参数配置 | `FinAccountService`、`FinPeriodService`、`FinPartyService` |
 | 12 | `12-交付与验收清单.md` | 交付经理、客户 | 交付物清单、逐项验收标准、遗留项与签署 | 本文件集 + 仓库证据 |
 
@@ -74,12 +74,12 @@
 
 | 层级 | 事实源 | 取证方式 | 用于 |
 | --- | --- | --- | --- |
-| L1 代码 | `domains/fin/src/main/java/com/fenglin/cloud/fin/**`（47 个主代码文件，14,917 行；测试 37 类 76 用例）<br>`domains/pay/src/main/java/com/fenglin/cloud/pay/**`（14 个文件，2,926 行；测试 12 文件 13 用例） | 直接阅读服务、Controller、`FinSupport` | 状态机、校验规则、错误信息、凭证科目、编号规则 |
-| L2 迁移 | `domains/fin/src/main/resources/db/migration/V1~V11`、`db/postgresql/V100~V105`<br>`domains/pay/src/main/resources/db/migration/V1~V3`、`db/postgresql/V100` | 解析 DDL 与索引 | 表结构、唯一约束（幂等键）、RLS |
+| L1 代码 | `backend/domains/fin/src/main/java/com/fenglin/cloud/fin/**`（47 个主代码文件，14,917 行；测试 37 类 76 用例）<br>`backend/domains/pay/src/main/java/com/fenglin/cloud/pay/**`（14 个文件，2,926 行；测试 12 文件 13 用例） | 直接阅读服务、Controller、`FinSupport` | 状态机、校验规则、错误信息、凭证科目、编号规则 |
+| L2 迁移 | `backend/domains/fin/src/main/resources/db/migration/V1~V11`、`db/postgresql/V100~V105`<br>`backend/domains/pay/src/main/resources/db/migration/V1~V3`、`db/postgresql/V100` | 解析 DDL 与索引 | 表结构、唯一约束（幂等键）、RLS |
 | L3 契约 | `ecosystem/contracts/openapi/fin.yaml`（6,500 行，143 个操作）<br>`ecosystem/contracts/openapi/pay.yaml`（1,269 行，28 个操作） | 提取 path/method/operationId/x-permission | 接口清单、权限点 |
 | L4 架构 | `docs/architecture/01~07`、`docs/design-any/contracts/README.md`、`docs/vertical-prd/contracts/education.openapi.yaml` | 阅读规范章节 | 三层架构、SLO、等保三级、错误码分段、行业契约 |
 | L5 性能 | `docs/perf/01`、`03`、`09`、`10`、`k6/fin.js` | 引用实测表格 | 性能报告 |
-| L6 前端 | `web/fin-app/src/**`（11 页签、9 个业务模块目录）<br>`web/pay-app/src/**` | 阅读 `App.vue`、`constants.js`、`permissions.js` | 信息架构、交互规则 |
+| L6 前端 | `frontend/apps/fin-app/src/**`（11 页签、9 个业务模块目录）<br>`frontend/apps/pay-app/src/**` | 阅读 `App.vue`、`constants.js`、`permissions.js` | 信息架构、交互规则 |
 
 ### 3.2 关键取证命令（可复现）
 
@@ -91,17 +91,17 @@ git -C <repo> log --oneline -1            # 3bc3683 fix(qa): 闭环回归缺口�
 grep -n "^  /" ecosystem/contracts/openapi/fin.yaml
 
 # 权限点（域内二次校验）
-grep -rho "RequirePermission([^)]*)" domains/fin/src/main/java | sort | uniq -c
+grep -rho "RequirePermission([^)]*)" backend/domains/fin/src/main/java | sort | uniq -c
 
 # 错误码实际使用
-grep -rho "FL[0-9]\{6\}" domains/fin domains/pay --include=*.java | sort -u
+grep -rho "FL[0-9]\{6\}" backend/domains/fin backend/domains/pay --include=*.java | sort -u
 
 # 表与索引
-grep -h "CREATE TABLE" domains/fin/src/main/resources/db/migration/*.sql | wc -l   # 53
-grep -h "CREATE UNIQUE INDEX" domains/fin/src/main/resources/db/migration/*.sql
+grep -h "CREATE TABLE" backend/domains/fin/src/main/resources/db/migration/*.sql | wc -l   # 53
+grep -h "CREATE UNIQUE INDEX" backend/domains/fin/src/main/resources/db/migration/*.sql
 
 # 事件 topic
-sed -n '1,60p' domains/fin/src/main/java/com/fenglin/cloud/fin/FinTopics.java
+sed -n '1,60p' backend/domains/fin/src/main/java/com/fenglin/cloud/fin/FinTopics.java
 ```
 
 ---
@@ -125,7 +125,7 @@ sed -n '1,60p' domains/fin/src/main/java/com/fenglin/cloud/fin/FinTopics.java
 | FL-HCM-03 | 薪酬算薪（工资凭证来源） | `fl-biz-pay` | 是 | `pay:*` |
 | FL-HCM-04 | 支付与代发（银行代发文件） | `fl-biz-pay` | 是（依赖 HCM 薪资档案） | `pay:payroll:run` |
 
-> 网关路由事实：`/api/fin/**` → `fl-biz-fin:8088`；`/api/pay/**` → `fl-biz-pay:8092`；`/api/fin/medical/**` → `fl-biz-cln:8104`；`/api/fin/education/**` → `fl-biz-edu:8105`。行业前缀按最长前缀优先匹配（`platform/gateway/src/main/resources/application.yml`）。
+> 网关路由事实：`/api/fin/**` → `fl-biz-fin:8088`；`/api/pay/**` → `fl-biz-pay:8092`；`/api/fin/medical/**` → `fl-biz-cln:8104`；`/api/fin/education/**` → `fl-biz-edu:8105`。行业前缀按最长前缀优先匹配（`backend/platform/gateway/src/main/resources/application.yml`）。
 
 ---
 
@@ -150,8 +150,8 @@ sed -n '1,60p' domains/fin/src/main/java/com/fenglin/cloud/fin/FinTopics.java
 | --- | --- | --- |
 | FIN 接口操作数 | 143 | 统计 `fin.yaml` 中 `get/post/put/patch/delete` 行 |
 | PAY 接口操作数 | 28 | 统计 `pay.yaml` |
-| FIN 迁移版本 | 11（V1–V11）+ 6 个 PostgreSQL 专项（V100–V105） | `ls domains/fin/src/main/resources/db/**` |
-| PAY 迁移版本 | 3（V1–V3）+ 1 个 PostgreSQL 专项（V100） | `ls domains/pay/src/main/resources/db/**` |
+| FIN 迁移版本 | 11（V1–V11）+ 6 个 PostgreSQL 专项（V100–V105） | `ls backend/domains/fin/src/main/resources/db/**` |
+| PAY 迁移版本 | 3（V1–V3）+ 1 个 PostgreSQL 专项（V100） | `ls backend/domains/pay/src/main/resources/db/**` |
 | FIN 建表语句 | 53（含 `outbox_event`、`consumed_event`，业务表 51） | `grep -h "CREATE TABLE" .../fin/**/migration/*.sql \| wc -l` |
 | PAY 建表语句 | 13（业务表 11） | 同上 |
 | FIN 权限点 | 52 个 `fin:*` 权限点（核心 30 + 行业 22） | `grep -rho "fin:[a-z:]*" domains --include=*.java \| sort -u \| wc -l` |
@@ -159,7 +159,7 @@ sed -n '1,60p' domains/fin/src/main/java/com/fenglin/cloud/fin/FinTopics.java
 | FIN 自动化测试 | 76 个 `@Test`，37 个测试类 | `grep -h "@Test" .../fin/src/test/**/*.java \| wc -l` |
 | PAY 自动化测试 | 13 个 `@Test`，12 个测试文件（含 1 个测试基座） | 同上 |
 | FIN 领域事件 | 发布 13 类、订阅 11 类 | `FinTopics.java`、`FinEventConsumer.java` |
-| 前端页签 | FIN 11 个、PAY 8 个视图 | `web/fin-app/src/constants.js`、`web/pay-app/src/components/` |
+| 前端页签 | FIN 11 个、PAY 8 个视图 | `frontend/apps/fin-app/src/constants.js`、`frontend/apps/pay-app/src/components/` |
 
 ---
 

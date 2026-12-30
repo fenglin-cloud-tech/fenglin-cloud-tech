@@ -9,7 +9,7 @@
 | 产品单元 | P1-15 立项与计划（FL-PM-01）、P1-16 执行与工时（FL-PM-02）、P1-17 成本与收入（FL-PM-03）、PM-V01 工程进度计量与产值结算 |
 | 所属产品 | 丰麟云枢（Fenglin Cloud Hub）· 业务域产品矩阵 · 项目域 |
 | 基线仓库 | `fenglin-cloud-tech`，基线提交 `3bc3683`（main） |
-| 代码范围 | 服务 `domains/pm`（模块 `fl-biz-pm`，端口 8096）、前端微应用 `web/pm-app` |
+| 代码范围 | 服务 `backend/domains/pm`（模块 `fl-biz-pm`，端口 8096）、前端微应用 `frontend/apps/pm-app` |
 | 契约 | `ecosystem/contracts/openapi/pm.yaml`（OpenAPI 3.0.3）、`ecosystem/contracts/events/fl.pm.*.v1.schema.json` |
 | 文档版本 | V1.0 |
 | 密级 | 内部（含实现细节，不对外分发） |
@@ -54,20 +54,20 @@
 
 | 来源类型 | 具体路径 | 用于取证的内容 |
 | --- | --- | --- |
-| 服务入口与配置 | `domains/pm/src/main/resources/application.yml` | 服务名 `fl-biz-pm`、端口 8096、H2/PG 双档、Flyway 位置、事件传输、审计地址 |
-| 数据库迁移 | `domains/pm/src/main/resources/db/migration/V1__init.sql`、`V2__outbox.sql`、`V3__seed.sql`、`V4__cross_domain.sql`、`V5__construction_progress.sql` | 表结构、索引、唯一约束、种子数据 |
-| 行级安全 | `domains/pm/src/main/resources/db/postgresql/V100__pm_rls.sql`、`V101__construction_progress_rls.sql` | 17 + 9 张表的 RLS 策略（`pm_project_contract` 未覆盖） |
-| 控制器 | `domains/pm/src/main/java/com/fenglin/cloud/pm/PmController.java`、`PmConstructionController.java`、`PmEventController.java`、`PmInternalController.java` | 80 个对外操作、权限点、事件入口 |
+| 服务入口与配置 | `backend/domains/pm/src/main/resources/application.yml` | 服务名 `fl-biz-pm`、端口 8096、H2/PG 双档、Flyway 位置、事件传输、审计地址 |
+| 数据库迁移 | `backend/domains/pm/src/main/resources/db/migration/V1__init.sql`、`V2__outbox.sql`、`V3__seed.sql`、`V4__cross_domain.sql`、`V5__construction_progress.sql` | 表结构、索引、唯一约束、种子数据 |
+| 行级安全 | `backend/domains/pm/src/main/resources/db/postgresql/V100__pm_rls.sql`、`V101__construction_progress_rls.sql` | 17 + 9 张表的 RLS 策略（`pm_project_contract` 未覆盖） |
+| 控制器 | `backend/domains/pm/src/main/java/com/fenglin/cloud/pm/PmController.java`、`PmConstructionController.java`、`PmEventController.java`、`PmInternalController.java` | 80 个对外操作、权限点、事件入口 |
 | 领域服务 | `PmProjectService.java`、`PmExecutionService.java`、`PmTimesheetService.java`、`PmFinanceService.java`、`PmProgressService.java`、`PmMeasurementService.java`、`PmSubcontractService.java`、`PmRevenueRecorder.java` | 业务规则、状态守卫、金额校验、事件载荷 |
 | 领域常量 | `PmSupport.java`、`PmTopics.java` | 枚举字典、精度口径、错误码、11 个事件 topic |
 | 契约 | `ecosystem/contracts/openapi/pm.yaml` | 接口契约、字段定义、示例、契约级说明 |
 | 事件契约 | `ecosystem/contracts/events/fl.pm.*.v1.schema.json`（11 个） | 事件字段与版本 |
-| 跨域消费方 | `domains/fin/src/main/java/com/fenglin/cloud/fin/FinEventConsumer.java`、`FinCrossDomainService.java`、`domains/grc/src/main/java/com/fenglin/cloud/grc/GrcInternalService.java`、`domains/expense/src/main/java/com/fenglin/cloud/expense/ExpenseController.java` | PM→FIN、GRC→PM、EXPENSE→PM 的真实联动字段 |
-| 网关 | `platform/gateway/src/main/resources/application.yml` | 路由 `/api/pm/**` → 8096、权益单元 `P1-15/P1-16/P1-17` |
-| 单元登记 | `platform/tenant/src/main/java/com/fenglin/cloud/tenant/suite/SuiteUnits.java`、`industry-suites/construction/suite.yaml`、`menus.yaml` | 单元编码、入口路径、权限清单 |
-| 测试 | `domains/pm/src/test/java/com/fenglin/cloud/pm/*.java`（17 个类、44 个用例）、`web/pm-app/src/**/*.spec.js`（6 个文件、34 个用例） | 已有验证覆盖 |
+| 跨域消费方 | `backend/domains/fin/src/main/java/com/fenglin/cloud/fin/FinEventConsumer.java`、`FinCrossDomainService.java`、`backend/domains/grc/src/main/java/com/fenglin/cloud/grc/GrcInternalService.java`、`backend/domains/expense/src/main/java/com/fenglin/cloud/expense/ExpenseController.java` | PM→FIN、GRC→PM、EXPENSE→PM 的真实联动字段 |
+| 网关 | `backend/platform/gateway/src/main/resources/application.yml` | 路由 `/api/pm/**` → 8096、权益单元 `P1-15/P1-16/P1-17` |
+| 单元登记 | `backend/platform/tenant/src/main/java/com/fenglin/cloud/tenant/suite/SuiteUnits.java`、`industry-suites/construction/suite.yaml`、`menus.yaml` | 单元编码、入口路径、权限清单 |
+| 测试 | `backend/domains/pm/src/test/java/com/fenglin/cloud/pm/*.java`（17 个类、44 个用例）、`frontend/apps/pm-app/src/**/*.spec.js`（6 个文件、34 个用例） | 已有验证覆盖 |
 | 行业矩阵 | `docs/industry-matrix/01-unit-industry-matrix.md`、`02-gap-module-catalog.md` | 行业适配口径、PM-V01 交付状态 |
-| 部署 | `deploy/docker-compose.yml`（`fl-biz-pm`）、`deploy/helm/fenglin-cloud-hub/values.yaml`、`deploy/Dockerfile.service` | 部署形态、依赖、探针 |
+| 部署 | `deploy/docker-compose.yml`（`fl-biz-pm`）、`infra/manifests/helm/fenglin-cloud-hub/values.yaml`、`infra/images/Dockerfile.service` | 部署形态、依赖、探针 |
 
 > 取证原则：代码与迁移为第一优先，契约次之，矩阵文档再次；三者冲突时以代码为准，并在各文档「契约与实现差异」章节记录差异，不做修饰性表述。
 
@@ -157,7 +157,7 @@
 | 计量期 | `yyyy-MM` | `PmSupport.period` |
 | 币种 | 固定 `CNY` | `PmSupport.CURRENCY` |
 | 单号规则 | `PRJ-YYYY-NNNN`、`T-0001`、`CO-`、`MS-`、`SM-`、`ST-`、`TS-`、`COST-`、`REV-`、`ISS-/RISK-`、`CR-`、`SUB-`（按租户计数 + 冲突重试，最多 500 次） | 各服务 `nextNo/nextProjectNo` |
-| 错误码 | `FL100400/401/403/404/409/422/503`，业务冲突统一 `FL100409` | `platform/common/.../ApiException.java`、`PmSupport.conflict` |
+| 错误码 | `FL100400/401/403/404/409/422/503`，业务冲突统一 `FL100409` | `backend/platform/common/.../ApiException.java`、`PmSupport.conflict` |
 | 事件投递 | 事务性 Outbox，消费端按 `eventId` 幂等 | `PmTopics`、`V2__outbox.sql` |
 
 ## 7. 阅读路径

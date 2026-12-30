@@ -11,7 +11,7 @@
 | 所属平台 | 丰麟云枢（Fenglin Cloud Hub）企业综合管理操作系统 |
 | 交付版本 | V1.0 |
 | 基线仓库 | `fenglin-cloud-tech`，`main` 分支，提交 `3bc3683` |
-| 代码范围 | 服务 `domains/oac`；前端 `web/oac-app`；契约 `ecosystem/contracts/openapi/oac.yaml`；架构 `docs/architecture` |
+| 代码范围 | 服务 `backend/domains/oac`；前端 `frontend/apps/oac-app`；契约 `ecosystem/contracts/openapi/oac.yaml`；架构 `docs/architecture` |
 | 编制角色 | 业务域产品经理 |
 | 评审角色 | 平台架构师、研发负责人、测试负责人、运维负责人 |
 | 编制日期 | 2026-12-22 |
@@ -118,7 +118,7 @@ flowchart LR
 | 跨系统流程编排 | 仅点对点 EAM 联动与事件投递，无编排引擎（如 Saga/工作流编排服务） |
 | 公文发文/收文全流程 | 无独立公文模块与文号管理；公文场景由文档 + 档案组合承载 |
 | 报表与导出 | 无服务端导出、打印、水印、PDF 生成接口 |
-| 移动端原生应用 | 仅提供 `web/oac-app` 响应式 Web 前端 |
+| 移动端原生应用 | 仅提供 `frontend/apps/oac-app` 响应式 Web 前端 |
 
 > 说明：上表是交付验收的硬边界。任何对外销售材料不得把范围外能力描述为已交付。
 
@@ -126,7 +126,7 @@ flowchart LR
 
 | 维度 | 现状 | 证据 |
 | --- | --- | --- |
-| 服务形态 | Spring Boot 3.3.5 单体微服务，`artifactId=fl-biz-oac`，端口 8093 | `domains/oac/pom.xml`、`application.yml` |
+| 服务形态 | Spring Boot 3.3.5 单体微服务，`artifactId=fl-biz-oac`，端口 8093 | `backend/domains/oac/pom.xml`、`application.yml` |
 | 数据存储 | 默认 H2（`MODE=PostgreSQL`）用于本地与测试；`postgres` profile 连 `fl_oac` 并启用 Flyway | `application.yml` |
 | 迁移脚本 | V1 主数据、V2 Outbox、V3 种子、V4 档案知识、V5 档案知识种子、V6 行政服务、V7 行政种子、V8 跨域；PG 专属 V100/V101/V102 开启 RLS | `db/migration`、`db/postgresql` |
 | 数据表 | 业务表 46 张（含 `outbox_event`、`consumed_event`） | 见 03 章 |
@@ -135,8 +135,8 @@ flowchart LR
 | 权限 | 网关受信头 + 域内 `@RequirePermission` 二次校验，14 个权限点 | `OacController`、`OacAdminController` |
 | 事件 | 9 个发布 topic（8 个在 `OacTopics`，1 个 `fl.oac.admin.asset.issued.v1` 在 `OacAdminAssetService` 内），2 个消费 topic，Outbox + `consumed_event` 幂等 | `OacTopics.java`、`OacEventController.java` |
 | 审计 | 关键写操作经 `OacAudit` 上报审计中台 | `OacAudit.java` |
-| 前端 | Vue 3 + Vite，9 个业务视图 + 6 个行政模块，支持 Mock/真实接口切换 | `web/oac-app/src` |
-| 自动化测试 | 后端 30 个测试类、前端 11 个 spec | `domains/oac/src/test`、`web/oac-app/src/**/__tests__` |
+| 前端 | Vue 3 + Vite，9 个业务视图 + 6 个行政模块，支持 Mock/真实接口切换 | `frontend/apps/oac-app/src` |
+| 自动化测试 | 后端 30 个测试类、前端 11 个 spec | `backend/domains/oac/src/test`、`frontend/apps/oac-app/src/**/__tests__` |
 
 ## 5. 明确未实现能力
 
@@ -147,7 +147,7 @@ flowchart LR
 3. **跨系统流程编排**：无流程定义、无编排引擎、无补偿事务；OAC 与 EAM/SCM/报销域之间是“单据引用 + 事件通知”的松耦合，不是分布式事务。
 4. **档案销毁执行**：状态常量含 `DESTROYED`，但无销毁接口，销毁只能由 DBA 走数据治理流程。
 5. **会议结束**：状态常量含 `FINISHED`，但代码只提供取消，无“结束会议”接口。
-6. **聚合总览接口**：前端首页数据由 `web/oac-app/src/api.js` 聚合多次请求，后端无 `/api/oac/overview`。
+6. **聚合总览接口**：前端首页数据由 `frontend/apps/oac-app/src/api.js` 聚合多次请求，后端无 `/api/oac/overview`。
 7. **资产领用接口的契约收录**：`/api/oac/admin/asset-issues` 控制器已实现，但 `oac.yaml` 尚未收录。
 8. **报销回款回写**：报销批次状态含 `REIMBURSED`，代码只实现 `COLLECTED → SUBMITTED`，回款状态需报销域回写（当前无消费实现）。
 9. **导入导出、打印、水印**：均无。
@@ -177,10 +177,10 @@ flowchart TB
 | --- | --- | --- |
 | 接口路径与参数 | `ecosystem/contracts/openapi/oac.yaml` | 与 `OacController`、`OacAdminController`、`OacArchiveController`、`OacKnowledgeController` 的 `@*Mapping` 逐个对照 |
 | 状态机 | `OacSupport.java` 状态常量与各 Service 的校验分支 | 以代码为准；OpenAPI 描述与代码不一致处在 02 章标注 |
-| 数据表与字段 | `domains/oac/src/main/resources/db/migration/V1-V8` | 逐表提取 `CREATE TABLE` 与索引 |
+| 数据表与字段 | `backend/domains/oac/src/main/resources/db/migration/V1-V8` | 逐表提取 `CREATE TABLE` 与索引 |
 | 租户隔离 | `db/postgresql/V100-V102` | 统计 `CREATE POLICY` 与 `ENABLE ROW LEVEL SECURITY` |
 | 事件 | `OacTopics.java`、`OacAdminAssetService`、`OacEventController` | 与 `ecosystem/contracts/events` 下 v1 schema 对照 |
-| 错误码 | `platform/common/.../ApiException.java`、`GlobalExceptionHandler.java` | 8 个错误码，HTTP 状态映射固定 |
+| 错误码 | `backend/platform/common/.../ApiException.java`、`GlobalExceptionHandler.java` | 8 个错误码，HTTP 状态映射固定 |
 | 性能目标 | `docs/architecture/04-性能指标与SLO.md` | 业务域 P95 与核心 API SLO |
 | 安全基线 | `docs/architecture/03-等保三级安全体系.md` | TLS1.3、MFA、RBAC+ABAC、RLS、审计留存 |
 | 部署 | `deploy/docker-compose.yml`、helm values、网关 `FL_OAC_URI` | 容器名 `fl-biz-oac`、端口 8093 |

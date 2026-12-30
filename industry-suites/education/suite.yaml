@@ -1,6 +1,6 @@
 # 丰麟云枢 · 教育行业套件（education）
 # 内容资产：运营后台（47 单元组合）+ 招生/学籍/教务/收费垂直单元（EDU-ADM/STU/ACA/FEE）。
-# 后端已交付：fl-biz-edu（8105，含 /api/fin/education 教育财务扩展）；前端：web/edu。
+# 后端已交付：fl-biz-edu（8105，含 /api/fin/education 教育财务扩展）；前端：frontend/apps/edu。
 
 suite:
   code: education
@@ -20,7 +20,7 @@ suite:
     backend:
       - fl-biz-edu:8105（/api/edu 教育域 + /api/fin/education 教育收费扩展）
     frontend:
-      - web/edu（教育微应用，挂载 /apps/edu，页签 admission/student/academic/tuition）
+      - frontend/apps/edu（教育微应用，挂载 /apps/edu，页签 admission/student/academic/tuition）
     vertical_units: [EDU-ADM, EDU-STU, EDU-ACA, EDU-FEE]
     boundary: 只交付招生、学籍、教务排课考务、教育收费四段核心闭环；在线教学、一卡通、实训室预约、科研与全量监管上报仍为缺口（gaps.md）
 

@@ -62,16 +62,16 @@ git merge --no-ff --no-edit p4-perf         # 386aa4b
 * | df826e1 chore(compliance): P3 证据链收口
 ```
 
-自动合并的文件：`domains/{bi,expense,workbench}/application.yml`、`platform/gateway/application.yml`、
-`platform/eventbus/.../HttpEventTransport.java`。均逐项复核：
+自动合并的文件：`backend/domains/{bi,expense,workbench}/application.yml`、`backend/platform/gateway/application.yml`、
+`backend/platform/eventbus/.../HttpEventTransport.java`。均逐项复核：
 
 | 文件 | 两侧改动 | 合并后状态 |
 | --- | --- | --- |
-| `platform/gateway/application.yml` | gaps：32 KB 头上限、token-status、service-auth 路由；perf：gzip、Reactor 连接池 | 全部保留：32 KB + compression（json/plain/csv/html，≥1 KB）+ fixed pool 512 + token-status/service-auth 路由 |
-| `platform/eventbus` | gaps：服务令牌拦截器、Kafka 安全配置；perf：`inlineFlush=false`、batch 500、200 ms、按 topic 并行、逐条日志降 DEBUG | 两者共存；单测通过 |
-| `domains/expense/application.yml` | gaps：32 KB 头；perf：Tomcat 400 线程、Hikari 40 | 共存 |
-| `domains/bi`、`domains/workbench` yml | perf：Hikari 24 / 30 | 直接进入合并树 |
-| `platform/audit` | gaps：锚定/KMS/国密；perf：未改 | 无冲突 |
+| `backend/platform/gateway/application.yml` | gaps：32 KB 头上限、token-status、service-auth 路由；perf：gzip、Reactor 连接池 | 全部保留：32 KB + compression（json/plain/csv/html，≥1 KB）+ fixed pool 512 + token-status/service-auth 路由 |
+| `backend/platform/eventbus` | gaps：服务令牌拦截器、Kafka 安全配置；perf：`inlineFlush=false`、batch 500、200 ms、按 topic 并行、逐条日志降 DEBUG | 两者共存；单测通过 |
+| `backend/domains/expense/application.yml` | gaps：32 KB 头；perf：Tomcat 400 线程、Hikari 40 | 共存 |
+| `backend/domains/bi`、`backend/domains/workbench` yml | perf：Hikari 24 / 30 | 直接进入合并树 |
+| `backend/platform/audit` | gaps：锚定/KMS/国密；perf：未改 | 无冲突 |
 | `docs/perf` vs `docs/compliance` | gaps 未改 `docs/perf`；perf 未改 `docs/compliance` | 无交叉 |
 
 ### 1.3 最终迁移占号清单（逐库扫描）
@@ -80,25 +80,25 @@ git merge --no-ff --no-edit p4-perf         # 386aa4b
 
 | 模块（库） | migration 最大 | 文件数 | postgresql 最大 | 文件数 | 合并最大 | 下一可用 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `domains/ai`（fl_ai） | V103 | 4 | V104 | 2 | V104 | **V105** |
-| `domains/bi`（fl_bi） | V3 | 3 | **V110** | 2 | V110 | **V111** |
-| `domains/crm` | V7 | 7 | V102 | 3 | V102 | **V103** |
-| `domains/eam` | V5 | 5 | V101 | 2 | V101 | **V102** |
-| `domains/expense` | V4 | 4 | V100 | 1 | V100 | **V101** |
-| `domains/fin` | V10 | 10 | V104 | 5 | V104 | **V105** |
-| `domains/grc` | V5 | 5 | V101 | 2 | V101 | **V102** |
-| `domains/hcm` | V11 | 11 | V104 | 5 | V104 | **V105** |
-| `domains/mom` | V103 | 6 | V104 | 3 | V104 | **V105** |
-| `domains/oac` | V7 | 7 | V102 | 3 | V102 | **V103** |
-| `domains/pay` | V3 | 3 | V100 | 1 | V100 | **V101** |
-| `domains/pm` | V3 | 3 | V100 | 1 | V100 | **V101** |
-| `domains/scm` | V6 | 6 | V101 | 2 | V101 | **V102** |
-| `domains/workbench` | V30 | 30 | V101 | 2 | V101 | **V102** |
-| `platform/audit` | V104 | 4 | V105 | 4 | V105 | **V106** |
-| `platform/iam` | V104 | 38 | V105 | 3 | V105 | **V106** |
-| `platform/tenant` | V3 | 3 | V100 | 1 | V100 | **V101** |
+| `backend/domains/ai`（fl_ai） | V103 | 4 | V104 | 2 | V104 | **V105** |
+| `backend/domains/bi`（fl_bi） | V3 | 3 | **V110** | 2 | V110 | **V111** |
+| `backend/domains/crm` | V7 | 7 | V102 | 3 | V102 | **V103** |
+| `backend/domains/eam` | V5 | 5 | V101 | 2 | V101 | **V102** |
+| `backend/domains/expense` | V4 | 4 | V100 | 1 | V100 | **V101** |
+| `backend/domains/fin` | V10 | 10 | V104 | 5 | V104 | **V105** |
+| `backend/domains/grc` | V5 | 5 | V101 | 2 | V101 | **V102** |
+| `backend/domains/hcm` | V11 | 11 | V104 | 5 | V104 | **V105** |
+| `backend/domains/mom` | V103 | 6 | V104 | 3 | V104 | **V105** |
+| `backend/domains/oac` | V7 | 7 | V102 | 3 | V102 | **V103** |
+| `backend/domains/pay` | V3 | 3 | V100 | 1 | V100 | **V101** |
+| `backend/domains/pm` | V3 | 3 | V100 | 1 | V100 | **V101** |
+| `backend/domains/scm` | V6 | 6 | V101 | 2 | V101 | **V102** |
+| `backend/domains/workbench` | V30 | 30 | V101 | 2 | V101 | **V102** |
+| `backend/platform/audit` | V104 | 4 | V105 | 4 | V105 | **V106** |
+| `backend/platform/iam` | V104 | 38 | V105 | 3 | V105 | **V106** |
+| `backend/platform/tenant` | V3 | 3 | V100 | 1 | V100 | **V101** |
 
-- 本轮 perf 只新增 **`domains/bi/.../db/postgresql/V110__perf_bi_row_jsonb.sql`**：
+- 本轮 perf 只新增 **`backend/domains/bi/.../db/postgresql/V110__perf_bi_row_jsonb.sql`**：
   `bi_dataset_row.row_jsonb` 生成列 + 3 个维度表达式索引 + `(tenant_id,dataset_id,row_no)` 索引。
   该文件只在 PG location，H2 冒烟不执行，BI 代码在 H2 下走原 `row_json`，两端均通过冒烟。
 - **没有再次撞号**；BI 从 V100 直接取 V110，V101~V109 视为预留，后续 BI 迁移从 **V111** 起。
@@ -112,7 +112,7 @@ git merge --no-ff --no-edit p4-perf         # 386aa4b
 | --- | --- | --- |
 | 后端全量测试 | `mvn -B clean test` | **635 用例 / 0 失败 / 0 错误 / 1 跳过**，267 个测试类，BUILD SUCCESS |
 | 前端构建 | `npm install --no-audit --no-fund` + `npm run build` | 15 个工作区全部构建成功 |
-| H2 全量冒烟 | `scripts/start-local.sh --no-build` + `scripts/smoke-test.py` | **391/391 通过** |
+| H2 全量冒烟 | `scripts/dev/start-local.sh --no-build` + `scripts/ci/smoke-test.py` | **391/391 通过** |
 | PostgreSQL 全量冒烟 | `SPRING_PROFILES_ACTIVE=postgres`，RLS 生效，17 库全量迁移 | **391/391 通过** |
 | 三员 PG+RLS 实录 | `scripts/compliance/verify-three-admins.py` | **40/40 通过**（改密、MFA 绑定/挑战、三入口、越权 403、职责分离、KMS 轮换、日终锚定与区间校验） |
 | 证据包 | `collect-evidence.sh --env pg --mfa --smoke-log … --three-admin-log …` | **PASS 17 / FAIL 0 / SKIP 0** |

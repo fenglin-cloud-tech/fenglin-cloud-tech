@@ -7,7 +7,7 @@
 | 版本 | v1.0.0 |
 | 编写日期 | 2026-12-22 |
 | 基线仓库 / commit | `fenglin-cloud-tech` / `main@3bc3683` |
-| 前端工程 | `web/bi-app`（Vue 3.5 + Vite，端口 5185，入口 `/apps/bi`）、`web/ai-app`（端口 5187，入口 `/apps/ai`） |
+| 前端工程 | `frontend/apps/bi-app`（Vue 3.5 + Vite，端口 5185，入口 `/apps/bi`）、`frontend/apps/ai-app`（端口 5187，入口 `/apps/ai`） |
 | 载体 | 统一工作台动态装载的 ESM 微应用（`dist/bi-app.js`、`dist/ai-app.js`） |
 | 编制 | 业务域产品经理 |
 | 评审状态 | 待评审 |
@@ -128,7 +128,7 @@ Toast（3.8s 自动消失，role=status / aria-live=polite）
 
 ## 4. 设计令牌
 
-数据域（`web/bi-app/src/styles.css`）：
+数据域（`frontend/apps/bi-app/src/styles.css`）：
 
 | 令牌 | 值 | 用途 |
 | --- | --- | --- |
@@ -140,7 +140,7 @@ Toast（3.8s 自动消失，role=status / aria-live=polite）
 | `--bi-amber` / `--bi-rose` / `--bi-blue` | `#f5b45c` / `#f0709a` / `#7aa2ff` | 警告 / 风险 / 链接 |
 | `--bi-radius` / `--bi-shadow` | `16px` / 深阴影 | 卡片圆角与层次 |
 
-智能域（`web/ai-app/src/styles.css`）：
+智能域（`frontend/apps/ai-app/src/styles.css`）：
 
 | 令牌 | 值 | 用途 |
 | --- | --- | --- |
@@ -155,21 +155,21 @@ Toast（3.8s 自动消失，role=status / aria-live=polite）
 
 | 组件 | 路径 | 职责 | 关键交互 |
 | --- | --- | --- | --- |
-| `AppHeader` | `web/bi-app/src/components/AppHeader.vue`、`web/ai-app/src/components/AppHeader.vue` | 品牌、租户、用户、演示开关、视角切换 | 切换 mock 会重置当前模块并 toast 提示 |
+| `AppHeader` | `frontend/apps/bi-app/src/components/AppHeader.vue`、`frontend/apps/ai-app/src/components/AppHeader.vue` | 品牌、租户、用户、演示开关、视角切换 | 切换 mock 会重置当前模块并 toast 提示 |
 | `StatusState` | 两个 app 同名组件 | 加载 / 空 / 错误 / 无权限占位 | 展示 `error.message` 与重试 |
 | `PermissionNote` | 两个 app 同名组件 | 权限说明条 | 列出缺失权限码与中文名 |
-| `KpiCard` | `web/bi-app/src/components/KpiCard.vue` | KPI 数值、单位、环比（`config.compare=MoM`） | 点击下钻 |
-| `LineChart` / `BarChart` / `DonutChart` / `Sparkline` | `web/bi-app/src/components/charts/` | 纯 SVG 图表，无第三方图表库 | 悬浮显示数值（由父组件控制） |
-| `DashboardListView` / `DashboardDetailView` / `DashboardModule` | `web/bi-app/src/components/dashboard/` | 驾驶舱列表、详情、刷新、发布、版本 | 刷新、发布、切版本、下钻 |
-| `QueryBuilder` / `ResultPanel` / `AnalysisModule` | `web/bi-app/src/components/analysis/` | 查询构建与结果 | 维度/度量/筛选/排序、运行、保存 |
+| `KpiCard` | `frontend/apps/bi-app/src/components/KpiCard.vue` | KPI 数值、单位、环比（`config.compare=MoM`） | 点击下钻 |
+| `LineChart` / `BarChart` / `DonutChart` / `Sparkline` | `frontend/apps/bi-app/src/components/charts/` | 纯 SVG 图表，无第三方图表库 | 悬浮显示数值（由父组件控制） |
+| `DashboardListView` / `DashboardDetailView` / `DashboardModule` | `frontend/apps/bi-app/src/components/dashboard/` | 驾驶舱列表、详情、刷新、发布、版本 | 刷新、发布、切版本、下钻 |
+| `QueryBuilder` / `ResultPanel` / `AnalysisModule` | `frontend/apps/bi-app/src/components/analysis/` | 查询构建与结果 | 维度/度量/筛选/排序、运行、保存 |
 | `SaveReportDialog` / `SubscribeDialog` / `SavedReportList` | 同上 | 保存、订阅、已保存报表 | 导出、运行、订阅、取消 |
-| `MetricModule` / `MetricCatalogView` / `MetricDetailView` / `MetricVersionDialog` | `web/bi-app/src/components/metric/` | 指标目录与详情、登记新版本 | 版本对比、编辑 |
+| `MetricModule` / `MetricCatalogView` / `MetricDetailView` / `MetricVersionDialog` | `frontend/apps/bi-app/src/components/metric/` | 指标目录与详情、登记新版本 | 版本对比、编辑 |
 | `LineageGraph` | 同上 | 指标血缘（节点+有向边） | 点击节点跳转 |
 | `AssetCatalogView` / `QualityRuleView` / `GlossaryView` | 同上 | 资产、质量规则、术语 | 执行校验、筛选 |
-| `ForecastModule` / `ForecastChart` | `web/ai-app/src/components/forecast/` | 预测主视图与实际/预测/区间对比 | 切目标、主体、期间、模型、重算 |
-| `RiskModule` / `ChurnView` / `AnomalyView` / `AnomalyChart` | `web/ai-app/src/components/risk/` | 流失分层、特征贡献、异常序列 | 切等级、查看贡献、异常定位 |
-| `AuditModule` / `AuditTicketDrawer` | `web/ai-app/src/components/audit/` | 审单队列与详情抽屉 | 通过/退回/转人工、批量 |
-| `AssistantModule` | `web/ai-app/src/components/assistant/` | 问答与会话 | 推荐问题、追问、查看来源 |
+| `ForecastModule` / `ForecastChart` | `frontend/apps/ai-app/src/components/forecast/` | 预测主视图与实际/预测/区间对比 | 切目标、主体、期间、模型、重算 |
+| `RiskModule` / `ChurnView` / `AnomalyView` / `AnomalyChart` | `frontend/apps/ai-app/src/components/risk/` | 流失分层、特征贡献、异常序列 | 切等级、查看贡献、异常定位 |
+| `AuditModule` / `AuditTicketDrawer` | `frontend/apps/ai-app/src/components/audit/` | 审单队列与详情抽屉 | 通过/退回/转人工、批量 |
+| `AssistantModule` | `frontend/apps/ai-app/src/components/assistant/` | 问答与会话 | 推荐问题、追问、查看来源 |
 
 ## 6. 关键页面设计
 

@@ -27,7 +27,7 @@
 
 ### 2.1 单元目录
 
-以 `platform/tenant/.../suite/SuiteUnits.java` 的 **66 个原子单元**为唯一权威目录：47 个通用单元（交付码 `P0-x`/`P1-x`/`P2-xx`）+ 19 个行业垂直单元（`CLN-V01`、`CLN-V02a`、`CLN-V02b`、`CLN-V03`、`FIN-V01a`、`FIN-V01b`、`EDU-ADM`、`EDU-STU`、`EDU-ACA`、`EDU-FEE`、`SCM-TMS-01`~`04`、`CRM-V01`~`03`、`MOM-V01`、`PM-V01`）。官方编码（`FL-XXX-xx`）作为展示码。通用单元与行业对应关系见 [01-unit-industry-matrix.md](01-unit-industry-matrix.md)。
+以 `backend/platform/tenant/.../suite/SuiteUnits.java` 的 **66 个原子单元**为唯一权威目录：47 个通用单元（交付码 `P0-x`/`P1-x`/`P2-xx`）+ 19 个行业垂直单元（`CLN-V01`、`CLN-V02a`、`CLN-V02b`、`CLN-V03`、`FIN-V01a`、`FIN-V01b`、`EDU-ADM`、`EDU-STU`、`EDU-ACA`、`EDU-FEE`、`SCM-TMS-01`~`04`、`CRM-V01`~`03`、`MOM-V01`、`PM-V01`）。官方编码（`FL-XXX-xx`）作为展示码。通用单元与行业对应关系见 [01-unit-industry-matrix.md](01-unit-industry-matrix.md)。
 
 > 编码提示：`P1-21` 在目录中是一个单元「档案与知识」，对应档案、知识库两个应用入口；部分套件按两个单元分别开通，矩阵按目录口径合并为一行。`P2-06` 商旅与差旅在目录中存在，但 7 个首发套件均未开通，矩阵按目录口径纳入。
 >
@@ -132,7 +132,7 @@
 | --- | --- | --- | --- |
 | 通用域内核 | 所有行业共用 | 现有 47 单元，只做加法（扩展字段/规则/报表） | FIN、HCM、SCM、CRM、PM、OAC、GRC、BI |
 | 行业扩展包 | 行业差异在**同一业务对象**上 | 独立插件模块，声明依赖域版本，只新增表/接口/事件 | MOM-V01、CRM-V03、FIN-V01、PM-V01 |
-| 独立域服务 | 行业有**独立 SoR 与独立生命周期** | 新 `domains/{code}` + 独立库 + 独立发布 | CLN 临床域、EDU 教务域 |
+| 独立域服务 | 行业有**独立 SoR 与独立生命周期** | 新 `backend/domains/{code}` + 独立库 + 独立发布 | CLN 临床域、EDU 教务域 |
 | 连接器 | 第三方系统是事实标准 | iPaaS 连接器，不复制业务逻辑 | HIS/LIS/PACS、医保平台、GPS/车联网、BIM、电商平台 |
 
 **红线**：扩展包不得 `ALTER` 内核表、不得跨域 JOIN、不得持有他域 SoR；独立域必须能被单独订阅、单独灰度、单独下线。

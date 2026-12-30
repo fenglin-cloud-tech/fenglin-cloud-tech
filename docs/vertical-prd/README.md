@@ -54,7 +54,7 @@
 
 ### 3.1 单元目录
 
-47 个原子单元以 `platform/tenant/src/main/java/com/fenglin/cloud/tenant/suite/SuiteUnits.java` 为唯一权威；本文档所有「依赖单元」均使用交付码（`P0-x`/`P1-x`/`P2-xx`），官方码（`FL-XXX-xx`）仅作展示。模块只能通过 API/事件使用单元能力，**禁止跨库直连**。
+47 个原子单元以 `backend/platform/tenant/src/main/java/com/fenglin/cloud/tenant/suite/SuiteUnits.java` 为唯一权威；本文档所有「依赖单元」均使用交付码（`P0-x`/`P1-x`/`P2-xx`），官方码（`FL-XXX-xx`）仅作展示。模块只能通过 API/事件使用单元能力，**禁止跨库直连**。
 
 ### 3.2 交付形态
 

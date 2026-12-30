@@ -45,7 +45,7 @@ done
 echo 'PG OK'
 
 echo '==> 阶段一：全量服务冒烟（23 JVM，postgres profile）'
-bash scripts/start-local.sh --no-build > .run/p49/pg-up.log 2>&1
+bash scripts/dev/start-local.sh --no-build > .run/p49/pg-up.log 2>&1
 up_rc=$?
 echo "up rc=$up_rc"
 if [ "$up_rc" -ne 0 ]; then
@@ -55,13 +55,13 @@ fi
 sleep 10
 curl -s -m 20 -o /dev/null -w 'warmup gateway=%{http_code}\n' http://localhost:8080/actuator/health
 
-python3 scripts/smoke-test.py > .run/p49/pg-smoke.log 2>&1
+python3 scripts/ci/smoke-test.py > .run/p49/pg-smoke.log 2>&1
 smoke_rc=$?
 tail -12 .run/p49/pg-smoke.log
 echo "PG_SMOKE_RC=$smoke_rc"
 
 echo '==> 收掉全量服务，切换压测环境（13 JVM，320m 堆，与 P48 同口径）'
-bash scripts/stop-local.sh > .run/p49/pg-stop.log 2>&1 || true
+bash scripts/dev/stop-local.sh > .run/p49/pg-stop.log 2>&1 || true
 pkill -f 'fl-.*-0.1.0-SNAPSHOT.jar' >/dev/null 2>&1 || true
 sleep 5
 bash scripts/perf/up.sh > .run/p49/pg-up-perf.log 2>&1

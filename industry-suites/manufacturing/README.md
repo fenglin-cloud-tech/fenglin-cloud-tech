@@ -49,9 +49,9 @@
 
 ## 4. 验证清单
 
-- [ ] `menus.yaml` 中每个 `app_id` 均存在于 `wb_app` 清单，且 `route` 与 `web/workbench/src/router.js` 一致。
-- [ ] `roles.yaml` 中每个权限码均能在 `platform/iam/src/main/resources/db/migration` 的 `role_permission` 中找到。
-- [ ] `kpis.yaml` 中 `metric_catalog` 状态的 4 个指标编码与 `domains/bi/src/main/resources/db/migration/V3__seed.sql` 一致。
+- [ ] `menus.yaml` 中每个 `app_id` 均存在于 `wb_app` 清单，且 `route` 与 `frontend/workbench/src/router.js` 一致。
+- [ ] `roles.yaml` 中每个权限码均能在 `backend/platform/iam/src/main/resources/db/migration` 的 `role_permission` 中找到。
+- [ ] `kpis.yaml` 中 `metric_catalog` 状态的 4 个指标编码与 `backend/domains/bi/src/main/resources/db/migration/V3__seed.sql` 一致。
 - [ ] `master-data` 每个 CSV 的表头与 `schema.yaml` 声明的目标表字段一致。
 - [ ] `demo-flows.md` 中的单号可在仓库种子数据中找到同前缀样例（如 `MPS-`、`WO-`、`PR-202612-`）。
 - [ ] 未新增任何业务代码、数据库迁移或权限码。

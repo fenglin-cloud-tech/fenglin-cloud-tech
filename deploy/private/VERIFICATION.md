@@ -10,13 +10,13 @@
 
 | 区域 | 改动 |
 | --- | --- |
-| Web 镜像 | `deploy/Dockerfile.web` 打包 19 个前端：workbench、admin、17 个微应用 |
+| Web 镜像 | `infra/images/Dockerfile.web` 打包 19 个前端：workbench、admin、17 个微应用 |
 | Nginx | `deploy/nginx.conf` 新增 `/micro/<app>/<app>-app.js` 同源路由、`/healthz`、用户/管理双入口 |
 | 工作台基座 | 17 个 `*AppView.vue` 生产态统一从 `location.origin/micro/...` 装载；`VITE_*_APP_URL` 仍可覆盖 |
 | Compose | 补 `fl-biz-eam`、Redis、MinIO；Kafka 默认随栈启动；新增健康检查；`fl-web` 收敛为 5173/5174 |
-| Helm | 新增 `deploy/helm/fenglin-cloud-hub`：22 Deployment、4 StatefulSet、26 Service、Ingress、PDB、NetworkPolicy、Secret/ConfigMap、许可挂载 |
+| Helm | 新增 `infra/manifests/helm/fenglin-cloud-hub`：22 Deployment、4 StatefulSet、26 Service、Ingress、PDB、NetworkPolicy、Secret/ConfigMap、许可挂载 |
 | 离线交付 | 新增 `deploy/private/`：离线包构建、安装、升级、回滚、健康检查、验收、许可、values 生成脚本与手册 |
-| 网关修复 | 删除 `platform/gateway/.../application.yml` 重复的 `fl.gateway.entitlement` 键（原文件导致网关启动失败） |
+| 网关修复 | 删除 `backend/platform/gateway/.../application.yml` 重复的 `fl.gateway.entitlement` 键（原文件导致网关启动失败） |
 
 ## 2. 部署验证结果
 
@@ -104,5 +104,5 @@
 3. **许可强校验未实现**：Chart 与脚本已提供 `license.json` 注入、到期校验与挂载点，后端尚未读取并阻断；为后续接入点。
 4. **Redis / MinIO 为预置依赖**：Compose/Chart 已部署并注入 `FL_REDIS_URI`、`FL_MINIO_*`，但当前 Java 服务未强依赖；需业务侧接入。
 5. **Kafka 默认 `logging`**：需显式切换 `FL_EVENTS_TRANSPORT=kafka`，生产需配置 SASL_SSL。
-6. **本地冒烟基线差异**：H2 初始演示租户未预置权益单元，`scripts/smoke-test.py` 在套件安装前会因 `P0-*` 未订阅返回 403，且期望 54 个应用与当前种子不一致；套件安装与计费链路已单独验证通过。
+6. **本地冒烟基线差异**：H2 初始演示租户未预置权益单元，`scripts/ci/smoke-test.py` 在套件安装前会因 `P0-*` 未订阅返回 403，且期望 54 个应用与当前种子不一致；套件安装与计费链路已单独验证通过。
 7. **网关重复键修复**：原 `application.yml` 的重复 `entitlement` 键会使 Spring Boot 3.3 启动失败，已删除较早的重复段。

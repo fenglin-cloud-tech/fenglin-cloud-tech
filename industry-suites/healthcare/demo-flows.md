@@ -1,7 +1,7 @@
 # 医疗健康行业套件 · 端到端演示流程
 
 演示租户：`tnt_demo`。流程 1–2 为本次 MVP 已交付的门诊闭环；流程 3–6 为运营后台流程。
-前端入口：`web/cln` 挂载 `/apps/cln`，页签 `patient / registration / visit / emr / charge / insurance`。
+前端入口：`frontend/apps/cln` 挂载 `/apps/cln`，页签 `patient / registration / visit / emr / charge / insurance`。
 
 ## 流程 1：门诊主链（建档 → 挂号 → 就诊 → 医嘱病历）
 

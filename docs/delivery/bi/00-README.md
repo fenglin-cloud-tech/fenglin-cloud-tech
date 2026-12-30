@@ -8,9 +8,9 @@
 | 编写日期 | 2026-12-22 |
 | 基线仓库 | `fenglin-cloud-tech` |
 | 基线分支 / commit | `main` / `3bc3683`（`3bc3683f4c9570b83d88a42be95ea5618c5e7654`，2026-12-21） |
-| 数据域服务 | `domains/bi`（工件 `fl-biz-bi`，缺省端口 8097，库 `fl_bi`） |
-| 智能域服务 | `domains/ai`（工件 `fl-biz-ai`，缺省端口 8099，库 `fl_ai`） |
-| 前端 | `web/bi-app`（`@fl/bi-app`，端口 5185，微应用入口 `/apps/bi`）、`web/ai-app`（`@fl/ai-app`，端口 5187，微应用入口 `/apps/ai`） |
+| 数据域服务 | `backend/domains/bi`（工件 `fl-biz-bi`，缺省端口 8097，库 `fl_bi`） |
+| 智能域服务 | `backend/domains/ai`（工件 `fl-biz-ai`，缺省端口 8099，库 `fl_ai`） |
+| 前端 | `frontend/apps/bi-app`（`@fl/bi-app`，端口 5185，微应用入口 `/apps/bi`）、`frontend/apps/ai-app`（`@fl/ai-app`，端口 5187，微应用入口 `/apps/ai`） |
 | 契约 | `ecosystem/contracts/openapi/bi.yaml`（30 路径 / 41 操作）、`ecosystem/contracts/openapi/ai.yaml`（21 路径 / 25 操作）、`ecosystem/contracts/events/fl.bi.*.v1.schema.json`、`fl.ai.*.v1.schema.json` |
 | 适用产品单元 | P1-18 / FL-BI-01 经营分析驾驶舱、P1-19 / FL-BI-02 自助分析与报表、P1-20 / FL-BI-03 指标与数据资产、P2-18 / DAI-04 智能预测与 AI |
 | 编制 | 业务域产品经理（业务域产品矩阵口径） |
@@ -33,8 +33,8 @@
 
 丰麟云数据（Fenglin Cloud Data，简称 FL-BI）是「丰麟云枢（Fenglin Cloud Hub）」企业综合管理操作系统中**数据与智能业务域产品矩阵**，由两个服务、两个前端微应用构成一套「看数—查数—管数—算数」的闭环：
 
-- `domains/bi`（FL-BI）：把跨域业务数据以**只读分析快照**沉淀下来，向上提供经营分析驾驶舱、自助分析与报表、指标与数据资产治理三类产品单元；
-- `domains/ai`（DAI）：在**同一份租户内业务序列**上做预测、风险预警、智能审单与受限问答，只产出「预测值 / 评分 / 建议 / 答案」，不修改来源域数据。
+- `backend/domains/bi`（FL-BI）：把跨域业务数据以**只读分析快照**沉淀下来，向上提供经营分析驾驶舱、自助分析与报表、指标与数据资产治理三类产品单元；
+- `backend/domains/ai`（DAI）：在**同一份租户内业务序列**上做预测、风险预警、智能审单与受限问答，只产出「预测值 / 评分 / 建议 / 答案」，不修改来源域数据。
 
 | 维度 | 定位说明 |
 | --- | --- |
@@ -54,12 +54,12 @@
 
 | 交付码 | 官方码 | 单元名称 | 域内实现位置 | 前端页签 | 优先级 | 交付状态 |
 | --- | --- | --- | --- | --- | --- | --- |
-| P1-18 | FL-BI-01 | 经营分析驾驶舱 | `domains/bi`（`BiDashboardService`、`BiRefreshAggregator`、`/api/bi/dashboards/**`） | 驾驶舱 · 驾驶舱列表 | P1 | 已实现（含种子数据 `cockpit_main`） |
-| P1-19 | FL-BI-02 | 自助分析与报表 | `domains/bi`（`BiAnalysisService`、`BiQueryEngine`、`/api/bi/datasets/**`、`/api/bi/reports/**`） | 自助分析 · 查询构建 / 已保存报表 | P1 | 已实现（含 3 个数据集、1 张样例报表） |
-| P1-20 | FL-BI-03 | 指标与数据资产 | `domains/bi`（`BiMetricService`、`/api/bi/metrics/**`、`/api/bi/assets/**`、`/api/bi/glossary/**`） | 指标资产 · 指标目录 / 数据资产 / 质量规则 / 业务术语表 | P1 | 已实现（含 4 个指标、6 个资产、3 条质量规则） |
-| P2-18 | DAI-04 | 智能预测与 AI | `domains/ai`（`AiForecastService`、`AiRiskService`、`AiAuditService`、`AiAssistantService`，`/api/ai/**`） | 智能域 · 经营预测 / 风险预警 / 智能审单 / 智能问答 | P2 | 已实现（算法为统计与规则基线，见 §7） |
+| P1-18 | FL-BI-01 | 经营分析驾驶舱 | `backend/domains/bi`（`BiDashboardService`、`BiRefreshAggregator`、`/api/bi/dashboards/**`） | 驾驶舱 · 驾驶舱列表 | P1 | 已实现（含种子数据 `cockpit_main`） |
+| P1-19 | FL-BI-02 | 自助分析与报表 | `backend/domains/bi`（`BiAnalysisService`、`BiQueryEngine`、`/api/bi/datasets/**`、`/api/bi/reports/**`） | 自助分析 · 查询构建 / 已保存报表 | P1 | 已实现（含 3 个数据集、1 张样例报表） |
+| P1-20 | FL-BI-03 | 指标与数据资产 | `backend/domains/bi`（`BiMetricService`、`/api/bi/metrics/**`、`/api/bi/assets/**`、`/api/bi/glossary/**`） | 指标资产 · 指标目录 / 数据资产 / 质量规则 / 业务术语表 | P1 | 已实现（含 4 个指标、6 个资产、3 条质量规则） |
+| P2-18 | DAI-04 | 智能预测与 AI | `backend/domains/ai`（`AiForecastService`、`AiRiskService`、`AiAuditService`、`AiAssistantService`，`/api/ai/**`） | 智能域 · 经营预测 / 风险预警 / 智能审单 / 智能问答 | P2 | 已实现（算法为统计与规则基线，见 §7） |
 
-> **口径说明**：`domains/bi` 与 `domains/ai` 是两个独立 Spring Boot 服务、两个独立数据库（`fl_bi`、`fl_ai`），**不做跨库 JOIN**；两者通过事件 `fl.bi.metric.changed.v1` 单向同步指标口径版本（`BiMetricService` 发布 → `AiEventConsumer` 投影到 `ai_metric_projection` 并回写 `ai_assistant_catalog.source_version`），再用 `FL_BI_URI` / `FL_AI_URI` 做服务发现。
+> **口径说明**：`backend/domains/bi` 与 `backend/domains/ai` 是两个独立 Spring Boot 服务、两个独立数据库（`fl_bi`、`fl_ai`），**不做跨库 JOIN**；两者通过事件 `fl.bi.metric.changed.v1` 单向同步指标口径版本（`BiMetricService` 发布 → `AiEventConsumer` 投影到 `ai_metric_projection` 并回写 `ai_assistant_catalog.source_version`），再用 `FL_BI_URI` / `FL_AI_URI` 做服务发现。
 
 ### 2.1 不在本域范围的相邻能力
 
@@ -74,7 +74,7 @@
 
 ## 3. 模块清单
 
-### 3.1 数据域后端（`domains/bi`）
+### 3.1 数据域后端（`backend/domains/bi`）
 
 | 模块 | 主要类 | 表前缀 | 表数 | 对外操作 | 权限码 |
 | --- | --- | --- | --- | --- | --- |
@@ -82,12 +82,12 @@
 | 自助分析与报表 | `BiAnalysisService`、`BiQueryEngine` | `bi_report*` | 3 | 12 | `bi:report:read`、`bi:report:write` |
 | 经营分析驾驶舱 | `BiDashboardService`、`BiRefreshAggregator` | `bi_dashboard*` | 3 | 7 | `bi:dashboard:read/write/publish` |
 | 指标与数据资产 | `BiMetricService` | `bi_metric*`、`bi_data_asset`、`bi_quality*`、`bi_glossary_term` | 7 | 16 | `bi:metric:read/write`、`bi:asset:read` |
-| 事件与基础设施 | `BiEventController`、`BiEventConsumer`、Outbox（`platform/eventbus`） | `bi_metric_projection`、`outbox_event`、`consumed_event` | 3 | 1（内部） | 服务凭据（不走用户端网关） |
+| 事件与基础设施 | `BiEventController`、`BiEventConsumer`、Outbox（`backend/platform/eventbus`） | `bi_metric_projection`、`outbox_event`、`consumed_event` | 3 | 1（内部） | 服务凭据（不走用户端网关） |
 | **合计** | 4 Controller、6 Service、约 3.1k 行 Java | — | **20** | **41 对外 + 1 内部** | **8 个权限码** |
 
 > 表数核对：`bi_dataset`、`bi_dataset_field`、`bi_dataset_row`、`bi_semantic_model`、`bi_report`、`bi_report_schedule`、`bi_report_run`、`bi_dashboard`、`bi_dashboard_widget`、`bi_dashboard_version`、`bi_metric`、`bi_metric_version`、`bi_metric_lineage`、`bi_data_asset`、`bi_quality_rule`、`bi_quality_check`、`bi_glossary_term`、`bi_metric_projection` = 18 业务表；`outbox_event`、`consumed_event` = 2 基础设施表（`V1__init.sql`、`V2__outbox.sql`）。
 
-### 3.2 智能域后端（`domains/ai`）
+### 3.2 智能域后端（`backend/domains/ai`）
 
 | 模块 | 主要类 | 表前缀 | 表数 | 对外操作 | 权限码 |
 | --- | --- | --- | --- | --- | --- |
@@ -102,24 +102,24 @@
 
 | 目录 / 文件 | 职责 | 关键视图 |
 | --- | --- | --- |
-| `web/bi-app/src/App.vue` | 单页壳：三模块侧边导航、URL 参数（`tab`/`sub`/`dashboard`/`metric`/`dataset`/`autoquery`/`persona`）、权限裁剪、403 兜底 | — |
-| `web/bi-app/src/components/dashboard/` | 驾驶舱列表、详情、组件卡片、刷新、发布、版本查看 | `DashboardModule`、`DashboardListView`、`DashboardDetailView` |
-| `web/bi-app/src/components/analysis/` | 查询构建器（维度/度量/筛选/排序）、结果面板、保存对话框、订阅对话框、已保存报表列表 | `AnalysisModule`、`QueryBuilder`、`ResultPanel`、`SaveReportDialog`、`SubscribeDialog`、`SavedReportList` |
-| `web/bi-app/src/components/metric/` | 指标目录与详情、版本历史、血缘图、资产目录、质量规则、术语表 | `MetricModule`、`MetricCatalogView`、`MetricDetailView`、`LineageGraph`、`AssetCatalogView`、`QualityRuleView`、`GlossaryView` |
-| `web/bi-app/src/components/charts/` | 纯 SVG 图表：折线、柱状、环图、迷你趋势 | `LineChart`、`BarChart`、`DonutChart`、`Sparkline` |
-| `web/bi-app/src/permissions.js` | 权限集合（精确/域通配/全局通配）、视图模式（full/operator/readonly/denied）、动作可用性 | — |
-| `web/ai-app/src/App.vue` | 单页壳：四页签（预测/风险/审单/问答）、权限说明条、403 兜底 | — |
-| `web/ai-app/src/components/forecast/` | 实际 vs 预测同图、置信区间、模型与期间切换、手动重算 | `ForecastModule`、`ForecastChart` |
-| `web/ai-app/src/components/risk/` | 流失分层列表与特征贡献、异常点时序对比 | `RiskModule`、`ChurnView`、`AnomalyView`、`AnomalyChart` |
-| `web/ai-app/src/components/audit/` | 待审队列（按风险分排序）、命中规则与证据抽屉、单人/批量处理 | `AuditModule`、`AuditTicketDrawer` |
-| `web/ai-app/src/components/assistant/` | 问答输入、答案与来源/口径引用、历史会话 | `AssistantModule` |
+| `frontend/apps/bi-app/src/App.vue` | 单页壳：三模块侧边导航、URL 参数（`tab`/`sub`/`dashboard`/`metric`/`dataset`/`autoquery`/`persona`）、权限裁剪、403 兜底 | — |
+| `frontend/apps/bi-app/src/components/dashboard/` | 驾驶舱列表、详情、组件卡片、刷新、发布、版本查看 | `DashboardModule`、`DashboardListView`、`DashboardDetailView` |
+| `frontend/apps/bi-app/src/components/analysis/` | 查询构建器（维度/度量/筛选/排序）、结果面板、保存对话框、订阅对话框、已保存报表列表 | `AnalysisModule`、`QueryBuilder`、`ResultPanel`、`SaveReportDialog`、`SubscribeDialog`、`SavedReportList` |
+| `frontend/apps/bi-app/src/components/metric/` | 指标目录与详情、版本历史、血缘图、资产目录、质量规则、术语表 | `MetricModule`、`MetricCatalogView`、`MetricDetailView`、`LineageGraph`、`AssetCatalogView`、`QualityRuleView`、`GlossaryView` |
+| `frontend/apps/bi-app/src/components/charts/` | 纯 SVG 图表：折线、柱状、环图、迷你趋势 | `LineChart`、`BarChart`、`DonutChart`、`Sparkline` |
+| `frontend/apps/bi-app/src/permissions.js` | 权限集合（精确/域通配/全局通配）、视图模式（full/operator/readonly/denied）、动作可用性 | — |
+| `frontend/apps/ai-app/src/App.vue` | 单页壳：四页签（预测/风险/审单/问答）、权限说明条、403 兜底 | — |
+| `frontend/apps/ai-app/src/components/forecast/` | 实际 vs 预测同图、置信区间、模型与期间切换、手动重算 | `ForecastModule`、`ForecastChart` |
+| `frontend/apps/ai-app/src/components/risk/` | 流失分层列表与特征贡献、异常点时序对比 | `RiskModule`、`ChurnView`、`AnomalyView`、`AnomalyChart` |
+| `frontend/apps/ai-app/src/components/audit/` | 待审队列（按风险分排序）、命中规则与证据抽屉、单人/批量处理 | `AuditModule`、`AuditTicketDrawer` |
+| `frontend/apps/ai-app/src/components/assistant/` | 问答输入、答案与来源/口径引用、历史会话 | `AssistantModule` |
 
 ### 3.4 交付物形态
 
 | 形态 | 产物 | 说明 |
 | --- | --- | --- |
 | 后端服务 | `fl-biz-bi-0.1.0-SNAPSHOT.jar`、`fl-biz-ai-0.1.0-SNAPSHOT.jar` | Spring Boot 3 + JdbcTemplate + Flyway；H2（开发）/ PostgreSQL（生产 profile `postgres`） |
-| 前端微应用 | `web/bi-app/dist/bi-app.js`、`web/ai-app/dist/ai-app.js` | Vite lib 模式 ESM，由统一工作台动态装载 |
+| 前端微应用 | `frontend/apps/bi-app/dist/bi-app.js`、`frontend/apps/ai-app/dist/ai-app.js` | Vite lib 模式 ESM，由统一工作台动态装载 |
 | 数据库 | `fl_bi`（20 张表）、`fl_ai`（18 张表） | 迁移：BI `V1`/`V2`/`V3` + PG `V100`/`V110`；AI `V1`/`V2`/`V3`/`V103` + PG `V100`/`V104` |
 | 契约 | `bi.yaml` 0.1.0、`ai.yaml` 0.1.0、9 个领域事件 schema（BI 4 + AI 5） | OpenAPI 3.0.3 + JSON Schema（事件） |
 
@@ -185,7 +185,7 @@ flowchart LR
 
 | 方向 | 对方 | 通道 | 具体内容 | 证据 |
 | --- | --- | --- | --- | --- |
-| 入站 | 用户端网关 | HTTP `/api/bi/**` | 注入 `X-FL-User` / `X-FL-Tenant` / `X-FL-Perms`，域内 `@RequirePermission` 二次校验 | `platform/gateway/src/main/resources/application.yml` L138–146 |
+| 入站 | 用户端网关 | HTTP `/api/bi/**` | 注入 `X-FL-User` / `X-FL-Tenant` / `X-FL-Perms`，域内 `@RequirePermission` 二次校验 | `backend/platform/gateway/src/main/resources/application.yml` L138–146 |
 | 入站 | 用户端网关 | HTTP `/api/ai/**` | 同上，路由到 8099 | 同上 L147–150 |
 | 入站 | 事件总线 | HTTP `POST /internal/events` | 消费 `fl.bi.metric.changed.v1`，按 `(consumer, eventId)` 幂等 | `BiEventConsumer`、`AiEventConsumer` |
 | 入站 | ETL / 同步作业（外部） | 直写分析表 | 写 `bi_dataset_row`、`ai_observation`；服务只读 | `V1__init.sql` 表注释 |
@@ -217,13 +217,13 @@ flowchart LR
 
 | 类别 | 具体路径 |
 | --- | --- |
-| 服务实现 | `domains/bi/src/main/java/com/fenglin/cloud/bi/*.java`、`domains/ai/src/main/java/com/fenglin/cloud/ai/*.java`、`domains/ai/src/main/java/com/fenglin/cloud/ai/inference/*.java` |
-| 数据库 | `domains/bi/src/main/resources/db/migration/{V1__init,V2__outbox,V3__seed}.sql`、`domains/bi/src/main/resources/db/postgresql/{V100__bi_rls,V110__perf_bi_row_jsonb}.sql`；AI 同名目录 `{V1,V2,V3,V103}` + `postgresql/{V100__ai_rls,V104__ai_run_sequence_rls}.sql` |
-| 配置 | `domains/bi/src/main/resources/application.yml`、`domains/ai/src/main/resources/application.yml`、`platform/gateway/src/main/resources/application.yml` |
+| 服务实现 | `backend/domains/bi/src/main/java/com/fenglin/cloud/bi/*.java`、`backend/domains/ai/src/main/java/com/fenglin/cloud/ai/*.java`、`backend/domains/ai/src/main/java/com/fenglin/cloud/ai/inference/*.java` |
+| 数据库 | `backend/domains/bi/src/main/resources/db/migration/{V1__init,V2__outbox,V3__seed}.sql`、`backend/domains/bi/src/main/resources/db/postgresql/{V100__bi_rls,V110__perf_bi_row_jsonb}.sql`；AI 同名目录 `{V1,V2,V3,V103}` + `postgresql/{V100__ai_rls,V104__ai_run_sequence_rls}.sql` |
+| 配置 | `backend/domains/bi/src/main/resources/application.yml`、`backend/domains/ai/src/main/resources/application.yml`、`backend/platform/gateway/src/main/resources/application.yml` |
 | 契约 | `ecosystem/contracts/openapi/bi.yaml`、`ecosystem/contracts/openapi/ai.yaml`、`ecosystem/contracts/events/fl.bi.*.json`、`fl.ai.*.json` |
 | 架构与性能 | `docs/architecture/03-等保三级安全体系.md`、`docs/architecture/04-性能指标与SLO.md`、`docs/architecture/05-数据标准与事件机制.md`、`docs/perf/09-第二轮性能补强报告.md`、`docs/perf/10-P4-release收口报告.md`、`docs/perf/03-结果与SLO对照.md` |
-| 前端 | `web/bi-app/src/**`、`web/ai-app/src/**`、两个 `vite.config.js` |
-| 测试 | `domains/bi/src/test/java/com/fenglin/cloud/bi/*.java`、`domains/ai/src/test/java/com/fenglin/cloud/ai/*.java`、`web/*/src/**/*.spec.js` |
+| 前端 | `frontend/apps/bi-app/src/**`、`frontend/apps/ai-app/src/**`、两个 `vite.config.js` |
+| 测试 | `backend/domains/bi/src/test/java/com/fenglin/cloud/bi/*.java`、`backend/domains/ai/src/test/java/com/fenglin/cloud/ai/*.java`、`frontend/*/src/**/*.spec.js` |
 
 **标注约定**（全文统一）：
 
@@ -254,8 +254,8 @@ flowchart LR
 | 数据范围（行级） | 仅租户级隔离，**无部门/区域数据范围**；同租户内具备读权限即可读全部数据集与看板 | 见 08 文档 §4.2 |
 | 单体聚合上限 | 单数据集 `bi_dataset_row` 读取上限 10,000 行；`bi_dataset.row_count` 可大于该值，但计算只取前 1 万行 | 需在数据集设计时控制粒度 |
 | AI 置信度语义 | `confidence` 由意图与来源数**规则计算**（METRIC 0.95 / FORECAST 0.92 / CHURN·ANOMALY 0.90 / REVIEW 0.88，来源 <2 时减 0.08），不是统计置信度 | 不得对外表述为「模型置信概率」 |
-| 前端演示模式 | `web/bi-app`、`web/ai-app` 默认 `mock=1`（演示数据），需 `?biMock=0` / `?aiMock=0` 或界面开关切真实接口 | 见 09 文档 §6.4 |
-| 前端权限常量 | `web/bi-app/src/constants.js` 中 `BI_PERMISSIONS.REPORT_EXPORT` / `REPORT_SUBSCRIBE` 未定义，演示视角里为 `undefined`（被 `filter(Boolean)` 过滤）；导出/订阅实际复用 `bi:report:read` / `bi:report:write` | 已在 05 文档 §6.4 标注，建议后续清理 |
+| 前端演示模式 | `frontend/apps/bi-app`、`frontend/apps/ai-app` 默认 `mock=1`（演示数据），需 `?biMock=0` / `?aiMock=0` 或界面开关切真实接口 | 见 09 文档 §6.4 |
+| 前端权限常量 | `frontend/apps/bi-app/src/constants.js` 中 `BI_PERMISSIONS.REPORT_EXPORT` / `REPORT_SUBSCRIBE` 未定义，演示视角里为 `undefined`（被 `filter(Boolean)` 过滤）；导出/订阅实际复用 `bi:report:read` / `bi:report:write` | 已在 05 文档 §6.4 标注，建议后续清理 |
 
 ## 8. 变更记录
 

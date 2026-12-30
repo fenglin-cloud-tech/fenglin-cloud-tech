@@ -44,7 +44,7 @@
 
 ## 4. 验证清单
 
-- [ ] app_id 与 route 均存在于 `wb_app` 与 `web/workbench/src/router.js`。
+- [ ] app_id 与 route 均存在于 `wb_app` 与 `frontend/workbench/src/router.js`。
 - [ ] 权限码均存在于 IAM 迁移脚本，无新增权限。
 - [ ] 06-account.csv 含 5401/5402 且 `account_type` 取值合法。
 - [ ] `pm_cost_entry.cost_type` 仅使用 LABOR/EXPENSE/PURCHASE/OTHER。

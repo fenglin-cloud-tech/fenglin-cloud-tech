@@ -3,7 +3,7 @@ info:
   title: 丰麟云枢 · 统一待办与消息中心 API
   version: 1.0.0
   description: |
-    归属服务：`fl-biz-workbench`（沿用 `wb_todo` / `wb_message`，见 `domains/workbench/src/main/resources/db/migration/V1__init.sql`）。
+    归属服务：`fl-biz-workbench`（沿用 `wb_todo` / `wb_message`，见 `backend/domains/workbench/src/main/resources/db/migration/V1__init.sql`）。
     设计文档：`docs/design-any/03-统一搜索与待办消息.md` §5-§7。
     待办是「业务域任务」的投影，业务状态以源单据为准；工作台只做聚合、路由与状态回写。
 servers:

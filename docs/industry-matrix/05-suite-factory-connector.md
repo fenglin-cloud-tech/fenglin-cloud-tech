@@ -1,7 +1,7 @@
 # 05 · 与套件工厂、连接器平台的衔接
 
 > 目标：让 02 的模块**不是一堆文档**，而是能被套件工厂解析、安装、升级、计量，能被连接器平台绑定、认证、降级的能力单元。
-> 现状基线：套件注册与安装编排已存在于 `platform/tenant`（`suite_package` / `suite_package_version` / `suite_unit` / `suite_menu` / `suite_role_template` / `suite_kpi_template` / `suite_master_data` / `suite_sample_document` / `suite_feature_flag`，以及 `tenant_suite_install` / `tenant_suite_install_step` / `tenant_unit_subscription` / `tenant_entitlement` / `tenant_feature_flag`）；连接器平台对应中台 `fl-mid-ipaas`。本蓝图只定义**衔接契约**，不改代码、不建迁移。
+> 现状基线：套件注册与安装编排已存在于 `backend/platform/tenant`（`suite_package` / `suite_package_version` / `suite_unit` / `suite_menu` / `suite_role_template` / `suite_kpi_template` / `suite_master_data` / `suite_sample_document` / `suite_feature_flag`，以及 `tenant_suite_install` / `tenant_suite_install_step` / `tenant_unit_subscription` / `tenant_entitlement` / `tenant_feature_flag`）；连接器平台对应中台 `fl-mid-ipaas`。本蓝图只定义**衔接契约**，不改代码、不建迁移。
 
 ---
 
@@ -192,7 +192,7 @@ compatibility:
 
 `VALIDATE` → `CREATE_INSTALL` → `RESOLVE_EXTENSIONS` → `MATERIALIZE_APPS` → `APPLY_ROLES` → `APPLY_ENTITLEMENTS` → `PROVISION_EXTENSION_SCHEMA` → `BIND_CONNECTORS` → `BOOTSTRAP_MASTER_DATA` → `BOOTSTRAP_KPI` → `SAMPLE_DOCS` → `APPLY_DATA_SCOPE` → `PUBLISH_EVENT` → `ACTIVATE`
 
-**新步骤不改变原步骤语义**；旧套件未声明扩展与连接器时，对应步骤按 `SKIPPED` 处理。步骤排序同步更新于 `SuiteInstallRepository.findSteps` 与 `web/admin/src/mock/fixtures.js`。
+**新步骤不改变原步骤语义**；旧套件未声明扩展与连接器时，对应步骤按 `SKIPPED` 处理。步骤排序同步更新于 `SuiteInstallRepository.findSteps` 与 `frontend/admin/src/mock/fixtures.js`。
 
 | 顺序 | 步骤 | 新增 | 作用 | 失败处理 |
 | --- | --- | --- | --- | --- |
@@ -528,7 +528,7 @@ columns:
 
 | 现有对象 | 位置 | v2 衔接 |
 | --- | --- | --- |
-| `suite_package` | `platform/tenant` V120 | 增加模块/能力摘要字段或存于 `manifest_json` |
+| `suite_package` | `backend/platform/tenant` V120 | 增加模块/能力摘要字段或存于 `manifest_json` |
 | `suite_package_version` | 同上 | `manifest_json` 存 v2 清单；`compatibility_json` 存兼容矩阵 |
 | `suite_unit` | 同上 | 单元清单不变；扩展模块单独登记 |
 | `suite_menu` | 同上 | 扩展包菜单一并物化 |
@@ -541,12 +541,12 @@ columns:
 | `tenant_unit_subscription` | V122 | 单元 + 扩展权益 |
 | `tenant_entitlement` | V122 | 扩展/连接器/数据包权益 |
 | `tenant_feature_flag` | V122 | 套件开关下发 |
-| `SuiteCatalogLoader` | `platform/tenant` | 解析 v2 清单；兼容旧格式 |
+| `SuiteCatalogLoader` | `backend/platform/tenant` | 解析 v2 清单；兼容旧格式 |
 | `SuiteInstallService` | 同上 | 新增步骤；幂等/回滚 |
 | `SuiteUnits` | 同上 | 47 单元唯一目录 |
 | `SuiteIntegrationGateway` | 同上 | 扩展应用物化、角色下发 |
 | `fl-mid-ipaas` | `platform` | 连接器注册、映射、同步、Webhook |
-| `wb_app` / `wb_app_subscription` | `domains/workbench` | 扩展应用入口与订阅 |
+| `wb_app` / `wb_app_subscription` | `backend/domains/workbench` | 扩展应用入口与订阅 |
 | `ecosystem/contracts` | 仓库根 | 模块 API/事件 Schema 登记 |
 
 > 本蓝图不修改上述表结构与代码；v2 字段优先放入现有 `manifest_json` / `compatibility_json` / `config_json`，避免新增迁移。若确需新增列，按 [07-数据库迁移版本规范.md](../architecture/07-数据库迁移版本规范.md) 单独走 ADR 与迁移评审。

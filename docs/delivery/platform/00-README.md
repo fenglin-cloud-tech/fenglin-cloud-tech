@@ -8,7 +8,7 @@
 | 代码基线 | 仓库 `fenglin-cloud-tech`，分支 `main`，提交 `3bc3683`（`3bc3683f4c9570b83d88a42be95ea5618c5e7654`） |
 | 交付对象 | 丰麟云创科技有限公司 · 丰麟云枢平台中台 |
 | 文档状态 | 交付版（依据代码与仓库内既有设计/性能/合规材料编写，未修改任何代码） |
-| 适用范围 | `platform/` 下 12 个模块（gateway、iam、tenant、billing、authz、audit、eventbus、rls、workbench、search、suite、integration、common）及其配套迁移脚本、契约、前端管理端与工作台页面 |
+| 适用范围 | `backend/platform/` 下 12 个模块（gateway、iam、tenant、billing、authz、audit、eventbus、rls、workbench、search、suite、integration、common）及其配套迁移脚本、契约、前端管理端与工作台页面 |
 
 ---
 
@@ -35,13 +35,13 @@
 
 | 层 | 职责 | 代码落点 |
 | --- | --- | --- |
-| 微服务中台 | 身份、租户、计费、权限、审计、事件、搜索、集成等横切能力 | `platform/*`（12 个 Maven 模块） |
-| 业务域产品矩阵 | 15 个业务域服务（HCM/FIN/SCM/EAM/BI/OAC/CRM/MOM/PAY/AI/EXPENSE/CLN/EDU/WORKBENCH 等） + 行业垂直单元 | `domains/*`（本文档集只覆盖其与中台的交互边界） |
+| 微服务中台 | 身份、租户、计费、权限、审计、事件、搜索、集成等横切能力 | `backend/platform/*`（12 个 Maven 模块） |
+| 业务域产品矩阵 | 15 个业务域服务（HCM/FIN/SCM/EAM/BI/OAC/CRM/MOM/PAY/AI/EXPENSE/CLN/EDU/WORKBENCH 等） + 行业垂直单元 | `backend/domains/*`（本文档集只覆盖其与中台的交互边界） |
 | 开放 API 生态 | OpenAPI 3.1 契约 + 事件契约 + 连接器开放接入 | `ecosystem/contracts/openapi/*.yaml`、`ecosystem/contracts/events/*.schema.json` |
 
 ### 1.2 中台解决的核心问题
 
-1. **单一入口**：用户登录后在工作台（`web/workbench`）内完成全部场景操作；套件安装后由 `wb_app` / `wb_app_subscription` 投影为应用磁贴，无需切换系统。
+1. **单一入口**：用户登录后在工作台（`frontend/workbench`）内完成全部场景操作；套件安装后由 `wb_app` / `wb_app_subscription` 投影为应用磁贴，无需切换系统。
 2. **多租户原生**：租户隔离分 L0（共享库 + 行级 RLS）/ L1（共享实例 + 独立 Schema）/ L2（独立实例）三级，支持在线迁移与 72 小时回滚窗口。
 3. **管理端与用户端分离**：网关以 profile 拆分用户面（8080）与管理面（8090）；用户面显式拒绝 `/api/admin/**` 与 `/api/internal/**`。
 4. **商业闭环**：套餐 → 订阅 → 账单 → 收款 → 发票 → 退款/调整，配套权益与配额下发到网关与业务域。
@@ -52,7 +52,7 @@
 | 形态 | 说明 | 代码/配置依据 |
 | --- | --- | --- |
 | 公有云 SaaS | 多租户 L0 池化为主，按需升级 L1/L2 | `docs/architecture/02-多租户与部署架构.md` |
-| 私有化 / 混合部署 | `deploy/k8s/*`（NetworkPolicy、ClusterIP、独立 PostgreSQL）与 `deploy/docker-compose.yml` | `deploy/` |
+| 私有化 / 混合部署 | `infra/manifests/k8s/*`（NetworkPolicy、ClusterIP、独立 PostgreSQL）与 `deploy/docker-compose.yml` | `deploy/` |
 | 本地开发 | 各模块 H2（`MODE=PostgreSQL`）内存库 + Flyway `classpath:db/migration` | 各模块 `src/main/resources/application.yml` |
 
 ---
@@ -61,24 +61,24 @@
 
 ### 2.1 中台模块与端口
 
-端口取自各模块 `src/main/resources/application.yml` 的 `server.port`；网关路由见 `platform/gateway/src/main/resources/application.yml`。
+端口取自各模块 `src/main/resources/application.yml` 的 `server.port`；网关路由见 `backend/platform/gateway/src/main/resources/application.yml`。
 
 | 模块 | Maven 模块路径 | Spring 应用名 | 端口 | 职责 | 主要迁移号段 |
 | --- | --- | --- | --- | --- | --- |
-| 网关 | `platform/gateway` | `fl-gateway` | **8080**（用户面）/ **8090**（`admin` profile） | JWT 校验、受信头覆盖、令牌吊销、权益门禁、租户限流、CORS、压缩 | 无（无数据库） |
-| 身份 | `platform/iam` | `fl-mid-iam` | 8081 | 登录/激活/改密/切租户、MFA(TOTP)、RBAC、三员分离、席位配额 | V1–V135、postgresql V100/V101/V105/V121 |
-| 租户 | `platform/tenant` | `fl-mid-tenant` | 8082 | 租户开通 Saga、套件目录/安装/升级/卸载、权益快照、功能开关、隔离与迁移、备份 | V1–V3、V120–V131、V200/V201、postgresql V100/V123/V132/V133 |
-| 权限 | `platform/authz` | `fl-mid-authz` | 8083 | 权限点查询与判定（`/api/authz/permissions`、`/api/authz/check`） | 无 |
-| 审计 | `platform/audit` | `fl-mid-audit` | 8084 | 审计采集、检索、导出、哈希链校验、锚定、留存归档 | V1/V2、V102、V104、postgresql V100/V101/V103/V105 |
-| 计费 | `platform/billing` | `fl-mid-billing` | 8100 | 套餐/订阅/账单/收款/发票/退款/调整/用量与配额 | V1–V6、postgresql V100 |
-| 集成 | `platform/integration` | `fl-mid-integration` | 8101 | 连接器目录、实例与凭据、映射、同步任务、Webhook、死信 | V1–V3、V101、V200、postgresql V100 |
-| 搜索 | `platform/search` | `fl-mid-search` | 8102 | 索引定义、文档索引、统一检索、联想、聚合、四层 ACL | V1–V4、postgresql V100/V101 |
-| 套件工厂 | `platform/suite` | `fl-mid-suite` | 8103 | 套件包上传/导入/校验/试装/发布/弃用/导出、市场与评审 | V1–V3、postgresql V100 |
-| 行级安全 | `platform/rls` | —（库） | — | `TenantRlsDataSource`、`TenantRoutingDataSource`、连接预算 | 无（由各模块 postgresql 迁移落地策略） |
-| 事件总线 | `platform/eventbus` | —（库） | — | `OutboxStore`、`OutboxRelay`、`ProcessedEventStore`、`EventEnvelope` | 无（各模块自带 `outbox_event` / `consumed_event`） |
-| 公共能力 | `platform/common` | —（库） | — | `ApiResponse`、`ApiException`、`GlobalExceptionHandler`、`JwtService`、`PermissionInterceptor`、`UnitEntitlementInterceptor`、`ServiceAuthFilter`、`AuditClient` | 无 |
+| 网关 | `backend/platform/gateway` | `fl-gateway` | **8080**（用户面）/ **8090**（`admin` profile） | JWT 校验、受信头覆盖、令牌吊销、权益门禁、租户限流、CORS、压缩 | 无（无数据库） |
+| 身份 | `backend/platform/iam` | `fl-mid-iam` | 8081 | 登录/激活/改密/切租户、MFA(TOTP)、RBAC、三员分离、席位配额 | V1–V135、postgresql V100/V101/V105/V121 |
+| 租户 | `backend/platform/tenant` | `fl-mid-tenant` | 8082 | 租户开通 Saga、套件目录/安装/升级/卸载、权益快照、功能开关、隔离与迁移、备份 | V1–V3、V120–V131、V200/V201、postgresql V100/V123/V132/V133 |
+| 权限 | `backend/platform/authz` | `fl-mid-authz` | 8083 | 权限点查询与判定（`/api/authz/permissions`、`/api/authz/check`） | 无 |
+| 审计 | `backend/platform/audit` | `fl-mid-audit` | 8084 | 审计采集、检索、导出、哈希链校验、锚定、留存归档 | V1/V2、V102、V104、postgresql V100/V101/V103/V105 |
+| 计费 | `backend/platform/billing` | `fl-mid-billing` | 8100 | 套餐/订阅/账单/收款/发票/退款/调整/用量与配额 | V1–V6、postgresql V100 |
+| 集成 | `backend/platform/integration` | `fl-mid-integration` | 8101 | 连接器目录、实例与凭据、映射、同步任务、Webhook、死信 | V1–V3、V101、V200、postgresql V100 |
+| 搜索 | `backend/platform/search` | `fl-mid-search` | 8102 | 索引定义、文档索引、统一检索、联想、聚合、四层 ACL | V1–V4、postgresql V100/V101 |
+| 套件工厂 | `backend/platform/suite` | `fl-mid-suite` | 8103 | 套件包上传/导入/校验/试装/发布/弃用/导出、市场与评审 | V1–V3、postgresql V100 |
+| 行级安全 | `backend/platform/rls` | —（库） | — | `TenantRlsDataSource`、`TenantRoutingDataSource`、连接预算 | 无（由各模块 postgresql 迁移落地策略） |
+| 事件总线 | `backend/platform/eventbus` | —（库） | — | `OutboxStore`、`OutboxRelay`、`ProcessedEventStore`、`EventEnvelope` | 无（各模块自带 `outbox_event` / `consumed_event`） |
+| 公共能力 | `backend/platform/common` | —（库） | — | `ApiResponse`、`ApiException`、`GlobalExceptionHandler`、`JwtService`、`PermissionInterceptor`、`UnitEntitlementInterceptor`、`ServiceAuthFilter`、`AuditClient` | 无 |
 
-> `workbench`（工作台）在仓库中实现于业务域服务 `domains/workbench`（端口 **8086**），不属于 `platform/`，但它是中台"统一待办/消息/应用磁贴"能力的运行体，本文档集按中台交付范围一并覆盖。
+> `workbench`（工作台）在仓库中实现于业务域服务 `backend/domains/workbench`（端口 **8086**），不属于 `backend/platform/`，但它是中台"统一待办/消息/应用磁贴"能力的运行体，本文档集按中台交付范围一并覆盖。
 
 ### 2.2 相关业务域端口（仅列边界）
 
@@ -169,10 +169,10 @@
 
 已知的重要"留桩/占位"（详见各文档对应章节）：
 
-1. **用量计费按 0 计价**：`platform/billing/.../service/UsageService.java`（"API/存储/事件计量本期只采集与展示，按 0 计价（留桩）"）、`BillService.java`（"用量计费本期留桩：写入 0 金额行并标注 `usageIncomplete`"）。
-2. **支付渠道对账文件解析**：`platform/billing/.../service/payment/HttpChannelStatementProvider.java`（"生产对账适配留桩"）。
-3. **OpenSearch 检索后端**：`platform/search/.../OpenSearchBackend.java`（"OpenSearch 2.x 适配器占位"），默认后端为 `PostgresSearchBackend`。
-4. **拼音检索**：`platform/search/.../SearchText.java`（"拼音字段占位：内置后端只保留标题中的编码/英文"）。
+1. **用量计费按 0 计价**：`backend/platform/billing/.../service/UsageService.java`（"API/存储/事件计量本期只采集与展示，按 0 计价（留桩）"）、`BillService.java`（"用量计费本期留桩：写入 0 金额行并标注 `usageIncomplete`"）。
+2. **支付渠道对账文件解析**：`backend/platform/billing/.../service/payment/HttpChannelStatementProvider.java`（"生产对账适配留桩"）。
+3. **OpenSearch 检索后端**：`backend/platform/search/.../OpenSearchBackend.java`（"OpenSearch 2.x 适配器占位"），默认后端为 `PostgresSearchBackend`。
+4. **拼音检索**：`backend/platform/search/.../SearchText.java`（"拼音字段占位：内置后端只保留标题中的编码/英文"）。
 
 ---
 
@@ -182,13 +182,13 @@
 | --- | --- | --- |
 | 代码 | `platform/{gateway,iam,tenant,billing,authz,audit,eventbus,rls,search,suite,integration,common}/src/main/java` | 类名、接口、状态机、错误码 |
 | 迁移 | 各模块 `src/main/resources/db/migration`、`db/postgresql` | 表、索引、RLS、迁移号 |
-| 配置 | 各模块 `application.yml`、`.env.example` | 端口、开关、默认阈值 |
+| 配置 | 各模块 `application.yml`、`config/env/.env.example` | 端口、开关、默认阈值 |
 | 契约 | `ecosystem/contracts/openapi/*.yaml`、`ecosystem/contracts/events/*.schema.json`、`ecosystem/contracts/adr/*.md` | 接口与事件规范 |
 | 架构 | `docs/architecture/01`～`07` | 三层架构、多租户、等保、SLO、路线图、迁移规范 |
 | 设计 | `docs/design/01`～`05`、`docs/design-any/contracts/*.yaml` | 套件、计费、事件契约、错误码、待办消息契约 |
 | 性能 | `docs/perf/03`、`09`、`10`、`11`、`docs/perf/results/*` | 实测 P95/吞吐/缺陷 |
 | 合规 | `docs/compliance/01`、`02`、`09`、`13`、`15` | 等保控制项状态与证据 |
-| 前端 | `web/admin/src/views/*`、`web/workbench/src/views/*` | 页面清单与交互 |
+| 前端 | `frontend/admin/src/views/*`、`frontend/workbench/src/views/*` | 页面清单与交互 |
 | ADR | `ADR-P1-001`～`ADR-P1-005`、`ADR-P5-001` | Flyway/PostgreSQL profile、RLS、事务性 Outbox、管理端 MFA、网关租户限流 |
 
 ---

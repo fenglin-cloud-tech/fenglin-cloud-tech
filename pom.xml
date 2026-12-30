@@ -19,34 +19,34 @@
   <description>丰麟云枢 P0 工程骨架</description>
 
   <modules>
-    <module>platform/common</module>
-    <module>platform/rls</module>
-    <module>platform/eventbus</module>
-    <module>platform/gateway</module>
-    <module>platform/iam</module>
-    <module>platform/tenant</module>
-    <module>platform/suite</module>
-    <module>platform/billing</module>
-    <module>platform/authz</module>
-    <module>platform/audit</module>
-    <module>platform/integration</module>
-    <module>platform/search</module>
-    <module>domains/expense</module>
-    <module>domains/workbench</module>
-    <module>domains/hcm</module>
-    <module>domains/fin</module>
-    <module>domains/eam</module>
-    <module>domains/grc</module>
-    <module>domains/pay</module>
-    <module>domains/oac</module>
-    <module>domains/scm</module>
-    <module>domains/crm</module>
-    <module>domains/pm</module>
-    <module>domains/bi</module>
-    <module>domains/mom</module>
-    <module>domains/cln</module>
-    <module>domains/edu</module>
-    <module>domains/ai</module>
+    <module>backend/platform/common</module>
+    <module>backend/platform/rls</module>
+    <module>backend/platform/eventbus</module>
+    <module>backend/platform/gateway</module>
+    <module>backend/platform/iam</module>
+    <module>backend/platform/tenant</module>
+    <module>backend/platform/suite</module>
+    <module>backend/platform/billing</module>
+    <module>backend/platform/authz</module>
+    <module>backend/platform/audit</module>
+    <module>backend/platform/integration</module>
+    <module>backend/platform/search</module>
+    <module>backend/domains/expense</module>
+    <module>backend/domains/workbench</module>
+    <module>backend/domains/hcm</module>
+    <module>backend/domains/fin</module>
+    <module>backend/domains/eam</module>
+    <module>backend/domains/grc</module>
+    <module>backend/domains/pay</module>
+    <module>backend/domains/oac</module>
+    <module>backend/domains/scm</module>
+    <module>backend/domains/crm</module>
+    <module>backend/domains/pm</module>
+    <module>backend/domains/bi</module>
+    <module>backend/domains/mom</module>
+    <module>backend/domains/cln</module>
+    <module>backend/domains/edu</module>
+    <module>backend/domains/ai</module>
   </modules>
 
   <properties>

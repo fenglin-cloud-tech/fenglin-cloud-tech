@@ -8,8 +8,8 @@
 | 编写日期 | 2026-12-22 |
 | 基线仓库 | `fenglin-cloud-tech` |
 | 基线分支 / commit | `main` / `3bc3683`（`3bc3683f4c9570b83d88a42be95ea5618c5e7654`，2026-12-21） |
-| 服务 | `domains/hcm`（`fl-biz-hcm`，缺省端口 8087） |
-| 前端 | `web/hcm-app`（`@fl/hcm-app`，端口 5176，微应用入口 `/apps/hcm`） |
+| 服务 | `backend/domains/hcm`（`fl-biz-hcm`，缺省端口 8087） |
+| 前端 | `frontend/apps/hcm-app`（`@fl/hcm-app`，端口 5176，微应用入口 `/apps/hcm`） |
 | 契约 | `ecosystem/contracts/openapi/hcm.yaml`、`ecosystem/contracts/events/fl.hcm.*.v1.schema.json` |
 | 适用范围 | 组织人事、考勤与排班、招聘与人才、绩效与目标、培训与学习五个产品单元 |
 | 编制 | 业务域产品经理（业务域产品矩阵口径） |
@@ -50,26 +50,26 @@
 
 | 交付码 | 官方码 | 单元名称 | 域内模块 | 代码位置 | 前端页签 | 优先级 | 本域交付状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P0-2 | FL-HCM-01 | 组织人事 | `org` / `employee` / `directory` | `domains/hcm`（`HcmController`） | 组织架构、员工花名册、通讯录、我的信息 | P0 | 已实现（含种子数据） |
-| P0-3 | FL-HCM-02 | 考勤与排班 | `attendance` | `domains/hcm`（`AttController`） | 考勤与排班 | P0 | 已实现（含种子数据） |
-| P1-1 | FL-HCM-03 | 招聘与人才 | `recruit` | `domains/hcm`（`RecruitController`） | 招聘与人才 | P1 | 已实现（含种子数据） |
-| P1-2 | FL-HCM-04 | 绩效与目标 | `performance` | `domains/hcm`（`PerfController`） | 绩效与目标 | P1 | 已实现（含种子数据） |
-| P2-15 | HCM-06 | 培训与学习 | `training` | `domains/hcm`（`TrainingController`） | 培训与学习 | P2 | 已实现（含种子数据） |
+| P0-2 | FL-HCM-01 | 组织人事 | `org` / `employee` / `directory` | `backend/domains/hcm`（`HcmController`） | 组织架构、员工花名册、通讯录、我的信息 | P0 | 已实现（含种子数据） |
+| P0-3 | FL-HCM-02 | 考勤与排班 | `attendance` | `backend/domains/hcm`（`AttController`） | 考勤与排班 | P0 | 已实现（含种子数据） |
+| P1-1 | FL-HCM-03 | 招聘与人才 | `recruit` | `backend/domains/hcm`（`RecruitController`） | 招聘与人才 | P1 | 已实现（含种子数据） |
+| P1-2 | FL-HCM-04 | 绩效与目标 | `performance` | `backend/domains/hcm`（`PerfController`） | 绩效与目标 | P1 | 已实现（含种子数据） |
+| P2-15 | HCM-06 | 培训与学习 | `training` | `backend/domains/hcm`（`TrainingController`） | 培训与学习 | P2 | 已实现（含种子数据） |
 
-> **口径说明**：`domains/hcm` 的 Maven 工件为 `fl-biz-hcm`，五个单元共用同一个 Spring Boot 服务与同一个数据库 `fl_hcm`（SaaS 多租户），通过路径前缀 `/api/hcm`、`/api/hcm/attendance`、`/api/hcm/recruit`、`/api/hcm/performance`、`/api/hcm/training` 划分单元边界；前端为单一微应用 `web/hcm-app`，通过页签与权限码裁出五个单元的展现面。
+> **口径说明**：`backend/domains/hcm` 的 Maven 工件为 `fl-biz-hcm`，五个单元共用同一个 Spring Boot 服务与同一个数据库 `fl_hcm`（SaaS 多租户），通过路径前缀 `/api/hcm`、`/api/hcm/attendance`、`/api/hcm/recruit`、`/api/hcm/performance`、`/api/hcm/training` 划分单元边界；前端为单一微应用 `frontend/apps/hcm-app`，通过页签与权限码裁出五个单元的展现面。
 
 ### 2.1 不在本域范围的相邻单元
 
 | 单元 | 归属域 | 与本域关系 | 交接方式 |
 | --- | --- | --- | --- |
-| P0-7 / FL-PAY-01 薪酬与个税 | `domains/pay` | 消费考勤月度口径与员工组织投影，本域**不实现**薪资核算、个税、工资条 | `GET /internal/hcm/attendance/payroll-summaries`、`GET /internal/hcm/employees`；事件 `fl.hcm.attendance.monthly_closed.v1` |
-| P0-1 / FL-EXP-01 费用报销 | `domains/expense` | 消费员工部门、成本中心、直属上级、在职状态 | 事件 `fl.hcm.employee.onboarded/changed/offboarded.v1` + 内部投影接口 |
-| P0-8 / FL-OAC-01 协同办公 | `domains/oac` | 培训课件与课程封面仅引用 OAC 知识文章 id，不在本域维护知识正文 | 字段 `trn_course.cover_article_id`、`trn_course_material.article_id` |
-| 平台 IAM | `platform/iam` | 账号开通、停用、角色权限 | `fl.hcm.iam-base-url`（缺省 `http://localhost:8081`）+ 权限码种子迁移 |
+| P0-7 / FL-PAY-01 薪酬与个税 | `backend/domains/pay` | 消费考勤月度口径与员工组织投影，本域**不实现**薪资核算、个税、工资条 | `GET /internal/hcm/attendance/payroll-summaries`、`GET /internal/hcm/employees`；事件 `fl.hcm.attendance.monthly_closed.v1` |
+| P0-1 / FL-EXP-01 费用报销 | `backend/domains/expense` | 消费员工部门、成本中心、直属上级、在职状态 | 事件 `fl.hcm.employee.onboarded/changed/offboarded.v1` + 内部投影接口 |
+| P0-8 / FL-OAC-01 协同办公 | `backend/domains/oac` | 培训课件与课程封面仅引用 OAC 知识文章 id，不在本域维护知识正文 | 字段 `trn_course.cover_article_id`、`trn_course_material.article_id` |
+| 平台 IAM | `backend/platform/iam` | 账号开通、停用、角色权限 | `fl.hcm.iam-base-url`（缺省 `http://localhost:8081`）+ 权限码种子迁移 |
 
 ## 3. 模块清单
 
-### 3.1 后端模块（`domains/hcm`）
+### 3.1 后端模块（`backend/domains/hcm`）
 
 | 模块 | 主要类 | 数据库表前缀 | 表数 | 对外操作数 | 权限码 |
 | --- | --- | --- | --- | --- | --- |
@@ -84,7 +84,7 @@
 
 > 表数合计：`hcm_` 7 + `att_` 11 + `rec_` 4 + `perf_` 6 + `trn_` 14 + 基础设施 2 = 44 张（`CREATE TABLE` 实测 44，见 [03-数据库设计.md](03-数据库设计.md)）。
 
-### 3.2 前端模块（`web/hcm-app`）
+### 3.2 前端模块（`frontend/apps/hcm-app`）
 
 | 目录 / 文件 | 职责 | 关键视图 |
 | --- | --- | --- |
@@ -102,7 +102,7 @@
 | 形态 | 产物 | 说明 |
 | --- | --- | --- |
 | 后端服务 | `fl-biz-hcm-0.1.0-SNAPSHOT.jar` | Spring Boot 3 + JDBC + Flyway；H2 内存库（开发）/ PostgreSQL（生产） |
-| 前端微应用 | `web/hcm-app/dist/hcm-app.js`（ESM lib） | 由统一工作台在 `/apps/hcm` 动态装载 |
+| 前端微应用 | `frontend/apps/hcm-app/dist/hcm-app.js`（ESM lib） | 由统一工作台在 `/apps/hcm` 动态装载 |
 | 数据库 | `fl_hcm`（PostgreSQL 16） | 迁移 16 个脚本（`db/migration` 11 + `db/postgresql` 5） |
 | 契约 | `hcm.yaml`（116 操作）+ 13 个事件 schema | OpenAPI 3.1、JSON Schema Draft 2020-12 |
 
@@ -181,18 +181,18 @@ flowchart LR
 
 | 类别 | 路径 | 本次引用内容 |
 | --- | --- | --- |
-| 代码 | `domains/hcm/src/main/java/com/fenglin/cloud/hcm/` | 6 个 Controller、13 个 Service/Repository、DTO 定义 |
-| 迁移 | `domains/hcm/src/main/resources/db/migration/`（V1–V11） | 44 张表、77 个索引、种子数据 |
-| 迁移 | `domains/hcm/src/main/resources/db/postgresql/`（V100–V104） | 42 条 RLS 策略、trigram 性能索引 |
-| 配置 | `domains/hcm/src/main/resources/application.yml` | 端口 8087、数据源、Flyway、IAM/事件/审计配置 |
+| 代码 | `backend/domains/hcm/src/main/java/com/fenglin/cloud/hcm/` | 6 个 Controller、13 个 Service/Repository、DTO 定义 |
+| 迁移 | `backend/domains/hcm/src/main/resources/db/migration/`（V1–V11） | 44 张表、77 个索引、种子数据 |
+| 迁移 | `backend/domains/hcm/src/main/resources/db/postgresql/`（V100–V104） | 42 条 RLS 策略、trigram 性能索引 |
+| 配置 | `backend/domains/hcm/src/main/resources/application.yml` | 端口 8087、数据源、Flyway、IAM/事件/审计配置 |
 | 契约 | `ecosystem/contracts/openapi/hcm.yaml` | 87 条路径 / 116 个操作 |
 | 事件 | `ecosystem/contracts/events/fl.hcm.*.v1.schema.json` | 13 个事件主题 |
-| 权限 | `platform/iam/src/main/resources/db/migration/V7__hcm_permissions.sql`、`V11__attendance_permissions.sql`、`V16__talent_permissions.sql`、`V32__training_permissions.sql` | 18 个权限码与角色映射 |
-| 前端 | `web/hcm-app/src/` | 页签、视角派生、空态/错误态组件 |
+| 权限 | `backend/platform/iam/src/main/resources/db/migration/V7__hcm_permissions.sql`、`V11__attendance_permissions.sql`、`V16__talent_permissions.sql`、`V32__training_permissions.sql` | 18 个权限码与角色映射 |
+| 前端 | `frontend/apps/hcm-app/src/` | 页签、视角派生、空态/错误态组件 |
 | 架构 | `docs/architecture/01–07` | 三层架构、多租户、等保三级、SLO、事件机制、迁移规范 |
 | 矩阵 | `docs/industry-matrix/01–05` | 单元行业适配、缺口模块、扩展架构 |
 | 性能 | `docs/perf/03-结果与SLO对照.md`、`docs/perf/04-瓶颈定位与优化.md` | HCM 实测 P95 与优化幅度 |
-| 部署 | `deploy/docker-compose.yml`、`deploy/helm/`、`scripts/start-local.sh` | 端口、依赖、健康检查 |
+| 部署 | `deploy/docker-compose.yml`、`infra/manifests/helm/`、`scripts/dev/start-local.sh` | 端口、依赖、健康检查 |
 
 ### 6.2 标注约定（贯穿全部文档）
 
@@ -201,7 +201,7 @@ flowchart LR
 | 无标注 | 已在基线代码/迁移/契约中实现，可直接研发与验收 | 按文档验收 |
 | **【演示级】** | 代码中存在但仅满足演示与联调：种子数据固定、无审批流引擎、无附件实存等 | 上线前必须替换或明确告知客户 |
 | **【未实现】** | 需求存在但基线未实现，文档只描述边界与缺口，不编造接口或表 | 进入需求池，不纳入本期验收 |
-| **【跨域】** | 能力属于其它域（如薪酬在 `domains/pay`），本域只提供契约或数据口径 | 按跨域契约验收 |
+| **【跨域】** | 能力属于其它域（如薪酬在 `backend/domains/pay`），本域只提供契约或数据口径 | 按跨域契约验收 |
 
 ## 7. 交付边界与已知限制
 
@@ -210,7 +210,7 @@ flowchart LR
 | L-01 | 劳动合同附件仅保存元数据（`attachment_storage_key`），本域无文件服务与下载接口 | HR 无法在系统内预览合同原件 | 由 OAC/平台文件服务承接，见 02 文档 |
 | L-02 | 招聘简历附件同样仅元数据 | 同上 | 同上 |
 | L-03 | 无 BPM 审批引擎：请假/加班/Offer/培训计划审批为「单人审批 + 状态机」，非多级会签 | 复杂审批链需工作流中台 | 明确为演示级审批 |
-| L-04 | 薪酬核算、个税、工资条不在本域（`domains/pay`） | 「薪酬」页签不属于 HCM | 见 2.1 节跨域契约 |
+| L-04 | 薪酬核算、个税、工资条不在本域（`backend/domains/pay`） | 「薪酬」页签不属于 HCM | 见 2.1 节跨域契约 |
 | L-05 | 培训课件正文不落本域，仅引用 `article_id` | 需 OAC 在线 | 见 `trn_course_material` |
 | L-06 | 劳务实名制、闸机/人脸考勤（`HCM-V01`）为行业缺失项 | 建筑工程行业不满足 | 见 `docs/industry-matrix/02-gap-module-catalog.md` |
 | L-07 | 排班模板仅支持「模板 + 工作日集合」，无智能排班/客流预测 | 连锁零售排班效率受限 | 行业扩展 `CAND-20` |

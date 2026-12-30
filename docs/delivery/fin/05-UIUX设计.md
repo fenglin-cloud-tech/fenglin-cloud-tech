@@ -7,7 +7,7 @@
 | 文档编号 | FL-FIN-DOC-05 |
 | 文档名称 | 丰麟云财务 UI/UX 设计说明（应收看板 / 应付 / 凭证 / 资金 / 支付页签） |
 | 基线 | `fenglin-cloud-tech` main `3bc3683` |
-| 事实源 | `web/fin-app/src/**`（11 页签、9 业务模块、70 个 Vue 单文件组件、28 个前端测试文件）、`web/pay-app/src/**`（3 导航组、8 视图、11 个组件、5 个测试文件） |
+| 事实源 | `frontend/apps/fin-app/src/**`（11 页签、9 业务模块、70 个 Vue 单文件组件、28 个前端测试文件）、`frontend/apps/pay-app/src/**`（3 导航组、8 视图、11 个组件、5 个测试文件） |
 | 技术栈 | Vue 3 `<script setup>` + Vite；单文件组件；无 UI 框架依赖（自研样式 `styles.css`） |
 | 版本 | v1.0.0 |
 | 状态 | 已评审 |
@@ -48,7 +48,7 @@
 
 ## 2. 信息架构
 
-### 2.1 FIN 应用页签（`web/fin-app/src/constants.js` TABS）
+### 2.1 FIN 应用页签（`frontend/apps/fin-app/src/constants.js` TABS）
 
 | 顺序 | 页签 key | 名称 | 所需权限 | 主体组件 |
 | --- | --- | --- | --- | --- |
@@ -85,7 +85,7 @@ flowchart LR
   P -- 否 --> RO[readonly：只读]
 ```
 
-### 2.3 PAY 应用导航（`web/pay-app/src/constants.js` NAV_GROUPS）
+### 2.3 PAY 应用导航（`frontend/apps/pay-app/src/constants.js` NAV_GROUPS）
 
 | 导航组 | 页签 | 名称 | 权限 |
 | --- | --- | --- | --- |
@@ -288,7 +288,7 @@ sequenceDiagram
 
 ## 8. 支付页签（薪酬与代发）
 
-### 8.1 视图（`web/pay-app/src/components/`）
+### 8.1 视图（`frontend/apps/pay-app/src/components/`）
 
 | 视图 | 组件 | 关键内容 |
 | --- | --- | --- |
@@ -339,11 +339,11 @@ flowchart LR
 
 | 组件 | 路径 | 职责 |
 | --- | --- | --- |
-| `AppHeader.vue` | `web/fin-app/src/components/` | 应用标题、期间选择、视角切换（演示）、租户/用户信息 |
+| `AppHeader.vue` | `frontend/apps/fin-app/src/components/` | 应用标题、期间选择、视角切换（演示）、租户/用户信息 |
 | `StatusBadge.vue` | 同上 | 状态徽标（tone: `gray/warn/info/ok/danger/copper`） |
 | `StatusState.vue` | 同上 | 加载/空/错误三态（`state=loading|empty|error`，支持 `@retry`） |
-| `format.js` | `web/fin-app/src/` | `money`、`percent`、`date`、`currentPeriod` 等格式化 |
-| `shared/aging.js` | `web/fin-app/src/shared/` | 账龄分档计算（与后端 `bucketOf` 对齐） |
+| `format.js` | `frontend/apps/fin-app/src/` | `money`、`percent`、`date`、`currentPeriod` 等格式化 |
+| `shared/aging.js` | `frontend/apps/fin-app/src/shared/` | 账龄分档计算（与后端 `bucketOf` 对齐） |
 
 状态色板约定：
 
@@ -402,7 +402,7 @@ flowchart LR
 | pay-app | `src/__tests__/permissions.spec.js` | 员工自助模式、页签可达性 |
 | pay-app | `src/components/__tests__/DashboardView.spec.js`、`PayrollTableView.spec.js`、`PayrollWizardView.spec.js`、`PayslipView.spec.js` | 看板、工资表、算薪向导、工资条 |
 
-运行：`npm --prefix web/fin-app test`、`npm --prefix web/pay-app test`（Vitest，`vitest.setup.js` 已配置）。
+运行：`npm --prefix frontend/apps/fin-app test`、`npm --prefix frontend/apps/pay-app test`（Vitest，`vitest.setup.js` 已配置）。
 
 ---
 

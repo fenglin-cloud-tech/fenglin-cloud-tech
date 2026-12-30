@@ -8,7 +8,7 @@
 | 文档名称 | 丰麟云医疗（门诊诊疗 MVP）UI/UX 设计说明 |
 | 产品名称 | 丰麟云医疗 · 门诊诊疗 MVP（垂直产品，套件 `healthcare` 2.0.0） |
 | 基线 | `fenglin-cloud-tech` main `3bc3683` |
-| 事实来源 | `web/cln/src`（`App.vue`、`constants.js`、`permissions.js`、`api.js`、`backend.js`、`styles.css`、8 个视图组件、6 个 spec 文件共 49 个用例）；`industry-suites/healthcare/menus.yaml`、`roles.yaml`；`domains/cln` 的 `ClnErrors`、`ChargeService`、`RegistrationService`、`OrderService` |
+| 事实来源 | `frontend/apps/cln/src`（`App.vue`、`constants.js`、`permissions.js`、`api.js`、`backend.js`、`styles.css`、8 个视图组件、6 个 spec 文件共 49 个用例）；`industry-suites/healthcare/menus.yaml`、`roles.yaml`；`backend/domains/cln` 的 `ClnErrors`、`ChargeService`、`RegistrationService`、`OrderService` |
 | 版本 | v1.0.0 |
 | 状态 | 已评审（交付冻结） |
 | 编写 | 业务域产品经理 |

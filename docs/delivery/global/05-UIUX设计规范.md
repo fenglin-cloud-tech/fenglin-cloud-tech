@@ -6,8 +6,8 @@
 | 版本 | V1.0 |
 | 日期 | 2026-12-22 |
 | 代码基线 | `fenglin-cloud-tech` `main` `3bc3683` |
-| 适用范围 | 统一工作台（`web/workbench`）、管理端（`web/admin`）、17 个微应用（`web/*`）的界面设计、组件复用与微前端装载 |
-| 事实来源 | `web/workbench/src/styles.css`、`web/*/vite.config.js`、`web/*/src/**/*.vue`、`deploy/nginx.conf`、`deploy/private/README.md` §2 |
+| 适用范围 | 统一工作台（`frontend/workbench`）、管理端（`frontend/admin`）、17 个微应用（`frontend/*`）的界面设计、组件复用与微前端装载 |
+| 事实来源 | `frontend/workbench/src/styles.css`、`frontend/*/vite.config.js`、`frontend/*/src/**/*.vue`、`deploy/nginx.conf`、`deploy/private/README.md` §2 |
 
 > **重要说明**：仓库中**不存在独立的 UI/UX 设计规范文档**（无设计稿、无 Figma 导出、无组件库文档）。本文件以**代码事实**为准整理设计语言、布局、组件、状态与装载机制，不做设计意图的推测；未在代码中出现的规范（如完整的栅格系统、深色模式、国际化）标注为 × 未实现。
 
@@ -25,7 +25,7 @@
 
 ```mermaid
 flowchart LR
-  subgraph W["统一工作台 web/workbench:5173"]
+  subgraph W["统一工作台 frontend/workbench:5173"]
     W1["登录 /login"] --> W2["选租户 /tenants"] --> W3["工作台 /workbench"]
     W3 --> W4["应用中心 /workbench/apps"]
     W3 --> W5["待办 /workbench/todos"]
@@ -34,7 +34,7 @@ flowchart LR
     W3 --> W8["订阅与用量 /workbench/billing"]
     W4 --> W9["微应用 /apps/&lt;product&gt;?tab=…"]
   end
-  subgraph A["管理端 web/admin:5174"]
+  subgraph A["管理端 frontend/admin:5174"]
     A1["平台登录 /login"] --> A2["仪表盘"]
     A2 --> A3["租户/成员/套件/计费/连接器/审计/安全"]
   end
@@ -65,7 +65,7 @@ flowchart LR
 
 ## 2. 设计语言（Design Tokens）
 
-### 2.1 颜色（`web/workbench/src/styles.css` `:root`）
+### 2.1 颜色（`frontend/workbench/src/styles.css` `:root`）
 
 | Token | 值 | 用途 |
 | --- | --- | --- |
@@ -269,7 +269,7 @@ sequenceDiagram
 
 ### 7.2 端口冲突（已知）
 
-`web/cln/vite.config.js` 与 `web/bi-app/vite.config.js` 均声明 `5185` 且 `strictPort: true`。`scripts/start-local.sh` 只启动 15 个前端（5173–5187，不含 cln/edu/tms/pos 的 dev server），因此该冲突在本地脚本下不触发；同时手工 `npm run dev -w @fl/cln-app` 与 `@fl/bi-app` 会失败。处置：`npm run dev -w @fl/cln-app -- --port 5191`。
+`frontend/apps/cln/vite.config.js` 与 `frontend/apps/bi-app/vite.config.js` 均声明 `5185` 且 `strictPort: true`。`scripts/dev/start-local.sh` 只启动 15 个前端（5173–5187，不含 cln/edu/tms/pos 的 dev server），因此该冲突在本地脚本下不触发；同时手工 `npm run dev -w @fl/cln-app` 与 `@fl/bi-app` 会失败。处置：`npm run dev -w @fl/cln-app -- --port 5191`。
 
 ---
 
@@ -279,25 +279,25 @@ sequenceDiagram
 
 | 前端工程 | `.vue` 文件 | 页面/组件数（含子组件） | 测试文件 |
 | --- | ---: | ---: | ---: |
-| 工作台 `web/workbench` | 35 | 35 | 10 |
-| 管理端 `web/admin` | 21 | 21 | 9 |
-| 财务 `web/fin-app` | 70 | 70 | 27 |
-| 客户 `web/crm-app` | 72 | 72 | 14 |
-| 人力 `web/hcm-app` | 42 | 42 | 22 |
-| 供应链 `web/scm-app` | 41 | 41 | 10 |
-| 制造 `web/mom-app` | 40 | 40 | 10 |
-| 零售 `web/pos` | 39 | 39 | 7 |
-| 项目 `web/pm-app` | 32 | 32 | 6 |
-| 教育 `web/edu` | 31 | 31 | 9 |
-| 合同 `web/grc-app` | 29 | 29 | 12 |
-| 资产 `web/eam-app` | 27 | 27 | 16 |
-| 数据 `web/bi-app` | 26 | 26 | 6 |
-| 协同 `web/oac-app` | 19 | 19 | 13 |
-| 薪酬 `web/pay-app` | 12 | 12 | 6 |
-| 物流 `web/tms` | 12 | 12 | 8 |
-| 医疗 `web/cln` | 11 | 11 | 6 |
-| 智能 `web/ai-app` | 13 | 13 | 8 |
-| 费用壳 `web/expense-app` | 0 | 跳转工作台 | 0 |
+| 工作台 `frontend/workbench` | 35 | 35 | 10 |
+| 管理端 `frontend/admin` | 21 | 21 | 9 |
+| 财务 `frontend/apps/fin-app` | 70 | 70 | 27 |
+| 客户 `frontend/apps/crm-app` | 72 | 72 | 14 |
+| 人力 `frontend/apps/hcm-app` | 42 | 42 | 22 |
+| 供应链 `frontend/apps/scm-app` | 41 | 41 | 10 |
+| 制造 `frontend/apps/mom-app` | 40 | 40 | 10 |
+| 零售 `frontend/apps/pos` | 39 | 39 | 7 |
+| 项目 `frontend/apps/pm-app` | 32 | 32 | 6 |
+| 教育 `frontend/apps/edu` | 31 | 31 | 9 |
+| 合同 `frontend/apps/grc-app` | 29 | 29 | 12 |
+| 资产 `frontend/apps/eam-app` | 27 | 27 | 16 |
+| 数据 `frontend/apps/bi-app` | 26 | 26 | 6 |
+| 协同 `frontend/apps/oac-app` | 19 | 19 | 13 |
+| 薪酬 `frontend/apps/pay-app` | 12 | 12 | 6 |
+| 物流 `frontend/apps/tms` | 12 | 12 | 8 |
+| 医疗 `frontend/apps/cln` | 11 | 11 | 6 |
+| 智能 `frontend/apps/ai-app` | 13 | 13 | 8 |
+| 费用壳 `frontend/apps/expense-app` | 0 | 跳转工作台 | 0 |
 | **合计** | **572** | **572** | **199** |
 
 > `.vue` 文件数包含页面与子组件，不等同于"独立路由页面数"；仓库未登记路由页面总数。**本基线不存在"249 页"清单**，相关口径澄清见 [06-测试与质量报告.md](./06-测试与质量报告.md) §4。

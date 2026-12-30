@@ -10,7 +10,7 @@
 | 产品单元 | CLN-V01 患者主索引、CLN-V02a 号源与挂号、CLN-V02b 签到分诊接诊、CLN-V03 医嘱与门诊 EMR、FIN-V01a 医疗收费、FIN-V01b 医保结算、CON 临床连接器 |
 | 所属平台 | 丰麟云枢（Fenglin Cloud Hub）企业综合管理操作系统 |
 | 基线仓库 | `github.com/fenglin-cloud-tech/fenglin-cloud-tech`，main `3bc3683`（`fix(qa): 闭环回归缺口（教育/物流/挂号/权限/令牌）`） |
-| 事实来源 | `domains/cln`（53 文件）、迁移 V1–V10 + `db/postgresql/V100`、`web/cln`（31 文件）、`docs/vertical-prd/01-healthcare`、`docs/vertical-prd/contracts/healthcare.openapi.yaml`、`docs/industry-matrix`、`industry-suites/healthcare`、`deploy/`、`docs/architecture`、`docs/perf` |
+| 事实来源 | `backend/domains/cln`（53 文件）、迁移 V1–V10 + `db/postgresql/V100`、`frontend/apps/cln`（31 文件）、`docs/vertical-prd/01-healthcare`、`docs/vertical-prd/contracts/healthcare.openapi.yaml`、`docs/industry-matrix`、`industry-suites/healthcare`、`deploy/`、`docs/architecture`、`docs/perf` |
 | 版本 | v1.0.0 |
 | 状态 | 已评审（交付冻结） |
 | 密级 | 内部 · 含患者隐私设计说明，对外发放需脱敏 |
@@ -43,28 +43,28 @@
 
 | 层 | 交付物 | 物理位置 | 说明 |
 | --- | --- | --- | --- |
-| 业务服务 | `fl-biz-cln`（Spring Boot 3 / Java 21） | `domains/cln` | 端口 **8104**，单进程同时承载临床域（`/api/cln/**`）与医疗财务扩展（`/api/fin/medical/**`） |
-| 数据层 | PostgreSQL 16（生产）/ H2 `MODE=PostgreSQL`（开发与测试） | `domains/cln/src/main/resources/db` | Flyway：`migration/V1–V10` + `postgresql/V100`（RLS，仅 postgres profile 生效） |
-| 用户端 | Vue 3 单页微应用，8 个页签 | `web/cln` | 构建产物由 `fl-web` 单镜像托管，用户端 5173 |
+| 业务服务 | `fl-biz-cln`（Spring Boot 3 / Java 21） | `backend/domains/cln` | 端口 **8104**，单进程同时承载临床域（`/api/cln/**`）与医疗财务扩展（`/api/fin/medical/**`） |
+| 数据层 | PostgreSQL 16（生产）/ H2 `MODE=PostgreSQL`（开发与测试） | `backend/domains/cln/src/main/resources/db` | Flyway：`migration/V1–V10` + `postgresql/V100`（RLS，仅 postgres profile 生效） |
+| 用户端 | Vue 3 单页微应用，8 个页签 | `frontend/apps/cln` | 构建产物由 `fl-web` 单镜像托管，用户端 5173 |
 | 网关 | `fl-gateway` 路由 `FL_CLN_URI=http://fl-biz-cln:8104` | `deploy/docker-compose.yml` | 统一鉴权、租户与权限位透传、限流 |
 | 事件 | 事务性 Outbox → `fl-eventbus`（logging/HTTP/Kafka 三种传输） | `outbox_event`、`consumed_event` | 33 个领域事件 topic + 搜索索引投影 |
-| 部署 | Docker Compose / K8s（`deploy/k8s`）/ Helm（`deploy/helm/fenglin-cloud-hub`） | `deploy` | 公有云 SaaS 与私有化同构 |
+| 部署 | Docker Compose / K8s（`infra/manifests/k8s`）/ Helm（`infra/manifests/helm/fenglin-cloud-hub`） | `deploy` | 公有云 SaaS 与私有化同构 |
 
 ### 1.3 交付规模
 
 | 维度 | 数量 | 复核方式 |
 | --- | --- | --- |
-| 后端 Java 源文件 | **28 个主代码文件 + 12 个测试文件** | `find domains/cln -name '*.java'` |
-| 后端主代码行数 | **8,825 行**（8 个 Controller + 9 个 Service + 11 个支撑/DTO/启动类） | `wc -l domains/cln/src/main/java/...` |
+| 后端 Java 源文件 | **28 个主代码文件 + 12 个测试文件** | `find backend/domains/cln -name '*.java'` |
+| 后端主代码行数 | **8,825 行**（8 个 Controller + 9 个 Service + 11 个支撑/DTO/启动类） | `wc -l backend/domains/cln/src/main/java/...` |
 | 数据库表 | **43 张**（37 张启用 RLS + 4 张平台表 + 2 张组织字典） | `V1`–`V10`、`V100` |
 | HTTP 接口 | **93 个接口方法**（95 条 URI，含 2 条别名路径） | 8 个 Controller 的映射注解 |
 | 领域事件 | 33 个业务 topic + 1 个搜索索引 topic | `ClnTopics.java`、`SearchIndexEvents` |
 | 错误码 | **81 个**（`FL21xxxx` 55 个 + `FL24xxxx` 26 个） | `ClnErrors.java` |
 | 后端自动化测试 | **39 个用例 / 11 个测试类，全部通过** | 本次实测：`Tests run: 39, Failures: 0, Errors: 0`，`Total time: 15.9 s` |
-| 前端自动化测试 | 49 个用例 / 6 个 spec 文件（静态盘点，本环境未安装 `node_modules` 未执行） | `web/cln/src/**/__tests__` |
-| 前端页面 | 8 个页签 / 5 个导航组 | `web/cln/src/App.vue`、`constants.js` |
+| 前端自动化测试 | 49 个用例 / 6 个 spec 文件（静态盘点，本环境未安装 `node_modules` 未执行） | `frontend/apps/cln/src/**/__tests__` |
+| 前端页面 | 8 个页签 / 5 个导航组 | `frontend/apps/cln/src/App.vue`、`constants.js` |
 
-> 复核说明：后端测试由本次交付在 `domains/cln` 目录以 `mvn -o -pl domains/cln test` 实测执行，H2 内存库 + Flyway 全量迁移，结果见 [07-性能测试报告](07-性能测试报告.md) §3 与 [06-测试用例](06-测试用例.md) §2。文档中所有「已实现」结论均可由源码/迁移/Surefire 报告直接复核。
+> 复核说明：后端测试由本次交付在 `backend/domains/cln` 目录以 `mvn -o -pl backend/domains/cln test` 实测执行，H2 内存库 + Flyway 全量迁移，结果见 [07-性能测试报告](07-性能测试报告.md) §3 与 [06-测试用例](06-测试用例.md) §2。文档中所有「已实现」结论均可由源码/迁移/Surefire 报告直接复核。
 
 ---
 
@@ -159,8 +159,8 @@ flowchart LR
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |
-| 编译 | `mvn -o -q -pl domains/cln -am -DskipTests install` | BUILD SUCCESS（离线依赖） |
-| 单元/集成测试 | `mvn -o -pl domains/cln test` | `Tests run: 39, Failures: 0, Errors: 0, Skipped: 0`，`Total time: 15.907 s` |
+| 编译 | `mvn -o -q -pl backend/domains/cln -am -DskipTests install` | BUILD SUCCESS（离线依赖） |
+| 单元/集成测试 | `mvn -o -pl backend/domains/cln test` | `Tests run: 39, Failures: 0, Errors: 0, Skipped: 0`，`Total time: 15.907 s` |
 | 运行环境 | Java 21.0.13 / Maven 3.9.9 / H2 `MODE=PostgreSQL` + Flyway V1–V10 | 每个测试类启动独立 Spring 上下文，`@Sql` 前置清理 |
 
 > 未在本环境执行的部分：PostgreSQL 真实库压测、前端 Vitest（缺 `node_modules`）、连接器联调（无第三方 LIS/PACS/医保平台）。相关结论在 06/07 中一律标注「未实测」，不作通过性声明。
@@ -249,12 +249,12 @@ flowchart LR
 | 02 状态机与事件 | `RegistrationService`、`VisitService`、`OrderService`、`EmrService`、`ChargeService`、`InsuranceService`、`ClnTopics` |
 | 03 表结构 | `db/migration/V1–V10`、`db/postgresql/V100__cln_rls.sql` |
 | 04 接口 | 8 个 Controller + `ClnDtos`/`FinDtos` + `healthcare.openapi.yaml` + `ClnErrors` |
-| 05 界面 | `web/cln/src/App.vue`、`constants.js`、`permissions.js`、`components/*.vue`、`styles.css` |
-| 06 测试 | `domains/cln/src/test/java/**`（39 用例）+ `web/cln/src/**/__tests__`（49 用例）+ 本次实测输出 |
+| 05 界面 | `frontend/apps/cln/src/App.vue`、`constants.js`、`permissions.js`、`components/*.vue`、`styles.css` |
+| 06 测试 | `backend/domains/cln/src/test/java/**`（39 用例）+ `frontend/apps/cln/src/**/__tests__`（49 用例）+ 本次实测输出 |
 | 07 性能 | `docs/perf/03-结果与SLO对照.md`（平台基线）、`docs/architecture/04-性能指标与SLO.md`、`V9` 索引、`ChargeService`/`RegistrationService` SQL |
 | 08 安全 | `ClnCrypto`、`ClnSupport`（脱敏/院区）、`ClnIdempotency`、`V100` RLS、`docs/architecture/03-等保三级安全体系.md` |
-| 09 部署 | `deploy/docker-compose.yml`（`fl-biz-cln` 段）、`deploy/k8s/*`、`deploy/helm/fenglin-cloud-hub`、`scripts/start-local.sh` |
-| 10/11 操作 | `web/cln` 页面动作、`ClnErrors` 提示文案、`ClnOrgService`、`ScheduleService`、`ChargeService` |
+| 09 部署 | `deploy/docker-compose.yml`（`fl-biz-cln` 段）、`infra/manifests/k8s/*`、`infra/manifests/helm/fenglin-cloud-hub`、`scripts/dev/start-local.sh` |
+| 10/11 操作 | `frontend/apps/cln` 页面动作、`ClnErrors` 提示文案、`ClnOrgService`、`ScheduleService`、`ChargeService` |
 | 12 验收 | `01-healthcare/README.md` §6（H-1…H-10）、`industry-suites/healthcare/kpis.yaml`、`demo-flows.md` |
 
 ---
@@ -273,7 +273,7 @@ flowchart LR
 | D-08 | 前端 49 个用例未在本环境执行 | 无法声明前端回归通过 | 交付环境执行 `npm test` 并归档报告 | 研发 |
 | D-09 | 前端权限码与后端权限点不完全一致（例：前端 `cln:visit:triage`/`fin:medical:charge`，后端 `cln:triage:write`/`fin:medical:charge:pay`） | 入口可见但操作 403，或入口被误隐藏 | 交付前统一权限码并同步 IAM 角色；演示环境按后端权限串配置 | 产品/研发 |
 | D-10 | `cln_schedule_slot.held_count` 无写入路径 | 预留占位能力未启用 | 保留字段或在使用前补齐 | 研发 |
-| D-11 | 备份脚本 `scripts/backup/pg-backup.sh` 的 `DATABASES` 未包含 `fl_cln`，且仓库无 WAL 归档配置 | 现有备份不覆盖医疗库，RPO ≤5 分钟无法达成 | 交付时把 `fl_cln` 加入备份清单并开启归档 | 运维 |
+| D-11 | 备份脚本 `scripts/ops/backup/pg-backup.sh` 的 `DATABASES` 未包含 `fl_cln`，且仓库无 WAL 归档配置 | 现有备份不覆盖医疗库，RPO ≤5 分钟无法达成 | 交付时把 `fl_cln` 加入备份清单并开启归档 | 运维 |
 | D-12 | `deploy/docker-compose.yml` 中 `fl-biz-cln` 未定义 healthcheck；`Dockerfile.service` 声明 `EXPOSE 8080` 与实际 8104 不一致 | 编排层无法判断就绪，探针易配错端口 | 增加 healthcheck；探针按 8104 配置，忽略 EXPOSE | 运维/研发 |
 
 ---

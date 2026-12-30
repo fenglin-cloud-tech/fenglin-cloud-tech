@@ -7,8 +7,8 @@
 | 文档编号 | OAC-DOC-05 |
 | 文档名称 | 丰麟云协同（OAC）UI/UX 设计说明 |
 | 产品名称 | 丰麟云协同（Fenglin Cloud Collaboration，OAC） |
-| 前端工程 | `web/oac-app`，Vue 3 + Vite，开发端口 5181 |
-| 设计基线 | `web/oac-app/src/styles.css`、`constants.js`、`permissions.js`、`components/` |
+| 前端工程 | `frontend/apps/oac-app`，Vue 3 + Vite，开发端口 5181 |
+| 设计基线 | `frontend/apps/oac-app/src/styles.css`、`constants.js`、`permissions.js`、`components/` |
 | 交付版本 | V1.0 |
 | 基线 | `fenglin-cloud-tech` / `main` / `3bc3683` |
 | 编制 | 业务域产品经理 |
@@ -113,7 +113,7 @@ flowchart TB
     G5 --> P9["行政服务 admin"]
 ```
 
-导航定义于 `web/oac-app/src/constants.js` 的 `NAV_GROUPS`，每项含 `key`、`label`、`icon`（单字图标）、`permission`。
+导航定义于 `frontend/apps/oac-app/src/constants.js` 的 `NAV_GROUPS`，每项含 `key`、`label`、`icon`（单字图标）、`permission`。
 
 | 分组 | 页签 key | 名称 | 图标 | 所需权限 |
 | --- | --- | --- | --- | --- |
@@ -327,14 +327,14 @@ Mock 数据位于 `src/mock/data.js`，仅用于演示；不得作为验收数�
 
 | 交付物 | 位置 |
 | --- | --- |
-| 设计 token 与全局样式 | `web/oac-app/src/styles.css` |
-| 导航、状态、persona 常量 | `web/oac-app/src/constants.js` |
-| 权限与视角推导 | `web/oac-app/src/permissions.js` |
-| 页面组件 | `web/oac-app/src/components/` |
-| 行政模块 | `web/oac-app/src/components/admin/` |
-| 接口适配 | `web/oac-app/src/adapters/` |
-| 演示数据 | `web/oac-app/src/mock/` |
-| 前端测试 | `web/oac-app/src/components/__tests__/`、`src/__tests__/` |
+| 设计 token 与全局样式 | `frontend/apps/oac-app/src/styles.css` |
+| 导航、状态、persona 常量 | `frontend/apps/oac-app/src/constants.js` |
+| 权限与视角推导 | `frontend/apps/oac-app/src/permissions.js` |
+| 页面组件 | `frontend/apps/oac-app/src/components/` |
+| 行政模块 | `frontend/apps/oac-app/src/components/admin/` |
+| 接口适配 | `frontend/apps/oac-app/src/adapters/` |
+| 演示数据 | `frontend/apps/oac-app/src/mock/` |
+| 前端测试 | `frontend/apps/oac-app/src/components/__tests__/`、`src/__tests__/` |
 
 走查清单：
 

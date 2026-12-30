@@ -2,7 +2,7 @@
 
 > **状态：MVP 已交付**。本套件已从 `industry-suites/_candidates/healthcare` 提升为首发可安装套件，包含门诊闭环垂直单元与医院运营后台组合。
 >
-> **已交付范围**：患者主索引、号源挂号、签到分诊接诊、医嘱与门诊病历、医疗收费、医保结算（CLN-V01/V02a/V02b/V03、FIN-V01a/V01b），后端 `fl-biz-cln:8104`（含 `/api/fin/medical` 扩展），前端 `web/cln`（挂载 `/apps/cln`）。
+> **已交付范围**：患者主索引、号源挂号、签到分诊接诊、医嘱与门诊病历、医疗收费、医保结算（CLN-V01/V02a/V02b/V03、FIN-V01a/V01b），后端 `fl-biz-cln:8104`（含 `/api/fin/medical` 扩展），前端 `frontend/apps/cln`（挂载 `/apps/cln`）。
 >
 > **仍未交付**：住院、手术麻醉、护理记录、病案首页与 ICD 质控、院感、体检报告、SPD/UDI、DRG/DIP 全量结算，见 `gaps.md`。售前必须书面声明边界，不得按「全院临床信息化」承诺。
 
@@ -21,7 +21,7 @@
 | 文件 | 用途 |
 | --- | --- |
 | `suite.yaml` | 定位、MVP 交付块、单元与版本、依赖边、最小组合、售卖口径 |
-| `menus.yaml` | 门诊闭环（`source_dir: web/cln`）+ 6 组运营菜单，含 app_id / route / permission / view_key |
+| `menus.yaml` | 门诊闭环（`source_dir: frontend/apps/cln`）+ 6 组运营菜单，含 app_id / route / permission / view_key |
 | `roles.yaml` | 既有角色映射 + 10 个 CLN_* 行业角色；剩余岗位缺口单列 |
 | `kpis.yaml` | 22 张 KPI 卡，含门诊人次、挂号量、收费金额、医保结算率、回款差异率 |
 | `master-data/` | 集团组织、岗位、客户、供应商、药品耗材、科目、药械库、房间 |
@@ -49,7 +49,7 @@
 ## 4. 验证清单
 
 - [x] 单元编码 CLN-V01/V02a/V02b/V03、FIN-V01a/V01b 已登记 `SuiteUnits` 与 `platform-units.txt`。
-- [x] 菜单 app_id 均属于对应单元的 appIds，路由指向 `web/cln`（`/apps/cln`）。
+- [x] 菜单 app_id 均属于对应单元的 appIds，路由指向 `frontend/apps/cln`（`/apps/cln`）。
 - [x] 角色权限码全部在 `permission-catalog.txt`，角色码在 `role-catalog.txt`。
 - [x] 网关权益前缀 `/api/cln`、`/api/fin/medical` 已映射到垂直单元。
 - [x] 药品耗材 `batch_managed` 全为 TRUE，供应商分类符合预置。

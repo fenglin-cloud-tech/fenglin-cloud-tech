@@ -2,7 +2,7 @@
 
 > **状态：MVP 已交付**。本套件已从 `industry-suites/_candidates/logistics` 提升为首发可安装套件，包含公路运输执行与运费计费对账闭环，叠加仓配、客户、财务与人事运营。
 >
-> **已交付范围**：TMS 运输订单、调度与派车、GPS 轨迹与温控、运费计费与对账（SCM-TMS-01~04），后端 `fl-biz-scm:8094`（`/api/scm/tms`、`/api/scm/freight`），前端 `web/tms`（挂载 `/apps/scm?tab=tms`，计费页 `/apps/scm?tab=freight`）。
+> **已交付范围**：TMS 运输订单、调度与派车、GPS 轨迹与温控、运费计费与对账（SCM-TMS-01~04），后端 `fl-biz-scm:8094`（`/api/scm/tms`、`/api/scm/freight`），前端 `frontend/apps/tms`（挂载 `/apps/scm?tab=tms`，计费页 `/apps/scm?tab=freight`）。
 >
 > **仍未交付**：多式联运单证与报关、WMS 波次与拣选策略、危险品/冷链资质办理、冷机控制与能耗分析、VRP 全局最优调度、电子回单 POD 与客户门户，见 `gaps.md`。
 
@@ -21,7 +21,7 @@
 | 文件 | 用途 |
 | --- | --- |
 | `suite.yaml` | 定位、MVP 交付块、单元与版本、依赖边、最小组合、售卖口径 |
-| `menus.yaml` | 运输闭环（`source_dir: web/tms`）+ 运营菜单，含 app_id / route / permission / view_key |
+| `menus.yaml` | 运输闭环（`source_dir: frontend/apps/tms`）+ 运营菜单，含 app_id / route / permission / view_key |
 | `roles.yaml` | 既有角色映射 + 5 个 TMS_*/FLEET_MANAGER/DRIVER/FREIGHT_AUDITOR 行业角色 |
 | `kpis.yaml` | 22 张 KPI 卡，含准时率、装载率、运费差异率、轨迹完整率、调度耗时 |
 | `master-data/` | 总部与网点组织、岗位、客户、供应商/承运商、物料、科目、仓库、承运商、线路 |
@@ -49,7 +49,7 @@
 ## 4. 验证清单
 
 - [x] 单元编码 SCM-TMS-01~04 已登记 `SuiteUnits` 与 `platform-units.txt`。
-- [x] 菜单 app_id 均属于对应单元的 appIds，路由指向 `web/tms`（`/apps/scm?tab=tms`）。
+- [x] 菜单 app_id 均属于对应单元的 appIds，路由指向 `frontend/apps/tms`（`/apps/scm?tab=tms`）。
 - [x] 角色权限码全部在 `permission-catalog.txt`，角色码在 `role-catalog.txt`。
 - [x] 网关权益前缀 `/api/scm/tms`、`/api/scm/freight` 已映射到垂直单元。
 - [x] demo 流程覆盖接单→调度→轨迹→签收→计费→对账→应收应付。

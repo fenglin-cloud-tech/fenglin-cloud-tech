@@ -1,6 +1,6 @@
 # 丰麟云枢 · 物流运输行业套件（logistics）
 # 内容资产：仓储/客户/财务/人事运营后台（47 单元组合）+ 运输闭环垂直单元（SCM-TMS-01~04）。
-# 后端已交付：fl-biz-scm（8094，/api/scm/tms 与 /api/scm/freight 扩展）；前端：web/tms。
+# 后端已交付：fl-biz-scm（8094，/api/scm/tms 与 /api/scm/freight 扩展）；前端：frontend/apps/tms。
 
 suite:
   code: logistics
@@ -20,7 +20,7 @@ suite:
     backend:
       - fl-biz-scm:8094（/api/scm/tms 运输执行 + /api/scm/freight 运费计费对账）
     frontend:
-      - web/tms（TMS 微应用，挂载 /apps/scm?tab=tms，页签 order/dispatch/tracking；计费页 /apps/scm?tab=freight）
+      - frontend/apps/tms（TMS 微应用，挂载 /apps/scm?tab=tms，页签 order/dispatch/tracking；计费页 /apps/scm?tab=freight）
     vertical_units: [SCM-TMS-01, SCM-TMS-02, SCM-TMS-03, SCM-TMS-04]
     boundary: 只交付公路运输执行与运费计费对账；多式联运、报关、WMS 波次、危险品资质、冷链深度与全局最优调度仍为缺口（gaps.md）
 

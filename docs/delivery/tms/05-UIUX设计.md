@@ -6,10 +6,10 @@
 | --- | --- |
 | 文档名称 | UI/UX 设计说明书 |
 | 产品 | 丰麟云物流（运输管理 TMS） |
-| 前端工程 | `web/tms`（Vue 3 + Vite，独立构建为 ESM 微应用 `tms-app.js`） |
+| 前端工程 | `frontend/apps/tms`（Vue 3 + Vite，独立构建为 ESM 微应用 `tms-app.js`） |
 | 页面构成 | 4 个模块、10 个页签 |
 | 挂载入口 | `/apps/scm?tab=tms&tv=order`、`&tv=dispatch`、`&tv=tracking`；计费 `?tab=freight` |
-| 设计变量 | `web/tms/src/styles.css`（`--tms-*`） |
+| 设计变量 | `frontend/apps/tms/src/styles.css`（`--tms-*`） |
 | 代码基线 | `fenglin-cloud-tech` `main@3bc3683` |
 | 版本 | 1.0.0 |
 | 编制日期 | 2026-12-22 |
@@ -66,7 +66,7 @@ flowchart TD
   M4 --> P43[对账单]
 ```
 
-导航配置来源：`web/tms/src/constants.js` 的 `MODULES`，每个页签绑定一个权限码；`App.vue` 按 `permissionSet` 过滤模块与页签，全部无权限时进入「无权访问」页（`tms-denied`）。
+导航配置来源：`frontend/apps/tms/src/constants.js` 的 `MODULES`，每个页签绑定一个权限码；`App.vue` 按 `permissionSet` 过滤模块与页签，全部无权限时进入「无权访问」页（`tms-denied`）。
 
 | 模块 | 图标 | 权限码（收敛） | 页签 |
 | --- | --- | --- | --- |
@@ -305,7 +305,7 @@ URL 参数：`tab`（模块）、`tv`（模块内视图）、`sub`（页签）�
 
 ## 9. 权限视图与角色体验
 
-`web/tms/src/permissions.js` 将权限集合解析为三种视图模式：
+`frontend/apps/tms/src/permissions.js` 将权限集合解析为三种视图模式：
 
 | 模式 | 判定 | 体验 |
 | --- | --- | --- |

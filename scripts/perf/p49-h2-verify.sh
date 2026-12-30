@@ -11,12 +11,12 @@ export FL_HCM_PORT=18087
 export FL_FIN_PORT=18088
 
 cleanup() {
-  bash scripts/stop-local.sh >/dev/null 2>&1 || true
+  bash scripts/dev/stop-local.sh >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
 echo '==> 启动 H2 profile 本地环境'
-bash scripts/start-local.sh --no-build > .run/p49/h2-start.log 2>&1
+bash scripts/dev/start-local.sh --no-build > .run/p49/h2-start.log 2>&1
 start_rc=$?
 echo "start-local rc=$start_rc"
 if [ "$start_rc" -ne 0 ]; then
@@ -27,7 +27,7 @@ fi
 export FL_HCM_HEALTH_URL="http://127.0.0.1:$FL_HCM_PORT"
 export FL_FIN_HEALTH_URL="http://127.0.0.1:$FL_FIN_PORT"
 echo '==> 运行 H2 全量冒烟'
-python3 scripts/smoke-test.py > .run/p49/h2-smoke.log 2>&1
+python3 scripts/ci/smoke-test.py > .run/p49/h2-smoke.log 2>&1
 smoke_rc=$?
 tail -25 .run/p49/h2-smoke.log
 echo "H2_SMOKE_RC=$smoke_rc"

@@ -1,19 +1,48 @@
+# ---- 构建产物 ----
 target/
+**/target/
 node_modules/
+**/node_modules/
 dist/
+**/dist/
+*.class
+*.jar
+!**/lib/*.jar
+coverage/
+.nyc_output/
+
+# ---- 本地运行态与日志 ----
 .run/
 .run-pg/
 .tools/
+logs/
 *.log
+*.pid
+
+# ---- 环境变量与密钥（样例文件必须保留） ----
 .env
-.env.local
+.env.*
+!.env.example
+config/env/.env
+config/env/.env.*
+!config/env/.env.example
+
+# ---- IDE / 操作系统 ----
 .DS_Store
 .idea/
 .vscode/
 *.iml
+*.swp
+
+# ---- 临时文件 ----
+tmp/
+*.tmp
+*.bak
+
+# ---- Python ----
+__pycache__/
+*.pyc
 
 # 压测原始逐请求样本体积过大（1.5GB），保留聚合结果；原始样本见交付包 raw-results/
 docs/perf/results/**/*-requests.csv
 docs/perf/results/**/*-requests.csv.gz
-__pycache__/
-*.pyc

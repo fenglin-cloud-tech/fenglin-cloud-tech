@@ -13,8 +13,8 @@
 | 编写 | 业务域产品经理（业务域产品负责人） |
 | 评审 | 产品规划师、平台架构师、交付负责人 |
 | 基线仓库 | `fenglin-cloud-tech`，main `3bc3683`（`3bc3683f4c9570b83d88a42be95ea5618c5e7654`） |
-| 后端服务 | `domains/eam`（`spring.application.name=fl-biz-eam`，端口 8089） |
-| 前端应用 | `web/eam-app`（微应用入口 `/apps/eam`、`/apps/eam?tab=facility`） |
+| 后端服务 | `backend/domains/eam`（`spring.application.name=fl-biz-eam`，端口 8089） |
+| 前端应用 | `frontend/apps/eam-app`（微应用入口 `/apps/eam`、`/apps/eam?tab=facility`） |
 | 接口契约 | `ecosystem/contracts/openapi/eam.yaml`（63 个路径、84 个操作） |
 | 文档状态 | 已定稿（随基线代码同步） |
 
@@ -43,17 +43,17 @@
 | 序号 | 文件 | 文档定位 | 主要读者 | 主要事实来源 |
 | --- | --- | --- | --- | --- |
 | 00 | `00-README.md` | 文档集导航、基线、边界与一致性约定 | 全体 | 全仓库 |
-| 01 | `01-需求规格说明书.md` | 需求范围、角色、用例、业务规则、非功能需求 | 产品、客户业务、测试 | `domains/eam`、`ecosystem/contracts/openapi/eam.yaml` |
+| 01 | `01-需求规格说明书.md` | 需求范围、角色、用例、业务规则、非功能需求 | 产品、客户业务、测试 | `backend/domains/eam`、`ecosystem/contracts/openapi/eam.yaml` |
 | 02 | `02-功能与工作流设计.md` | 资产全生命周期、工单与领用、折旧入账的状态机与领域事件 | 产品、研发、实施 | `EamAssetService`、`EamWorkOrderService`、`EamDepreciationService`、`EamTopics` |
 | 03 | `03-数据库设计.md` | 26 张表、索引、约束、RLS 策略、迁移规范 | 研发、DBA、运维 | `db/migration/V1~V6`、`db/postgresql/V100~V101` |
 | 04 | `04-接口文档.md` | 84 个对外操作 + 3 个内部接口、错误码、事件契约 | 研发、集成方 | `EamController`、`EamFacilityController`、`EamInternalController`、`eam.yaml` |
-| 05 | `05-UIUX设计.md` | 六大页签信息架构、交互规则、权限态与空/错态 | 设计、前端、实施 | `web/eam-app/src` |
-| 06 | `06-测试用例.md` | 后端 31 个自动化用例与手工用例矩阵 | 测试、实施 | `domains/eam/src/test`、`scripts/smoke-test.py` |
+| 05 | `05-UIUX设计.md` | 六大页签信息架构、交互规则、权限态与空/错态 | 设计、前端、实施 | `frontend/apps/eam-app/src` |
+| 06 | `06-测试用例.md` | 后端 31 个自动化用例与手工用例矩阵 | 测试、实施 | `backend/domains/eam/src/test`、`scripts/ci/smoke-test.py` |
 | 07 | `07-性能测试报告.md` | 容量模型、SLO 阈值、压测方案与已执行结论 | 性能、运维、架构 | `docs/architecture/04-性能指标与SLO.md`、`scripts/perf` |
 | 08 | `08-安全评估报告.md` | 等保三级映射、租户隔离、权限、审计、风险与整改 | 安全、合规、客户信息安全 | 代码、`docs/architecture/03-等保三级安全体系.md` |
-| 09 | `09-部署运维手册.md` | SaaS/私有化部署、配置项、健康检查、备份恢复、排障 | 运维、实施 | `deploy/`、`domains/eam/src/main/resources/application.yml` |
-| 10 | `10-用户操作手册.md` | 资产管理员、维修工、使用人三类角色的操作步骤 | 最终用户、关键用户 | `web/eam-app` 页面与交互 |
-| 11 | `11-系统管理员手册.md` | 租户开通、应用上架、权限点与角色、主数据初始化 | 系统管理员、实施 | `platform/iam`、`platform/tenant`、`web/workbench` |
+| 09 | `09-部署运维手册.md` | SaaS/私有化部署、配置项、健康检查、备份恢复、排障 | 运维、实施 | `deploy/`、`backend/domains/eam/src/main/resources/application.yml` |
+| 10 | `10-用户操作手册.md` | 资产管理员、维修工、使用人三类角色的操作步骤 | 最终用户、关键用户 | `frontend/apps/eam-app` 页面与交互 |
+| 11 | `11-系统管理员手册.md` | 租户开通、应用上架、权限点与角色、主数据初始化 | 系统管理员、实施 | `backend/platform/iam`、`backend/platform/tenant`、`frontend/workbench` |
 | 12 | `12-交付与验收清单.md` | 交付物清单、验收项与判定证据、遗留项 | 项目经理、客户、QA | 全部前序文档 |
 
 ## 2. 建议阅读路径
@@ -75,14 +75,14 @@
 | 事实类别 | 取证命令/路径 | 本文档集中的体现 |
 | --- | --- | --- |
 | 接口清单与操作数 | `grep -c '^  /' ecosystem/contracts/openapi/eam.yaml` → 63；`grep -c operationId` → 84 | 04 章逐条列出 |
-| 后端接口实现 | `domains/eam/src/main/java/com/fenglin/cloud/eam/EamController.java`、`EamFacilityController.java` | 04 章路径与权限点 |
-| 表结构 | `domains/eam/src/main/resources/db/migration/V1__init.sql`、`V4__facility.sql`、`V6__cross_domain.sql` | 03 章字段级说明 |
+| 后端接口实现 | `backend/domains/eam/src/main/java/com/fenglin/cloud/eam/EamController.java`、`EamFacilityController.java` | 04 章路径与权限点 |
+| 表结构 | `backend/domains/eam/src/main/resources/db/migration/V1__init.sql`、`V4__facility.sql`、`V6__cross_domain.sql` | 03 章字段级说明 |
 | 租户隔离 | `db/postgresql/V100__eam_rls.sql`（10 表）、`V101__eam_facility_rls.sql`（13 表） | 03、08 章 |
-| 领域事件 | `domains/eam/src/main/java/com/fenglin/cloud/eam/EamTopics.java`、`ecosystem/contracts/events/fl.eam.*.schema.json`（6 个） | 02、04 章 |
-| 折旧与凭证联动 | `EamDepreciationService.java`、`domains/fin/src/main/java/com/fenglin/cloud/fin/FinEventConsumer.java` | 02、04 章 |
-| 前端页面与权限态 | `web/eam-app/src/App.vue`、`constants.js`、`permissions.js` | 05 章 |
-| 自动化测试 | `mvn -o -B -pl domains/eam test` | 06 章与第 9 节 |
-| 应用上架 | `web/workbench/src/constants.js`（`fl-asset`、`fl-eam-facility`）、`platform/tenant/.../SuiteUnits.java` | 11 章 |
+| 领域事件 | `backend/domains/eam/src/main/java/com/fenglin/cloud/eam/EamTopics.java`、`ecosystem/contracts/events/fl.eam.*.schema.json`（6 个） | 02、04 章 |
+| 折旧与凭证联动 | `EamDepreciationService.java`、`backend/domains/fin/src/main/java/com/fenglin/cloud/fin/FinEventConsumer.java` | 02、04 章 |
+| 前端页面与权限态 | `frontend/apps/eam-app/src/App.vue`、`constants.js`、`permissions.js` | 05 章 |
+| 自动化测试 | `mvn -o -B -pl backend/domains/eam test` | 06 章与第 9 节 |
+| 应用上架 | `frontend/workbench/src/constants.js`（`fl-asset`、`fl-eam-facility`）、`backend/platform/tenant/.../SuiteUnits.java` | 11 章 |
 
 > 取证时间：2026-12-22；工作区处于基线提交 `3bc3683`，无本地改动。
 
@@ -166,7 +166,7 @@ flowchart LR
 | --- | --- | --- |
 | IoT 采集 | 无资产/设备 IoT 网关接入、无遥测数据表、无实时状态订阅；资产状态只能由人工动作推进 | 设备侧数据由 MOM-04 的 IoT 能力承载（生产设备），固定资产侧不采集 |
 | 备件优化 | 无备件台账、无安全库存、无备件消耗与成本归集 | 备件由 SCM 域库存管理；资产维修只记录费用金额（`RepairRequest.cost`） |
-| TPM / 点检保养 | EAM 域内无点检计划、保养计划、保养任务与周期提醒 | 由 MOM-04「设备与 TPM」承载（`domains/mom`，点检/保养/维修/备件/停机/OEE/IoT）；EAM 与 MOM 通过 `mom_equipment.eam_asset_id` 数据引用关联 |
+| TPM / 点检保养 | EAM 域内无点检计划、保养计划、保养任务与周期提醒 | 由 MOM-04「设备与 TPM」承载（`backend/domains/mom`，点检/保养/维修/备件/停机/OEE/IoT）；EAM 与 MOM 通过 `mom_equipment.eam_asset_id` 数据引用关联 |
 | 资产维修工单实体 | 仅「送修 / 维修完成」两个状态动作，无工单号、无派工、无工时 | 需要工单化管理时使用设施域物业工单（报修类型），二者不自动关联 |
 | 资产采购与在建工程转固 | 无采购申请、验收转固流程 | 采购在 SCM，转固以「购置入账」手工建卡（来源可选 `CONSTRUCTION` 等种子字典） |
 | 资产减值与重估 | 无减值准备、无公允价值重估 | 仅支持原值调整（不得低于已计提折旧） |
@@ -184,7 +184,7 @@ flowchart LR
 | 资产状态 | 六状态：`IDLE` 在库 / `IN_USE` 在用 / `BORROWED` 借出 / `REPAIRING` 维修中 / `LOST` 盘亏待处置 / `DISPOSED` 已处置 | 01/02/03/04/05/06/10 |
 | 折旧公式 | 直线法 `原值×(1−残值率)÷使用月数`；双倍余额递减 `净值×2÷使用月数`，剩余 ≤24 月改为剩余可折旧额均摊；均不击穿预计净残值 | 01/02/04/06 |
 | 事件主题 | `fl.eam.depreciation.run.v1`（不是 README 中的 `...posted.v1`）、`fl.eam.facility.booked.v1`、`fl.eam.visitor.checked_in.v1`、`fl.eam.workorder.created.v1`、`fl.eam.workorder.closed.v1`、`fl.eam.asset.issued.v1` | 02/04/09 |
-| 错误码 | `FL100400/401/403/404/409/422/503`（见 `platform/common/.../ApiException.java`） | 01/04/06/08 |
+| 错误码 | `FL100400/401/403/404/409/422/503`（见 `backend/platform/common/.../ApiException.java`） | 01/04/06/08 |
 | 权限点 | 10 个：`eam:read`、`eam:asset:write`、`eam:asset:dispose`、`eam:depreciation:run`、`eam:inventory:write`、`eam:facility:read`、`eam:facility:write`、`eam:facility:book`、`eam:visitor:read`、`eam:visitor:write` | 01/04/05/08/11 |
 | 编号规则 | 资产 `FL-{年}-{4 位}`、盘点计划 `PD-{年}-{3 位}`、工单 `WO-{年}-{4 位}`、访客 `VS-{年}-{4 位}`、访客证 `B-{访客号后 4 位}` | 02/03/10 |
 | 金额与小数 | 金额 `DECIMAL(20,2)` 四舍五入；残值率 `DECIMAL(6,4)`；分摊比例 `DECIMAL(8,6)` | 03/04/06 |
@@ -216,11 +216,11 @@ flowchart LR
 
 | 校验项 | 命令 | 结果 |
 | --- | --- | --- |
-| 后端单元/集成测试 | `mvn -o -B -pl domains/eam test` | **BUILD SUCCESS**，`Tests run: 31, Failures: 0, Errors: 0, Skipped: 0`，耗时 26.585s（2026-12-22，JDK 21.0.13，Maven 3.9.9，H2 内存库） |
+| 后端单元/集成测试 | `mvn -o -B -pl backend/domains/eam test` | **BUILD SUCCESS**，`Tests run: 31, Failures: 0, Errors: 0, Skipped: 0`，耗时 26.585s（2026-12-22，JDK 21.0.13，Maven 3.9.9，H2 内存库） |
 | 接口契约规模 | `grep -c '^  /' / grep -c operationId` | 63 个路径、84 个操作 |
 | 领域事件契约 | `ls ecosystem/contracts/events/fl.eam.*` | 6 个 JSON Schema |
 | 数据库表数量 | V1（10）+ V2（2）+ V4（13）+ V6（1） | 26 张表 |
 | 租户隔离策略 | V100（10 表）+ V101（13 表） | 23 张业务表启用 `ENABLE/FORCE ROW LEVEL SECURITY` |
-| 前端测试 | `vitest run`（`web/eam-app`，16 个 spec 文件） | 未在本轮执行（环境无 `node_modules`，需联网安装）；用例清单见 06 章 |
+| 前端测试 | `vitest run`（`frontend/apps/eam-app`，16 个 spec 文件） | 未在本轮执行（环境无 `node_modules`，需联网安装）；用例清单见 06 章 |
 
 > 说明：前端用例未执行属环境限制，不代表代码缺陷；执行方式见 06 章第 6 节。

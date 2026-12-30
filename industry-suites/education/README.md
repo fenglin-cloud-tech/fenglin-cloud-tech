@@ -2,7 +2,7 @@
 
 > **状态：MVP 已交付**。本套件已从 `industry-suites/_candidates/education` 提升为首发可安装套件，包含招生—学籍—教务—收费闭环与院校运营管理组合。
 >
-> **已交付范围**：招生与录取、学籍与异动、教务排课与考务、教育收费与退费（EDU-ADM/STU/ACA、EDU-FEE），后端 `fl-biz-edu:8105`（含 `/api/fin/education` 扩展），前端 `web/edu`（挂载 `/apps/edu`）。
+> **已交付范围**：招生与录取、学籍与异动、教务排课与考务、教育收费与退费（EDU-ADM/STU/ACA、EDU-FEE），后端 `fl-biz-edu:8105`（含 `/api/fin/education` 扩展），前端 `frontend/apps/edu`（挂载 `/apps/edu`）。
 >
 > **仍未交付**：在线教学、校园一卡通、实训室预约、成绩与学分制选课、教育主管全量上报，见 `gaps.md`。已保留老教务系统时按 BOUNDARY 模式交付招生、收费与学籍镜像。
 
@@ -21,7 +21,7 @@
 | 文件 | 用途 |
 | --- | --- |
 | `suite.yaml` | 定位、MVP 交付块、单元与版本、依赖边、最小组合、售卖口径 |
-| `menus.yaml` | 招生与教务闭环（`source_dir: web/edu`）+ 运营菜单，含 app_id / route / permission / view_key |
+| `menus.yaml` | 招生与教务闭环（`source_dir: frontend/apps/edu`）+ 运营菜单，含 app_id / route / permission / view_key |
 | `roles.yaml` | 既有角色映射 + 5 个 EDU_* 行业角色；剩余岗位缺口单列 |
 | `kpis.yaml` | 21 张 KPI 卡，含招生转化率、报到率、收缴率、退费率、排课冲突 |
 | `master-data/` | 校区组织、岗位、客户、供应商、教材、科目、教材库、教室 |
@@ -49,7 +49,7 @@
 ## 4. 验证清单
 
 - [x] 单元编码 EDU-ADM/STU/ACA/FEE 已登记 `SuiteUnits` 与 `platform-units.txt`。
-- [x] 菜单 app_id 均属于对应单元的 appIds，路由指向 `web/edu`（`/apps/edu`）；教育收费入口 `/apps/fin?tab=education`。
+- [x] 菜单 app_id 均属于对应单元的 appIds，路由指向 `frontend/apps/edu`（`/apps/edu`）；教育收费入口 `/apps/fin?tab=education`。
 - [x] 角色权限码全部在 `permission-catalog.txt`，角色码在 `role-catalog.txt`。
 - [x] 网关权益前缀 `/api/edu`、`/api/fin/education` 已映射到垂直单元。
 - [x] demo 流程覆盖报名→录取→缴费→报到→排课→账单→退费。

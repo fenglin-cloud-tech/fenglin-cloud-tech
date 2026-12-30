@@ -10,8 +10,8 @@
 | 产品单元 | SCM-TMS-01 运输订单、SCM-TMS-02 调度与派车、SCM-TMS-03 GPS 轨迹与温控、SCM-TMS-04 运费计费与对账 |
 | 行业套件 | `industry-suites/logistics`（logistics 1.0.0，MVP 已交付） |
 | 代码基线 | `fenglin-cloud-tech` 分支 `main`，提交 `3bc3683` |
-| 后端实现 | `domains/scm`（服务名 `fl-biz-scm`，端口 8094） |
-| 前端实现 | `web/tms`（Vue 3 微应用，独立构建为 `tms-app.js`，开发端口 5188） |
+| 后端实现 | `backend/domains/scm`（服务名 `fl-biz-scm`，端口 8094） |
+| 前端实现 | `frontend/apps/tms`（Vue 3 微应用，独立构建为 `tms-app.js`，开发端口 5188） |
 | 契约 | `docs/vertical-prd/contracts/logistics.openapi.yaml` |
 | 文档版本 | 1.0.0 |
 | 文档集编制 | 业务域产品组（业务域产品经理） |
@@ -55,20 +55,20 @@
 | --- | --- |
 | 需求与边界 | `docs/vertical-prd/03-logistics/README.md`、`SCM-V01a-tms-order.md`、`SCM-V01b-dispatch.md`、`SCM-V02-tracking.md`、`SCM-V03-freight.md` |
 | 开放契约 | `docs/vertical-prd/contracts/logistics.openapi.yaml` |
-| 接口实现 | `domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsController.java`、`ScmFreightController.java`、`ScmMasterDataController.java`、`ScmEventController.java` |
+| 接口实现 | `backend/domains/scm/src/main/java/com/fenglin/cloud/scm/ScmTmsController.java`、`ScmFreightController.java`、`ScmMasterDataController.java`、`ScmEventController.java` |
 | 业务实现 | `ScmTmsOrderService.java`、`ScmTmsDispatchService.java`、`ScmTmsTrackingService.java`、`ScmFreightService.java`、`ScmTmsSupport.java` |
-| 数据模型 | `domains/scm/src/main/resources/db/migration/V8__tms_freight.sql`、`V9__tms_driver_master.sql`、`V10__scm_customer_master.sql`、`V11__tms_driver_license_and_site_geo.sql`、`db/postgresql/V102__scm_tms_freight_rls.sql` |
+| 数据模型 | `backend/domains/scm/src/main/resources/db/migration/V8__tms_freight.sql`、`V9__tms_driver_master.sql`、`V10__scm_customer_master.sql`、`V11__tms_driver_license_and_site_geo.sql`、`db/postgresql/V102__scm_tms_freight_rls.sql` |
 | 事件 | `ScmTopics.java`、`ScmEventController.java` |
-| 前端 | `web/tms/src/App.vue`、`components/OrderModule.vue`、`DispatchModule.vue`、`TrackingModule.vue`、`FreightModule.vue`、`api.js`、`constants.js`、`permissions.js` |
+| 前端 | `frontend/apps/tms/src/App.vue`、`components/OrderModule.vue`、`DispatchModule.vue`、`TrackingModule.vue`、`FreightModule.vue`、`api.js`、`constants.js`、`permissions.js` |
 | 套件配置 | `industry-suites/logistics/suite.yaml`、`roles.yaml`、`menus.yaml`、`kpis.yaml`、`gaps.md` |
-| 部署形态 | `deploy/docker-compose.yml`（`fl-biz-scm`）、`domains/scm/src/main/resources/application.yml`、`web/tms/vite.config.js` |
-| 自动化测试 | `domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java`、`ScmTmsRlsMigrationTest.java` |
+| 部署形态 | `deploy/docker-compose.yml`（`fl-biz-scm`）、`backend/domains/scm/src/main/resources/application.yml`、`frontend/apps/tms/vite.config.js` |
+| 自动化测试 | `backend/domains/scm/src/test/java/com/fenglin/cloud/scm/ScmTmsMvpTest.java`、`ScmTmsRlsMigrationTest.java` |
 
 本轮实测（可复核）：
 
 | 核验项 | 命令/方式 | 结果 |
 | --- | --- | --- |
-| 后端 TMS 自动化测试 | `mvn -o -B -pl domains/scm -am test -Dtest='ScmTms*Test'` | 14 个用例全部通过（12 + 2），耗时 7.7s，构建成功 |
+| 后端 TMS 自动化测试 | `mvn -o -B -pl backend/domains/scm -am test -Dtest='ScmTms*Test'` | 14 个用例全部通过（12 + 2），耗时 7.7s，构建成功 |
 | 端到端链路 | k6 + Python 脚本驱动真实接口（H2 内存库） | 建单→确认→派车→出车→遥测→轨迹→完结算→签收→计费→对账全链 OK，详见 07 |
 | 并发派车 | 10 并发同一车辆同时段派车 | 1 成功、9 返回 `FL230211`，无重复占用 |
 | 遥测幂等 | 同一批次重复上报 | `accepted=0, duplicated=1` |
@@ -93,7 +93,7 @@
 
 | # | 未实现项 | 现状（代码事实） | 影响 |
 | --- | --- | --- | --- |
-| N-01 | 开放 API（`/open/v1/scm/tms/*`） | 契约文件定义了三条开放端点，`domains/scm` 中不存在对应控制器与 scope 校验 | 大客户 EDI/门户对接需另行开发 |
+| N-01 | 开放 API（`/open/v1/scm/tms/*`） | 契约文件定义了三条开放端点，`backend/domains/scm` 中不存在对应控制器与 scope 校验 | 大客户 EDI/门户对接需另行开发 |
 | N-02 | JT808 硬件协议接入 | 仅提供 HTTP 遥测入站接口，`source` 可取 `JT808` 字符串，但无部标报文解析、设备注册、心跳、连接器 Worker | 车机接入需自建协议网关后调用遥测接口 |
 | N-03 | VRP 全局最优调度 | `optimize` 为「约束过滤 + 贪心打分」候选推荐（评分 60 + 装载率×0.3 + 资质加分），无路径求解器与路网矩阵 | 不做多目标最优，需人工选择候选 |
 | N-04 | GPS 实时大屏 | 前端 `MiniRouteMap.vue` 为轨迹点位缩略图；无 WebSocket/SSE 推送、无全屏实时地图、无车辆实时图层 | 监控为「按运单查询刷新」，非实时大屏 |
@@ -117,7 +117,7 @@
 
 ## 6. 文档约定
 
-1. **路径写法**：源码路径一律写仓库相对路径（如 `domains/scm/.../ScmTmsController.java`），便于按基线提交检索。
+1. **路径写法**：源码路径一律写仓库相对路径（如 `backend/domains/scm/.../ScmTmsController.java`），便于按基线提交检索。
 2. **错误码**：TMS 统一使用 `FL23xxxx` 段，服务内部常量定义于 `ScmTmsSupport`；平台通用错误为 `FL100xxx`。文档中错误码均标注 HTTP 状态。
 3. **金额与数量精度**：金额 `DECIMAL(20,4)` 存储、展示 `2` 位；单价/费率 `DECIMAL(20,6)`；数量 `DECIMAL(20,4)`。
 4. **时间**：接口出入参统一 ISO-8601；无时区时间按租户时区解释（`fl.scm.tenant-zone` / `FL_SCM_TENANT_ZONE`，缺省 JVM 时区）。数据库存 UTC。

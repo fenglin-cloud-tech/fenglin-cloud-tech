@@ -1,7 +1,7 @@
 # 审计 WORM 与日终锚定
 
 > 对应整改项：`CE-13`（日志可被篡改/删除）、`CE-12`（留存期不满足 6 个月）。
-> 实现：`platform/audit` 的 `audit_anchor` 表 + `AuditAnchorService` + 只追加触发器。
+> 实现：`backend/platform/audit` 的 `audit_anchor` 表 + `AuditAnchorService` + 只追加触发器。
 
 ## 1. 三层防篡改
 

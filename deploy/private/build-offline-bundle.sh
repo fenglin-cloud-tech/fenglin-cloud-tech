@@ -25,21 +25,21 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-PLATFORM_MODULES=(platform/audit platform/iam platform/tenant platform/billing platform/authz platform/gateway)
-DOMAIN_MODULES=(domains/workbench domains/expense domains/hcm domains/fin domains/eam domains/grc domains/pay domains/oac domains/scm domains/crm domains/pm domains/bi domains/mom domains/ai)
+PLATFORM_MODULES=(backend/platform/audit backend/platform/iam backend/platform/tenant backend/platform/billing backend/platform/authz backend/platform/gateway)
+DOMAIN_MODULES=(backend/domains/workbench backend/domains/expense backend/domains/hcm backend/domains/fin backend/domains/eam backend/domains/grc backend/domains/pay backend/domains/oac backend/domains/scm backend/domains/crm backend/domains/pm backend/domains/bi backend/domains/mom backend/domains/ai)
 INFRA_IMAGES=(postgres:16-alpine redis:7-alpine apache/kafka:3.7.0 minio/minio:RELEASE.2024-10-13T13-34-11Z)
 
 app_image() {
   local module="$1" name
   name="$(basename "$module")"
   case "$module" in
-    platform/audit) echo "fl-mid-audit" ;;
-    platform/iam) echo "fl-mid-iam" ;;
-    platform/tenant) echo "fl-mid-tenant" ;;
-    platform/billing) echo "fl-mid-billing" ;;
-    platform/authz) echo "fl-mid-authz" ;;
-    platform/gateway) echo "fl-gateway" ;;
-    domains/*) echo "fl-biz-$name" ;;
+    backend/platform/audit) echo "fl-mid-audit" ;;
+    backend/platform/iam) echo "fl-mid-iam" ;;
+    backend/platform/tenant) echo "fl-mid-tenant" ;;
+    backend/platform/billing) echo "fl-mid-billing" ;;
+    backend/platform/authz) echo "fl-mid-authz" ;;
+    backend/platform/gateway) echo "fl-gateway" ;;
+    backend/domains/*) echo "fl-biz-$name" ;;
     *) echo "fl-$name" ;;
   esac
 }
@@ -65,10 +65,10 @@ else
   for module in "${PLATFORM_MODULES[@]}" "${DOMAIN_MODULES[@]}"; do
     image="$REGISTRY/$(app_image "$module"):$TAG"
     echo "  - $image"
-    docker build -f "$ROOT/deploy/Dockerfile.service" --build-arg "MODULE=$module" -t "$image" "$ROOT"
+    docker build -f "$ROOT/infra/images/Dockerfile.service" --build-arg "MODULE=$module" -t "$image" "$ROOT"
   done
   echo "==> 构建 Web 镜像（19 个前端）"
-  docker build -f "$ROOT/deploy/Dockerfile.web" -t "$REGISTRY/fl-web:$TAG" "$ROOT"
+  docker build -f "$ROOT/infra/images/Dockerfile.web" -t "$REGISTRY/fl-web:$TAG" "$ROOT"
   echo "==> 拉取基础设施镜像"
   for image in "${INFRA_IMAGES[@]}"; do
     docker pull "$image"
@@ -76,10 +76,10 @@ else
 fi
 
 echo "==> 打包 Chart"
-cp -R "$ROOT/deploy/helm/fenglin-cloud-hub" "$BUNDLE/chart/"
+cp -R "$ROOT/infra/manifests/helm/fenglin-cloud-hub" "$BUNDLE/chart/"
 cp -R "$ROOT/deploy/private/." "$BUNDLE/scripts/"
 cp "$ROOT/deploy/docker-compose.yml" "$BUNDLE/docker-compose.yml"
-cp "$ROOT/deploy/postgres/init.sql" "$BUNDLE/init.sql"
+cp "$ROOT/infra/database/postgres/init.sql" "$BUNDLE/init.sql"
 
 cat > "$BUNDLE/manifest.json" <<EOF
 {

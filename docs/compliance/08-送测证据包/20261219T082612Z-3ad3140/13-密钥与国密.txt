@@ -4,11 +4,11 @@
 - KMS provider：`local`
 
 ## 1. KmsProvider 抽象与本地实现
-- ✓ `platform/common/src/main/java/com/fenglin/cloud/common/crypto/KmsProvider.java`（53 行）
-- ✓ `platform/common/src/main/java/com/fenglin/cloud/common/crypto/LocalKmsProvider.java`（373 行）
-- ✓ `platform/common/src/main/java/com/fenglin/cloud/common/crypto/KmsProviderFactory.java`（34 行）
-- ✓ `platform/common/src/main/java/com/fenglin/cloud/common/crypto/KeyRotationService.java`（40 行）
-- ✓ `platform/common/src/main/java/com/fenglin/cloud/common/crypto/SmCrypto.java`（120 行）
+- ✓ `backend/platform/common/src/main/java/com/fenglin/cloud/common/crypto/KmsProvider.java`（53 行）
+- ✓ `backend/platform/common/src/main/java/com/fenglin/cloud/common/crypto/LocalKmsProvider.java`（373 行）
+- ✓ `backend/platform/common/src/main/java/com/fenglin/cloud/common/crypto/KmsProviderFactory.java`（34 行）
+- ✓ `backend/platform/common/src/main/java/com/fenglin/cloud/common/crypto/KeyRotationService.java`（40 行）
+- ✓ `backend/platform/common/src/main/java/com/fenglin/cloud/common/crypto/SmCrypto.java`（120 行）
 
 ## 2. KMS 密钥库
 ```

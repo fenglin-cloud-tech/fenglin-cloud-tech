@@ -8,8 +8,8 @@
 | 版本 | V1.0.0 |
 | 文档状态 | 已评审基线版（对应可运行代码基线） |
 | 代码基线 | 仓库 `fenglin-cloud-tech`，main `3bc3683`（fix(qa): 闭环回归缺口（教育/物流/挂号/权限/令牌）） |
-| 服务 | `domains/edu` → `fl-biz-edu`，默认端口 `8105` |
-| 前端 | `web/edu` → `@fl/edu-app`，挂载 `/apps/edu`，dev 端口 `5189` |
+| 服务 | `backend/domains/edu` → `fl-biz-edu`，默认端口 `8105` |
+| 前端 | `frontend/apps/edu` → `@fl/edu-app`，挂载 `/apps/edu`，dev 端口 `5189` |
 | 编制日期 | 2026-12-22 |
 | 编制角色 | 业务域产品负责人（业务域产品经理） |
 | 适用读者 | 产品、研发、测试、实施、售前、审计 |
@@ -32,16 +32,16 @@
 
 | 类别 | 路径 | 用途 |
 | --- | --- | --- |
-| 域服务代码 | `domains/edu/src/main/java/com/fenglin/cloud/edu/` | 接口、状态机、校验规则、错误码、事件 |
-| 库表迁移 | `domains/edu/src/main/resources/db/migration/V1__edu_base.sql` ~ `V7__edu_org_master.sql` | 36 张表的字段、索引、唯一约束 |
-| 行级安全 | `domains/edu/src/main/resources/db/postgresql/V100__edu_rls.sql`、`V101__edu_master_rls.sql` | 租户隔离策略 |
-| 配置 | `domains/edu/src/main/resources/application.yml` | 端口、数据源、Flyway、业务开关与限额 |
+| 域服务代码 | `backend/domains/edu/src/main/java/com/fenglin/cloud/edu/` | 接口、状态机、校验规则、错误码、事件 |
+| 库表迁移 | `backend/domains/edu/src/main/resources/db/migration/V1__edu_base.sql` ~ `V7__edu_org_master.sql` | 36 张表的字段、索引、唯一约束 |
+| 行级安全 | `backend/domains/edu/src/main/resources/db/postgresql/V100__edu_rls.sql`、`V101__edu_master_rls.sql` | 租户隔离策略 |
+| 配置 | `backend/domains/edu/src/main/resources/application.yml` | 端口、数据源、Flyway、业务开关与限额 |
 | OpenAPI 契约 | `docs/vertical-prd/contracts/education.openapi.yaml` | 89 条路径、统一响应与错误码口径 |
 | 垂直 PRD | `docs/vertical-prd/02-education/README.md`、`EDU-V01-academic-scheduling.md`、`EDU-V02-student-status.md`、`EDU-V03-admission.md`、`FIN-V02-tuition.md` | 业务规则与边界 |
 | 行业套件 | `industry-suites/education/suite.yaml`、`menus.yaml`、`roles.yaml`、`kpis.yaml`、`gaps.md`、`demo-flows.md` | 单元组合、菜单、角色、指标、缺口 |
-| 前端实现 | `web/edu/src/`（24 个视图 + `constants.js` / `permissions.js` / `meta.js` / `api.js`） | 页面、权限门禁、状态字典 |
-| 自动化测试 | `domains/edu/src/test/java/com/fenglin/cloud/edu/`（32 个 `@Test`）、`web/edu/src/**/*.spec.js` | 回归基线 |
-| 部署编排 | `deploy/docker-compose.yml`、`deploy/k8s/`、`deploy/Dockerfile.service`、`platform/gateway/src/main/resources/application.yml` | 部署与网关路由 |
+| 前端实现 | `frontend/apps/edu/src/`（24 个视图 + `constants.js` / `permissions.js` / `meta.js` / `api.js`） | 页面、权限门禁、状态字典 |
+| 自动化测试 | `backend/domains/edu/src/test/java/com/fenglin/cloud/edu/`（32 个 `@Test`）、`frontend/apps/edu/src/**/*.spec.js` | 回归基线 |
+| 部署编排 | `deploy/docker-compose.yml`、`infra/manifests/k8s/`、`infra/images/Dockerfile.service`、`backend/platform/gateway/src/main/resources/application.yml` | 部署与网关路由 |
 
 ---
 

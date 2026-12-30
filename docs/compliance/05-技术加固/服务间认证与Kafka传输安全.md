@@ -25,7 +25,7 @@ mTLS 作为传输层加固列入私有化交付的后续工作包（复用现有
 
 | 组件 | 位置 | 说明 |
 | --- | --- | --- |
-| `ServiceTokenService` | `platform/common/.../serviceauth/` | 签发/校验 `FLS1.<caller>.<exp>.<nonce>.<hmac>`，校验签名、有效期、时钟偏移、调用方白名单、nonce 防重放 |
+| `ServiceTokenService` | `backend/platform/common/.../serviceauth/` | 签发/校验 `FLS1.<caller>.<exp>.<nonce>.<hmac>`，校验签名、有效期、时钟偏移、调用方白名单、nonce 防重放 |
 | `ServiceAuthFilter` | 同上 | 开启后 `/internal/**`、`/api/internal/**` 无令牌一律 `401`（fail-closed） |
 | `ServiceAuthInterceptor` | 同上 | 8 个出站客户端（HCM→IAM、PAY→HCM、MOM→SCM、EXPENSE→HCM/IAM、OAC→EAM、Workbench→Tenant、事件中继）自动附加令牌 |
 | 网关 | `JwtAuthFilter` | 认证通过后为所有转发请求附加服务令牌；`TokenRevocationFilter` 调 IAM 校验时同样带令牌 |
@@ -38,7 +38,7 @@ FL_SERVICE_AUTH_SECRET=<≥32 字符，KMS/Secret Manager 注入>
 ```
 
 本地 H2 开发默认关闭（`FL_SERVICE_AUTH_ENABLED=false`），PG/生产由 `deploy/docker-compose.yml` 与
-`scripts/start-local.sh` 注入；开启但未配置密钥时服务 fail-fast。
+`scripts/dev/start-local.sh` 注入；开启但未配置密钥时服务 fail-fast。
 
 验证：`ServiceTokenServiceTest`（签名/过期/篡改/白名单/重放）、`ServiceAuthFilter` 由各域集成测试间接覆盖。
 

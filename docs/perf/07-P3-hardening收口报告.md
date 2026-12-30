@@ -17,16 +17,16 @@
 
 | 主题 | 落地内容 | 主要证据路径 |
 | --- | --- | --- |
-| 传输加密 | 网关 `server.ssl.*` 全参数化（`FL_TLS_*`），仅 TLS1.2/1.3 + AEAD；`TlsConfigurationGuard` 缺证书即启动失败；Nginx 用户端 443 / 管理端 8443 独立证书模板 + HSTS/CSP/COOP/限速/微应用 CORS；`deploy/k8s/` 7 份清单（含 Ingress TLS、NetworkPolicy） | `platform/gateway/.../TlsConfigurationGuard.java`、`deploy/nginx/fenglin-tls.conf.template`、`deploy/k8s/` |
-| 密钥与凭据 | 全部服务 `${FL_DB_PASSWORD:}`/`${FL_JWT_SECRET:}` 去默认值；`SecretPolicy`（长度/多样性/历史值黑名单）+ 容器刷新前校验；JWT 签发带 `kid` 并接受 `FL_JWT_PREVIOUS_SECRETS`；MFA 种子 AES-256-GCM（`enc:v1:`） | `platform/common/.../security/SecretPolicy.java`、`JwtService.java`、`platform/iam/.../TotpSecretCipher.java`、IAM `V36__mfa_secret_ciphertext.sql` |
-| 审计可信 | `V102` 哈希链列（`chain_scope/chain_seq/prev_hash/record_hash`）、按租户串行写链；`GET /api/audit/chain/verify`；`V103` 180 天留存 + `fl_audit_archive()` 归档；管理端检索/CSV 导出 | `platform/audit/.../AuditIngestService.java`、`AuditChainVerifier.java`、`db/migration/V102*`、`db/postgresql/V103*` |
-| 审计覆盖 | OAC 13 个写服务共 **78 处**变更类埋点（`audit.record(` 实测 78 次），只读不埋点、detail 不含敏感信息 | `domains/oac/.../OacAudit.java`、`OacAuditCoverageTest` |
+| 传输加密 | 网关 `server.ssl.*` 全参数化（`FL_TLS_*`），仅 TLS1.2/1.3 + AEAD；`TlsConfigurationGuard` 缺证书即启动失败；Nginx 用户端 443 / 管理端 8443 独立证书模板 + HSTS/CSP/COOP/限速/微应用 CORS；`infra/manifests/k8s/` 7 份清单（含 Ingress TLS、NetworkPolicy） | `backend/platform/gateway/.../TlsConfigurationGuard.java`、`deploy/nginx/fenglin-tls.conf.template`、`infra/manifests/k8s/` |
+| 密钥与凭据 | 全部服务 `${FL_DB_PASSWORD:}`/`${FL_JWT_SECRET:}` 去默认值；`SecretPolicy`（长度/多样性/历史值黑名单）+ 容器刷新前校验；JWT 签发带 `kid` 并接受 `FL_JWT_PREVIOUS_SECRETS`；MFA 种子 AES-256-GCM（`enc:v1:`） | `backend/platform/common/.../security/SecretPolicy.java`、`JwtService.java`、`backend/platform/iam/.../TotpSecretCipher.java`、IAM `V36__mfa_secret_ciphertext.sql` |
+| 审计可信 | `V102` 哈希链列（`chain_scope/chain_seq/prev_hash/record_hash`）、按租户串行写链；`GET /api/audit/chain/verify`；`V103` 180 天留存 + `fl_audit_archive()` 归档；管理端检索/CSV 导出 | `backend/platform/audit/.../AuditIngestService.java`、`AuditChainVerifier.java`、`db/migration/V102*`、`db/postgresql/V103*` |
+| 审计覆盖 | OAC 13 个写服务共 **78 处**变更类埋点（`audit.record(` 实测 78 次），只读不埋点、detail 不含敏感信息 | `backend/domains/oac/.../OacAudit.java`、`OacAuditCoverageTest` |
 | 配置基线 | 网关/Nginx/PostgreSQL/JVM/容器五类基线 + 审计留存归档手册 + 密钥清单；CI 增加密钥扫描门禁 | `docs/compliance/05-技术加固/`、`.github/workflows/ci.yml` |
 
 ### 1.2 压测缺陷修复（`p3-fix-defects`，2 个提交 / 45 个文件）
 
 D1 AI 序列表原子取号（`V4` + `V102` RLS）、D2 幂等插入统一 `ON CONFLICT DO NOTHING`（5 处：eventbus 消费记录、工作台 3 张表、考勤、资金池）、
-D3 `/api/scm/stocks` 分页（默认 20 / 上限 100，`scm.yaml 0.2.0`，`web/scm-app` 适配）、D4 BI 聚合下推 + 共享快照 + 刷新信号量、
+D3 `/api/scm/stocks` 分页（默认 20 / 上限 100，`scm.yaml 0.2.0`，`frontend/apps/scm-app` 适配）、D4 BI 聚合下推 + 共享快照 + 刷新信号量、
 D5 MOM 单号行锁 + MRP 租户串行（冲突 409）。另提交 `aed4d49` 把「消费端幂等必须用 `ON CONFLICT`」写进事件契约文档。
 
 ### 1.3 合并后新增修复（本轮验证发现，3 个提交）
@@ -34,7 +34,7 @@ D5 MOM 单号行锁 + MRP 租户串行（冲突 409）。另提交 `aed4d49` 把
 | 编号 | 问题 | 发现方式 | 修复 |
 | --- | --- | --- | --- |
 | H1 | **审计哈希链在 PostgreSQL 下全链校验失败**（`BROKEN`）：写链用 `Instant` 纳秒精度，`occurred_at` 落库按微秒截断，回读重算必然不匹配 | PG profile 冒烟后执行 `audit-verify.sh` | `AuditIngestService` 写链前 `truncatedTo(MICROS)`；新增回归用例 `chainSurvivesTimestampPrecisionTruncation`（含“落库=入链精度”断言，去掉修复即失败） |
-| H2 | **CI 密钥扫描门禁在合并树上变红**：缺陷分支新增的 PG 专用用例把旧演示口令写进测试默认值，而安全分支的允许清单只覆盖 `platform/*/src/test` | `check-hardcoded-secrets.sh --strict` | 测试默认口令改为合规值，扫描恢复 PASS（0 命中） |
+| H2 | **CI 密钥扫描门禁在合并树上变红**：缺陷分支新增的 PG 专用用例把旧演示口令写进测试默认值，而安全分支的允许清单只覆盖 `backend/platform/*/src/test` | `check-hardcoded-secrets.sh --strict` | 测试默认口令改为合规值，扫描恢复 PASS（0 命中） |
 | H3 | **复压/本地文档命令跑不起来**：`scripts/perf/up.sh` 未注入 `FL_JWT_SECRET`（安全基线要求必填）、默认口令 `fenglin_p0` 触发 `SecretPolicy` 拒绝；`seed.py`/`collect-metrics.py`/README 沿用同一旧口令 | 按 README 复跑复压 | up.sh 未注入时生成本次运行一次性密钥；perf 相关默认口令统一改为合规值；README 两处本地 PG 示例同步 |
 
 ---
@@ -67,8 +67,8 @@ D5 MOM 单号行锁 + MRP 租户串行（冲突 409）。另提交 `aed4d49` 把
 
 | 重点检查项 | 结论 |
 | --- | --- |
-| `platform/eventbus` | **仅缺陷分支**修改（`ProcessedEventStore`、`IdempotentEventHandler`） |
-| `platform/audit` | **仅安全分支**修改（哈希链、校验、检索导出、检索接口）→ 不存在“两侧同时改审计写入” |
+| `backend/platform/eventbus` | **仅缺陷分支**修改（`ProcessedEventStore`、`IdempotentEventHandler`） |
+| `backend/platform/audit` | **仅安全分支**修改（哈希链、校验、检索导出、检索接口）→ 不存在“两侧同时改审计写入” |
 | 根 `README.md` | **仅安全分支**修改（§18.5 共 +67 行）；缺陷分支改的是 `docs/perf/README.md` 与 `ecosystem/contracts/events/README.md`，因此无需手工并章 |
 | `ecosystem/contracts` | 安全分支改 `openapi/platform.yaml`，缺陷分支改 `openapi/scm.yaml` 与 `events/README.md`，文件级隔离 |
 | `docs/compliance` / `docs/perf` | 分别由两侧独占，无交叉改动 |
@@ -80,11 +80,11 @@ D5 MOM 单号行锁 + MRP 租户串行（冲突 409）。另提交 `aed4d49` 把
 
 | 模块 | 版本序列（`p` = `db/postgresql`） | 本轮新增 |
 | --- | --- | --- |
-| `platform/audit` | 1,2,100(p),101(p),**102**,**103(p)** | 安全：`V102` 哈希链（H2/PG 通用）、`V103` 留存归档（PG） |
-| `platform/iam` | 1…35,**36**,100(p),101(p) | 安全：`V36` MFA 密文扩列 |
-| `domains/ai` | 1,2,3,**4**,100(p),**102(p)** | 缺陷：`V4` 序列表、`V102` RLS |
-| `domains/mom` | 1…5,**6**,100(p),101(p),**102(p)** | 缺陷：`V6` MRP 锁、`V102` RLS |
-| `domains/scm` / `bi` / `workbench` / 其余 13 个 | 未新增迁移 | — |
+| `backend/platform/audit` | 1,2,100(p),101(p),**102**,**103(p)** | 安全：`V102` 哈希链（H2/PG 通用）、`V103` 留存归档（PG） |
+| `backend/platform/iam` | 1…35,**36**,100(p),101(p) | 安全：`V36` MFA 密文扩列 |
+| `backend/domains/ai` | 1,2,3,**4**,100(p),**102(p)** | 缺陷：`V4` 序列表、`V102` RLS |
+| `backend/domains/mom` | 1…5,**6**,100(p),101(p),**102(p)** | 缺陷：`V6` MRP 锁、`V102` RLS |
+| `backend/domains/scm` / `bi` / `workbench` / 其余 13 个 | 未新增迁移 | — |
 
 PostgreSQL 实际应用（18 个库全新重建）：`fl_audit` → `1,2,100,101,102,103`；`fl_iam` → `1…36,100,101`；
 `fl_ai` → `…,4,100,102`；`fl_mom` → `…,6,100,101,102`；全部 `success`，无 out-of-order 报错（全新库按版本升序应用）。
@@ -116,7 +116,7 @@ Detected resolved migration not applied to database: 36.
 | 前端依赖 | `npm install --no-audit --no-fund` | 通过（233 packages） |
 | 前端构建 | `npm run build` | 通过（**15 个工作区**产物全部构建成功） |
 | 打包 | `mvn -B -DskipTests package` | 通过（22 个可执行 jar） |
-| 冒烟（H2） | `scripts/smoke-test.py` | **391/391 通过** |
+| 冒烟（H2） | `scripts/ci/smoke-test.py` | **391/391 通过** |
 | 冒烟（postgres） | `SPRING_PROFILES_ACTIVE=postgres` + 18 个库全新重建 + `FL_RLS_ENABLED=true` + 非超级用户角色 | **391/391 通过**（PostgreSQL 17.12，17 个业务库 + 审计库全部从零迁移） |
 | 密钥扫描 | `scripts/compliance/check-hardcoded-secrets.sh --strict` | **PASS（0 命中）**；修复前 2 命中（见 H2） |
 | 审计哈希链 | `scripts/compliance/audit-verify.sh` | **3/3 scope OK**：`__platform__` 15 条、`tnt_demo` 152 条、`tnt_second` 5 条（共 172 条，`legacy=0`） |

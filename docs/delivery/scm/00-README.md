@@ -8,8 +8,8 @@
 | 编写日期 | 2026-12-22 |
 | 基线仓库 | `fenglin-cloud-tech` |
 | 基线分支 / commit | `main` / `3bc3683` |
-| 服务 | `domains/scm`（`fl-biz-scm`，缺省端口 8094） |
-| 前端 | `web/scm-app`（`@fl/scm-app`，端口 5182，微应用入口 `/apps/scm`） |
+| 服务 | `backend/domains/scm`（`fl-biz-scm`，缺省端口 8094） |
+| 前端 | `frontend/apps/scm-app`（`@fl/scm-app`，端口 5182，微应用入口 `/apps/scm`） |
 | 契约 | `ecosystem/contracts/openapi/scm.yaml`（92 个路径）、`docs/vertical-prd/contracts/logistics.openapi.yaml`（58 个路径） |
 | 数据库 | `db/migration` V1–V11（H2/PG 通用）+ `db/postgresql` V100–V103（RLS） |
 | 适用范围 | 供应商管理、采购管理、库存与仓储、物流与运输（SCM-04）、需求计划与补货（SCM-05）、运输闭环 TMS（SCM-V01a/V01b/V02/V03） |
@@ -81,7 +81,7 @@ SCM 按「业务域产品单元」切分，每个单元可独立开通、独立�
 flowchart LR
     subgraph 接入层
         GW[用户端网关 :8080]
-        APP[SCM 微应用<br/>web/scm-app :5182]
+        APP[SCM 微应用<br/>frontend/apps/scm-app :5182]
     end
     subgraph 供应链域 fl-biz-scm :8094
         CORE[采购/库存/供应商<br/>SCM-01/02/03]
@@ -139,12 +139,12 @@ flowchart LR
 
 | 层 | 路径 | 规模（基线 `3bc3683`） |
 | --- | --- | --- |
-| 服务实现 | `domains/scm/src/main/java/com/fenglin/cloud/scm/` | 35 个 Java 文件，约 16,600 行 |
+| 服务实现 | `backend/domains/scm/src/main/java/com/fenglin/cloud/scm/` | 35 个 Java 文件，约 16,600 行 |
 | 控制器与端点 | 同上（8 个 `*Controller`） | 180 个 `@GetMapping/@PostMapping/@PutMapping/@PatchMapping` |
-| 数据库迁移 | `domains/scm/src/main/resources/db/migration/V1–V11` | 11 个脚本，65 张表（含 2 张平台表） |
-| 行级安全 | `domains/scm/src/main/resources/db/postgresql/V100–V103` | 4 个脚本，覆盖全部业务表 |
-| 后端测试 | `domains/scm/src/test/java/com/fenglin/cloud/scm/` | 21 个测试类，58 个 `@Test` |
-| 前端 | `web/scm-app/` | 41 个 `.vue`（5 个模块容器 + 31 个视图 + 5 个通用组件）+ 10 个测试文件 |
+| 数据库迁移 | `backend/domains/scm/src/main/resources/db/migration/V1–V11` | 11 个脚本，65 张表（含 2 张平台表） |
+| 行级安全 | `backend/domains/scm/src/main/resources/db/postgresql/V100–V103` | 4 个脚本，覆盖全部业务表 |
+| 后端测试 | `backend/domains/scm/src/test/java/com/fenglin/cloud/scm/` | 21 个测试类，58 个 `@Test` |
+| 前端 | `frontend/apps/scm-app/` | 41 个 `.vue`（5 个模块容器 + 31 个视图 + 5 个通用组件）+ 10 个测试文件 |
 | 契约 | `ecosystem/contracts/openapi/scm.yaml` | 92 个路径、4,630 行、`version 0.3.0` |
 | TMS 契约 | `docs/vertical-prd/contracts/logistics.openapi.yaml` | 58 个路径 |
 | 设计与架构依据 | `docs/vertical-prd/03-logistics/`、`docs/architecture/` | 5 篇 TMS PRD + 8 篇架构文档 |

@@ -20,17 +20,17 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `platform/audit/src/main/resources/db/postgresql/V101__audit_immutable.sql` | 审计表只追加（禁 UPDATE/DELETE/TRUNCATE） |
-| `platform/audit/src/main/resources/db/migration/V102__audit_hash_chain.sql` | 审计哈希链字段与索引（H2/PG 通用） |
-| `platform/audit/src/main/resources/db/postgresql/V103__audit_retention.sql` | 180 天留存与受控归档函数 |
-| `platform/audit/src/main/java/com/fenglin/cloud/audit/AuditChainVerifier.java` | 链校验与篡改检测 |
+| `backend/platform/audit/src/main/resources/db/postgresql/V101__audit_immutable.sql` | 审计表只追加（禁 UPDATE/DELETE/TRUNCATE） |
+| `backend/platform/audit/src/main/resources/db/migration/V102__audit_hash_chain.sql` | 审计哈希链字段与索引（H2/PG 通用） |
+| `backend/platform/audit/src/main/resources/db/postgresql/V103__audit_retention.sql` | 180 天留存与受控归档函数 |
+| `backend/platform/audit/src/main/java/com/fenglin/cloud/audit/AuditChainVerifier.java` | 链校验与篡改检测 |
 | `scripts/compliance/audit-archive.sh` | 审计归档（dry-run/批次/操作人留痕） |
 | `scripts/compliance/audit-verify.sh` | 全链校验并输出测评证据 |
 | `deploy/nginx/fenglin-tls.conf.template` | 私有化 TLS 入口模板（Compose/K8s 通用） |
-| `deploy/k8s/` | 网关/入口/Secret/NetworkPolicy/PostgreSQL 清单 |
-| `platform/audit/src/test/java/com/fenglin/cloud/audit/AuditImmutabilityMigrationTest.java` | 迁移契约测试 |
-| `scripts/backup/pg-backup.sh` | 备份（校验、加密、保留、异地） |
-| `scripts/backup/pg-restore.sh` | 恢复（预检、护栏、计时、校验） |
+| `infra/manifests/k8s/` | 网关/入口/Secret/NetworkPolicy/PostgreSQL 清单 |
+| `backend/platform/audit/src/test/java/com/fenglin/cloud/audit/AuditImmutabilityMigrationTest.java` | 迁移契约测试 |
+| `scripts/ops/backup/pg-backup.sh` | 备份（校验、加密、保留、异地） |
+| `scripts/ops/backup/pg-restore.sh` | 恢复（预检、护栏、计时、校验） |
 | `scripts/compliance/check-hardcoded-secrets.sh` | 硬编码密钥门禁 |
 
 ## 2. 推荐实施顺序
@@ -39,7 +39,7 @@
 2. **数据库日志**：应用 `postgresql-audit.conf` 与 logrotate，重启数据库，核对 `pg_settings`。
 3. **审计只追加与哈希链**：部署新版本触发 Flyway `V101`/`V3`，执行 `audit-verify.sh` 校验全链；
    按 `审计留存与归档手册.md` 配置每日校验与归档。
-4. **TLS 入口**：渲染 `deploy/nginx/fenglin-tls.conf.template`（或使用 `deploy/k8s/`），先在预发验证 CSP 与微应用同源加载，再切生产。
+4. **TLS 入口**：渲染 `deploy/nginx/fenglin-tls.conf.template`（或使用 `infra/manifests/k8s/`），先在预发验证 CSP 与微应用同源加载，再切生产。
 5. **密钥清理**：按清单替换默认值，接入 KMS/Secret Manager；JWT 轮换使用 `FL_JWT_PREVIOUS_SECRETS` 双密钥过渡，
    跑 `check-hardcoded-secrets.sh --strict`。
 6. **脱敏与导出**：上线统一脱敏组件与导出审批（需研发排期，见整改清单 P0-10）。

@@ -12,7 +12,7 @@
 | 产品目录 | 名称 | 文档数 | 行数 | 汉字数 | Mermaid 图 | 表格数 | 体积(KB) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `global/` | 全局交付总册 | 12 | 5,075 | 43,268 | 21 | 296 | 286.4 |
-| `platform/` | 平台中台 | 13 | 6,116 | 71,831 | 51 | 284 | 483.2 |
+| `backend/platform/` | 平台中台 | 13 | 6,116 | 71,831 | 51 | 284 | 483.2 |
 | `hcm/` | 丰麟云人力 | 13 | 6,776 | 50,671 | 35 | 336 | 383.4 |
 | `fin/` | 丰麟云财务 | 13 | 5,306 | 46,112 | 34 | 257 | 313.7 |
 | `scm/` | 丰麟云供应链 | 13 | 4,407 | 40,096 | 32 | 235 | 261.3 |
@@ -450,8 +450,8 @@ docs/delivery/
 | 2 | `bi/04-接口文档.md` L20 | `#4-数据域接口api-bi` | `#4-数据域接口apibi` | 实际标题「4. 数据域接口（`/api/bi`）」的 slug（标点直接丢弃，不加连字符） |
 | 3 | `bi/04-接口文档.md` L21 | `#5-智能域接口api-ai` | `#5-智能域接口apiai` | 实际标题「5. 智能域接口（`/api/ai`）」的 slug |
 | 4 | `tms/09-部署运维手册.md` L24 | `#6-kuberneteshelm-部署` | `#6-kuberneteshelm部署` | 实际标题「6. Kubernetes（Helm）部署」的 slug（全角括号丢弃后无连字符） |
-| 5 | `edu/08-安全评估报告.md` L63 | 跨沙箱绝对地址 `file:///workspace/fenglin-cloud-tech-psztk29k/…/V2__edu_admission.sql` | 纯文本 `V2__edu_admission.sql（仓库路径 domains/edu/src/main/resources/db/migration/V2__edu_admission.sql）` | 该绝对路径在其他沙箱，交付环境不可访问，改为仓库相对路径说明 |
-| 6 | `edu/08-安全评估报告.md` L63 | 跨沙箱绝对地址 `file:///workspace/fenglin-cloud-tech-psztk29k/…/V3__edu_student.sql` | 纯文本 `V3__edu_student.sql（仓库路径 domains/edu/src/main/resources/db/migration/V3__edu_student.sql）` | 同上 |
+| 5 | `edu/08-安全评估报告.md` L63 | 跨沙箱绝对地址 `file:///workspace/fenglin-cloud-tech-psztk29k/…/V2__edu_admission.sql` | 纯文本 `V2__edu_admission.sql（仓库路径 backend/domains/edu/src/main/resources/db/migration/V2__edu_admission.sql）` | 该绝对路径在其他沙箱，交付环境不可访问，改为仓库相对路径说明 |
+| 6 | `edu/08-安全评估报告.md` L63 | 跨沙箱绝对地址 `file:///workspace/fenglin-cloud-tech-psztk29k/…/V3__edu_student.sql` | 纯文本 `V3__edu_student.sql（仓库路径 backend/domains/edu/src/main/resources/db/migration/V3__edu_student.sql）` | 同上 |
 
 复检结果：2,310 条链接全部有效（文档内锚点 1,954、相对文件链接 356、绝对/跨沙箱链接 0、图片 0），失效 0 处。
 

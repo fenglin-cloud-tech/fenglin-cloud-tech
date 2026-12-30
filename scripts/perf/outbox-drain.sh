@@ -11,7 +11,7 @@
 #   FL_DRAIN_EVENTS=200000 scripts/perf/outbox-drain.sh
 #
 # 依赖：PostgreSQL 已启动且 17 个库已迁移（先跑 scripts/perf/up.sh 或至少费用域启动过一次）、
-#       domains/expense/target/fl-biz-expense-0.1.0-SNAPSHOT.jar 已构建（mvn -DskipTests package）。
+#       backend/domains/expense/target/fl-biz-expense-0.1.0-SNAPSHOT.jar 已构建（mvn -DskipTests package）。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -31,7 +31,7 @@ PGPORT="${FL_DB_PORT:-5432}"
 PGUSER="${FL_DB_USER:-fenglin}"
 export PGPASSWORD="${FL_DB_PASSWORD:-FlPerf#2026pg}"
 PSQL="$(command -v psql || echo /home/trae/bin/psql)"
-JAR="$ROOT/domains/expense/target/fl-biz-expense-0.1.0-SNAPSHOT.jar"
+JAR="$ROOT/backend/domains/expense/target/fl-biz-expense-0.1.0-SNAPSHOT.jar"
 [ -f "$JAR" ] || { echo "缺少 $JAR，请先 mvn -DskipTests package"; exit 1; }
 
 mkdir -p "$(dirname "$OUT")"

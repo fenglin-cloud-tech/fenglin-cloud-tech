@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 丰麟云枢 · P3 性能压测环境启动脚本
 # 目标：单机可重复拉起「12 个后端服务 + 网关 8080」，全部使用 postgres profile（Flyway 全量迁移 + RLS 生效）。
-# 与 scripts/start-local.sh 的差异：
+# 与 scripts/dev/start-local.sh 的差异：
 #   1) 只拉起压测涉及的 12 个后端服务（iam/tenant/authz/audit/workbench/expense/hcm/fin/scm/mom/bi/ai）+ 网关；
 #   2) 每个 JVM 显式限制堆与元空间，保证 13 个 JVM 在 8~9GB 单机上可共存；
 #   3) 日志级别显式钉为 INFO（避免未配置 logback 时 JDBC/Spring 内部 DEBUG 打点污染压测数据）；
@@ -120,29 +120,29 @@ wait_health() {
 }
 
 echo "==> 平台中台（4）"
-start fl-mid-audit 8084 "$ROOT/platform/audit/target/fl-mid-audit-0.1.0-SNAPSHOT.jar"
-start fl-mid-iam 8081 "$ROOT/platform/iam/target/fl-mid-iam-0.1.0-SNAPSHOT.jar"
-start fl-mid-tenant 8082 "$ROOT/platform/tenant/target/fl-mid-tenant-0.1.0-SNAPSHOT.jar"
-start fl-mid-authz 8083 "$ROOT/platform/authz/target/fl-mid-authz-0.1.0-SNAPSHOT.jar"
+start fl-mid-audit 8084 "$ROOT/backend/platform/audit/target/fl-mid-audit-0.1.0-SNAPSHOT.jar"
+start fl-mid-iam 8081 "$ROOT/backend/platform/iam/target/fl-mid-iam-0.1.0-SNAPSHOT.jar"
+start fl-mid-tenant 8082 "$ROOT/backend/platform/tenant/target/fl-mid-tenant-0.1.0-SNAPSHOT.jar"
+start fl-mid-authz 8083 "$ROOT/backend/platform/authz/target/fl-mid-authz-0.1.0-SNAPSHOT.jar"
 for s in "fl-mid-audit 8084" "fl-mid-iam 8081" "fl-mid-tenant 8082" "fl-mid-authz 8083"; do wait_health $s; done
 
 echo "==> 业务域（8）"
 FL_WORKBENCH_EVENT_SUBSCRIBERS="http://localhost:8085/internal/events" \
-  start fl-biz-workbench 8086 "$ROOT/domains/workbench/target/fl-biz-workbench-0.1.0-SNAPSHOT.jar"
+  start fl-biz-workbench 8086 "$ROOT/backend/domains/workbench/target/fl-biz-workbench-0.1.0-SNAPSHOT.jar"
 FL_HCM_EVENT_SUBSCRIBERS="http://localhost:8085/internal/events,http://localhost:8086/internal/events" \
-  start fl-biz-hcm "$HCM_PORT" "$ROOT/domains/hcm/target/fl-biz-hcm-0.1.0-SNAPSHOT.jar"
+  start fl-biz-hcm "$HCM_PORT" "$ROOT/backend/domains/hcm/target/fl-biz-hcm-0.1.0-SNAPSHOT.jar"
 # 费用域启动时会从 HCM 同步员工投影，必须先等 HCM 就绪
 wait_health fl-biz-hcm "$HCM_PORT"
-start fl-biz-fin "$FIN_PORT" "$ROOT/domains/fin/target/fl-biz-fin-0.1.0-SNAPSHOT.jar"
-start fl-biz-scm "$SCM_PORT" "$ROOT/domains/scm/target/fl-biz-scm-0.1.0-SNAPSHOT.jar"
-start fl-biz-mom "$MOM_PORT" "$ROOT/domains/mom/target/fl-biz-mom-0.1.0-SNAPSHOT.jar"
-start fl-biz-bi "$BI_PORT" "$ROOT/domains/bi/target/fl-biz-bi-0.1.0-SNAPSHOT.jar"
-start fl-biz-ai "$AI_PORT" "$ROOT/domains/ai/target/fl-biz-ai-0.1.0-SNAPSHOT.jar"
+start fl-biz-fin "$FIN_PORT" "$ROOT/backend/domains/fin/target/fl-biz-fin-0.1.0-SNAPSHOT.jar"
+start fl-biz-scm "$SCM_PORT" "$ROOT/backend/domains/scm/target/fl-biz-scm-0.1.0-SNAPSHOT.jar"
+start fl-biz-mom "$MOM_PORT" "$ROOT/backend/domains/mom/target/fl-biz-mom-0.1.0-SNAPSHOT.jar"
+start fl-biz-bi "$BI_PORT" "$ROOT/backend/domains/bi/target/fl-biz-bi-0.1.0-SNAPSHOT.jar"
+start fl-biz-ai "$AI_PORT" "$ROOT/backend/domains/ai/target/fl-biz-ai-0.1.0-SNAPSHOT.jar"
 # 费用域 → 工作台/财务 的领域事件订阅方：财务端口必须跟随 $FIN_PORT（默认 8088 在云桌面被占用时
 # 会改成 8188，写死 8088 会让投递打到无关进程，返回 405 并触发 Outbox 重试风暴，污染写链路压测）。
 FL_EXPENSE_EVENT_SUBSCRIBERS="http://localhost:8086/internal/events,http://localhost:$FIN_PORT/internal/events" \
   FL_EXPENSE_HCM_SYNC_ENABLED="true" \
-  start fl-biz-expense 8085 "$ROOT/domains/expense/target/fl-biz-expense-0.1.0-SNAPSHOT.jar"
+  start fl-biz-expense 8085 "$ROOT/backend/domains/expense/target/fl-biz-expense-0.1.0-SNAPSHOT.jar"
 wait_health fl-biz-workbench 8086
 wait_health fl-biz-expense 8085
 wait_health fl-biz-hcm "$HCM_PORT"
@@ -153,7 +153,7 @@ wait_health fl-biz-bi "$BI_PORT"
 wait_health fl-biz-ai "$AI_PORT"
 
 echo "==> 网关（用户端 8080）"
-start fl-gateway 8080 "$ROOT/platform/gateway/target/fl-gateway-0.1.0-SNAPSHOT.jar"
+start fl-gateway 8080 "$ROOT/backend/platform/gateway/target/fl-gateway-0.1.0-SNAPSHOT.jar"
 wait_health fl-gateway 8080
 
 cat <<EOF

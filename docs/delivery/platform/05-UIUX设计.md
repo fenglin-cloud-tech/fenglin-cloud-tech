@@ -6,7 +6,7 @@
 | 版本 | V1.0.0 |
 | 日期 | 2026-12-22 |
 | 基线 | fenglin-cloud-tech main `3bc3683` |
-| 适用范围 | 管理端（`web/admin`，端口 5174）、统一工作台（`web/workbench`，端口 5173） |
+| 适用范围 | 管理端（`frontend/admin`，端口 5174）、统一工作台（`frontend/workbench`，端口 5173） |
 | 依据 | 仅以仓库内真实前端代码为准；未在代码中出现的页面/交互不写入正文；mock 数据一律显式标注「演示数据」 |
 
 ## 目录
@@ -24,7 +24,7 @@
 
 平台中台按「运营管理端」与「统一工作台」两个独立部署单元交付，不共享路由表、不共享会话存储，仅顶栏提供互跳链接。
 
-| 维度 | 管理端 `web/admin` | 工作台 `web/workbench` |
+| 维度 | 管理端 `frontend/admin` | 工作台 `frontend/workbench` |
 | --- | --- | --- |
 | 开发端口 / 代理 | 5174，`/api` → `localhost:8090`（管理端网关） | 5173，`/api` → `localhost:8080`（用户端网关） |
 | 会话存储键 | `fl.admin.session`（sessionStorage） | `fl.workbench.session`（sessionStorage） |
@@ -36,7 +36,7 @@
 
 ### 1.2 路由与导航结构
 
-管理端真实路由（`web/admin/src/router.js`）：
+管理端真实路由（`frontend/admin/src/router.js`）：
 
 | 路由（路由名） | 视图 | 导航 |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ graph TD
   L --> Q[/billing/provisioning 开通审批队列]
 ```
 
-工作台真实路由（`web/workbench/src/router.js`）：`/login`、`/activate`（`meta.public`）、`/tenants`、`/workbench`、`/workbench/{search,todos,messages,apps,billing}`、`/apps/{expense,hcm,fin,eam,grc,pay,oac,scm,crm,pm,bi,ai,mom,edu,tms,cln,pos}`（18 个）、`/:pathMatch(.*)*`（NotFoundView 死链兜底）。除公开页外均带 `meta.requiresTenant`。
+工作台真实路由（`frontend/workbench/src/router.js`）：`/login`、`/activate`（`meta.public`）、`/tenants`、`/workbench`、`/workbench/{search,todos,messages,apps,billing}`、`/apps/{expense,hcm,fin,eam,grc,pay,oac,scm,crm,pm,bi,ai,mom,edu,tms,cln,pos}`（18 个）、`/:pathMatch(.*)*`（NotFoundView 死链兜底）。除公开页外均带 `meta.requiresTenant`。
 
 ### 1.3 权限驱动菜单
 
@@ -107,7 +107,7 @@ flowchart TD
 
 两端共用同一开关语义（`isMockEnabled()`）：构建变量 `VITE_USE_MOCK=1`；URL `?mock=1|true`（分别写入 `localStorage.fl.admin.mock` / `fl.workbench.mock`）；或本地标记已为 `'1'`。
 
-结论与依据：`web/admin/src/mock/index.js` 注释明确「生产构建默认走真实网关（设计文档 05 T5-7 要求），因此不设置任何默认开启逻辑」；`web/workbench/src/mock/fixtures.js` 注释「仅在 mock 模式（VITE_USE_MOCK=1 或 ?mock=1）下装载，真实环境仍走网关接口」。mock 模块由 `api.js` 静态引入，仅当 `USING_MOCK` 为真时进入本地传输层，其余请求走 `fetch` 真实网关（故 mock 代码进包但不参与生产请求路径）；单元测试直接 import mock 模块（`*/mock/__tests__/*`），不依赖网络。开启 mock 时两端顶栏均渲染「演示数据」标记。**例外**：`api.auditExport` 直接 `fetch('/api/audit/export')`，无 mock 分支，演示环境该按钮不可用（见 §6）。
+结论与依据：`frontend/admin/src/mock/index.js` 注释明确「生产构建默认走真实网关（设计文档 05 T5-7 要求），因此不设置任何默认开启逻辑」；`frontend/workbench/src/mock/fixtures.js` 注释「仅在 mock 模式（VITE_USE_MOCK=1 或 ?mock=1）下装载，真实环境仍走网关接口」。mock 模块由 `api.js` 静态引入，仅当 `USING_MOCK` 为真时进入本地传输层，其余请求走 `fetch` 真实网关（故 mock 代码进包但不参与生产请求路径）；单元测试直接 import mock 模块（`*/mock/__tests__/*`），不依赖网络。开启 mock 时两端顶栏均渲染「演示数据」标记。**例外**：`api.auditExport` 直接 `fetch('/api/audit/export')`，无 mock 分支，演示环境该按钮不可用（见 §6）。
 
 ---
 
@@ -422,4 +422,4 @@ sequenceDiagram
 
 | 版本 | 日期 | 变更说明 | 作者 |
 | --- | --- | --- | --- |
-| V1.0.0 | 2026-12-22 | 首版。基于基线 `3bc3683` 的 `web/admin`、`web/workbench` 代码，梳理双端信息架构、17 个管理端页面与 9 类工作台页面、交互规范、可访问性及 11 项设计缺口 | 平台中台交付组 |
+| V1.0.0 | 2026-12-22 | 首版。基于基线 `3bc3683` 的 `frontend/admin`、`frontend/workbench` 代码，梳理双端信息架构、17 个管理端页面与 9 类工作台页面、交互规范、可访问性及 11 项设计缺口 | 平台中台交付组 |

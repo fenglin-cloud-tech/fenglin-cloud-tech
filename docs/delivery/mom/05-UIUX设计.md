@@ -8,10 +8,10 @@
 | 文档编号 | MOM-UX-V1.0 |
 | 文档版本 | V1.0 |
 | 基线 | `fenglin-cloud-tech` @ `main` `3bc3683` |
-| 前端工程 | `web/mom-app`（Vue 3 + Vite，包名 `@fl/mom-app`） |
-| 设计系统 | `web/mom-app/src/styles.css`（钢蓝 + 信号琥珀） |
-| 导航与字典 | `web/mom-app/src/constants.js`（514 行） |
-| 数据适配 | `web/mom-app/src/api.js`、`web/mom-app/src/backend.js`、`web/mom-app/src/mock/*` |
+| 前端工程 | `frontend/apps/mom-app`（Vue 3 + Vite，包名 `@fl/mom-app`） |
+| 设计系统 | `frontend/apps/mom-app/src/styles.css`（钢蓝 + 信号琥珀） |
+| 导航与字典 | `frontend/apps/mom-app/src/constants.js`（514 行） |
+| 数据适配 | `frontend/apps/mom-app/src/api.js`、`frontend/apps/mom-app/src/backend.js`、`frontend/apps/mom-app/src/mock/*` |
 | 日期 | 2026-12-22 |
 
 ## 目录
@@ -225,7 +225,7 @@ flowchart TD
 
 ## 10. 视图枚举 ↔ 契约枚举映射
 
-前端为「业务友好枚举」与「后端契约枚举」建立了显式适配层（`web/mom-app/src/api.js`），这是**有意的设计**：界面用语面向车间与财务人员，契约用语面向系统集成。该映射必须在文档与联调中对齐。
+前端为「业务友好枚举」与「后端契约枚举」建立了显式适配层（`frontend/apps/mom-app/src/api.js`），这是**有意的设计**：界面用语面向车间与财务人员，契约用语面向系统集成。该映射必须在文档与联调中对齐。
 
 | 视图枚举（界面） | 契约枚举（后端） | 映射位置 |
 | --- | --- | --- |
@@ -282,7 +282,7 @@ flowchart TD
 
 | 项 | 说明 |
 | --- | --- |
-| 开发端口 | 5186（`web/mom-app/package.json`、`vite.config.js`） |
+| 开发端口 | 5186（`frontend/apps/mom-app/package.json`、`vite.config.js`） |
 | 构建产物 | `dist/mom-app.js`（ESM，lib 模式，入口 `src/micro.js`） |
 | 挂载 | `micro.js` 注入样式并 `createApp` 挂载到指定 DOM，提供 `unmount` 清理 |
 | 独立运行 | `standalone.js` 提供默认挂载配置（token、租户、用户、权限、角色、mock 开关） |

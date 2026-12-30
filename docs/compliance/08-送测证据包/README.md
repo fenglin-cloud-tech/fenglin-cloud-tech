@@ -38,8 +38,8 @@
 
 ```bash
 # H2 环境（先启动服务并跑冒烟）
-scripts/start-local.sh --no-build
-python3 scripts/smoke-test.py > /tmp/smoke-h2.log 2>&1
+scripts/dev/start-local.sh --no-build
+python3 scripts/ci/smoke-test.py > /tmp/smoke-h2.log 2>&1
 ./scripts/compliance/collect-evidence.sh --env-label H2 --smoke-log /tmp/smoke-h2.log --skip-smoke
 
 # PostgreSQL 环境（17 个库，需 FL_DB_* 与 FL_RLS_ENABLED=true）
@@ -49,8 +49,8 @@ export FL_MFA_ENABLED=true FL_MFA_REQUIRED_FOR_ADMIN=true
 export FL_KMS_KEY_FILE=/path/to/kms.properties            # 权限必须 600
 export FL_AUDIT_ANCHOR_DIR=/path/to/anchor                # 归档目录（WORM/对象锁挂载点）
 export FL_AUDIT_ANCHOR_SCHEDULED=true                      # 日终锚定调度
-SPRING_PROFILES_ACTIVE=postgres FL_RLS_ENABLED=true scripts/start-local.sh --no-build
-FL_HCM_HEALTH_URL=http://127.0.0.1:8187 python3 scripts/smoke-test.py > /tmp/smoke-pg.log 2>&1
+SPRING_PROFILES_ACTIVE=postgres FL_RLS_ENABLED=true scripts/dev/start-local.sh --no-build
+FL_HCM_HEALTH_URL=http://127.0.0.1:8187 python3 scripts/ci/smoke-test.py > /tmp/smoke-pg.log 2>&1
 FL_DB_HOST=127.0.0.1 python3 scripts/compliance/verify-three-admins.py > /tmp/three-admins.log 2>&1
 # 第 14 项要求锚定表非空：先由三员实录或管理端触发一次锚定（/api/admin/console/audit/anchor/run）
 FL_MFA_USER=<管理账号> FL_MFA_PASSWORD='***' \

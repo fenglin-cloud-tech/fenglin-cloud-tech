@@ -5,7 +5,7 @@
 | 文档编号 | EDU-UXD-001 |
 | 文档名称 | 丰麟云教育 · UIUX 设计说明 |
 | 版本 | V1.0.0 |
-| 代码基线 | `fenglin-cloud-tech` main `3bc3683`；前端 `web/edu`（Vue 3.5 + Vite，dev 5189） |
+| 代码基线 | `fenglin-cloud-tech` main `3bc3683`；前端 `frontend/apps/edu`（Vue 3.5 + Vite，dev 5189） |
 | 页面总数 | 24 页（招生 6 / 学籍 4 / 教务 5 / 收费 9） |
 | 挂载路径 | `/apps/edu`，页签参数 `?tab=admission|student|academic|finance&rv=<view>` |
 | 文档状态 | 已评审 |
@@ -98,7 +98,7 @@ flowchart TD
 
 「档案纸 + 松墨绿 + 朱砂印章」：纸张底色承载表单与表格，松墨绿用于主操作与导航，朱砂用于风险与终止态，黄铜色用于提示与数据源标签。
 
-### 2.2 设计令牌（`web/edu/src/styles.css`）
+### 2.2 设计令牌（`frontend/apps/edu/src/styles.css`）
 
 | 令牌 | 值 | 用途 |
 | --- | --- | --- |
@@ -172,7 +172,7 @@ flowchart TD
 | `MANUAL` / `RED_FLUSHED` / `RED_FLUSH_FAILED` | 手工票号 / 已红冲 / 红冲失败 | 黄 / 灰 / 红 |
 | `RUNNING` / `COMPLETED`（批次） | 进行中 / 已完成 | 蓝 / 绿 |
 
-映射实现：`web/edu/src/constants.js` 的 `LABELS` 与 `TONE_BY_STATUS`，展示统一走 `statusLabel()` / `statusTone()` 与 `StatusPill`。
+映射实现：`frontend/apps/edu/src/constants.js` 的 `LABELS` 与 `TONE_BY_STATUS`，展示统一走 `statusLabel()` / `statusTone()` 与 `StatusPill`。
 
 ---
 

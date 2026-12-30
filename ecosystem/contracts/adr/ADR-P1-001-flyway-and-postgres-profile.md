@@ -6,14 +6,14 @@
 
 ## 背景
 
-P0 通过 `schema.sql` / `data.sql` 在 H2 启动时初始化，PostgreSQL 由 `deploy/postgres/init.sql` 手工建表。两种路径各写一份 DDL，版本升级不可控，也无法审计变更（README 缺口 #9）。P1 要求底座可承载多业务域并支持私有化升级。
+P0 通过 `schema.sql` / `data.sql` 在 H2 启动时初始化，PostgreSQL 由 `infra/database/postgres/init.sql` 手工建表。两种路径各写一份 DDL，版本升级不可控，也无法审计变更（README 缺口 #9）。P1 要求底座可承载多业务域并支持私有化升级。
 
 ## 决策
 
 1. 每个服务使用 Flyway 管理自身库：`db/migration/V*__*.sql`。
 2. H2（本地/测试）与 PostgreSQL 共用同一份可移植迁移；PostgreSQL 专属对象（RLS 策略）放 `db/postgresql/V100__rls.sql`，仅在 `postgres` profile 追加为 Flyway location。
 3. 删除 `schema.sql` / `data.sql`，`spring.sql.init.mode=never`；种子数据作为版本化迁移 `V2__seed.sql`。
-4. `deploy/postgres/init.sql` 只创建数据库，不再建表；Docker Compose 服务改用 `SPRING_PROFILES_ACTIVE=postgres`。
+4. `infra/database/postgres/init.sql` 只创建数据库，不再建表；Docker Compose 服务改用 `SPRING_PROFILES_ACTIVE=postgres`。
 5. 本地开发与 `mvn test` 继续使用 H2（PostgreSQL 兼容模式），保证零外部依赖。
 
 ## 影响

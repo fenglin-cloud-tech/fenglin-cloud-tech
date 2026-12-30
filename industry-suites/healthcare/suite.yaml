@@ -1,6 +1,6 @@
 # 丰麟云枢 · 医疗健康行业套件（healthcare）
 # 内容资产：运营后台（47 单元组合）+ 门诊闭环垂直单元（CLN-V01/V02a/V02b/V03、FIN-V01a/V01b）。
-# 后端已交付：fl-biz-cln（8104，含 /api/fin/medical 医疗财务扩展）；前端：web/cln。
+# 后端已交付：fl-biz-cln（8104，含 /api/fin/medical 医疗财务扩展）；前端：frontend/apps/cln。
 
 suite:
   code: healthcare
@@ -20,7 +20,7 @@ suite:
     backend:
       - fl-biz-cln:8104（/api/cln 临床域 + /api/fin/medical 医疗财务扩展）
     frontend:
-      - web/cln（微应用 fl-cln-web，挂载 /apps/cln，页签 patient/registration/visit/emr/charge/insurance）
+      - frontend/apps/cln（微应用 fl-cln-web，挂载 /apps/cln，页签 patient/registration/visit/emr/charge/insurance）
     vertical_units: [CLN-V01, CLN-V02a, CLN-V02b, CLN-V03, FIN-V01a, FIN-V01b]
     boundary: 只交付门诊核心闭环与门诊病历；住院、手术、护理、病案、院感、体检、SPD、全量 LIS/PACS 仍为缺口（gaps.md）
 

@@ -7,8 +7,8 @@
 | 版本 | v1.0.0 |
 | 编写日期 | 2026-12-22 |
 | 基线仓库 / commit | `fenglin-cloud-tech` / `main@3bc3683` |
-| 前端工程 | `web/hcm-app`（Vue 3.5 + Vite 5，端口 5176，微应用入口 `/apps/hcm`） |
-| 样式基线 | `web/hcm-app/src/styles.css`（`--hcm-*` 设计变量，`hcm-` BEM 前缀） |
+| 前端工程 | `frontend/apps/hcm-app`（Vue 3.5 + Vite 5，端口 5176，微应用入口 `/apps/hcm`） |
+| 样式基线 | `frontend/apps/hcm-app/src/styles.css`（`--hcm-*` 设计变量，`hcm-` BEM 前缀） |
 | 页面规模 | 1 个应用壳 + 7 个主页签 + 6 个考勤分段 + 4 个招聘分段 + 4 个绩效分段 + 10 个培训分段 |
 | 编制 | 业务域产品经理 |
 | 评审状态 | 待评审 |
@@ -529,7 +529,7 @@ CoursesView
 | `cycle` | 周期 id | 直达周期详情 |
 | `persona` | `hr`/`manager`/`self` | 演示视角（仅 mock 模式生效） |
 | `hcmMock` / `mock` | `1`/`0` | 强制开启/关闭演示数据 |
-| `docId` | 员工 id | 工作台统一搜索会携带（如 `/apps/hcm?docId=emp_10086`）；**当前 `web/hcm-app` 未消费该参数，直达员工详情属【未实现】** |
+| `docId` | 员工 id | 工作台统一搜索会携带（如 `/apps/hcm?docId=emp_10086`）；**当前 `frontend/apps/hcm-app` 未消费该参数，直达员工详情属【未实现】** |
 
 ### 12.2 工作台入口映射
 

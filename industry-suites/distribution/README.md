@@ -50,8 +50,8 @@
 ## 4. 验证清单
 
 - [ ] `menus.yaml` 中每个 `app_id` 均存在于 `wb_app` 清单，且 `route` 与前端路由一致。
-- [ ] `roles.yaml` 中每个权限码均能在 `platform/iam/src/main/resources/db/migration` 的 `role_permission` 中找到。
-- [ ] `kpis.yaml` 中 `metric_catalog` 状态的指标编码与 `domains/bi` 的指标种子一致。
+- [ ] `roles.yaml` 中每个权限码均能在 `backend/platform/iam/src/main/resources/db/migration` 的 `role_permission` 中找到。
+- [ ] `kpis.yaml` 中 `metric_catalog` 状态的指标编码与 `backend/domains/bi` 的指标种子一致。
 - [ ] `master-data` 每个 CSV 的表头与 `schema.yaml` 声明的目标表字段一致。
 - [ ] `demo-flows.md` 中的单号前缀（`DLR-DST-`、`SO-2026-`、`PR-202612-`、`PO-202612-`、`GR-202612-`）与现有单据编码规则一致。
 - [ ] 未新增任何业务代码、数据库迁移或权限码。

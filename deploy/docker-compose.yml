@@ -10,7 +10,7 @@ services:
       TZ: Asia/Shanghai
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./postgres/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+      - ../infra/database/postgres/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U fenglin -d postgres"]
       interval: 5s
@@ -80,9 +80,9 @@ services:
   fl-mid-audit:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: platform/audit
+        MODULE: backend/platform/audit
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -101,9 +101,9 @@ services:
   fl-mid-iam:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: platform/iam
+        MODULE: backend/platform/iam
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -126,9 +126,9 @@ services:
   fl-mid-tenant:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: platform/tenant
+        MODULE: backend/platform/tenant
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -153,9 +153,9 @@ services:
   fl-mid-billing:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: platform/billing
+        MODULE: backend/platform/billing
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -173,9 +173,9 @@ services:
   fl-mid-suite:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: platform/suite
+        MODULE: backend/platform/suite
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -197,9 +197,9 @@ services:
   fl-mid-integration:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: platform/integration
+        MODULE: backend/platform/integration
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -218,9 +218,9 @@ services:
   fl-mid-search:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: platform/search
+        MODULE: backend/platform/search
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -238,9 +238,9 @@ services:
   fl-biz-cln:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/cln
+        MODULE: backend/domains/cln
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -260,18 +260,18 @@ services:
   fl-mid-authz:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: platform/authz
+        MODULE: backend/platform/authz
     depends_on:
       - fl-mid-iam
 
   fl-biz-workbench:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/workbench
+        MODULE: backend/domains/workbench
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -291,9 +291,9 @@ services:
   fl-biz-expense:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/expense
+        MODULE: backend/domains/expense
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -312,9 +312,9 @@ services:
   fl-biz-eam:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/eam
+        MODULE: backend/domains/eam
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -333,9 +333,9 @@ services:
   fl-biz-fin:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/fin
+        MODULE: backend/domains/fin
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -354,9 +354,9 @@ services:
   fl-biz-hcm:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/hcm
+        MODULE: backend/domains/hcm
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -377,9 +377,9 @@ services:
   fl-biz-grc:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/grc
+        MODULE: backend/domains/grc
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -398,9 +398,9 @@ services:
   fl-biz-pay:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/pay
+        MODULE: backend/domains/pay
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -424,9 +424,9 @@ services:
   fl-biz-oac:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/oac
+        MODULE: backend/domains/oac
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -445,9 +445,9 @@ services:
   fl-biz-scm:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/scm
+        MODULE: backend/domains/scm
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -466,9 +466,9 @@ services:
   fl-biz-crm:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/crm
+        MODULE: backend/domains/crm
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -487,9 +487,9 @@ services:
   fl-biz-pm:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/pm
+        MODULE: backend/domains/pm
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -508,9 +508,9 @@ services:
   fl-biz-bi:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/bi
+        MODULE: backend/domains/bi
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -529,9 +529,9 @@ services:
   fl-biz-mom:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/mom
+        MODULE: backend/domains/mom
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -551,9 +551,9 @@ services:
   fl-biz-ai:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/ai
+        MODULE: backend/domains/ai
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -572,9 +572,9 @@ services:
   fl-biz-edu:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: domains/edu
+        MODULE: backend/domains/edu
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       FL_DB_HOST: postgres
@@ -593,9 +593,9 @@ services:
   fl-gateway:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: platform/gateway
+        MODULE: backend/platform/gateway
     environment:
       FL_JWT_SECRET: ${FL_JWT_SECRET:?FL_JWT_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
       FL_JWT_PREVIOUS_SECRETS: ${FL_JWT_PREVIOUS_SECRETS:-}
@@ -661,9 +661,9 @@ services:
   fl-gateway-admin:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.service
+      dockerfile: infra/images/Dockerfile.service
       args:
-        MODULE: platform/gateway
+        MODULE: backend/platform/gateway
     command: ["--spring.profiles.active=admin"]
     environment:
       FL_JWT_SECRET: ${FL_JWT_SECRET:?FL_JWT_SECRET 必须由环境变量或密钥文件注入（≥32 字符）}
@@ -694,11 +694,11 @@ services:
       - fl-mid-integration
 
   # 单 Web 镜像托管 19 个前端：工作台、管理端与 17 个微应用（含 cln / edu / tms / pos），
-  # 产物由 deploy/Dockerfile.web 统一构建，用户端 5173、管理端 5174。
+  # 产物由 infra/images/Dockerfile.web 统一构建，用户端 5173、管理端 5174。
   fl-web:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.web
+      dockerfile: infra/images/Dockerfile.web
     ports:
       - "127.0.0.1:5173:5173"
       - "127.0.0.1:5174:5174"

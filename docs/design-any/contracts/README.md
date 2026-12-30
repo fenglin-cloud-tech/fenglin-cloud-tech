@@ -20,7 +20,7 @@
 ### 2.1 传输与响应体
 
 - 仅 HTTPS；JSON 为 `application/json; charset=utf-8`，时间一律 UTC ISO-8601 带毫秒（`2026-12-20T08:30:00.000Z`），数据库 `TIMESTAMP`。
-- 统一响应体固定四字段（与 [ApiResponse.java](../../../platform/common/src/main/java/com/fenglin/cloud/common/api/ApiResponse.java) 一致）：
+- 统一响应体固定四字段（与 [ApiResponse.java](../../../backend/platform/common/src/main/java/com/fenglin/cloud/common/api/ApiResponse.java) 一致）：
 
 ```json
 { "code": "OK", "message": "success", "requestId": "01J...", "data": {} }

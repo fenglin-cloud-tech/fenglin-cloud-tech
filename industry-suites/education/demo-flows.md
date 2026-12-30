@@ -1,7 +1,7 @@
 # 教育行业套件 · 端到端演示流程
 
 演示租户：`tnt_demo`。流程 1–4 为本次 MVP 已交付的招生—学籍—教务—收费闭环；流程 5 为运营管理。
-前端入口：`web/edu` 挂载 `/apps/edu`，页签 `admission / student / academic`；教育收费入口 `/apps/fin?tab=education`。
+前端入口：`frontend/apps/edu` 挂载 `/apps/edu`，页签 `admission / student / academic`；教育收费入口 `/apps/fin?tab=education`。
 
 ## 流程 1：招生报名到录取（EDU-ADM）
 

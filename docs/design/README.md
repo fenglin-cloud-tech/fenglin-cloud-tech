@@ -11,13 +11,13 @@
 | 项 | 事实 | 核对位置 |
 | --- | --- | --- |
 | 业务单元 | 47 个（P0 8 + P1 21 + P2 18） | `README.md` 第 13、16 节；`P46-P2-COMPLETE-REPORT.md` 第 8 节 |
-| 后端服务 | 20 个进程：用户/管理双网关 + IAM/Tenant/AuthZ/Audit + 14 个业务域 | `pom.xml`、`platform/*`、`domains/*` |
-| 前端 | 18 个：工作台 + 管理端 + 16 个微应用（5173–5189） | `web/*/vite.config.*`、`package.json` workspaces |
+| 后端服务 | 20 个进程：用户/管理双网关 + IAM/Tenant/AuthZ/Audit + 14 个业务域 | `pom.xml`、`backend/platform/*`、`backend/domains/*` |
+| 前端 | 18 个：工作台 + 管理端 + 16 个微应用（5173–5189） | `frontend/*/vite.config.*`、`package.json` workspaces |
 | 契约 | 15 份 OpenAPI 3.0.3，共 818 个 path；事件 Schema 86 份 + 1 份信封 | `ecosystem/contracts/openapi/*.yaml`、`ecosystem/contracts/events/` |
 | 迁移 | 196 个 Flyway 脚本（150 主迁移 + 46 PostgreSQL 专用），按服务独立库；现已出现 `V100`–`V110` | 各模块 `src/main/resources/db/migration` 与 `db/postgresql` |
-| 事件机制 | 事务性 Outbox + 日志/Kafka/HTTP 三种适配器 + `consumed_event` 幂等 | `platform/eventbus` |
-| 租户模型 | `tenant(tenant_id, tenant_code, tenant_name, isolation_level, plan_code, status, seat_quota, created_at)`，仅 3 条种子 | `platform/tenant/.../V1__init.sql`、`TenantController.java` |
-| 应用目录 | `wb_app` 按租户物化 56 个入口，`wb_app_subscription` 记录订阅 | `domains/workbench/.../V1__init.sql`、`V3`–`V30` |
+| 事件机制 | 事务性 Outbox + 日志/Kafka/HTTP 三种适配器 + `consumed_event` 幂等 | `backend/platform/eventbus` |
+| 租户模型 | `tenant(tenant_id, tenant_code, tenant_name, isolation_level, plan_code, status, seat_quota, created_at)`，仅 3 条种子 | `backend/platform/tenant/.../V1__init.sql`、`TenantController.java` |
+| 应用目录 | `wb_app` 按租户物化 56 个入口，`wb_app_subscription` 记录订阅 | `backend/domains/workbench/.../V1__init.sql`、`V3`–`V30` |
 
 ### 1.1 三个已知差距的代码定位
 
@@ -49,7 +49,7 @@
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**决策 D1：套件目录放在 `platform/tenant`，计费单独建 `platform/billing`。**
+**决策 D1：套件目录放在 `backend/platform/tenant`，计费单独建 `backend/platform/billing`。**
 理由：套件安装与租户开通是同一类控制面编排，放一起可复用 Saga、步骤表与幂等；计费有自己的账期、对账、发票与未来支付网关集成，独立库可避免与租户主数据互相锁表。备选方案（全部塞进 tenant）在文档 02 §7 给出取舍。
 
 **决策 D2：权益以 `tenant_entitlement` 快照为唯一读模型。**
@@ -89,7 +89,7 @@ API 调用量、存储、事件推送量只保留计量表与上报接口，按 
 
 ## 4. 关键设计约束
 
-1. **租户隔离不降级**：所有新增表带 `tenant_id` 并纳入 PostgreSQL RLS；内部 API 必须同时校验 `X-FL-Tenant` 与服务令牌，禁止跨租户读写。参照 `platform/rls` 与各域 `V100__*_rls.sql`。
+1. **租户隔离不降级**：所有新增表带 `tenant_id` 并纳入 PostgreSQL RLS；内部 API 必须同时校验 `X-FL-Tenant` 与服务令牌，禁止跨租户读写。参照 `backend/platform/rls` 与各域 `V100__*_rls.sql`。
 2. **幂等是硬要求**：安装、开通、计费变更、账单生成、支付登记都必须有业务幂等键与唯一约束；重试返回同一结果，不产生第二份数据。
 3. **状态机显式化**：租户、订阅、安装实例、账单、发票均以 `status + revision` 乐观锁推进，非法流转返回 409，不静默修正。
 4. **控制面故障不拖垮数据面**：权益快照读不到时，网关按「上一次成功快照 + 告警」降级；无快照时只放行基础读接口，写接口返回 503，避免误放行。
@@ -144,5 +144,5 @@ API 调用量、存储、事件推送量只保留计量表与上报接口，按 
 - 性能阈值沿用 `docs/architecture/04-性能指标与SLO.md`；新增接口的阈值在 02/04 中单列，不覆盖既有 SLO。
 - 迁移编号遵循 `docs/architecture/07-数据库迁移版本规范.md` 的「新版本 = 当前最大版本 + 1」与「两目录合并序列」，本文给出 `V120+` 的预留段以规避并行冲突。
 - **与架构文档的已知偏差（以代码为准）**：
-  1. 架构文档的 SoR 矩阵（§2.2）把组织/员工归 `fl-mid-org`、客户/供应商/物料归 `fl-mid-mdm`，但当前代码中组织/员工在 `domains/hcm`，客户在 `domains/crm`、供应商/物料在 `domains/scm`、客商在 `domains/fin`，MDM 未落地。P5 不新建 MDM，按决策 D6 做编码对齐与 `external_ref`。
-  2. 架构文档 §12.4 使用 `fl.clm.contract.effective.v1`，代码合同域为 `domains/grc` 且事件为 `fl.grc.contract.signed.v1`。P5 以代码域名为准，并在 03 §C6 建议补 `fl.grc.contract.effective.v1` 区分「签署」与「生效」。
+  1. 架构文档的 SoR 矩阵（§2.2）把组织/员工归 `fl-mid-org`、客户/供应商/物料归 `fl-mid-mdm`，但当前代码中组织/员工在 `backend/domains/hcm`，客户在 `backend/domains/crm`、供应商/物料在 `backend/domains/scm`、客商在 `backend/domains/fin`，MDM 未落地。P5 不新建 MDM，按决策 D6 做编码对齐与 `external_ref`。
+  2. 架构文档 §12.4 使用 `fl.clm.contract.effective.v1`，代码合同域为 `backend/domains/grc` 且事件为 `fl.grc.contract.signed.v1`。P5 以代码域名为准，并在 03 §C6 建议补 `fl.grc.contract.effective.v1` 区分「签署」与「生效」。
