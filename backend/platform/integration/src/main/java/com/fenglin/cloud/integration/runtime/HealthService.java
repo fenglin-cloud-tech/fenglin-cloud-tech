@@ -11,12 +11,12 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.integration.IntegrationProperties;
 import com.fenglin.cloud.integration.adapter.AdapterException;
 import com.fenglin.cloud.integration.adapter.AdapterModels.ProbeRequest;
 import com.fenglin.cloud.integration.adapter.AdapterRegistry;
 import com.fenglin.cloud.integration.catalog.CatalogModels.ConnectorDefinition;
 import com.fenglin.cloud.integration.catalog.ConnectorCatalogRepository;
+import com.fenglin.cloud.integration.config.IntegrationProperties;
 import com.fenglin.cloud.integration.instance.InstanceRepository;
 import com.fenglin.cloud.integration.instance.InstanceService;
 

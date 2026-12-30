@@ -1,4 +1,4 @@
-package com.fenglin.cloud.billing;
+package com.fenglin.cloud.billing.config;
 
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;

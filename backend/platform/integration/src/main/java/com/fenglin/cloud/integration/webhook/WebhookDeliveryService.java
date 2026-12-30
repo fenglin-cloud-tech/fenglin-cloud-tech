@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
-import com.fenglin.cloud.integration.IntegrationProperties;
+import com.fenglin.cloud.integration.config.IntegrationProperties;
 import com.fenglin.cloud.integration.deadletter.DeadLetterService;
 import com.fenglin.cloud.integration.support.Json;
 

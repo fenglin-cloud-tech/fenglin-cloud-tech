@@ -10,7 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.suite.SuiteFactoryProperties;
+import com.fenglin.cloud.suite.config.SuiteFactoryProperties;
 
 /**
  * 制品存储适配器。生产走对象存储（分片上传 + 预签名 URL）；

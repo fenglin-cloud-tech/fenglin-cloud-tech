@@ -1,4 +1,4 @@
-package com.fenglin.cloud.suite;
+package com.fenglin.cloud.suite.config;
 
 import java.time.Clock;
 import java.util.concurrent.ThreadPoolExecutor;

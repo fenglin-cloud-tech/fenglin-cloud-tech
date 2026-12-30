@@ -21,7 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import com.fenglin.cloud.billing.BillingProperties;
+import com.fenglin.cloud.billing.config.BillingProperties;
 import com.fenglin.cloud.billing.service.BillingErrors;
 import com.fenglin.cloud.common.api.ApiException;
 

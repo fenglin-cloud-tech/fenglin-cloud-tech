@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import com.fenglin.cloud.suite.SuiteFactoryProperties;
+import com.fenglin.cloud.suite.config.SuiteFactoryProperties;
 
 /**
  * 套件目录投影同步（设计 01 §2.1 P1 双写阶段 / §7.2 事件消费的过渡实现）。

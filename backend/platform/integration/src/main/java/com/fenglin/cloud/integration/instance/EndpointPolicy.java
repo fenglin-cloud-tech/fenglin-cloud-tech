@@ -9,7 +9,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import com.fenglin.cloud.integration.IntegrationProperties;
+import com.fenglin.cloud.integration.config.IntegrationProperties;
 import com.fenglin.cloud.integration.support.IntegrationErrors;
 
 /**

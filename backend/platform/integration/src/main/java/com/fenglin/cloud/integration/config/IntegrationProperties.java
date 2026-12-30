@@ -1,4 +1,4 @@
-package com.fenglin.cloud.integration;
+package com.fenglin.cloud.integration.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

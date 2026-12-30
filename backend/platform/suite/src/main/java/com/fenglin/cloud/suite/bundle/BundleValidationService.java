@@ -11,8 +11,8 @@ import java.util.Set;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.stereotype.Service;
 
-import com.fenglin.cloud.suite.SuiteFactoryProperties;
 import com.fenglin.cloud.suite.catalog.PlatformCatalog;
+import com.fenglin.cloud.suite.config.SuiteFactoryProperties;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.UnitDiff;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ValidationError;
 

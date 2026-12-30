@@ -1,4 +1,4 @@
-package com.fenglin.cloud.integration;
+package com.fenglin.cloud.integration.config;
 
 import java.net.http.HttpClient;
 import java.time.Clock;

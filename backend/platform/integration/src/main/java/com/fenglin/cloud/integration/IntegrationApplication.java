@@ -6,6 +6,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 import com.fenglin.cloud.common.config.EnableFlCommon;
+import com.fenglin.cloud.integration.config.IntegrationProperties;
 
 /**
  * 连接器平台服务（fl-mid-integration）。
