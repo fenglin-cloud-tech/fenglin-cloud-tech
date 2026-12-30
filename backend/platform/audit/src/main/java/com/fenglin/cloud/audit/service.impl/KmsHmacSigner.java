@@ -1,8 +1,9 @@
-package com.fenglin.cloud.audit;
+package com.fenglin.cloud.audit.service.impl;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
+import com.fenglin.cloud.audit.service.AuditSigner;
 import com.fenglin.cloud.common.crypto.KmsProvider;
 import com.fenglin.cloud.common.crypto.SmCrypto;
 

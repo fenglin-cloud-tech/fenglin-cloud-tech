@@ -1,4 +1,4 @@
-package com.fenglin.cloud.audit;
+package com.fenglin.cloud.audit.service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

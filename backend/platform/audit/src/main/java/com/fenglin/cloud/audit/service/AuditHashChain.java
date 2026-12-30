@@ -1,4 +1,4 @@
-package com.fenglin.cloud.audit;
+package com.fenglin.cloud.audit.service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -12,9 +12,9 @@ import java.util.HexFormat;
  * <p>规范化采用“长度前缀 + 字段值”，避免字段内容含分隔符导致不同事件产生相同摘要。
  * 字段范围与 audit_event 列一致，另含 chain_seq 与 occurred_at，任何改动都会破坏链。</p>
  */
-final class AuditHashChain {
+public final class AuditHashChain {
 
-    static final String GENESIS_HASH = "0".repeat(64);
+    public static final String GENESIS_HASH = "0".repeat(64);
     static final String PLATFORM_SCOPE = "__platform__";
 
     private AuditHashChain() {
@@ -51,7 +51,7 @@ final class AuditHashChain {
         return AuditDigest.digestHex(algorithm, canonical.toString());
     }
 
-    static String scopeOf(String tenantId) {
+    public static String scopeOf(String tenantId) {
         return tenantId == null || tenantId.isBlank() ? PLATFORM_SCOPE : tenantId;
     }
 

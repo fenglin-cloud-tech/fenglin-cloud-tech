@@ -1,4 +1,4 @@
-package com.fenglin.cloud.audit;
+package com.fenglin.cloud.audit.service;
 
 /**
  * 审计锚定签名器：默认 HMAC-SHA256（密钥由 KMS 托管），

@@ -1,9 +1,12 @@
-package com.fenglin.cloud.audit;
+package com.fenglin.cloud.audit.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import com.fenglin.cloud.audit.service.AuditSigner;
+import com.fenglin.cloud.audit.service.impl.KmsHmacSigner;
+import com.fenglin.cloud.audit.service.impl.Sm2AuditSigner;
 import com.fenglin.cloud.common.crypto.KmsProvider;
 import com.fenglin.cloud.common.crypto.KmsProviderFactory;
 

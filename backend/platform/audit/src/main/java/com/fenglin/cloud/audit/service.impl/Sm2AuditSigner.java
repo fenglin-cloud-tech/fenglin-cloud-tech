@@ -1,5 +1,6 @@
-package com.fenglin.cloud.audit;
+package com.fenglin.cloud.audit.service.impl;
 
+import com.fenglin.cloud.audit.service.AuditSigner;
 import com.fenglin.cloud.common.crypto.SmCrypto;
 
 /**
