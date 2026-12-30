@@ -1,4 +1,4 @@
-package com.fenglin.cloud.mom;
+package com.fenglin.cloud.mom.service;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -19,23 +19,24 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.mom.MomDtos.CalendarDay;
-import com.fenglin.cloud.mom.MomDtos.CalendarDayRequest;
-import com.fenglin.cloud.mom.MomDtos.Inventory;
-import com.fenglin.cloud.mom.MomDtos.Material;
-import com.fenglin.cloud.mom.MomDtos.MaterialRequest;
-import com.fenglin.cloud.mom.MomDtos.Plant;
-import com.fenglin.cloud.mom.MomDtos.PlantRequest;
-import com.fenglin.cloud.mom.MomDtos.WorkCenter;
-import com.fenglin.cloud.mom.MomDtos.WorkCenterRequest;
-import com.fenglin.cloud.mom.MomDtos.Workshop;
-import com.fenglin.cloud.mom.MomDtos.WorkshopRequest;
-import com.fenglin.cloud.mom.MomRepository.CalendarRow;
-import com.fenglin.cloud.mom.MomRepository.InventoryRow;
-import com.fenglin.cloud.mom.MomRepository.MaterialRow;
-import com.fenglin.cloud.mom.MomRepository.PlantRow;
-import com.fenglin.cloud.mom.MomRepository.WorkCenterRow;
-import com.fenglin.cloud.mom.MomRepository.WorkshopRow;
+import com.fenglin.cloud.mom.dao.MomRepository;
+import com.fenglin.cloud.mom.dao.MomRepository.CalendarRow;
+import com.fenglin.cloud.mom.dao.MomRepository.InventoryRow;
+import com.fenglin.cloud.mom.dao.MomRepository.MaterialRow;
+import com.fenglin.cloud.mom.dao.MomRepository.PlantRow;
+import com.fenglin.cloud.mom.dao.MomRepository.WorkCenterRow;
+import com.fenglin.cloud.mom.dao.MomRepository.WorkshopRow;
+import com.fenglin.cloud.mom.dto.MomDtos.CalendarDay;
+import com.fenglin.cloud.mom.dto.MomDtos.CalendarDayRequest;
+import com.fenglin.cloud.mom.dto.MomDtos.Inventory;
+import com.fenglin.cloud.mom.dto.MomDtos.Material;
+import com.fenglin.cloud.mom.dto.MomDtos.MaterialRequest;
+import com.fenglin.cloud.mom.dto.MomDtos.Plant;
+import com.fenglin.cloud.mom.dto.MomDtos.PlantRequest;
+import com.fenglin.cloud.mom.dto.MomDtos.WorkCenter;
+import com.fenglin.cloud.mom.dto.MomDtos.WorkCenterRequest;
+import com.fenglin.cloud.mom.dto.MomDtos.Workshop;
+import com.fenglin.cloud.mom.dto.MomDtos.WorkshopRequest;
 
 /**
  * 制造主数据：工厂、车间、工作中心与工作日历、物料（可引用 SCM 物料），以及库存/在途快照。

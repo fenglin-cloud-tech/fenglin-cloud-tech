@@ -1,4 +1,4 @@
-package com.fenglin.cloud.mom;
+package com.fenglin.cloud.mom.service;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -16,16 +16,17 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.mom.MomDtos.Ecn;
-import com.fenglin.cloud.mom.MomDtos.EcnLine;
-import com.fenglin.cloud.mom.MomDtos.EcnLineInput;
-import com.fenglin.cloud.mom.MomDtos.EcnRequest;
-import com.fenglin.cloud.mom.MomDtos.MomActionRequest;
-import com.fenglin.cloud.mom.MomRepository.BomLineRow;
-import com.fenglin.cloud.mom.MomRepository.BomRow;
-import com.fenglin.cloud.mom.MomRepository.EcnLineRow;
-import com.fenglin.cloud.mom.MomRepository.EcnRow;
-import com.fenglin.cloud.mom.MomRepository.MaterialRow;
+import com.fenglin.cloud.mom.dao.MomRepository;
+import com.fenglin.cloud.mom.dao.MomRepository.BomLineRow;
+import com.fenglin.cloud.mom.dao.MomRepository.BomRow;
+import com.fenglin.cloud.mom.dao.MomRepository.EcnLineRow;
+import com.fenglin.cloud.mom.dao.MomRepository.EcnRow;
+import com.fenglin.cloud.mom.dao.MomRepository.MaterialRow;
+import com.fenglin.cloud.mom.dto.MomDtos.Ecn;
+import com.fenglin.cloud.mom.dto.MomDtos.EcnLine;
+import com.fenglin.cloud.mom.dto.MomDtos.EcnLineInput;
+import com.fenglin.cloud.mom.dto.MomDtos.EcnRequest;
+import com.fenglin.cloud.mom.dto.MomDtos.MomActionRequest;
 
 /**
  * MOM-05 设计变更 ECN：发起 → 提交 → 审批 → 生效。

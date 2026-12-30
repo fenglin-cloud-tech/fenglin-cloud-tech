@@ -1,4 +1,4 @@
-package com.fenglin.cloud.mom;
+package com.fenglin.cloud.mom.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -24,15 +24,17 @@ import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.mom.MomDtos.Bom;
-import com.fenglin.cloud.mom.MomDtos.BomLine;
-import com.fenglin.cloud.mom.MomDtos.BomLineInput;
-import com.fenglin.cloud.mom.MomDtos.BomRequest;
-import com.fenglin.cloud.mom.MomDtos.BomTree;
-import com.fenglin.cloud.mom.MomDtos.BomTreeNode;
-import com.fenglin.cloud.mom.MomRepository.BomLineRow;
-import com.fenglin.cloud.mom.MomRepository.BomRow;
-import com.fenglin.cloud.mom.MomRepository.MaterialRow;
+import com.fenglin.cloud.mom.dao.MomRepository;
+import com.fenglin.cloud.mom.dao.MomRepository.BomLineRow;
+import com.fenglin.cloud.mom.dao.MomRepository.BomRow;
+import com.fenglin.cloud.mom.dao.MomRepository.MaterialRow;
+import com.fenglin.cloud.mom.dto.MomDtos.Bom;
+import com.fenglin.cloud.mom.dto.MomDtos.BomLine;
+import com.fenglin.cloud.mom.dto.MomDtos.BomLineInput;
+import com.fenglin.cloud.mom.dto.MomDtos.BomRequest;
+import com.fenglin.cloud.mom.dto.MomDtos.BomTree;
+import com.fenglin.cloud.mom.dto.MomDtos.BomTreeNode;
+import com.fenglin.cloud.mom.event.MomTopics;
 
 /**
  * MOM-05 多级 BOM：版本、生效/失效、替代料、用量与损耗率，多级展开与版本发布。

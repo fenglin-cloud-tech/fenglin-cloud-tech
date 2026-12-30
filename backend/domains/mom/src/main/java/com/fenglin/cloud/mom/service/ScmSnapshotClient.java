@@ -1,4 +1,4 @@
-package com.fenglin.cloud.mom;
+package com.fenglin.cloud.mom.service;
 
 import java.math.BigDecimal;
 import java.net.http.HttpClient;
@@ -17,9 +17,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
-import com.fenglin.cloud.mom.MomDtos.InventorySyncResult;
-import com.fenglin.cloud.mom.MomRepository.MaterialRow;
-import com.fenglin.cloud.mom.MomRepository.PlantRow;
+import com.fenglin.cloud.mom.dao.MomRepository;
+import com.fenglin.cloud.mom.dao.MomRepository.MaterialRow;
+import com.fenglin.cloud.mom.dao.MomRepository.PlantRow;
+import com.fenglin.cloud.mom.dto.MomDtos.InventorySyncResult;
 
 /**
  * SCM 库存快照客户端：调用供应链只读内部接口 {@code /internal/scm/stock-snapshot}，

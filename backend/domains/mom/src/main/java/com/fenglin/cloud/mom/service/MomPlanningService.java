@@ -1,4 +1,4 @@
-package com.fenglin.cloud.mom;
+package com.fenglin.cloud.mom.service;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -17,13 +17,14 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.mom.MomDtos.Mps;
-import com.fenglin.cloud.mom.MomDtos.MpsLine;
-import com.fenglin.cloud.mom.MomDtos.MpsLineInput;
-import com.fenglin.cloud.mom.MomDtos.MpsRequest;
-import com.fenglin.cloud.mom.MomRepository.MaterialRow;
-import com.fenglin.cloud.mom.MomRepository.MpsLineRow;
-import com.fenglin.cloud.mom.MomRepository.MpsRow;
+import com.fenglin.cloud.mom.dao.MomRepository;
+import com.fenglin.cloud.mom.dao.MomRepository.MaterialRow;
+import com.fenglin.cloud.mom.dao.MomRepository.MpsLineRow;
+import com.fenglin.cloud.mom.dao.MomRepository.MpsRow;
+import com.fenglin.cloud.mom.dto.MomDtos.Mps;
+import com.fenglin.cloud.mom.dto.MomDtos.MpsLine;
+import com.fenglin.cloud.mom.dto.MomDtos.MpsLineInput;
+import com.fenglin.cloud.mom.dto.MomDtos.MpsRequest;
 
 /**
  * MOM-01 主生产计划 MPS：独立需求维护、发布与关闭。

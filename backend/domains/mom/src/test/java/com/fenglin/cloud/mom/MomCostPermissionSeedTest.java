@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.mom.controller.MomController;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
