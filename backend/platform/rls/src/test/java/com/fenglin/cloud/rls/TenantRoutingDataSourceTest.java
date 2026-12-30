@@ -15,6 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.rls.dto.TenantRoute;
+import com.fenglin.cloud.rls.service.TenantConnectionBudget;
+import com.fenglin.cloud.rls.service.TenantRoutingDataSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

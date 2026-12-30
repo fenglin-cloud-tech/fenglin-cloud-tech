@@ -1,4 +1,6 @@
-package com.fenglin.cloud.rls;
+package com.fenglin.cloud.rls.dto;
+
+import com.fenglin.cloud.rls.service.SecretResolver;
 
 /**
  * 租户数据面路由（控制面 {@code tenant_db_route} 的数据面快照）。

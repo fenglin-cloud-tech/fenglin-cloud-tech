@@ -1,9 +1,11 @@
-package com.fenglin.cloud.rls;
+package com.fenglin.cloud.rls.service.impl;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+
+import com.fenglin.cloud.rls.service.SecretResolver;
 
 /**
  * 本地/私有化 DSN 解析：支持 {@code env:NAME}、{@code file:/path} 与配置映射。

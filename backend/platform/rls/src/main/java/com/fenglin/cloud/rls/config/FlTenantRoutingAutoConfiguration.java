@@ -1,4 +1,4 @@
-package com.fenglin.cloud.rls;
+package com.fenglin.cloud.rls.config;
 
 import java.time.Duration;
 import javax.sql.DataSource;
@@ -13,6 +13,15 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+
+import com.fenglin.cloud.rls.dao.L2DataSourceRegistry;
+import com.fenglin.cloud.rls.dao.TenantDataSourceRegistry;
+import com.fenglin.cloud.rls.service.SecretResolver;
+import com.fenglin.cloud.rls.service.TenantConnectionBudget;
+import com.fenglin.cloud.rls.service.TenantRlsDataSource;
+import com.fenglin.cloud.rls.service.TenantRouteProvider;
+import com.fenglin.cloud.rls.service.TenantRoutingDataSource;
+import com.fenglin.cloud.rls.service.impl.ConfiguredSecretResolver;
 
 /**
  * 数据面路由自动装配：{@code fl.tenancy.routing.enabled=true} 且存在

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.rls;
+package com.fenglin.cloud.rls.config;
 
 import javax.sql.DataSource;
 
@@ -9,6 +9,8 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
+
+import com.fenglin.cloud.rls.service.TenantRlsDataSource;
 
 /**
  * 仅在 postgres profile 开启（fl.tenancy.rls.enabled=true）时包装 DataSource。

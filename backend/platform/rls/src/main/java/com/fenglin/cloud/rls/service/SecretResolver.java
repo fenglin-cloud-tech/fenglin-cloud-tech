@@ -1,4 +1,4 @@
-package com.fenglin.cloud.rls;
+package com.fenglin.cloud.rls.service;
 
 /**
  * DSN 密钥解析：{@code dsn_secret_ref} 只存引用，运行时由 KMS/Vault/文件解析。

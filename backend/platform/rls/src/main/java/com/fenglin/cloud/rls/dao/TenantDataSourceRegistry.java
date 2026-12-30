@@ -1,7 +1,9 @@
-package com.fenglin.cloud.rls;
+package com.fenglin.cloud.rls.dao;
 
 import java.sql.SQLException;
 import javax.sql.DataSource;
+
+import com.fenglin.cloud.rls.dto.TenantRoute;
 
 /**
  * L2/L3 独立实例数据源注册表。按 {@code instance/cluster} 复用连接池，

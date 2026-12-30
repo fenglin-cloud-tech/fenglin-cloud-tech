@@ -1,8 +1,10 @@
-package com.fenglin.cloud.rls;
+package com.fenglin.cloud.rls.config;
 
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+
+import com.fenglin.cloud.rls.service.SecretResolver;
 
 /**
  * 数据面路由配置（前缀 {@code fl.tenancy.routing}）。

@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.rls.TenantRoute;
+import com.fenglin.cloud.rls.dto.TenantRoute;
 import com.fenglin.cloud.tenant.TenantEventPublisher;
 import com.fenglin.cloud.tenant.isolation.IsolationDtos.CutoverRequest;
 import com.fenglin.cloud.tenant.isolation.IsolationDtos.IsolationChangeRequest;

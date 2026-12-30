@@ -1,4 +1,4 @@
-package com.fenglin.cloud.rls;
+package com.fenglin.cloud.rls.service;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
@@ -18,6 +18,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.datasource.AbstractDataSource;
 
 import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.rls.config.TenantRoutingProperties;
+import com.fenglin.cloud.rls.dao.TenantDataSourceRegistry;
+import com.fenglin.cloud.rls.dto.TenantRoute;
 
 /**
  * 多租户数据源路由（设计 04 §5.2、§8.1）：

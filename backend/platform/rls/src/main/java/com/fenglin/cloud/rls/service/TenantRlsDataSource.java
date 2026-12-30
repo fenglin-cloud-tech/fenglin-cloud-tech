@@ -1,4 +1,4 @@
-package com.fenglin.cloud.rls;
+package com.fenglin.cloud.rls.service;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -18,7 +18,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
  */
 public class TenantRlsDataSource extends DelegatingDataSource {
 
-    static final String SET_CONTEXT_SQL = """
+    public static final String SET_CONTEXT_SQL = """
             select set_config('app.tenant_id', ?, false),
                    set_config('app.user_id', ?, false),
                    set_config('app.platform_admin', ?, false)

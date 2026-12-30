@@ -1,4 +1,4 @@
-package com.fenglin.cloud.rls;
+package com.fenglin.cloud.rls.service;
 
 import java.sql.SQLException;
 import java.time.Duration;
@@ -7,6 +7,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import com.fenglin.cloud.rls.dto.TenantRoute;
 
 /**
  * 连接预算与租户并发保护（设计 04 §2.2、05 §2.2）。

@@ -6,10 +6,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.Scheduled;
 
-import com.fenglin.cloud.rls.ConfiguredSecretResolver;
-import com.fenglin.cloud.rls.L2DataSourceRegistry;
-import com.fenglin.cloud.rls.TenantDataSourceRegistry;
-import com.fenglin.cloud.rls.TenantRoutingProperties;
+import com.fenglin.cloud.rls.config.TenantRoutingProperties;
+import com.fenglin.cloud.rls.dao.L2DataSourceRegistry;
+import com.fenglin.cloud.rls.dao.TenantDataSourceRegistry;
+import com.fenglin.cloud.rls.service.impl.ConfiguredSecretResolver;
 
 /**
  * 隔离模块配置：属性绑定、L2 独立实例注册表与观察期收敛任务。

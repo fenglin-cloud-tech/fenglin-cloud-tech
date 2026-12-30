@@ -1,4 +1,6 @@
-package com.fenglin.cloud.rls;
+package com.fenglin.cloud.rls.service;
+
+import com.fenglin.cloud.rls.dto.TenantRoute;
 
 /**
  * 路由解析入口。数据面实现通常为「本地缓存 → Redis → fl-mid-tenant
