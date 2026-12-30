@@ -21,7 +21,7 @@ import com.fenglin.cloud.common.api.SuiteFactoryErrors;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.suite.SuiteFactoryProperties;
+import com.fenglin.cloud.suite.config.SuiteFactoryProperties;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ExportRequest;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ExportView;
 

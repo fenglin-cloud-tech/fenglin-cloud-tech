@@ -21,6 +21,8 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.iam.dao.IamRepository;
+import com.fenglin.cloud.iam.service.AuthService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.atLeastOnce;

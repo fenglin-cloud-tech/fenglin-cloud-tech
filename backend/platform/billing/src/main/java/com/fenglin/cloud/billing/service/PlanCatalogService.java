@@ -15,8 +15,8 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fenglin.cloud.billing.BillingProperties;
 import com.fenglin.cloud.billing.api.BillingDtos;
+import com.fenglin.cloud.billing.config.BillingProperties;
 import com.fenglin.cloud.billing.repository.PlanRepository;
 import com.fenglin.cloud.billing.repository.SubscriptionRepository;
 

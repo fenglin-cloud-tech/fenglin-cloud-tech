@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.fenglin.cloud.common.serviceauth.ServiceAuthProperties;
 import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
+import com.fenglin.cloud.gateway.service.IamTokenStatusClient;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

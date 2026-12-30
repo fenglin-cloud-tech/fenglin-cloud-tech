@@ -13,6 +13,10 @@ import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import com.fenglin.cloud.gateway.config.EntitlementProperties;
+import com.fenglin.cloud.gateway.service.EntitlementCache;
+import com.fenglin.cloud.gateway.service.EntitlementFilter;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;

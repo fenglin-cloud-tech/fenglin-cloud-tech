@@ -22,7 +22,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 import com.fenglin.cloud.tenant.customization.SuiteCatalogProjectionRepository;
 import com.fenglin.cloud.tenant.suite.SuiteDefinition.Unit;
 import com.fenglin.cloud.tenant.suite.SuiteDtos.EntitlementView;

@@ -18,8 +18,8 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fenglin.cloud.billing.BillingProperties;
 import com.fenglin.cloud.billing.api.BillingDtos;
+import com.fenglin.cloud.billing.config.BillingProperties;
 import com.fenglin.cloud.billing.repository.BillingDocumentRepository;
 import com.fenglin.cloud.billing.repository.BillingDocumentRepository.BillRow;
 import com.fenglin.cloud.billing.repository.BillingDocumentRepository.PaymentRow;

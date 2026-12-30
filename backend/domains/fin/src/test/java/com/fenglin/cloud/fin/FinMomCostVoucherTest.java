@@ -10,6 +10,8 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.fenglin.cloud.fin.event.FinTopics;
+
 import static com.fenglin.cloud.fin.FinTestSupport.ALL_PERMISSIONS;
 import static com.fenglin.cloud.fin.FinTestSupport.MANAGER;
 import static com.fenglin.cloud.fin.FinTestSupport.as;

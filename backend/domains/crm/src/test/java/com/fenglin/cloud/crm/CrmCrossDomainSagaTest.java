@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.crm.service.CrmIntegrationClient;
 
 import static com.fenglin.cloud.crm.CrmTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;

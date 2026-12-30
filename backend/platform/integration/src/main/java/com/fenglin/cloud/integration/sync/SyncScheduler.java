@@ -11,7 +11,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.integration.IntegrationProperties;
+import com.fenglin.cloud.integration.config.IntegrationProperties;
 import com.fenglin.cloud.integration.sync.SyncDtos.RunRequest;
 
 /**

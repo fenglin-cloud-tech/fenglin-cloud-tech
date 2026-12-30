@@ -11,7 +11,8 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import com.fenglin.cloud.eventbus.ProcessedEventStore;
+import com.fenglin.cloud.eventbus.dao.ProcessedEventStore;
+import com.fenglin.cloud.workbench.dao.WorkbenchRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

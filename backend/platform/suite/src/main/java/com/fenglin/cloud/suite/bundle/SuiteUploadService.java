@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.SuiteFactoryErrors;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.suite.SuiteFactoryProperties;
+import com.fenglin.cloud.suite.config.SuiteFactoryProperties;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.UploadRequest;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.UploadView;
 

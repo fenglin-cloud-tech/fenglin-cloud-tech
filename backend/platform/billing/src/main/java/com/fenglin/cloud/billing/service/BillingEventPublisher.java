@@ -9,8 +9,8 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.EventEnvelope;
-import com.fenglin.cloud.eventbus.OutboxStore;
+import com.fenglin.cloud.eventbus.dao.OutboxStore;
+import com.fenglin.cloud.eventbus.service.EventEnvelope;
 
 /**
  * 计费事件发布：与业务写入同一事务写入 Outbox，由中继可靠投递。

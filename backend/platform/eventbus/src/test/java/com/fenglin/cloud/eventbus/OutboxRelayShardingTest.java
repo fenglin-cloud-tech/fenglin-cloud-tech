@@ -18,6 +18,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import com.fenglin.cloud.eventbus.dao.OutboxStore;
+import com.fenglin.cloud.eventbus.event.OutboxDispatcher;
+import com.fenglin.cloud.eventbus.event.OutboxRelay;
+import com.fenglin.cloud.eventbus.event.RoutingOutboxDispatcher;
+import com.fenglin.cloud.eventbus.service.AuditEventDispatcher;
+import com.fenglin.cloud.eventbus.service.EventEnvelope;
+import com.fenglin.cloud.eventbus.service.EventTransport;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

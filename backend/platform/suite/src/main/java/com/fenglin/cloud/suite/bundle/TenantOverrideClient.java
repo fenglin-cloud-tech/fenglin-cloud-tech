@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import com.fenglin.cloud.suite.SuiteFactoryProperties;
+import com.fenglin.cloud.suite.config.SuiteFactoryProperties;
 
 /**
  * 读取租户自定义覆盖（私有导出合并用）。

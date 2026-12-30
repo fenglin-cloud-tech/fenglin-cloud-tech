@@ -17,8 +17,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import com.fenglin.cloud.tenant.TenantAdminAccountClient;
 import com.fenglin.cloud.tenant.billing.BillingClient;
+import com.fenglin.cloud.tenant.service.TenantAdminAccountClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;

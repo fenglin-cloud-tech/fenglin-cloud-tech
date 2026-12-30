@@ -6,7 +6,7 @@ import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 
-import com.fenglin.cloud.rls.TenantRoute;
+import com.fenglin.cloud.rls.dto.TenantRoute;
 import com.fenglin.cloud.tenant.isolation.IsolationRepository.InstanceRow;
 import com.fenglin.cloud.tenant.isolation.IsolationRepository.RouteRow;
 import com.fenglin.cloud.tenant.isolation.IsolationRepository.TenantRow;

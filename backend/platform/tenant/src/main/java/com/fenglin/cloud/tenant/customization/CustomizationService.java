@@ -22,7 +22,7 @@ import com.fenglin.cloud.common.api.SuiteFactoryErrors;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 import com.fenglin.cloud.tenant.customization.CustomizationDtos.AppliedOverride;
 import com.fenglin.cloud.tenant.customization.CustomizationDtos.CustomizationDraft;
 import com.fenglin.cloud.tenant.customization.CustomizationDtos.CustomizationList;

@@ -31,6 +31,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.scm.dto.ScmTmsDtos;
+import com.fenglin.cloud.scm.service.ScmTmsDispatchService;
+import com.fenglin.cloud.scm.service.ScmTmsOrderService;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;

@@ -13,6 +13,8 @@ import org.springframework.core.ResolvableType;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.ClassPathResource;
 
+import com.fenglin.cloud.gateway.config.EntitlementProperties;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**

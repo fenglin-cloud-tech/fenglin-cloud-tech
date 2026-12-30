@@ -26,9 +26,9 @@ import org.springframework.stereotype.Service;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.integration.IntegrationProperties;
 import com.fenglin.cloud.integration.catalog.CatalogModels.ConnectorDefinition;
 import com.fenglin.cloud.integration.catalog.ConnectorCatalogRepository;
+import com.fenglin.cloud.integration.config.IntegrationProperties;
 import com.fenglin.cloud.integration.instance.AuthType;
 import com.fenglin.cloud.integration.instance.CredentialCipher;
 import com.fenglin.cloud.integration.instance.InstanceRepository;

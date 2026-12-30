@@ -11,6 +11,8 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.fenglin.cloud.scm.service.ScmIntegrationClient;
+
 import static com.fenglin.cloud.scm.ScmTestSupport.ALL_PERMISSIONS;
 import static com.fenglin.cloud.scm.ScmTestSupport.as;
 import static org.mockito.ArgumentMatchers.any;

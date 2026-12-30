@@ -9,7 +9,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 
-import com.fenglin.cloud.rls.TenantRoute;
+import com.fenglin.cloud.rls.dto.TenantRoute;
 import com.fenglin.cloud.tenant.isolation.IsolationDtos.BackupInfo;
 import com.fenglin.cloud.tenant.isolation.IsolationDtos.DbRouteView;
 import com.fenglin.cloud.tenant.isolation.IsolationDtos.IsolationProfileView;

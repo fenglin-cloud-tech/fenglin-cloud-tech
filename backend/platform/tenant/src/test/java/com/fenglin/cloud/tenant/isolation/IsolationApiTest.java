@@ -29,8 +29,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import com.fenglin.cloud.rls.TenantDataSourceRegistry;
-import com.fenglin.cloud.rls.TenantRoute;
+import com.fenglin.cloud.rls.dao.TenantDataSourceRegistry;
+import com.fenglin.cloud.rls.dto.TenantRoute;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;

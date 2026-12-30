@@ -19,8 +19,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 
 import com.fenglin.cloud.common.api.SuiteFactoryErrors;
-import com.fenglin.cloud.suite.SuiteFactoryProperties;
 import com.fenglin.cloud.suite.catalog.PlatformCatalog;
+import com.fenglin.cloud.suite.config.SuiteFactoryProperties;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.DryRunStep;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.DryRunView;
 

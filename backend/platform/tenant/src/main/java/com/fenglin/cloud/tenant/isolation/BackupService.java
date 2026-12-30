@@ -17,9 +17,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
-import com.fenglin.cloud.rls.TenantDataSourceRegistry;
-import com.fenglin.cloud.rls.TenantRoute;
-import com.fenglin.cloud.tenant.TenantEventPublisher;
+import com.fenglin.cloud.rls.dao.TenantDataSourceRegistry;
+import com.fenglin.cloud.rls.dto.TenantRoute;
+import com.fenglin.cloud.tenant.event.TenantEventPublisher;
 import com.fenglin.cloud.tenant.isolation.IsolationRepository.BackupRow;
 import com.fenglin.cloud.tenant.isolation.IsolationRepository.RouteRow;
 import com.fenglin.cloud.tenant.isolation.IsolationRepository.TenantRow;

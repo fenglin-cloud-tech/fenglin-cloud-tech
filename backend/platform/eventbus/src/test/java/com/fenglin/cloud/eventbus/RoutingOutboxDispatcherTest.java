@@ -8,6 +8,12 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
+import com.fenglin.cloud.eventbus.event.RoutingOutboxDispatcher;
+import com.fenglin.cloud.eventbus.service.AuditEventDispatcher;
+import com.fenglin.cloud.eventbus.service.EventTransport;
+import com.fenglin.cloud.eventbus.service.OutboxMessage;
+import com.fenglin.cloud.eventbus.service.impl.KafkaEventTransport;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

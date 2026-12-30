@@ -14,7 +14,8 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.fenglin.cloud.eventbus.LoggingEventTransport;
+import com.fenglin.cloud.eventbus.service.impl.LoggingEventTransport;
+import com.fenglin.cloud.expense.service.TenantApproverClient;
 
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertTrue;

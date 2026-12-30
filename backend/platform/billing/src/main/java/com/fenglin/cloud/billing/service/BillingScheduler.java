@@ -11,7 +11,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import com.fenglin.cloud.billing.BillingProperties;
+import com.fenglin.cloud.billing.config.BillingProperties;
 import com.fenglin.cloud.billing.repository.PlanRepository;
 import com.fenglin.cloud.billing.repository.SubscriptionRepository;
 import com.fenglin.cloud.billing.repository.SubscriptionRepository.SubscriptionRow;
