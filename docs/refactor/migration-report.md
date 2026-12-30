@@ -64,7 +64,7 @@
   - `tenant/` 仅跨服务租户治理约定，**未复制** `backend/platform/tenant` 实现
   - `payment/` 仅支付对接边界说明，**未复制** `backend/domains/pay`（薪酬 payroll）代码
 - README 的「目录结构」「Monorepo」章节、`docs/architecture/01-三层架构详细设计.md` 的仓库结构章节按新布局重写
-- 历史留档（`docs/reports/**`、`p9/p10/p12/p13-integration/**.patch`）保留旧路径，不回写（见 §6）
+- 历史留档（`docs/reports/**`）保留旧路径，不回写（见 §6）；`p9/p10/p12/p13-integration/**.patch` 已在后续清理提交中删除（补丁内容已在主干提交历史内）
 
 ## 3. Java 包名统一
 
