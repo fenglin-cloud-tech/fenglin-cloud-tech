@@ -1,4 +1,4 @@
-package com.fenglin.cloud.bi;
+package com.fenglin.cloud.bi.service;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -13,12 +13,12 @@ import javax.sql.DataSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-import com.fenglin.cloud.bi.BiDtos.Dataset;
-import com.fenglin.cloud.bi.BiDtos.DatasetField;
-import com.fenglin.cloud.bi.BiDtos.QueryFilter;
-import com.fenglin.cloud.bi.BiDtos.QueryMeasure;
-import com.fenglin.cloud.bi.BiDtos.QueryResult;
-import com.fenglin.cloud.bi.BiDtos.QuerySpec;
+import com.fenglin.cloud.bi.dto.BiDtos.Dataset;
+import com.fenglin.cloud.bi.dto.BiDtos.DatasetField;
+import com.fenglin.cloud.bi.dto.BiDtos.QueryFilter;
+import com.fenglin.cloud.bi.dto.BiDtos.QueryMeasure;
+import com.fenglin.cloud.bi.dto.BiDtos.QueryResult;
+import com.fenglin.cloud.bi.dto.BiDtos.QuerySpec;
 import com.fenglin.cloud.common.api.ApiException;
 
 /**

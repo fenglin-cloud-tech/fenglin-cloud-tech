@@ -1,4 +1,4 @@
-package com.fenglin.cloud.bi;
+package com.fenglin.cloud.bi.service;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,6 +9,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.bi.dao.BiRepository;
+
 
 /**
  * 刷新期数据集快照：同一数据集在短 TTL 内只解析一次，多个并发刷新共享同一份只读快照。
@@ -40,7 +43,7 @@ public class BiSnapshotCache {
                 .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
     }
 
-    List<Map<String, Object>> rows(String tenantId, String datasetId) {
+    public List<Map<String, Object>> rows(String tenantId, String datasetId) {
         long now = System.currentTimeMillis();
         String key = tenantId + '\u0001' + datasetId;
         Entry entry = entries.compute(key, (ignored, existing) ->
@@ -53,7 +56,7 @@ public class BiSnapshotCache {
     }
 
     /** 测试用：当前持有的数据集快照数量。 */
-    int cachedDatasets() {
+    public int cachedDatasets() {
         return entries.size();
     }
 

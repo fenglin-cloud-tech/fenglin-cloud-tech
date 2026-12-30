@@ -1,4 +1,4 @@
-package com.fenglin.cloud.bi;
+package com.fenglin.cloud.bi.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -18,7 +18,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
 /**
  * 数据域通用工具：租户上下文、ID 生成、枚举校验、分页、时间与 CSV 文本处理。
  */
-final class BiSupport {
+public final class BiSupport {
 
     static final Set<String> DATASET_STATUSES = Set.of("ACTIVE", "INACTIVE");
     static final Set<String> SYNC_MODES = Set.of("ETL", "SYNC", "API");
@@ -57,7 +57,7 @@ final class BiSupport {
         return tenantId;
     }
 
-    static String operatorId() {
+    public static String operatorId() {
         String userId = TenantContext.userId();
         return userId == null || userId.isBlank() ? "system" : userId;
     }
@@ -67,7 +67,7 @@ final class BiSupport {
         return name == null || name.isBlank() ? operatorId() : name;
     }
 
-    static String id(String prefix) {
+    public static String id(String prefix) {
         return prefix + "_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
     }
 
@@ -154,11 +154,11 @@ final class BiSupport {
         }
     }
 
-    static String iso(Timestamp timestamp) {
+    public static String iso(Timestamp timestamp) {
         return timestamp == null ? null : timestamp.toInstant().toString();
     }
 
-    static String iso(Instant instant) {
+    public static String iso(Instant instant) {
         return instant == null ? null : instant.toString();
     }
 
@@ -183,7 +183,13 @@ final class BiSupport {
         return (value == null ? BigDecimal.ZERO : value).setScale(2, RoundingMode.HALF_UP);
     }
 
-    static List<String> splitCsv(String value) {
+    /**
+     * 列出相关数据。
+     *
+     * @param value value 入参
+     * @return 处理结果
+     */
+    public static List<String> splitCsv(String value) {
         if (value == null || value.isBlank()) {
             return List.of();
         }
@@ -191,13 +197,22 @@ final class BiSupport {
         for (String item : value.split(",")) {
             String trimmed = item.trim();
             if (!trimmed.isEmpty()) {
+                /**
+                 * 处理相关数据。
+                 */
                 items.add(trimmed);
             }
         }
         return items;
     }
 
-    static String joinCsv(List<String> values) {
+    /**
+     * 处理相关数据。
+     *
+     * @param values values 入参
+     * @return 处理结果
+     */
+    public static String joinCsv(List<String> values) {
         if (values == null || values.isEmpty()) {
             return null;
         }

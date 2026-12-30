@@ -17,6 +17,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import com.fenglin.cloud.bi.dao.BiRepository;
+import com.fenglin.cloud.bi.service.BiSnapshotCache;
+
 import static com.fenglin.cloud.bi.BiTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;

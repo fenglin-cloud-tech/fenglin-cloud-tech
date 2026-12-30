@@ -1,4 +1,4 @@
-package com.fenglin.cloud.bi;
+package com.fenglin.cloud.bi.event;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fenglin.cloud.bi.dao.BiRepository;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.EventEnvelope;
@@ -25,7 +26,7 @@ public class BiEventConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(BiEventConsumer.class);
 
-    static final String CONSUMER = "bi-metric-projection";
+    public static final String CONSUMER = "bi-metric-projection";
 
     private final BiRepository repository;
     private final IdempotentEventHandler idempotentEventHandler;

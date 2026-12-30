@@ -1,4 +1,4 @@
-package com.fenglin.cloud.bi;
+package com.fenglin.cloud.bi.controller;
 
 import java.util.Map;
 
@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fenglin.cloud.bi.event.BiEventConsumer;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.InternalEndpoint;
 

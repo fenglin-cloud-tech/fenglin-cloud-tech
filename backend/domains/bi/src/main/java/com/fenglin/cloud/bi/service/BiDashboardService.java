@@ -1,4 +1,4 @@
-package com.fenglin.cloud.bi;
+package com.fenglin.cloud.bi.service;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -25,16 +25,18 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fenglin.cloud.bi.BiDtos.Dashboard;
-import com.fenglin.cloud.bi.BiDtos.DashboardRefresh;
-import com.fenglin.cloud.bi.BiDtos.DashboardRequest;
-import com.fenglin.cloud.bi.BiDtos.DashboardVersion;
-import com.fenglin.cloud.bi.BiDtos.Dataset;
-import com.fenglin.cloud.bi.BiDtos.DatasetField;
-import com.fenglin.cloud.bi.BiDtos.QueryFilter;
-import com.fenglin.cloud.bi.BiDtos.Widget;
-import com.fenglin.cloud.bi.BiDtos.WidgetRequest;
-import com.fenglin.cloud.bi.BiDtos.WidgetValue;
+import com.fenglin.cloud.bi.dao.BiRepository;
+import com.fenglin.cloud.bi.dto.BiDtos.Dashboard;
+import com.fenglin.cloud.bi.dto.BiDtos.DashboardRefresh;
+import com.fenglin.cloud.bi.dto.BiDtos.DashboardRequest;
+import com.fenglin.cloud.bi.dto.BiDtos.DashboardVersion;
+import com.fenglin.cloud.bi.dto.BiDtos.Dataset;
+import com.fenglin.cloud.bi.dto.BiDtos.DatasetField;
+import com.fenglin.cloud.bi.dto.BiDtos.QueryFilter;
+import com.fenglin.cloud.bi.dto.BiDtos.Widget;
+import com.fenglin.cloud.bi.dto.BiDtos.WidgetRequest;
+import com.fenglin.cloud.bi.dto.BiDtos.WidgetValue;
+import com.fenglin.cloud.bi.event.BiTopics;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.bi;
+package com.fenglin.cloud.bi.dto;
 
 import java.util.List;
 import java.util.Map;

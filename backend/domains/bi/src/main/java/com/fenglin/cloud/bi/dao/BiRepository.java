@@ -1,4 +1,4 @@
-package com.fenglin.cloud.bi;
+package com.fenglin.cloud.bi.dao;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -14,23 +14,24 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-import com.fenglin.cloud.bi.BiDtos.Asset;
-import com.fenglin.cloud.bi.BiDtos.Dashboard;
-import com.fenglin.cloud.bi.BiDtos.DashboardVersion;
-import com.fenglin.cloud.bi.BiDtos.Dataset;
-import com.fenglin.cloud.bi.BiDtos.DatasetField;
-import com.fenglin.cloud.bi.BiDtos.GlossaryTerm;
-import com.fenglin.cloud.bi.BiDtos.Lineage;
-import com.fenglin.cloud.bi.BiDtos.Metric;
-import com.fenglin.cloud.bi.BiDtos.MetricVersion;
-import com.fenglin.cloud.bi.BiDtos.QualityCheck;
-import com.fenglin.cloud.bi.BiDtos.QualityRule;
-import com.fenglin.cloud.bi.BiDtos.QuerySpec;
-import com.fenglin.cloud.bi.BiDtos.Report;
-import com.fenglin.cloud.bi.BiDtos.ReportRun;
-import com.fenglin.cloud.bi.BiDtos.Schedule;
-import com.fenglin.cloud.bi.BiDtos.SemanticModel;
-import com.fenglin.cloud.bi.BiDtos.Widget;
+import com.fenglin.cloud.bi.dto.BiDtos.Asset;
+import com.fenglin.cloud.bi.dto.BiDtos.Dashboard;
+import com.fenglin.cloud.bi.dto.BiDtos.DashboardVersion;
+import com.fenglin.cloud.bi.dto.BiDtos.Dataset;
+import com.fenglin.cloud.bi.dto.BiDtos.DatasetField;
+import com.fenglin.cloud.bi.dto.BiDtos.GlossaryTerm;
+import com.fenglin.cloud.bi.dto.BiDtos.Lineage;
+import com.fenglin.cloud.bi.dto.BiDtos.Metric;
+import com.fenglin.cloud.bi.dto.BiDtos.MetricVersion;
+import com.fenglin.cloud.bi.dto.BiDtos.QualityCheck;
+import com.fenglin.cloud.bi.dto.BiDtos.QualityRule;
+import com.fenglin.cloud.bi.dto.BiDtos.QuerySpec;
+import com.fenglin.cloud.bi.dto.BiDtos.Report;
+import com.fenglin.cloud.bi.dto.BiDtos.ReportRun;
+import com.fenglin.cloud.bi.dto.BiDtos.Schedule;
+import com.fenglin.cloud.bi.dto.BiDtos.SemanticModel;
+import com.fenglin.cloud.bi.dto.BiDtos.Widget;
+import com.fenglin.cloud.bi.service.BiSupport;
 
 /**
  * 数据域数据访问：所有查询显式带 tenant_id，与 PostgreSQL RLS 形成双保险。
