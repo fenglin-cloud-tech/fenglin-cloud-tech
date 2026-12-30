@@ -141,6 +141,11 @@ public class FinTaxService {
 
     // ---------------------------------------------------------------- 税率与税码
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<TaxRate> rates() {
         String tenantId = FinSupport.requireTenant();
         return jdbc.query("""
@@ -150,6 +155,13 @@ public class FinTaxService {
                         """, FinTaxService::mapRate, tenantId);
     }
 
+    /**
+     * 创建速率，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 速率
+     */
     @Transactional
     public TaxRate createRate(CreateTaxRateRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -230,10 +242,24 @@ public class FinTaxService {
                 totals.get("inputTax"), totals.get("netAmount"));
     }
 
+    /**
+     * 处理发票，入参依次为发票。
+     *
+     * @param invoiceId 发票
+     *
+     * @return 发票
+     */
     public TaxInvoice invoice(String invoiceId) {
         return toInvoice(requireInvoice(FinSupport.requireTenant(), invoiceId));
     }
 
+    /**
+     * 创建发票，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @Transactional
     public TaxInvoice createInvoice(CreateTaxInvoiceRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -331,6 +357,15 @@ public class FinTaxService {
 
     // ---------------------------------------------------------------- 增值税汇总
 
+    /**
+     * 处理相关数据，入参依次为periodNo 入参、状态。
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public TaxSummaryPage summaries(String periodNo, String status) {
         String tenantId = FinSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -350,6 +385,13 @@ public class FinTaxService {
         return new TaxSummaryPage(items, items.size());
     }
 
+    /**
+     * 处理相关数据，入参依次为summaryId 入参。
+     *
+     * @param summaryId summaryId 入参
+     *
+     * @return 相关数据
+     */
     public TaxSummary summary(String summaryId) {
         return toSummary(requireSummary(FinSupport.requireTenant(), summaryId));
     }
@@ -538,10 +580,24 @@ public class FinTaxService {
                 paymentStatusCounts(tenantId));
     }
 
+    /**
+     * 处理支付，入参依次为支付。
+     *
+     * @param paymentId 支付
+     *
+     * @return 支付
+     */
     public TaxPayment payment(String paymentId) {
         return toPayment(requirePayment(FinSupport.requireTenant(), paymentId));
     }
 
+    /**
+     * 创建支付，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 支付
+     */
     @Transactional
     public TaxPayment createPayment(CreateTaxPaymentRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -649,6 +705,15 @@ public class FinTaxService {
 
     // ---------------------------------------------------------------- 税务台账
 
+    /**
+     * 处理相关数据，入参依次为periodNo 入参、个税。
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @param taxType 个税
+     *
+     * @return 相关数据
+     */
     public TaxLedgerReport ledger(String periodNo, String taxType) {
         String tenantId = FinSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");

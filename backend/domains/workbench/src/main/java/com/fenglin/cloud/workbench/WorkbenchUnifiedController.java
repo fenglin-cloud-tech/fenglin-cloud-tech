@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 
 /**
@@ -33,27 +35,37 @@ public class WorkbenchUnifiedController {
         this.todoService = todoService;
     }
 
+    /**
+     * 统一工作台请求体，字段与契约 schema 一一对应。
+     */
     public record ReadRequest(List<String> todoIds) {
     }
 
-    @GetMapping("/api/workbench/todos/stats")
+    @GetMapping({"/api/v1/workbench/todos/stats", "/api/workbench/todos/stats"})
     @RequirePermission({"workbench:read"})
     public ApiResponse<UnifiedTodoDtos.TodoStats> stats() {
         return ApiResponse.ok(todoService.stats());
     }
 
-    @PostMapping("/api/workbench/todos/read")
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
+    @PostMapping({"/api/v1/workbench/todos/read", "/api/workbench/todos/read"})
     @RequirePermission({"workbench:read"})
-    public ApiResponse<UnifiedTodoDtos.ReadResult> read(@RequestBody(required = false) ReadRequest request) {
+    public ApiResponse<UnifiedTodoDtos.ReadResult> read(@Valid @RequestBody(required = false) ReadRequest request) {
         return ApiResponse.ok(todoService.markRead(request == null ? List.of() : request.todoIds()));
     }
 
-    @PostMapping("/api/workbench/todos/{todoId}/actions")
+    @PostMapping({"/api/v1/workbench/todos/{todoId}/actions", "/api/workbench/todos/{todoId}/actions"})
     @RequirePermission({"workbench:read"})
     public ApiResponse<UnifiedTodoDtos.TodoView> act(
             @PathVariable String todoId,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody(required = false) UnifiedTodoDtos.ActionRequest request) {
+            @Valid @RequestBody(required = false) UnifiedTodoDtos.ActionRequest request) {
         if (request == null) {
             throw ApiException.badRequest("请求体不能为空");
         }
@@ -62,26 +74,36 @@ public class WorkbenchUnifiedController {
         return ApiResponse.ok(todoService.act(todoId, request, key));
     }
 
-    @PutMapping("/api/internal/workbench/todos")
+    @InternalEndpoint
+    @PutMapping({"/api/v1/internal/workbench/todos", "/api/internal/workbench/todos"})
     public ApiResponse<UnifiedTodoDtos.TodoView> upsert(
-            @RequestBody(required = false) UnifiedTodoDtos.Upsert request) {
+            @Valid @RequestBody(required = false) UnifiedTodoDtos.Upsert request) {
         if (request == null) {
             throw ApiException.badRequest("请求体不能为空");
         }
         return ApiResponse.ok(todoService.upsert(request));
     }
 
-    @PutMapping("/api/internal/workbench/todos/{todoId}/status")
+    @InternalEndpoint
+    @PutMapping({"/api/v1/internal/workbench/todos/{todoId}/status", "/api/internal/workbench/todos/{todoId}/status"})
     public ApiResponse<UnifiedTodoDtos.TodoView> syncStatus(
             @PathVariable String todoId,
-            @RequestBody(required = false) UnifiedTodoDtos.SyncRequest request) {
+            @Valid @RequestBody(required = false) UnifiedTodoDtos.SyncRequest request) {
         if (request == null) {
             throw ApiException.badRequest("请求体不能为空");
         }
         return ApiResponse.ok(todoService.syncStatus(todoId, request));
     }
 
-    @GetMapping("/api/internal/workbench/todos/{todoId}")
+    /**
+     * 处理内部明细，入参依次为待办。
+     *
+     * @param todoId 待办
+     *
+     * @return 内部明细
+     */
+    @InternalEndpoint
+    @GetMapping({"/api/v1/internal/workbench/todos/{todoId}", "/api/internal/workbench/todos/{todoId}"})
     public ApiResponse<UnifiedTodoDtos.TodoDetail> internalDetail(@PathVariable String todoId) {
         return ApiResponse.ok(todoService.detail(todoId));
     }

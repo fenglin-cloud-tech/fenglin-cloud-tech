@@ -3,6 +3,7 @@ package com.fenglin.cloud.oac;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -68,7 +69,7 @@ import com.fenglin.cloud.oac.OacAdminDtos.VisitorRequest;
  */
 @Tag(name = "协同办公 · OacAdmin")
 @RestController
-@RequestMapping("/api/oac/admin")
+@RequestMapping({"/api/v1/oac/admin", "/api/oac/admin"})
 public class OacAdminController {
 
     private final OacAdminMetaService metaService;
@@ -118,9 +119,16 @@ public class OacAdminController {
         return ApiResponse.ok(vehicleService.vehicles(status, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/vehicles")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<Vehicle> createVehicle(@RequestBody VehicleSaveRequest request) {
+    public ApiResponse<Vehicle> createVehicle(@Valid @RequestBody VehicleSaveRequest request) {
         return ApiResponse.ok(vehicleService.createVehicle(request));
     }
 
@@ -131,9 +139,16 @@ public class OacAdminController {
         return ApiResponse.ok(vehicleService.drivers(status, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/drivers")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<Driver> createDriver(@RequestBody DriverSaveRequest request) {
+    public ApiResponse<Driver> createDriver(@Valid @RequestBody DriverSaveRequest request) {
         return ApiResponse.ok(vehicleService.createDriver(request));
     }
 
@@ -148,18 +163,39 @@ public class OacAdminController {
         return ApiResponse.ok(vehicleService.trips(status, applicantId, keyword, page, size));
     }
 
+    /**
+     * 创建请求体，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 请求体
+     */
     @PostMapping("/vehicle-requests")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<VehicleTrip> createVehicleRequest(@RequestBody TripRequest request) {
+    public ApiResponse<VehicleTrip> createVehicleRequest(@Valid @RequestBody TripRequest request) {
         return ApiResponse.ok(vehicleService.createTrip(request));
     }
 
+    /**
+     * 处理请求体，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 请求体
+     */
     @GetMapping("/vehicle-requests/{requestId}")
     @RequirePermission({"oac:admin:read"})
     public ApiResponse<VehicleTrip> vehicleRequest(@PathVariable String requestId) {
         return ApiResponse.ok(vehicleService.trip(requestId));
     }
 
+    /**
+     * 审批通过请求体，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 请求体
+     */
     @PostMapping("/vehicle-requests/{requestId}/approve")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<VehicleTrip> approveVehicleRequest(@PathVariable String requestId) {
@@ -169,24 +205,31 @@ public class OacAdminController {
     @PostMapping("/vehicle-requests/{requestId}/reject")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<VehicleTrip> rejectVehicleRequest(@PathVariable String requestId,
-                                                         @RequestBody RejectRequest request) {
+                                                         @Valid @RequestBody RejectRequest request) {
         return ApiResponse.ok(vehicleService.rejectTrip(requestId, request));
     }
 
     @PostMapping("/vehicle-requests/{requestId}/dispatch")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<VehicleTrip> dispatchVehicleRequest(@PathVariable String requestId,
-                                                           @RequestBody TripDispatchRequest request) {
+                                                           @Valid @RequestBody TripDispatchRequest request) {
         return ApiResponse.ok(vehicleService.dispatchTrip(requestId, request));
     }
 
     @PostMapping("/vehicle-requests/{requestId}/return")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<VehicleTrip> returnVehicleRequest(@PathVariable String requestId,
-                                                         @RequestBody TripReturnRequest request) {
+                                                         @Valid @RequestBody TripReturnRequest request) {
         return ApiResponse.ok(vehicleService.returnTrip(requestId, request));
     }
 
+    /**
+     * 取消请求体，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 请求体
+     */
     @PostMapping("/vehicle-requests/{requestId}/cancel")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<VehicleTrip> cancelVehicleRequest(@PathVariable String requestId) {
@@ -204,18 +247,39 @@ public class OacAdminController {
         return ApiResponse.ok(visitorService.visitors(status, keyword, page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/visitors")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<Visitor> createVisitor(@RequestBody VisitorRequest request) {
+    public ApiResponse<Visitor> createVisitor(@Valid @RequestBody VisitorRequest request) {
         return ApiResponse.ok(visitorService.createVisitor(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为visitorId 入参。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/visitors/{visitorId}")
     @RequirePermission({"oac:admin:read"})
     public ApiResponse<Visitor> visitor(@PathVariable String visitorId) {
         return ApiResponse.ok(visitorService.visitor(visitorId));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为visitorId 入参。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/visitors/{visitorId}/approve")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<Visitor> approveVisitor(@PathVariable String visitorId) {
@@ -225,24 +289,38 @@ public class OacAdminController {
     @PostMapping("/visitors/{visitorId}/reject")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<Visitor> rejectVisitor(@PathVariable String visitorId,
-                                              @RequestBody RejectRequest request) {
+                                              @Valid @RequestBody RejectRequest request) {
         return ApiResponse.ok(visitorService.rejectVisitor(visitorId, request));
     }
 
     @PostMapping("/visitors/{visitorId}/check-in")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<Visitor> checkInVisitor(@PathVariable String visitorId,
-                                               @RequestBody(required = false)
+                                               @Valid @RequestBody(required = false)
                                                VisitorCheckInRequest request) {
         return ApiResponse.ok(visitorService.checkIn(visitorId, request));
     }
 
+    /**
+     * 校验相关数据，入参依次为visitorId 入参。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/visitors/{visitorId}/check-out")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<Visitor> checkOutVisitor(@PathVariable String visitorId) {
         return ApiResponse.ok(visitorService.checkOut(visitorId));
     }
 
+    /**
+     * 取消相关数据，入参依次为visitorId 入参。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/visitors/{visitorId}/cancel")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<Visitor> cancelVisitor(@PathVariable String visitorId) {
@@ -257,12 +335,26 @@ public class OacAdminController {
         return ApiResponse.ok(visitorService.passes(status, visitorId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/access-passes")
     @RequirePermission({"oac:admin:approve"})
-    public ApiResponse<AccessPass> createAccessPass(@RequestBody AccessPassRequest request) {
+    public ApiResponse<AccessPass> createAccessPass(@Valid @RequestBody AccessPassRequest request) {
         return ApiResponse.ok(visitorService.createPass(request));
     }
 
+    /**
+     * 撤销相关数据，入参依次为passId 入参。
+     *
+     * @param passId passId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/access-passes/{passId}/revoke")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<AccessPass> revokeAccessPass(@PathVariable String passId) {
@@ -278,9 +370,16 @@ public class OacAdminController {
         return ApiResponse.ok(supplyService.items(status, keyword));
     }
 
+    /**
+     * 创建项目，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 项目
+     */
     @PostMapping("/supply-items")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<SupplyItem> createSupplyItem(@RequestBody SupplyItemRequest request) {
+    public ApiResponse<SupplyItem> createSupplyItem(@Valid @RequestBody SupplyItemRequest request) {
         return ApiResponse.ok(supplyService.createItem(request));
     }
 
@@ -295,18 +394,39 @@ public class OacAdminController {
         return ApiResponse.ok(supplyService.requests(status, requesterId, keyword, page, size));
     }
 
+    /**
+     * 创建请求体，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 请求体
+     */
     @PostMapping("/supply-requests")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<SupplyRequest> createSupplyRequest(@RequestBody SupplyCreateRequest request) {
+    public ApiResponse<SupplyRequest> createSupplyRequest(@Valid @RequestBody SupplyCreateRequest request) {
         return ApiResponse.ok(supplyService.createRequest(request));
     }
 
+    /**
+     * 处理请求体，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 请求体
+     */
     @GetMapping("/supply-requests/{requestId}")
     @RequirePermission({"oac:admin:read"})
     public ApiResponse<SupplyRequest> supplyRequest(@PathVariable String requestId) {
         return ApiResponse.ok(supplyService.request(requestId));
     }
 
+    /**
+     * 审批通过请求体，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 请求体
+     */
     @PostMapping("/supply-requests/{requestId}/approve")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<SupplyRequest> approveSupplyRequest(@PathVariable String requestId) {
@@ -316,18 +436,25 @@ public class OacAdminController {
     @PostMapping("/supply-requests/{requestId}/reject")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<SupplyRequest> rejectSupplyRequest(@PathVariable String requestId,
-                                                          @RequestBody RejectRequest request) {
+                                                          @Valid @RequestBody RejectRequest request) {
         return ApiResponse.ok(supplyService.rejectRequest(requestId, request));
     }
 
     @PostMapping("/supply-requests/{requestId}/issue")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<SupplyRequest> issueSupplyRequest(@PathVariable String requestId,
-                                                         @RequestBody(required = false)
+                                                         @Valid @RequestBody(required = false)
                                                          SupplyIssueRequest request) {
         return ApiResponse.ok(supplyService.issueRequest(requestId, request));
     }
 
+    /**
+     * 取消请求体，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 请求体
+     */
     @PostMapping("/supply-requests/{requestId}/cancel")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<SupplyRequest> cancelSupplyRequest(@PathVariable String requestId) {
@@ -350,9 +477,16 @@ public class OacAdminController {
         return ApiResponse.ok(mealService.menus(date, mealType));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/meal-menus")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<MealMenu> createMealMenu(@RequestBody MealMenuRequest request) {
+    public ApiResponse<MealMenu> createMealMenu(@Valid @RequestBody MealMenuRequest request) {
         return ApiResponse.ok(mealService.createMenu(request));
     }
 
@@ -367,18 +501,39 @@ public class OacAdminController {
         return ApiResponse.ok(mealService.orders(date, mealType, userId, page, size));
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @PostMapping("/meal-orders")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<MealOrder> createMealOrder(@RequestBody MealOrderRequest request) {
+    public ApiResponse<MealOrder> createMealOrder(@Valid @RequestBody MealOrderRequest request) {
         return ApiResponse.ok(mealService.createOrder(request));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @GetMapping("/meal-orders/{orderId}")
     @RequirePermission({"oac:admin:read"})
     public ApiResponse<MealOrder> mealOrder(@PathVariable String orderId) {
         return ApiResponse.ok(mealService.order(orderId));
     }
 
+    /**
+     * 取消订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @PostMapping("/meal-orders/{orderId}/cancel")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<MealOrder> cancelMealOrder(@PathVariable String orderId) {
@@ -396,10 +551,17 @@ public class OacAdminController {
     @PostMapping("/meal-subsidies/generate")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<SubsidyGenerateResult> generateMealSubsidies(
-            @RequestBody SubsidyGenerateRequest request) {
+            @Valid @RequestBody SubsidyGenerateRequest request) {
         return ApiResponse.ok(mealService.generateSubsidies(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为subsidyId 入参。
+     *
+     * @param subsidyId subsidyId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/meal-subsidies/{subsidyId}/issue")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<MealSubsidy> issueMealSubsidy(@PathVariable String subsidyId) {
@@ -415,9 +577,16 @@ public class OacAdminController {
         return ApiResponse.ok(dormService.rooms(status, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/dorm-rooms")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<DormRoom> createDormRoom(@RequestBody DormRoomRequest request) {
+    public ApiResponse<DormRoom> createDormRoom(@Valid @RequestBody DormRoomRequest request) {
         return ApiResponse.ok(dormService.createRoom(request));
     }
 
@@ -435,7 +604,7 @@ public class OacAdminController {
     @PostMapping("/dorm-assignments")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<DormAssignment> createDormAssignment(
-            @RequestBody DormAssignmentRequest request) {
+            @Valid @RequestBody DormAssignmentRequest request) {
         return ApiResponse.ok(dormService.assign(request));
     }
 
@@ -443,7 +612,7 @@ public class OacAdminController {
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<DormAssignment> checkOutDormAssignment(
             @PathVariable String assignmentId,
-            @RequestBody(required = false) CheckOutRequest request) {
+            @Valid @RequestBody(required = false) CheckOutRequest request) {
         return ApiResponse.ok(dormService.checkOut(assignmentId, request));
     }
 
@@ -459,24 +628,52 @@ public class OacAdminController {
         return ApiResponse.ok(expenseService.expenses(status, category, page, size));
     }
 
+    /**
+     * 创建报销，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 报销
+     */
     @PostMapping("/expenses")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<AdminExpense> createExpense(@RequestBody AdminExpenseRequest request) {
+    public ApiResponse<AdminExpense> createExpense(@Valid @RequestBody AdminExpenseRequest request) {
         return ApiResponse.ok(expenseService.createExpense(request));
     }
 
+    /**
+     * 处理报销，入参依次为报销。
+     *
+     * @param expenseId 报销
+     *
+     * @return 报销
+     */
     @GetMapping("/expenses/{expenseId}")
     @RequirePermission({"oac:admin:read"})
     public ApiResponse<AdminExpense> expense(@PathVariable String expenseId) {
         return ApiResponse.ok(expenseService.expense(expenseId));
     }
 
+    /**
+     * 提交报销，入参依次为报销。
+     *
+     * @param expenseId 报销
+     *
+     * @return 报销
+     */
     @PostMapping("/expenses/{expenseId}/submit")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<AdminExpense> submitExpense(@PathVariable String expenseId) {
         return ApiResponse.ok(expenseService.submitExpense(expenseId));
     }
 
+    /**
+     * 审批通过报销，入参依次为报销。
+     *
+     * @param expenseId 报销
+     *
+     * @return 报销
+     */
     @PostMapping("/expenses/{expenseId}/approve")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<AdminExpense> approveExpense(@PathVariable String expenseId) {
@@ -486,7 +683,7 @@ public class OacAdminController {
     @PostMapping("/expenses/{expenseId}/reject")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<AdminExpense> rejectExpense(@PathVariable String expenseId,
-                                                   @RequestBody RejectRequest request) {
+                                                   @Valid @RequestBody RejectRequest request) {
         return ApiResponse.ok(expenseService.rejectExpense(expenseId, request));
     }
 
@@ -498,6 +695,13 @@ public class OacAdminController {
         return ApiResponse.ok(expenseService.claims(period, status));
     }
 
+    /**
+     * 处理报销，入参依次为claimId 入参。
+     *
+     * @param claimId claimId 入参
+     *
+     * @return 报销
+     */
     @GetMapping("/expense-claims/{claimId}")
     @RequirePermission({"oac:admin:read"})
     public ApiResponse<AdminExpenseClaim> expenseClaim(@PathVariable String claimId) {
@@ -507,14 +711,14 @@ public class OacAdminController {
     @PostMapping("/expense-claims")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<AdminExpenseClaim> createExpenseClaim(
-            @RequestBody ClaimCreateRequest request) {
+            @Valid @RequestBody ClaimCreateRequest request) {
         return ApiResponse.ok(expenseService.createClaim(request));
     }
 
     @PostMapping("/expense-claims/{claimId}/submit")
     @RequirePermission({"oac:admin:approve"})
     public ApiResponse<AdminExpenseClaim> submitExpenseClaim(@PathVariable String claimId,
-                                                             @RequestBody ClaimSubmitRequest request) {
+                                                             @Valid @RequestBody ClaimSubmitRequest request) {
         return ApiResponse.ok(expenseService.submitClaim(claimId, request));
     }
 
@@ -531,7 +735,7 @@ public class OacAdminController {
     @PostMapping("/service-catalogs")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<ServiceCatalog> createServiceCatalog(
-            @RequestBody ServiceCatalogRequest request) {
+            @Valid @RequestBody ServiceCatalogRequest request) {
         return ApiResponse.ok(ticketService.createCatalog(request));
     }
 
@@ -548,18 +752,39 @@ public class OacAdminController {
                 size));
     }
 
+    /**
+     * 创建工单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 工单
+     */
     @PostMapping("/tickets")
     @RequirePermission({"oac:admin:write"})
-    public ApiResponse<Ticket> createTicket(@RequestBody TicketCreateRequest request) {
+    public ApiResponse<Ticket> createTicket(@Valid @RequestBody TicketCreateRequest request) {
         return ApiResponse.ok(ticketService.createTicket(request));
     }
 
+    /**
+     * 处理工单，入参依次为工单。
+     *
+     * @param ticketId 工单
+     *
+     * @return 工单
+     */
     @GetMapping("/tickets/{ticketId}")
     @RequirePermission({"oac:admin:read"})
     public ApiResponse<TicketDetail> ticket(@PathVariable String ticketId) {
         return ApiResponse.ok(ticketService.detail(ticketId));
     }
 
+    /**
+     * 处理工单，入参依次为工单。
+     *
+     * @param ticketId 工单
+     *
+     * @return 工单
+     */
     @GetMapping("/tickets/{ticketId}/logs")
     @RequirePermission({"oac:admin:read"})
     public ApiResponse<List<TicketLog>> ticketLogs(@PathVariable String ticketId) {
@@ -569,7 +794,7 @@ public class OacAdminController {
     @PostMapping("/tickets/{ticketId}/accept")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<Ticket> acceptTicket(@PathVariable String ticketId,
-                                            @RequestBody(required = false)
+                                            @Valid @RequestBody(required = false)
                                             TicketAcceptRequest request) {
         return ApiResponse.ok(ticketService.accept(ticketId, request));
     }
@@ -577,7 +802,7 @@ public class OacAdminController {
     @PostMapping("/tickets/{ticketId}/process")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<Ticket> processTicket(@PathVariable String ticketId,
-                                             @RequestBody(required = false)
+                                             @Valid @RequestBody(required = false)
                                              TicketProcessRequest request) {
         return ApiResponse.ok(ticketService.process(ticketId, request));
     }
@@ -585,14 +810,14 @@ public class OacAdminController {
     @PostMapping("/tickets/{ticketId}/complete")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<Ticket> completeTicket(@PathVariable String ticketId,
-                                              @RequestBody TicketCompleteRequest request) {
+                                              @Valid @RequestBody TicketCompleteRequest request) {
         return ApiResponse.ok(ticketService.complete(ticketId, request));
     }
 
     @PostMapping("/asset-issues")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<OacAdminAssetService.AssetIssue> issueAsset(
-            @RequestBody OacAdminAssetService.AssetIssueRequest request) {
+            @Valid @RequestBody OacAdminAssetService.AssetIssueRequest request) {
         return ApiResponse.ok(assetService.issue(request));
     }
 
@@ -605,7 +830,7 @@ public class OacAdminController {
     @PostMapping("/tickets/{ticketId}/cancel")
     @RequirePermission({"oac:admin:write"})
     public ApiResponse<Ticket> cancelTicket(@PathVariable String ticketId,
-                                            @RequestBody(required = false)
+                                            @Valid @RequestBody(required = false)
                                             TicketProcessRequest request) {
         return ApiResponse.ok(ticketService.cancel(ticketId, request));
     }

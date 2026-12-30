@@ -39,6 +39,13 @@ public class EamOverviewService {
         this.depreciationService = depreciationService;
     }
 
+    /**
+     * 处理相关数据，入参依次为期间。
+     *
+     * @param period 期间
+     *
+     * @return 相关数据
+     */
     public Overview overview(String period) {
         String tenantId = EamSupport.requireTenant();
         YearMonth month = period == null || period.isBlank()

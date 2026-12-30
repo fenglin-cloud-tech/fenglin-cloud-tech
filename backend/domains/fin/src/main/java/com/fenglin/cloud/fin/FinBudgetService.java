@@ -153,6 +153,13 @@ public class FinBudgetService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理预算，入参依次为预算。
+     *
+     * @param budgetId 预算
+     *
+     * @return 预算
+     */
     public Budget budget(String budgetId) {
         String tenantId = FinSupport.requireTenant();
         return toBudget(requireBudget(tenantId, budgetId), true);
@@ -160,6 +167,13 @@ public class FinBudgetService {
 
     // ---------------------------------------------------------------- 编制与版本
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Budget create(CreateBudgetRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -216,6 +230,15 @@ public class FinBudgetService {
         return budget(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为预算、请求体。
+     *
+     * @param budgetId 预算
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Budget update(String budgetId, UpdateBudgetRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -254,6 +277,15 @@ public class FinBudgetService {
         return budget(budgetId);
     }
 
+    /**
+     * 提交相关数据，入参依次为预算、请求体。
+     *
+     * @param budgetId 预算
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Budget submit(String budgetId, ActionRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -323,6 +355,15 @@ public class FinBudgetService {
         return budget(budgetId);
     }
 
+    /**
+     * 锁定相关数据，入参依次为预算、请求体。
+     *
+     * @param budgetId 预算
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Budget lock(String budgetId, ActionRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -417,6 +458,13 @@ public class FinBudgetService {
 
     // ---------------------------------------------------------------- 差异与预警
 
+    /**
+     * 处理相关数据，入参依次为预算。
+     *
+     * @param budgetId 预算
+     *
+     * @return 相关数据
+     */
     public VarianceReport variance(String budgetId) {
         String tenantId = FinSupport.requireTenant();
         BudgetRow budget = requireBudget(tenantId, budgetId);
@@ -451,6 +499,17 @@ public class FinBudgetService {
                 rows);
     }
 
+    /**
+     * 处理相关数据，入参依次为预算、level 入参、状态。
+     *
+     * @param budgetId 预算
+     *
+     * @param level level 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public BudgetAlertPage alerts(String budgetId, String level, String status) {
         String tenantId = FinSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");

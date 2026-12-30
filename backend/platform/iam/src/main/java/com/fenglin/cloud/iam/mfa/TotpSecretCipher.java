@@ -42,10 +42,24 @@ public class TotpSecretCipher {
                 : new SecretKeySpec(sha256(SecretPolicy.validate(SALT_ENV, salt, 16)), "AES");
     }
 
+    /**
+     * 处理相关数据，入参依次为plain 入参。
+     *
+     * @param plain plain 入参
+     *
+     * @return 相关数据
+     */
     public String encrypt(String plain) {
         return kmsProvider.encrypt(plain, CONTEXT);
     }
 
+    /**
+     * 处理相关数据，入参依次为stored 入参。
+     *
+     * @param stored stored 入参
+     *
+     * @return 相关数据
+     */
     public String decrypt(String stored) {
         if (stored == null || stored.isBlank()) {
             return stored;
@@ -71,6 +85,13 @@ public class TotpSecretCipher {
         }
     }
 
+    /**
+     * 判断相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static boolean isEncrypted(String value) {
         return value != null && (value.startsWith(LEGACY_PREFIX) || value.startsWith("kms:v1:"));
     }

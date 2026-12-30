@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -58,7 +59,7 @@ import com.fenglin.cloud.scm.ScmTmsDtos.TmsVersionRequest;
  */
 @Tag(name = "供应链 · ScmTms")
 @RestController
-@RequestMapping("/api/scm")
+@RequestMapping({"/api/v1/scm", "/api/scm"})
 public class ScmTmsController {
 
     private final ScmTmsOrderService orderService;
@@ -91,15 +92,22 @@ public class ScmTmsController {
                 deliveryFrom, deliveryTo, page, size));
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @PostMapping("/tms/orders")
     @RequirePermission({"scm:tms:order:write"})
-    public ApiResponse<TmsOrderDetail> createOrder(@RequestBody TmsOrderRequest request) {
+    public ApiResponse<TmsOrderDetail> createOrder(@Valid @RequestBody TmsOrderRequest request) {
         return ApiResponse.ok(orderService.create(request));
     }
 
     @PostMapping("/tms/orders/search")
     @RequirePermission({"scm:tms:order:read"})
-    public ApiResponse<List<TmsOrder>> searchOrders(@RequestBody(required = false)
+    public ApiResponse<List<TmsOrder>> searchOrders(@Valid @RequestBody(required = false)
                                                     Map<String, Object> request) {
         @SuppressWarnings("unchecked")
         List<String> orderNos = request == null ? null : (List<String>) request.get("orderNos");
@@ -115,6 +123,13 @@ public class ScmTmsController {
                 limit));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @GetMapping("/tms/orders/{orderId}")
     @RequirePermission({"scm:tms:order:read"})
     public ApiResponse<TmsOrderDetail> order(@PathVariable String orderId) {
@@ -125,14 +140,14 @@ public class ScmTmsController {
     @RequirePermission({"scm:tms:order:write"})
     public ApiResponse<TmsOrderDetail> updateOrder(@PathVariable String orderId,
                                                    @RequestParam(required = false) Integer version,
-                                                   @RequestBody TmsOrderRequest request) {
+                                                   @Valid @RequestBody TmsOrderRequest request) {
         return ApiResponse.ok(orderService.update(orderId, request, version));
     }
 
     @PostMapping("/tms/orders/{orderId}/submit")
     @RequirePermission({"scm:tms:order:write"})
     public ApiResponse<TmsOrderDetail> submitOrder(@PathVariable String orderId,
-                                                   @RequestBody(required = false)
+                                                   @Valid @RequestBody(required = false)
                                                    TmsVersionRequest request) {
         return ApiResponse.ok(orderService.submit(orderId, request == null ? null : request.version()));
     }
@@ -140,7 +155,7 @@ public class ScmTmsController {
     @PostMapping("/tms/orders/{orderId}/confirm")
     @RequirePermission({"scm:tms:order:write"})
     public ApiResponse<TmsOrderDetail> confirmOrder(@PathVariable String orderId,
-                                                    @RequestBody(required = false)
+                                                    @Valid @RequestBody(required = false)
                                                     TmsConfirmRequest request) {
         return ApiResponse.ok(orderService.confirm(orderId, request));
     }
@@ -148,7 +163,7 @@ public class ScmTmsController {
     @PostMapping("/tms/orders/{orderId}/cancel")
     @RequirePermission({"scm:tms:order:write"})
     public ApiResponse<TmsOrderDetail> cancelOrder(@PathVariable String orderId,
-                                                   @RequestBody(required = false)
+                                                   @Valid @RequestBody(required = false)
                                                    TmsCancelRequest request) {
         return ApiResponse.ok(orderService.cancel(orderId, request == null ? null : request.reason(),
                 request == null ? null : request.cancelPlan(),
@@ -158,10 +173,17 @@ public class ScmTmsController {
     @PostMapping("/tms/orders/{orderId}/split")
     @RequirePermission({"scm:tms:order:write"})
     public ApiResponse<TmsOrderDetail> splitOrder(@PathVariable String orderId,
-                                                  @RequestBody TmsSplitRequest request) {
+                                                  @Valid @RequestBody TmsSplitRequest request) {
         return ApiResponse.ok(orderService.split(orderId, request));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @PostMapping("/tms/orders/{orderId}/resync")
     @RequirePermission({"scm:tms:order:write"})
     public ApiResponse<TmsOrderDetail> resyncOrder(@PathVariable String orderId) {
@@ -184,12 +206,26 @@ public class ScmTmsController {
                 status, page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/tms/dispatches")
     @RequirePermission({"scm:tms:dispatch:write"})
-    public ApiResponse<TmsDispatchDetail> createDispatch(@RequestBody TmsDispatchRequest request) {
+    public ApiResponse<TmsDispatchDetail> createDispatch(@Valid @RequestBody TmsDispatchRequest request) {
         return ApiResponse.ok(dispatchService.createDispatch(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为dispatchId 入参。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/tms/dispatches/{dispatchId}")
     @RequirePermission({"scm:tms:dispatch:read"})
     public ApiResponse<TmsDispatchDetail> dispatch(@PathVariable String dispatchId) {
@@ -199,21 +235,21 @@ public class ScmTmsController {
     @PostMapping("/tms/dispatches/{dispatchId}/assign")
     @RequirePermission({"scm:tms:dispatch:write"})
     public ApiResponse<TmsDispatchDetail> assign(@PathVariable String dispatchId,
-                                                 @RequestBody TmsAssignRequest request) {
+                                                 @Valid @RequestBody TmsAssignRequest request) {
         return ApiResponse.ok(dispatchService.assign(dispatchId, request));
     }
 
     @PostMapping("/tms/dispatches/{dispatchId}/reassign")
     @RequirePermission({"scm:tms:dispatch:write"})
     public ApiResponse<TmsDispatchDetail> reassign(@PathVariable String dispatchId,
-                                                   @RequestBody TmsReassignRequest request) {
+                                                   @Valid @RequestBody TmsReassignRequest request) {
         return ApiResponse.ok(dispatchService.reassign(dispatchId, request));
     }
 
     @PostMapping("/tms/dispatches/{dispatchId}/start")
     @RequirePermission({"scm:tms:dispatch:write"})
     public ApiResponse<TmsDispatchDetail> start(@PathVariable String dispatchId,
-                                                @RequestBody(required = false)
+                                                @Valid @RequestBody(required = false)
                                                 TmsStartRequest request) {
         return ApiResponse.ok(dispatchService.start(dispatchId, request == null
                 ? new TmsStartRequest(null, null, null) : request));
@@ -222,7 +258,7 @@ public class ScmTmsController {
     @PostMapping("/tms/dispatches/{dispatchId}/complete")
     @RequirePermission({"scm:tms:dispatch:write"})
     public ApiResponse<TmsDispatchDetail> complete(@PathVariable String dispatchId,
-                                                   @RequestBody(required = false)
+                                                   @Valid @RequestBody(required = false)
                                                    TmsCompleteRequest request) {
         return ApiResponse.ok(dispatchService.complete(dispatchId, request == null
                 ? new TmsCompleteRequest(null, null, null, null, null, null) : request));
@@ -231,23 +267,30 @@ public class ScmTmsController {
     @PostMapping("/tms/dispatches/{dispatchId}/adjust")
     @RequirePermission({"scm:tms:dispatch:write"})
     public ApiResponse<TmsDispatchDetail> adjust(@PathVariable String dispatchId,
-                                                 @RequestBody TmsAdjustRequest request) {
+                                                 @Valid @RequestBody TmsAdjustRequest request) {
         return ApiResponse.ok(dispatchService.adjust(dispatchId, request));
     }
 
     @PostMapping("/tms/dispatches/{dispatchId}/cancel")
     @RequirePermission({"scm:tms:dispatch:write"})
     public ApiResponse<TmsDispatch> cancelDispatch(@PathVariable String dispatchId,
-                                                   @RequestBody(required = false)
+                                                   @Valid @RequestBody(required = false)
                                                    TmsCancelRequest request) {
         return ApiResponse.ok(dispatchService.cancel(dispatchId,
                 request == null ? null : request.reason(),
                 request == null ? null : request.version()));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/tms/dispatch/routes/optimize")
     @RequirePermission({"scm:tms:dispatch:write"})
-    public ApiResponse<TmsOptimizeResult> optimize(@RequestBody TmsOptimizeRequest request) {
+    public ApiResponse<TmsOptimizeResult> optimize(@Valid @RequestBody TmsOptimizeRequest request) {
         return ApiResponse.ok(dispatchService.optimize(request));
     }
 
@@ -259,9 +302,16 @@ public class ScmTmsController {
         return ApiResponse.ok(dispatchService.vehicles(keyword, siteId, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/tms/vehicles")
     @RequirePermission({"scm:tms:vehicle:write"})
-    public ApiResponse<TmsVehicle> createVehicle(@RequestBody TmsVehicleRequest request) {
+    public ApiResponse<TmsVehicle> createVehicle(@Valid @RequestBody TmsVehicleRequest request) {
         return ApiResponse.ok(dispatchService.createVehicle(request));
     }
 
@@ -269,7 +319,7 @@ public class ScmTmsController {
     @RequirePermission({"scm:tms:vehicle:write"})
     public ApiResponse<TmsVehicle> updateVehicle(@PathVariable String vehicleId,
                                                  @RequestParam(required = false) Integer version,
-                                                 @RequestBody TmsVehicleRequest request) {
+                                                 @Valid @RequestBody TmsVehicleRequest request) {
         return ApiResponse.ok(dispatchService.updateVehicle(vehicleId, request, version));
     }
 
@@ -280,16 +330,23 @@ public class ScmTmsController {
         return ApiResponse.ok(dispatchService.shifts(driverId, shiftDate));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/tms/driver-shifts")
     @RequirePermission({"scm:tms:shift:write"})
-    public ApiResponse<TmsDriverShift> createShift(@RequestBody TmsDriverShiftRequest request) {
+    public ApiResponse<TmsDriverShift> createShift(@Valid @RequestBody TmsDriverShiftRequest request) {
         return ApiResponse.ok(dispatchService.createShift(request));
     }
 
     @PostMapping("/tms/driver-shifts/{shiftId}/close")
     @RequirePermission({"scm:tms:shift:write"})
     public ApiResponse<TmsDriverShift> closeShift(@PathVariable String shiftId,
-                                                  @RequestBody(required = false)
+                                                  @Valid @RequestBody(required = false)
                                                   TmsVersionRequest request) {
         return ApiResponse.ok(dispatchService.closeShift(shiftId,
                 request == null ? null : request.version()));
@@ -297,24 +354,52 @@ public class ScmTmsController {
 
     // ---------------------------------------------------------------- 轨迹、围栏、温控
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/tms/telemetry")
     @RequirePermission({"scm:tms:telemetry:write"})
-    public ApiResponse<TmsTelemetryResult> telemetry(@RequestBody TmsTelemetryRequest request) {
+    public ApiResponse<TmsTelemetryResult> telemetry(@Valid @RequestBody TmsTelemetryRequest request) {
         return ApiResponse.ok(trackingService.ingest(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为shipmentId 入参。
+     *
+     * @param shipmentId shipmentId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/tms/shipments/{shipmentId}/track")
     @RequirePermission({"scm:tms:track:read"})
     public ApiResponse<TmsTrackResponse> track(@PathVariable String shipmentId) {
         return ApiResponse.ok(trackingService.track(shipmentId));
     }
 
+    /**
+     * 处理相关数据，入参依次为shipmentId 入参。
+     *
+     * @param shipmentId shipmentId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/tms/shipments/{shipmentId}/temperatures")
     @RequirePermission({"scm:tms:track:read"})
     public ApiResponse<TmsTemperatureResponse> temperatures(@PathVariable String shipmentId) {
         return ApiResponse.ok(trackingService.temperatures(shipmentId));
     }
 
+    /**
+     * 导出相关数据，入参依次为shipmentId 入参。
+     *
+     * @param shipmentId shipmentId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/tms/shipments/{shipmentId}/temperatures/export")
     @RequirePermission({"scm:tms:track:read"})
     public ResponseEntity<byte[]> exportTemperatures(@PathVariable String shipmentId) {
@@ -334,9 +419,16 @@ public class ScmTmsController {
         return ApiResponse.ok(trackingService.geofences(siteId, purpose, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/tms/geofences")
     @RequirePermission({"scm:tms:geofence:write"})
-    public ApiResponse<TmsGeofence> createGeofence(@RequestBody TmsGeofenceRequest request) {
+    public ApiResponse<TmsGeofence> createGeofence(@Valid @RequestBody TmsGeofenceRequest request) {
         return ApiResponse.ok(trackingService.createGeofence(request));
     }
 
@@ -344,14 +436,14 @@ public class ScmTmsController {
     @RequirePermission({"scm:tms:geofence:write"})
     public ApiResponse<TmsGeofence> updateGeofence(@PathVariable String geofenceId,
                                                    @RequestParam(required = false) Integer version,
-                                                   @RequestBody TmsGeofenceRequest request) {
+                                                   @Valid @RequestBody TmsGeofenceRequest request) {
         return ApiResponse.ok(trackingService.updateGeofence(geofenceId, request, version));
     }
 
     @PostMapping("/tms/geofences/{geofenceId}/disable")
     @RequirePermission({"scm:tms:geofence:write"})
     public ApiResponse<TmsGeofence> disableGeofence(@PathVariable String geofenceId,
-                                                    @RequestBody(required = false)
+                                                    @Valid @RequestBody(required = false)
                                                     TmsVersionRequest request) {
         return ApiResponse.ok(trackingService.disableGeofence(geofenceId,
                 request == null ? null : request.version()));
@@ -370,7 +462,7 @@ public class ScmTmsController {
     @PostMapping("/tms/alerts/{alertId}/ack")
     @RequirePermission({"scm:tms:alert:write"})
     public ApiResponse<TmsAlert> ackAlert(@PathVariable String alertId,
-                                          @RequestBody(required = false)
+                                          @Valid @RequestBody(required = false)
                                           TmsAlertActionRequest request) {
         return ApiResponse.ok(trackingService.ackAlert(alertId,
                 request == null ? null : request.remark()));
@@ -379,7 +471,7 @@ public class ScmTmsController {
     @PostMapping("/tms/alerts/{alertId}/close")
     @RequirePermission({"scm:tms:alert:write"})
     public ApiResponse<TmsAlert> closeAlert(@PathVariable String alertId,
-                                            @RequestBody(required = false)
+                                            @Valid @RequestBody(required = false)
                                             TmsAlertActionRequest request) {
         return ApiResponse.ok(trackingService.closeAlert(alertId,
                 request == null ? null : request.remark()));
@@ -388,7 +480,7 @@ public class ScmTmsController {
     @PostMapping("/tms/alerts/{alertId}/escalate")
     @RequirePermission({"scm:tms:alert:write"})
     public ApiResponse<TmsAlert> escalateAlert(@PathVariable String alertId,
-                                               @RequestBody(required = false)
+                                               @Valid @RequestBody(required = false)
                                                TmsAlertActionRequest request) {
         return ApiResponse.ok(trackingService.escalateAlert(alertId,
                 request == null ? null : request.remark(),

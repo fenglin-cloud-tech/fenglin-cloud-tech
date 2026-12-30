@@ -82,6 +82,13 @@ public class RecruitService {
                 total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为requisitionId 入参。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @return 相关数据
+     */
     public Requisition requisition(String requisitionId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = requireRecruitScope(tenantId);
@@ -89,6 +96,13 @@ public class RecruitService {
         return RecruitMapper.requisition(row, lookup.load(tenantId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Requisition createRequisition(RequisitionRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -125,6 +139,15 @@ public class RecruitService {
         return RecruitMapper.requisition(row, lookup.load(tenantId));
     }
 
+    /**
+     * 更新相关数据，入参依次为requisitionId 入参、请求体。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Requisition updateRequisition(String requisitionId, RequisitionRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -221,6 +244,13 @@ public class RecruitService {
         return new CandidatePage(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为candidateId 入参。
+     *
+     * @param candidateId candidateId 入参
+     *
+     * @return 相关数据
+     */
     public CandidateDetail candidate(String candidateId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = requireRecruitScope(tenantId);
@@ -238,6 +268,13 @@ public class RecruitService {
                                 requisition.requisitionNo(), snapshot)).toList());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CandidateDetail createCandidate(CandidateRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -275,6 +312,15 @@ public class RecruitService {
         return candidate(row.id());
     }
 
+    /**
+     * 处理相关数据，入参依次为candidateId 入参、请求体。
+     *
+     * @param candidateId candidateId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CandidateDetail changeCandidateStage(String candidateId, CandidateStageRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -301,6 +347,13 @@ public class RecruitService {
 
     // ---------------------------------------------------------------- 面试
 
+    /**
+     * 处理相关数据，入参依次为candidateId 入参。
+     *
+     * @param candidateId candidateId 入参
+     *
+     * @return 相关数据
+     */
     public List<Interview> interviews(String candidateId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = requireRecruitScope(tenantId);
@@ -310,6 +363,15 @@ public class RecruitService {
                 .map(row -> RecruitMapper.interview(row, snapshot)).toList();
     }
 
+    /**
+     * 处理排班，入参依次为candidateId 入参、请求体。
+     *
+     * @param candidateId candidateId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 排班
+     */
     @Transactional
     public Interview scheduleInterview(String candidateId, InterviewRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -346,6 +408,15 @@ public class RecruitService {
         return RecruitMapper.interview(row, lookup.load(tenantId));
     }
 
+    /**
+     * 提交相关数据，入参依次为interviewId 入参、请求体。
+     *
+     * @param interviewId interviewId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Interview submitFeedback(String interviewId, InterviewFeedbackRequest request) {
         String tenantId = HcmSupport.requireTenant();

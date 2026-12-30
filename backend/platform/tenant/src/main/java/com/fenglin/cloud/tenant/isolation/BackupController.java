@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,7 +28,7 @@ import com.fenglin.cloud.tenant.isolation.IsolationRepository.TenantRow;
  */
 @Tag(name = "租户 · Backup")
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping({"/api/v1/admin", "/api/admin"})
 public class BackupController {
 
     private final BackupService backupService;
@@ -41,7 +42,7 @@ public class BackupController {
     @PostMapping("/tenants/{tenantId}/backups")
     @RequirePermission({"admin.tenant.write"})
     public ResponseEntity<ApiResponse<BackupView>> create(@PathVariable String tenantId,
-                                                          @RequestBody(required = false)
+                                                          @Valid @RequestBody(required = false)
                                                           BackupRequest request) {
         TenantRow tenant = repository.findTenant(tenantId)
                 .orElseThrow(() -> IsolationErrors.routeNotFound("租户不存在：" + tenantId));
@@ -51,6 +52,13 @@ public class BackupController {
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(ApiResponse.ok(view(backup)));
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/tenants/{tenantId}/backups")
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<List<BackupView>> list(@PathVariable String tenantId) {
@@ -61,7 +69,7 @@ public class BackupController {
     @RequirePermission({"admin.tenant.write"})
     public ResponseEntity<ApiResponse<Map<String, Object>>> restore(
             @PathVariable String backupId,
-            @RequestBody(required = false) RestoreRequest request) {
+            @Valid @RequestBody(required = false) RestoreRequest request) {
         BackupRow backup = repository.findBackup(backupId)
                 .orElseThrow(() -> IsolationErrors.backupNotFound("备份不存在：" + backupId));
         TenantRow tenant = repository.findTenant(backup.tenantId())

@@ -17,7 +17,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "连锁医疗 · ClnOrg")
 @RestController
-@RequestMapping("/api/cln")
+@RequestMapping({"/api/v1/cln", "/api/cln"})
 public class ClnOrgController {
 
     private final ClnOrgService orgService;

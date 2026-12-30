@@ -3,6 +3,8 @@ package com.fenglin.cloud.edu;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 学籍与异动（EDU-V02）请求体。
  */
@@ -11,11 +13,11 @@ final class StudentDtos {
     private StudentDtos() {
     }
 
-    record StudentRequest(String applicationId, String offerId, String enrollmentId, String name,
-                          String gender, String birthDate, String idCard, String phone,
-                          String guardianName, String guardianPhone, String campusId,
-                          String departmentId, String majorCode, String majorName, String classId,
-                          String grade, String level, String studyForm, String enrollmentDate,
+    record StudentRequest(String applicationId, String offerId, String enrollmentId, @NotBlank String name,
+                          String gender, @NotBlank String birthDate, @NotBlank String idCard, @NotBlank String phone,
+                          String guardianName, String guardianPhone, @NotBlank String campusId,
+                          @NotBlank String departmentId, @NotBlank String majorCode, String majorName, String classId,
+                          @NotBlank String grade, String level, String studyForm, @NotBlank String enrollmentDate,
                           String expectedGraduationDate, String sourceType, String remark) {
     }
 

@@ -30,7 +30,7 @@ import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsMeta;
  */
 @Tag(name = "供应链 · ScmMasterData")
 @RestController
-@RequestMapping("/api/scm")
+@RequestMapping({"/api/v1/scm", "/api/scm"})
 public class ScmMasterDataController {
 
     private final ScmMasterDataService masterDataService;

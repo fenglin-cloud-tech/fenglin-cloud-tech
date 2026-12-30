@@ -205,11 +205,25 @@ public class FinReceivableService {
                 invoiceStatusCounts(tenantId), creditSummary(tenantId, customerId));
     }
 
+    /**
+     * 处理发票，入参依次为发票。
+     *
+     * @param invoiceId 发票
+     *
+     * @return 发票
+     */
     public ArInvoice invoice(String invoiceId) {
         String tenantId = FinSupport.requireTenant();
         return toInvoice(requireInvoice(tenantId, invoiceId), true);
     }
 
+    /**
+     * 创建发票，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @Transactional
     public ArInvoice createInvoice(CreateArInvoiceRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -269,6 +283,15 @@ public class FinReceivableService {
         return invoice(id);
     }
 
+    /**
+     * 更新发票，入参依次为发票、请求体。
+     *
+     * @param invoiceId 发票
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @Transactional
     public ArInvoice updateInvoice(String invoiceId, CreateArInvoiceRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -426,6 +449,15 @@ public class FinReceivableService {
         return toInvoice(issued, true);
     }
 
+    /**
+     * 取消发票，入参依次为发票、请求体。
+     *
+     * @param invoiceId 发票
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @Transactional
     public ArInvoice cancelInvoice(String invoiceId, ActionRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -526,10 +558,24 @@ public class FinReceivableService {
                 receiptStatusCounts(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为receiptId 入参。
+     *
+     * @param receiptId receiptId 入参
+     *
+     * @return 相关数据
+     */
     public ArReceipt receipt(String receiptId) {
         return toReceipt(requireReceipt(FinSupport.requireTenant(), receiptId), true);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ArReceipt createReceipt(CreateArReceiptRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -723,6 +769,15 @@ public class FinReceivableService {
 
     // ---------------------------------------------------------------- 账龄与催收
 
+    /**
+     * 处理相关数据，入参依次为客户标识、asOf 入参。
+     *
+     * @param customerId 客户标识
+     *
+     * @param asOf asOf 入参
+     *
+     * @return 相关数据
+     */
     public AgingReport aging(String customerId, String asOf) {
         String tenantId = FinSupport.requireTenant();
         LocalDate date = asOf == null || asOf.isBlank() ? LocalDate.now()
@@ -771,6 +826,17 @@ public class FinReceivableService {
                 new ArrayList<>(partners.values()));
     }
 
+    /**
+     * 处理相关数据，入参依次为asOf 入参、level 入参、minDaysOverdue 入参。
+     *
+     * @param asOf asOf 入参
+     *
+     * @param level level 入参
+     *
+     * @param minDaysOverdue minDaysOverdue 入参
+     *
+     * @return 相关数据
+     */
     public DunningReport dunning(String asOf, String level, Integer minDaysOverdue) {
         String tenantId = FinSupport.requireTenant();
         LocalDate date = asOf == null || asOf.isBlank() ? LocalDate.now()
@@ -812,6 +878,15 @@ public class FinReceivableService {
         return new DunningReport(date.toString(), levelFilter, items.size(), total, items);
     }
 
+    /**
+     * 处理相关数据，入参依次为发票、请求体。
+     *
+     * @param invoiceId 发票
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public DunningRecord remind(String invoiceId, DunningRequest request) {
         String tenantId = FinSupport.requireTenant();

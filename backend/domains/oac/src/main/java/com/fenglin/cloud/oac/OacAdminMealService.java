@@ -52,6 +52,15 @@ public class OacAdminMealService {
 
     // ---------------------------------------------------------------- 菜单
 
+    /**
+     * 处理相关数据，入参依次为业务日期、mealType 入参。
+     *
+     * @param date 业务日期
+     *
+     * @param mealType mealType 入参
+     *
+     * @return 相关数据
+     */
     public List<MealMenu> menus(String date, String mealType) {
         String tenantId = OacSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -71,6 +80,13 @@ public class OacAdminMealService {
                 .map(this::toMenu).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MealMenu createMenu(MealMenuRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -141,10 +157,24 @@ public class OacAdminMealService {
                 OacAdminSupport.statusCounts(jdbc, "oac_admin_meal_order", tenantId));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     public MealOrder order(String orderId) {
         return toOrder(requireOrder(OacSupport.requireTenant(), orderId));
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public MealOrder createOrder(MealOrderRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -183,6 +213,13 @@ public class OacAdminMealService {
         return order(id);
     }
 
+    /**
+     * 取消订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @Transactional
     public MealOrder cancelOrder(String orderId) {
         String tenantId = OacSupport.requireTenant();
@@ -203,6 +240,15 @@ public class OacAdminMealService {
 
     // ---------------------------------------------------------------- 餐补
 
+    /**
+     * 处理相关数据，入参依次为期间、用户标识。
+     *
+     * @param period 期间
+     *
+     * @param userId 用户标识
+     *
+     * @return 相关数据
+     */
     public List<MealSubsidy> subsidies(String period, String userId) {
         String tenantId = OacSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -223,6 +269,13 @@ public class OacAdminMealService {
                 .map(this::toSubsidy).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SubsidyGenerateResult generateSubsidies(SubsidyGenerateRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -271,6 +324,13 @@ public class OacAdminMealService {
         return new SubsidyGenerateResult(period, generated, totalAmount, subsidies(period, null));
     }
 
+    /**
+     * 处理相关数据，入参依次为subsidyId 入参。
+     *
+     * @param subsidyId subsidyId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MealSubsidy issueSubsidy(String subsidyId) {
         String tenantId = OacSupport.requireTenant();

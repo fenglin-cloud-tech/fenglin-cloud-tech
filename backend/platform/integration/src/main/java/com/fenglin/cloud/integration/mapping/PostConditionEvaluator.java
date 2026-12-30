@@ -16,10 +16,26 @@ public final class PostConditionEvaluator {
     private PostConditionEvaluator() {
     }
 
+    /**
+     * 处理相关数据，入参依次为expression 入参。
+     *
+     * @param expression expression 入参
+     *
+     * @return 相关数据
+     */
     public static boolean valid(String expression) {
         return parse(expression) != null;
     }
 
+    /**
+     * 处理相关数据，入参依次为expression 入参、target 入参。
+     *
+     * @param expression expression 入参
+     *
+     * @param target target 入参
+     *
+     * @return 相关数据
+     */
     public static boolean evaluate(String expression, Map<String, Object> target) {
         Comparison comparison = parse(expression);
         if (comparison == null) {

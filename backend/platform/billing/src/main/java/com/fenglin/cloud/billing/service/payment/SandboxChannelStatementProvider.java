@@ -16,6 +16,9 @@ import com.fenglin.cloud.billing.repository.PaymentChannelRepository;
 @Component
 @ConditionalOnProperty(name = "fl.billing.payment.sandbox", havingValue = "true",
         matchIfMissing = true)
+/**
+ * 计费域渠道提供者组件。
+ */
 public class SandboxChannelStatementProvider implements ChannelStatementProvider {
 
     private final PaymentChannelRepository orders;

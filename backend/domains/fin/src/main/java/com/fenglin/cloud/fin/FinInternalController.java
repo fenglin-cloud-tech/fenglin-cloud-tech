@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.fin.FinArapDtos.ArInvoice;
 import com.fenglin.cloud.fin.FinArapDtos.ArReceipt;
 import com.fenglin.cloud.fin.FinCrossDomainDtos.BudgetCommitRequest;
@@ -27,7 +29,8 @@ import com.fenglin.cloud.fin.FinCrossDomainDtos.OrderReceiptRequest;
  */
 @Tag(name = "财务 · FinInternal")
 @RestController
-@RequestMapping("/api/internal/fin")
+@InternalEndpoint
+@RequestMapping({"/api/v1/internal/fin", "/api/internal/fin"})
 public class FinInternalController {
 
     private final FinCrossDomainService crossDomainService;
@@ -38,24 +41,45 @@ public class FinInternalController {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 处理发票订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 发票订单
+     */
     @PostMapping("/ar/invoices/from-order")
-    public ApiResponse<ArInvoice> invoiceFromOrder(@RequestBody OrderInvoiceRequest request) {
+    public ApiResponse<ArInvoice> invoiceFromOrder(@Valid @RequestBody OrderInvoiceRequest request) {
         return ApiResponse.ok(crossDomainService.invoiceFromOrder(request));
     }
 
+    /**
+     * 处理订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @PostMapping("/ar/receipts/from-order")
-    public ApiResponse<ArReceipt> receiptFromOrder(@RequestBody OrderReceiptRequest request) {
+    public ApiResponse<ArReceipt> receiptFromOrder(@Valid @RequestBody OrderReceiptRequest request) {
         return ApiResponse.ok(crossDomainService.receiptFromOrder(request));
     }
 
+    /**
+     * 处理预算，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 预算
+     */
     @PostMapping("/budget/commit")
-    public ApiResponse<BudgetCommitResult> commitBudget(@RequestBody BudgetCommitRequest request) {
+    public ApiResponse<BudgetCommitResult> commitBudget(@Valid @RequestBody BudgetCommitRequest request) {
         return ApiResponse.ok(crossDomainService.commitBudget(request));
     }
 
     @PostMapping("/budget/release")
     public ApiResponse<Map<String, Object>> releaseBudget(
-            @RequestBody BudgetReleaseRequest request) {
+            @Valid @RequestBody BudgetReleaseRequest request) {
         int released = crossDomainService.releaseBudget(request == null ? null
                         : request.businessType(), request == null ? null : request.businessId(),
                 request == null ? null : request.reason());

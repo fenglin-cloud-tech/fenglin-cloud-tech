@@ -29,6 +29,11 @@ public class ServiceAuthProperties {
         return enabled;
     }
 
+    /**
+     * 处理相关数据，入参依次为enabled 入参。
+     *
+     * @param enabled enabled 入参
+     */
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
     }
@@ -37,6 +42,11 @@ public class ServiceAuthProperties {
         return secret;
     }
 
+    /**
+     * 处理密钥，入参依次为密钥。
+     *
+     * @param secret 密钥
+     */
     public void setSecret(String secret) {
         this.secret = secret;
     }
@@ -45,6 +55,11 @@ public class ServiceAuthProperties {
         return serviceId;
     }
 
+    /**
+     * 处理服务，入参依次为服务。
+     *
+     * @param serviceId 服务
+     */
     public void setServiceId(String serviceId) {
         this.serviceId = serviceId;
     }
@@ -53,6 +68,11 @@ public class ServiceAuthProperties {
         return allowedCallers;
     }
 
+    /**
+     * 处理相关数据，入参依次为allowedCallers 入参。
+     *
+     * @param allowedCallers allowedCallers 入参
+     */
     public void setAllowedCallers(String allowedCallers) {
         this.allowedCallers = allowedCallers;
     }
@@ -61,6 +81,11 @@ public class ServiceAuthProperties {
         return tokenTtlSeconds;
     }
 
+    /**
+     * 处理令牌，入参依次为令牌。
+     *
+     * @param tokenTtlSeconds 令牌
+     */
     public void setTokenTtlSeconds(long tokenTtlSeconds) {
         this.tokenTtlSeconds = tokenTtlSeconds;
     }
@@ -69,10 +94,20 @@ public class ServiceAuthProperties {
         return clockSkewSeconds;
     }
 
+    /**
+     * 处理相关数据，入参依次为clockSkewSeconds 入参。
+     *
+     * @param clockSkewSeconds clockSkewSeconds 入参
+     */
     public void setClockSkewSeconds(long clockSkewSeconds) {
         this.clockSkewSeconds = clockSkewSeconds;
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<String> allowedCallerList() {
         if (allowedCallers == null || allowedCallers.isBlank()) {
             return List.of("*");

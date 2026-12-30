@@ -88,7 +88,10 @@ public class CrmOpportunityService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Opportunity> items = jdbc.query("SELECT * FROM crm_opportunity" + where
+        List<Opportunity> items = jdbc.query("SELECT id, tenant_id, opportunity_no, name, account_id, account_name, "
+                + "lead_id, stage, amount, probability, forecast_amount, currency, expected_close_date, owner_id, "
+                + "owner_name, competitor, win_reason, loss_reason, closed_at, remark, created_by, created_at, "
+                + "updated_at FROM crm_opportunity" + where
                         + " ORDER BY opportunity_no DESC LIMIT ? OFFSET ?",
                 CrmRepository.OPPORTUNITY_MAPPER, pageArgs.toArray()).stream()
                 .map(this::toOpportunity).toList();
@@ -96,6 +99,13 @@ public class CrmOpportunityService {
                 stageCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为opportunityId 入参。
+     *
+     * @param opportunityId opportunityId 入参
+     *
+     * @return 明细
+     */
     public Opportunity detail(String opportunityId) {
         String tenantId = CrmSupport.requireTenant();
         return toOpportunity(requireOpportunity(tenantId, opportunityId));
@@ -143,6 +153,13 @@ public class CrmOpportunityService {
 
     // ---------------------------------------------------------------- 建档与维护
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Opportunity create(OpportunityRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -184,6 +201,15 @@ public class CrmOpportunityService {
         return toOpportunity(requireOpportunity(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为opportunityId 入参、请求体。
+     *
+     * @param opportunityId opportunityId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Opportunity update(String opportunityId, OpportunityRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -343,7 +369,10 @@ public class CrmOpportunityService {
         if (CrmSupport.trimToNull(opportunityId) == null) {
             throw ApiException.badRequest("商机 ID 不能为空");
         }
-        return jdbc.query("SELECT * FROM crm_opportunity WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, opportunity_no, name, account_id, account_name, lead_id, stage, "
+                + "amount, probability, forecast_amount, currency, expected_close_date, owner_id, owner_name, "
+                + "competitor, win_reason, loss_reason, closed_at, remark, created_by, created_at, "
+                + "updated_at FROM crm_opportunity WHERE tenant_id = ? AND id = ?",
                         CrmRepository.OPPORTUNITY_MAPPER, tenantId, opportunityId).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("商机不存在：" + opportunityId));

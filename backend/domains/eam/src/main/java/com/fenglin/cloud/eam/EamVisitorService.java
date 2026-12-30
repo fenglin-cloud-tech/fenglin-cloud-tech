@@ -98,6 +98,13 @@ public class EamVisitorService {
         return new VisitorPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为visitorId 入参。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     public Visitor visitor(String visitorId) {
         String tenantId = EamSupport.requireTenant();
         return toVisitor(require(tenantId, visitorId));
@@ -133,6 +140,13 @@ public class EamVisitorService {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 统计相关数据，入参依次为状态。
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public int countByStatus(String status) {
         String tenantId = EamSupport.requireTenant();
         Integer count = jdbc.queryForObject(
@@ -141,6 +155,13 @@ public class EamVisitorService {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Visitor create(VisitorRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -177,6 +198,13 @@ public class EamVisitorService {
         return visitor(id);
     }
 
+    /**
+     * 登记相关数据，入参依次为visitorId 入参。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Visitor register(String visitorId) {
         String tenantId = EamSupport.requireTenant();
@@ -196,6 +224,15 @@ public class EamVisitorService {
         return visitor(visitorId);
     }
 
+    /**
+     * 校验相关数据，入参依次为visitorId 入参、请求体。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Visitor checkIn(String visitorId, CheckInRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -219,6 +256,13 @@ public class EamVisitorService {
         return visitor(visitorId);
     }
 
+    /**
+     * 校验相关数据，入参依次为visitorId 入参。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Visitor checkOut(String visitorId) {
         String tenantId = EamSupport.requireTenant();
@@ -237,6 +281,15 @@ public class EamVisitorService {
         return visitor(visitorId);
     }
 
+    /**
+     * 取消相关数据，入参依次为visitorId 入参、请求体。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Visitor cancel(String visitorId, CancelRequest request) {
         String tenantId = EamSupport.requireTenant();

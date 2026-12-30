@@ -74,16 +74,34 @@ public class PmMeasurementService {
 
     // ---------------------------------------------------------------- 工程量清单
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public List<BoqItem> boqItems(String projectId) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
         return jdbc.query("""
-                        SELECT * FROM pm_boq_item WHERE tenant_id = ? AND project_id = ?
+                        SELECT id, tenant_id, project_id, wbs_id, item_code, name, unit, contract_quantity,
+                               unit_price, amount, change_quantity, measured_quantity, status, remark, created_by,
+                               created_at, updated_at FROM pm_boq_item WHERE tenant_id = ? AND project_id = ?
                         ORDER BY item_code
                         """, PmConstructionRepository.BOQ_MAPPER, tenantId, projectId).stream()
                 .map(this::toBoq).toList();
     }
 
+    /**
+     * 创建项目，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 项目
+     */
     @Transactional
     public BoqItem createBoqItem(String projectId, BoqItemRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -136,6 +154,15 @@ public class PmMeasurementService {
 
     // ---------------------------------------------------------------- 变更签证
 
+    /**
+     * 处理相关数据，入参依次为项目标识、状态。
+     *
+     * @param projectId 项目标识
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<ChangeOrder> changeOrders(String projectId, String status) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -158,6 +185,15 @@ public class PmMeasurementService {
                 .map(this::toChangeOrder).toList();
     }
 
+    /**
+     * 创建订单，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public ChangeOrder createChangeOrder(String projectId, ChangeOrderRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -193,6 +229,13 @@ public class PmMeasurementService {
         return toChangeOrder(requireChangeOrderRow(tenantId, id));
     }
 
+    /**
+     * 提交订单，入参依次为changeId 入参。
+     *
+     * @param changeId changeId 入参
+     *
+     * @return 订单
+     */
     @Transactional
     public ChangeOrder submitChangeOrder(String changeId) {
         String tenantId = PmSupport.requireTenant();
@@ -258,6 +301,17 @@ public class PmMeasurementService {
 
     // ---------------------------------------------------------------- 月度计量
 
+    /**
+     * 处理相关数据，入参依次为项目标识、期间、状态。
+     *
+     * @param projectId 项目标识
+     *
+     * @param period 期间
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<MeasurementSheet> measurementSheets(String projectId, String period, String status) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -282,6 +336,13 @@ public class PmMeasurementService {
                 .map(row -> toMeasurement(row, lines(tenantId, row.id()))).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为sheetId 入参。
+     *
+     * @param sheetId sheetId 入参
+     *
+     * @return 相关数据
+     */
     public MeasurementSheet measurementSheet(String sheetId) {
         String tenantId = PmSupport.requireTenant();
         MeasurementSheetRow row = requireSheetRow(tenantId, sheetId);
@@ -289,6 +350,13 @@ public class PmMeasurementService {
         return toMeasurement(row, lines(tenantId, sheetId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MeasurementSheet createMeasurementSheet(MeasurementSheetRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -423,6 +491,13 @@ public class PmMeasurementService {
         return toMeasurement(row, lines(tenantId, row.id()));
     }
 
+    /**
+     * 提交相关数据，入参依次为sheetId 入参。
+     *
+     * @param sheetId sheetId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MeasurementSheet submitMeasurementSheet(String sheetId) {
         String tenantId = PmSupport.requireTenant();
@@ -522,6 +597,15 @@ public class PmMeasurementService {
         return toMeasurement(approved, lines(tenantId, sheetId));
     }
 
+    /**
+     * 驳回相关数据，入参依次为sheetId 入参、请求体。
+     *
+     * @param sheetId sheetId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MeasurementSheet rejectMeasurementSheet(String sheetId, ActionRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -549,6 +633,13 @@ public class PmMeasurementService {
 
     // ---------------------------------------------------------------- 产值汇总
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public OutputValue outputValue(String projectId) {
         String tenantId = PmSupport.requireTenant();
         ProjectRow project = projectService.requireProject(tenantId, projectId);
@@ -741,7 +832,8 @@ public class PmMeasurementService {
 
     private WbsRow requireWbs(String tenantId, String projectId, String wbsId) {
         return jdbc.query("""
-                        SELECT * FROM pm_wbs_node
+                        SELECT id, tenant_id, project_id, parent_id, code, name, wbs_level, sort_order, weight,
+                               description, created_at, updated_at FROM pm_wbs_node
                         WHERE tenant_id = ? AND project_id = ? AND id = ?
                         """, PmRepository.WBS_MAPPER, tenantId, projectId, wbsId).stream()
                 .findFirst()
@@ -750,7 +842,9 @@ public class PmMeasurementService {
 
     private BoqRow requireBoqRow(String tenantId, String projectId, String boqItemId) {
         return jdbc.query("""
-                        SELECT * FROM pm_boq_item
+                        SELECT id, tenant_id, project_id, wbs_id, item_code, name, unit, contract_quantity,
+                               unit_price, amount, change_quantity, measured_quantity, status, remark, created_by,
+                               created_at, updated_at FROM pm_boq_item
                         WHERE tenant_id = ? AND project_id = ? AND id = ?
                         """, PmConstructionRepository.BOQ_MAPPER, tenantId, projectId, boqItemId)
                 .stream().findFirst()
@@ -760,7 +854,9 @@ public class PmMeasurementService {
 
     private BoqRow lockBoqItem(String tenantId, String boqItemId) {
         return jdbc.query("""
-                        SELECT * FROM pm_boq_item WHERE tenant_id = ? AND id = ? FOR UPDATE
+                        SELECT id, tenant_id, project_id, wbs_id, item_code, name, unit, contract_quantity,
+                               unit_price, amount, change_quantity, measured_quantity, status, remark, created_by,
+                               created_at, updated_at FROM pm_boq_item WHERE tenant_id = ? AND id = ? FOR UPDATE
                         """, PmConstructionRepository.BOQ_MAPPER, tenantId, boqItemId).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("工程量清单不存在：" + boqItemId));

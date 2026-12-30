@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.hcm.HcmDtos.EmployeeOrgProjection;
 
@@ -22,7 +23,8 @@ import com.fenglin.cloud.hcm.HcmDtos.EmployeeOrgProjection;
  */
 @Tag(name = "人力资本 · HcmInternal")
 @RestController
-@RequestMapping("/internal/hcm")
+@InternalEndpoint
+@RequestMapping({"/internal/v1/hcm", "/internal/hcm"})
 public class HcmInternalController {
 
     private final HcmRepository repository;

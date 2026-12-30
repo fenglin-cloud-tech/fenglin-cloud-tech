@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,7 +31,7 @@ import com.fenglin.cloud.integration.webhook.WebhookDtos.SubscriptionView;
  */
 @Tag(name = "集成中台 · Webhook")
 @RestController
-@RequestMapping("/api/admin/connectors")
+@RequestMapping({"/api/v1/admin/connectors", "/api/admin/connectors"})
 public class WebhookController {
 
     private final WebhookService service;
@@ -43,6 +44,13 @@ public class WebhookController {
         this.json = json;
     }
 
+    /**
+     * 查询列表相关数据，入参依次为实例。
+     *
+     * @param instanceId 实例
+     *
+     * @return 相关数据
+     */
     @GetMapping("/instances/{instanceId}/webhooks")
     @RequirePermission({"admin.connector.read"})
     public ApiResponse<Map<String, Object>> list(@PathVariable String instanceId) {
@@ -55,7 +63,7 @@ public class WebhookController {
     public ResponseEntity<ApiResponse<SubscriptionView>> create(
             @PathVariable String instanceId,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
-            @RequestBody SubscriptionRequest request) {
+            @Valid @RequestBody SubscriptionRequest request) {
         String idempotencyKey = idempotency.requireKey(key);
         SubscriptionView view = service.create(instanceId, request);
         idempotency.remember("connector.webhook.create:" + instanceId, idempotencyKey,

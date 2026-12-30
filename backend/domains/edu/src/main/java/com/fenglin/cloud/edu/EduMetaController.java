@@ -18,7 +18,7 @@ import com.fenglin.cloud.edu.EduMasterDtos.MetaOptions;
  */
 @Tag(name = "教育 · EduMeta")
 @RestController
-@RequestMapping("/api/edu")
+@RequestMapping({"/api/v1/edu", "/api/edu"})
 public class EduMetaController {
 
     private final EduMasterDataService masterDataService;

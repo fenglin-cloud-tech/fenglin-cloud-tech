@@ -3,6 +3,7 @@ package com.fenglin.cloud.integration.deadletter;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,7 +30,7 @@ import com.fenglin.cloud.integration.support.Pages.Paged;
  */
 @Tag(name = "集成中台 · DeadLetter")
 @RestController
-@RequestMapping("/api/admin/connectors/dead-letters")
+@RequestMapping({"/api/v1/admin/connectors/dead-letters", "/api/admin/connectors/dead-letters"})
 @RequirePermission({"admin.connector.write"})
 public class DeadLetterController {
 
@@ -74,7 +75,7 @@ public class DeadLetterController {
     public ApiResponse<DeadLetterView> discard(
             @PathVariable String deadLetterId,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
-            @RequestBody DiscardRequest request) {
+            @Valid @RequestBody DiscardRequest request) {
         idempotency.requireKey(key);
         return ApiResponse.ok(DeadLetterDtos.view(
                 service.discard(deadLetterId, request == null ? null : request.reason())));

@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.tenant.TenantContext;
 
@@ -56,7 +57,15 @@ public class AuditController {
         this.anchorService = anchorService;
     }
 
-    @PostMapping("/api/audit/events")
+    /**
+     * 处理采集，入参依次为事件。
+     *
+     * @param event 事件
+     *
+     * @return 采集
+     */
+    @PostMapping({"/api/v1/audit/events", "/api/audit/events"})
+    @InternalEndpoint
     public ApiResponse<Map<String, String>> ingest(@RequestBody AuditEvent event) {
         AuditIngestService.IngestOutcome outcome = ingestService.ingest(event);
         return outcome.duplicate()
@@ -64,6 +73,13 @@ public class AuditController {
                 : ApiResponse.ok(Map.of("id", outcome.id()));
     }
 
+    /**
+     * 查询列表相关数据，入参依次为limit 入参。
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/api/audit/events")
     @RequirePermission({"audit.read", "admin.audit.read"})
     public ApiResponse<List<AuditRow>> list(@RequestParam(defaultValue = "50") int limit) {
@@ -71,12 +87,16 @@ public class AuditController {
         List<AuditRow> rows;
         if (TenantContext.isPlatformOperator()) {
             rows = jdbc.query("""
-                            SELECT * FROM audit_event ORDER BY occurred_at DESC LIMIT ?
+                            SELECT id, tenant_id, actor_id, actor_name, client_id, action, object_type, object_id,
+                                   result, detail, request_id, ip, occurred_at, chain_scope, chain_seq, prev_hash,
+                                   record_hash, hash_algo FROM audit_event ORDER BY occurred_at DESC LIMIT ?
                             """,
                     (rs, i) -> map(rs), size);
         } else {
             rows = jdbc.query("""
-                            SELECT * FROM audit_event WHERE tenant_id = ?
+                            SELECT id, tenant_id, actor_id, actor_name, client_id, action, object_type, object_id,
+                                   result, detail, request_id, ip, occurred_at, chain_scope, chain_seq, prev_hash,
+                                   record_hash, hash_algo FROM audit_event WHERE tenant_id = ?
                             ORDER BY occurred_at DESC LIMIT ?
                             """,
                     (rs, i) -> map(rs), TenantContext.tenantId(), size);
@@ -208,6 +228,11 @@ public class AuditController {
         return ApiResponse.ok(reports);
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     @GetMapping("/api/audit/summary")
     @RequirePermission({"audit.read", "admin.audit.read"})
     public ApiResponse<Summary> summary() {
@@ -282,11 +307,17 @@ public class AuditController {
                 ts == null ? null : ts.toInstant().toString());
     }
 
+    /**
+     * 审计记录，作为审计域内部传递的数据载体。
+     */
     public record AuditRow(String id, String tenantId, String actorName, String clientId,
                            String action, String objectType, String objectId, String result,
                            String detail, String requestId, String ip, String occurredAt) {
     }
 
+    /**
+     * 审计记录，作为审计域内部传递的数据载体。
+     */
     public record Summary(long total, long failures) {
     }
 }

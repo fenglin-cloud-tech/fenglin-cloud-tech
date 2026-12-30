@@ -3,6 +3,7 @@ package com.fenglin.cloud.fin;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,7 +35,7 @@ import com.fenglin.cloud.fin.FinTaxDtos.VerifyInvoiceRequest;
  */
 @Tag(name = "财务 · FinTax")
 @RestController
-@RequestMapping("/api/fin/tax")
+@RequestMapping({"/api/v1/fin/tax", "/api/fin/tax"})
 public class FinTaxController {
 
     private final FinTaxService taxService;
@@ -49,9 +50,16 @@ public class FinTaxController {
         return ApiResponse.ok(taxService.rates());
     }
 
+    /**
+     * 创建速率，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 速率
+     */
     @PostMapping("/rates")
     @RequirePermission({"fin:tax:write"})
-    public ApiResponse<TaxRate> createRate(@RequestBody CreateTaxRateRequest request) {
+    public ApiResponse<TaxRate> createRate(@Valid @RequestBody CreateTaxRateRequest request) {
         return ApiResponse.ok(taxService.createRate(request));
     }
 
@@ -66,22 +74,36 @@ public class FinTaxController {
         return ApiResponse.ok(taxService.invoices(direction, period, status, keyword, page, size));
     }
 
+    /**
+     * 处理发票，入参依次为发票。
+     *
+     * @param invoiceId 发票
+     *
+     * @return 发票
+     */
     @GetMapping("/invoices/{invoiceId}")
     @RequirePermission({"fin:tax:read"})
     public ApiResponse<TaxInvoice> invoice(@PathVariable String invoiceId) {
         return ApiResponse.ok(taxService.invoice(invoiceId));
     }
 
+    /**
+     * 创建发票，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @PostMapping("/invoices")
     @RequirePermission({"fin:tax:write"})
-    public ApiResponse<TaxInvoice> createInvoice(@RequestBody CreateTaxInvoiceRequest request) {
+    public ApiResponse<TaxInvoice> createInvoice(@Valid @RequestBody CreateTaxInvoiceRequest request) {
         return ApiResponse.ok(taxService.createInvoice(request));
     }
 
     @PostMapping("/invoices/{invoiceId}/verify")
     @RequirePermission({"fin:tax:file"})
     public ApiResponse<TaxVerification> verify(@PathVariable String invoiceId,
-                                               @RequestBody(required = false)
+                                               @Valid @RequestBody(required = false)
                                                VerifyInvoiceRequest request) {
         return ApiResponse.ok(taxService.verify(invoiceId, request));
     }
@@ -93,22 +115,36 @@ public class FinTaxController {
         return ApiResponse.ok(taxService.summaries(period, status));
     }
 
+    /**
+     * 处理相关数据，入参依次为summaryId 入参。
+     *
+     * @param summaryId summaryId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/summaries/{summaryId}")
     @RequirePermission({"fin:tax:read"})
     public ApiResponse<TaxSummary> summary(@PathVariable String summaryId) {
         return ApiResponse.ok(taxService.summary(summaryId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/summaries")
     @RequirePermission({"fin:tax:write"})
-    public ApiResponse<TaxSummary> generate(@RequestBody GenerateTaxSummaryRequest request) {
+    public ApiResponse<TaxSummary> generate(@Valid @RequestBody GenerateTaxSummaryRequest request) {
         return ApiResponse.ok(taxService.generate(request));
     }
 
     @PostMapping("/summaries/{summaryId}/file")
     @RequirePermission({"fin:tax:file"})
     public ApiResponse<TaxSummary> file(@PathVariable String summaryId,
-                                        @RequestBody(required = false) ActionRequest request) {
+                                        @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(taxService.file(summaryId, request));
     }
 
@@ -122,15 +158,29 @@ public class FinTaxController {
         return ApiResponse.ok(taxService.payments(summaryId, period, status, page, size));
     }
 
+    /**
+     * 处理支付，入参依次为支付。
+     *
+     * @param paymentId 支付
+     *
+     * @return 支付
+     */
     @GetMapping("/payments/{paymentId}")
     @RequirePermission({"fin:tax:read"})
     public ApiResponse<TaxPayment> payment(@PathVariable String paymentId) {
         return ApiResponse.ok(taxService.payment(paymentId));
     }
 
+    /**
+     * 创建支付，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 支付
+     */
     @PostMapping("/payments")
     @RequirePermission({"fin:tax:write"})
-    public ApiResponse<TaxPayment> createPayment(@RequestBody CreateTaxPaymentRequest request) {
+    public ApiResponse<TaxPayment> createPayment(@Valid @RequestBody CreateTaxPaymentRequest request) {
         return ApiResponse.ok(taxService.createPayment(request));
     }
 
@@ -138,7 +188,7 @@ public class FinTaxController {
     @RequirePermission({"fin:tax:file"})
     public ApiResponse<TaxPayment> confirmPayment(
             @PathVariable String paymentId,
-            @RequestBody(required = false) ActionRequest request) {
+            @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(taxService.confirmPayment(paymentId, request));
     }
 

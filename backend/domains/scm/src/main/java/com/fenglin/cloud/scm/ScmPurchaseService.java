@@ -104,6 +104,19 @@ public class ScmPurchaseService {
 
     // ---------------------------------------------------------------- 请购单
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态、页码、每页条数。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public RequisitionPage requisitions(String keyword, String status, String page, String size) {
         String tenantId = ScmSupport.requireTenant();
         int currentPage = ScmSupport.page(page);
@@ -126,7 +139,10 @@ public class ScmPurchaseService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Requisition> items = jdbc.query("SELECT * FROM scm_purchase_requisition" + where
+        List<Requisition> items = jdbc.query("SELECT id, tenant_id, requisition_no, title, department_id, "
+                + "department_name, applicant, required_date, status, currency, total_amount, remark, submitted_by, "
+                + "submitted_at, approved_by, approved_at, reject_reason, created_at, "
+                + "updated_at FROM scm_purchase_requisition" + where
                         + " ORDER BY requisition_no DESC LIMIT ? OFFSET ?",
                 ScmRepository.REQUISITION_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toRequisition(row, false)).toList();
@@ -134,11 +150,25 @@ public class ScmPurchaseService {
                 requisitionStatusCounts(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为requisitionId 入参。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @return 相关数据
+     */
     public Requisition requisition(String requisitionId) {
         String tenantId = ScmSupport.requireTenant();
         return toRequisition(requireRequisition(tenantId, requisitionId), true);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Requisition createRequisition(RequisitionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -178,6 +208,15 @@ public class ScmPurchaseService {
         return toRequisition(requireRequisition(tenantId, id), true);
     }
 
+    /**
+     * 更新相关数据，入参依次为requisitionId 入参、请求体。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Requisition updateRequisition(String requisitionId, RequisitionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -226,6 +265,15 @@ public class ScmPurchaseService {
         return toRequisition(requireRequisition(tenantId, requisitionId), true);
     }
 
+    /**
+     * 提交相关数据，入参依次为requisitionId 入参、请求体。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Requisition submitRequisition(String requisitionId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -248,6 +296,15 @@ public class ScmPurchaseService {
         return toRequisition(requireRequisition(tenantId, requisitionId), true);
     }
 
+    /**
+     * 审批通过相关数据，入参依次为requisitionId 入参、请求体。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Requisition approveRequisition(String requisitionId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -270,6 +327,15 @@ public class ScmPurchaseService {
         return toRequisition(requireRequisition(tenantId, requisitionId), true);
     }
 
+    /**
+     * 驳回相关数据，入参依次为requisitionId 入参、请求体。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Requisition rejectRequisition(String requisitionId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -292,6 +358,15 @@ public class ScmPurchaseService {
         return toRequisition(requireRequisition(tenantId, requisitionId), true);
     }
 
+    /**
+     * 关闭相关数据，入参依次为requisitionId 入参、请求体。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Requisition closeRequisition(String requisitionId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -310,6 +385,19 @@ public class ScmPurchaseService {
 
     // ---------------------------------------------------------------- 询价比价
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态、页码、每页条数。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public RfqPage rfqs(String keyword, String status, String page, String size) {
         String tenantId = ScmSupport.requireTenant();
         int currentPage = ScmSupport.page(page);
@@ -352,15 +440,31 @@ public class ScmPurchaseService {
                 rfqStatusCounts(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为rfqId 入参。
+     *
+     * @param rfqId rfqId 入参
+     *
+     * @return 相关数据
+     */
     public RfqDetail rfq(String rfqId) {
         String tenantId = ScmSupport.requireTenant();
         RfqRow row = requireRfq(tenantId, rfqId);
-        List<Quote> quotes = jdbc.query("SELECT * FROM scm_purchase_quote WHERE tenant_id = ?"
+        List<Quote> quotes = jdbc.query("SELECT id, tenant_id, rfq_id, supplier_id, supplier_name, quote_no, "
+                + "lead_days, valid_until, total_amount, selected, status, remark, "
+                + "created_at FROM scm_purchase_quote WHERE tenant_id = ?"
                         + " AND rfq_id = ? ORDER BY total_amount", ScmRepository.QUOTE_MAPPER, tenantId,
                 rfqId).stream().map(quote -> toQuote(quote, true)).toList();
         return new RfqDetail(toRfq(row, quotes.size()), quotes);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Rfq createRfq(RfqRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -387,6 +491,15 @@ public class ScmPurchaseService {
         return toRfq(requireRfq(tenantId, id), 0);
     }
 
+    /**
+     * 新增报价，入参依次为rfqId 入参、请求体。
+     *
+     * @param rfqId rfqId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 报价
+     */
     @Transactional
     public Quote addQuote(String rfqId, QuoteRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -452,7 +565,9 @@ public class ScmPurchaseService {
         }
         audit(tenantId, "SCM_RFQ_QUOTE", quoteId,
                 "询价单 " + rfq.rfqNo() + " 录入报价 " + quoteNo + "，合计=" + total);
-        return toQuote(jdbc.query("SELECT * FROM scm_purchase_quote WHERE tenant_id = ? AND id = ?",
+        return toQuote(jdbc.query("SELECT id, tenant_id, rfq_id, supplier_id, supplier_name, quote_no, lead_days, "
+                + "valid_until, total_amount, selected, status, remark, "
+                + "created_at FROM scm_purchase_quote WHERE tenant_id = ? AND id = ?",
                 ScmRepository.QUOTE_MAPPER, tenantId, quoteId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("报价不存在：" + quoteId)), true);
     }
@@ -469,7 +584,8 @@ public class ScmPurchaseService {
                     + ScmSupport.rfqStatusLabel(rfq.status()));
         }
         String quoteId = ScmSupport.requireText(request == null ? null : request.quoteId(), "报价");
-        QuoteRow quote = jdbc.query("SELECT * FROM scm_purchase_quote"
+        QuoteRow quote = jdbc.query("SELECT id, tenant_id, rfq_id, supplier_id, supplier_name, quote_no, lead_days, "
+                + "valid_until, total_amount, selected, status, remark, created_at FROM scm_purchase_quote"
                         + " WHERE tenant_id = ? AND rfq_id = ? AND id = ?", ScmRepository.QUOTE_MAPPER,
                 tenantId, rfqId, quoteId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("报价不存在或不属于该询价单：" + quoteId));
@@ -551,18 +667,35 @@ public class ScmPurchaseService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<PurchaseOrder> items = jdbc.query("SELECT * FROM scm_purchase_order" + where
+        List<PurchaseOrder> items = jdbc.query("SELECT id, tenant_id, order_no, requisition_id, rfq_id, supplier_id, "
+                + "supplier_code, supplier_name, contract_id, order_date, expected_date, status, currency, "
+                + "amount_net, tax_amount, total_amount, payment_terms, remark, submitted_by, submitted_at, "
+                + "approved_by, approved_at, cancel_reason, created_at, updated_at FROM scm_purchase_order" + where
                         + " ORDER BY order_no DESC LIMIT ? OFFSET ?", ScmRepository.ORDER_MAPPER,
                 pageArgs.toArray()).stream().map(row -> toOrder(row, false)).toList();
         return new PurchaseOrderPage(items, total == null ? 0 : total, currentPage, pageSize,
                 orderStatusCounts(tenantId));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     public PurchaseOrder order(String orderId) {
         String tenantId = ScmSupport.requireTenant();
         return toOrder(requireOrder(tenantId, orderId), true);
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public PurchaseOrder createOrder(PurchaseOrderRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -610,6 +743,15 @@ public class ScmPurchaseService {
         return toOrder(requireOrder(tenantId, id), true);
     }
 
+    /**
+     * 提交订单，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public PurchaseOrder submitOrder(String orderId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -695,6 +837,15 @@ public class ScmPurchaseService {
         return toOrder(approved, true);
     }
 
+    /**
+     * 取消订单，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public PurchaseOrder cancelOrder(String orderId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -742,6 +893,19 @@ public class ScmPurchaseService {
 
     // ---------------------------------------------------------------- 收货与退货
 
+    /**
+     * 处理相关数据，入参依次为订单标识、类型、页码、每页条数。
+     *
+     * @param orderId 订单标识
+     *
+     * @param type 类型
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public ReceiptPage receipts(String orderId, String type, String page, String size) {
         String tenantId = ScmSupport.requireTenant();
         int currentPage = ScmSupport.page(page);
@@ -762,17 +926,36 @@ public class ScmPurchaseService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<GoodsReceipt> items = jdbc.query("SELECT * FROM scm_goods_receipt" + where
+        List<GoodsReceipt> items = jdbc.query("SELECT id, tenant_id, receipt_no, type, status, order_id, order_no, "
+                + "supplier_id, supplier_name, warehouse_id, receipt_date, total_amount, operator, remark, "
+                + "created_at, confirmed_at, ap_invoice_id, ap_invoice_no, "
+                + "ap_sync_status FROM scm_goods_receipt" + where
                         + " ORDER BY receipt_no DESC LIMIT ? OFFSET ?", ScmRepository.RECEIPT_MAPPER,
                 pageArgs.toArray()).stream().map(row -> toReceipt(row, false)).toList();
         return new ReceiptPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为receiptId 入参。
+     *
+     * @param receiptId receiptId 入参
+     *
+     * @return 相关数据
+     */
     public GoodsReceipt receipt(String receiptId) {
         String tenantId = ScmSupport.requireTenant();
         return toReceipt(requireReceipt(tenantId, receiptId), true);
     }
 
+    /**
+     * 创建相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public GoodsReceipt createReceipt(String orderId, ReceiptRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -945,6 +1128,15 @@ public class ScmPurchaseService {
 
     // ---------------------------------------------------------------- 价格库
 
+    /**
+     * 处理相关数据，入参依次为materialId 入参、编码。
+     *
+     * @param materialId materialId 入参
+     *
+     * @param materialCode 编码
+     *
+     * @return 相关数据
+     */
     public List<PriceRecord> prices(String materialId, String materialCode) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -958,7 +1150,9 @@ public class ScmPurchaseService {
             where.append(" AND material_code = ?");
             args.add(materialCode.trim());
         }
-        return jdbc.query("SELECT * FROM scm_price_library" + where
+        return jdbc.query("SELECT id, tenant_id, material_id, material_code, material_name, supplier_id, "
+                + "supplier_name, price, currency, effective_from, effective_to, source, source_ref, "
+                + "created_at FROM scm_price_library" + where
                         + " ORDER BY created_at DESC LIMIT 100", ScmRepository.PRICE_MAPPER,
                 args.toArray()).stream().map(this::toPrice).toList();
     }
@@ -966,47 +1160,65 @@ public class ScmPurchaseService {
     // ---------------------------------------------------------------- 内部方法
 
     private RequisitionRow requireRequisition(String tenantId, String requisitionId) {
-        return jdbc.query("SELECT * FROM scm_purchase_requisition WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, requisition_no, title, department_id, department_name, applicant, "
+                + "required_date, status, currency, total_amount, remark, submitted_by, submitted_at, approved_by, "
+                + "approved_at, reject_reason, created_at, "
+                + "updated_at FROM scm_purchase_requisition WHERE tenant_id = ? AND id = ?",
                         ScmRepository.REQUISITION_MAPPER, tenantId, requisitionId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("请购单不存在：" + requisitionId));
     }
 
     private RfqRow requireRfq(String tenantId, String rfqId) {
-        return jdbc.query("SELECT * FROM scm_purchase_rfq WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, rfq_no, requisition_id, title, status, deadline, buyer, "
+                + "awarded_supplier_id, awarded_supplier_name, awarded_quote_id, remark, created_at, "
+                + "updated_at FROM scm_purchase_rfq WHERE tenant_id = ? AND id = ?",
                         ScmRepository.RFQ_MAPPER, tenantId, rfqId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("询价单不存在：" + rfqId));
     }
 
     private OrderRow requireOrder(String tenantId, String orderId) {
-        return jdbc.query("SELECT * FROM scm_purchase_order WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, order_no, requisition_id, rfq_id, supplier_id, supplier_code, "
+                + "supplier_name, contract_id, order_date, expected_date, status, currency, amount_net, tax_amount, "
+                + "total_amount, payment_terms, remark, submitted_by, submitted_at, approved_by, approved_at, "
+                + "cancel_reason, created_at, updated_at FROM scm_purchase_order WHERE tenant_id = ? AND id = ?",
                         ScmRepository.ORDER_MAPPER, tenantId, orderId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("采购订单不存在：" + orderId));
     }
 
     private ReceiptRow requireReceipt(String tenantId, String receiptId) {
-        return jdbc.query("SELECT * FROM scm_goods_receipt WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, receipt_no, type, status, order_id, order_no, supplier_id, "
+                + "supplier_name, warehouse_id, receipt_date, total_amount, operator, remark, created_at, "
+                + "confirmed_at, ap_invoice_id, ap_invoice_no, "
+                + "ap_sync_status FROM scm_goods_receipt WHERE tenant_id = ? AND id = ?",
                         ScmRepository.RECEIPT_MAPPER, tenantId, receiptId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("收货单不存在：" + receiptId));
     }
 
     private List<RequisitionLineRow> requisitionLines(String tenantId, String requisitionId) {
-        return jdbc.query("SELECT * FROM scm_purchase_requisition_line WHERE tenant_id = ?"
+        return jdbc.query("SELECT id, tenant_id, requisition_id, line_no, material_id, material_code, material_name, "
+                + "spec, unit, quantity, estimated_unit_price, amount, remark, created_at, "
+                + "updated_at FROM scm_purchase_requisition_line WHERE tenant_id = ?"
                         + " AND requisition_id = ? ORDER BY line_no", ScmRepository.REQUISITION_LINE_MAPPER,
                 tenantId, requisitionId);
     }
 
     private List<QuoteLineRow> quoteLines(String tenantId, String quoteId) {
-        return jdbc.query("SELECT * FROM scm_purchase_quote_line WHERE tenant_id = ? AND quote_id = ?"
+        return jdbc.query("SELECT id, tenant_id, quote_id, material_id, material_code, material_name, unit, "
+                + "quantity, unit_price, amount FROM scm_purchase_quote_line WHERE tenant_id = ? AND quote_id = ?"
                         + " ORDER BY material_code", ScmRepository.QUOTE_LINE_MAPPER, tenantId, quoteId);
     }
 
     private List<OrderLineRow> orderLines(String tenantId, String orderId) {
-        return jdbc.query("SELECT * FROM scm_purchase_order_line WHERE tenant_id = ? AND order_id = ?"
+        return jdbc.query("SELECT id, tenant_id, order_id, line_no, material_id, material_code, material_name, spec, "
+                + "unit, quantity, received_quantity, unit_price, amount, created_at, "
+                + "updated_at FROM scm_purchase_order_line WHERE tenant_id = ? AND order_id = ?"
                         + " ORDER BY line_no", ScmRepository.ORDER_LINE_MAPPER, tenantId, orderId);
     }
 
     private List<ReceiptLineRow> receiptLines(String tenantId, String receiptId) {
-        return jdbc.query("SELECT * FROM scm_goods_receipt_line WHERE tenant_id = ? AND receipt_id = ?"
+        return jdbc.query("SELECT id, tenant_id, receipt_id, order_line_id, material_id, material_code, "
+                + "material_name, unit, quantity, unit_price, amount, batch_no, location_id, remark, "
+                + "created_at FROM scm_goods_receipt_line WHERE tenant_id = ? AND receipt_id = ?"
                         + " ORDER BY material_code", ScmRepository.RECEIPT_LINE_MAPPER, tenantId,
                 receiptId);
     }

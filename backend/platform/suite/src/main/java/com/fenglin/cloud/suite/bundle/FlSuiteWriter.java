@@ -30,6 +30,9 @@ public final class FlSuiteWriter {
     private FlSuiteWriter() {
     }
 
+    /**
+     * 签名器记录，作为套件域内部传递的数据载体。
+     */
     public record Signer(String algorithm, String keyId, String privateKeyBase64) {
     }
 

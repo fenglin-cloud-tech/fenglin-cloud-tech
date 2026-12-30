@@ -3,6 +3,7 @@ package com.fenglin.cloud.crm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,7 +44,7 @@ import com.fenglin.cloud.crm.CrmMarketingDtos.SegmentRequest;
  */
 @Tag(name = "客户关系 · CrmMarketing")
 @RestController
-@RequestMapping("/api/crm")
+@RequestMapping({"/api/v1/crm", "/api/crm"})
 public class CrmMarketingController {
 
     private final CrmMemberService memberService;
@@ -73,12 +74,26 @@ public class CrmMarketingController {
         return ApiResponse.ok(memberService.members(keyword, levelCode, status, page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/members")
     @RequirePermission({"crm:member:write"})
-    public ApiResponse<Member> createMember(@RequestBody MemberRequest request) {
+    public ApiResponse<Member> createMember(@Valid @RequestBody MemberRequest request) {
         return ApiResponse.ok(memberService.create(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为memberId 入参。
+     *
+     * @param memberId memberId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/members/{memberId}")
     @RequirePermission({"crm:member:read"})
     public ApiResponse<Member> member(@PathVariable String memberId) {
@@ -88,14 +103,14 @@ public class CrmMarketingController {
     @PutMapping("/members/{memberId}")
     @RequirePermission({"crm:member:write"})
     public ApiResponse<Member> updateMember(@PathVariable String memberId,
-                                            @RequestBody MemberRequest request) {
+                                            @Valid @RequestBody MemberRequest request) {
         return ApiResponse.ok(memberService.update(memberId, request));
     }
 
     @PostMapping("/members/{memberId}/points")
     @RequirePermission({"crm:member:write"})
     public ApiResponse<Member> adjustPoints(@PathVariable String memberId,
-                                            @RequestBody PointsRequest request) {
+                                            @Valid @RequestBody PointsRequest request) {
         return ApiResponse.ok(memberService.adjustPoints(memberId, request));
     }
 
@@ -110,7 +125,7 @@ public class CrmMarketingController {
     @PostMapping("/members/{memberId}/level")
     @RequirePermission({"crm:member:write"})
     public ApiResponse<Member> changeLevel(@PathVariable String memberId,
-                                           @RequestBody LevelRequest request) {
+                                           @Valid @RequestBody LevelRequest request) {
         return ApiResponse.ok(memberService.changeLevel(memberId, request));
     }
 
@@ -126,12 +141,26 @@ public class CrmMarketingController {
         return ApiResponse.ok(memberService.coupons(keyword, status, memberId, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/coupons")
     @RequirePermission({"crm:member:write"})
-    public ApiResponse<Coupon> issueCoupon(@RequestBody CouponRequest request) {
+    public ApiResponse<Coupon> issueCoupon(@Valid @RequestBody CouponRequest request) {
         return ApiResponse.ok(memberService.issueCoupon(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为couponId 入参。
+     *
+     * @param couponId couponId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/coupons/{couponId}/redeem")
     @RequirePermission({"crm:member:write"})
     public ApiResponse<Coupon> redeemCoupon(@PathVariable String couponId) {
@@ -146,9 +175,16 @@ public class CrmMarketingController {
         return ApiResponse.ok(campaignService.segments());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/segments")
     @RequirePermission({"crm:campaign:write"})
-    public ApiResponse<Segment> createSegment(@RequestBody SegmentRequest request) {
+    public ApiResponse<Segment> createSegment(@Valid @RequestBody SegmentRequest request) {
         return ApiResponse.ok(campaignService.createSegment(request));
     }
 
@@ -161,24 +197,52 @@ public class CrmMarketingController {
         return ApiResponse.ok(campaignService.campaigns(keyword, status, page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/campaigns")
     @RequirePermission({"crm:campaign:write"})
-    public ApiResponse<Campaign> createCampaign(@RequestBody CampaignRequest request) {
+    public ApiResponse<Campaign> createCampaign(@Valid @RequestBody CampaignRequest request) {
         return ApiResponse.ok(campaignService.create(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为campaignId 入参。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/campaigns/{campaignId}")
     @RequirePermission({"crm:campaign:read"})
     public ApiResponse<Campaign> campaign(@PathVariable String campaignId) {
         return ApiResponse.ok(campaignService.detail(campaignId));
     }
 
+    /**
+     * 处理相关数据，入参依次为campaignId 入参。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/campaigns/{campaignId}/launch")
     @RequirePermission({"crm:campaign:write"})
     public ApiResponse<Campaign> launchCampaign(@PathVariable String campaignId) {
         return ApiResponse.ok(campaignService.launch(campaignId));
     }
 
+    /**
+     * 处理相关数据，入参依次为campaignId 入参。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/campaigns/{campaignId}/members")
     @RequirePermission({"crm:campaign:read"})
     public ApiResponse<List<CampaignMember>> campaignMembers(@PathVariable String campaignId) {
@@ -188,17 +252,24 @@ public class CrmMarketingController {
     @PostMapping("/campaigns/{campaignId}/members")
     @RequirePermission({"crm:campaign:write"})
     public ApiResponse<CampaignMember> addCampaignMember(@PathVariable String campaignId,
-                                                         @RequestBody CampaignMemberRequest request) {
+                                                         @Valid @RequestBody CampaignMemberRequest request) {
         return ApiResponse.ok(campaignService.addMember(campaignId, request));
     }
 
     @PostMapping("/campaigns/{campaignId}/metrics")
     @RequirePermission({"crm:campaign:write"})
     public ApiResponse<CampaignMetric> recordMetric(@PathVariable String campaignId,
-                                                    @RequestBody MetricRequest request) {
+                                                    @Valid @RequestBody MetricRequest request) {
         return ApiResponse.ok(campaignService.recordMetric(campaignId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为campaignId 入参。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/campaigns/{campaignId}/roi")
     @RequirePermission({"crm:campaign:read"})
     public ApiResponse<CampaignRoi> campaignRoi(@PathVariable String campaignId) {
@@ -217,7 +288,7 @@ public class CrmMarketingController {
     @PostMapping("/marketing-events")
     @RequirePermission({"crm:campaign:write"})
     public ApiResponse<MarketingEvent> recordMarketingEvent(
-            @RequestBody MarketingEventRequest request) {
+            @Valid @RequestBody MarketingEventRequest request) {
         return ApiResponse.ok(campaignService.recordMarketingEvent(request));
     }
 }

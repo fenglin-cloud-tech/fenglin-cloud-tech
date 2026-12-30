@@ -24,6 +24,13 @@ public final class SemVer implements Comparable<SemVer> {
         this.prerelease = prerelease;
     }
 
+    /**
+     * 解析相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static SemVer parse(String value) {
         if (value == null) {
             throw new IllegalArgumentException("版本号不能为空");
@@ -36,6 +43,13 @@ public final class SemVer implements Comparable<SemVer> {
                 Integer.parseInt(matcher.group(3)), matcher.group(4));
     }
 
+    /**
+     * 判断相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static boolean isValid(String value) {
         return value != null && PATTERN.matcher(value.trim()).matches();
     }

@@ -84,6 +84,9 @@ public class SuiteCatalogLoader {
         this.registryRepository = registryRepository;
     }
 
+    /**
+     * 载入相关数据。
+     */
     @EventListener(ApplicationReadyEvent.class)
     public void loadOnStartup() {
         reload();
@@ -137,6 +140,13 @@ public class SuiteCatalogLoader {
         return dir == null ? "" : dir.toString();
     }
 
+    /**
+     * 解析目录，入参依次为configured 入参。
+     *
+     * @param configured configured 入参
+     *
+     * @return 目录
+     */
     public static Path resolveCatalogDir(String configured) {
         String value = configured == null || configured.isBlank() ? "industry-suites" : configured;
         Path direct = Path.of(value);
@@ -537,6 +547,13 @@ public class SuiteCatalogLoader {
 
     // ---------------------------------------------------------------- 输出清单
 
+    /**
+     * 处理相关数据，入参依次为definition 入参。
+     *
+     * @param definition definition 入参
+     *
+     * @return 相关数据
+     */
     public static Map<String, Object> manifestOf(SuiteDefinition definition) {
         Map<String, Object> manifest = new LinkedHashMap<>();
         manifest.put("schemaVersion", 1);

@@ -32,11 +32,25 @@ public class IsolationCapacityService {
         this.properties = properties;
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record TargetPlacement(int level, String clusterCode, String databaseName,
                                   String schemaName, String dsnSecretRef, int maxPoolSize,
                                   String region, String instanceCode) {
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、targetLevel 入参、region 入参。
+     *
+     * @param tenant 租户标识
+     *
+     * @param targetLevel targetLevel 入参
+     *
+     * @param region region 入参
+     *
+     * @return 相关数据
+     */
     public TargetPlacement planTarget(TenantRow tenant, int targetLevel, String region) {
         if (targetLevel == TenantRoute.LEVEL_L1) {
             int used = repository.countRoutesByLevelAndCluster(TenantRoute.LEVEL_L1,
@@ -110,6 +124,13 @@ public class IsolationCapacityService {
         return name.length() <= 64 ? name : name.substring(0, 64);
     }
 
+    /**
+     * 处理相关数据，入参依次为level 入参。
+     *
+     * @param level level 入参
+     *
+     * @return 相关数据
+     */
     public static String levelName(int level) {
         return switch (level) {
             case TenantRoute.LEVEL_L0 -> "L0";
@@ -120,6 +141,13 @@ public class IsolationCapacityService {
         };
     }
 
+    /**
+     * 解析相关数据，入参依次为level 入参。
+     *
+     * @param level level 入参
+     *
+     * @return 相关数据
+     */
     public static int parseLevel(String level) {
         if (level == null) {
             throw IsolationErrors.targetUnsupported("隔离等级不能为空");

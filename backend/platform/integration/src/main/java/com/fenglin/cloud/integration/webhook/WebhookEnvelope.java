@@ -49,6 +49,13 @@ public final class WebhookEnvelope {
         return envelope;
     }
 
+    /**
+     * 处理相关数据，入参依次为事件。
+     *
+     * @param event 事件
+     *
+     * @return 相关数据
+     */
     public static String operation(String event) {
         return switch (event) {
             case "created" -> "CREATED";

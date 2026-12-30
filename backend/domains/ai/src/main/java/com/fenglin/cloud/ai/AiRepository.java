@@ -63,8 +63,19 @@ public class AiRepository {
 
     // ---------------------------------------------------------------- 预测模型
 
+    /**
+     * 查询模型，入参依次为租户标识、targetType 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param targetType targetType 入参
+     *
+     * @return 模型
+     */
     public List<ModelProfile> findModelProfiles(String tenantId, String targetType) {
-        StringBuilder sql = new StringBuilder("SELECT * FROM ai_model_profile WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, code, name, target_type, algorithm, "
+                + "window_size, alpha, confidence_level, min_history_points, status, description, model_version, "
+                + "updated_by, created_at, updated_at FROM ai_model_profile WHERE tenant_id = ?");
         List<Object> params = new ArrayList<>();
         params.add(tenantId);
         if (targetType != null && !targetType.isBlank()) {
@@ -75,9 +86,20 @@ public class AiRepository {
         return jdbc.query(sql.toString(), (rs, i) -> mapModelProfile(rs), params.toArray());
     }
 
+    /**
+     * 查询模型档案，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param idOrCode 编码
+     *
+     * @return 模型档案
+     */
     public Optional<ModelProfile> findModelProfile(String tenantId, String idOrCode) {
         return jdbc.query("""
-                        SELECT * FROM ai_model_profile
+                        SELECT id, tenant_id, code, name, target_type, algorithm, window_size, alpha,
+                               confidence_level, min_history_points, status, description, model_version, updated_by,
+                               created_at, updated_at FROM ai_model_profile
                         WHERE tenant_id = ? AND (id = ? OR code = ?)
                         """,
                 (rs, i) -> mapModelProfile(rs), tenantId, idOrCode, idOrCode).stream().findFirst();
@@ -86,7 +108,9 @@ public class AiRepository {
     public Optional<ModelProfile> findModelProfileByAlgorithm(String tenantId, String targetType,
                                                               String algorithm) {
         return jdbc.query("""
-                        SELECT * FROM ai_model_profile
+                        SELECT id, tenant_id, code, name, target_type, algorithm, window_size, alpha,
+                               confidence_level, min_history_points, status, description, model_version, updated_by,
+                               created_at, updated_at FROM ai_model_profile
                         WHERE tenant_id = ? AND target_type = ? AND algorithm = ? AND status = 'ACTIVE'
                         ORDER BY code LIMIT 1
                         """,
@@ -94,6 +118,13 @@ public class AiRepository {
                 .findFirst();
     }
 
+    /**
+     * 更新模型档案，入参依次为租户标识、档案。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param profile 档案
+     */
     public void updateModelProfile(String tenantId, ModelProfile profile) {
         jdbc.update("""
                         UPDATE ai_model_profile SET name = ?, algorithm = ?, window_size = ?,
@@ -144,6 +175,15 @@ public class AiRepository {
                 tenantId, seriesType, subjectType, subjectId).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、seriesTypes 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param seriesTypes seriesTypes 入参
+     *
+     * @return 相关数据
+     */
     public List<SeriesRow> findSeriesHeaders(String tenantId, List<String> seriesTypes) {
         List<Object> params = new ArrayList<>();
         params.add(tenantId);
@@ -188,12 +228,22 @@ public class AiRepository {
                 tenantId, seriesType);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public Optional<String> latestPeriod(String tenantId) {
         return jdbc.query("SELECT MAX(period) AS period FROM ai_observation WHERE tenant_id = ?",
                 (rs, i) -> rs.getString("period"), tenantId).stream()
                 .filter(value -> value != null && !value.isBlank()).findFirst();
     }
 
+    /**
+     * 智能应用记录，作为智能应用域内部传递的数据载体。
+     */
     public record SeriesRow(String seriesType, String subjectType, String subjectId,
                             String subjectName) {
     }
@@ -271,8 +321,21 @@ public class AiRepository {
         return true;
     }
 
+    /**
+     * 查询预测，入参依次为租户标识、runId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param runId runId 入参
+     *
+     * @return 预测
+     */
     public Optional<ForecastRun> findForecastRun(String tenantId, String runId) {
-        return jdbc.query("SELECT * FROM ai_forecast_run WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, run_no, target_type, subject_type, subject_id, subject_name, "
+                + "algorithm, model_code, horizon, period_from, period_to, history_points, backtest_points, "
+                + "confidence_level, mape, bias_rate, accuracy_rate, backtest_json, parameters_json, status, "
+                + "triggered_by, source_run_id, operator_id, operator_name, created_at, "
+                + "completed_at FROM ai_forecast_run WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapForecastRun(rs), tenantId, runId).stream().findFirst();
     }
 
@@ -282,11 +345,26 @@ public class AiRepository {
         String where = forecastRunWhere(tenantId, targetType, subjectId, params);
         params.add(limit);
         params.add(offset);
-        return jdbc.query("SELECT * FROM ai_forecast_run" + where
+        return jdbc.query("SELECT id, tenant_id, run_no, target_type, subject_type, subject_id, subject_name, "
+                + "algorithm, model_code, horizon, period_from, period_to, history_points, backtest_points, "
+                + "confidence_level, mape, bias_rate, accuracy_rate, backtest_json, parameters_json, status, "
+                + "triggered_by, source_run_id, operator_id, operator_name, created_at, "
+                + "completed_at FROM ai_forecast_run" + where
                         + " ORDER BY created_at DESC, run_no DESC LIMIT ? OFFSET ?",
                 (rs, i) -> mapForecastRun(rs), params.toArray());
     }
 
+    /**
+     * 统计预测，入参依次为租户标识、targetType 入参、subjectId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param targetType targetType 入参
+     *
+     * @param subjectId subjectId 入参
+     *
+     * @return 预测
+     */
     public int countForecastRuns(String tenantId, String targetType, String subjectId) {
         List<Object> params = new ArrayList<>();
         String where = forecastRunWhere(tenantId, targetType, subjectId, params);
@@ -310,9 +388,19 @@ public class AiRepository {
         return where.toString();
     }
 
+    /**
+     * 查询预测，入参依次为租户标识、runId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param runId runId 入参
+     *
+     * @return 预测
+     */
     public List<ForecastPoint> findForecastPoints(String tenantId, String runId) {
         return jdbc.query("""
-                        SELECT * FROM ai_forecast_point WHERE tenant_id = ? AND run_id = ?
+                        SELECT id, tenant_id, run_id, period, forecast_value, lower_bound, upper_bound, actual_value,
+                               created_at FROM ai_forecast_point WHERE tenant_id = ? AND run_id = ?
                         ORDER BY period
                         """,
                 (rs, i) -> new ForecastPoint(rs.getString("period"),
@@ -321,9 +409,22 @@ public class AiRepository {
                 tenantId, runId);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、targetType 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param targetType targetType 入参
+     *
+     * @return 相关数据
+     */
     public Optional<ForecastRun> findLatestRun(String tenantId, String targetType) {
         return jdbc.query("""
-                        SELECT * FROM ai_forecast_run WHERE tenant_id = ? AND target_type = ?
+                        SELECT id, tenant_id, run_no, target_type, subject_type, subject_id, subject_name, algorithm,
+                               model_code, horizon, period_from, period_to, history_points, backtest_points,
+                               confidence_level, mape, bias_rate, accuracy_rate, backtest_json, parameters_json,
+                               status, triggered_by, source_run_id, operator_id, operator_name, created_at,
+                               completed_at FROM ai_forecast_run WHERE tenant_id = ? AND target_type = ?
                         ORDER BY created_at DESC LIMIT 1
                         """,
                 (rs, i) -> mapForecastRun(rs), tenantId, targetType).stream().findFirst();
@@ -345,6 +446,13 @@ public class AiRepository {
                 AiSupport.iso(rs.getTimestamp("completed_at")));
     }
 
+    /**
+     * 处理相关数据，入参依次为JSON。
+     *
+     * @param json JSON
+     *
+     * @return 相关数据
+     */
     public List<BacktestSample> readBacktest(String json) {
         if (json == null || json.isBlank()) {
             return List.of();
@@ -356,6 +464,15 @@ public class AiRepository {
         }
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、runId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param runId runId 入参
+     *
+     * @return 相关数据
+     */
     public List<BacktestSample> findBacktest(String tenantId, String runId) {
         return jdbc.query("""
                         SELECT backtest_json FROM ai_forecast_run WHERE tenant_id = ? AND id = ?
@@ -365,17 +482,37 @@ public class AiRepository {
 
     // ---------------------------------------------------------------- 风险模型
 
+    /**
+     * 查询模型，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param idOrCode 编码
+     *
+     * @return 模型
+     */
     public Optional<RiskModelRow> findRiskModel(String tenantId, String idOrCode) {
         return jdbc.query("""
-                        SELECT * FROM ai_risk_model
+                        SELECT id, tenant_id, code, name, risk_type, weights_json, thresholds_json, status,
+                               description, model_version, updated_by, created_at, updated_at FROM ai_risk_model
                         WHERE tenant_id = ? AND (id = ? OR code = ?)
                         """,
                 (rs, i) -> mapRiskModel(rs), tenantId, idOrCode, idOrCode).stream().findFirst();
     }
 
+    /**
+     * 查询模型，入参依次为租户标识、riskType 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param riskType riskType 入参
+     *
+     * @return 模型
+     */
     public Optional<RiskModelRow> findRiskModelByType(String tenantId, String riskType) {
         return jdbc.query("""
-                        SELECT * FROM ai_risk_model
+                        SELECT id, tenant_id, code, name, risk_type, weights_json, thresholds_json, status,
+                               description, model_version, updated_by, created_at, updated_at FROM ai_risk_model
                         WHERE tenant_id = ? AND risk_type = ? AND status = 'ACTIVE'
                         ORDER BY code LIMIT 1
                         """,
@@ -400,6 +537,9 @@ public class AiRepository {
                 rs.getInt("model_version"));
     }
 
+    /**
+     * 模型记录，作为智能应用域内部传递的数据载体。
+     */
     public record RiskModelRow(String id, String code, String name, String riskType,
                                String weightsJson, String thresholdsJson, String status,
                                int modelVersion) {
@@ -407,6 +547,17 @@ public class AiRepository {
 
     // ---------------------------------------------------------------- 客户流失评分
 
+    /**
+     * 查询相关数据，入参依次为租户标识、level 入参、检索关键字。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param level level 入参
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<ChurnScore> findChurnScores(String tenantId, String level, String keyword) {
         List<Object> params = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -422,17 +573,40 @@ public class AiRepository {
             params.add(like);
         }
         where.append(" ORDER BY score DESC, customer_id");
-        return jdbc.query("SELECT * FROM ai_churn_score" + where,
+        return jdbc.query("SELECT id, tenant_id, customer_id, customer_name, region, level, score, activity_score, "
+                + "frequency_score, decline_score, complaint_score, order_count_recent, order_count_previous, "
+                + "amount_recent, amount_previous, complaint_count, ticket_count, last_order_period, features_json, "
+                + "model_code, evaluated_at, created_at, updated_at FROM ai_churn_score" + where,
                 (rs, i) -> mapChurn(rs), params.toArray());
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、客户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param customerId 客户标识
+     *
+     * @return 相关数据
+     */
     public Optional<ChurnScore> findChurnScore(String tenantId, String customerId) {
         return jdbc.query("""
-                        SELECT * FROM ai_churn_score WHERE tenant_id = ? AND customer_id = ?
+                        SELECT id, tenant_id, customer_id, customer_name, region, level, score, activity_score,
+                               frequency_score, decline_score, complaint_score, order_count_recent,
+                               order_count_previous, amount_recent, amount_previous, complaint_count, ticket_count,
+                               last_order_period, features_json, model_code, evaluated_at, created_at,
+                               updated_at FROM ai_churn_score WHERE tenant_id = ? AND customer_id = ?
                         """,
                 (rs, i) -> mapChurn(rs), tenantId, customerId).stream().findFirst();
     }
 
+    /**
+     * 更新相关数据，入参依次为租户标识、score 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param score score 入参
+     */
     public void updateChurnScore(String tenantId, ChurnScore score) {
         jdbc.update("""
                         UPDATE ai_churn_score SET level = ?, score = ?, activity_score = ?,
@@ -448,6 +622,15 @@ public class AiRepository {
 
 
 
+    /**
+     * 处理相关数据，入参依次为租户标识、limit 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public String highRiskCustomerNames(String tenantId, int limit) {
         List<String> names = jdbc.query("""
                         SELECT customer_name FROM ai_churn_score
@@ -499,10 +682,19 @@ public class AiRepository {
         }
         where.append(" ORDER BY detected_at DESC, period DESC LIMIT ?");
         params.add(limit);
-        return jdbc.query("SELECT * FROM ai_anomaly_point" + where,
+        return jdbc.query("SELECT id, tenant_id, series_type, subject_id, subject_name, period, actual_value, "
+                + "expected_value, deviation_rate, zscore, direction, severity, method, detected_at, "
+                + "created_at FROM ai_anomaly_point" + where,
                 (rs, i) -> mapAnomaly(rs), params.toArray());
     }
 
+    /**
+     * 保存相关数据，入参依次为租户标识、point 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param point point 入参
+     */
     public void upsertAnomaly(String tenantId, AnomalyPoint point) {
         Integer existing = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM ai_anomaly_point
@@ -547,6 +739,17 @@ public class AiRepository {
 
     // ---------------------------------------------------------------- 风险预警
 
+    /**
+     * 处理相关数据，入参依次为租户标识、riskType 入参、来源。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param riskType riskType 入参
+     *
+     * @param sourceId 来源
+     *
+     * @return 相关数据
+     */
     public boolean alertExists(String tenantId, String riskType, String sourceId) {
         Integer count = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM ai_risk_alert
@@ -555,6 +758,13 @@ public class AiRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 写入相关数据，入参依次为租户标识、alert 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param alert alert 入参
+     */
     public void insertAlert(String tenantId, RiskAlert alert) {
         jdbc.update("""
                         INSERT INTO ai_risk_alert (id, tenant_id, alert_no, risk_type, source_id,
@@ -572,6 +782,17 @@ public class AiRepository {
                 Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、状态、riskType 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param status 状态
+     *
+     * @param riskType riskType 入参
+     *
+     * @return 相关数据
+     */
     public List<RiskAlert> findAlerts(String tenantId, String status, String riskType) {
         List<Object> params = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -585,15 +806,38 @@ public class AiRepository {
             params.add(riskType.trim().toUpperCase());
         }
         where.append(" ORDER BY detected_at DESC, alert_no DESC");
-        return jdbc.query("SELECT * FROM ai_risk_alert" + where,
+        return jdbc.query("SELECT id, tenant_id, alert_no, risk_type, source_id, subject_id, subject_name, level, "
+                + "title, detail, status, detected_at, acked_by, acked_at, created_at FROM ai_risk_alert" + where,
                 (rs, i) -> mapAlert(rs), params.toArray());
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、alertId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param alertId alertId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<RiskAlert> findAlert(String tenantId, String alertId) {
-        return jdbc.query("SELECT * FROM ai_risk_alert WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, alert_no, risk_type, source_id, subject_id, subject_name, level, "
+                + "title, detail, status, detected_at, acked_by, acked_at, "
+                + "created_at FROM ai_risk_alert WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapAlert(rs), tenantId, alertId).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、alertId 入参、operatorId 入参、ackedAt 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param alertId alertId 入参
+     *
+     * @param operatorId operatorId 入参
+     *
+     * @param ackedAt ackedAt 入参
+     */
     public void ackAlert(String tenantId, String alertId, String operatorId, Timestamp ackedAt) {
         jdbc.update("""
                         UPDATE ai_risk_alert SET status = 'ACKNOWLEDGED', acked_by = ?, acked_at = ?
@@ -601,6 +845,15 @@ public class AiRepository {
                         """, operatorId, ackedAt, tenantId, alertId);
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、prefix 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param prefix prefix 入参
+     *
+     * @return 相关数据
+     */
     public int countAlertsWithPrefix(String tenantId, String prefix) {
         Integer count = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM ai_risk_alert
@@ -620,6 +873,15 @@ public class AiRepository {
 
     // ---------------------------------------------------------------- 审单规则
 
+    /**
+     * 查询相关数据，入参依次为租户标识、docType 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param docType docType 入参
+     *
+     * @return 相关数据
+     */
     public List<ReviewRule> findRules(String tenantId, String docType) {
         List<Object> params = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -629,15 +891,35 @@ public class AiRepository {
             params.add(docType.trim().toUpperCase());
         }
         where.append(" ORDER BY doc_type, rule_type, code");
-        return jdbc.query("SELECT * FROM ai_review_rule" + where,
+        return jdbc.query("SELECT id, tenant_id, code, name, doc_type, rule_type, severity, threshold_value, "
+                + "threshold_text, suggestion, status, description, updated_by, created_at, "
+                + "updated_at FROM ai_review_rule" + where,
                 (rs, i) -> mapRule(rs), params.toArray());
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、ruleId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param ruleId ruleId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<ReviewRule> findRule(String tenantId, String ruleId) {
-        return jdbc.query("SELECT * FROM ai_review_rule WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, code, name, doc_type, rule_type, severity, threshold_value, "
+                + "threshold_text, suggestion, status, description, updated_by, created_at, "
+                + "updated_at FROM ai_review_rule WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapRule(rs), tenantId, ruleId).stream().findFirst();
     }
 
+    /**
+     * 更新相关数据，入参依次为租户标识、rule 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param rule rule 入参
+     */
     public void updateRule(String tenantId, ReviewRule rule) {
         jdbc.update("""
                         UPDATE ai_review_rule SET severity = ?, threshold_value = ?,
@@ -661,6 +943,13 @@ public class AiRepository {
 
     // ---------------------------------------------------------------- 审单批次
 
+    /**
+     * 写入相关数据，入参依次为租户标识、审阅。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param reviewCase 审阅
+     */
     public void insertCase(String tenantId, ReviewCase reviewCase) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -685,14 +974,42 @@ public class AiRepository {
                 now, now);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、caseId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param caseId caseId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<ReviewCase> findCase(String tenantId, String caseId) {
-        return jdbc.query("SELECT * FROM ai_review_case WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, case_no, doc_type, doc_id, doc_no, title, applicant_id, "
+                + "applicant_name, department, amount, currency, vendor_id, vendor_name, vendor_risk_level, "
+                + "attachment_count, tax_rate, status, risk_score, risk_level, model_code, recommendation, "
+                + "submitted_at, reviewed_at, reviewer_id, reviewer_name, decision, review_comment, created_at, "
+                + "updated_at FROM ai_review_case WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapCase(rs), tenantId, caseId).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、docType 入参、docId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param docType docType 入参
+     *
+     * @param docId docId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<ReviewCase> findCaseByDoc(String tenantId, String docType, String docId) {
         return jdbc.query("""
-                        SELECT * FROM ai_review_case
+                        SELECT id, tenant_id, case_no, doc_type, doc_id, doc_no, title, applicant_id, applicant_name,
+                               department, amount, currency, vendor_id, vendor_name, vendor_risk_level,
+                               attachment_count, tax_rate, status, risk_score, risk_level, model_code,
+                               recommendation, submitted_at, reviewed_at, reviewer_id, reviewer_name, decision,
+                               review_comment, created_at, updated_at FROM ai_review_case
                         WHERE tenant_id = ? AND doc_type = ? AND doc_id = ?
                         """,
                 (rs, i) -> mapCase(rs), tenantId, docType, docId).stream().findFirst();
@@ -704,11 +1021,28 @@ public class AiRepository {
         String where = caseWhere(tenantId, docType, status, riskLevel, params);
         params.add(limit);
         params.add(offset);
-        return jdbc.query("SELECT * FROM ai_review_case" + where
+        return jdbc.query("SELECT id, tenant_id, case_no, doc_type, doc_id, doc_no, title, applicant_id, "
+                + "applicant_name, department, amount, currency, vendor_id, vendor_name, vendor_risk_level, "
+                + "attachment_count, tax_rate, status, risk_score, risk_level, model_code, recommendation, "
+                + "submitted_at, reviewed_at, reviewer_id, reviewer_name, decision, review_comment, created_at, "
+                + "updated_at FROM ai_review_case" + where
                         + " ORDER BY submitted_at DESC, case_no DESC LIMIT ? OFFSET ?",
                 (rs, i) -> mapCase(rs), params.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、docType 入参、状态、riskLevel 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param docType docType 入参
+     *
+     * @param status 状态
+     *
+     * @param riskLevel riskLevel 入参
+     *
+     * @return 相关数据
+     */
     public int countCases(String tenantId, String docType, String status, String riskLevel) {
         List<Object> params = new ArrayList<>();
         String where = caseWhere(tenantId, docType, status, riskLevel, params);
@@ -717,6 +1051,15 @@ public class AiRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、状态。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public int countCasesByStatus(String tenantId, String status) {
         Integer count = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM ai_review_case WHERE tenant_id = ? AND status = ?
@@ -747,7 +1090,11 @@ public class AiRepository {
                                                        String vendorName, BigDecimal amount,
                                                        Timestamp submittedAt, String excludeCaseId) {
         return jdbc.query("""
-                        SELECT * FROM ai_review_case
+                        SELECT id, tenant_id, case_no, doc_type, doc_id, doc_no, title, applicant_id, applicant_name,
+                               department, amount, currency, vendor_id, vendor_name, vendor_risk_level,
+                               attachment_count, tax_rate, status, risk_score, risk_level, model_code,
+                               recommendation, submitted_at, reviewed_at, reviewer_id, reviewer_name, decision,
+                               review_comment, created_at, updated_at FROM ai_review_case
                         WHERE tenant_id = ? AND doc_type = ? AND vendor_name = ?
                           AND amount = ? AND id <> ? AND submitted_at < ?
                           AND submitted_at >= ?
@@ -770,6 +1117,15 @@ public class AiRepository {
                 Timestamp.from(Instant.now()), tenantId, caseId);
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、prefix 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param prefix prefix 入参
+     *
+     * @return 相关数据
+     */
     public int countCasesWithPrefix(String tenantId, String prefix) {
         Integer count = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM ai_review_case
@@ -795,6 +1151,15 @@ public class AiRepository {
                 AiSupport.iso(rs.getTimestamp("updated_at")));
     }
 
+    /**
+     * 写入相关数据，入参依次为租户标识、caseId 入参、finding 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param caseId caseId 入参
+     *
+     * @param finding finding 入参
+     */
     public void insertFinding(String tenantId, String caseId, ReviewFinding finding) {
         jdbc.update("""
                         INSERT INTO ai_review_finding (id, tenant_id, case_id, rule_code,
@@ -807,9 +1172,20 @@ public class AiRepository {
                 finding.source(), Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、caseId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param caseId caseId 入参
+     *
+     * @return 相关数据
+     */
     public List<ReviewFinding> findFindings(String tenantId, String caseId) {
         return jdbc.query("""
-                        SELECT * FROM ai_review_finding WHERE tenant_id = ? AND case_id = ?
+                        SELECT id, tenant_id, case_id, rule_code, finding_type, severity, message, suggestion,
+                               evidence_json, source,
+                               created_at FROM ai_review_finding WHERE tenant_id = ? AND case_id = ?
                         ORDER BY created_at, rule_code
                         """,
                 (rs, i) -> new ReviewFinding(rs.getString("id"), rs.getString("rule_code"),
@@ -823,6 +1199,17 @@ public class AiRepository {
 
     // ---------------------------------------------------------------- 问答口径目录
 
+    /**
+     * 查询目录，入参依次为租户标识、分类、检索关键字。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param category 分类
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 目录
+     */
     public List<CatalogEntry> findCatalog(String tenantId, String category, String keyword) {
         List<Object> params = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ? AND status = 'ACTIVE'");
@@ -839,18 +1226,38 @@ public class AiRepository {
             params.add(like);
         }
         where.append(" ORDER BY category, code");
-        return jdbc.query("SELECT * FROM ai_assistant_catalog" + where,
+        return jdbc.query("SELECT id, tenant_id, code, name, category, source_type, source_domain, metric_code, "
+                + "caliber, unit, keywords, source_version, status, created_at, "
+                + "updated_at FROM ai_assistant_catalog" + where,
                 (rs, i) -> mapCatalog(rs), params.toArray());
     }
 
 
+    /**
+     * 查询目录编码，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param code 编码
+     *
+     * @return 目录编码
+     */
     public Optional<CatalogEntry> findCatalogByCode(String tenantId, String code) {
         return jdbc.query("""
-                        SELECT * FROM ai_assistant_catalog WHERE tenant_id = ? AND code = ?
+                        SELECT id, tenant_id, code, name, category, source_type, source_domain, metric_code, caliber,
+                               unit, keywords, source_version, status, created_at,
+                               updated_at FROM ai_assistant_catalog WHERE tenant_id = ? AND code = ?
                         """,
                 (rs, i) -> mapCatalog(rs), tenantId, code).stream().findFirst();
     }
 
+    /**
+     * 统计目录，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 目录
+     */
     public int countCatalog(String tenantId) {
         Integer count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM ai_assistant_catalog WHERE tenant_id = ?", Integer.class,
@@ -858,6 +1265,17 @@ public class AiRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 更新目录，入参依次为租户标识、编码、版本号。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param metricCode 编码
+     *
+     * @param version 版本号
+     *
+     * @return 目录
+     */
     public int updateCatalogVersion(String tenantId, String metricCode, int version) {
         return jdbc.update("""
                         UPDATE ai_assistant_catalog SET source_version = ?, updated_at = ?
@@ -876,6 +1294,13 @@ public class AiRepository {
 
     // ---------------------------------------------------------------- 指标变更投影
 
+    /**
+     * 处理投影，入参依次为事件。
+     *
+     * @param eventId 事件
+     *
+     * @return 投影
+     */
     public boolean projectionExists(String eventId) {
         Integer count = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM ai_metric_projection WHERE event_id = ?
@@ -919,6 +1344,15 @@ public class AiRepository {
                 calibersJson, queryJson, Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、questionId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param questionId questionId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<AssistantAnswer> findAnswerByQuestion(String tenantId, String questionId) {
         return jdbc.query("""
                         SELECT q.*, a.answer_text, a.confidence, a.sources_json,
@@ -931,6 +1365,17 @@ public class AiRepository {
                 (rs, i) -> mapAnswer(rs), tenantId, questionId).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、limit 入参、offset 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param limit limit 入参
+     *
+     * @param offset offset 入参
+     *
+     * @return 相关数据
+     */
     public List<AssistantAnswer> findAnswers(String tenantId, int limit, int offset) {
         return jdbc.query("""
                         SELECT q.*, a.answer_text, a.confidence, a.sources_json,
@@ -944,6 +1389,13 @@ public class AiRepository {
                 (rs, i) -> mapAnswer(rs), tenantId, limit, offset);
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public int countAnswers(String tenantId) {
         Integer count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM ai_assistant_question WHERE tenant_id = ?", Integer.class,
@@ -951,6 +1403,15 @@ public class AiRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、prefix 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param prefix prefix 入参
+     *
+     * @return 相关数据
+     */
     public int countQuestionsWithPrefix(String tenantId, String prefix) {
         Integer count = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM ai_assistant_question
@@ -994,6 +1455,13 @@ public class AiRepository {
 
     // ---------------------------------------------------------------- 通用
 
+    /**
+     * 处理JSON，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return JSON
+     */
     public String json(Object value) {
         if (value == null) {
             return null;
@@ -1016,6 +1484,13 @@ public class AiRepository {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为JSON。
+     *
+     * @param json JSON
+     *
+     * @return 相关数据
+     */
     public JsonNode readTree(String json) {
         if (json == null || json.isBlank()) {
             return objectMapper.createObjectNode();

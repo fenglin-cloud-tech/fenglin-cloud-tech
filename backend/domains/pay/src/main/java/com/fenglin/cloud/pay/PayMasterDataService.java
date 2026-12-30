@@ -67,6 +67,11 @@ public class PayMasterDataService {
 
     // ---------------------------------------------------------------- 元数据
 
+    /**
+     * 处理元数据。
+     *
+     * @return 元数据
+     */
     public MetaOptions metaOptions() {
         String tenantId = PaySupport.requireTenant();
         List<SocialConfigRow> configs = jdbc.query("SELECT " + SOCIAL_CONFIG_COLUMNS
@@ -104,6 +109,11 @@ public class PayMasterDataService {
                         "超过 960,000 元：45%，速算扣除数 181,920"));
     }
 
+    /**
+     * 处理扣款。
+     *
+     * @return 扣款
+     */
     public static List<Option> deductionTypes() {
         return List.of(new Option("CHILDREN_EDUCATION", "子女教育"),
                 new Option("CONTINUING_EDUCATION", "继续教育"),
@@ -115,6 +125,15 @@ public class PayMasterDataService {
 
     // ---------------------------------------------------------------- 薪资项目
 
+    /**
+     * 处理薪资，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 薪资
+     */
     public List<SalaryItem> salaryItems(String keyword, String status) {
         String tenantId = PaySupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -137,6 +156,13 @@ public class PayMasterDataService {
                 .toList();
     }
 
+    /**
+     * 创建薪资项目，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 薪资项目
+     */
     @Transactional
     public SalaryItem createSalaryItem(SalaryItemRequest request) {
         String tenantId = PaySupport.requireTenant();
@@ -170,6 +196,15 @@ public class PayMasterDataService {
         return salaryItem(tenantId, id);
     }
 
+    /**
+     * 更新薪资项目，入参依次为项目、请求体。
+     *
+     * @param itemId 项目
+     *
+     * @param request 请求体
+     *
+     * @return 薪资项目
+     */
     @Transactional
     public SalaryItem updateSalaryItem(String itemId, SalaryItemRequest request) {
         String tenantId = PaySupport.requireTenant();
@@ -229,6 +264,15 @@ public class PayMasterDataService {
 
     // ---------------------------------------------------------------- 社保公积金配置
 
+    /**
+     * 处理相关数据，入参依次为city 入参、状态。
+     *
+     * @param city city 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<SocialConfig> socialConfigs(String city, String status) {
         String tenantId = PaySupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -249,6 +293,13 @@ public class PayMasterDataService {
                 .toList();
     }
 
+    /**
+     * 创建配置，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 配置
+     */
     @Transactional
     public SocialConfig createSocialConfig(SocialConfigRequest request) {
         String tenantId = PaySupport.requireTenant();
@@ -292,6 +343,15 @@ public class PayMasterDataService {
         return requireSocialConfig(tenantId, id);
     }
 
+    /**
+     * 更新配置，入参依次为配置、请求体。
+     *
+     * @param configId 配置
+     *
+     * @param request 请求体
+     *
+     * @return 配置
+     */
     @Transactional
     public SocialConfig updateSocialConfig(String configId, SocialConfigRequest request) {
         String tenantId = PaySupport.requireTenant();
@@ -389,6 +449,15 @@ public class PayMasterDataService {
 
     // ---------------------------------------------------------------- 专项附加扣除
 
+    /**
+     * 处理相关数据，入参依次为员工标识、periodNo 入参。
+     *
+     * @param employeeId 员工标识
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @return 相关数据
+     */
     public List<SpecialDeduction> specialDeductions(String employeeId, String periodNo) {
         String tenantId = PaySupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -411,6 +480,13 @@ public class PayMasterDataService {
                 .toList();
     }
 
+    /**
+     * 创建扣款，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 扣款
+     */
     @Transactional
     public SpecialDeduction createSpecialDeduction(SpecialDeductionRequest request) {
         String tenantId = PaySupport.requireTenant();

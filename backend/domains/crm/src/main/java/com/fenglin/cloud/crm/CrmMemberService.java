@@ -89,7 +89,9 @@ public class CrmMemberService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Member> items = jdbc.query("SELECT * FROM crm_member" + where
+        List<Member> items = jdbc.query("SELECT id, tenant_id, member_no, name, mobile, email, gender, birthday, "
+                + "account_id, account_name, level_code, points_balance, total_points, status, join_date, tags, "
+                + "remark, created_by, created_at, updated_at FROM crm_member" + where
                         + " ORDER BY member_no DESC LIMIT ? OFFSET ?",
                 CrmMarketingRepository.MEMBER_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toMember(tenantId, row)).toList();
@@ -97,16 +99,35 @@ public class CrmMemberService {
                 levelCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为memberId 入参。
+     *
+     * @param memberId memberId 入参
+     *
+     * @return 明细
+     */
     public Member detail(String memberId) {
         String tenantId = CrmSupport.requireTenant();
         return toMember(tenantId, requireMember(tenantId, memberId));
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<MemberLevel> levels() {
         String tenantId = CrmSupport.requireTenant();
         return levels(tenantId).stream().map(this::toLevel).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Member create(MemberRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -142,6 +163,15 @@ public class CrmMemberService {
         return detail(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为memberId 入参、请求体。
+     *
+     * @param memberId memberId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Member update(String memberId, MemberRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -177,6 +207,15 @@ public class CrmMemberService {
 
     // ---------------------------------------------------------------- 积分与等级
 
+    /**
+     * 处理相关数据，入参依次为memberId 入参、请求体。
+     *
+     * @param memberId memberId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Member adjustPoints(String memberId, PointsRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -233,6 +272,15 @@ public class CrmMemberService {
         return detail(memberId);
     }
 
+    /**
+     * 处理相关数据，入参依次为memberId 入参、请求体。
+     *
+     * @param memberId memberId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Member changeLevel(String memberId, LevelRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -257,12 +305,22 @@ public class CrmMemberService {
         return detail(memberId);
     }
 
+    /**
+     * 处理相关数据，入参依次为memberId 入参、limit 入参。
+     *
+     * @param memberId memberId 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<PointsLedgerEntry> pointsLedger(String memberId, String limit) {
         String tenantId = CrmSupport.requireTenant();
         requireMember(tenantId, memberId);
         int max = parseLimit(limit);
         return jdbc.query("""
-                        SELECT * FROM crm_member_points_ledger
+                        SELECT id, tenant_id, member_id, change_type, points, balance_after, source, business_no,
+                               remark, operator, occurred_at, created_at FROM crm_member_points_ledger
                         WHERE tenant_id = ? AND member_id = ?
                         ORDER BY occurred_at DESC, id DESC LIMIT ?
                         """, CrmMarketingRepository.POINTS_MAPPER, tenantId, memberId, max).stream()
@@ -298,13 +356,22 @@ public class CrmMemberService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Coupon> items = jdbc.query("SELECT * FROM crm_coupon" + where
+        List<Coupon> items = jdbc.query("SELECT id, tenant_id, coupon_code, name, type, face_value, discount_rate, "
+                + "min_amount, member_id, campaign_id, status, valid_from, valid_to, issued_at, used_at, remark, "
+                + "created_at FROM crm_coupon" + where
                         + " ORDER BY coupon_code DESC LIMIT ? OFFSET ?",
                 CrmMarketingRepository.COUPON_MAPPER, pageArgs.toArray()).stream()
                 .map(this::toCoupon).toList();
         return new CouponPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Coupon issueCoupon(CouponRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -353,6 +420,13 @@ public class CrmMemberService {
         return toCoupon(requireCoupon(tenantId, id));
     }
 
+    /**
+     * 处理相关数据，入参依次为couponId 入参。
+     *
+     * @param couponId couponId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Coupon redeemCoupon(String couponId) {
         String tenantId = CrmSupport.requireTenant();
@@ -381,26 +455,33 @@ public class CrmMemberService {
     // ---------------------------------------------------------------- 内部方法
 
     MemberRow requireMember(String tenantId, String memberId) {
-        return jdbc.query("SELECT * FROM crm_member WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, member_no, name, mobile, email, gender, birthday, account_id, "
+                + "account_name, level_code, points_balance, total_points, status, join_date, tags, remark, "
+                + "created_by, created_at, updated_at FROM crm_member WHERE tenant_id = ? AND id = ?",
                         CrmMarketingRepository.MEMBER_MAPPER, tenantId, memberId).stream()
                 .findFirst().orElseThrow(() -> ApiException.notFound("会员不存在：" + memberId));
     }
 
     CouponRow requireCoupon(String tenantId, String couponId) {
-        return jdbc.query("SELECT * FROM crm_coupon WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, coupon_code, name, type, face_value, discount_rate, min_amount, "
+                + "member_id, campaign_id, status, valid_from, valid_to, issued_at, used_at, remark, "
+                + "created_at FROM crm_coupon WHERE tenant_id = ? AND id = ?",
                         CrmMarketingRepository.COUPON_MAPPER, tenantId, couponId).stream()
                 .findFirst().orElseThrow(() -> ApiException.notFound("优惠券不存在：" + couponId));
     }
 
     private CrmMarketingRepository.CampaignRow requireCampaign(String tenantId, String campaignId) {
-        return jdbc.query("SELECT * FROM crm_campaign WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, campaign_no, name, type, channel, segment_id, status, budget, "
+                + "start_date, end_date, goal, description, launched_at, launched_by, created_by, created_at, "
+                + "updated_at FROM crm_campaign WHERE tenant_id = ? AND id = ?",
                         CrmMarketingRepository.CAMPAIGN_MAPPER, tenantId, campaignId).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("营销活动不存在：" + campaignId));
     }
 
     private List<MemberLevelRow> levels(String tenantId) {
-        return jdbc.query("SELECT * FROM crm_member_level WHERE tenant_id = ?"
+        return jdbc.query("SELECT id, tenant_id, code, name, min_points, discount_rate, sort_order, description, "
+                + "created_at FROM crm_member_level WHERE tenant_id = ?"
                 + " ORDER BY min_points, sort_order", CrmMarketingRepository.LEVEL_MAPPER, tenantId);
     }
 

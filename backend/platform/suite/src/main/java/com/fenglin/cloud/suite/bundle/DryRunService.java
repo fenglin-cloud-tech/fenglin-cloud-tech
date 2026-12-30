@@ -295,6 +295,13 @@ public class DryRunService {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为视图。
+     *
+     * @param view 视图
+     *
+     * @return 相关数据
+     */
     public DryRunView requireSuccess(DryRunView view) {
         if (!"SUCCEEDED".equals(view.status())) {
             String message = view.steps().stream()

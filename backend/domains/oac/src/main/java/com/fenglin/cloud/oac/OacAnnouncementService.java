@@ -79,6 +79,11 @@ public class OacAnnouncementService {
         this.audit = audit;
     }
 
+    /**
+     * 处理元数据。
+     *
+     * @return 元数据
+     */
     public MetaOptions metaOptions() {
         List<Option> categories = new ArrayList<>();
         for (CategoryRow row : jdbc.query("SELECT id, code, name, sort_order"
@@ -106,6 +111,11 @@ public class OacAnnouncementService {
                         new Option("KNOWLEDGE_ARTICLE", "知识文章附件")));
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<AnnouncementCategory> categories() {
         String tenantId = OacSupport.requireTenant();
         return jdbc.query("SELECT id, code, name, sort_order FROM oac_announcement_category"
@@ -155,6 +165,13 @@ public class OacAnnouncementService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为announcementId 入参。
+     *
+     * @param announcementId announcementId 入参
+     *
+     * @return 明细
+     */
     @Transactional
     public AnnouncementDetail detail(String announcementId) {
         String tenantId = OacSupport.requireTenant();
@@ -171,6 +188,13 @@ public class OacAnnouncementService {
                 attachments);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AnnouncementDetail create(AnnouncementRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -191,6 +215,15 @@ public class OacAnnouncementService {
         return detail(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为announcementId 入参、请求体。
+     *
+     * @param announcementId announcementId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AnnouncementDetail update(String announcementId, AnnouncementRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -219,6 +252,13 @@ public class OacAnnouncementService {
         return detail(announcementId);
     }
 
+    /**
+     * 发布相关数据，入参依次为announcementId 入参。
+     *
+     * @param announcementId announcementId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AnnouncementDetail publish(String announcementId) {
         String tenantId = OacSupport.requireTenant();
@@ -243,6 +283,15 @@ public class OacAnnouncementService {
         return detail(announcementId);
     }
 
+    /**
+     * 处理相关数据，入参依次为announcementId 入参、变更原因。
+     *
+     * @param announcementId announcementId 入参
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AnnouncementDetail withdraw(String announcementId, String reason) {
         String tenantId = OacSupport.requireTenant();
@@ -262,6 +311,15 @@ public class OacAnnouncementService {
         return detail(announcementId);
     }
 
+    /**
+     * 处理相关数据，入参依次为announcementId 入参、pinned 入参。
+     *
+     * @param announcementId announcementId 入参
+     *
+     * @param pinned pinned 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AnnouncementDetail pin(String announcementId, Boolean pinned) {
         String tenantId = OacSupport.requireTenant();
@@ -278,6 +336,13 @@ public class OacAnnouncementService {
         return detail(announcementId);
     }
 
+    /**
+     * 处理相关数据，入参依次为announcementId 入参。
+     *
+     * @param announcementId announcementId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReadReceipt markRead(String announcementId) {
         String tenantId = OacSupport.requireTenant();
@@ -309,6 +374,13 @@ public class OacAnnouncementService {
                 alreadyRead, readCount);
     }
 
+    /**
+     * 处理相关数据，入参依次为announcementId 入参。
+     *
+     * @param announcementId announcementId 入参
+     *
+     * @return 相关数据
+     */
     public List<ReadReceiptRecord> receipts(String announcementId) {
         String tenantId = OacSupport.requireTenant();
         require(tenantId, announcementId);

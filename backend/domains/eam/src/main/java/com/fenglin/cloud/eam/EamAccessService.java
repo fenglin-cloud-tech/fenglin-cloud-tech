@@ -51,6 +51,17 @@ public class EamAccessService {
 
     // ---------------------------------------------------------------- 权限规则
 
+    /**
+     * 处理相关数据，入参依次为subjectId 入参、buildingId 入参、状态。
+     *
+     * @param subjectId subjectId 入参
+     *
+     * @param buildingId buildingId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<AccessRule> rules(String subjectId, String buildingId, String status) {
         String tenantId = EamSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -82,6 +93,13 @@ public class EamAccessService {
                 .stream().map(this::toRule).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AccessRule createRule(AccessRuleRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -158,6 +176,13 @@ public class EamAccessService {
         return new AccessRecordPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AccessRecord simulate(AccessRequest request) {
         String tenantId = EamSupport.requireTenant();

@@ -3,6 +3,7 @@ package com.fenglin.cloud.fin;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,7 +37,7 @@ import com.fenglin.cloud.fin.FinConsolidationDtos.ReconciliationReport;
  */
 @Tag(name = "财务 · FinConsolidation")
 @RestController
-@RequestMapping("/api/fin/consolidation")
+@RequestMapping({"/api/v1/fin/consolidation", "/api/fin/consolidation"})
 public class FinConsolidationController {
 
     private final FinConsolidationService consolidationService;
@@ -53,22 +54,36 @@ public class FinConsolidationController {
         return ApiResponse.ok(consolidationService.entities());
     }
 
+    /**
+     * 处理相关数据，入参依次为entityId 入参。
+     *
+     * @param entityId entityId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/entities/{entityId}")
     @RequirePermission({"fin:consolidation:read"})
     public ApiResponse<GroupEntity> entity(@PathVariable String entityId) {
         return ApiResponse.ok(consolidationService.entity(entityId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/entities")
     @RequirePermission({"fin:consolidation:write"})
-    public ApiResponse<GroupEntity> createEntity(@RequestBody GroupEntityRequest request) {
+    public ApiResponse<GroupEntity> createEntity(@Valid @RequestBody GroupEntityRequest request) {
         return ApiResponse.ok(consolidationService.createEntity(request));
     }
 
     @PutMapping("/entities/{entityId}")
     @RequirePermission({"fin:consolidation:write"})
     public ApiResponse<GroupEntity> updateEntity(@PathVariable String entityId,
-                                                 @RequestBody GroupEntityRequest request) {
+                                                 @Valid @RequestBody GroupEntityRequest request) {
         return ApiResponse.ok(consolidationService.updateEntity(entityId, request));
     }
 
@@ -89,7 +104,7 @@ public class FinConsolidationController {
     @PostMapping("/figures")
     @RequirePermission({"fin:consolidation:write"})
     public ApiResponse<List<EntityFigure>> importFigures(
-            @RequestBody List<EntityFigureRequest> requests) {
+            @Valid @RequestBody List<EntityFigureRequest> requests) {
         return ApiResponse.ok(consolidationService.importFigures(requests));
     }
 
@@ -106,16 +121,30 @@ public class FinConsolidationController {
     @PostMapping("/internal-transactions")
     @RequirePermission({"fin:consolidation:write"})
     public ApiResponse<InternalTransaction> createInternalTransaction(
-            @RequestBody InternalTransactionCreate request) {
+            @Valid @RequestBody InternalTransactionCreate request) {
         return ApiResponse.ok(consolidationService.createInternalTransaction(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为periodNo 入参。
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/internal-transactions/reconcile")
     @RequirePermission({"fin:consolidation:write"})
     public ApiResponse<ReconciliationReport> reconcile(@RequestParam String periodNo) {
         return ApiResponse.ok(consolidationService.reconcile(periodNo));
     }
 
+    /**
+     * 处理相关数据，入参依次为periodNo 入参。
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/internal-transactions/reconciliation")
     @RequirePermission({"fin:consolidation:read"})
     public ApiResponse<ReconciliationReport> reconciliation(@RequestParam String periodNo) {
@@ -131,6 +160,13 @@ public class FinConsolidationController {
         return ApiResponse.ok(consolidationService.runs(periodNo, status));
     }
 
+    /**
+     * 执行相关数据，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/runs/{runId}")
     @RequirePermission({"fin:consolidation:read"})
     public ApiResponse<ConsolidationRun> run(@PathVariable String runId) {
@@ -140,7 +176,7 @@ public class FinConsolidationController {
     @PostMapping("/runs")
     @RequirePermission({"fin:consolidation:run"})
     public ApiResponse<ConsolidationRun> runConsolidation(
-            @RequestBody ConsolidationRunRequest request) {
+            @Valid @RequestBody ConsolidationRunRequest request) {
         return ApiResponse.ok(consolidationService.runConsolidation(request));
     }
 }

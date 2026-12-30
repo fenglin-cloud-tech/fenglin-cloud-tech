@@ -221,6 +221,17 @@ public class PaymentGatewayService {
         return handleCallback(order.channel(), headers, body);
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、页码、每页条数。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public List<BillingDtos.PaymentOrderView> list(String tenantId, int page, int size) {
         int safePage = Math.max(1, page);
         int safeSize = Math.min(Math.max(1, size), 100);
@@ -228,11 +239,27 @@ public class PaymentGatewayService {
                 .map(this::view).toList();
     }
 
+    /**
+     * 获取相关数据，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 相关数据
+     */
     public BillingDtos.PaymentOrderView get(String orderId) {
         return view(orders.find(orderId)
                 .orElseThrow(() -> BillingErrors.notFound("支付单不存在：" + orderId)));
     }
 
+    /**
+     * 处理相关数据，入参依次为渠道编码、billDate 入参。
+     *
+     * @param channelCode 渠道编码
+     *
+     * @param billDate billDate 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.ReconciliationView reconcile(String channelCode, LocalDate billDate) {
         String code = channelCode == null ? "" : channelCode.trim().toUpperCase();
@@ -287,6 +314,15 @@ public class PaymentGatewayService {
         return view(row);
     }
 
+    /**
+     * 处理相关数据，入参依次为渠道编码、billDate 入参。
+     *
+     * @param channelCode 渠道编码
+     *
+     * @param billDate billDate 入参
+     *
+     * @return 相关数据
+     */
     public BillingDtos.ReconciliationView reconciliation(String channelCode, LocalDate billDate) {
         return orders.findReconciliation(channelCode.trim().toUpperCase(),
                         (billDate == null ? LocalDate.now(clock) : billDate).toString())

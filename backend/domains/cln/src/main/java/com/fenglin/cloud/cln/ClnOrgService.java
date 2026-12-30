@@ -22,16 +22,30 @@ public class ClnOrgService {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 组织记录，作为临床医疗域内部传递的数据载体。
+     */
     public record OrgOptions(List<Option> campuses, List<Option> departments,
                              List<Doctor> doctors) {
     }
 
+    /**
+     * 选项记录，作为临床医疗域内部传递的数据载体。
+     */
     public record Option(String id, String code, String name, String campusId) {
     }
 
+    /**
+     * 临床医疗记录，作为临床医疗域内部传递的数据载体。
+     */
     public record Doctor(String id, String name, String departmentId) {
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public OrgOptions options() {
         String tenantId = ClnSupport.requireTenant();
         List<Option> campuses = jdbc.query("""

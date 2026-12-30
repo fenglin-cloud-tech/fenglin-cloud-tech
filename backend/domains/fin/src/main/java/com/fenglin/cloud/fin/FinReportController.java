@@ -18,7 +18,7 @@ import com.fenglin.cloud.fin.FinDtos.ProfitLoss;
  */
 @Tag(name = "财务 · FinReport")
 @RestController
-@RequestMapping("/api/fin/reports")
+@RequestMapping({"/api/v1/fin/reports", "/api/fin/reports"})
 public class FinReportController {
 
     private final FinReportService reportService;

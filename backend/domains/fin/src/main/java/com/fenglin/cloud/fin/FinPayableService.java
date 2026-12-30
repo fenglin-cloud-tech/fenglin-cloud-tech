@@ -188,10 +188,24 @@ public class FinPayableService {
                 invoiceStatusCounts(tenantId));
     }
 
+    /**
+     * 处理发票，入参依次为发票。
+     *
+     * @param invoiceId 发票
+     *
+     * @return 发票
+     */
     public ApInvoice invoice(String invoiceId) {
         return toInvoice(requireInvoice(FinSupport.requireTenant(), invoiceId), true);
     }
 
+    /**
+     * 创建发票，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @Transactional
     public ApInvoice createInvoice(CreateApInvoiceRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -252,6 +266,15 @@ public class FinPayableService {
         return invoice(id);
     }
 
+    /**
+     * 更新发票，入参依次为发票、请求体。
+     *
+     * @param invoiceId 发票
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @Transactional
     public ApInvoice updateInvoice(String invoiceId, CreateApInvoiceRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -356,6 +379,15 @@ public class FinPayableService {
         return toInvoice(registered, true);
     }
 
+    /**
+     * 取消发票，入参依次为发票、请求体。
+     *
+     * @param invoiceId 发票
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @Transactional
     public ApInvoice cancelInvoice(String invoiceId, ActionRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -411,10 +443,24 @@ public class FinPayableService {
                 paymentStatusCounts(tenantId));
     }
 
+    /**
+     * 处理支付，入参依次为支付。
+     *
+     * @param paymentId 支付
+     *
+     * @return 支付
+     */
     public ApPayment payment(String paymentId) {
         return toPayment(requirePayment(FinSupport.requireTenant(), paymentId), true);
     }
 
+    /**
+     * 创建支付，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 支付
+     */
     @Transactional
     public ApPayment createPayment(CreateApPaymentRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -632,6 +678,15 @@ public class FinPayableService {
 
     // ---------------------------------------------------------------- 账龄
 
+    /**
+     * 处理相关数据，入参依次为供应商标识、asOf 入参。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @param asOf asOf 入参
+     *
+     * @return 相关数据
+     */
     public AgingReport aging(String supplierId, String asOf) {
         String tenantId = FinSupport.requireTenant();
         LocalDate date = asOf == null || asOf.isBlank() ? LocalDate.now()

@@ -1,6 +1,7 @@
 package com.fenglin.cloud.crm;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,7 +30,7 @@ import com.fenglin.cloud.crm.CrmOrderDtos.ShipRequest;
  */
 @Tag(name = "客户关系 · CrmOrder")
 @RestController
-@RequestMapping("/api/crm")
+@RequestMapping({"/api/v1/crm", "/api/crm"})
 public class CrmOrderController {
 
     private final CrmOrderService orderService;
@@ -50,12 +51,26 @@ public class CrmOrderController {
                 page, size));
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @PostMapping("/orders")
     @RequirePermission({"crm:order:write"})
-    public ApiResponse<Order> createOrder(@RequestBody OrderRequest request) {
+    public ApiResponse<Order> createOrder(@Valid @RequestBody OrderRequest request) {
         return ApiResponse.ok(orderService.create(request));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @GetMapping("/orders/{orderId}")
     @RequirePermission({"crm:order:read"})
     public ApiResponse<Order> order(@PathVariable String orderId) {
@@ -65,10 +80,17 @@ public class CrmOrderController {
     @PutMapping("/orders/{orderId}")
     @RequirePermission({"crm:order:write"})
     public ApiResponse<Order> updateOrder(@PathVariable String orderId,
-                                          @RequestBody OrderRequest request) {
+                                          @Valid @RequestBody OrderRequest request) {
         return ApiResponse.ok(orderService.update(orderId, request));
     }
 
+    /**
+     * 确认订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @PostMapping("/orders/{orderId}/confirm")
     @RequirePermission({"crm:order:confirm"})
     public ApiResponse<Order> confirmOrder(@PathVariable String orderId) {
@@ -78,24 +100,31 @@ public class CrmOrderController {
     @PostMapping("/orders/{orderId}/allocate")
     @RequirePermission({"crm:order:write"})
     public ApiResponse<Order> allocateOrder(@PathVariable String orderId,
-                                            @RequestBody AllocationRequest request) {
+                                            @Valid @RequestBody AllocationRequest request) {
         return ApiResponse.ok(orderService.allocate(orderId, request));
     }
 
     @PostMapping("/orders/{orderId}/ship")
     @RequirePermission({"crm:order:ship"})
     public ApiResponse<Order> shipOrder(@PathVariable String orderId,
-                                        @RequestBody(required = false) ShipRequest request) {
+                                        @Valid @RequestBody(required = false) ShipRequest request) {
         return ApiResponse.ok(orderService.ship(orderId, request));
     }
 
     @PostMapping("/orders/{orderId}/receive")
     @RequirePermission({"crm:order:ship"})
     public ApiResponse<Order> receiveOrder(@PathVariable String orderId,
-                                           @RequestBody(required = false) ReceiveRequest request) {
+                                           @Valid @RequestBody(required = false) ReceiveRequest request) {
         return ApiResponse.ok(orderService.receive(orderId, request));
     }
 
+    /**
+     * 关闭订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @PostMapping("/orders/{orderId}/close")
     @RequirePermission({"crm:order:write"})
     public ApiResponse<Order> closeOrder(@PathVariable String orderId) {
@@ -105,28 +134,28 @@ public class CrmOrderController {
     @PostMapping("/orders/{orderId}/cancel")
     @RequirePermission({"crm:order:write"})
     public ApiResponse<Order> cancelOrder(@PathVariable String orderId,
-                                          @RequestBody CrmActionRequest request) {
+                                          @Valid @RequestBody CrmActionRequest request) {
         return ApiResponse.ok(orderService.cancel(orderId, request == null ? null : request.reason()));
     }
 
     @PostMapping("/orders/{orderId}/returns")
     @RequirePermission({"crm:order:ship"})
     public ApiResponse<Order> returnOrder(@PathVariable String orderId,
-                                          @RequestBody ReturnRequest request) {
+                                          @Valid @RequestBody ReturnRequest request) {
         return ApiResponse.ok(orderService.registerReturn(orderId, request));
     }
 
     @PostMapping("/orders/{orderId}/payments")
     @RequirePermission({"crm:order:write"})
     public ApiResponse<Order> registerPayment(@PathVariable String orderId,
-                                              @RequestBody PaymentRequest request) {
+                                              @Valid @RequestBody PaymentRequest request) {
         return ApiResponse.ok(orderService.registerPayment(orderId, request));
     }
 
     @PostMapping("/orders/{orderId}/invoices")
     @RequirePermission({"crm:order:write"})
     public ApiResponse<Order> linkInvoice(@PathVariable String orderId,
-                                          @RequestBody InvoiceRequest request) {
+                                          @Valid @RequestBody InvoiceRequest request) {
         return ApiResponse.ok(orderService.linkInvoice(orderId, request));
     }
 }

@@ -12,6 +12,7 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.AuthenticatedEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.tenant.TenantContext;
 /**
@@ -29,7 +30,12 @@ public class TenantController {
         this.auditClient = auditClient;
     }
 
-    @GetMapping("/api/admin/tenants")
+    /**
+     * 查询列表相关数据。
+     *
+     * @return 相关数据
+     */
+    @GetMapping({"/api/v1/admin/tenants", "/api/admin/tenants"})
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<List<TenantView>> listAll() {
         List<TenantView> tenants = jdbc.query("""
@@ -47,7 +53,13 @@ public class TenantController {
         return ApiResponse.ok(tenants);
     }
 
-    @GetMapping("/api/tenants/current")
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
+    @AuthenticatedEndpoint
+    @GetMapping({"/api/v1/tenants/current", "/api/tenants/current"})
     public ApiResponse<TenantView> current() {
         String tenantId = TenantContext.tenantId();
         if (tenantId == null || tenantId.isBlank()) {
@@ -67,6 +79,9 @@ public class TenantController {
                 .orElseThrow(() -> ApiException.notFound("租户不存在：" + tenantId));
     }
 
+    /**
+     * 租户视图对象，仅承载对外展示字段。
+     */
     public record TenantView(String tenantId, String tenantCode, String tenantName,
                              int isolationLevel, String planCode, String status,
                              int seatQuota, String createdAt) {

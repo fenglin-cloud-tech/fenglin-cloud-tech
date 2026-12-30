@@ -26,6 +26,9 @@ public class DeadLetterRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 死信信件记录，作为集成平台域内部传递的数据载体。
+     */
     public record DeadLetterRow(String deadLetterId, String tenantId, String instanceId,
                                 String source, String refId, String errorCode,
                                 String errorMessage, String payloadJson, String payloadHash,
@@ -43,6 +46,17 @@ public class DeadLetterRepository {
                 tenantId, source, payloadHash).stream().findFirst();
     }
 
+    /**
+     * 判断相关数据，入参依次为租户标识、payloadHash 入参、exceptId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param payloadHash payloadHash 入参
+     *
+     * @param exceptId exceptId 入参
+     *
+     * @return 相关数据
+     */
     public boolean hasReplayedHash(String tenantId, String payloadHash, String exceptId) {
         Long count = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM dead_letter
@@ -72,9 +86,20 @@ public class DeadLetterRepository {
                 payloadJson, payloadHash, attempts, "OPEN", expireAt, now, null);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、死信信件。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param deadLetterId 死信信件
+     *
+     * @return 相关数据
+     */
     public Optional<DeadLetterRow> find(String tenantId, String deadLetterId) {
         return jdbc.query("""
-                        SELECT * FROM dead_letter WHERE tenant_id = ? AND dead_letter_id = ?
+                        SELECT dead_letter_id, tenant_id, instance_id, source, ref_id, error_code, error_message,
+                               payload_json, payload_hash, attempts, status, expire_at, created_at,
+                               replayed_at FROM dead_letter WHERE tenant_id = ? AND dead_letter_id = ?
                         """, this::map, tenantId, deadLetterId).stream().findFirst();
     }
 
@@ -93,10 +118,23 @@ public class DeadLetterRepository {
         }
         args.add(limit);
         args.add(offset);
-        return jdbc.query("SELECT * FROM dead_letter WHERE tenant_id = ? " + where
+        return jdbc.query("SELECT dead_letter_id, tenant_id, instance_id, source, ref_id, error_code, error_message, "
+                + "payload_json, payload_hash, attempts, status, expire_at, created_at, "
+                + "replayed_at FROM dead_letter WHERE tenant_id = ? " + where
                 + " ORDER BY created_at DESC LIMIT ? OFFSET ?", this::map, args.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、来源、状态。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param source 来源
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public long count(String tenantId, String source, String status) {
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -114,6 +152,13 @@ public class DeadLetterRepository {
         return total == null ? 0 : total;
     }
 
+    /**
+     * 统计开放，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 开放
+     */
     public long countOpen(String tenantId) {
         Long total = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM dead_letter WHERE tenant_id = ? AND status = 'OPEN'
@@ -121,6 +166,15 @@ public class DeadLetterRepository {
         return total == null ? 0 : total;
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、死信信件、replayedAt 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param deadLetterId 死信信件
+     *
+     * @param replayedAt replayedAt 入参
+     */
     public void markReplayed(String tenantId, String deadLetterId, Instant replayedAt) {
         jdbc.update("""
                         UPDATE dead_letter SET status = 'REPLAYED', replayed_at = ?
@@ -128,6 +182,13 @@ public class DeadLetterRepository {
                         """, Timestamp.from(replayedAt), tenantId, deadLetterId);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、死信信件。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param deadLetterId 死信信件
+     */
     public void markDiscarded(String tenantId, String deadLetterId) {
         jdbc.update("""
                         UPDATE dead_letter SET status = 'DISCARDED'

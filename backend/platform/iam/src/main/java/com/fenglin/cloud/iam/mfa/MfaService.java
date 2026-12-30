@@ -37,6 +37,15 @@ public class MfaService {
         this.secretCipher = secretCipher;
     }
 
+    /**
+     * 处理相关数据，入参依次为用户标识、username 入参。
+     *
+     * @param userId 用户标识
+     *
+     * @param username username 入参
+     *
+     * @return 相关数据
+     */
     public EnrollResult enroll(String userId, String username) {
         repository.find(userId).filter(c -> "ACTIVE".equals(c.status())).ifPresent(c -> {
             throw ApiException.badRequest("该账号已绑定动态口令，如需重置请先解绑");
@@ -52,6 +61,13 @@ public class MfaService {
                 totpService.otpauthUri(properties.getIssuer(), username, secret), recoveryCodes);
     }
 
+    /**
+     * 处理相关数据，入参依次为用户标识、编码。
+     *
+     * @param userId 用户标识
+     *
+     * @param code 编码
+     */
     public void activate(String userId, String code) {
         MfaCredentialRepository.Credential credential = repository.find(userId)
                 .orElseThrow(() -> ApiException.badRequest("尚未开始绑定动态口令"));
@@ -65,6 +81,15 @@ public class MfaService {
         repository.activate(userId);
     }
 
+    /**
+     * 核验相关数据，入参依次为用户标识、编码。
+     *
+     * @param userId 用户标识
+     *
+     * @param code 编码
+     *
+     * @return 相关数据
+     */
     public Verification verify(String userId, String code) {
         MfaCredentialRepository.Credential credential = repository.find(userId).orElse(null);
         if (credential == null || !"ACTIVE".equals(credential.status())) {
@@ -81,6 +106,13 @@ public class MfaService {
         return Verification.FAILED;
     }
 
+    /**
+     * 停用相关数据，入参依次为用户标识、编码。
+     *
+     * @param userId 用户标识
+     *
+     * @param code 编码
+     */
     public void disable(String userId, String code) {
         Verification verification = verify(userId, code);
         if (!verification.success()) {
@@ -89,6 +121,13 @@ public class MfaService {
         repository.delete(userId);
     }
 
+    /**
+     * 处理相关数据，入参依次为用户标识。
+     *
+     * @param userId 用户标识
+     *
+     * @return 相关数据
+     */
     public Status status(String userId) {
         return repository.find(userId)
                 .map(c -> new Status(true, "ACTIVE".equals(c.status()), remainingRecoveryCodes(c)))
@@ -142,12 +181,21 @@ public class MfaService {
         return code.replace("-", "").replace(" ", "").toUpperCase();
     }
 
+    /**
+     * 身份与权限记录，作为身份与权限域内部传递的数据载体。
+     */
     public record EnrollResult(String secret, String otpauthUri, List<String> recoveryCodes) {
     }
 
+    /**
+     * 身份与权限记录，作为身份与权限域内部传递的数据载体。
+     */
     public record Status(boolean enrolled, boolean active, int recoveryCodesLeft) {
     }
 
+    /**
+     * 身份与权限枚举，限定字段取值集合。
+     */
     public enum Verification {
         TOTP(true, false), RECOVERY(true, true), FAILED(false, false), NOT_ENROLLED(false, false);
 

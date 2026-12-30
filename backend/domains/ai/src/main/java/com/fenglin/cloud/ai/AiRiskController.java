@@ -3,6 +3,7 @@ package com.fenglin.cloud.ai;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,7 +29,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "智能助手 · AiRisk")
 @RestController
-@RequestMapping("/api/ai/risk")
+@RequestMapping({"/api/v1/ai/risk", "/api/ai/risk"})
 public class AiRiskController {
 
     private final AiRiskService riskService;
@@ -44,6 +45,13 @@ public class AiRiskController {
         return ApiResponse.ok(riskService.churnScores(level, keyword));
     }
 
+    /**
+     * 处理相关数据，入参依次为客户标识。
+     *
+     * @param customerId 客户标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/churn/{customerId}")
     @RequirePermission({"ai:risk:read"})
     public ApiResponse<ChurnScore> churnScore(@PathVariable String customerId) {
@@ -53,7 +61,7 @@ public class AiRiskController {
     @PostMapping("/churn/evaluate")
     @RequirePermission({"ai:risk:read"})
     public ApiResponse<ChurnEvaluation> evaluateChurn(
-            @RequestBody(required = false) ChurnEvaluateRequest request) {
+            @Valid @RequestBody(required = false) ChurnEvaluateRequest request) {
         return ApiResponse.ok(riskService.evaluateChurn(request));
     }
 
@@ -68,7 +76,7 @@ public class AiRiskController {
     @PostMapping("/anomalies/detect")
     @RequirePermission({"ai:risk:read"})
     public ApiResponse<AnomalyDetection> detect(
-            @RequestBody(required = false) AnomalyDetectRequest request) {
+            @Valid @RequestBody(required = false) AnomalyDetectRequest request) {
         return ApiResponse.ok(riskService.detectAnomalies(request));
     }
 
@@ -79,6 +87,13 @@ public class AiRiskController {
         return ApiResponse.ok(riskService.alerts(status, riskType));
     }
 
+    /**
+     * 处理相关数据，入参依次为alertId 入参。
+     *
+     * @param alertId alertId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/alerts/{alertId}/ack")
     @RequirePermission({"ai:risk:read"})
     public ApiResponse<RiskAlert> ack(@PathVariable String alertId) {

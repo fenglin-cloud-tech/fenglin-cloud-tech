@@ -20,6 +20,11 @@ public class SuiteRegistryRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 保存相关数据，入参依次为definition 入参。
+     *
+     * @param definition definition 入参
+     */
     @Transactional
     public void save(SuiteDefinition definition) {
         Timestamp now = Timestamp.from(Instant.now());

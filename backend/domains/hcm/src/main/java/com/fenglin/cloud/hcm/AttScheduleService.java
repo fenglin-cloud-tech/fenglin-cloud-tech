@@ -48,11 +48,21 @@ public class AttScheduleService {
 
     // ---------------------------------------------------------------- 班次
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<Shift> shifts() {
         String tenantId = AttSupport.requireTenant();
         return repository.findShifts(tenantId).stream().map(this::toShift).toList();
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<Template> templates() {
         String tenantId = AttSupport.requireTenant();
         Map<String, AttRepository.ShiftRow> shifts = shiftMap(tenantId);
@@ -62,6 +72,13 @@ public class AttScheduleService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Shift createShift(ShiftRequest request) {
         String tenantId = AttSupport.requireTenant();
@@ -86,6 +103,15 @@ public class AttScheduleService {
         return toShift(row);
     }
 
+    /**
+     * 更新相关数据，入参依次为shiftId 入参、请求体。
+     *
+     * @param shiftId shiftId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Shift updateShift(String shiftId, ShiftRequest request) {
         String tenantId = AttSupport.requireTenant();
@@ -114,6 +140,19 @@ public class AttScheduleService {
 
     // ---------------------------------------------------------------- 排班
 
+    /**
+     * 处理相关数据，入参依次为员工标识、departmentId 入参、起始时间、截止时间。
+     *
+     * @param employeeId 员工标识
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 相关数据
+     */
     public List<Schedule> schedules(String employeeId, String departmentId, String from, String to) {
         String tenantId = AttSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -141,6 +180,13 @@ public class AttScheduleService {
         return items;
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public List<Schedule> createSchedules(ScheduleRequest request) {
         String tenantId = AttSupport.requireTenant();

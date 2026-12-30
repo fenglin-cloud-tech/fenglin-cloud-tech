@@ -59,9 +59,20 @@ public class CrmRetailPromotionService {
 
     // ---------------------------------------------------------------- 活动维护
 
+    /**
+     * 处理相关数据，入参依次为状态、存储。
+     *
+     * @param status 状态
+     *
+     * @param storeId 存储
+     *
+     * @return 相关数据
+     */
     public List<Promotion> promotions(String status, String storeId) {
         String tenantId = CrmSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM crm_promo_campaign WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, campaign_no, name, type, status, priority, "
+                + "stackable, store_id, start_at, end_at, min_amount, discount_rate, reduce_amount, description, "
+                + "created_by, created_at, updated_at FROM crm_promo_campaign WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -77,12 +88,26 @@ public class CrmRetailPromotionService {
                 .stream().map(row -> toPromotion(row, rules(tenantId, row.id()))).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为promotionId 入参。
+     *
+     * @param promotionId promotionId 入参
+     *
+     * @return 相关数据
+     */
     public Promotion promotion(String promotionId) {
         String tenantId = CrmSupport.requireTenant();
         CampaignRow row = requireCampaign(tenantId, promotionId);
         return toPromotion(row, rules(tenantId, promotionId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Promotion create(PromotionRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -138,6 +163,13 @@ public class CrmRetailPromotionService {
         return promotion(campaignId);
     }
 
+    /**
+     * 发布相关数据，入参依次为promotionId 入参。
+     *
+     * @param promotionId promotionId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Promotion publish(String promotionId) {
         String tenantId = CrmSupport.requireTenant();
@@ -182,6 +214,13 @@ public class CrmRetailPromotionService {
 
     // ---------------------------------------------------------------- 价格试算
 
+    /**
+     * 计算相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PriceCalcResult calculate(PriceCalcRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -305,7 +344,9 @@ public class CrmRetailPromotionService {
     private List<CampaignRow> activeCampaigns(String tenantId, String storeId, Instant at,
                                               List<String> promotionIds) {
         List<CampaignRow> rows = jdbc.query("""
-                SELECT * FROM crm_promo_campaign WHERE tenant_id = ? AND status = 'ACTIVE'
+                SELECT id, tenant_id, campaign_no, name, type, status, priority, stackable, store_id, start_at,
+                       end_at, min_amount, discount_rate, reduce_amount, description, created_by, created_at,
+                       updated_at FROM crm_promo_campaign WHERE tenant_id = ? AND status = 'ACTIVE'
                 ORDER BY priority DESC, campaign_no
                 """, CrmRetailRepository.CAMPAIGN_MAPPER, tenantId);
         Set<String> allowed = promotionIds == null || promotionIds.isEmpty() ? null
@@ -361,14 +402,17 @@ public class CrmRetailPromotionService {
     // ---------------------------------------------------------------- 内部工具
 
     private CampaignRow requireCampaign(String tenantId, String campaignId) {
-        return jdbc.query("SELECT * FROM crm_promo_campaign WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, campaign_no, name, type, status, priority, stackable, store_id, "
+                + "start_at, end_at, min_amount, discount_rate, reduce_amount, description, created_by, created_at, "
+                + "updated_at FROM crm_promo_campaign WHERE tenant_id = ? AND id = ?",
                         CrmRetailRepository.CAMPAIGN_MAPPER, tenantId, campaignId).stream()
                 .findFirst().orElseThrow(() -> ApiException.notFound("促销活动不存在"));
     }
 
     private List<PromoRuleRow> rules(String tenantId, String campaignId) {
         return jdbc.query("""
-                SELECT * FROM crm_promo_rule WHERE tenant_id = ? AND campaign_id = ?
+                SELECT id, tenant_id, campaign_id, sku_code, min_quantity, min_amount, discount_rate, reduce_amount,
+                       created_at FROM crm_promo_rule WHERE tenant_id = ? AND campaign_id = ?
                 ORDER BY created_at, id
                 """, CrmRetailRepository.PROMO_RULE_MAPPER, tenantId, campaignId);
     }
@@ -409,7 +453,9 @@ public class CrmRetailPromotionService {
 
     private void validateConflict(String tenantId, CampaignRow row) {
         List<CampaignRow> active = jdbc.query("""
-                SELECT * FROM crm_promo_campaign WHERE tenant_id = ? AND status = 'ACTIVE'
+                SELECT id, tenant_id, campaign_no, name, type, status, priority, stackable, store_id, start_at,
+                       end_at, min_amount, discount_rate, reduce_amount, description, created_by, created_at,
+                       updated_at FROM crm_promo_campaign WHERE tenant_id = ? AND status = 'ACTIVE'
                     AND priority = ?
                 """, CrmRetailRepository.CAMPAIGN_MAPPER, tenantId, row.priority());
         for (CampaignRow other : active) {

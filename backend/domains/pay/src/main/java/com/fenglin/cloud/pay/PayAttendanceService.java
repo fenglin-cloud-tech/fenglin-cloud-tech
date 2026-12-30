@@ -33,6 +33,13 @@ public class PayAttendanceService {
         this.attendanceClient = attendanceClient;
     }
 
+    /**
+     * 同步相关数据，入参依次为业务期间。
+     *
+     * @param month 业务期间
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AttendanceSyncResult sync(String month) {
         String tenantId = PaySupport.requireTenant();

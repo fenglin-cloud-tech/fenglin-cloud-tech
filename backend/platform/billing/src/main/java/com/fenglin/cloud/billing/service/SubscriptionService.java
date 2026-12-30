@@ -67,6 +67,13 @@ public class SubscriptionService {
         this.clock = clock;
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.SubscriptionView create(BillingDtos.CreateSubscriptionRequest request) {
         if (request == null || request.tenantId() == null || request.tenantId().isBlank()) {
@@ -152,6 +159,15 @@ public class SubscriptionService {
         return view(row);
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅、变更原因。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.SubscriptionView activate(String subscriptionId, String reason) {
         SubscriptionRow row = require(subscriptionId);
@@ -330,6 +346,13 @@ public class SubscriptionService {
         return view(updated);
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.SubscriptionView renew(String subscriptionId) {
         SubscriptionRow row = require(subscriptionId);
@@ -361,6 +384,15 @@ public class SubscriptionService {
         return view(updated);
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅、变更原因。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.SubscriptionView suspend(String subscriptionId, String reason) {
         if (reason == null || reason.isBlank()) {
@@ -383,6 +415,13 @@ public class SubscriptionService {
         return view(updated);
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.SubscriptionView resume(String subscriptionId) {
         SubscriptionRow row = require(subscriptionId);
@@ -408,6 +447,15 @@ public class SubscriptionService {
         return view(updated);
     }
 
+    /**
+     * 取消相关数据，入参依次为订阅、变更原因。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.SubscriptionView cancel(String subscriptionId, String reason) {
         SubscriptionRow row = require(subscriptionId);
@@ -451,6 +499,13 @@ public class SubscriptionService {
         return changed;
     }
 
+    /**
+     * 提交相关数据，入参依次为now 入参。
+     *
+     * @param now now 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public int applyDueChanges(Instant now) {
         int applied = 0;
@@ -504,21 +559,49 @@ public class SubscriptionService {
         return applied;
     }
 
+    /**
+     * 获取相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 相关数据
+     */
     public BillingDtos.SubscriptionView get(String subscriptionId) {
         return view(require(subscriptionId));
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public BillingDtos.SubscriptionView current(String tenantId) {
         return view(subscriptions.findCurrent(tenantId, "FL-HUB")
                 .orElseThrow(() -> BillingErrors.notFound("租户无有效订阅：" + tenantId)));
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public BillingDtos.PlanSnapshot snapshot(String tenantId) {
         SubscriptionRow row = subscriptions.findCurrent(tenantId, "FL-HUB")
                 .orElseThrow(() -> BillingErrors.notFound("租户无有效订阅：" + tenantId));
         return plans.snapshot(row);
     }
 
+    /**
+     * 校验相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public BillingDtos.EntitlementCheckResponse checkUnits(BillingDtos.EntitlementCheckRequest request) {
         if (request == null || request.tenantId() == null) {
             throw BillingErrors.invalid("tenantId 必填");
@@ -531,6 +614,13 @@ public class SubscriptionService {
                 snapshot.subscriptionStatus(), missing.isEmpty(), missing);
     }
 
+    /**
+     * 处理视图，入参依次为row 入参。
+     *
+     * @param row row 入参
+     *
+     * @return 视图
+     */
     public BillingDtos.SubscriptionView view(SubscriptionRow row) {
         List<BillingDtos.SubscriptionItemView> items = subscriptions.items(row.subscriptionId())
                 .stream().map(item -> new BillingDtos.SubscriptionItemView(item.itemId(),

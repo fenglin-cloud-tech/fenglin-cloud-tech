@@ -45,9 +45,21 @@ public class MomPlanningService {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态、plantId 入参。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @param plantId plantId 入参
+     *
+     * @return 相关数据
+     */
     public List<Mps> mpsList(String keyword, String status, String plantId) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_mps WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, mps_no, name, plant_id, period, status, remark, "
+                + "created_by, released_by, released_at, created_at, updated_at FROM mom_mps WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -70,13 +82,22 @@ public class MomPlanningService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为mpsId 入参。
+     *
+     * @param mpsId mpsId 入参
+     *
+     * @return 相关数据
+     */
     public Mps mps(String mpsId) {
         String tenantId = MomSupport.requireTenant();
         return toMps(tenantId, requireMps(tenantId, mpsId));
     }
 
     MpsRow requireMps(String tenantId, String mpsId) {
-        List<MpsRow> rows = jdbc.query("SELECT * FROM mom_mps WHERE tenant_id = ? AND id = ?",
+        List<MpsRow> rows = jdbc.query("SELECT id, tenant_id, mps_no, name, plant_id, period, status, remark, "
+                + "created_by, released_by, released_at, created_at, "
+                + "updated_at FROM mom_mps WHERE tenant_id = ? AND id = ?",
                 MomRepository.MPS_MAPPER, tenantId, mpsId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("主生产计划不存在：" + mpsId);
@@ -85,10 +106,19 @@ public class MomPlanningService {
     }
 
     List<MpsLineRow> linesOf(String tenantId, String mpsId) {
-        return jdbc.query("SELECT * FROM mom_mps_line WHERE tenant_id = ? AND mps_id = ?"
+        return jdbc.query("SELECT id, tenant_id, mps_id, line_no, material_id, material_code, material_name, unit, "
+                + "demand_date, quantity, priority, status, "
+                + "remark FROM mom_mps_line WHERE tenant_id = ? AND mps_id = ?"
                 + " ORDER BY line_no", MomRepository.MPS_LINE_MAPPER, tenantId, mpsId);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Mps create(MpsRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -116,6 +146,15 @@ public class MomPlanningService {
         return mps(id);
     }
 
+    /**
+     * 新增相关数据，入参依次为mpsId 入参、lines 入参。
+     *
+     * @param mpsId mpsId 入参
+     *
+     * @param lines lines 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Mps addLines(String mpsId, List<MpsLineInput> lines) {
         String tenantId = MomSupport.requireTenant();
@@ -157,6 +196,13 @@ public class MomPlanningService {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为mpsId 入参。
+     *
+     * @param mpsId mpsId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Mps release(String mpsId) {
         String tenantId = MomSupport.requireTenant();
@@ -176,6 +222,13 @@ public class MomPlanningService {
         return mps(mpsId);
     }
 
+    /**
+     * 关闭相关数据，入参依次为mpsId 入参。
+     *
+     * @param mpsId mpsId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Mps close(String mpsId) {
         String tenantId = MomSupport.requireTenant();

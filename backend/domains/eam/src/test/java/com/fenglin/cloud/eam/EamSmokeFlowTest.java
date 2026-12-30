@@ -1,6 +1,8 @@
 package com.fenglin.cloud.eam;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Map;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -41,11 +43,15 @@ class EamSmokeFlowTest {
 
     @Test
     void purchaseDepreciationDisposalAndVoucherEvent() throws Exception {
+        LocalDate today = LocalDate.now();
+        YearMonth period = YearMonth.from(today);
+        YearMonth nextPeriod = period.plusMonths(1);
+        LocalDate purchaseDate = today.minusMonths(1);
         JsonNode asset = read(post("/api/eam/assets"), """
-                {"name":"冒烟测试服务器","categoryId":"cat_demo_it","purchaseDate":"2025-01-10",
+                {"name":"冒烟测试服务器","categoryId":"cat_demo_it","purchaseDate":"%s",
                  "originalCost":60000,"departmentId":"dept_demo_rd","departmentName":"研发中心",
                  "locationId":"loc_demo_rd"}
-                """);
+                """.formatted(purchaseDate));
         String assetId = asset.path("id").asText();
         assertEquals("IDLE", asset.path("status").asText());
 
@@ -56,7 +62,7 @@ class EamSmokeFlowTest {
                 .andExpect(status().isOk());
 
         JsonNode run = read(post("/api/eam/depreciation/runs"),
-                "{\"period\":\"2026-12\",\"remark\":\"冒烟计提\"}");
+                "{\"period\":\"%s\",\"remark\":\"冒烟计提\"}".formatted(period));
         assertTrue(run.path("totalAmount").decimalValue().signum() > 0);
         assertTrue(run.path("assetCount").asInt() >= 21);
 
@@ -64,7 +70,7 @@ class EamSmokeFlowTest {
                 "SELECT payload FROM outbox_event WHERE id = ?", run.path("eventId").asText());
         JsonNode payload = MAPPER.readTree(String.valueOf(event.get("payload"))).path("payload");
         assertEquals(run.path("id").asText(), payload.path("runId").asText());
-        assertEquals("2026-12", payload.path("period").asText());
+        assertEquals(period.toString(), payload.path("period").asText());
         assertEquals(0, payload.path("totalAmount").decimalValue()
                 .compareTo(run.path("totalAmount").decimalValue()));
 
@@ -77,7 +83,7 @@ class EamSmokeFlowTest {
         }
         assertTrue(containsNewAsset, "折旧事件应包含新购置资产");
 
-        JsonNode overview = read(get("/api/eam/overview?period=2026-12"), null);
+        JsonNode overview = read(get("/api/eam/overview?period=" + period), null);
         assertTrue(overview.path("totals").path("count").asInt() >= 21);
         assertEquals(0, overview.path("totals").path("monthlyDepreciation").decimalValue()
                 .compareTo(run.path("totalAmount").decimalValue()));
@@ -86,7 +92,8 @@ class EamSmokeFlowTest {
         assertTrue(overview.path("byCategory").size() >= 1);
         assertTrue(overview.path("recentMovements").size() >= 1);
 
-        JsonNode postedPreview = read(get("/api/eam/depreciation/preview?period=2026-12"), null);
+        JsonNode postedPreview = read(
+                get("/api/eam/depreciation/preview?period=" + period), null);
         assertTrue(postedPreview.path("alreadyRun").asBoolean(), "已计提期间预览应标记已经计提");
         assertEquals(0, postedPreview.path("totalAmount").decimalValue()
                 .compareTo(run.path("totalAmount").decimalValue()));
@@ -95,7 +102,8 @@ class EamSmokeFlowTest {
         mockMvc.perform(as(post("/api/eam/assets/" + assetId + "/dispose"), "tnt_demo", "u_eam",
                         "TENANT_ADMIN", EamTestSupport.ALL_PERMISSIONS)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"disposeType\":\"SCRAP\",\"disposeDate\":\"2026-12-26\","
+                        .content("{\"disposeType\":\"SCRAP\",\"disposeDate\":\"%s\","
+                                .formatted(today)
                                 + "\"income\":800,\"reason\":\"冒烟报废\"}"))
                 .andExpect(status().isOk());
 
@@ -105,7 +113,8 @@ class EamSmokeFlowTest {
                 detail.path("timeline").get(detail.path("timeline").size() - 1)
                         .path("eventType").asText());
 
-        JsonNode preview = read(get("/api/eam/depreciation/preview?period=2027-01"), null);
+        JsonNode preview = read(
+                get("/api/eam/depreciation/preview?period=" + nextPeriod), null);
         for (JsonNode line : preview.path("items")) {
             assertTrue(!assetId.equals(line.path("assetId").asText()), "已处置资产不再计提折旧");
         }

@@ -54,17 +54,40 @@ public class AiForecastService {
 
     // ---------------------------------------------------------------- 模型与阈值
 
+    /**
+     * 处理相关数据，入参依次为targetType 入参。
+     *
+     * @param targetType targetType 入参
+     *
+     * @return 相关数据
+     */
     public List<ModelProfile> models(String targetType) {
         String tenantId = AiSupport.requireTenant();
         String type = AiSupport.optionalEnumValue(targetType, AiSupport.TARGET_TYPES, "targetType");
         return repository.findModelProfiles(tenantId, type);
     }
 
+    /**
+     * 处理模型，入参依次为模型。
+     *
+     * @param modelId 模型
+     *
+     * @return 模型
+     */
     public ModelProfile model(String modelId) {
         String tenantId = AiSupport.requireTenant();
         return requireModel(tenantId, modelId);
     }
 
+    /**
+     * 更新模型，入参依次为模型、请求体。
+     *
+     * @param modelId 模型
+     *
+     * @param request 请求体
+     *
+     * @return 模型
+     */
     @Transactional
     public ModelProfile updateModel(String modelId, ModelProfileRequest request) {
         String tenantId = AiSupport.requireTenant();
@@ -101,6 +124,19 @@ public class AiForecastService {
 
     // ---------------------------------------------------------------- 预测批次
 
+    /**
+     * 处理相关数据，入参依次为targetType 入参、subjectId 入参、页码、每页条数。
+     *
+     * @param targetType targetType 入参
+     *
+     * @param subjectId subjectId 入参
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public ForecastRunPage runs(String targetType, String subjectId, String page, String size) {
         String tenantId = AiSupport.requireTenant();
         String type = AiSupport.optionalEnumValue(targetType, AiSupport.TARGET_TYPES, "targetType");
@@ -113,6 +149,13 @@ public class AiForecastService {
         return new ForecastRunPage(items, total, pageNo, pageSize);
     }
 
+    /**
+     * 执行相关数据，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 相关数据
+     */
     public ForecastRunDetail run(String runId) {
         String tenantId = AiSupport.requireTenant();
         ForecastRun run = repository.findForecastRun(tenantId, runId)
@@ -120,6 +163,13 @@ public class AiForecastService {
         return detail(tenantId, run);
     }
 
+    /**
+     * 处理相关数据，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 相关数据
+     */
     public ForecastAccuracy accuracy(String runId) {
         String tenantId = AiSupport.requireTenant();
         ForecastRun run = repository.findForecastRun(tenantId, runId)
@@ -137,6 +187,13 @@ public class AiForecastService {
                 repository.findBacktest(tenantId, run.id()));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ForecastRunDetail createRun(ForecastRunRequest request) {
         if (request == null) {
@@ -145,6 +202,13 @@ public class AiForecastService {
         return execute(request, "MANUAL", null);
     }
 
+    /**
+     * 处理相关数据，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ForecastRunDetail rerun(String runId) {
         String tenantId = AiSupport.requireTenant();

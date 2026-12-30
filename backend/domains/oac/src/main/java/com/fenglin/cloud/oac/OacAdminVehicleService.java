@@ -54,6 +54,15 @@ public class OacAdminVehicleService {
 
     // ---------------------------------------------------------------- 车辆与司机
 
+    /**
+     * 处理相关数据，入参依次为状态、检索关键字。
+     *
+     * @param status 状态
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<Vehicle> vehicles(String status, String keyword) {
         String tenantId = OacSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -71,6 +80,13 @@ public class OacAdminVehicleService {
                 .map(this::toVehicle).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Vehicle createVehicle(VehicleSaveRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -97,6 +113,15 @@ public class OacAdminVehicleService {
                 .findFirst().orElseThrow(() -> ApiException.conflict("车辆创建失败，请重试"));
     }
 
+    /**
+     * 处理相关数据，入参依次为状态、检索关键字。
+     *
+     * @param status 状态
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<Driver> drivers(String status, String keyword) {
         String tenantId = OacSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -114,6 +139,13 @@ public class OacAdminVehicleService {
                 .map(this::toDriver).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Driver createDriver(DriverSaveRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -175,10 +207,24 @@ public class OacAdminVehicleService {
                 OacAdminSupport.statusCounts(jdbc, "oac_admin_vehicle_request", tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为tripId 入参。
+     *
+     * @param tripId tripId 入参
+     *
+     * @return 相关数据
+     */
     public VehicleTrip trip(String tripId) {
         return toTrip(requireTrip(OacSupport.requireTenant(), tripId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public VehicleTrip createTrip(TripRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -209,6 +255,13 @@ public class OacAdminVehicleService {
         return trip(id);
     }
 
+    /**
+     * 审批通过相关数据，入参依次为tripId 入参。
+     *
+     * @param tripId tripId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public VehicleTrip approveTrip(String tripId) {
         String tenantId = OacSupport.requireTenant();
@@ -235,6 +288,15 @@ public class OacAdminVehicleService {
         return toTrip(approved);
     }
 
+    /**
+     * 驳回相关数据，入参依次为tripId 入参、请求体。
+     *
+     * @param tripId tripId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public VehicleTrip rejectTrip(String tripId, RejectRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -259,6 +321,15 @@ public class OacAdminVehicleService {
         return trip(tripId);
     }
 
+    /**
+     * 处理相关数据，入参依次为tripId 入参、请求体。
+     *
+     * @param tripId tripId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public VehicleTrip dispatchTrip(String tripId, TripDispatchRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -299,6 +370,15 @@ public class OacAdminVehicleService {
         return trip(tripId);
     }
 
+    /**
+     * 处理相关数据，入参依次为tripId 入参、请求体。
+     *
+     * @param tripId tripId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public VehicleTrip returnTrip(String tripId, TripReturnRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -336,6 +416,13 @@ public class OacAdminVehicleService {
         return trip(tripId);
     }
 
+    /**
+     * 取消相关数据，入参依次为tripId 入参。
+     *
+     * @param tripId tripId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public VehicleTrip cancelTrip(String tripId) {
         String tenantId = OacSupport.requireTenant();

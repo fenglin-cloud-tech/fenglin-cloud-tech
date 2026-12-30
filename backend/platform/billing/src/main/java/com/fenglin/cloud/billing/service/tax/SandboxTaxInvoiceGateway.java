@@ -17,6 +17,9 @@ import com.fenglin.cloud.billing.repository.BillingDocumentRepository;
 @Component
 @ConditionalOnProperty(name = "fl.billing.tax.provider", havingValue = "SANDBOX",
         matchIfMissing = true)
+/**
+ * 计费域个税发票网关组件。
+ */
 public class SandboxTaxInvoiceGateway implements TaxInvoiceGateway {
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("yyyyMMdd")

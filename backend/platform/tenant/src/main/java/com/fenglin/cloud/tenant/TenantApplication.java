@@ -14,6 +14,11 @@ import com.fenglin.cloud.common.config.EnableFlCommon;
 @EnableScheduling
 public class TenantApplication {
 
+    /**
+     * 处理相关数据，入参依次为args 入参。
+     *
+     * @param args args 入参
+     */
     public static void main(String[] args) {
         SpringApplication.run(TenantApplication.class, args);
     }

@@ -20,6 +20,9 @@ import org.springframework.web.client.RestClient;
 @Component
 public class TenantEntitlementClient {
 
+    /**
+     * 身份与权限记录，作为身份与权限域内部传递的数据载体。
+     */
     public record Snapshot(String tenantId, String tenantStatus, String planCode,
                            String subscriptionStatus, int seatQuota, int version,
                            List<String> units, Map<String, Boolean> features) {
@@ -38,6 +41,13 @@ public class TenantEntitlementClient {
         this.restClient = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @SuppressWarnings("unchecked")
     public Optional<Snapshot> snapshot(String tenantId) {
         Cached cached = cache.get(tenantId);

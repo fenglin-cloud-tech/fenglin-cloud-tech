@@ -35,11 +35,24 @@ public class ConnectorCatalogRepository {
         String where = where(domain, protocol, direction, args);
         args.add(limit);
         args.add(offset);
-        return jdbc.query("SELECT * FROM connector_definition " + where
+        return jdbc.query("SELECT connector_code, name, vendor, domain, protocol, direction, auth_types, version, "
+                + "certification, status, description, objects_json, object_count, "
+                + "created_at FROM connector_definition " + where
                         + " ORDER BY connector_code LIMIT ? OFFSET ?",
                 this::map, args.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为领域、protocol 入参、direction 入参。
+     *
+     * @param domain 领域
+     *
+     * @param protocol protocol 入参
+     *
+     * @param direction direction 入参
+     *
+     * @return 相关数据
+     */
     public long count(String domain, String protocol, String direction) {
         List<Object> args = new ArrayList<>();
         String where = where(domain, protocol, direction, args);
@@ -48,8 +61,17 @@ public class ConnectorCatalogRepository {
         return total == null ? 0 : total;
     }
 
+    /**
+     * 查询相关数据，入参依次为连接器编码。
+     *
+     * @param connectorCode 连接器编码
+     *
+     * @return 相关数据
+     */
     public Optional<ConnectorDefinition> find(String connectorCode) {
-        return jdbc.query("SELECT * FROM connector_definition WHERE connector_code = ?",
+        return jdbc.query("SELECT connector_code, name, vendor, domain, protocol, direction, auth_types, version, "
+                + "certification, status, description, objects_json, object_count, "
+                + "created_at FROM connector_definition WHERE connector_code = ?",
                 this::map, connectorCode).stream().findFirst();
     }
 

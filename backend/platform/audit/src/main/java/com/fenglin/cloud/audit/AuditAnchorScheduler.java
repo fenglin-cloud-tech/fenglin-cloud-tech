@@ -25,6 +25,9 @@ public class AuditAnchorScheduler {
         this.anchorService = anchorService;
     }
 
+    /**
+     * 处理相关数据。
+     */
     @Scheduled(cron = "${fl.audit.anchor.cron:0 30 1 * * *}")
     public void anchorYesterday() {
         LocalDate date = LocalDate.now(ZoneOffset.UTC).minusDays(1);

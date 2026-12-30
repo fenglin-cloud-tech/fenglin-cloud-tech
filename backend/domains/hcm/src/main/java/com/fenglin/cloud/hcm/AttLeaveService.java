@@ -58,11 +58,23 @@ public class AttLeaveService {
 
     // ---------------------------------------------------------------- 假期类型与额度
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<LeaveType> leaveTypes() {
         String tenantId = AttSupport.requireTenant();
         return repository.findLeaveTypes(tenantId).stream().map(this::toLeaveType).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为年度。
+     *
+     * @param year 年度
+     *
+     * @return 相关数据
+     */
     public List<LeaveBalance> balances(String year) {
         String tenantId = AttSupport.requireTenant();
         HcmRepository.EmployeeRow employee = AttSupport.currentEmployee(hcmRepository, tenantId)
@@ -89,6 +101,19 @@ public class AttLeaveService {
 
     // ---------------------------------------------------------------- 请假
 
+    /**
+     * 处理相关数据，入参依次为状态、员工标识、起始时间、截止时间。
+     *
+     * @param status 状态
+     *
+     * @param employeeId 员工标识
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 相关数据
+     */
     public List<LeaveRequestView> leaves(String status, String employeeId, String from, String to) {
         String tenantId = AttSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -107,6 +132,13 @@ public class AttLeaveService {
                 .toList();
     }
 
+    /**
+     * 提交相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LeaveRequestView applyLeave(ApplyLeaveRequest request) {
         String tenantId = AttSupport.requireTenant();
@@ -143,6 +175,15 @@ public class AttLeaveService {
                 leaveTypeMap(tenantId));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为主键、说明。
+     *
+     * @param id 主键
+     *
+     * @param comment 说明
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LeaveRequestView approveLeave(String id, String comment) {
         String tenantId = AttSupport.requireTenant();
@@ -190,6 +231,15 @@ public class AttLeaveService {
                 leaveTypeMap(tenantId));
     }
 
+    /**
+     * 驳回相关数据，入参依次为主键、变更原因。
+     *
+     * @param id 主键
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LeaveRequestView rejectLeave(String id, String reason) {
         String tenantId = AttSupport.requireTenant();
@@ -212,6 +262,19 @@ public class AttLeaveService {
 
     // ---------------------------------------------------------------- 加班与调休
 
+    /**
+     * 处理相关数据，入参依次为状态、员工标识、起始时间、截止时间。
+     *
+     * @param status 状态
+     *
+     * @param employeeId 员工标识
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 相关数据
+     */
     public List<OvertimeView> overtimes(String status, String employeeId, String from, String to) {
         String tenantId = AttSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -229,6 +292,13 @@ public class AttLeaveService {
                 .toList();
     }
 
+    /**
+     * 提交相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OvertimeView applyOvertime(ApplyOvertimeRequest request) {
         String tenantId = AttSupport.requireTenant();
@@ -271,6 +341,15 @@ public class AttLeaveService {
         return toOvertimeView(row, hcmRepository.findAllEmployeeNames(tenantId));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为主键、说明。
+     *
+     * @param id 主键
+     *
+     * @param comment 说明
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OvertimeView approveOvertime(String id, String comment) {
         String tenantId = AttSupport.requireTenant();
@@ -318,6 +397,15 @@ public class AttLeaveService {
                 hcmRepository.findAllEmployeeNames(tenantId));
     }
 
+    /**
+     * 驳回相关数据，入参依次为主键、变更原因。
+     *
+     * @param id 主键
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OvertimeView rejectOvertime(String id, String reason) {
         String tenantId = AttSupport.requireTenant();

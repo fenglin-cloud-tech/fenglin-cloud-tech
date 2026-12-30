@@ -57,6 +57,19 @@ public class EamInventoryService {
 
     // ---------------------------------------------------------------- 计划
 
+    /**
+     * 处理相关数据，入参依次为状态、检索关键字、页码、每页条数。
+     *
+     * @param status 状态
+     *
+     * @param keyword 检索关键字
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public InventoryPlanPage plans(String status, String keyword, String page, String size) {
         String tenantId = EamSupport.requireTenant();
         int currentPage = EamSupport.page(page);
@@ -87,6 +100,13 @@ public class EamInventoryService {
         return new InventoryPlanPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public InventoryPlanDetail createPlan(CreatePlanRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -136,6 +156,13 @@ public class EamInventoryService {
         return detail(planId);
     }
 
+    /**
+     * 处理明细，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 明细
+     */
     public InventoryPlanDetail detail(String planId) {
         String tenantId = EamSupport.requireTenant();
         PlanRow plan = requirePlan(tenantId, planId);
@@ -153,6 +180,13 @@ public class EamInventoryService {
         return new InventoryPlanDetail(toPlan(plan), tasks);
     }
 
+    /**
+     * 启动相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public InventoryPlanDetail start(String planId) {
         String tenantId = EamSupport.requireTenant();
@@ -168,6 +202,15 @@ public class EamInventoryService {
 
     // ---------------------------------------------------------------- 盘点任务
 
+    /**
+     * 校验相关数据，入参依次为任务、请求体。
+     *
+     * @param taskId 任务
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public InventoryTask check(String taskId, CheckTaskRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -251,6 +294,15 @@ public class EamInventoryService {
 
     // ---------------------------------------------------------------- 差异处理
 
+    /**
+     * 处理相关数据，入参依次为planId 入参、请求体。
+     *
+     * @param planId planId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public DifferenceResult handleDifferences(String planId, DifferenceRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -321,6 +373,13 @@ public class EamInventoryService {
         return new DifferenceResult(planId, lossCount + gainCount, gainCount, lossCount, assetIds);
     }
 
+    /**
+     * 关闭相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public InventoryPlanDetail close(String planId) {
         String tenantId = EamSupport.requireTenant();

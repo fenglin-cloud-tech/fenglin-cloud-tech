@@ -100,7 +100,9 @@ public class ChargeService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<MedicalItemView> items = jdbc.query("SELECT * FROM fin_med_item" + where
+        List<MedicalItemView> items = jdbc.query("SELECT id, tenant_id, item_code, item_name, category, spec, unit, "
+                + "current_price, insurance_category, tax_rate, status, ext, version, created_at, "
+                + "updated_at FROM fin_med_item" + where
                         + " ORDER BY item_code LIMIT ? OFFSET ?", this::mapItem, pageArgs.toArray())
                 .stream().map(this::toItemView).toList();
         int totalValue = total == null ? 0 : total;
@@ -108,6 +110,13 @@ public class ChargeService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 创建项目，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 项目
+     */
     @Transactional
     public MedicalItemView createItem(MedicalItemRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -146,6 +155,15 @@ public class ChargeService {
         return toItemView(mapItemById(tenantId, itemId));
     }
 
+    /**
+     * 更新项目，入参依次为项目、请求体。
+     *
+     * @param itemId 项目
+     *
+     * @param request 请求体
+     *
+     * @return 项目
+     */
     @Transactional
     public MedicalItemView updateItem(String itemId, MedicalItemRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -174,6 +192,15 @@ public class ChargeService {
         return toItemView(mapItemById(tenantId, itemId));
     }
 
+    /**
+     * 新增相关数据，入参依次为项目、请求体。
+     *
+     * @param itemId 项目
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MedicalItemPriceView addPrice(String itemId, MedicalItemPriceRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -275,6 +302,13 @@ public class ChargeService {
         return refundAmount;
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ChargeView createCharge(ChargeCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -332,7 +366,10 @@ public class ChargeService {
             if (existing != null && existing > 0) {
                 continue;
             }
-            ClnRows.OrderRow order = jdbc.query("SELECT * FROM cln_order WHERE tenant_id = ? AND id = ?",
+            ClnRows.OrderRow order = jdbc.query("SELECT id, tenant_id, order_no, visit_id, patient_id, doctor_id, "
+                    + "order_type, priority, charge_item_id, item_name, spec, unit, quantity, dosage, dosage_unit, "
+                    + "frequency, route, days, amount, status, clinical_note, executed_at, executed_by, stop_reason, "
+                    + "cancel_reason, revision, created_at, updated_at FROM cln_order WHERE tenant_id = ? AND id = ?",
                     ClnRows::order, tenantId, orderId).stream().findFirst().orElse(null);
             if (order == null) {
                 continue;
@@ -367,7 +404,10 @@ public class ChargeService {
             if (existing != null && existing > 0) {
                 continue;
             }
-            ClnRows.OrderRow order = jdbc.query("SELECT * FROM cln_order WHERE tenant_id = ? AND id = ?",
+            ClnRows.OrderRow order = jdbc.query("SELECT id, tenant_id, order_no, visit_id, patient_id, doctor_id, "
+                    + "order_type, priority, charge_item_id, item_name, spec, unit, quantity, dosage, dosage_unit, "
+                    + "frequency, route, days, amount, status, clinical_note, executed_at, executed_by, stop_reason, "
+                    + "cancel_reason, revision, created_at, updated_at FROM cln_order WHERE tenant_id = ? AND id = ?",
                     ClnRows::order, tenantId, orderId).stream().findFirst().orElse(null);
             if (order == null) {
                 continue;
@@ -407,7 +447,10 @@ public class ChargeService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<ChargeView> items = jdbc.query("SELECT * FROM fin_med_charge" + where
+        List<ChargeView> items = jdbc.query("SELECT id, tenant_id, charge_no, visit_id, registration_id, patient_id, "
+                + "campus_id, source, total_amount, discount_amount, insurance_amount, self_pay_amount, paid_amount, "
+                + "refunded_amount, status, payment_method, paid_at, cashier_id, invoice_status, invoice_no, "
+                + "day_close_id, version, created_at, updated_at FROM fin_med_charge" + where
                         + " ORDER BY created_at DESC LIMIT ? OFFSET ?", ClnRows::charge,
                 pageArgs.toArray()).stream().map(row -> toView(row)).toList();
         int totalValue = total == null ? 0 : total;
@@ -415,6 +458,13 @@ public class ChargeService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 处理明细，入参依次为chargeId 入参。
+     *
+     * @param chargeId chargeId 入参
+     *
+     * @return 明细
+     */
     public ChargeView detail(String chargeId) {
         String tenantId = ClnSupport.requireTenant();
         ChargeRow row = require(tenantId, chargeId);
@@ -424,6 +474,15 @@ public class ChargeService {
 
     // ---------------------------------------------------------------- 收款
 
+    /**
+     * 处理薪酬，入参依次为chargeId 入参、请求体。
+     *
+     * @param chargeId chargeId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 薪酬
+     */
     @Transactional
     public ChargePayResult pay(String chargeId, ChargePayRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -514,6 +573,15 @@ public class ChargeService {
                 ClnSupport.iso(updatedRow.paidAt()));
     }
 
+    /**
+     * 取消相关数据，入参依次为chargeId 入参、请求体。
+     *
+     * @param chargeId chargeId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ChargeView cancel(String chargeId, ChargeCancelRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -538,6 +606,15 @@ public class ChargeService {
 
     // ---------------------------------------------------------------- 退费
 
+    /**
+     * 创建相关数据，入参依次为chargeId 入参、请求体。
+     *
+     * @param chargeId chargeId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public RefundView createRefund(String chargeId, RefundCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -580,6 +657,15 @@ public class ChargeService {
                 autoApprove ? ClnSupport.iso(now) : null, ClnSupport.iso(now));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为refundId 入参、请求体。
+     *
+     * @param refundId refundId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public RefundView approveRefund(String refundId, RefundApproveRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -675,6 +761,13 @@ public class ChargeService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     public RefundView refund(String refundId) {
         String tenantId = ClnSupport.requireTenant();
         RefundView view = refundView(tenantId, refundId);
@@ -709,6 +802,15 @@ public class ChargeService {
 
     // ---------------------------------------------------------------- 票据与日结
 
+    /**
+     * 处理发票，入参依次为chargeId 入参、请求体。
+     *
+     * @param chargeId chargeId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @Transactional
     public InvoiceResult issueInvoice(String chargeId, InvoiceRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -725,6 +827,13 @@ public class ChargeService {
         return new InvoiceResult(chargeId, "ISSUED", invoiceNo);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public DayCloseView createDayClose(DayCloseRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -785,6 +894,13 @@ public class ChargeService {
         return dayCloseView(id);
     }
 
+    /**
+     * 处理相关数据，入参依次为dayCloseId 入参。
+     *
+     * @param dayCloseId dayCloseId 入参
+     *
+     * @return 相关数据
+     */
     public DayCloseView dayClose(String dayCloseId) {
         return dayCloseView(dayCloseId);
     }
@@ -810,7 +926,10 @@ public class ChargeService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<DayCloseView> items = jdbc.query("SELECT * FROM fin_med_day_close" + where
+        List<DayCloseView> items = jdbc.query("SELECT id, tenant_id, close_no, campus_id, cashier_id, close_date, "
+                + "charge_count, total_amount, cash_amount, electronic_amount, refund_amount, difference_amount, "
+                + "difference_reason, status, confirmed_by, confirmed_at, created_at, "
+                + "updated_at FROM fin_med_day_close" + where
                         + " ORDER BY close_date DESC LIMIT ? OFFSET ?", this::mapDayClose,
                 pageArgs.toArray()).stream().map(this::toDayCloseView).toList();
         int totalValue = total == null ? 0 : total;
@@ -826,19 +945,28 @@ public class ChargeService {
     // ---------------------------------------------------------------- 公共
 
     ChargeRow require(String tenantId, String chargeId) {
-        return jdbc.query("SELECT * FROM fin_med_charge WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, charge_no, visit_id, registration_id, patient_id, campus_id, "
+                + "source, total_amount, discount_amount, insurance_amount, self_pay_amount, paid_amount, "
+                + "refunded_amount, status, payment_method, paid_at, cashier_id, invoice_status, invoice_no, "
+                + "day_close_id, version, created_at, updated_at FROM fin_med_charge WHERE tenant_id = ? AND id = ?",
                         ClnRows::charge, tenantId, chargeId).stream().findFirst()
                 .orElseThrow(ClnErrors::chargeNotFound);
     }
 
     List<ChargeLineRow> lines(String tenantId, String chargeId) {
-        return jdbc.query("SELECT * FROM fin_med_charge_line WHERE tenant_id = ? AND charge_id = ?"
+        return jdbc.query("SELECT id, tenant_id, charge_id, source_order_id, item_id, item_code, item_name, "
+                + "quantity, unit_price, amount, insurance_category, self_pay_ratio, status, "
+                + "created_at FROM fin_med_charge_line WHERE tenant_id = ? AND charge_id = ?"
                 + " ORDER BY created_at, id", ClnRows::chargeLine, tenantId, chargeId);
     }
 
     ChargeRow findChargeByVisit(String tenantId, String visitId) {
         return jdbc.query("""
-                SELECT * FROM fin_med_charge WHERE tenant_id = ? AND visit_id = ?
+                SELECT id, tenant_id, charge_no, visit_id, registration_id, patient_id, campus_id, source,
+                       total_amount, discount_amount, insurance_amount, self_pay_amount, paid_amount,
+                       refunded_amount, status, payment_method, paid_at, cashier_id, invoice_status, invoice_no,
+                       day_close_id, version, created_at,
+                       updated_at FROM fin_med_charge WHERE tenant_id = ? AND visit_id = ?
                   AND status <> 'CANCELLED' ORDER BY created_at DESC
                 """, ClnRows::charge, tenantId, visitId).stream().findFirst().orElse(null);
     }
@@ -863,7 +991,10 @@ public class ChargeService {
     // ---------------------------------------------------------------- 私有
 
     private ChargeRow createVisitCharge(String tenantId, String visitId, String campusId) {
-        ClnRows.VisitRow visit = jdbc.query("SELECT * FROM cln_visit WHERE tenant_id = ? AND id = ?",
+        ClnRows.VisitRow visit = jdbc.query("SELECT id, tenant_id, visit_no, patient_id, registration_id, campus_id, "
+                + "department_id, doctor_id, parent_visit_id, visit_type, status, triage_level, started_at, "
+                + "finished_at, chief_complaint, diagnosis_summary, follow_up_days, version, created_at, "
+                + "updated_at FROM cln_visit WHERE tenant_id = ? AND id = ?",
                 ClnRows::visit, tenantId, visitId).stream().findFirst()
                 .orElseThrow(ClnErrors::visitNotFound);
         ClnSupport.assertCampus(visit.campusId(), "FL240401");
@@ -970,7 +1101,9 @@ public class ChargeService {
 
     private ItemRow findRegistrationItem(String tenantId) {
         List<ItemRow> items = jdbc.query("""
-                SELECT * FROM fin_med_item WHERE tenant_id = ? AND category = 'REGISTRATION'
+                SELECT id, tenant_id, item_code, item_name, category, spec, unit, current_price, insurance_category,
+                       tax_rate, status, ext, version, created_at,
+                       updated_at FROM fin_med_item WHERE tenant_id = ? AND category = 'REGISTRATION'
                   AND status = 'ACTIVE' ORDER BY item_code LIMIT 1
                 """, this::mapItem, tenantId);
         return items.isEmpty() ? null : items.get(0);
@@ -978,7 +1111,9 @@ public class ChargeService {
 
     private ItemRow itemByIdOrCode(String tenantId, String itemId, String fallbackName) {
         if (itemId != null) {
-            List<ItemRow> items = jdbc.query("SELECT * FROM fin_med_item WHERE tenant_id = ? AND id = ?",
+            List<ItemRow> items = jdbc.query("SELECT id, tenant_id, item_code, item_name, category, spec, unit, "
+                    + "current_price, insurance_category, tax_rate, status, ext, version, created_at, "
+                    + "updated_at FROM fin_med_item WHERE tenant_id = ? AND id = ?",
                     this::mapItem, tenantId, itemId);
             if (!items.isEmpty()) {
                 return items.get(0);
@@ -988,7 +1123,9 @@ public class ChargeService {
     }
 
     ItemRow requireItem(String tenantId, String itemId) {
-        return jdbc.query("SELECT * FROM fin_med_item WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, item_code, item_name, category, spec, unit, current_price, "
+                + "insurance_category, tax_rate, status, ext, version, created_at, "
+                + "updated_at FROM fin_med_item WHERE tenant_id = ? AND id = ?",
                         this::mapItem, tenantId, itemId).stream().findFirst()
                 .orElseThrow(ClnErrors::chargeNotFound);
     }
@@ -1027,7 +1164,10 @@ public class ChargeService {
 
     private DayCloseView dayCloseView(String dayCloseId) {
         String tenantId = ClnSupport.requireTenant();
-        return jdbc.query("SELECT * FROM fin_med_day_close WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, close_no, campus_id, cashier_id, close_date, charge_count, "
+                + "total_amount, cash_amount, electronic_amount, refund_amount, difference_amount, "
+                + "difference_reason, status, confirmed_by, confirmed_at, created_at, "
+                + "updated_at FROM fin_med_day_close WHERE tenant_id = ? AND id = ?",
                         this::mapDayClose, tenantId, dayCloseId).stream().findFirst()
                 .orElseThrow(ClnErrors::chargeNotFound);
     }

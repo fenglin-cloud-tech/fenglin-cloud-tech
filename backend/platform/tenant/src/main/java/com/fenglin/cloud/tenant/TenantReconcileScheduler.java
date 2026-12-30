@@ -26,6 +26,9 @@ public class TenantReconcileScheduler {
         this.billing = billing;
     }
 
+    /**
+     * 处理相关数据。
+     */
     @Scheduled(cron = "${fl.tenant.reconcile-cron:0 20 3 * * ?}")
     public void reconcile() {
         int checked = 0;

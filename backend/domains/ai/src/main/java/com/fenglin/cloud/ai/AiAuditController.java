@@ -3,6 +3,7 @@ package com.fenglin.cloud.ai;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,7 +29,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "智能助手 · AiAudit")
 @RestController
-@RequestMapping("/api/ai/audit")
+@RequestMapping({"/api/v1/ai/audit", "/api/ai/audit"})
 public class AiAuditController {
 
     private final AiAuditService auditService;
@@ -37,6 +38,13 @@ public class AiAuditController {
         this.auditService = auditService;
     }
 
+    /**
+     * 处理相关数据，入参依次为docType 入参。
+     *
+     * @param docType docType 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/rules")
     @RequirePermission({"ai:audit:read"})
     public ApiResponse<List<ReviewRule>> rules(@RequestParam(required = false) String docType) {
@@ -46,7 +54,7 @@ public class AiAuditController {
     @PutMapping("/rules/{ruleId}")
     @RequirePermission({"ai:audit:review"})
     public ApiResponse<ReviewRule> updateRule(@PathVariable String ruleId,
-                                              @RequestBody ReviewRuleRequest request) {
+                                              @Valid @RequestBody ReviewRuleRequest request) {
         return ApiResponse.ok(auditService.updateRule(ruleId, request));
     }
 
@@ -60,12 +68,26 @@ public class AiAuditController {
         return ApiResponse.ok(auditService.cases(docType, status, riskLevel, page, size));
     }
 
+    /**
+     * 提交相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/cases")
     @RequirePermission({"ai:audit:read"})
-    public ApiResponse<ReviewCaseDetail> submit(@RequestBody ReviewCaseRequest request) {
+    public ApiResponse<ReviewCaseDetail> submit(@Valid @RequestBody ReviewCaseRequest request) {
         return ApiResponse.ok(auditService.submit(request));
     }
 
+    /**
+     * 处理审阅，入参依次为caseId 入参。
+     *
+     * @param caseId caseId 入参
+     *
+     * @return 审阅
+     */
     @GetMapping("/cases/{caseId}")
     @RequirePermission({"ai:audit:read"})
     public ApiResponse<ReviewCaseDetail> reviewCase(@PathVariable String caseId) {
@@ -75,7 +97,7 @@ public class AiAuditController {
     @PostMapping("/cases/{caseId}/review")
     @RequirePermission({"ai:audit:review"})
     public ApiResponse<ReviewCaseDetail> review(@PathVariable String caseId,
-                                                @RequestBody ReviewDecisionRequest request) {
+                                                @Valid @RequestBody ReviewDecisionRequest request) {
         return ApiResponse.ok(auditService.review(caseId, request));
     }
 }

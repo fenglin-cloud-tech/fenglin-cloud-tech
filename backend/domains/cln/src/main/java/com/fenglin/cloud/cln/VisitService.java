@@ -71,6 +71,13 @@ public class VisitService {
 
     // ---------------------------------------------------------------- 签到
 
+    /**
+     * 校验相关数据，入参依次为registrationId 入参。
+     *
+     * @param registrationId registrationId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CheckInResult checkIn(String registrationId) {
         String tenantId = ClnSupport.requireTenant();
@@ -116,6 +123,15 @@ public class VisitService {
 
     // ---------------------------------------------------------------- 队列
 
+    /**
+     * 处理相关数据，入参依次为departmentId 入参、queueDate 入参。
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @param queueDate queueDate 入参
+     *
+     * @return 相关数据
+     */
     public QueueView queues(String departmentId, String queueDate) {
         String tenantId = ClnSupport.requireTenant();
         String department = ClnSupport.requireText(departmentId, "科室");
@@ -137,6 +153,13 @@ public class VisitService {
         return new QueueView(department, date.toString(), called, waiting, waiting.size() * 5);
     }
 
+    /**
+     * 处理相关数据，入参依次为工单。
+     *
+     * @param ticketId 工单
+     *
+     * @return 相关数据
+     */
     @Transactional
     public QueueTicketView call(String ticketId) {
         String tenantId = ClnSupport.requireTenant();
@@ -166,6 +189,15 @@ public class VisitService {
         return ticketView(tenantId, ticketId);
     }
 
+    /**
+     * 处理相关数据，入参依次为工单、请求体。
+     *
+     * @param ticketId 工单
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public QueueTicketView skip(String ticketId, QueueSkipRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -200,6 +232,13 @@ public class VisitService {
         return ticketView(tenantId, ticketId);
     }
 
+    /**
+     * 处理相关数据，入参依次为工单。
+     *
+     * @param ticketId 工单
+     *
+     * @return 相关数据
+     */
     @Transactional
     public QueueTicketView complete(String ticketId) {
         String tenantId = ClnSupport.requireTenant();
@@ -220,6 +259,13 @@ public class VisitService {
 
     // ---------------------------------------------------------------- 接诊
 
+    /**
+     * 启动相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public VisitView start(VisitStartRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -289,6 +335,13 @@ public class VisitService {
         return toView(requireVisit(tenantId, visit.id()));
     }
 
+    /**
+     * 处理明细，入参依次为visitId 入参。
+     *
+     * @param visitId visitId 入参
+     *
+     * @return 明细
+     */
     public VisitView detail(String visitId) {
         String tenantId = ClnSupport.requireTenant();
         List<VisitWithNames> rows = jdbc.query("SELECT v.*, p.name AS patient_name,"
@@ -412,6 +465,15 @@ public class VisitService {
 
     // ---------------------------------------------------------------- 分诊
 
+    /**
+     * 处理相关数据，入参依次为visitId 入参、请求体。
+     *
+     * @param visitId visitId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TriageView triage(String visitId, TriageRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -462,6 +524,15 @@ public class VisitService {
 
     // ---------------------------------------------------------------- 结束与转诊
 
+    /**
+     * 处理相关数据，入参依次为visitId 入参、请求体。
+     *
+     * @param visitId visitId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public VisitFinishResult finish(String visitId, VisitFinishRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -528,6 +599,15 @@ public class VisitService {
                         charge.totalAmount().signum() > 0 ? "GENERATED" : "PENDING"));
     }
 
+    /**
+     * 处理相关数据，入参依次为visitId 入参、请求体。
+     *
+     * @param visitId visitId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public VisitView transfer(String visitId, VisitTransferRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -580,14 +660,20 @@ public class VisitService {
     // ---------------------------------------------------------------- 公共
 
     VisitRow requireVisit(String tenantId, String visitId) {
-        return jdbc.query("SELECT * FROM cln_visit WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, visit_no, patient_id, registration_id, campus_id, department_id, "
+                + "doctor_id, parent_visit_id, visit_type, status, triage_level, started_at, finished_at, "
+                + "chief_complaint, diagnosis_summary, follow_up_days, version, created_at, "
+                + "updated_at FROM cln_visit WHERE tenant_id = ? AND id = ?",
                         ClnRows::visit, tenantId, visitId).stream().findFirst()
                 .orElseThrow(ClnErrors::visitNotFound);
     }
 
     VisitRow findVisitByRegistration(String tenantId, String registrationId) {
         return jdbc.query("""
-                SELECT * FROM cln_visit WHERE tenant_id = ? AND registration_id = ?
+                SELECT id, tenant_id, visit_no, patient_id, registration_id, campus_id, department_id, doctor_id,
+                       parent_visit_id, visit_type, status, triage_level, started_at, finished_at, chief_complaint,
+                       diagnosis_summary, follow_up_days, version, created_at,
+                       updated_at FROM cln_visit WHERE tenant_id = ? AND registration_id = ?
                   AND status <> 'TRANSFERRED' ORDER BY created_at DESC
                 """, ClnRows::visit, tenantId, registrationId).stream().findFirst().orElse(null);
     }
@@ -600,7 +686,9 @@ public class VisitService {
                      String doctorName) {
         String tenantId = ClnSupport.requireTenant();
         TriageView triage = jdbc.query("""
-                SELECT * FROM cln_triage_record WHERE tenant_id = ? AND visit_id = ?
+                SELECT id, tenant_id, visit_id, temperature, pulse, respiration, systolic, diastolic, height, weight,
+                       pain_score, triage_level, override_reason, note, nurse_id,
+                       recorded_at FROM cln_triage_record WHERE tenant_id = ? AND visit_id = ?
                 ORDER BY recorded_at DESC
                 """, this::mapTriage, tenantId, visit.id()).stream().findFirst().orElse(null);
         QueueTicketView ticket = jdbc.query("""
@@ -619,7 +707,9 @@ public class VisitService {
     }
 
     TriageView triageView(String tenantId, String triageId) {
-        return jdbc.query("SELECT * FROM cln_triage_record WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, visit_id, temperature, pulse, respiration, systolic, diastolic, "
+                + "height, weight, pain_score, triage_level, override_reason, note, nurse_id, "
+                + "recorded_at FROM cln_triage_record WHERE tenant_id = ? AND id = ?",
                 this::mapTriage, tenantId, triageId).stream().findFirst()
                 .orElseThrow(ClnErrors::visitNotFound);
     }
@@ -670,7 +760,9 @@ public class VisitService {
 
     private Map<String, Object> requireTicket(String tenantId, String ticketId) {
         Map<String, Object> ticket = jdbc.query(
-                "SELECT * FROM cln_queue_ticket WHERE tenant_id = ? AND id = ?",
+                "SELECT id, tenant_id, queue_date, campus_id, department_id, doctor_id, visit_id, queue_no, "
+                        + "priority, status, call_count, called_at, called_by, served_at, skip_reason, version, "
+                        + "created_at, updated_at FROM cln_queue_ticket WHERE tenant_id = ? AND id = ?",
                 rs -> rs.next() ? toTicketMap(rs) : null, tenantId, ticketId);
         if (ticket == null) {
             throw ClnErrors.visitNotFound();

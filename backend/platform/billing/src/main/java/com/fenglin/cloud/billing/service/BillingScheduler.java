@@ -22,6 +22,9 @@ import com.fenglin.cloud.billing.repository.SubscriptionRepository.SubscriptionR
 @Component
 @ConditionalOnProperty(name = "fl.billing.scheduler-enabled", havingValue = "true",
         matchIfMissing = true)
+/**
+ * 计费计费调度：按既定节奏投递或重试。
+ */
 public class BillingScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(BillingScheduler.class);
@@ -48,6 +51,9 @@ public class BillingScheduler {
         this.clock = clock;
     }
 
+    /**
+     * 处理相关数据。
+     */
     @Scheduled(cron = "${fl.billing.renewal-scan-cron:0 0 1 * * ?}")
     public void renewalScan() {
         Instant now = Instant.now(clock);
@@ -64,6 +70,9 @@ public class BillingScheduler {
         }
     }
 
+    /**
+     * 处理相关数据。
+     */
     @Scheduled(cron = "${fl.billing.delinquency-scan-cron:0 0 2 * * ?}")
     public void delinquencyScan() {
         int changed = subscriptionService.expireDue(Instant.now(clock));
@@ -71,6 +80,9 @@ public class BillingScheduler {
         log.info("欠费/到期扫描完成：状态变更 {} 条，到期变更生效 {} 条", changed, applied);
     }
 
+    /**
+     * 处理相关数据。
+     */
     @Scheduled(cron = "${fl.billing.bill-run-cron:0 0 3 * * ?}")
     public void billRun() {
         if (properties.isPrivateMode()) {
@@ -88,6 +100,9 @@ public class BillingScheduler {
         }
     }
 
+    /**
+     * 处理用量。
+     */
     @Scheduled(cron = "${fl.billing.usage-snapshot-cron:0 30 2 * * ?}")
     public void usageSnapshot() {
         Instant now = Instant.now(clock);

@@ -30,6 +30,17 @@ public class OacScheduleService {
         this.audit = audit;
     }
 
+    /**
+     * 查询列表相关数据，入参依次为scope 入参、dateFrom 入参、dateTo 入参。
+     *
+     * @param scope scope 入参
+     *
+     * @param dateFrom dateFrom 入参
+     *
+     * @param dateTo dateTo 入参
+     *
+     * @return 相关数据
+     */
     public List<Schedule> list(String scope, String dateFrom, String dateTo) {
         String tenantId = OacSupport.requireTenant();
         String userId = OacSupport.operatorId();
@@ -67,6 +78,13 @@ public class OacScheduleService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Schedule create(ScheduleRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -103,6 +121,15 @@ public class OacScheduleService {
         return require(tenantId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为排班、请求体。
+     *
+     * @param scheduleId 排班
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Schedule update(String scheduleId, ScheduleRequest request) {
         String tenantId = OacSupport.requireTenant();

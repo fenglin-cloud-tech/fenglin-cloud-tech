@@ -59,6 +59,11 @@ public class ScmSnapshotClient {
         }
     }
 
+    /**
+     * 同步相关数据。
+     *
+     * @return 相关数据
+     */
     public InventorySyncResult sync() {
         String tenantId = MomSupport.requireTenant();
         if (restClient == null) {
@@ -75,7 +80,8 @@ public class ScmSnapshotClient {
         if (response == null || !"OK".equals(response.path("code").asText(""))) {
             throw new IllegalStateException("SCM 库存快照返回失败");
         }
-        List<PlantRow> plants = jdbc.query("SELECT * FROM mom_plant WHERE tenant_id = ?"
+        List<PlantRow> plants = jdbc.query("SELECT id, tenant_id, code, name, address, manager, status, created_at, "
+                + "updated_at FROM mom_plant WHERE tenant_id = ?"
                 + " AND status = 'ACTIVE' ORDER BY code LIMIT 1", MomRepository.PLANT_MAPPER, tenantId);
         if (plants.isEmpty()) {
             return new InventorySyncResult(0, "SCM", "当前租户没有启用的工厂，未写入库存快照");
@@ -91,7 +97,9 @@ public class ScmSnapshotClient {
             quantityByScmMaterial.merge(scmMaterialId, quantity, BigDecimal::add);
         }
         int synced = 0;
-        List<MaterialRow> materials = jdbc.query("SELECT * FROM mom_material"
+        List<MaterialRow> materials = jdbc.query("SELECT id, tenant_id, code, name, spec, unit, category, "
+                + "material_type, source_type, scm_material_id, planning_strategy, lead_days, safety_stock, status, "
+                + "created_at, updated_at FROM mom_material"
                 + " WHERE tenant_id = ? AND scm_material_id IS NOT NULL",
                 MomRepository.MATERIAL_MAPPER, tenantId);
         for (MaterialRow material : materials) {

@@ -27,6 +27,17 @@ public class LookupRepository {
         this.json = json;
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、dataset 入参、密钥。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param dataset dataset 入参
+     *
+     * @param keyValue 密钥
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> row(String tenantId, String dataset, String keyValue) {
         String cacheKey = tenantId + "|" + dataset + "|" + keyValue;
         Cached cached = cache.get(cacheKey);
@@ -45,6 +56,9 @@ public class LookupRepository {
         return value;
     }
 
+    /**
+     * 处理相关数据。
+     */
     public void invalidate() {
         cache.clear();
     }

@@ -84,13 +84,23 @@ public class CrmAccountService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Account> items = jdbc.query("SELECT * FROM crm_account" + where
+        List<Account> items = jdbc.query("SELECT id, tenant_id, code, name, short_name, industry, company_scale, "
+                + "region, level, status, owner_id, owner_name, parent_account_id, parent_account_name, tags, phone, "
+                + "website, tax_no, province, city, address, bank_name, bank_account, bank_branch, source, remark, "
+                + "created_by, created_at, updated_at FROM crm_account" + where
                         + " ORDER BY code LIMIT ? OFFSET ?", CrmRepository.ACCOUNT_MAPPER,
                 pageArgs.toArray()).stream().map(this::toAccount).toList();
         return new AccountPage(items, total == null ? 0 : total, currentPage, pageSize,
                 statusCounts(tenantId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Account create(AccountRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -150,6 +160,15 @@ public class CrmAccountService {
         return toAccount(requireAccount(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为账号、请求体。
+     *
+     * @param accountId 账号
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Account update(String accountId, AccountRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -214,6 +233,13 @@ public class CrmAccountService {
         return toAccount(updated);
     }
 
+    /**
+     * 处理明细，入参依次为账号。
+     *
+     * @param accountId 账号
+     *
+     * @return 明细
+     */
     public Account detail(String accountId) {
         String tenantId = CrmSupport.requireTenant();
         return toAccount(requireAccount(tenantId, accountId));
@@ -221,16 +247,34 @@ public class CrmAccountService {
 
     // ---------------------------------------------------------------- 联系人
 
+    /**
+     * 处理相关数据，入参依次为账号。
+     *
+     * @param accountId 账号
+     *
+     * @return 相关数据
+     */
     public List<Contact> contacts(String accountId) {
         String tenantId = CrmSupport.requireTenant();
         requireAccount(tenantId, accountId);
         return jdbc.query("""
-                        SELECT * FROM crm_contact WHERE tenant_id = ? AND account_id = ?
+                        SELECT id, tenant_id, account_id, name, title, department, phone, mobile, email, wechat,
+                               primary_flag, status, remark, created_at,
+                               updated_at FROM crm_contact WHERE tenant_id = ? AND account_id = ?
                         ORDER BY primary_flag DESC, created_at
                         """, CrmRepository.CONTACT_MAPPER, tenantId, accountId).stream()
                 .map(this::toContact).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为账号、请求体。
+     *
+     * @param accountId 账号
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contact createContact(String accountId, ContactRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -258,6 +302,17 @@ public class CrmAccountService {
         return requireContact(tenantId, accountId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为账号、contactId 入参、请求体。
+     *
+     * @param accountId 账号
+     *
+     * @param contactId contactId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contact updateContact(String accountId, String contactId, ContactRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -295,6 +350,15 @@ public class CrmAccountService {
 
     // ---------------------------------------------------------------- 活动时间线
 
+    /**
+     * 处理相关数据，入参依次为账号、limit 入参。
+     *
+     * @param accountId 账号
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<Activity> activities(String accountId, String limit) {
         String tenantId = CrmSupport.requireTenant();
         requireAccount(tenantId, accountId);
@@ -311,6 +375,15 @@ public class CrmAccountService {
                 .map(this::toActivity).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为账号、请求体。
+     *
+     * @param accountId 账号
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Activity createActivity(String accountId, ActivityRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -373,14 +446,18 @@ public class CrmAccountService {
     }
 
     AccountRow requireAccount(String tenantId, String accountId) {
-        return jdbc.query("SELECT * FROM crm_account WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, code, name, short_name, industry, company_scale, region, level, "
+                + "status, owner_id, owner_name, parent_account_id, parent_account_name, tags, phone, website, "
+                + "tax_no, province, city, address, bank_name, bank_account, bank_branch, source, remark, "
+                + "created_by, created_at, updated_at FROM crm_account WHERE tenant_id = ? AND id = ?",
                         CrmRepository.ACCOUNT_MAPPER, tenantId, accountId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("客户不存在：" + accountId));
     }
 
     private ContactRow requireContactRow(String tenantId, String accountId, String contactId) {
         return jdbc.query("""
-                        SELECT * FROM crm_contact
+                        SELECT id, tenant_id, account_id, name, title, department, phone, mobile, email, wechat,
+                               primary_flag, status, remark, created_at, updated_at FROM crm_contact
                         WHERE tenant_id = ? AND account_id = ? AND id = ?
                         """, CrmRepository.CONTACT_MAPPER, tenantId, accountId, contactId).stream()
                 .findFirst()

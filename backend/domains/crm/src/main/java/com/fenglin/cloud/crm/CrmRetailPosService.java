@@ -87,9 +87,20 @@ public class CrmRetailPosService {
 
     // ---------------------------------------------------------------- 门店与收银台
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Store> stores(String keyword, String status) {
         String tenantId = CrmSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM crm_retail_store WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, store_no, name, region, address, contact_name, "
+                + "contact_phone, status, remark, created_by, created_at, "
+                + "updated_at FROM crm_retail_store WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (keyword != null && !keyword.isBlank()) {
@@ -107,11 +118,25 @@ public class CrmRetailPosService {
                 .map(row -> toStore(tenantId, row)).toList();
     }
 
+    /**
+     * 处理存储，入参依次为存储。
+     *
+     * @param storeId 存储
+     *
+     * @return 存储
+     */
     public Store store(String storeId) {
         String tenantId = CrmSupport.requireTenant();
         return toStore(tenantId, requireStore(tenantId, storeId));
     }
 
+    /**
+     * 创建存储，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 存储
+     */
     @Transactional
     public Store createStore(StoreRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -145,16 +170,33 @@ public class CrmRetailPosService {
         return store(storeId);
     }
 
+    /**
+     * 处理相关数据，入参依次为存储。
+     *
+     * @param storeId 存储
+     *
+     * @return 相关数据
+     */
     public List<Register> registers(String storeId) {
         String tenantId = CrmSupport.requireTenant();
         requireStore(tenantId, storeId);
         return jdbc.query("""
-                SELECT * FROM crm_retail_register WHERE tenant_id = ? AND store_id = ?
+                SELECT id, tenant_id, store_id, register_no, name, status, remark, created_by, created_at,
+                       updated_at FROM crm_retail_register WHERE tenant_id = ? AND store_id = ?
                 ORDER BY register_no
                 """, CrmRetailRepository.REGISTER_MAPPER, tenantId, storeId).stream()
                 .map(this::toRegister).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为存储、请求体。
+     *
+     * @param storeId 存储
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Register createRegister(String storeId, RegisterRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -192,9 +234,21 @@ public class CrmRetailPosService {
 
     // ---------------------------------------------------------------- 班次与交班
 
+    /**
+     * 处理相关数据，入参依次为存储、状态。
+     *
+     * @param storeId 存储
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Shift> shifts(String storeId, String status) {
         String tenantId = CrmSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM crm_pos_shift WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, shift_no, store_id, store_name, register_id, "
+                + "register_no, cashier_id, cashier_name, status, opening_cash, cash_sales, cash_refunds, "
+                + "expected_cash, counted_cash, difference_amount, order_count, opened_at, closed_at, closed_by, "
+                + "remark, created_by, created_at, updated_at FROM crm_pos_shift WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (storeId != null && !storeId.isBlank()) {
@@ -210,6 +264,13 @@ public class CrmRetailPosService {
                 .map(this::toShift).toList();
     }
 
+    /**
+     * 开启相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Shift openShift(ShiftRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -252,6 +313,13 @@ public class CrmRetailPosService {
         return toShift(requireShift(tenantId, shiftId));
     }
 
+    /**
+     * 关闭相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Shift closeShift(ShiftCloseRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -284,6 +352,13 @@ public class CrmRetailPosService {
         return toShift(requireShift(tenantId, shift.id()));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Dayclose dayclose(DaycloseRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -411,7 +486,11 @@ public class CrmRetailPosService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<PosOrder> items = jdbc.query("SELECT * FROM crm_pos_order" + where
+        List<PosOrder> items = jdbc.query("SELECT id, tenant_id, order_no, client_order_no, store_id, store_name, "
+                + "register_id, shift_id, member_id, member_name, status, sales_channel, offline_flag, "
+                + "subtotal_amount, discount_amount, promotion_discount_amount, total_amount, paid_amount, "
+                + "refunded_amount, currency, occurred_at, paid_at, synced_at, cancel_reason, remark, created_by, "
+                + "created_at, updated_at FROM crm_pos_order" + where
                         + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 CrmRetailRepository.POS_ORDER_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toPosOrder(tenantId, row, null, null, null)).toList();
@@ -421,11 +500,25 @@ public class CrmRetailPosService {
                                 "CANCELLED"), tenantId));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     public PosOrder order(String orderId) {
         String tenantId = CrmSupport.requireTenant();
         return detail(tenantId, requireOrder(tenantId, orderId));
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public PosOrder createOrder(PosOrderRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -440,7 +533,11 @@ public class CrmRetailPosService {
         if (clientOrderNo != null) {
             // 离线补传幂等：命中客户端单号直接返回原单，不重复扣库存、不重复写支付。
             List<PosOrderRow> existing = jdbc.query("""
-                    SELECT * FROM crm_pos_order WHERE tenant_id = ? AND client_order_no = ?
+                    SELECT id, tenant_id, order_no, client_order_no, store_id, store_name, register_id, shift_id,
+                           member_id, member_name, status, sales_channel, offline_flag, subtotal_amount,
+                           discount_amount, promotion_discount_amount, total_amount, paid_amount, refunded_amount,
+                           currency, occurred_at, paid_at, synced_at, cancel_reason, remark, created_by, created_at,
+                           updated_at FROM crm_pos_order WHERE tenant_id = ? AND client_order_no = ?
                     """, CrmRetailRepository.POS_ORDER_MAPPER, tenantId, clientOrderNo);
             if (!existing.isEmpty()) {
                 return detail(tenantId, existing.get(0));
@@ -543,6 +640,15 @@ public class CrmRetailPosService {
         return detail(tenantId, finalRow);
     }
 
+    /**
+     * 处理相关数据，入参依次为订单标识、payments 入参。
+     *
+     * @param orderId 订单标识
+     *
+     * @param payments payments 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PosOrder checkout(String orderId, List<PosPaymentInput> payments) {
         String tenantId = CrmSupport.requireTenant();
@@ -605,7 +711,9 @@ public class CrmRetailPosService {
                     ? Timestamp.from(Instant.now())
                     : Timestamp.from(CrmSupport.instant(input.paidAt(), "支付时间", Instant.now()));
             List<PosPaymentRow> byNo = jdbc.query("""
-                    SELECT * FROM crm_pos_payment WHERE tenant_id = ? AND payment_no = ?
+                    SELECT id, tenant_id, order_id, payment_no, method, amount, status, transaction_no, paid_at,
+                           refunded_amount, remark, created_by, created_at,
+                           updated_at FROM crm_pos_payment WHERE tenant_id = ? AND payment_no = ?
                     """, CrmRetailRepository.POS_PAYMENT_MAPPER, tenantId, paymentNo);
             if (!byNo.isEmpty()) {
                 PosPaymentRow row = byNo.get(0);
@@ -684,6 +792,15 @@ public class CrmRetailPosService {
 
     // ---------------------------------------------------------------- 退款冲正
 
+    /**
+     * 处理相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PosOrder refund(String orderId, PosRefundRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -702,7 +819,8 @@ public class CrmRetailPosService {
                     "RF");
         }
         List<PosRefundRow> existing = jdbc.query("""
-                SELECT * FROM crm_pos_refund WHERE tenant_id = ? AND refund_no = ?
+                SELECT id, tenant_id, refund_no, order_id, payment_id, amount, reason, status, operator_id,
+                       operator_name, refunded_at, created_at FROM crm_pos_refund WHERE tenant_id = ? AND refund_no = ?
                 """, CrmRetailRepository.POS_REFUND_MAPPER, tenantId, refundNo);
         if (!existing.isEmpty()) {
             return detail(tenantId, order);
@@ -874,7 +992,10 @@ public class CrmRetailPosService {
         }
         String registerId = CrmSupport.requireText(request.registerId(), "收银台");
         List<ShiftRow> open = jdbc.query("""
-                SELECT * FROM crm_pos_shift WHERE tenant_id = ? AND store_id = ?
+                SELECT id, tenant_id, shift_no, store_id, store_name, register_id, register_no, cashier_id,
+                       cashier_name, status, opening_cash, cash_sales, cash_refunds, expected_cash, counted_cash,
+                       difference_amount, order_count, opened_at, closed_at, closed_by, remark, created_by,
+                       created_at, updated_at FROM crm_pos_shift WHERE tenant_id = ? AND store_id = ?
                     AND register_id = ? AND status = 'OPEN'
                 """, CrmRetailRepository.SHIFT_MAPPER, tenantId, store.id(), registerId);
         if (open.isEmpty()) {
@@ -959,35 +1080,42 @@ public class CrmRetailPosService {
 
     private List<PosLineRow> lines(String tenantId, String orderId) {
         return jdbc.query("""
-                SELECT * FROM crm_pos_order_line WHERE tenant_id = ? AND order_id = ?
+                SELECT id, tenant_id, order_id, line_no, sku_code, sku_name, unit, quantity, list_price, unit_price,
+                       line_amount, discount_amount, promotion_discount_amount, net_amount, refunded_quantity,
+                       refunded_amount, remark, created_at FROM crm_pos_order_line WHERE tenant_id = ? AND order_id = ?
                 ORDER BY line_no
                 """, CrmRetailRepository.POS_LINE_MAPPER, tenantId, orderId);
     }
 
     private List<PosPaymentRow> payments(String tenantId, String orderId) {
         return jdbc.query("""
-                SELECT * FROM crm_pos_payment WHERE tenant_id = ? AND order_id = ?
+                SELECT id, tenant_id, order_id, payment_no, method, amount, status, transaction_no, paid_at,
+                       refunded_amount, remark, created_by, created_at,
+                       updated_at FROM crm_pos_payment WHERE tenant_id = ? AND order_id = ?
                 ORDER BY paid_at, payment_no
                 """, CrmRetailRepository.POS_PAYMENT_MAPPER, tenantId, orderId);
     }
 
     private List<PosRefundRow> refunds(String tenantId, String orderId) {
         return jdbc.query("""
-                SELECT * FROM crm_pos_refund WHERE tenant_id = ? AND order_id = ?
+                SELECT id, tenant_id, refund_no, order_id, payment_id, amount, reason, status, operator_id,
+                       operator_name, refunded_at, created_at FROM crm_pos_refund WHERE tenant_id = ? AND order_id = ?
                 ORDER BY refunded_at, refund_no
                 """, CrmRetailRepository.POS_REFUND_MAPPER, tenantId, orderId);
     }
 
     private List<PosRefundLineRow> refundLines(String tenantId, String refundId) {
         return jdbc.query("""
-                SELECT * FROM crm_pos_refund_line WHERE tenant_id = ? AND refund_id = ?
+                SELECT id, tenant_id, refund_id, order_line_id, quantity, amount,
+                created_at FROM crm_pos_refund_line WHERE tenant_id = ? AND refund_id = ?
                 ORDER BY id
                 """, CrmRetailRepository.POS_REFUND_LINE_MAPPER, tenantId, refundId);
     }
 
     private List<AllocationRow> allocations(String tenantId, String orderLineId) {
         return jdbc.query("""
-                SELECT * FROM crm_promo_allocation WHERE tenant_id = ? AND order_line_id = ?
+                SELECT id, tenant_id, order_id, order_line_id, campaign_id, campaign_name, rule_id, discount_amount,
+                       created_at FROM crm_promo_allocation WHERE tenant_id = ? AND order_line_id = ?
                 ORDER BY created_at, id
                 """, CrmRetailRepository.ALLOCATION_MAPPER, tenantId, orderLineId);
     }
@@ -1005,32 +1133,45 @@ public class CrmRetailPosService {
     }
 
     private PosOrderRow requireOrder(String tenantId, String orderId) {
-        return jdbc.query("SELECT * FROM crm_pos_order WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, order_no, client_order_no, store_id, store_name, register_id, "
+                + "shift_id, member_id, member_name, status, sales_channel, offline_flag, subtotal_amount, "
+                + "discount_amount, promotion_discount_amount, total_amount, paid_amount, refunded_amount, currency, "
+                + "occurred_at, paid_at, synced_at, cancel_reason, remark, created_by, created_at, "
+                + "updated_at FROM crm_pos_order WHERE tenant_id = ? AND id = ?",
                         CrmRetailRepository.POS_ORDER_MAPPER, tenantId, orderId).stream()
                 .findFirst().orElseThrow(() -> ApiException.notFound("POS 订单不存在"));
     }
 
     private StoreRow requireStore(String tenantId, String storeId) {
-        return jdbc.query("SELECT * FROM crm_retail_store WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, store_no, name, region, address, contact_name, contact_phone, "
+                + "status, remark, created_by, created_at, "
+                + "updated_at FROM crm_retail_store WHERE tenant_id = ? AND id = ?",
                         CrmRetailRepository.STORE_MAPPER, tenantId, storeId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("门店不存在：" + storeId));
     }
 
     private RegisterRow requireRegister(String tenantId, String storeId, String registerId) {
         return jdbc.query("""
-                SELECT * FROM crm_retail_register WHERE tenant_id = ? AND store_id = ? AND id = ?
+                SELECT id, tenant_id, store_id, register_no, name, status, remark, created_by, created_at,
+                       updated_at FROM crm_retail_register WHERE tenant_id = ? AND store_id = ? AND id = ?
                 """, CrmRetailRepository.REGISTER_MAPPER, tenantId, storeId, registerId).stream()
                 .findFirst().orElseThrow(() -> ApiException.notFound("收银台不存在：" + registerId));
     }
 
     private ShiftRow requireShift(String tenantId, String shiftId) {
-        return jdbc.query("SELECT * FROM crm_pos_shift WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, shift_no, store_id, store_name, register_id, register_no, "
+                + "cashier_id, cashier_name, status, opening_cash, cash_sales, cash_refunds, expected_cash, "
+                + "counted_cash, difference_amount, order_count, opened_at, closed_at, closed_by, remark, "
+                + "created_by, created_at, updated_at FROM crm_pos_shift WHERE tenant_id = ? AND id = ?",
                         CrmRetailRepository.SHIFT_MAPPER, tenantId, shiftId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("班次不存在"));
     }
 
     private DaycloseRow requireDayclose(String tenantId, String daycloseId) {
-        return jdbc.query("SELECT * FROM crm_pos_dayclose WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, dayclose_no, store_id, store_name, business_date, order_count, "
+                + "gross_amount, discount_amount, refund_amount, net_amount, cash_amount, non_cash_amount, "
+                + "opening_cash, expected_cash, counted_cash, difference_amount, status, closed_by, closed_at, "
+                + "remark, created_at FROM crm_pos_dayclose WHERE tenant_id = ? AND id = ?",
                         CrmRetailRepository.DAYCLOSE_MAPPER, tenantId, daycloseId).stream()
                 .findFirst().orElseThrow(() -> ApiException.notFound("日结单不存在"));
     }

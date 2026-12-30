@@ -25,11 +25,29 @@ public class CredentialCipher {
         this.json = json;
     }
 
+    /**
+     * 处理相关数据，入参依次为实例、凭据。
+     *
+     * @param instanceId 实例
+     *
+     * @param credential 凭据
+     *
+     * @return 相关数据
+     */
     public String encrypt(String instanceId, Map<String, Object> credential) {
         return kmsProvider.encrypt(json.canonical(credential == null ? Map.of() : credential),
                 context(instanceId));
     }
 
+    /**
+     * 处理相关数据，入参依次为实例、加解密。
+     *
+     * @param instanceId 实例
+     *
+     * @param cipher 加解密
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> decrypt(String instanceId, String cipher) {
         if (cipher == null || cipher.isBlank()) {
             return new LinkedHashMap<>();
@@ -37,6 +55,13 @@ public class CredentialCipher {
         return json.readMap(kmsProvider.decrypt(cipher, context(instanceId)));
     }
 
+    /**
+     * 处理相关数据，入参依次为凭据。
+     *
+     * @param credential 凭据
+     *
+     * @return 相关数据
+     */
     public String fingerprint(Map<String, Object> credential) {
         return Hashing.sha256(json.canonical(credential == null ? Map.of() : credential))
                 .substring(0, 16);

@@ -75,18 +75,54 @@ public class CrmIntegrationClient {
 
     // ---------------------------------------------------------------- SCM
 
+    /**
+     * 处理相关数据，入参依次为租户标识、请求体。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param body 请求体
+     *
+     * @return 相关数据
+     */
     public JsonNode reserve(String tenantId, Map<String, Object> body) {
         return post(scm, tenantId, "/api/internal/scm/stock-reservations", body, "SCM 库存预留");
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、请求体。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param body 请求体
+     *
+     * @return 相关数据
+     */
     public JsonNode issue(String tenantId, Map<String, Object> body) {
         return post(scm, tenantId, "/api/internal/scm/stock-issues", body, "SCM 库存出库");
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、请求体。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param body 请求体
+     *
+     * @return 相关数据
+     */
     public JsonNode stockReturns(String tenantId, Map<String, Object> body) {
         return post(scm, tenantId, "/api/internal/scm/stock-returns", body, "SCM 销售退货入库");
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、请求体。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param body 请求体
+     *
+     * @return 相关数据
+     */
     public JsonNode releaseReservations(String tenantId, Map<String, Object> body) {
         return post(scm, tenantId, "/api/internal/scm/stock-reservations/release", body,
                 "SCM 预留释放");
@@ -94,43 +130,126 @@ public class CrmIntegrationClient {
 
     // ---------------------------------------------------------------- FIN
 
+    /**
+     * 处理发票，入参依次为租户标识、请求体。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param body 请求体
+     *
+     * @return 发票
+     */
     public JsonNode financeInvoice(String tenantId, Map<String, Object> body) {
         return post(fin, tenantId, "/api/internal/fin/ar/invoices/from-order", body, "FIN 订单开票");
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、请求体。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param body 请求体
+     *
+     * @return 相关数据
+     */
     public JsonNode financeReceipt(String tenantId, Map<String, Object> body) {
         return post(fin, tenantId, "/api/internal/fin/ar/receipts/from-order", body, "FIN 订单收款");
     }
 
+    /**
+     * 处理预算，入参依次为租户标识、请求体。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param body 请求体
+     *
+     * @return 预算
+     */
     public JsonNode commitBudget(String tenantId, Map<String, Object> body) {
         return post(fin, tenantId, "/api/internal/fin/budget/commit", body, "FIN 预算占用");
     }
 
+    /**
+     * 处理预算，入参依次为租户标识、请求体。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param body 请求体
+     *
+     * @return 预算
+     */
     public JsonNode releaseBudget(String tenantId, Map<String, Object> body) {
         return post(fin, tenantId, "/api/internal/fin/budget/release", body, "FIN 预算释放");
     }
 
     // ---------------------------------------------------------------- GRC
 
+    /**
+     * 处理治理合规合同，入参依次为租户标识、请求体。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param body 请求体
+     *
+     * @return 治理合规合同
+     */
     public JsonNode grcCreateContract(String tenantId, Map<String, Object> body) {
         return post(grc, tenantId, "/api/internal/grc/contracts", body, "GRC 合同创建");
     }
 
+    /**
+     * 处理治理合规合同，入参依次为租户标识、合同。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param contractId 合同
+     *
+     * @return 治理合规合同
+     */
     public JsonNode grcSubmitContract(String tenantId, String contractId) {
         return post(grc, tenantId, "/api/internal/grc/contracts/" + contractId + "/submit",
                 Map.of(), "GRC 合同提交");
     }
 
+    /**
+     * 处理治理合规合同，入参依次为租户标识、合同。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param contractId 合同
+     *
+     * @return 治理合规合同
+     */
     public JsonNode grcSignContract(String tenantId, String contractId) {
         return post(grc, tenantId, "/api/internal/grc/contracts/" + contractId + "/sign",
                 Map.of("signType", "INTERNAL"), "GRC 合同签署");
     }
 
+    /**
+     * 处理治理合规合同，入参依次为租户标识、合同、变更原因。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param contractId 合同
+     *
+     * @param reason 变更原因
+     *
+     * @return 治理合规合同
+     */
     public JsonNode grcTerminateContract(String tenantId, String contractId, String reason) {
         return post(grc, tenantId, "/api/internal/grc/contracts/" + contractId + "/terminate",
                 Map.of("reason", reason == null ? "" : reason), "GRC 合同终止");
     }
 
+    /**
+     * 处理治理合规合同，入参依次为租户标识、合同。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param contractId 合同
+     *
+     * @return 治理合规合同
+     */
     public JsonNode grcEffectiveContract(String tenantId, String contractId) {
         return post(grc, tenantId, "/api/internal/grc/contracts/" + contractId + "/effective",
                 Map.of(), "GRC 合同生效");

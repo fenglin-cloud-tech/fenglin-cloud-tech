@@ -25,12 +25,24 @@ public class AuditChainVerifier {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<String> scopes() {
         return jdbc.queryForList(
                 "SELECT DISTINCT chain_scope FROM audit_event WHERE chain_scope IS NOT NULL"
                         + " ORDER BY chain_scope", String.class);
     }
 
+    /**
+     * 核验相关数据，入参依次为scope 入参。
+     *
+     * @param scope scope 入参
+     *
+     * @return 相关数据
+     */
     public ChainReport verify(String scope) {
         return verifyUpTo(scope, Long.MAX_VALUE);
     }
@@ -121,9 +133,15 @@ public class AuditChainVerifier {
                             String recordHash, String hashAlgo) {
     }
 
+    /**
+     * 审计记录，作为审计域内部传递的数据载体。
+     */
     public record ChainTip(long seq, String recordHash) {
     }
 
+    /**
+     * 审计记录，作为审计域内部传递的数据载体。
+     */
     public record ChainReport(String scope, boolean valid, long checked, long legacyRows,
                               String lastHash, String brokenId, String reason,
                               String expectedHash, String actualHash) {

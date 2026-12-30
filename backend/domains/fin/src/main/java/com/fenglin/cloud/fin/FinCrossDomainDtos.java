@@ -38,9 +38,15 @@ public final class FinCrossDomainDtos {
                                       BigDecimal amount, String description) {
     }
 
+    /**
+     * 预算请求体，字段与契约 schema 一一对应。
+     */
     public record BudgetReleaseRequest(String businessType, String businessId, String reason) {
     }
 
+    /**
+     * 预算记录，作为财务域内部传递的数据载体。
+     */
     public record BudgetCommitResult(String budgetId, String itemId, String executionId,
                                      String periodNo, BigDecimal amount, BigDecimal availableAfter) {
     }

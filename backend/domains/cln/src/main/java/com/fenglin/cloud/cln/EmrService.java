@@ -49,6 +49,13 @@ public class EmrService {
 
     // ---------------------------------------------------------------- 创建与保存
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EmrDocumentView create(EmrCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -79,6 +86,15 @@ public class EmrService {
         return toView(require(tenantId, documentId));
     }
 
+    /**
+     * 更新相关数据，入参依次为文档、请求体。
+     *
+     * @param documentId 文档
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EmrDocumentView update(String documentId, EmrUpdateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -113,6 +129,13 @@ public class EmrService {
         return toView(require(tenantId, documentId));
     }
 
+    /**
+     * 处理明细，入参依次为文档。
+     *
+     * @param documentId 文档
+     *
+     * @return 明细
+     */
     public EmrDocumentView detail(String documentId) {
         String tenantId = ClnSupport.requireTenant();
         DocRow doc = require(tenantId, documentId);
@@ -123,6 +146,15 @@ public class EmrService {
 
     // ---------------------------------------------------------------- 签名与修订
 
+    /**
+     * 处理相关数据，入参依次为文档、请求体。
+     *
+     * @param documentId 文档
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EmrDocumentView sign(String documentId, EmrSignRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -174,6 +206,15 @@ public class EmrService {
         return toView(require(tenantId, documentId));
     }
 
+    /**
+     * 处理相关数据，入参依次为文档、请求体。
+     *
+     * @param documentId 文档
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EmrDocumentView amend(String documentId, EmrAmendRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -219,6 +260,13 @@ public class EmrService {
         return toView(require(tenantId, newDocumentId));
     }
 
+    /**
+     * 处理相关数据，入参依次为departmentId 入参。
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @return 相关数据
+     */
     public List<EmrTemplateView> templates(String departmentId) {
         String tenantId = ClnSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ? AND status = 'ACTIVE'");
@@ -228,7 +276,8 @@ public class EmrService {
             where.append(" AND (department_id IS NULL OR department_id = ?)");
             args.add(departmentId.trim());
         }
-        return jdbc.query("SELECT * FROM cln_emr_template" + where + " ORDER BY is_default DESC, name",
+        return jdbc.query("SELECT id, tenant_id, department_id, name, doc_type, schema_json, is_default, status, "
+                + "version, created_at, updated_at FROM cln_emr_template" + where + " ORDER BY is_default DESC, name",
                 (rs, i) -> new EmrTemplateView(rs.getString("id"), rs.getString("name"),
                         rs.getString("department_id"), rs.getString("doc_type"),
                         rs.getBoolean("is_default"), rs.getString("status"),
@@ -238,7 +287,10 @@ public class EmrService {
     // ---------------------------------------------------------------- 公共
 
     DocRow require(String tenantId, String documentId) {
-        return jdbc.query("SELECT * FROM cln_emr_document WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, visit_id, patient_id, doctor_id, template_id, chief_complaint, "
+                + "present_illness, past_history, physical_exam, diagnosis, treatment_plan, status, signed_at, "
+                + "signed_by, signature_hash, amended_from, amend_reason, revision, created_at, "
+                + "updated_at FROM cln_emr_document WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> new DocRow(rs.getString("id"), rs.getString("visit_id"),
                                 rs.getString("patient_id"), rs.getString("doctor_id"),
                                 rs.getString("template_id"), rs.getString("chief_complaint"),
@@ -272,7 +324,10 @@ public class EmrService {
 
     private void snapshot(String tenantId, String documentId, int revision, String status,
                           String changeReason) {
-        List<DocRow> docs = jdbc.query("SELECT * FROM cln_emr_document WHERE tenant_id = ? AND id = ?",
+        List<DocRow> docs = jdbc.query("SELECT id, tenant_id, visit_id, patient_id, doctor_id, template_id, "
+                + "chief_complaint, present_illness, past_history, physical_exam, diagnosis, treatment_plan, status, "
+                + "signed_at, signed_by, signature_hash, amended_from, amend_reason, revision, created_at, "
+                + "updated_at FROM cln_emr_document WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> new DocRow(rs.getString("id"), rs.getString("visit_id"),
                         rs.getString("patient_id"), rs.getString("doctor_id"),
                         rs.getString("template_id"), rs.getString("chief_complaint"),

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,6 +21,7 @@ import com.fenglin.cloud.billing.service.QuotaService;
 import com.fenglin.cloud.billing.service.SubscriptionService;
 import com.fenglin.cloud.billing.service.UsageService;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 
 /**
  * 内部计费接口（不经网关，仅集群内调用）：
@@ -27,7 +29,8 @@ import com.fenglin.cloud.common.api.ApiResponse;
  */
 @Tag(name = "计费 · InternalBilling")
 @RestController
-@RequestMapping("/api/internal/billing")
+@InternalEndpoint
+@RequestMapping({"/api/v1/internal/billing", "/api/internal/billing"})
 public class InternalBillingController {
 
     private final SubscriptionService subscriptions;
@@ -46,7 +49,7 @@ public class InternalBillingController {
 
     @PostMapping("/subscriptions")
     public ApiResponse<BillingDtos.SubscriptionView> create(
-            @RequestBody BillingDtos.CreateSubscriptionRequest request,
+            @Valid @RequestBody BillingDtos.CreateSubscriptionRequest request,
             @RequestHeader(value = "X-FL-Idempotency-Key", required = false) String headerKey) {
         String key = headerKey;
         if (key == null || key.isBlank()) {
@@ -62,7 +65,7 @@ public class InternalBillingController {
 
     @PostMapping("/subscriptions/{subscriptionId}/items")
     public ApiResponse<BillingDtos.SubscriptionView> addItem(
-            @PathVariable String subscriptionId, @RequestBody BillingDtos.ItemRequest request,
+            @PathVariable String subscriptionId, @Valid @RequestBody BillingDtos.ItemRequest request,
             @RequestHeader(value = "X-FL-Idempotency-Key", required = false) String key) {
         if (key == null || key.isBlank()) {
             return ApiResponse.ok(subscriptions.changeItem(subscriptionId, request));
@@ -72,16 +75,37 @@ public class InternalBillingController {
                 () -> subscriptions.changeItem(subscriptionId, request)));
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 相关数据
+     */
     @PostMapping("/subscriptions/{subscriptionId}/activate")
     public ApiResponse<BillingDtos.SubscriptionView> activate(@PathVariable String subscriptionId) {
         return ApiResponse.ok(subscriptions.activate(subscriptionId, "内部开通转正"));
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/tenants/{tenantId}/subscription")
     public ApiResponse<BillingDtos.PlanSnapshot> snapshot(@PathVariable String tenantId) {
         return ApiResponse.ok(subscriptions.snapshot(tenantId));
     }
 
+    /**
+     * 处理席位，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 席位
+     */
     @GetMapping("/tenants/{tenantId}/seat-quota")
     public ApiResponse<Map<String, Object>> seatQuota(@PathVariable String tenantId) {
         BillingDtos.PlanSnapshot snapshot = subscriptions.snapshot(tenantId);
@@ -97,21 +121,35 @@ public class InternalBillingController {
 
     @PostMapping("/entitlement-check")
     public ApiResponse<BillingDtos.EntitlementCheckResponse> entitlementCheck(
-            @RequestBody BillingDtos.EntitlementCheckRequest request) {
+            @Valid @RequestBody BillingDtos.EntitlementCheckRequest request) {
         return ApiResponse.ok(subscriptions.checkUnits(request));
     }
 
     @PostMapping("/usage")
     public ApiResponse<BillingDtos.UsageResponse> reportUsage(
-            @RequestBody BillingDtos.UsageReportRequest request) {
+            @Valid @RequestBody BillingDtos.UsageReportRequest request) {
         return ApiResponse.ok(usage.report(request));
     }
 
+    /**
+     * 处理用量，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 用量
+     */
     @GetMapping("/tenants/{tenantId}/usage")
     public ApiResponse<List<BillingDtos.UsageView>> usage(@PathVariable String tenantId) {
         return ApiResponse.ok(usage.list(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/tenants/{tenantId}/quotas")
     public ApiResponse<BillingDtos.QuotaView> quotas(@PathVariable String tenantId) {
         return ApiResponse.ok(quotas.view(tenantId));
@@ -119,13 +157,13 @@ public class InternalBillingController {
 
     @PostMapping("/quotas/check")
     public ApiResponse<BillingDtos.QuotaCheckResponse> checkQuota(
-            @RequestBody BillingDtos.QuotaCheckRequest request) {
+            @Valid @RequestBody BillingDtos.QuotaCheckRequest request) {
         return ApiResponse.ok(quotas.check(request));
     }
 
     @PostMapping("/quotas/consume")
     public ApiResponse<BillingDtos.QuotaConsumeResponse> consumeQuota(
-            @RequestBody BillingDtos.QuotaConsumeRequest request) {
+            @Valid @RequestBody BillingDtos.QuotaConsumeRequest request) {
         return ApiResponse.ok(quotas.consume(request));
     }
 }

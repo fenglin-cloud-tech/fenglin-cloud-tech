@@ -3,6 +3,7 @@ package com.fenglin.cloud.hcm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,7 +44,7 @@ import com.fenglin.cloud.hcm.AttDtos.Today;
  */
 @Tag(name = "人力资本 · Att")
 @RestController
-@RequestMapping("/api/hcm/attendance")
+@RequestMapping({"/api/v1/hcm/attendance", "/api/hcm/attendance"})
 public class AttController {
 
     private final AttScheduleService scheduleService;
@@ -62,15 +63,29 @@ public class AttController {
 
     // ---------------------------------------------------------------- 打卡
 
+    /**
+     * 处理相关数据，入参依次为员工标识。
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/today")
     @RequirePermission({"att:read"})
     public ApiResponse<Today> today(@RequestParam(required = false) String employeeId) {
         return ApiResponse.ok(attendanceService.today(employeeId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/clock")
     @RequirePermission({"att:clock"})
-    public ApiResponse<ClockResult> clock(@RequestBody ClockRequest request) {
+    public ApiResponse<ClockResult> clock(@Valid @RequestBody ClockRequest request) {
         return ApiResponse.ok(attendanceService.clock(request));
     }
 
@@ -97,16 +112,23 @@ public class AttController {
         return ApiResponse.ok(scheduleService.shifts());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/shifts")
     @RequirePermission({"att:schedule:write"})
-    public ApiResponse<Shift> createShift(@RequestBody ShiftRequest request) {
+    public ApiResponse<Shift> createShift(@Valid @RequestBody ShiftRequest request) {
         return ApiResponse.ok(scheduleService.createShift(request));
     }
 
     @PutMapping("/shifts/{shiftId}")
     @RequirePermission({"att:schedule:write"})
     public ApiResponse<Shift> updateShift(@PathVariable String shiftId,
-                                          @RequestBody ShiftRequest request) {
+                                          @Valid @RequestBody ShiftRequest request) {
         return ApiResponse.ok(scheduleService.updateShift(shiftId, request));
     }
 
@@ -119,9 +141,16 @@ public class AttController {
         return ApiResponse.ok(scheduleService.schedules(employeeId, departmentId, from, to));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/schedules")
     @RequirePermission({"att:schedule:write"})
-    public ApiResponse<List<Schedule>> createSchedules(@RequestBody ScheduleRequest request) {
+    public ApiResponse<List<Schedule>> createSchedules(@Valid @RequestBody ScheduleRequest request) {
         return ApiResponse.ok(scheduleService.createSchedules(request));
     }
 
@@ -137,9 +166,16 @@ public class AttController {
         return ApiResponse.ok(leaveService.leaves(status, employeeId, from, to));
     }
 
+    /**
+     * 提交相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/leaves")
     @RequirePermission({"att:clock"})
-    public ApiResponse<LeaveRequestView> applyLeave(@RequestBody ApplyLeaveRequest request) {
+    public ApiResponse<LeaveRequestView> applyLeave(@Valid @RequestBody ApplyLeaveRequest request) {
         return ApiResponse.ok(leaveService.applyLeave(request));
     }
 
@@ -147,7 +183,7 @@ public class AttController {
     @RequirePermission({"att:leave:approve"})
     public ApiResponse<LeaveRequestView> approveLeave(
             @PathVariable String leaveId,
-            @RequestBody(required = false) ApprovalRequest request) {
+            @Valid @RequestBody(required = false) ApprovalRequest request) {
         return ApiResponse.ok(leaveService.approveLeave(leaveId,
                 request == null ? null : request.comment()));
     }
@@ -156,7 +192,7 @@ public class AttController {
     @RequirePermission({"att:leave:approve"})
     public ApiResponse<LeaveRequestView> rejectLeave(
             @PathVariable String leaveId,
-            @RequestBody(required = false) ApprovalRequest request) {
+            @Valid @RequestBody(required = false) ApprovalRequest request) {
         return ApiResponse.ok(leaveService.rejectLeave(leaveId,
                 request == null ? null : (request.reason() == null
                         ? request.comment() : request.reason())));
@@ -174,9 +210,16 @@ public class AttController {
         return ApiResponse.ok(leaveService.overtimes(status, employeeId, from, to));
     }
 
+    /**
+     * 提交相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/overtimes")
     @RequirePermission({"att:clock"})
-    public ApiResponse<OvertimeView> applyOvertime(@RequestBody ApplyOvertimeRequest request) {
+    public ApiResponse<OvertimeView> applyOvertime(@Valid @RequestBody ApplyOvertimeRequest request) {
         return ApiResponse.ok(leaveService.applyOvertime(request));
     }
 
@@ -184,7 +227,7 @@ public class AttController {
     @RequirePermission({"att:leave:approve"})
     public ApiResponse<OvertimeView> approveOvertime(
             @PathVariable String overtimeId,
-            @RequestBody(required = false) ApprovalRequest request) {
+            @Valid @RequestBody(required = false) ApprovalRequest request) {
         return ApiResponse.ok(leaveService.approveOvertime(overtimeId,
                 request == null ? null : request.comment()));
     }
@@ -193,7 +236,7 @@ public class AttController {
     @RequirePermission({"att:leave:approve"})
     public ApiResponse<OvertimeView> rejectOvertime(
             @PathVariable String overtimeId,
-            @RequestBody(required = false) ApprovalRequest request) {
+            @Valid @RequestBody(required = false) ApprovalRequest request) {
         return ApiResponse.ok(leaveService.rejectOvertime(overtimeId,
                 request == null ? null : (request.reason() == null
                         ? request.comment() : request.reason())));
@@ -214,14 +257,14 @@ public class AttController {
     @PostMapping("/exceptions/{exceptionId}/appeal")
     @RequirePermission({"att:clock"})
     public ApiResponse<ExceptionView> appeal(@PathVariable String exceptionId,
-                                             @RequestBody AppealRequest request) {
+                                             @Valid @RequestBody AppealRequest request) {
         return ApiResponse.ok(attendanceService.appeal(exceptionId, request));
     }
 
     @PostMapping("/exceptions/{exceptionId}/resolve")
     @RequirePermission({"att:leave:approve"})
     public ApiResponse<ExceptionView> resolve(@PathVariable String exceptionId,
-                                              @RequestBody ResolveRequest request) {
+                                              @Valid @RequestBody ResolveRequest request) {
         return ApiResponse.ok(attendanceService.resolve(exceptionId, request));
     }
 
@@ -238,12 +281,19 @@ public class AttController {
     @PostMapping("/summary/{month}/close")
     @RequirePermission({"att:summary:close"})
     public ApiResponse<CloseResult> closeSummary(@PathVariable String month,
-                                                 @RequestBody(required = false)
+                                                 @Valid @RequestBody(required = false)
                                                  ApprovalRequest request) {
         return ApiResponse.ok(summaryService.close(month,
                 request == null ? null : request.comment()));
     }
 
+    /**
+     * 处理相关数据，入参依次为业务日期。
+     *
+     * @param date 业务日期
+     *
+     * @return 相关数据
+     */
     @GetMapping("/team")
     @RequirePermission({"att:read"})
     public ApiResponse<Team> team(@RequestParam(required = false) String date) {
@@ -252,6 +302,13 @@ public class AttController {
 
     // ---------------------------------------------------------------- 元数据
 
+    /**
+     * 处理元数据，入参依次为年度。
+     *
+     * @param year 年度
+     *
+     * @return 元数据
+     */
     @GetMapping("/meta")
     @RequirePermission({"att:read"})
     public ApiResponse<AttMeta> meta(@RequestParam(required = false) String year) {

@@ -21,6 +21,9 @@ import com.fenglin.cloud.iam.mfa.MfaProperties;
  */
 import com.fenglin.cloud.iam.mfa.TotpService;
 
+/**
+ * 身份与权限装配配置：注册运行时 Bean 并绑定身份配置项。
+ */
 @Configuration
 @EnableConfigurationProperties({MfaProperties.class, IdentityProperties.class})
 public class IamConfig {
@@ -50,6 +53,13 @@ public class IamConfig {
         return new BCryptPasswordEncoder(BCRYPT_COST);
     }
 
+    /**
+     * 处理服务，入参依次为配置项。
+     *
+     * @param properties 配置项
+     *
+     * @return 服务
+     */
     @Bean
     public TotpService totpService(MfaProperties properties) {
         return new TotpService(properties.getWindow());

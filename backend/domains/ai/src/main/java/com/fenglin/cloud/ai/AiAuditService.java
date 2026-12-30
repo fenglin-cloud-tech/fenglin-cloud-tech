@@ -54,6 +54,13 @@ public class AiAuditService {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 处理相关数据，入参依次为docType 入参。
+     *
+     * @param docType docType 入参
+     *
+     * @return 相关数据
+     */
     public List<ReviewRule> rules(String docType) {
         String tenantId = AiSupport.requireTenant();
         String resolved = AiSupport.optionalEnumValue(docType,
@@ -61,6 +68,15 @@ public class AiAuditService {
         return repository.findRules(tenantId, resolved);
     }
 
+    /**
+     * 更新相关数据，入参依次为ruleId 入参、请求体。
+     *
+     * @param ruleId ruleId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReviewRule updateRule(String ruleId, ReviewRuleRequest request) {
         String tenantId = AiSupport.requireTenant();
@@ -107,6 +123,13 @@ public class AiAuditService {
         return new ReviewCasePage(items, total, pageNo, pageSize);
     }
 
+    /**
+     * 处理审阅，入参依次为caseId 入参。
+     *
+     * @param caseId caseId 入参
+     *
+     * @return 审阅
+     */
     public ReviewCaseDetail reviewCase(String caseId) {
         String tenantId = AiSupport.requireTenant();
         ReviewCase reviewCase = repository.findCase(tenantId, caseId)
@@ -114,6 +137,13 @@ public class AiAuditService {
         return new ReviewCaseDetail(reviewCase, repository.findFindings(tenantId, caseId));
     }
 
+    /**
+     * 提交相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReviewCaseDetail submit(ReviewCaseRequest request) {
         String tenantId = AiSupport.requireTenant();
@@ -185,6 +215,15 @@ public class AiAuditService {
         return new ReviewCaseDetail(reviewCase, repository.findFindings(tenantId, caseId));
     }
 
+    /**
+     * 处理审阅，入参依次为caseId 入参、请求体。
+     *
+     * @param caseId caseId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 审阅
+     */
     @Transactional
     public ReviewCaseDetail review(String caseId, ReviewDecisionRequest request) {
         String tenantId = AiSupport.requireTenant();

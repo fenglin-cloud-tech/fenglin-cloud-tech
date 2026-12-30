@@ -132,6 +132,13 @@ public class GrcLegalService {
                 stageCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为caseId 入参。
+     *
+     * @param caseId caseId 入参
+     *
+     * @return 明细
+     */
     public LegalCaseDetail detail(String caseId) {
         String tenantId = GrcSupport.requireTenant();
         LegalCase legalCase = requireCase(tenantId, caseId);
@@ -139,6 +146,11 @@ public class GrcLegalService {
                 recoveries(tenantId, caseId));
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public LegalOverview overview() {
         String tenantId = GrcSupport.requireTenant();
         int caseCount = count("SELECT COUNT(*) FROM grc_legal_case WHERE tenant_id = ?", tenantId);
@@ -181,6 +193,13 @@ public class GrcLegalService {
         return new LegalOverview(totals, byStage, byType, highRisks);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LegalCase createCase(CreateLegalCaseRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -236,6 +255,15 @@ public class GrcLegalService {
         return requireCase(tenantId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为caseId 入参、请求体。
+     *
+     * @param caseId caseId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LegalCase updateCase(String caseId, UpdateLegalCaseRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -298,6 +326,15 @@ public class GrcLegalService {
         return requireCase(tenantId, caseId);
     }
 
+    /**
+     * 处理相关数据，入参依次为caseId 入参、请求体。
+     *
+     * @param caseId caseId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LegalCase advanceStage(String caseId, CaseStageRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -337,6 +374,15 @@ public class GrcLegalService {
         return requireCase(tenantId, caseId);
     }
 
+    /**
+     * 关闭相关数据，入参依次为caseId 入参、请求体。
+     *
+     * @param caseId caseId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LegalCase closeCase(String caseId, CloseCaseRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -369,6 +415,15 @@ public class GrcLegalService {
 
     // ---------------------------------------------------------------- 案件费用与回款
 
+    /**
+     * 新增相关数据，入参依次为caseId 入参、请求体。
+     *
+     * @param caseId caseId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LegalFee addFee(String caseId, LegalFeeRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -404,6 +459,15 @@ public class GrcLegalService {
         return requireFee(tenantId, id);
     }
 
+    /**
+     * 新增相关数据，入参依次为caseId 入参、请求体。
+     *
+     * @param caseId caseId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LegalRecovery addRecovery(String caseId, LegalRecoveryRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -436,6 +500,15 @@ public class GrcLegalService {
 
     // ---------------------------------------------------------------- 律所与律师
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<LawFirm> lawFirms(String keyword, String status) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE f.tenant_id = ?");
@@ -467,6 +540,13 @@ public class GrcLegalService {
                         rs.getInt("lawyer_count")), args.toArray());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LawFirm createLawFirm(LawFirmRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -497,6 +577,17 @@ public class GrcLegalService {
         return requireLawFirm(tenantId, id);
     }
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、firmId 入参、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param firmId firmId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Lawyer> lawyers(String keyword, String firmId, String status) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE l.tenant_id = ?");
@@ -535,6 +626,13 @@ public class GrcLegalService {
                 args.toArray());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Lawyer createLawyer(LawyerRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -573,6 +671,17 @@ public class GrcLegalService {
 
     // ---------------------------------------------------------------- 法律咨询工单
 
+    /**
+     * 处理相关数据，入参依次为状态、分类、priority 入参。
+     *
+     * @param status 状态
+     *
+     * @param category 分类
+     *
+     * @param priority priority 入参
+     *
+     * @return 相关数据
+     */
     public List<LegalConsultation> consultations(String status, String category, String priority) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -598,6 +707,13 @@ public class GrcLegalService {
                 this::mapConsultation, args.toArray());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LegalConsultation createConsultation(LegalConsultationRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -652,6 +768,13 @@ public class GrcLegalService {
         return requireConsultation(tenantId, consultationId);
     }
 
+    /**
+     * 关闭相关数据，入参依次为consultationId 入参。
+     *
+     * @param consultationId consultationId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LegalConsultation closeConsultation(String consultationId) {
         String tenantId = GrcSupport.requireTenant();
@@ -671,6 +794,17 @@ public class GrcLegalService {
 
     // ---------------------------------------------------------------- 知识产权台账
 
+    /**
+     * 处理相关数据，入参依次为ipType 入参、状态、检索关键字。
+     *
+     * @param ipType ipType 入参
+     *
+     * @param status 状态
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<IpAsset> ipAssets(String ipType, String status, String keyword) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -696,6 +830,13 @@ public class GrcLegalService {
                         + " ORDER BY ip_no", this::mapIpAsset, args.toArray());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public IpAsset createIpAsset(IpAssetRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -734,6 +875,15 @@ public class GrcLegalService {
         return requireIpAsset(tenantId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为ipAssetId 入参、请求体。
+     *
+     * @param ipAssetId ipAssetId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public IpAsset updateIpAsset(String ipAssetId, IpAssetRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -767,6 +917,17 @@ public class GrcLegalService {
 
     // ---------------------------------------------------------------- 法律风险台账
 
+    /**
+     * 处理相关数据，入参依次为状态、level 入参、检索关键字。
+     *
+     * @param status 状态
+     *
+     * @param level level 入参
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<LegalRisk> risks(String status, String level, String keyword) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -791,6 +952,13 @@ public class GrcLegalService {
                         + " ORDER BY risk_no", this::mapLegalRisk, args.toArray());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LegalRisk createRisk(LegalRiskRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -829,6 +997,15 @@ public class GrcLegalService {
         return requireRisk(tenantId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为riskId 入参、请求体。
+     *
+     * @param riskId riskId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LegalRisk updateRisk(String riskId, LegalRiskStatusRequest request) {
         String tenantId = GrcSupport.requireTenant();

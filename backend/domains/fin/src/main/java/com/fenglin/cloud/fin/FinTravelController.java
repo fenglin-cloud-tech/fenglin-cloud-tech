@@ -1,6 +1,7 @@
 package com.fenglin.cloud.fin;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,7 +41,7 @@ import com.fenglin.cloud.fin.FinTravelDtos.TravelStatementPage;
  */
 @Tag(name = "财务 · FinTravel")
 @RestController
-@RequestMapping("/api/fin/travel")
+@RequestMapping({"/api/v1/fin/travel", "/api/fin/travel"})
 public class FinTravelController {
 
     private final FinTravelService travelService;
@@ -60,50 +61,64 @@ public class FinTravelController {
         return ApiResponse.ok(travelService.requests(status, keyword, page, size));
     }
 
+    /**
+     * 处理请求体，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 请求体
+     */
     @GetMapping("/requests/{requestId}")
     @RequirePermission({"fin:travel:read"})
     public ApiResponse<TravelRequest> request(@PathVariable String requestId) {
         return ApiResponse.ok(travelService.request(requestId));
     }
 
+    /**
+     * 创建请求体，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 请求体
+     */
     @PostMapping("/requests")
     @RequirePermission({"fin:travel:write"})
-    public ApiResponse<TravelRequest> createRequest(@RequestBody TravelRequestCreate request) {
+    public ApiResponse<TravelRequest> createRequest(@Valid @RequestBody TravelRequestCreate request) {
         return ApiResponse.ok(travelService.createRequest(request));
     }
 
     @PutMapping("/requests/{requestId}")
     @RequirePermission({"fin:travel:write"})
     public ApiResponse<TravelRequest> updateRequest(@PathVariable String requestId,
-                                                    @RequestBody TravelRequestUpdate request) {
+                                                    @Valid @RequestBody TravelRequestUpdate request) {
         return ApiResponse.ok(travelService.updateRequest(requestId, request));
     }
 
     @PostMapping("/requests/{requestId}/submit")
     @RequirePermission({"fin:travel:write"})
     public ApiResponse<TravelRequest> submit(@PathVariable String requestId,
-                                             @RequestBody(required = false) ActionRequest request) {
+                                             @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(travelService.submit(requestId, request));
     }
 
     @PostMapping("/requests/{requestId}/approve")
     @RequirePermission({"fin:travel:approve"})
     public ApiResponse<TravelRequest> approve(@PathVariable String requestId,
-                                              @RequestBody(required = false) ActionRequest request) {
+                                              @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(travelService.approve(requestId, request));
     }
 
     @PostMapping("/requests/{requestId}/reject")
     @RequirePermission({"fin:travel:approve"})
     public ApiResponse<TravelRequest> reject(@PathVariable String requestId,
-                                             @RequestBody(required = false) ActionRequest request) {
+                                             @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(travelService.reject(requestId, request));
     }
 
     @PostMapping("/requests/{requestId}/cancel")
     @RequirePermission({"fin:travel:write"})
     public ApiResponse<TravelRequest> cancelRequest(@PathVariable String requestId,
-                                                    @RequestBody(required = false)
+                                                    @Valid @RequestBody(required = false)
                                                     ActionRequest request) {
         return ApiResponse.ok(travelService.cancelRequest(requestId, request));
     }
@@ -131,16 +146,23 @@ public class FinTravelController {
                 travelDate));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/standards")
     @RequirePermission({"fin:travel:write"})
-    public ApiResponse<TravelStandard> createStandard(@RequestBody TravelStandardRequest request) {
+    public ApiResponse<TravelStandard> createStandard(@Valid @RequestBody TravelStandardRequest request) {
         return ApiResponse.ok(travelService.createStandard(request));
     }
 
     @PutMapping("/standards/{standardId}")
     @RequirePermission({"fin:travel:write"})
     public ApiResponse<TravelStandard> updateStandard(@PathVariable String standardId,
-                                                      @RequestBody TravelStandardRequest request) {
+                                                      @Valid @RequestBody TravelStandardRequest request) {
         return ApiResponse.ok(travelService.updateStandard(standardId, request));
     }
 
@@ -159,23 +181,30 @@ public class FinTravelController {
                 page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/bookings")
     @RequirePermission({"fin:travel:write"})
-    public ApiResponse<TravelBooking> createBooking(@RequestBody TravelBookingCreate request) {
+    public ApiResponse<TravelBooking> createBooking(@Valid @RequestBody TravelBookingCreate request) {
         return ApiResponse.ok(travelService.createBooking(request));
     }
 
     @PostMapping("/bookings/{bookingId}/change")
     @RequirePermission({"fin:travel:write"})
     public ApiResponse<TravelBooking> changeBooking(@PathVariable String bookingId,
-                                                    @RequestBody TravelBookingChange request) {
+                                                    @Valid @RequestBody TravelBookingChange request) {
         return ApiResponse.ok(travelService.changeBooking(bookingId, request));
     }
 
     @PostMapping("/bookings/{bookingId}/cancel")
     @RequirePermission({"fin:travel:write"})
     public ApiResponse<TravelBooking> cancelBooking(@PathVariable String bookingId,
-                                                    @RequestBody(required = false)
+                                                    @Valid @RequestBody(required = false)
                                                     TravelBookingCancel request) {
         return ApiResponse.ok(travelService.cancelBooking(bookingId, request));
     }
@@ -189,6 +218,13 @@ public class FinTravelController {
         return ApiResponse.ok(travelService.statements(periodNo));
     }
 
+    /**
+     * 处理相关数据，入参依次为statementId 入参。
+     *
+     * @param statementId statementId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/statements/{statementId}")
     @RequirePermission({"fin:travel:read"})
     public ApiResponse<TravelStatement> statement(@PathVariable String statementId) {
@@ -198,14 +234,14 @@ public class FinTravelController {
     @PostMapping("/statements/generate")
     @RequirePermission({"fin:travel:write"})
     public ApiResponse<TravelStatement> generateStatement(
-            @RequestBody TravelStatementGenerate request) {
+            @Valid @RequestBody TravelStatementGenerate request) {
         return ApiResponse.ok(travelService.generateStatement(request));
     }
 
     @PostMapping("/statements/{statementId}/confirm")
     @RequirePermission({"fin:travel:write"})
     public ApiResponse<TravelStatement> confirmStatement(@PathVariable String statementId,
-                                                         @RequestBody(required = false)
+                                                         @Valid @RequestBody(required = false)
                                                          ActionRequest request) {
         return ApiResponse.ok(travelService.confirmStatement(statementId, request));
     }

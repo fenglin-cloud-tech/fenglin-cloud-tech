@@ -25,6 +25,9 @@ public class SubscriptionRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 订阅记录，作为计费域内部传递的数据载体。
+     */
     public record SubscriptionRow(String subscriptionId, String tenantId, String productCode,
                                   String planCode, int planVersion, String status, String billingCycle,
                                   Instant startAt, Instant currentPeriodStart, Instant currentPeriodEnd,
@@ -33,51 +36,115 @@ public class SubscriptionRepository {
                                   Instant createdAt, Instant updatedAt) {
     }
 
+    /**
+     * 项目记录，作为计费域内部传递的数据载体。
+     */
     public record ItemRow(String itemId, String subscriptionId, String tenantId, String itemType,
                           String itemCode, BigDecimal quantity, BigDecimal unitPrice, String currency,
                           Instant effectiveFrom, Instant effectiveTo, String status) {
     }
 
+    /**
+     * 计费记录，作为计费域内部传递的数据载体。
+     */
     public record ChangeRow(String changeId, String subscriptionId, String tenantId, String changeType,
                             String targetJson, Instant effectiveAt, String status, String reason,
                             Instant createdAt, Instant appliedAt) {
     }
 
+    /**
+     * 查询相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 相关数据
+     */
     public Optional<SubscriptionRow> findById(String subscriptionId) {
         return jdbc.query("""
-                        SELECT * FROM subscription WHERE subscription_id = ?
+                        SELECT subscription_id, tenant_id, product_code, plan_code, plan_version, status,
+                               billing_cycle, start_at, current_period_start, current_period_end, trial_end_at,
+                               cancel_at_period_end, seats, auto_renew, source, revision, created_at,
+                               updated_at FROM subscription WHERE subscription_id = ?
                         """, (rs, i) -> map(rs), subscriptionId).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param productCode 编码
+     *
+     * @return 相关数据
+     */
     public Optional<SubscriptionRow> findCurrent(String tenantId, String productCode) {
         return jdbc.query("""
-                        SELECT * FROM subscription
+                        SELECT subscription_id, tenant_id, product_code, plan_code, plan_version, status,
+                               billing_cycle, start_at, current_period_start, current_period_end, trial_end_at,
+                               cancel_at_period_end, seats, auto_renew, source, revision, created_at,
+                               updated_at FROM subscription
                         WHERE tenant_id = ? AND product_code = ? AND status IN (%s)
                         ORDER BY created_at DESC
                         """.formatted(ACTIVE_STATUSES),
                 (rs, i) -> map(rs), tenantId, productCode).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为状态。
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<SubscriptionRow> findByStatus(String status) {
-        return jdbc.query("SELECT * FROM subscription WHERE status = ? ORDER BY created_at",
+        return jdbc.query("SELECT subscription_id, tenant_id, product_code, plan_code, plan_version, status, "
+                + "billing_cycle, start_at, current_period_start, current_period_end, trial_end_at, "
+                + "cancel_at_period_end, seats, auto_renew, source, revision, created_at, "
+                + "updated_at FROM subscription WHERE status = ? ORDER BY created_at",
                 (rs, i) -> map(rs), status);
     }
 
+    /**
+     * 查询相关数据，入参依次为until 入参。
+     *
+     * @param until until 入参
+     *
+     * @return 相关数据
+     */
     public List<SubscriptionRow> findRenewalDue(Instant until) {
         return jdbc.query("""
-                SELECT * FROM subscription
+                SELECT subscription_id, tenant_id, product_code, plan_code, plan_version, status, billing_cycle,
+                       start_at, current_period_start, current_period_end, trial_end_at, cancel_at_period_end, seats,
+                       auto_renew, source, revision, created_at, updated_at FROM subscription
                 WHERE status = 'ACTIVE' AND auto_renew = TRUE AND current_period_end <= ?
                 ORDER BY current_period_end
                 """, (rs, i) -> map(rs), Timestamp.from(until));
     }
 
+    /**
+     * 查询相关数据，入参依次为状态、before 入参。
+     *
+     * @param status 状态
+     *
+     * @param before before 入参
+     *
+     * @return 相关数据
+     */
     public List<SubscriptionRow> findPeriodEndingBefore(String status, Instant before) {
         return jdbc.query("""
-                SELECT * FROM subscription WHERE status = ? AND current_period_end <= ?
+                SELECT subscription_id, tenant_id, product_code, plan_code, plan_version, status, billing_cycle,
+                       start_at, current_period_start, current_period_end, trial_end_at, cancel_at_period_end, seats,
+                       auto_renew, source, revision, created_at,
+                       updated_at FROM subscription WHERE status = ? AND current_period_end <= ?
                 ORDER BY current_period_end
                 """, (rs, i) -> map(rs), status, Timestamp.from(before));
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insert(SubscriptionRow row) {
         jdbc.update("""
                 INSERT INTO subscription (subscription_id, tenant_id, product_code, plan_code, plan_version,
@@ -109,6 +176,15 @@ public class SubscriptionRepository {
                 """, planCode, planVersion, seats, billingCycle, ts(updatedAt), subscriptionId);
     }
 
+    /**
+     * 更新相关数据，入参依次为订阅、seats 入参、updatedAt 入参。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @param seats seats 入参
+     *
+     * @param updatedAt updatedAt 入参
+     */
     public void updateSeats(String subscriptionId, int seats, Instant updatedAt) {
         jdbc.update("""
                 UPDATE subscription SET seats = ?, revision = revision + 1, updated_at = ?
@@ -127,6 +203,11 @@ public class SubscriptionRepository {
                 subscriptionId);
     }
 
+    /**
+     * 写入项目，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertItem(ItemRow row) {
         jdbc.update("""
                 INSERT INTO subscription_item (item_id, subscription_id, tenant_id, item_type, item_code,
@@ -137,21 +218,48 @@ public class SubscriptionRepository {
                 ts(row.effectiveFrom()), ts(row.effectiveTo()), row.status());
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 相关数据
+     */
     public List<ItemRow> items(String subscriptionId) {
         return jdbc.query("""
-                SELECT * FROM subscription_item WHERE subscription_id = ?
+                SELECT item_id, subscription_id, tenant_id, item_type, item_code, quantity, unit_price, currency,
+                       effective_from, effective_to, status FROM subscription_item WHERE subscription_id = ?
                 ORDER BY item_type, item_code
                 """, (rs, i) -> mapItem(rs), subscriptionId);
     }
 
+    /**
+     * 查询项目，入参依次为订阅、项目、项目编码。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @param itemType 项目
+     *
+     * @param itemCode 项目编码
+     *
+     * @return 项目
+     */
     public Optional<ItemRow> findActiveItem(String subscriptionId, String itemType, String itemCode) {
         return jdbc.query("""
-                        SELECT * FROM subscription_item
+                        SELECT item_id, subscription_id, tenant_id, item_type, item_code, quantity, unit_price,
+                               currency, effective_from, effective_to, status FROM subscription_item
                         WHERE subscription_id = ? AND item_type = ? AND item_code = ? AND status = 'ACTIVE'
                         """, (rs, i) -> mapItem(rs), subscriptionId, itemType, itemCode)
                 .stream().findFirst();
     }
 
+    /**
+     * 关闭项目，入参依次为项目、effectiveTo 入参。
+     *
+     * @param itemId 项目
+     *
+     * @param effectiveTo effectiveTo 入参
+     */
     public void closeItem(String itemId, Instant effectiveTo) {
         jdbc.update("""
                 UPDATE subscription_item SET status = 'CLOSED', effective_to = ?
@@ -159,10 +267,24 @@ public class SubscriptionRepository {
                 """, ts(effectiveTo), itemId);
     }
 
+    /**
+     * 更新项目，入参依次为项目、quantity 入参。
+     *
+     * @param itemId 项目
+     *
+     * @param quantity quantity 入参
+     */
     public void updateItemQuantity(String itemId, BigDecimal quantity) {
         jdbc.update("UPDATE subscription_item SET quantity = ? WHERE item_id = ?", quantity, itemId);
     }
 
+    /**
+     * 更新项目，入参依次为项目、unitPrice 入参。
+     *
+     * @param itemId 项目
+     *
+     * @param unitPrice unitPrice 入参
+     */
     public void updateItemPrice(String itemId, BigDecimal unitPrice) {
         jdbc.update("UPDATE subscription_item SET unit_price = ? WHERE item_id = ?", unitPrice, itemId);
     }
@@ -178,6 +300,11 @@ public class SubscriptionRepository {
                 ts(effectiveAt), payloadJson, operatorId, operatorName, reason, ts(now));
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertChange(ChangeRow row) {
         jdbc.update("""
                 INSERT INTO subscription_change (change_id, subscription_id, tenant_id, change_type,
@@ -188,21 +315,44 @@ public class SubscriptionRepository {
                 ts(row.createdAt()), ts(row.appliedAt()));
     }
 
+    /**
+     * 处理相关数据，入参依次为now 入参。
+     *
+     * @param now now 入参
+     *
+     * @return 相关数据
+     */
     public List<ChangeRow> dueChanges(Instant now) {
         return jdbc.query("""
-                SELECT * FROM subscription_change
+                SELECT change_id, subscription_id, tenant_id, change_type, target_json, effective_at, status, reason,
+                       created_at, applied_at FROM subscription_change
                 WHERE status = 'PENDING' AND effective_at <= ?
                 ORDER BY effective_at
                 """, (rs, i) -> mapChange(rs), Timestamp.from(now));
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 相关数据
+     */
     public List<ChangeRow> pendingChanges(String subscriptionId) {
         return jdbc.query("""
-                SELECT * FROM subscription_change WHERE subscription_id = ? AND status = 'PENDING'
+                SELECT change_id, subscription_id, tenant_id, change_type, target_json, effective_at, status, reason,
+                       created_at, applied_at FROM subscription_change WHERE subscription_id = ? AND status = 'PENDING'
                 ORDER BY created_at
                 """, (rs, i) -> mapChange(rs), subscriptionId);
     }
 
+    /**
+     * 提交相关数据，入参依次为changeId 入参、now 入参。
+     *
+     * @param changeId changeId 入参
+     *
+     * @param now now 入参
+     */
     public void applyChange(String changeId, Instant now) {
         jdbc.update("""
                 UPDATE subscription_change SET status = 'APPLIED', applied_at = ?
@@ -210,6 +360,13 @@ public class SubscriptionRepository {
                 """, Timestamp.from(now), changeId);
     }
 
+    /**
+     * 取消相关数据，入参依次为changeId 入参、now 入参。
+     *
+     * @param changeId changeId 入参
+     *
+     * @param now now 入参
+     */
     public void cancelChange(String changeId, Instant now) {
         jdbc.update("""
                 UPDATE subscription_change SET status = 'CANCELLED', applied_at = ?

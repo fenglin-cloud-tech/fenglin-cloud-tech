@@ -20,6 +20,9 @@ import reactor.core.publisher.Mono;
 @Component
 public class EntitlementCache {
 
+    /**
+     * 缓存记录，作为网关域内部传递的数据载体。
+     */
     public record CacheEntry(List<String> units, int version, Instant fetchedAt, boolean stale,
                              Map<String, String> quotas) {
         long ageMillis() {
@@ -36,6 +39,13 @@ public class EntitlementCache {
         this.client = client;
     }
 
+    /**
+     * 载入相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public Mono<CacheEntry> load(String tenantId) {
         CacheEntry cached = cache.get(tenantId);
         if (cached != null && cached.ageMillis() < properties.getCacheTtlMs()) {
@@ -71,6 +81,11 @@ public class EntitlementCache {
         }
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> metrics() {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("cachedTenants", cache.size());

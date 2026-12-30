@@ -3,6 +3,7 @@ package com.fenglin.cloud.oac;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,7 +34,7 @@ import com.fenglin.cloud.oac.OacKnowledgeDtos.RejectRequest;
  */
 @Tag(name = "协同办公 · OacKnowledge")
 @RestController
-@RequestMapping("/api/oac")
+@RequestMapping({"/api/v1/oac", "/api/oac"})
 public class OacKnowledgeController {
 
     private final OacKnowledgeService knowledgeService;
@@ -58,12 +59,26 @@ public class OacKnowledgeController {
         return ApiResponse.ok(knowledgeService.spaces());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/knowledge-spaces")
     @RequirePermission({"oac:knowledge:write"})
-    public ApiResponse<KnowledgeSpace> createSpace(@RequestBody KnowledgeSpaceRequest request) {
+    public ApiResponse<KnowledgeSpace> createSpace(@Valid @RequestBody KnowledgeSpaceRequest request) {
         return ApiResponse.ok(knowledgeService.createSpace(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为spaceId 入参。
+     *
+     * @param spaceId spaceId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/knowledge-spaces/{spaceId}/categories")
     @RequirePermission({"oac:knowledge:read"})
     public ApiResponse<List<KnowledgeCategory>> categories(@PathVariable String spaceId) {
@@ -73,7 +88,7 @@ public class OacKnowledgeController {
     @PostMapping("/knowledge-spaces/{spaceId}/categories")
     @RequirePermission({"oac:knowledge:write"})
     public ApiResponse<KnowledgeCategory> createCategory(
-            @PathVariable String spaceId, @RequestBody KnowledgeCategoryRequest request) {
+            @PathVariable String spaceId, @Valid @RequestBody KnowledgeCategoryRequest request) {
         return ApiResponse.ok(knowledgeService.createCategory(spaceId, request));
     }
 
@@ -100,31 +115,59 @@ public class OacKnowledgeController {
         return ApiResponse.ok(knowledgeService.search(q, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/knowledge/articles/{articleId}")
     @RequirePermission({"oac:knowledge:read"})
     public ApiResponse<ArticleDetail> article(@PathVariable String articleId) {
         return ApiResponse.ok(knowledgeService.detail(articleId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/knowledge/articles")
     @RequirePermission({"oac:knowledge:write"})
-    public ApiResponse<ArticleDetail> createArticle(@RequestBody ArticleRequest request) {
+    public ApiResponse<ArticleDetail> createArticle(@Valid @RequestBody ArticleRequest request) {
         return ApiResponse.ok(knowledgeService.create(request));
     }
 
     @PutMapping("/knowledge/articles/{articleId}")
     @RequirePermission({"oac:knowledge:write"})
     public ApiResponse<ArticleDetail> updateArticle(@PathVariable String articleId,
-                                                    @RequestBody ArticleRequest request) {
+                                                    @Valid @RequestBody ArticleRequest request) {
         return ApiResponse.ok(knowledgeService.update(articleId, request));
     }
 
+    /**
+     * 提交相关数据，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/knowledge/articles/{articleId}/submit")
     @RequirePermission({"oac:knowledge:write"})
     public ApiResponse<ArticleDetail> submitArticle(@PathVariable String articleId) {
         return ApiResponse.ok(knowledgeService.submit(articleId));
     }
 
+    /**
+     * 发布相关数据，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/knowledge/articles/{articleId}/publish")
     @RequirePermission({"oac:knowledge:publish"})
     public ApiResponse<ArticleDetail> publishArticle(@PathVariable String articleId) {
@@ -134,11 +177,18 @@ public class OacKnowledgeController {
     @PostMapping("/knowledge/articles/{articleId}/reject")
     @RequirePermission({"oac:knowledge:publish"})
     public ApiResponse<ArticleDetail> rejectArticle(@PathVariable String articleId,
-                                                    @RequestBody(required = false)
+                                                    @Valid @RequestBody(required = false)
                                                     RejectRequest request) {
         return ApiResponse.ok(knowledgeService.reject(articleId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/knowledge/articles/{articleId}/versions")
     @RequirePermission({"oac:knowledge:read"})
     public ApiResponse<List<ArticleVersion>> versions(@PathVariable String articleId) {
@@ -154,6 +204,13 @@ public class OacKnowledgeController {
 
     // ---------------------------------------------------------------- 评论
 
+    /**
+     * 处理相关数据，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/knowledge/articles/{articleId}/comments")
     @RequirePermission({"oac:knowledge:read"})
     public ApiResponse<List<KnowledgeComment>> comments(@PathVariable String articleId) {
@@ -163,7 +220,7 @@ public class OacKnowledgeController {
     @PostMapping("/knowledge/articles/{articleId}/comments")
     @RequirePermission({"oac:knowledge:write"})
     public ApiResponse<KnowledgeComment> comment(@PathVariable String articleId,
-                                                 @RequestBody KnowledgeCommentRequest request) {
+                                                 @Valid @RequestBody KnowledgeCommentRequest request) {
         return ApiResponse.ok(knowledgeService.comment(articleId, request));
     }
 }

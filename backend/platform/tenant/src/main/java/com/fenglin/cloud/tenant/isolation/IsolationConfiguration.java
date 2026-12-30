@@ -41,6 +41,9 @@ public class IsolationConfiguration {
     /** 每 5 分钟收敛到期观察任务（72 小时后置 SUCCEEDED，旧库进入归档）。 */
     @Scheduled(fixedDelayString = "${fl.tenancy.isolation.observe-sweep-ms:300000}",
             initialDelayString = "${fl.tenancy.isolation.observe-sweep-ms:300000}")
+    /**
+     * 处理相关数据。
+     */
     public void sweepObservation() {
         migrationService.sweepObservation();
     }

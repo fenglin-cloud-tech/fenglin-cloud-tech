@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -62,7 +63,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
  */
 @Tag(name = "商业智能 · Bi")
 @RestController
-@RequestMapping("/api/bi")
+@RequestMapping({"/api/v1/bi", "/api/bi"})
 public class BiController {
 
     private final BiDashboardService dashboardService;
@@ -81,12 +82,26 @@ public class BiController {
 
     // ---------------------------------------------------------------- 数据集与语义层
 
+    /**
+     * 处理相关数据，入参依次为检索关键字。
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     @GetMapping("/datasets")
     @RequirePermission({"bi:report:read"})
     public ApiResponse<List<Dataset>> datasets(@RequestParam(required = false) String keyword) {
         return ApiResponse.ok(analysisService.datasets(keyword));
     }
 
+    /**
+     * 处理相关数据，入参依次为datasetId 入参。
+     *
+     * @param datasetId datasetId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/datasets/{datasetId}")
     @RequirePermission({"bi:report:read"})
     public ApiResponse<Dataset> dataset(@PathVariable String datasetId) {
@@ -103,10 +118,17 @@ public class BiController {
     @PostMapping("/datasets/{datasetId}/query")
     @RequirePermission({"bi:report:read"})
     public ApiResponse<QueryResult> query(@PathVariable String datasetId,
-                                          @RequestBody QuerySpec request) {
+                                          @Valid @RequestBody QuerySpec request) {
         return ApiResponse.ok(analysisService.query(datasetId, request));
     }
 
+    /**
+     * 处理模型，入参依次为datasetId 入参。
+     *
+     * @param datasetId datasetId 入参
+     *
+     * @return 模型
+     */
     @GetMapping("/datasets/{datasetId}/semantic-model")
     @RequirePermission({"bi:report:read"})
     public ApiResponse<SemanticModel> semanticModel(@PathVariable String datasetId) {
@@ -116,7 +138,7 @@ public class BiController {
     @PutMapping("/datasets/{datasetId}/semantic-model")
     @RequirePermission({"bi:report:write"})
     public ApiResponse<SemanticModel> saveSemanticModel(@PathVariable String datasetId,
-                                                        @RequestBody SemanticModelRequest request) {
+                                                        @Valid @RequestBody SemanticModelRequest request) {
         return ApiResponse.ok(analysisService.saveSemanticModel(datasetId, request));
     }
 
@@ -131,12 +153,26 @@ public class BiController {
         return ApiResponse.ok(analysisService.reports(keyword, status, page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/reports")
     @RequirePermission({"bi:report:write"})
-    public ApiResponse<Report> createReport(@RequestBody ReportRequest request) {
+    public ApiResponse<Report> createReport(@Valid @RequestBody ReportRequest request) {
         return ApiResponse.ok(analysisService.createReport(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/reports/{reportId}")
     @RequirePermission({"bi:report:read"})
     public ApiResponse<Report> report(@PathVariable String reportId) {
@@ -146,16 +182,30 @@ public class BiController {
     @PutMapping("/reports/{reportId}")
     @RequirePermission({"bi:report:write"})
     public ApiResponse<Report> updateReport(@PathVariable String reportId,
-                                            @RequestBody ReportRequest request) {
+                                            @Valid @RequestBody ReportRequest request) {
         return ApiResponse.ok(analysisService.updateReport(reportId, request));
     }
 
+    /**
+     * 执行相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/reports/{reportId}/run")
     @RequirePermission({"bi:report:read"})
     public ApiResponse<ReportExecution> runReport(@PathVariable String reportId) {
         return ApiResponse.ok(analysisService.runReport(reportId));
     }
 
+    /**
+     * 导出相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping(value = "/reports/{reportId}/export", produces = "text/csv")
     @RequirePermission({"bi:report:read"})
     public ResponseEntity<byte[]> exportReport(@PathVariable String reportId) {
@@ -189,10 +239,17 @@ public class BiController {
     @PostMapping("/reports/{reportId}/schedules")
     @RequirePermission({"bi:report:write"})
     public ApiResponse<Schedule> subscribe(@PathVariable String reportId,
-                                           @RequestBody ScheduleRequest request) {
+                                           @Valid @RequestBody ScheduleRequest request) {
         return ApiResponse.ok(analysisService.subscribe(reportId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/reports/{reportId}/schedules")
     @RequirePermission({"bi:report:read"})
     public ApiResponse<List<Schedule>> reportSchedules(@PathVariable String reportId) {
@@ -205,12 +262,26 @@ public class BiController {
         return ApiResponse.ok(analysisService.schedules(null));
     }
 
+    /**
+     * 执行排班，入参依次为排班。
+     *
+     * @param scheduleId 排班
+     *
+     * @return 排班
+     */
     @PostMapping("/schedules/{scheduleId}/run")
     @RequirePermission({"bi:report:write"})
     public ApiResponse<ReportExecution> runSchedule(@PathVariable String scheduleId) {
         return ApiResponse.ok(analysisService.runSchedule(scheduleId));
     }
 
+    /**
+     * 取消排班，入参依次为排班。
+     *
+     * @param scheduleId 排班
+     *
+     * @return 排班
+     */
     @PostMapping("/schedules/{scheduleId}/cancel")
     @RequirePermission({"bi:report:write"})
     public ApiResponse<Schedule> cancelSchedule(@PathVariable String scheduleId) {
@@ -226,12 +297,26 @@ public class BiController {
         return ApiResponse.ok(dashboardService.dashboards(keyword, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/dashboards")
     @RequirePermission({"bi:dashboard:write"})
-    public ApiResponse<Dashboard> createDashboard(@RequestBody DashboardRequest request) {
+    public ApiResponse<Dashboard> createDashboard(@Valid @RequestBody DashboardRequest request) {
         return ApiResponse.ok(dashboardService.create(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为dashboardId 入参。
+     *
+     * @param dashboardId dashboardId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/dashboards/{dashboardId}")
     @RequirePermission({"bi:dashboard:read"})
     public ApiResponse<Dashboard> dashboard(@PathVariable String dashboardId) {
@@ -241,22 +326,43 @@ public class BiController {
     @PutMapping("/dashboards/{dashboardId}")
     @RequirePermission({"bi:dashboard:write"})
     public ApiResponse<Dashboard> updateDashboard(@PathVariable String dashboardId,
-                                                  @RequestBody DashboardRequest request) {
+                                                  @Valid @RequestBody DashboardRequest request) {
         return ApiResponse.ok(dashboardService.update(dashboardId, request));
     }
 
+    /**
+     * 发布相关数据，入参依次为dashboardId 入参。
+     *
+     * @param dashboardId dashboardId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/dashboards/{dashboardId}/publish")
     @RequirePermission({"bi:dashboard:publish"})
     public ApiResponse<Dashboard> publishDashboard(@PathVariable String dashboardId) {
         return ApiResponse.ok(dashboardService.publish(dashboardId));
     }
 
+    /**
+     * 刷新相关数据，入参依次为dashboardId 入参。
+     *
+     * @param dashboardId dashboardId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/dashboards/{dashboardId}/refresh")
     @RequirePermission({"bi:dashboard:read"})
     public ApiResponse<DashboardRefresh> refreshDashboard(@PathVariable String dashboardId) {
         return ApiResponse.ok(dashboardService.refresh(dashboardId));
     }
 
+    /**
+     * 处理相关数据，入参依次为dashboardId 入参。
+     *
+     * @param dashboardId dashboardId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/dashboards/{dashboardId}/versions")
     @RequirePermission({"bi:dashboard:read"})
     public ApiResponse<List<DashboardVersion>> dashboardVersions(@PathVariable String dashboardId) {
@@ -275,12 +381,26 @@ public class BiController {
         return ApiResponse.ok(metricService.metrics(keyword, domain, status, page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/metrics")
     @RequirePermission({"bi:metric:write"})
-    public ApiResponse<Metric> createMetric(@RequestBody MetricRequest request) {
+    public ApiResponse<Metric> createMetric(@Valid @RequestBody MetricRequest request) {
         return ApiResponse.ok(metricService.createMetric(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为metricId 入参。
+     *
+     * @param metricId metricId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/metrics/{metricId}")
     @RequirePermission({"bi:metric:read"})
     public ApiResponse<Metric> metric(@PathVariable String metricId) {
@@ -290,10 +410,17 @@ public class BiController {
     @PutMapping("/metrics/{metricId}")
     @RequirePermission({"bi:metric:write"})
     public ApiResponse<Metric> updateMetric(@PathVariable String metricId,
-                                            @RequestBody MetricRequest request) {
+                                            @Valid @RequestBody MetricRequest request) {
         return ApiResponse.ok(metricService.updateMetric(metricId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为metricId 入参。
+     *
+     * @param metricId metricId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/metrics/{metricId}/versions")
     @RequirePermission({"bi:metric:read"})
     public ApiResponse<List<MetricVersion>> metricVersions(@PathVariable String metricId) {
@@ -303,10 +430,17 @@ public class BiController {
     @PostMapping("/metrics/{metricId}/lineage")
     @RequirePermission({"bi:metric:write"})
     public ApiResponse<Lineage> addLineage(@PathVariable String metricId,
-                                           @RequestBody LineageRequest request) {
+                                           @Valid @RequestBody LineageRequest request) {
         return ApiResponse.ok(metricService.addLineage(metricId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为metricId 入参。
+     *
+     * @param metricId metricId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/metrics/{metricId}/lineage")
     @RequirePermission({"bi:metric:read"})
     public ApiResponse<LineageGraph> lineage(@PathVariable String metricId) {
@@ -323,6 +457,13 @@ public class BiController {
         return ApiResponse.ok(metricService.assets(keyword, domain, assetType));
     }
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参。
+     *
+     * @param assetId assetId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/assets/{assetId}")
     @RequirePermission({"bi:asset:read"})
     public ApiResponse<Asset> asset(@PathVariable String assetId) {
@@ -337,12 +478,26 @@ public class BiController {
         return ApiResponse.ok(metricService.qualityRules(assetId, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/quality-rules")
     @RequirePermission({"bi:metric:write"})
-    public ApiResponse<QualityRule> createQualityRule(@RequestBody QualityRuleRequest request) {
+    public ApiResponse<QualityRule> createQualityRule(@Valid @RequestBody QualityRuleRequest request) {
         return ApiResponse.ok(metricService.createQualityRule(request));
     }
 
+    /**
+     * 校验相关数据，入参依次为ruleId 入参。
+     *
+     * @param ruleId ruleId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/quality-rules/{ruleId}/check")
     @RequirePermission({"bi:metric:write"})
     public ApiResponse<QualityCheck> checkQualityRule(@PathVariable String ruleId) {
@@ -364,12 +519,26 @@ public class BiController {
         return ApiResponse.ok(metricService.glossary(keyword, domain));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/glossary")
     @RequirePermission({"bi:metric:write"})
-    public ApiResponse<GlossaryTerm> createGlossaryTerm(@RequestBody GlossaryRequest request) {
+    public ApiResponse<GlossaryTerm> createGlossaryTerm(@Valid @RequestBody GlossaryRequest request) {
         return ApiResponse.ok(metricService.createGlossaryTerm(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为termId 入参。
+     *
+     * @param termId termId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/glossary/{termId}")
     @RequirePermission({"bi:metric:read"})
     public ApiResponse<GlossaryTerm> glossaryTerm(@PathVariable String termId) {

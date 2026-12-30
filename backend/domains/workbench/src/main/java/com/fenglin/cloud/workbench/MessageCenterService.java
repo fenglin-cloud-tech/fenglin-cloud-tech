@@ -80,6 +80,13 @@ public class MessageCenterService {
                 messageCounts.unread());
     }
 
+    /**
+     * 处理明细，入参依次为消息。
+     *
+     * @param messageId 消息
+     *
+     * @return 明细
+     */
     public WorkbenchDtos.Message detail(String messageId) {
         String tenantId = requireTenant();
         String userId = requireUser();
@@ -90,6 +97,13 @@ public class MessageCenterService {
         return message(read);
     }
 
+    /**
+     * 处理相关数据，入参依次为消息。
+     *
+     * @param messageId 消息
+     *
+     * @return 相关数据
+     */
     @Transactional
     public WorkbenchDtos.MessageReadResult read(String messageId) {
         String tenantId = requireTenant();
@@ -101,6 +115,13 @@ public class MessageCenterService {
                 Instant.now().toString(), intValue(repository.counts(tenantId, userId).get("unread")));
     }
 
+    /**
+     * 处理相关数据，入参依次为分类。
+     *
+     * @param category 分类
+     *
+     * @return 相关数据
+     */
     public WorkbenchDtos.MessageReadResult readAll(String category) {
         String tenantId = requireTenant();
         String userId = requireUser();
@@ -109,6 +130,15 @@ public class MessageCenterService {
                 intValue(repository.counts(tenantId, userId).get("unread")));
     }
 
+    /**
+     * 归档相关数据，入参依次为消息、archived 入参。
+     *
+     * @param messageId 消息
+     *
+     * @param archived archived 入参
+     *
+     * @return 相关数据
+     */
     public WorkbenchDtos.Message archive(String messageId, boolean archived) {
         String tenantId = requireTenant();
         String userId = requireUser();
@@ -119,6 +149,11 @@ public class MessageCenterService {
                 .orElseThrow(() -> ApiException.notFound("消息不存在：" + messageId)));
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> preferences() {
         String tenantId = requireTenant();
         String userId = requireUser();
@@ -132,6 +167,13 @@ public class MessageCenterService {
         }
     }
 
+    /**
+     * 保存相关数据，入参依次为preferences 入参。
+     *
+     * @param preferences preferences 入参
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> savePreferences(Map<String, Object> preferences) {
         String tenantId = requireTenant();
         String userId = requireUser();
@@ -151,6 +193,13 @@ public class MessageCenterService {
         return preferences;
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MessageCreateResult create(MessageCreate request) {
         String tenantId = requireTenant();
@@ -386,15 +435,24 @@ public class MessageCenterService {
         return instant == null ? null : instant.toString();
     }
 
+    /**
+     * 统一工作台记录，作为统一工作台域内部传递的数据载体。
+     */
     public record Audience(String userId, String roleCode, String orgId, Boolean tenantWide) {
     }
 
+    /**
+     * 消息记录，作为统一工作台域内部传递的数据载体。
+     */
     public record MessageCreate(String category, String title, String body, String level,
                                 String link, Audience audience, List<String> channels,
                                 String templateCode, Map<String, String> variables,
                                 String dedupeKey, Instant expireAt, String sender) {
     }
 
+    /**
+     * 消息记录，作为统一工作台域内部传递的数据载体。
+     */
     public record MessageCreateResult(String messageId, String category, String title, String body,
                                       String level, boolean read, String createdAt, String link,
                                       String readAt) {

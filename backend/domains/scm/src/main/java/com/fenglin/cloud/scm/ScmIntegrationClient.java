@@ -41,10 +41,28 @@ public class ScmIntegrationClient {
         return fin != null;
     }
 
+    /**
+     * 处理预算，入参依次为租户标识、请求体。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param body 请求体
+     *
+     * @return 预算
+     */
     public JsonNode commitBudget(String tenantId, Map<String, Object> body) {
         return post(tenantId, "/api/internal/fin/budget/commit", body, "FIN 采购预算占用");
     }
 
+    /**
+     * 处理预算，入参依次为租户标识、订单标识、变更原因。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param orderId 订单标识
+     *
+     * @param reason 变更原因
+     */
     public void releaseBudget(String tenantId, String orderId, String reason) {
         if (fin == null) {
             return;

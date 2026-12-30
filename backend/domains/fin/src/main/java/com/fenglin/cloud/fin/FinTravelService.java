@@ -112,6 +112,17 @@ public class FinTravelService {
 
     // ---------------------------------------------------------------- 差旅标准
 
+    /**
+     * 处理相关数据，入参依次为grade 入参、cityTier 入参、season 入参。
+     *
+     * @param grade grade 入参
+     *
+     * @param cityTier cityTier 入参
+     *
+     * @param season season 入参
+     *
+     * @return 相关数据
+     */
     public TravelStandardList standards(String grade, String cityTier, String season) {
         String tenantId = FinSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -141,6 +152,13 @@ public class FinTravelService {
                 List.of("T1", "T2", "T3"), List.of("PEAK", "NORMAL", "OFF"));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TravelStandard createStandard(TravelStandardRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -178,6 +196,15 @@ public class FinTravelService {
         return requireStandard(tenantId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为standardId 入参、请求体。
+     *
+     * @param standardId standardId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TravelStandard updateStandard(String standardId, TravelStandardRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -248,6 +275,19 @@ public class FinTravelService {
 
     // ---------------------------------------------------------------- 出差申请
 
+    /**
+     * 处理相关数据，入参依次为状态、检索关键字、页码、每页条数。
+     *
+     * @param status 状态
+     *
+     * @param keyword 检索关键字
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public TravelRequestPage requests(String status, String keyword, String page, String size) {
         String tenantId = FinSupport.requireTenant();
         int currentPage = FinSupport.page(page);
@@ -281,11 +321,25 @@ public class FinTravelService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理请求体，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 请求体
+     */
     public TravelRequest request(String requestId) {
         String tenantId = FinSupport.requireTenant();
         return toRequest(requireRequest(tenantId, requestId), true);
     }
 
+    /**
+     * 创建请求体，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 请求体
+     */
     @Transactional
     public TravelRequest createRequest(TravelRequestCreate request) {
         String tenantId = FinSupport.requireTenant();
@@ -336,6 +390,15 @@ public class FinTravelService {
         return request(id);
     }
 
+    /**
+     * 更新请求体，入参依次为请求体、请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @param request 请求体
+     *
+     * @return 请求体
+     */
     @Transactional
     public TravelRequest updateRequest(String requestId, TravelRequestUpdate request) {
         String tenantId = FinSupport.requireTenant();
@@ -384,6 +447,15 @@ public class FinTravelService {
         return request(requestId);
     }
 
+    /**
+     * 提交相关数据，入参依次为请求体、action 入参。
+     *
+     * @param requestId 请求体
+     *
+     * @param action action 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TravelRequest submit(String requestId, ActionRequest action) {
         String tenantId = FinSupport.requireTenant();
@@ -449,6 +521,15 @@ public class FinTravelService {
         return request(requestId);
     }
 
+    /**
+     * 驳回相关数据，入参依次为请求体、action 入参。
+     *
+     * @param requestId 请求体
+     *
+     * @param action action 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TravelRequest reject(String requestId, ActionRequest action) {
         String tenantId = FinSupport.requireTenant();
@@ -472,6 +553,15 @@ public class FinTravelService {
         return request(requestId);
     }
 
+    /**
+     * 取消请求体，入参依次为请求体、action 入参。
+     *
+     * @param requestId 请求体
+     *
+     * @param action action 入参
+     *
+     * @return 请求体
+     */
     @Transactional
     public TravelRequest cancelRequest(String requestId, ActionRequest action) {
         String tenantId = FinSupport.requireTenant();
@@ -621,6 +711,15 @@ public class FinTravelService {
         return toBooking(requireBooking(tenantId, bookingId));
     }
 
+    /**
+     * 取消相关数据，入参依次为bookingId 入参、请求体。
+     *
+     * @param bookingId bookingId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TravelBooking cancelBooking(String bookingId, TravelBookingCancel request) {
         String tenantId = FinSupport.requireTenant();
@@ -786,6 +885,13 @@ public class FinTravelService {
         return statement(statementId);
     }
 
+    /**
+     * 处理相关数据，入参依次为periodNo 入参。
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @return 相关数据
+     */
     public TravelStatementPage statements(String periodNo) {
         String tenantId = FinSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -806,11 +912,27 @@ public class FinTravelService {
         return new TravelStatementPage(items, items.size());
     }
 
+    /**
+     * 处理相关数据，入参依次为statementId 入参。
+     *
+     * @param statementId statementId 入参
+     *
+     * @return 相关数据
+     */
     public TravelStatement statement(String statementId) {
         String tenantId = FinSupport.requireTenant();
         return toStatement(requireStatement(tenantId, statementId));
     }
 
+    /**
+     * 处理报销，入参依次为statementId 入参、状态。
+     *
+     * @param statementId statementId 入参
+     *
+     * @param status 状态
+     *
+     * @return 报销
+     */
     public TravelExpensePendingPage expensePending(String statementId, String status) {
         String tenantId = FinSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");

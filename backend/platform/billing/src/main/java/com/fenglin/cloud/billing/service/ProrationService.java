@@ -155,6 +155,13 @@ public class ProrationService {
                 .or(() -> Optional.of(view(createInternal(subscription, calculation, key, "system"))));
     }
 
+    /**
+     * 处理相关数据，入参依次为adjustmentId 入参。
+     *
+     * @param adjustmentId adjustmentId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.AdjustmentView issue(String adjustmentId) {
         AdjustmentRow adjustment = requireAdjustment(adjustmentId);
@@ -174,6 +181,13 @@ public class ProrationService {
         return view(updated);
     }
 
+    /**
+     * 处理相关数据，入参依次为adjustmentId 入参。
+     *
+     * @param adjustmentId adjustmentId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.AdjustmentView settle(String adjustmentId) {
         AdjustmentRow adjustment = requireAdjustment(adjustmentId);
@@ -189,6 +203,15 @@ public class ProrationService {
         return view(updated);
     }
 
+    /**
+     * 处理相关数据，入参依次为adjustmentId 入参、变更原因。
+     *
+     * @param adjustmentId adjustmentId 入参
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.AdjustmentView voidAdjustment(String adjustmentId, String reason) {
         AdjustmentRow adjustment = requireAdjustment(adjustmentId);
@@ -202,6 +225,13 @@ public class ProrationService {
         return view(requireAdjustment(adjustmentId));
     }
 
+    /**
+     * 获取相关数据，入参依次为adjustmentId 入参。
+     *
+     * @param adjustmentId adjustmentId 入参
+     *
+     * @return 相关数据
+     */
     public BillingDtos.AdjustmentView get(String adjustmentId) {
         return view(requireAdjustment(adjustmentId));
     }

@@ -107,6 +107,13 @@ public class HcmEmployeeService {
         return ids;
     }
 
+    /**
+     * 处理明细，入参依次为员工标识。
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 明细
+     */
     public EmployeeDetail detail(String employeeId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -122,6 +129,19 @@ public class HcmEmployeeService {
         return new EmployeeDetail(HcmMapper.employee(row, snapshot), reports, contracts);
     }
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、departmentId 入参、页码、每页条数。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public DirectoryPage directory(String keyword, String departmentId, String page, String size) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -149,6 +169,13 @@ public class HcmEmployeeService {
         return new DirectoryPage(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为员工标识。
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     public Timeline timeline(String employeeId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -160,6 +187,13 @@ public class HcmEmployeeService {
         return new Timeline(items);
     }
 
+    /**
+     * 处理相关数据，入参依次为员工标识。
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     public List<Contract> contracts(String employeeId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -171,6 +205,13 @@ public class HcmEmployeeService {
 
     // ---------------------------------------------------------------- 入职
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EmployeeDetail onboard(OnboardRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -272,6 +313,15 @@ public class HcmEmployeeService {
 
     // ---------------------------------------------------------------- 转正
 
+    /**
+     * 处理相关数据，入参依次为员工标识、请求体。
+     *
+     * @param employeeId 员工标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EmployeeDetail regularize(String employeeId, RegularizeRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -302,6 +352,15 @@ public class HcmEmployeeService {
 
     // ---------------------------------------------------------------- 调岗
 
+    /**
+     * 处理相关数据，入参依次为员工标识、请求体。
+     *
+     * @param employeeId 员工标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EmployeeDetail transfer(String employeeId, TransferRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -369,6 +428,15 @@ public class HcmEmployeeService {
 
     // ---------------------------------------------------------------- 离职
 
+    /**
+     * 处理相关数据，入参依次为员工标识、请求体。
+     *
+     * @param employeeId 员工标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EmployeeDetail offboard(String employeeId, OffboardRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -416,6 +484,15 @@ public class HcmEmployeeService {
 
     // ---------------------------------------------------------------- 劳动合同
 
+    /**
+     * 新增合同，入参依次为员工标识、请求体。
+     *
+     * @param employeeId 员工标识
+     *
+     * @param request 请求体
+     *
+     * @return 合同
+     */
     @Transactional
     public Contract addContract(String employeeId, ContractRequest request) {
         String tenantId = HcmSupport.requireTenant();

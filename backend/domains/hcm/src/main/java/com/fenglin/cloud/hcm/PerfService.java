@@ -74,6 +74,17 @@ public class PerfService {
 
     // ---------------------------------------------------------------- 周期
 
+    /**
+     * 处理相关数据，入参依次为状态、页码、每页条数。
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public List<Cycle> cycles(String status, String page, String size) {
         String tenantId = requireTenant();
         resolveScope(tenantId);
@@ -86,6 +97,13 @@ public class PerfService {
                 .map(row -> toCycle(tenantId, row)).toList();
     }
 
+    /**
+     * 统计相关数据，入参依次为状态。
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public long countCycles(String status) {
         String tenantId = requireTenant();
         resolveScope(tenantId);
@@ -94,6 +112,13 @@ public class PerfService {
         return repository.countCycles(tenantId, resolvedStatus);
     }
 
+    /**
+     * 处理明细，入参依次为cycleId 入参。
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @return 明细
+     */
     public CycleDetail detail(String cycleId) {
         String tenantId = requireTenant();
         HcmScope scope = resolveScope(tenantId);
@@ -113,6 +138,13 @@ public class PerfService {
         return new CycleDetail(toCycle(tenantId, cycle), goals, reviews, calibrations, results);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Cycle createCycle(CycleRequest request) {
         String tenantId = requireTenant();
@@ -160,6 +192,15 @@ public class PerfService {
         return toCycle(tenantId, row);
     }
 
+    /**
+     * 更新相关数据，入参依次为cycleId 入参、请求体。
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Cycle updateCycle(String cycleId, CycleRequest request) {
         String tenantId = requireTenant();
@@ -205,6 +246,15 @@ public class PerfService {
         return toCycle(tenantId, requireCycle(tenantId, cycleId));
     }
 
+    /**
+     * 处理相关数据，入参依次为cycleId 入参、请求体。
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Cycle changeCycleStatus(String cycleId, CycleStatusRequest request) {
         String tenantId = requireTenant();
@@ -235,6 +285,15 @@ public class PerfService {
 
     // ---------------------------------------------------------------- 目标
 
+    /**
+     * 处理相关数据，入参依次为cycleId 入参、员工标识。
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     public List<Goal> goals(String cycleId, String employeeId) {
         String tenantId = requireTenant();
         HcmScope scope = resolveScope(tenantId);
@@ -249,6 +308,15 @@ public class PerfService {
                 .map(row -> toGoal(tenantId, row)).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为cycleId 入参、请求体。
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Goal createGoal(String cycleId, GoalRequest request) {
         String tenantId = requireTenant();
@@ -281,6 +349,15 @@ public class PerfService {
         return toGoal(tenantId, row);
     }
 
+    /**
+     * 更新相关数据，入参依次为goalId 入参、请求体。
+     *
+     * @param goalId goalId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Goal updateGoal(String goalId, GoalRequest request) {
         String tenantId = requireTenant();
@@ -311,6 +388,15 @@ public class PerfService {
         return toGoal(tenantId, requireGoal(tenantId, goalId));
     }
 
+    /**
+     * 更新相关数据，入参依次为goalId 入参、请求体。
+     *
+     * @param goalId goalId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Goal updateProgress(String goalId, GoalProgressRequest request) {
         String tenantId = requireTenant();
@@ -355,6 +441,17 @@ public class PerfService {
 
     // ---------------------------------------------------------------- 评价
 
+    /**
+     * 处理相关数据，入参依次为cycleId 入参、员工标识、审阅。
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @param employeeId 员工标识
+     *
+     * @param reviewType 审阅
+     *
+     * @return 相关数据
+     */
     public List<Review> reviews(String cycleId, String employeeId, String reviewType) {
         String tenantId = requireTenant();
         HcmScope scope = resolveScope(tenantId);
@@ -371,6 +468,15 @@ public class PerfService {
                 .map(row -> toReview(tenantId, row)).toList();
     }
 
+    /**
+     * 提交审阅，入参依次为cycleId 入参、请求体。
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 审阅
+     */
     @Transactional
     public Review submitReview(String cycleId, ReviewRequest request) {
         String tenantId = requireTenant();
@@ -449,6 +555,15 @@ public class PerfService {
 
     // ---------------------------------------------------------------- 校准与结果
 
+    /**
+     * 处理相关数据，入参依次为cycleId 入参、请求体。
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Calibration calibrate(String cycleId, CalibrationRequest request) {
         String tenantId = requireTenant();
@@ -484,6 +599,13 @@ public class PerfService {
         return toCalibration(tenantId, row);
     }
 
+    /**
+     * 处理相关数据，入参依次为cycleId 入参。
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @return 相关数据
+     */
     public List<Result> results(String cycleId) {
         String tenantId = requireTenant();
         HcmScope scope = resolveScope(tenantId);

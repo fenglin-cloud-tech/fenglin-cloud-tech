@@ -49,20 +49,53 @@ public class BiRepository {
 
     // ---------------------------------------------------------------- 数据集
 
+    /**
+     * 查询相关数据，入参依次为租户标识、检索关键字。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<Dataset> findDatasets(String tenantId, String keyword) {
         List<Object> params = new ArrayList<>();
         String where = datasetWhere(tenantId, keyword, params);
-        return jdbc.query("SELECT * FROM bi_dataset" + where + " ORDER BY code",
+        return jdbc.query("SELECT id, tenant_id, code, name, source_domain, description, sync_mode, sync_owner, "
+                + "last_synced_at, row_count, status, owner_id, owner_name, created_by, created_at, "
+                + "updated_at FROM bi_dataset" + where + " ORDER BY code",
                 (rs, i) -> mapDataset(rs), params.toArray());
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<Dataset> findDataset(String tenantId, String id) {
-        return jdbc.query("SELECT * FROM bi_dataset WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, code, name, source_domain, description, sync_mode, sync_owner, "
+                + "last_synced_at, row_count, status, owner_id, owner_name, created_by, created_at, "
+                + "updated_at FROM bi_dataset WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapDataset(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询编码，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param code 编码
+     *
+     * @return 编码
+     */
     public Optional<Dataset> findDatasetByCode(String tenantId, String code) {
-        return jdbc.query("SELECT * FROM bi_dataset WHERE tenant_id = ? AND code = ?",
+        return jdbc.query("SELECT id, tenant_id, code, name, source_domain, description, sync_mode, sync_owner, "
+                + "last_synced_at, row_count, status, owner_id, owner_name, created_by, created_at, "
+                + "updated_at FROM bi_dataset WHERE tenant_id = ? AND code = ?",
                 (rs, i) -> mapDataset(rs), tenantId, code).stream().findFirst();
     }
 
@@ -81,15 +114,36 @@ public class BiRepository {
         return where.toString();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、datasetId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param datasetId datasetId 入参
+     *
+     * @return 相关数据
+     */
     public List<DatasetField> findFields(String tenantId, String datasetId) {
         return jdbc.query("""
-                        SELECT * FROM bi_dataset_field
+                        SELECT id, tenant_id, dataset_id, field_code, name, role, data_type, semantic_type, unit,
+                               sort_order, description, created_at FROM bi_dataset_field
                         WHERE tenant_id = ? AND dataset_id = ?
                         ORDER BY sort_order, field_code
                         """,
                 (rs, i) -> mapField(rs), tenantId, datasetId);
     }
 
+    /**
+     * 查询JSON，入参依次为租户标识、datasetId 入参、limit 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param datasetId datasetId 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return JSON
+     */
     public List<String> findRowJson(String tenantId, String datasetId, int limit) {
         return jdbc.query("""
                         SELECT row_json FROM bi_dataset_row
@@ -99,6 +153,15 @@ public class BiRepository {
                 (rs, i) -> rs.getString("row_json"), tenantId, datasetId, limit);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、datasetId 入参、rowCount 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param datasetId datasetId 入参
+     *
+     * @param rowCount rowCount 入参
+     */
     public void touchDataset(String tenantId, String datasetId, int rowCount) {
         jdbc.update("""
                 UPDATE bi_dataset SET row_count = ?, last_synced_at = ?, updated_at = ?
@@ -109,13 +172,33 @@ public class BiRepository {
 
     // ---------------------------------------------------------------- 语义层
 
+    /**
+     * 查询相关数据，入参依次为租户标识、datasetId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param datasetId datasetId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<SemanticModel> findSemantic(String tenantId, String datasetId) {
         return jdbc.query("""
-                        SELECT * FROM bi_semantic_model WHERE tenant_id = ? AND dataset_id = ?
+                        SELECT id, tenant_id, dataset_id, name, description, status, dimensions_json, measures_json,
+                               relationships_json, version, updated_by, created_at,
+                               updated_at FROM bi_semantic_model WHERE tenant_id = ? AND dataset_id = ?
                         """,
                 (rs, i) -> mapSemantic(rs), tenantId, datasetId).stream().findFirst();
     }
 
+    /**
+     * 写入相关数据，入参依次为租户标识、datasetId 入参、模型。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param datasetId datasetId 入参
+     *
+     * @param model 模型
+     */
     public void insertSemantic(String tenantId, String datasetId, SemanticModel model) {
         jdbc.update("""
                         INSERT INTO bi_semantic_model (id, tenant_id, dataset_id, name, description,
@@ -129,6 +212,15 @@ public class BiRepository {
                 Timestamp.from(Instant.now()), Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 更新相关数据，入参依次为租户标识、datasetId 入参、模型。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param datasetId datasetId 入参
+     *
+     * @param model 模型
+     */
     public void updateSemantic(String tenantId, String datasetId, SemanticModel model) {
         jdbc.update("""
                         UPDATE bi_semantic_model SET name = ?, description = ?, status = ?,
@@ -156,6 +248,17 @@ public class BiRepository {
                 (rs, i) -> mapReport(rs), params.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、检索关键字、状态。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public int countReports(String tenantId, String keyword, String status) {
         List<Object> params = new ArrayList<>();
         String where = reportWhere(tenantId, keyword, status, params);
@@ -183,6 +286,15 @@ public class BiRepository {
         return where.toString();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<Report> findReport(String tenantId, String id) {
         return jdbc.query("""
                         SELECT r.*, d.code AS dataset_code FROM bi_report r
@@ -191,6 +303,15 @@ public class BiRepository {
                         """, (rs, i) -> mapReport(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询编码，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param code 编码
+     *
+     * @return 编码
+     */
     public Optional<Report> findReportByCode(String tenantId, String code) {
         return jdbc.query("""
                         SELECT r.*, d.code AS dataset_code FROM bi_report r
@@ -199,6 +320,13 @@ public class BiRepository {
                         """, (rs, i) -> mapReport(rs), tenantId, code).stream().findFirst();
     }
 
+    /**
+     * 写入相关数据，入参依次为租户标识、report 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param report report 入参
+     */
     public void insertReport(String tenantId, Report report) {
         jdbc.update("""
                         INSERT INTO bi_report (id, tenant_id, code, name, dataset_id,
@@ -213,6 +341,13 @@ public class BiRepository {
                 Timestamp.from(Instant.now()), Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 更新相关数据，入参依次为租户标识、report 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param report report 入参
+     */
     public void updateReport(String tenantId, Report report) {
         jdbc.update("""
                         UPDATE bi_report SET name = ?, dataset_id = ?, semantic_model_id = ?,
@@ -226,6 +361,13 @@ public class BiRepository {
                 report.ownerName(), Timestamp.from(Instant.now()), tenantId, report.id());
     }
 
+    /**
+     * 写入相关数据，入参依次为租户标识、run 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param run run 入参
+     */
     public void insertRun(String tenantId, ReportRun run) {
         jdbc.update("""
                         INSERT INTO bi_report_run (id, tenant_id, report_id, schedule_id, run_no,
@@ -238,15 +380,34 @@ public class BiRepository {
                 run.generatedBy(), Timestamp.from(Instant.now()), Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、reportId 入参、limit 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param reportId reportId 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<ReportRun> findRuns(String tenantId, String reportId, int limit) {
         return jdbc.query("""
-                        SELECT * FROM bi_report_run
+                        SELECT id, tenant_id, report_id, schedule_id, run_no, trigger_type, format, status,
+                               row_count, column_count, generated_by, generated_at, created_at FROM bi_report_run
                         WHERE tenant_id = ? AND report_id = ?
                         ORDER BY generated_at DESC LIMIT ?
                         """,
                 (rs, i) -> mapRun(rs), tenantId, reportId, limit);
     }
 
+    /**
+     * 写入排班，入参依次为租户标识、排班。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param schedule 排班
+     */
     public void insertSchedule(String tenantId, Schedule schedule) {
         jdbc.update("""
                         INSERT INTO bi_report_schedule (id, tenant_id, report_id, name, frequency,
@@ -262,22 +423,55 @@ public class BiRepository {
                 Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 查询排班，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 排班
+     */
     public Optional<Schedule> findSchedule(String tenantId, String id) {
-        return jdbc.query("SELECT * FROM bi_report_schedule WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, report_id, name, frequency, cron, format, recipients, status, "
+                + "next_run_at, last_run_at, last_run_status, created_by, created_at, "
+                + "updated_at FROM bi_report_schedule WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapSchedule(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、reportId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     public List<Schedule> findSchedulesByReport(String tenantId, String reportId) {
         return jdbc.query("""
-                        SELECT * FROM bi_report_schedule
+                        SELECT id, tenant_id, report_id, name, frequency, cron, format, recipients, status,
+                               next_run_at, last_run_at, last_run_status, created_by, created_at,
+                               updated_at FROM bi_report_schedule
                         WHERE tenant_id = ? AND report_id = ? ORDER BY created_at DESC
                         """,
                 (rs, i) -> mapSchedule(rs), tenantId, reportId);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、limit 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<Schedule> findSchedules(String tenantId, int limit) {
         return jdbc.query("""
-                        SELECT * FROM bi_report_schedule WHERE tenant_id = ?
+                        SELECT id, tenant_id, report_id, name, frequency, cron, format, recipients, status,
+                               next_run_at, last_run_at, last_run_status, created_by, created_at,
+                               updated_at FROM bi_report_schedule WHERE tenant_id = ?
                         ORDER BY next_run_at, id LIMIT ?
                         """,
                 (rs, i) -> mapSchedule(rs), tenantId, limit);
@@ -294,6 +488,13 @@ public class BiRepository {
                 Timestamp.from(Instant.now()), tenantId, id);
     }
 
+    /**
+     * 取消排班，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     */
     public void cancelSchedule(String tenantId, String id) {
         jdbc.update("""
                         UPDATE bi_report_schedule SET status = 'CANCELLED', updated_at = ?
@@ -303,6 +504,17 @@ public class BiRepository {
 
     // ---------------------------------------------------------------- 驾驶舱
 
+    /**
+     * 查询相关数据，入参依次为租户标识、检索关键字、状态。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Dashboard> findDashboards(String tenantId, String keyword, String status) {
         List<Object> params = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -320,20 +532,52 @@ public class BiRepository {
             params.add(like);
         }
         where.append(" ORDER BY updated_at DESC, code");
-        return jdbc.query("SELECT * FROM bi_dashboard" + where,
+        return jdbc.query("SELECT id, tenant_id, code, name, description, status, layout_json, filters_json, "
+                + "refresh_interval_sec, version, owner_id, owner_name, last_refreshed_at, published_at, "
+                + "published_by, created_by, created_at, updated_at FROM bi_dashboard" + where,
                 (rs, i) -> mapDashboard(rs), params.toArray());
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<Dashboard> findDashboard(String tenantId, String id) {
-        return jdbc.query("SELECT * FROM bi_dashboard WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, code, name, description, status, layout_json, filters_json, "
+                + "refresh_interval_sec, version, owner_id, owner_name, last_refreshed_at, published_at, "
+                + "published_by, created_by, created_at, updated_at FROM bi_dashboard WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapDashboard(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询编码，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param code 编码
+     *
+     * @return 编码
+     */
     public Optional<Dashboard> findDashboardByCode(String tenantId, String code) {
-        return jdbc.query("SELECT * FROM bi_dashboard WHERE tenant_id = ? AND code = ?",
+        return jdbc.query("SELECT id, tenant_id, code, name, description, status, layout_json, filters_json, "
+                + "refresh_interval_sec, version, owner_id, owner_name, last_refreshed_at, published_at, "
+                + "published_by, created_by, created_at, "
+                + "updated_at FROM bi_dashboard WHERE tenant_id = ? AND code = ?",
                 (rs, i) -> mapDashboard(rs), tenantId, code).stream().findFirst();
     }
 
+    /**
+     * 写入相关数据，入参依次为租户标识、dashboard 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param dashboard dashboard 入参
+     */
     public void insertDashboard(String tenantId, Dashboard dashboard) {
         jdbc.update("""
                         INSERT INTO bi_dashboard (id, tenant_id, code, name, description, status,
@@ -351,6 +595,13 @@ public class BiRepository {
                 Timestamp.from(Instant.now()), Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 更新相关数据，入参依次为租户标识、dashboard 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param dashboard dashboard 入参
+     */
     public void updateDashboard(String tenantId, Dashboard dashboard) {
         jdbc.update("""
                         UPDATE bi_dashboard SET name = ?, description = ?, status = ?,
@@ -367,6 +618,15 @@ public class BiRepository {
                 dashboard.id());
     }
 
+    /**
+     * 更新相关数据，入参依次为租户标识、主键、refreshedAt 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @param refreshedAt refreshedAt 入参
+     */
     public void updateDashboardRefresh(String tenantId, String id, Instant refreshedAt) {
         jdbc.update("""
                         UPDATE bi_dashboard SET last_refreshed_at = ?, updated_at = ?
@@ -375,6 +635,15 @@ public class BiRepository {
                 Timestamp.from(refreshedAt), Timestamp.from(Instant.now()), tenantId, id);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、dashboardId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param dashboardId dashboardId 入参
+     *
+     * @return 相关数据
+     */
     public List<Widget> findWidgets(String tenantId, String dashboardId) {
         return jdbc.query("""
                         SELECT w.*, d.code AS dataset_code
@@ -386,11 +655,27 @@ public class BiRepository {
                 (rs, i) -> mapWidget(rs), tenantId, dashboardId);
     }
 
+    /**
+     * 删除相关数据，入参依次为租户标识、dashboardId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param dashboardId dashboardId 入参
+     */
     public void deleteWidgets(String tenantId, String dashboardId) {
         jdbc.update("DELETE FROM bi_dashboard_widget WHERE tenant_id = ? AND dashboard_id = ?",
                 tenantId, dashboardId);
     }
 
+    /**
+     * 写入相关数据，入参依次为租户标识、dashboardId 入参、widget 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param dashboardId dashboardId 入参
+     *
+     * @param widget widget 入参
+     */
     public void insertWidget(String tenantId, String dashboardId, Widget widget) {
         jdbc.update("""
                         INSERT INTO bi_dashboard_widget (id, tenant_id, dashboard_id, widget_code,
@@ -406,6 +691,13 @@ public class BiRepository {
                 Timestamp.from(Instant.now()), Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 写入相关数据，入参依次为租户标识、版本号。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param version 版本号
+     */
     public void insertDashboardVersion(String tenantId, DashboardVersion version) {
         jdbc.update("""
                         INSERT INTO bi_dashboard_version (id, tenant_id, dashboard_id, version_no,
@@ -417,9 +709,19 @@ public class BiRepository {
                 Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、dashboardId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param dashboardId dashboardId 入参
+     *
+     * @return 相关数据
+     */
     public List<DashboardVersion> findDashboardVersions(String tenantId, String dashboardId) {
         return jdbc.query("""
-                        SELECT * FROM bi_dashboard_version
+                        SELECT id, tenant_id, dashboard_id, version_no, snapshot_json, change_note, published_by,
+                               published_at FROM bi_dashboard_version
                         WHERE tenant_id = ? AND dashboard_id = ?
                         ORDER BY version_no DESC
                         """,
@@ -438,11 +740,26 @@ public class BiRepository {
         String where = metricWhere(tenantId, keyword, domain, status, params);
         params.add(limit);
         params.add(offset);
-        return jdbc.query("SELECT * FROM bi_metric" + where
+        return jdbc.query("SELECT id, tenant_id, code, name, domain, metric_type, formula, caliber, unit, "
+                + "source_dataset_id, dimensions_json, status, version, owner_id, owner_name, description, "
+                + "created_by, created_at, updated_at FROM bi_metric" + where
                         + " ORDER BY domain, code LIMIT ? OFFSET ?",
                 (rs, i) -> mapMetric(rs), params.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、检索关键字、领域、状态。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param keyword 检索关键字
+     *
+     * @param domain 领域
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public int countMetrics(String tenantId, String keyword, String domain, String status) {
         List<Object> params = new ArrayList<>();
         String where = metricWhere(tenantId, keyword, domain, status, params);
@@ -474,16 +791,45 @@ public class BiRepository {
         return where.toString();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<Metric> findMetric(String tenantId, String id) {
-        return jdbc.query("SELECT * FROM bi_metric WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, code, name, domain, metric_type, formula, caliber, unit, "
+                + "source_dataset_id, dimensions_json, status, version, owner_id, owner_name, description, "
+                + "created_by, created_at, updated_at FROM bi_metric WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapMetric(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询编码，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param code 编码
+     *
+     * @return 编码
+     */
     public Optional<Metric> findMetricByCode(String tenantId, String code) {
-        return jdbc.query("SELECT * FROM bi_metric WHERE tenant_id = ? AND code = ?",
+        return jdbc.query("SELECT id, tenant_id, code, name, domain, metric_type, formula, caliber, unit, "
+                + "source_dataset_id, dimensions_json, status, version, owner_id, owner_name, description, "
+                + "created_by, created_at, updated_at FROM bi_metric WHERE tenant_id = ? AND code = ?",
                 (rs, i) -> mapMetric(rs), tenantId, code).stream().findFirst();
     }
 
+    /**
+     * 写入相关数据，入参依次为租户标识、metric 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param metric metric 入参
+     */
     public void insertMetric(String tenantId, Metric metric) {
         jdbc.update("""
                         INSERT INTO bi_metric (id, tenant_id, code, name, domain, metric_type,
@@ -499,6 +845,13 @@ public class BiRepository {
                 metric.ownerId(), Timestamp.from(Instant.now()), Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 更新相关数据，入参依次为租户标识、metric 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param metric metric 入参
+     */
     public void updateMetric(String tenantId, Metric metric) {
         jdbc.update("""
                         UPDATE bi_metric SET name = ?, domain = ?, metric_type = ?, formula = ?,
@@ -513,9 +866,19 @@ public class BiRepository {
                 metric.description(), Timestamp.from(Instant.now()), tenantId, metric.id());
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、metricId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param metricId metricId 入参
+     *
+     * @return 相关数据
+     */
     public List<MetricVersion> findMetricVersions(String tenantId, String metricId) {
         return jdbc.query("""
-                        SELECT * FROM bi_metric_version
+                        SELECT id, tenant_id, metric_id, version_no, formula, caliber, change_note, changed_by,
+                               changed_at FROM bi_metric_version
                         WHERE tenant_id = ? AND metric_id = ? ORDER BY version_no DESC
                         """,
                 (rs, i) -> new MetricVersion(rs.getString("id"),
@@ -536,9 +899,19 @@ public class BiRepository {
                 changedBy, Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、metricId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param metricId metricId 入参
+     *
+     * @return 相关数据
+     */
     public List<Lineage> findLineage(String tenantId, String metricId) {
         return jdbc.query("""
-                        SELECT * FROM bi_metric_lineage
+                        SELECT id, tenant_id, metric_id, upstream_type, upstream_id, upstream_name, relation_type,
+                               created_at FROM bi_metric_lineage
                         WHERE tenant_id = ? AND metric_id = ? ORDER BY upstream_type, upstream_name
                         """,
                 (rs, i) -> new Lineage(rs.getString("id"), rs.getString("upstream_type"),
@@ -547,6 +920,19 @@ public class BiRepository {
                 tenantId, metricId);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、metricId 入参、类型、upstreamId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param metricId metricId 入参
+     *
+     * @param type 类型
+     *
+     * @param upstreamId upstreamId 入参
+     *
+     * @return 相关数据
+     */
     public boolean lineageExists(String tenantId, String metricId, String type, String upstreamId) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM bi_metric_lineage
@@ -555,6 +941,15 @@ public class BiRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 写入相关数据，入参依次为租户标识、metricId 入参、lineage 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param metricId metricId 入参
+     *
+     * @param lineage lineage 入参
+     */
     public void insertLineage(String tenantId, String metricId, Lineage lineage) {
         jdbc.update("""
                         INSERT INTO bi_metric_lineage (id, tenant_id, metric_id, upstream_type,
@@ -565,12 +960,34 @@ public class BiRepository {
                 lineage.upstreamName(), lineage.relationType(), Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 查询编码，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param code 编码
+     *
+     * @return 编码
+     */
     public Optional<Metric> findMetricByCodeAny(String tenantId, String code) {
         return findMetricByCode(tenantId, code);
     }
 
     // ---------------------------------------------------------------- 数据资产
 
+    /**
+     * 查询相关数据，入参依次为租户标识、检索关键字、领域、assetType 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param keyword 检索关键字
+     *
+     * @param domain 领域
+     *
+     * @param assetType assetType 入参
+     *
+     * @return 相关数据
+     */
     public List<Asset> findAssets(String tenantId, String keyword, String domain, String assetType) {
         List<Object> params = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -594,20 +1011,55 @@ public class BiRepository {
             params.add(like);
         }
         where.append(" ORDER BY domain, asset_type, code");
-        return jdbc.query("SELECT * FROM bi_data_asset" + where, (rs, i) -> mapAsset(rs),
+        return jdbc.query("SELECT id, tenant_id, code, name, asset_type, domain, source_system, table_name, "
+                + "field_name, data_type, description, owner_id, owner_name, sensitivity, status, row_count, "
+                + "last_synced_at, created_at, updated_at FROM bi_data_asset" + where, (rs, i) -> mapAsset(rs),
                 params.toArray());
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<Asset> findAsset(String tenantId, String id) {
-        return jdbc.query("SELECT * FROM bi_data_asset WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, code, name, asset_type, domain, source_system, table_name, "
+                + "field_name, data_type, description, owner_id, owner_name, sensitivity, status, row_count, "
+                + "last_synced_at, created_at, updated_at FROM bi_data_asset WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapAsset(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询编码，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param code 编码
+     *
+     * @return 编码
+     */
     public Optional<Asset> findAssetByCode(String tenantId, String code) {
-        return jdbc.query("SELECT * FROM bi_data_asset WHERE tenant_id = ? AND code = ?",
+        return jdbc.query("SELECT id, tenant_id, code, name, asset_type, domain, source_system, table_name, "
+                + "field_name, data_type, description, owner_id, owner_name, sensitivity, status, row_count, "
+                + "last_synced_at, created_at, updated_at FROM bi_data_asset WHERE tenant_id = ? AND code = ?",
                 (rs, i) -> mapAsset(rs), tenantId, code).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、assetId 入参、状态。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param assetId assetId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<QualityRule> findQualityRules(String tenantId, String assetId, String status) {
         List<Object> params = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE r.tenant_id = ?");
@@ -629,6 +1081,15 @@ public class BiRepository {
                         """ + where, (rs, i) -> mapQualityRule(rs), params.toArray());
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<QualityRule> findQualityRule(String tenantId, String id) {
         return jdbc.query("""
                         SELECT r.*, a.name AS asset_name, d.code AS dataset_code
@@ -639,6 +1100,15 @@ public class BiRepository {
                         """, (rs, i) -> mapQualityRule(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询编码，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param code 编码
+     *
+     * @return 编码
+     */
     public Optional<QualityRule> findQualityRuleByCode(String tenantId, String code) {
         return jdbc.query("""
                         SELECT r.*, a.name AS asset_name, d.code AS dataset_code
@@ -649,6 +1119,13 @@ public class BiRepository {
                         """, (rs, i) -> mapQualityRule(rs), tenantId, code).stream().findFirst();
     }
 
+    /**
+     * 写入相关数据，入参依次为租户标识、rule 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param rule rule 入参
+     */
     public void insertQualityRule(String tenantId, QualityRule rule) {
         jdbc.update("""
                         INSERT INTO bi_quality_rule (id, tenant_id, asset_id, dataset_id, code, name,
@@ -675,6 +1152,13 @@ public class BiRepository {
                 tenantId, id);
     }
 
+    /**
+     * 写入相关数据，入参依次为租户标识、check 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param check check 入参
+     */
     public void insertQualityCheck(String tenantId, QualityCheck check) {
         jdbc.update("""
                         INSERT INTO bi_quality_check (id, tenant_id, rule_id, result, total_rows,
@@ -686,9 +1170,21 @@ public class BiRepository {
                 Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、ruleId 入参、limit 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param ruleId ruleId 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<QualityCheck> findQualityChecks(String tenantId, String ruleId, int limit) {
         return jdbc.query("""
-                        SELECT * FROM bi_quality_check
+                        SELECT id, tenant_id, rule_id, result, total_rows, failed_rows, message, checked_at,
+                               created_at FROM bi_quality_check
                         WHERE tenant_id = ? AND rule_id = ?
                         ORDER BY checked_at DESC LIMIT ?
                         """,
@@ -701,6 +1197,17 @@ public class BiRepository {
 
     // ---------------------------------------------------------------- 术语表
 
+    /**
+     * 查询相关数据，入参依次为租户标识、检索关键字、领域。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param keyword 检索关键字
+     *
+     * @param domain 领域
+     *
+     * @return 相关数据
+     */
     public List<GlossaryTerm> findGlossary(String tenantId, String keyword, String domain) {
         List<Object> params = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -719,20 +1226,48 @@ public class BiRepository {
             params.add(like);
         }
         where.append(" ORDER BY domain, term");
-        return jdbc.query("SELECT * FROM bi_glossary_term" + where,
+        return jdbc.query("SELECT id, tenant_id, code, term, definition, domain, synonyms, related_metric_code, "
+                + "owner_name, status, created_at, updated_at FROM bi_glossary_term" + where,
                 (rs, i) -> mapGlossary(rs), params.toArray());
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<GlossaryTerm> findGlossaryTerm(String tenantId, String id) {
-        return jdbc.query("SELECT * FROM bi_glossary_term WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, code, term, definition, domain, synonyms, related_metric_code, "
+                + "owner_name, status, created_at, updated_at FROM bi_glossary_term WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapGlossary(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询编码，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param code 编码
+     *
+     * @return 编码
+     */
     public Optional<GlossaryTerm> findGlossaryByCode(String tenantId, String code) {
-        return jdbc.query("SELECT * FROM bi_glossary_term WHERE tenant_id = ? AND code = ?",
+        return jdbc.query("SELECT id, tenant_id, code, term, definition, domain, synonyms, related_metric_code, "
+                + "owner_name, status, created_at, updated_at FROM bi_glossary_term WHERE tenant_id = ? AND code = ?",
                 (rs, i) -> mapGlossary(rs), tenantId, code).stream().findFirst();
     }
 
+    /**
+     * 写入相关数据，入参依次为租户标识、term 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param term term 入参
+     */
     public void insertGlossary(String tenantId, GlossaryTerm term) {
         jdbc.update("""
                         INSERT INTO bi_glossary_term (id, tenant_id, code, term, definition, domain,
@@ -746,6 +1281,13 @@ public class BiRepository {
 
     // ---------------------------------------------------------------- 事件投影
 
+    /**
+     * 处理投影，入参依次为事件。
+     *
+     * @param eventId 事件
+     *
+     * @return 投影
+     */
     public boolean projectionExists(String eventId) {
         Integer count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM bi_metric_projection WHERE event_id = ?", Integer.class,
@@ -764,6 +1306,13 @@ public class BiRepository {
                 Timestamp.from(occurredAt), Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public int countProjections(String tenantId) {
         Integer count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM bi_metric_projection WHERE tenant_id = ?", Integer.class,

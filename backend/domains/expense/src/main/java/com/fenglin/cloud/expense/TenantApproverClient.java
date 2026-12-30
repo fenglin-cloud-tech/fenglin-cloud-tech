@@ -46,6 +46,15 @@ public class TenantApproverClient {
         }
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、excludeUserId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param excludeUserId excludeUserId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<Approver> findFallback(String tenantId, String excludeUserId) {
         if (restClient == null) {
             return Optional.empty();
@@ -82,6 +91,9 @@ public class TenantApproverClient {
         }
     }
 
+    /**
+     * 费用报销记录，作为费用报销域内部传递的数据载体。
+     */
     public record Approver(String userId, String displayName, String source) {
     }
 }

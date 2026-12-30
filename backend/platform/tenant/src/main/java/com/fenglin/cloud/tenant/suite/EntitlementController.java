@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -15,6 +16,7 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.tenant.IamSeatClient;
@@ -51,7 +53,12 @@ public class EntitlementController {
         this.billingClient = billingClient;
     }
 
-    @GetMapping("/api/tenants/current/entitlements")
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
+    @GetMapping({"/api/v1/tenants/current/entitlements", "/api/tenants/current/entitlements"})
     @RequirePermission({"workbench:read"})
     public ApiResponse<EntitlementView> current() {
         String tenantId = TenantContext.tenantId();
@@ -61,7 +68,14 @@ public class EntitlementController {
         return ApiResponse.ok(withSeatUsage(installService.entitlementView(tenantId)));
     }
 
-    @GetMapping("/api/admin/tenants/{tenantId}/entitlements")
+    /**
+     * 处理管理端视图，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 管理端视图
+     */
+    @GetMapping({"/api/v1/admin/tenants/{tenantId}/entitlements", "/api/admin/tenants/{tenantId}/entitlements"})
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<EntitlementView> adminView(@PathVariable String tenantId) {
         return ApiResponse.ok(withSeatUsage(installService.entitlementView(tenantId)));
@@ -78,7 +92,15 @@ public class EntitlementController {
                 view.features(), view.routes(), view.expireAt(), view.dataMode());
     }
 
-    @GetMapping("/api/internal/tenant/entitlements")
+    /**
+     * 处理内部，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 内部
+     */
+    @InternalEndpoint
+    @GetMapping({"/api/v1/internal/tenant/entitlements", "/api/internal/tenant/entitlements"})
     public ApiResponse<SuiteDtos.InternalEntitlementView> internal(@RequestParam String tenantId) {
         EntitlementView view = installService.entitlementView(tenantId);
         Map<String, String> quotas;
@@ -95,7 +117,15 @@ public class EntitlementController {
                 view.expireAt(), view.dataMode(), quotas));
     }
 
-    @GetMapping("/api/internal/tenant/entitlement-version")
+    /**
+     * 处理内部，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 内部
+     */
+    @InternalEndpoint
+    @GetMapping({"/api/v1/internal/tenant/entitlement-version", "/api/internal/tenant/entitlement-version"})
     public ApiResponse<Map<String, Object>> internalVersion(@RequestParam String tenantId) {
         var tenant = tenantState.findTenant(tenantId)
                 .orElseThrow(() -> SuiteErrors.notFound("租户不存在：" + tenantId));
@@ -103,12 +133,14 @@ public class EntitlementController {
                 tenant.entitlementVersion(), "status", tenant.status()));
     }
 
-    @PutMapping("/api/admin/tenants/{tenantId}/feature-flags/{flagKey}")
+    @PutMapping({
+            "/api/v1/admin/tenants/{tenantId}/feature-flags/{flagKey}",
+            "/api/admin/tenants/{tenantId}/feature-flags/{flagKey}"})
     @RequirePermission({"admin.tenant.write"})
     public ApiResponse<FeatureFlagUpdateResult> updateFlag(
             @PathVariable String tenantId,
             @PathVariable String flagKey,
-            @RequestBody FeatureFlagUpdate request) {
+            @Valid @RequestBody FeatureFlagUpdate request) {
         if (request == null) {
             throw ApiException.badRequest("请求体不能为空");
         }

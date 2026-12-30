@@ -15,6 +15,13 @@ public final class Ids {
     private Ids() {
     }
 
+    /**
+     * 处理相关数据，入参依次为prefix 入参。
+     *
+     * @param prefix prefix 入参
+     *
+     * @return 相关数据
+     */
     public static String newId(String prefix) {
         char[] value = new char[26];
         encode(System.currentTimeMillis(), value, 0, 10);

@@ -3,6 +3,7 @@ package com.fenglin.cloud.hcm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -57,7 +58,7 @@ import com.fenglin.cloud.hcm.TrainingDtos.TrainingPlan;
  */
 @Tag(name = "人力资本 · Training")
 @RestController
-@RequestMapping("/api/hcm/training")
+@RequestMapping({"/api/v1/hcm/training", "/api/hcm/training"})
 public class TrainingController {
 
     private final TrainingCatalogService catalogService;
@@ -87,25 +88,46 @@ public class TrainingController {
         return ApiResponse.ok(catalogService.courses(status, category, keyword, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为课程标识。
+     *
+     * @param courseId 课程标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/courses/{courseId}")
     @RequirePermission({"hcm:training:read"})
     public ApiResponse<CourseDetail> course(@PathVariable String courseId) {
         return ApiResponse.ok(catalogService.course(courseId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/courses")
     @RequirePermission({"hcm:training:write"})
-    public ApiResponse<Course> createCourse(@RequestBody CourseRequest request) {
+    public ApiResponse<Course> createCourse(@Valid @RequestBody CourseRequest request) {
         return ApiResponse.ok(catalogService.createCourse(request));
     }
 
     @PutMapping("/courses/{courseId}")
     @RequirePermission({"hcm:training:write"})
     public ApiResponse<Course> updateCourse(@PathVariable String courseId,
-                                            @RequestBody CourseRequest request) {
+                                            @Valid @RequestBody CourseRequest request) {
         return ApiResponse.ok(catalogService.updateCourse(courseId, request));
     }
 
+    /**
+     * 发布相关数据，入参依次为课程标识。
+     *
+     * @param courseId 课程标识
+     *
+     * @return 相关数据
+     */
     @PostMapping("/courses/{courseId}/publish")
     @RequirePermission({"hcm:training:publish"})
     public ApiResponse<Course> publishCourse(@PathVariable String courseId) {
@@ -115,7 +137,7 @@ public class TrainingController {
     @PostMapping("/courses/{courseId}/materials")
     @RequirePermission({"hcm:training:write"})
     public ApiResponse<CourseMaterial> addMaterial(@PathVariable String courseId,
-                                                   @RequestBody MaterialRequest request) {
+                                                   @Valid @RequestBody MaterialRequest request) {
         return ApiResponse.ok(catalogService.addMaterial(courseId, request));
     }
 
@@ -130,16 +152,23 @@ public class TrainingController {
         return ApiResponse.ok(catalogService.instructors(instructorType, status, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/instructors")
     @RequirePermission({"hcm:training:write"})
-    public ApiResponse<Instructor> createInstructor(@RequestBody InstructorRequest request) {
+    public ApiResponse<Instructor> createInstructor(@Valid @RequestBody InstructorRequest request) {
         return ApiResponse.ok(catalogService.createInstructor(request));
     }
 
     @PutMapping("/instructors/{instructorId}")
     @RequirePermission({"hcm:training:write"})
     public ApiResponse<Instructor> updateInstructor(@PathVariable String instructorId,
-                                                    @RequestBody InstructorRequest request) {
+                                                    @Valid @RequestBody InstructorRequest request) {
         return ApiResponse.ok(catalogService.updateInstructor(instructorId, request));
     }
 
@@ -154,22 +183,36 @@ public class TrainingController {
         return ApiResponse.ok(catalogService.plans(year, status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/plans/{planId}")
     @RequirePermission({"hcm:training:read"})
     public ApiResponse<TrainingPlan> plan(@PathVariable String planId) {
         return ApiResponse.ok(catalogService.plan(planId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/plans")
     @RequirePermission({"hcm:training:write"})
-    public ApiResponse<TrainingPlan> createPlan(@RequestBody PlanRequest request) {
+    public ApiResponse<TrainingPlan> createPlan(@Valid @RequestBody PlanRequest request) {
         return ApiResponse.ok(catalogService.createPlan(request));
     }
 
     @PostMapping("/plans/{planId}/status")
     @RequirePermission({"hcm:training:publish"})
     public ApiResponse<TrainingPlan> changePlanStatus(@PathVariable String planId,
-                                                      @RequestBody PlanStatusRequest request) {
+                                                      @Valid @RequestBody PlanStatusRequest request) {
         return ApiResponse.ok(catalogService.changePlanStatus(planId, request));
     }
 
@@ -188,22 +231,36 @@ public class TrainingController {
                 size));
     }
 
+    /**
+     * 处理相关数据，入参依次为sessionId 入参。
+     *
+     * @param sessionId sessionId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/sessions/{sessionId}")
     @RequirePermission({"hcm:training:read"})
     public ApiResponse<SessionDetail> session(@PathVariable String sessionId) {
         return ApiResponse.ok(catalogService.session(sessionId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/sessions")
     @RequirePermission({"hcm:training:write"})
-    public ApiResponse<Session> createSession(@RequestBody SessionRequest request) {
+    public ApiResponse<Session> createSession(@Valid @RequestBody SessionRequest request) {
         return ApiResponse.ok(catalogService.createSession(request));
     }
 
     @PostMapping("/sessions/{sessionId}/status")
     @RequirePermission({"hcm:training:write"})
     public ApiResponse<Session> changeSessionStatus(@PathVariable String sessionId,
-                                                    @RequestBody SessionStatusRequest request) {
+                                                    @Valid @RequestBody SessionStatusRequest request) {
         return ApiResponse.ok(catalogService.changeSessionStatus(sessionId, request));
     }
 
@@ -220,9 +277,16 @@ public class TrainingController {
                 size));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/enrollments")
     @RequirePermission({"hcm:training:write"})
-    public ApiResponse<Enrollment> enroll(@RequestBody EnrollmentRequest request) {
+    public ApiResponse<Enrollment> enroll(@Valid @RequestBody EnrollmentRequest request) {
         return ApiResponse.ok(learningService.enroll(request));
     }
 
@@ -230,7 +294,7 @@ public class TrainingController {
     @RequirePermission({"hcm:training:publish"})
     public ApiResponse<Enrollment> approveEnrollment(
             @PathVariable String enrollmentId,
-            @RequestBody(required = false) EnrollmentApprovalRequest request) {
+            @Valid @RequestBody(required = false) EnrollmentApprovalRequest request) {
         return ApiResponse.ok(learningService.approveEnrollment(enrollmentId, request));
     }
 
@@ -238,12 +302,19 @@ public class TrainingController {
     @RequirePermission({"hcm:training:publish"})
     public ApiResponse<Enrollment> rejectEnrollment(
             @PathVariable String enrollmentId,
-            @RequestBody(required = false) EnrollmentApprovalRequest request) {
+            @Valid @RequestBody(required = false) EnrollmentApprovalRequest request) {
         return ApiResponse.ok(learningService.rejectEnrollment(enrollmentId, request));
     }
 
     // ---------------------------------------------------------------- 签到与学时
 
+    /**
+     * 处理相关数据，入参依次为sessionId 入参。
+     *
+     * @param sessionId sessionId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/sessions/{sessionId}/attendance")
     @RequirePermission({"hcm:training:read"})
     public ApiResponse<List<Attendance>> attendances(@PathVariable String sessionId) {
@@ -253,7 +324,7 @@ public class TrainingController {
     @PostMapping("/sessions/{sessionId}/attendance")
     @RequirePermission({"hcm:training:write"})
     public ApiResponse<Attendance> checkIn(@PathVariable String sessionId,
-                                           @RequestBody AttendanceRequest request) {
+                                           @Valid @RequestBody AttendanceRequest request) {
         return ApiResponse.ok(learningService.checkIn(sessionId, request));
     }
 
@@ -266,19 +337,33 @@ public class TrainingController {
         return ApiResponse.ok(learningService.exams(courseId, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/exams")
     @RequirePermission({"hcm:training:write"})
-    public ApiResponse<Exam> createExam(@RequestBody ExamRequest request) {
+    public ApiResponse<Exam> createExam(@Valid @RequestBody ExamRequest request) {
         return ApiResponse.ok(learningService.createExam(request));
     }
 
     @PostMapping("/exams/{examId}/questions")
     @RequirePermission({"hcm:training:write"})
     public ApiResponse<Question> addQuestion(@PathVariable String examId,
-                                             @RequestBody QuestionRequest request) {
+                                             @Valid @RequestBody QuestionRequest request) {
         return ApiResponse.ok(learningService.addQuestion(examId, request));
     }
 
+    /**
+     * 发布相关数据，入参依次为examId 入参。
+     *
+     * @param examId examId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/exams/{examId}/publish")
     @RequirePermission({"hcm:training:publish"})
     public ApiResponse<Exam> publishExam(@PathVariable String examId) {
@@ -296,7 +381,7 @@ public class TrainingController {
     @PostMapping("/exams/{examId}/attempts")
     @RequirePermission({"hcm:training:write"})
     public ApiResponse<ExamAttempt> submitAttempt(@PathVariable String examId,
-                                                  @RequestBody AttemptRequest request) {
+                                                  @Valid @RequestBody AttemptRequest request) {
         return ApiResponse.ok(learningService.submitAttempt(examId, request));
     }
 
@@ -320,9 +405,16 @@ public class TrainingController {
         return ApiResponse.ok(learningService.expiringCertificates(days, employeeId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/certificates")
     @RequirePermission({"hcm:training:publish"})
-    public ApiResponse<Certificate> issueCertificate(@RequestBody CertificateRequest request) {
+    public ApiResponse<Certificate> issueCertificate(@Valid @RequestBody CertificateRequest request) {
         return ApiResponse.ok(learningService.issueCertificate(request));
     }
 

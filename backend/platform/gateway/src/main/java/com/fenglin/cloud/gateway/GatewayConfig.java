@@ -16,10 +16,20 @@ import com.fenglin.cloud.common.serviceauth.ServiceAuthProperties;
  */
 import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 
+/**
+ * 网关装配配置：注册运行时 Bean 并绑定网关配置项。
+ */
 @Configuration
 @EnableConfigurationProperties({ServiceAuthProperties.class, EntitlementProperties.class})
 public class GatewayConfig {
 
+    /**
+     * 处理配置守卫，入参依次为environment 入参。
+     *
+     * @param environment environment 入参
+     *
+     * @return 配置守卫
+     */
     @Bean
     public TlsConfigurationGuard tlsConfigurationGuard(Environment environment) {
         return new TlsConfigurationGuard(environment);
@@ -32,6 +42,13 @@ public class GatewayConfig {
         return new JwtService(secret, ttlSeconds, splitSecrets(previousSecrets));
     }
 
+    /**
+     * 处理服务令牌，入参依次为配置项。
+     *
+     * @param properties 配置项
+     *
+     * @return 服务令牌
+     */
     @Bean
     public ServiceTokenService serviceTokenService(ServiceAuthProperties properties) {
         return new ServiceTokenService(properties);

@@ -8,6 +8,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.tenant.TenantContext;
 
@@ -46,11 +49,17 @@ public class SearchAdminController {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * 索引任务请求体，字段与契约 schema 一一对应。
+     */
     public record IndexTaskRequest(String mode, String tenantId, List<String> types,
                                    String fromDate) {
     }
 
-    public record DocumentRequest(String tenantId, String type, String docId, String title,
+    /**
+     * 文档请求体，字段与契约 schema 一一对应。
+     */
+    public record DocumentRequest(String tenantId, String type, String docId, @NotBlank String title,
                                   String summary, String body, List<String> keywords, String appId,
                                   String appName, String unitCode, String permissionCode,
                                   String ownerId, String orgId, String orgPath, String status,
@@ -59,11 +68,11 @@ public class SearchAdminController {
                                   Boolean deleted, String extra) {
     }
 
-    @PostMapping("/api/admin/search/index-tasks")
+    @PostMapping({"/api/v1/admin/search/index-tasks", "/api/admin/search/index-tasks"})
     @RequirePermission({"search:index:admin"})
     public ResponseEntity<ApiResponse<SearchDtos.IndexTask>> createTask(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody(required = false) IndexTaskRequest body) {
+            @Valid @RequestBody(required = false) IndexTaskRequest body) {
         if (body == null) {
             throw new ApiException("FL150101", "请求体不能为空", HttpStatus.BAD_REQUEST);
         }
@@ -84,20 +93,28 @@ public class SearchAdminController {
         return ResponseEntity.accepted().body(ApiResponse.ok(task));
     }
 
-    @GetMapping("/api/admin/search/index-tasks/{taskId}")
+    /**
+     * 获取任务，入参依次为任务。
+     *
+     * @param taskId 任务
+     *
+     * @return 任务
+     */
+    @GetMapping({"/api/v1/admin/search/index-tasks/{taskId}", "/api/admin/search/index-tasks/{taskId}"})
     @RequirePermission({"search:index:admin"})
     public ApiResponse<SearchDtos.IndexTask> getTask(@PathVariable String taskId) {
         aclResolver.requireTenant();
         return ApiResponse.ok(taskService.get(taskId));
     }
 
-    @PutMapping("/api/internal/search/documents/{type}/{docId}")
+    @InternalEndpoint
+    @PutMapping({"/api/v1/internal/search/documents/{type}/{docId}", "/api/internal/search/documents/{type}/{docId}"})
     public ApiResponse<SearchDtos.UpsertResult> upsertDocument(
             @PathVariable String type,
             @PathVariable String docId,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @RequestHeader(value = "X-FL-Tenant", required = false) String tenantHeader,
-            @RequestBody(required = false) DocumentRequest body,
+            @Valid @RequestBody(required = false) DocumentRequest body,
             HttpServletRequest request) {
         String tenantId = aclResolver.requireTenant();
         if (tenantHeader == null || tenantHeader.isBlank()) {

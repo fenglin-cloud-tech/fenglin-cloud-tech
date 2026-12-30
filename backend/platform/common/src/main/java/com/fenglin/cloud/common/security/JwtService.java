@@ -68,6 +68,13 @@ public class JwtService {
         this.ttlSeconds = ttlSeconds;
     }
 
+    /**
+     * 处理相关数据，入参依次为claims 入参。
+     *
+     * @param claims claims 入参
+     *
+     * @return 相关数据
+     */
     public String issue(JwtClaims claims) {
         Instant now = Instant.now();
         var builder = Jwts.builder()
@@ -86,6 +93,13 @@ public class JwtService {
         return builder.signWith(signingKey).compact();
     }
 
+    /**
+     * 解析相关数据，入参依次为访问令牌。
+     *
+     * @param token 访问令牌
+     *
+     * @return 相关数据
+     */
     public JwtClaims parse(String token) {
         Claims payload = parseSigned(token);
         return new JwtClaims(
@@ -116,6 +130,13 @@ public class JwtService {
                 .compact();
     }
 
+    /**
+     * 解析相关数据，入参依次为访问令牌。
+     *
+     * @param token 访问令牌
+     *
+     * @return 相关数据
+     */
     public PasswordChangeTicket parsePasswordChange(String token) {
         Claims payload = parseSigned(token);
         if (!"pwd".equals(payload.get("scope", String.class))) {
@@ -125,6 +146,9 @@ public class JwtService {
                 payload.get("name", String.class), payload.get("cid", String.class));
     }
 
+    /**
+     * 工单记录，作为公共平台域内部传递的数据载体。
+     */
     public record PasswordChangeTicket(String userId, String userName, String clientId) {
     }
 
@@ -146,6 +170,13 @@ public class JwtService {
                 .compact();
     }
 
+    /**
+     * 解析多因子认证，入参依次为访问令牌。
+     *
+     * @param token 访问令牌
+     *
+     * @return 多因子认证
+     */
     public MfaChallenge parseMfaChallenge(String token) {
         Claims payload = parseSigned(token);
         if (!"mfa".equals(payload.get("scope", String.class))) {
@@ -155,6 +186,9 @@ public class JwtService {
                 payload.get("cid", String.class));
     }
 
+    /**
+     * 多因子认证记录，作为公共平台域内部传递的数据载体。
+     */
     public record MfaChallenge(String userId, String userName, String clientId) {
     }
 

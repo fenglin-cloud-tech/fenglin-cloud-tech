@@ -55,6 +55,19 @@ public class OacAdminVisitorService {
 
     // ---------------------------------------------------------------- 访客
 
+    /**
+     * 处理相关数据，入参依次为状态、检索关键字、页码、每页条数。
+     *
+     * @param status 状态
+     *
+     * @param keyword 检索关键字
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public AdminPage<Visitor> visitors(String status, String keyword, String page, String size) {
         String tenantId = OacSupport.requireTenant();
         int currentPage = OacSupport.page(page);
@@ -81,10 +94,24 @@ public class OacAdminVisitorService {
                 OacAdminSupport.statusCounts(jdbc, "oac_admin_visitor", tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为visitorId 入参。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     public Visitor visitor(String visitorId) {
         return toVisitor(requireVisitor(OacSupport.requireTenant(), visitorId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Visitor createVisitor(VisitorRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -118,6 +145,13 @@ public class OacAdminVisitorService {
         return visitor(id);
     }
 
+    /**
+     * 审批通过相关数据，入参依次为visitorId 入参。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Visitor approveVisitor(String visitorId) {
         String tenantId = OacSupport.requireTenant();
@@ -145,6 +179,15 @@ public class OacAdminVisitorService {
         return toVisitor(approved);
     }
 
+    /**
+     * 驳回相关数据，入参依次为visitorId 入参、请求体。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Visitor rejectVisitor(String visitorId, RejectRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -169,6 +212,15 @@ public class OacAdminVisitorService {
         return visitor(visitorId);
     }
 
+    /**
+     * 校验相关数据，入参依次为visitorId 入参、请求体。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Visitor checkIn(String visitorId, VisitorCheckInRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -200,6 +252,13 @@ public class OacAdminVisitorService {
         return visitor(visitorId);
     }
 
+    /**
+     * 校验相关数据，入参依次为visitorId 入参。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Visitor checkOut(String visitorId) {
         String tenantId = OacSupport.requireTenant();
@@ -225,6 +284,13 @@ public class OacAdminVisitorService {
         return visitor(visitorId);
     }
 
+    /**
+     * 取消相关数据，入参依次为visitorId 入参。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Visitor cancelVisitor(String visitorId) {
         String tenantId = OacSupport.requireTenant();
@@ -246,6 +312,15 @@ public class OacAdminVisitorService {
 
     // ---------------------------------------------------------------- 门禁通行证
 
+    /**
+     * 处理相关数据，入参依次为状态、visitorId 入参。
+     *
+     * @param status 状态
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     public List<AccessPass> passes(String status, String visitorId) {
         String tenantId = OacSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE p.tenant_id = ?");
@@ -267,6 +342,13 @@ public class OacAdminVisitorService {
                 .map(this::toPass).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AccessPass createPass(AccessPassRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -304,6 +386,13 @@ public class OacAdminVisitorService {
                 .orElseThrow(() -> ApiException.conflict("门禁通行证签发失败，请重试"));
     }
 
+    /**
+     * 撤销相关数据，入参依次为passId 入参。
+     *
+     * @param passId passId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AccessPass revokePass(String passId) {
         String tenantId = OacSupport.requireTenant();

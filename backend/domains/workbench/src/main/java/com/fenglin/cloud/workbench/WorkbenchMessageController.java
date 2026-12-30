@@ -3,6 +3,7 @@ package com.fenglin.cloud.workbench;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,7 +22,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "统一工作台 · WorkbenchMessage")
 @RestController
-@RequestMapping("/api/workbench/messages")
+@RequestMapping({"/api/v1/workbench/messages", "/api/workbench/messages"})
 public class WorkbenchMessageController {
 
     private final MessageCenterService messageService;
@@ -30,18 +31,39 @@ public class WorkbenchMessageController {
         this.messageService = messageService;
     }
 
+    /**
+     * 处理明细，入参依次为消息。
+     *
+     * @param messageId 消息
+     *
+     * @return 明细
+     */
     @GetMapping("/{messageId}")
     @RequirePermission({"workbench:read"})
     public ApiResponse<WorkbenchDtos.Message> detail(@PathVariable String messageId) {
         return ApiResponse.ok(messageService.detail(messageId));
     }
 
+    /**
+     * 归档相关数据，入参依次为消息。
+     *
+     * @param messageId 消息
+     *
+     * @return 相关数据
+     */
     @PostMapping("/{messageId}/archive")
     @RequirePermission({"workbench:read"})
     public ApiResponse<WorkbenchDtos.Message> archive(@PathVariable String messageId) {
         return ApiResponse.ok(messageService.archive(messageId, true));
     }
 
+    /**
+     * 处理相关数据，入参依次为消息。
+     *
+     * @param messageId 消息
+     *
+     * @return 相关数据
+     */
     @DeleteMapping("/{messageId}/archive")
     @RequirePermission({"workbench:read"})
     public ApiResponse<WorkbenchDtos.Message> unarchive(@PathVariable String messageId) {
@@ -57,7 +79,7 @@ public class WorkbenchMessageController {
     @PutMapping("/preferences")
     @RequirePermission({"workbench:read"})
     public ApiResponse<Map<String, Object>> savePreferences(
-            @RequestBody(required = false) Map<String, Object> preferences) {
+            @Valid @RequestBody(required = false) Map<String, Object> preferences) {
         return ApiResponse.ok(messageService.savePreferences(preferences));
     }
 }

@@ -49,6 +49,13 @@ public class HcmRepository {
 
     // ---------------------------------------------------------------- 法人
 
+    /**
+     * 查询法务，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 法务
+     */
     public List<LegalEntityRow> findLegalEntities(String tenantId) {
         return jdbc.query("SELECT id, tenant_id, name, short_name, credit_code, status"
                         + " FROM hcm_legal_entity WHERE tenant_id = ? ORDER BY name",
@@ -58,6 +65,15 @@ public class HcmRepository {
                 tenantId);
     }
 
+    /**
+     * 查询法务，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 法务
+     */
     public Optional<LegalEntityRow> findLegalEntity(String tenantId, String id) {
         return jdbc.query("SELECT id, tenant_id, name, short_name, credit_code, status"
                                 + " FROM hcm_legal_entity WHERE tenant_id = ? AND id = ?",
@@ -69,18 +85,45 @@ public class HcmRepository {
 
     // ---------------------------------------------------------------- 部门
 
+    /**
+     * 查询相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public List<DepartmentRow> findDepartments(String tenantId) {
         return jdbc.query("SELECT " + DEPARTMENT_COLUMNS + " FROM hcm_department"
                         + " WHERE tenant_id = ? ORDER BY level_no, sort_order, name",
                 (rs, i) -> mapDepartment(rs), tenantId);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<DepartmentRow> findDepartment(String tenantId, String id) {
         return jdbc.query("SELECT " + DEPARTMENT_COLUMNS
                                 + " FROM hcm_department WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> mapDepartment(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 处理编码，入参依次为租户标识、编码、excludeId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param code 编码
+     *
+     * @param excludeId excludeId 入参
+     *
+     * @return 编码
+     */
     public boolean departmentCodeExists(String tenantId, String code, String excludeId) {
         Integer count = excludeId == null
                 ? jdbc.queryForObject("""
@@ -93,6 +136,11 @@ public class HcmRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertDepartment(DepartmentRow row) {
         jdbc.update("""
                         INSERT INTO hcm_department (id, tenant_id, legal_entity_id, parent_id, name, code,
@@ -114,6 +162,15 @@ public class HcmRepository {
                 Timestamp.from(Instant.now()), tenantId, id);
     }
 
+    /**
+     * 判断相关数据，入参依次为租户标识、departmentId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @return 相关数据
+     */
     public boolean hasChildDepartment(String tenantId, String departmentId) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM hcm_department WHERE tenant_id = ? AND parent_id = ?
@@ -121,6 +178,15 @@ public class HcmRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、departmentId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @return 相关数据
+     */
     public long countEmployeesInDepartment(String tenantId, String departmentId) {
         Long count = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM hcm_employee
@@ -129,6 +195,13 @@ public class HcmRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 处理员工，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 员工
+     */
     public Map<String, Long> employeeCountByDepartment(String tenantId) {
         Map<String, Long> counts = new LinkedHashMap<>();
         jdbc.query("""
@@ -144,17 +217,44 @@ public class HcmRepository {
 
     // ---------------------------------------------------------------- 岗位
 
+    /**
+     * 查询相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public List<PositionRow> findPositions(String tenantId) {
         return jdbc.query("SELECT " + POSITION_COLUMNS + " FROM hcm_position"
                 + " WHERE tenant_id = ? ORDER BY code", (rs, i) -> mapPosition(rs), tenantId);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<PositionRow> findPosition(String tenantId, String id) {
         return jdbc.query("SELECT " + POSITION_COLUMNS
                                 + " FROM hcm_position WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> mapPosition(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 处理编码，入参依次为租户标识、编码、excludeId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param code 编码
+     *
+     * @param excludeId excludeId 入参
+     *
+     * @return 编码
+     */
     public boolean positionCodeExists(String tenantId, String code, String excludeId) {
         Integer count = excludeId == null
                 ? jdbc.queryForObject("""
@@ -167,6 +267,11 @@ public class HcmRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertPosition(PositionRow row) {
         jdbc.update("""
                         INSERT INTO hcm_position (id, tenant_id, code, name, job_family, job_level, status,
@@ -185,6 +290,15 @@ public class HcmRepository {
                 """, name, jobFamily, jobLevel, status, Timestamp.from(Instant.now()), tenantId, id);
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、positionId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param positionId positionId 入参
+     *
+     * @return 相关数据
+     */
     public long countEmployeesInPosition(String tenantId, String positionId) {
         Long count = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM hcm_employee
@@ -202,6 +316,13 @@ public class HcmRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 处理员工，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 员工
+     */
     public Map<String, Long> employeeCountByPosition(String tenantId) {
         Map<String, Long> counts = new LinkedHashMap<>();
         jdbc.query("""
@@ -217,6 +338,15 @@ public class HcmRepository {
 
     // ---------------------------------------------------------------- 编制
 
+    /**
+     * 查询相关数据，入参依次为租户标识、departmentId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @return 相关数据
+     */
     public List<HeadcountRow> findHeadcounts(String tenantId, String departmentId) {
         List<Object> params = new ArrayList<>();
         params.add(tenantId);
@@ -329,18 +459,45 @@ public class HcmRepository {
         return where.toString();
     }
 
+    /**
+     * 查询员工，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 员工
+     */
     public Optional<EmployeeRow> findEmployee(String tenantId, String id) {
         return jdbc.query("SELECT " + EMPLOYEE_COLUMNS
                                 + " FROM hcm_employee WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> mapEmployee(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询员工，入参依次为租户标识、员工。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param employeeNo 员工
+     *
+     * @return 员工
+     */
     public Optional<EmployeeRow> findEmployeeByNo(String tenantId, String employeeNo) {
         return jdbc.query("SELECT " + EMPLOYEE_COLUMNS
                                 + " FROM hcm_employee WHERE tenant_id = ? AND employee_no = ?",
                         (rs, i) -> mapEmployee(rs), tenantId, employeeNo).stream().findFirst();
     }
 
+    /**
+     * 查询员工身份，入参依次为租户标识、身份。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param iamUserId 身份
+     *
+     * @return 员工身份
+     */
     public Optional<EmployeeRow> findEmployeeByIamUser(String tenantId, String iamUserId) {
         if (iamUserId == null || iamUserId.isBlank()) {
             return Optional.empty();
@@ -350,6 +507,15 @@ public class HcmRepository {
                         (rs, i) -> mapEmployee(rs), tenantId, iamUserId).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、managerId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param managerId managerId 入参
+     *
+     * @return 相关数据
+     */
     public List<EmployeeRow> findDirectReports(String tenantId, String managerId) {
         return jdbc.query("SELECT " + EMPLOYEE_COLUMNS
                         + " FROM hcm_employee WHERE tenant_id = ? AND manager_id = ? AND status <> 'LEFT'"
@@ -357,6 +523,13 @@ public class HcmRepository {
                 (rs, i) -> mapEmployee(rs), tenantId, managerId);
     }
 
+    /**
+     * 查询员工，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 员工
+     */
     public Map<String, EmployeeNameRow> findAllEmployeeNames(String tenantId) {
         Map<String, EmployeeNameRow> names = new LinkedHashMap<>();
         jdbc.query("SELECT id, employee_no, name FROM hcm_employee WHERE tenant_id = ?",
@@ -398,6 +571,11 @@ public class HcmRepository {
         return names;
     }
 
+    /**
+     * 写入员工，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertEmployee(EmployeeRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -416,6 +594,17 @@ public class HcmRepository {
                 row.iamUserId(), row.iamUsername(), row.iamStatus(), now, now);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、主键、effectiveDate 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @param effectiveDate effectiveDate 入参
+     *
+     * @return 相关数据
+     */
     public int markRegularized(String tenantId, String id, LocalDate effectiveDate) {
         return jdbc.update("""
                 UPDATE hcm_employee SET status = 'ACTIVE', regularization_date = ?, updated_at = ?
@@ -423,6 +612,19 @@ public class HcmRepository {
                 """, date(effectiveDate), Timestamp.from(Instant.now()), tenantId, id);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、主键、leaveDate 入参、变更原因。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @param leaveDate leaveDate 入参
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     public int markOffboarded(String tenantId, String id, LocalDate leaveDate, String reason) {
         return jdbc.update("""
                 UPDATE hcm_employee SET status = 'LEFT', leave_date = ?, leave_reason = ?,
@@ -448,6 +650,17 @@ public class HcmRepository {
                 """, iamUserId, iamUsername, iamStatus, Timestamp.from(Instant.now()), tenantId, id);
     }
 
+    /**
+     * 更新身份，入参依次为租户标识、主键、身份。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @param iamStatus 身份
+     *
+     * @return 身份
+     */
     public int updateIamStatus(String tenantId, String id, String iamStatus) {
         return jdbc.update("""
                 UPDATE hcm_employee SET iam_status = ?, updated_at = ?
@@ -457,6 +670,15 @@ public class HcmRepository {
 
     // ---------------------------------------------------------------- 异动时间线
 
+    /**
+     * 查询相关数据，入参依次为租户标识、员工标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     public List<EventRow> findEvents(String tenantId, String employeeId) {
         return jdbc.query("""
                         SELECT id, tenant_id, employee_id, event_type, effective_date,
@@ -475,6 +697,11 @@ public class HcmRepository {
                 tenantId, employeeId);
     }
 
+    /**
+     * 写入事件，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertEvent(EventRow row) {
         jdbc.update("""
                         INSERT INTO hcm_employment_event (id, tenant_id, employee_id, event_type,
@@ -490,6 +717,15 @@ public class HcmRepository {
 
     // ---------------------------------------------------------------- 劳动合同
 
+    /**
+     * 查询相关数据，入参依次为租户标识、员工标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     public List<ContractRow> findContracts(String tenantId, String employeeId) {
         return jdbc.query("""
                         SELECT id, tenant_id, employee_id, contract_no, contract_type, start_date,
@@ -508,6 +744,11 @@ public class HcmRepository {
                 tenantId, employeeId);
     }
 
+    /**
+     * 写入合同，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertContract(ContractRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -522,6 +763,15 @@ public class HcmRepository {
                 row.attachmentStorageKey(), now, now);
     }
 
+    /**
+     * 处理合同，入参依次为租户标识、合同。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param contractNo 合同
+     *
+     * @return 合同
+     */
     public boolean contractNoExists(String tenantId, String contractNo) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM hcm_contract WHERE tenant_id = ? AND contract_no = ?
@@ -611,24 +861,39 @@ public class HcmRepository {
 
     // ---------------------------------------------------------------- 行记录
 
+    /**
+     * 法务记录，作为人力资源域内部传递的数据载体。
+     */
     public record LegalEntityRow(String id, String tenantId, String name, String shortName,
                                  String creditCode, String status) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record DepartmentRow(String id, String tenantId, String legalEntityId, String parentId,
                                 String name, String code, String path, int level,
                                 String managerEmployeeId, String status, int sortOrder,
                                 String costCenter) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record PositionRow(String id, String tenantId, String code, String name, String jobFamily,
                               String jobLevel, String status) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record HeadcountRow(String departmentId, String departmentName, String positionId,
                                String positionName, int plannedCount, long filledCount) {
     }
 
+    /**
+     * 员工记录，作为人力资源域内部传递的数据载体。
+     */
     public record EmployeeRow(String id, String tenantId, String employeeNo, String name, String gender,
                               String mobile, String email, String idCardMasked, LocalDate birthDate,
                               String legalEntityId, String departmentId, String positionId,
@@ -639,21 +904,33 @@ public class HcmRepository {
                               Instant createdAt) {
     }
 
+    /**
+     * 员工记录，作为人力资源域内部传递的数据载体。
+     */
     public record EmployeeNameRow(String id, String employeeNo, String name) {
     }
 
+    /**
+     * 员工组织记录，作为人力资源域内部传递的数据载体。
+     */
     public record EmployeeOrgRow(String tenantId, String employeeId, String employeeNo, String name,
                                  String iamUserId, String status, String departmentId,
                                  String departmentName, String costCenter, String managerId,
                                  String managerName, String managerIamUserId, String managerStatus) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record EventRow(String id, String tenantId, String employeeId, String eventType,
                            LocalDate effectiveDate, String fromDepartmentId, String toDepartmentId,
                            String fromPositionId, String toPositionId, String fromManagerId,
                            String toManagerId, String remark, String operator, Instant createdAt) {
     }
 
+    /**
+     * 合同记录，作为人力资源域内部传递的数据载体。
+     */
     public record ContractRow(String id, String tenantId, String employeeId, String contractNo,
                               String contractType, LocalDate startDate, LocalDate endDate,
                               String status, String attachmentFileName,

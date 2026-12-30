@@ -67,14 +67,27 @@ public class CrmRetailOmniService {
 
     // ---------------------------------------------------------------- 渠道
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<Channel> channels() {
         String tenantId = CrmSupport.requireTenant();
         return jdbc.query("""
-                SELECT * FROM crm_omni_channel WHERE tenant_id = ? ORDER BY channel_code
+                SELECT id, tenant_id, channel_code, channel_name, channel_type, status, remark, created_at,
+                       updated_at FROM crm_omni_channel WHERE tenant_id = ? ORDER BY channel_code
                 """, CrmRetailRepository.CHANNEL_MAPPER, tenantId).stream()
                 .map(this::toChannel).toList();
     }
 
+    /**
+     * 创建渠道，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 渠道
+     */
     @Transactional
     public Channel createChannel(ChannelRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -107,9 +120,22 @@ public class CrmRetailOmniService {
 
     // ---------------------------------------------------------------- 订单查询与接入
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<OmniOrder> orders(String keyword, String status) {
         String tenantId = CrmSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM crm_omni_order WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, omni_no, external_order_no, channel_id, "
+                + "channel_code, channel_type, store_id, status, member_id, member_name, receiver_name, "
+                + "receiver_phone, receiver_address, subtotal_amount, discount_amount, total_amount, currency, "
+                + "pickup_required, pickup_code, remark, created_by, created_at, "
+                + "updated_at FROM crm_omni_order WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (keyword != null && !keyword.isBlank()) {
@@ -129,11 +155,25 @@ public class CrmRetailOmniService {
                 .stream().map(row -> detail(tenantId, row)).toList();
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     public OmniOrder order(String orderId) {
         String tenantId = CrmSupport.requireTenant();
         return detail(tenantId, requireOrder(tenantId, orderId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OmniOrder accept(OmniOrderRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -147,7 +187,11 @@ public class CrmRetailOmniService {
             throw CrmSupport.conflict("渠道已停用，不能接入订单：" + channelCode);
         }
         List<OmniOrderRow> existing = jdbc.query("""
-                SELECT * FROM crm_omni_order WHERE tenant_id = ? AND channel_code = ?
+                SELECT id, tenant_id, omni_no, external_order_no, channel_id, channel_code, channel_type, store_id,
+                       status, member_id, member_name, receiver_name, receiver_phone, receiver_address,
+                       subtotal_amount, discount_amount, total_amount, currency, pickup_required, pickup_code,
+                       remark, created_by, created_at,
+                       updated_at FROM crm_omni_order WHERE tenant_id = ? AND channel_code = ?
                     AND external_order_no = ?
                 """, CrmRetailRepository.OMNI_ORDER_MAPPER, tenantId, channelCode, externalNo);
         if (!existing.isEmpty()) {
@@ -231,6 +275,15 @@ public class CrmRetailOmniService {
 
     // ---------------------------------------------------------------- 路由与拆单
 
+    /**
+     * 处理路由，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 路由
+     */
     @Transactional
     public OmniOrder route(String orderId, OmniRouteRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -271,6 +324,15 @@ public class CrmRetailOmniService {
         return detail(tenantId, requireOrder(tenantId, order.id()));
     }
 
+    /**
+     * 拆分相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OmniOrder split(String orderId, OmniSplitRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -345,6 +407,15 @@ public class CrmRetailOmniService {
 
     // ---------------------------------------------------------------- 履约与自提
 
+    /**
+     * 处理相关数据，入参依次为fulfillmentId 入参、请求体。
+     *
+     * @param fulfillmentId fulfillmentId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OmniOrder ship(String fulfillmentId, FulfillRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -375,6 +446,13 @@ public class CrmRetailOmniService {
         return detail(tenantId, requireOrder(tenantId, fulfillment.orderId()));
     }
 
+    /**
+     * 处理相关数据，入参依次为fulfillmentId 入参。
+     *
+     * @param fulfillmentId fulfillmentId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OmniOrder readyPickup(String fulfillmentId) {
         String tenantId = CrmSupport.requireTenant();
@@ -396,6 +474,13 @@ public class CrmRetailOmniService {
         return detail(tenantId, requireOrder(tenantId, fulfillment.orderId()));
     }
 
+    /**
+     * 核验相关数据，入参依次为编码。
+     *
+     * @param pickupCode 编码
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OmniOrder verifyPickup(String pickupCode) {
         String tenantId = CrmSupport.requireTenant();
@@ -408,7 +493,9 @@ public class CrmRetailOmniService {
             throw CrmSupport.conflict("订单已取消，不能核销");
         }
         List<FulfillmentRow> fulfillments = jdbc.query("""
-                SELECT * FROM crm_omni_fulfillment WHERE tenant_id = ? AND order_id = ?
+                SELECT id, tenant_id, order_id, split_id, fulfillment_no, store_id, store_name, type, status,
+                       carrier, tracking_no, fulfilled_at, created_at,
+                       updated_at FROM crm_omni_fulfillment WHERE tenant_id = ? AND order_id = ?
                     AND type = 'PICKUP' AND status IN ('RESERVED', 'READY')
                 """, CrmRetailRepository.FULFILLMENT_MAPPER, tenantId, order.id());
         if (fulfillments.isEmpty()) {
@@ -565,7 +652,8 @@ public class CrmRetailOmniService {
                     """, status, now, tenantId, orderId);
         }
         List<SplitRow> splits = jdbc.query("""
-                SELECT * FROM crm_omni_split WHERE tenant_id = ? AND order_id = ?
+                SELECT id, tenant_id, order_id, split_no, store_id, store_name, status, total_amount, created_at,
+                       updated_at FROM crm_omni_split WHERE tenant_id = ? AND order_id = ?
                 """, CrmRetailRepository.SPLIT_MAPPER, tenantId, orderId);
         for (SplitRow split : splits) {
             Integer pending = jdbc.queryForObject("""
@@ -602,7 +690,8 @@ public class CrmRetailOmniService {
                         CrmSupport.qty(line.fulfilledQuantity()), line.remark()))
                 .toList();
         List<SplitRow> splitRows = jdbc.query("""
-                SELECT * FROM crm_omni_split WHERE tenant_id = ? AND order_id = ?
+                SELECT id, tenant_id, order_id, split_no, store_id, store_name, status, total_amount, created_at,
+                       updated_at FROM crm_omni_split WHERE tenant_id = ? AND order_id = ?
                 ORDER BY split_no
                 """, CrmRetailRepository.SPLIT_MAPPER, tenantId, row.id());
         List<OmniSplit> splits = splitRows.stream().map(split -> new OmniSplit(split.id(),
@@ -611,7 +700,8 @@ public class CrmRetailOmniService {
                 CrmSupport.amount(split.totalAmount()),
                 fulfillments(tenantId, split.id()))).toList();
         PickupRow pickup = jdbc.query("""
-                SELECT * FROM crm_omni_pickup WHERE tenant_id = ? AND order_id = ?
+                SELECT id, tenant_id, order_id, pickup_code, status, verified_at, verified_by, remark, created_at,
+                       updated_at FROM crm_omni_pickup WHERE tenant_id = ? AND order_id = ?
                 """, CrmRetailRepository.PICKUP_MAPPER, tenantId, row.id()).stream().findFirst()
                 .orElse(null);
         return new OmniOrder(row.id(), row.omniNo(), row.externalOrderNo(), row.channelId(),
@@ -630,7 +720,9 @@ public class CrmRetailOmniService {
 
     private List<OmniFulfillment> fulfillments(String tenantId, String splitId) {
         return jdbc.query("""
-                SELECT * FROM crm_omni_fulfillment WHERE tenant_id = ? AND split_id = ?
+                SELECT id, tenant_id, order_id, split_id, fulfillment_no, store_id, store_name, type, status,
+                       carrier, tracking_no, fulfilled_at, created_at,
+                       updated_at FROM crm_omni_fulfillment WHERE tenant_id = ? AND split_id = ?
                 ORDER BY fulfillment_no
                 """, CrmRetailRepository.FULFILLMENT_MAPPER, tenantId, splitId).stream()
                 .map(row -> new OmniFulfillment(row.id(), row.fulfillmentNo(), row.orderId(),
@@ -647,41 +739,51 @@ public class CrmRetailOmniService {
 
     private List<OmniLineRow> lines(String tenantId, String orderId) {
         return jdbc.query("""
-                SELECT * FROM crm_omni_order_line WHERE tenant_id = ? AND omni_order_id = ?
+                SELECT id, tenant_id, omni_order_id, line_no, sku_code, sku_name, quantity, unit_price, amount,
+                       fulfilled_quantity, remark,
+                       created_at FROM crm_omni_order_line WHERE tenant_id = ? AND omni_order_id = ?
                 ORDER BY line_no
                 """, CrmRetailRepository.OMNI_LINE_MAPPER, tenantId, orderId);
     }
 
     private List<FulfillmentLineRow> fulfillmentLines(String tenantId, String fulfillmentId) {
         return jdbc.query("""
-                SELECT * FROM crm_omni_fulfillment_line WHERE tenant_id = ? AND fulfillment_id = ?
+                SELECT id, tenant_id, fulfillment_id, order_line_id, sku_code, quantity,
+                       created_at FROM crm_omni_fulfillment_line WHERE tenant_id = ? AND fulfillment_id = ?
                 ORDER BY id
                 """, CrmRetailRepository.FULFILLMENT_LINE_MAPPER, tenantId, fulfillmentId);
     }
 
     private ChannelRow requireChannel(String tenantId, String channelCode) {
         return jdbc.query("""
-                SELECT * FROM crm_omni_channel WHERE tenant_id = ? AND channel_code = ?
+                SELECT id, tenant_id, channel_code, channel_name, channel_type, status, remark, created_at,
+                       updated_at FROM crm_omni_channel WHERE tenant_id = ? AND channel_code = ?
                 """, CrmRetailRepository.CHANNEL_MAPPER, tenantId, channelCode).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("渠道不存在：" + channelCode));
     }
 
     private OmniOrderRow requireOrder(String tenantId, String orderId) {
-        return jdbc.query("SELECT * FROM crm_omni_order WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, omni_no, external_order_no, channel_id, channel_code, channel_type, "
+                + "store_id, status, member_id, member_name, receiver_name, receiver_phone, receiver_address, "
+                + "subtotal_amount, discount_amount, total_amount, currency, pickup_required, pickup_code, remark, "
+                + "created_by, created_at, updated_at FROM crm_omni_order WHERE tenant_id = ? AND id = ?",
                         CrmRetailRepository.OMNI_ORDER_MAPPER, tenantId, orderId).stream()
                 .findFirst().orElseThrow(() -> ApiException.notFound("全渠道订单不存在"));
     }
 
     private FulfillmentRow requireFulfillment(String tenantId, String fulfillmentId) {
         return jdbc.query("""
-                SELECT * FROM crm_omni_fulfillment WHERE tenant_id = ? AND id = ?
+                SELECT id, tenant_id, order_id, split_id, fulfillment_no, store_id, store_name, type, status,
+                       carrier, tracking_no, fulfilled_at, created_at,
+                       updated_at FROM crm_omni_fulfillment WHERE tenant_id = ? AND id = ?
                 """, CrmRetailRepository.FULFILLMENT_MAPPER, tenantId, fulfillmentId).stream()
                 .findFirst().orElseThrow(() -> ApiException.notFound("履约单不存在"));
     }
 
     private PickupRow requirePickup(String tenantId, String pickupCode) {
         return jdbc.query("""
-                SELECT * FROM crm_omni_pickup WHERE tenant_id = ? AND pickup_code = ?
+                SELECT id, tenant_id, order_id, pickup_code, status, verified_at, verified_by, remark, created_at,
+                       updated_at FROM crm_omni_pickup WHERE tenant_id = ? AND pickup_code = ?
                 """, CrmRetailRepository.PICKUP_MAPPER, tenantId,
                 CrmSupport.requireText(pickupCode, "自提码")).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("自提码不存在或已失效"));

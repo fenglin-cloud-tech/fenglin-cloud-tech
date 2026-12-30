@@ -128,6 +128,11 @@ public class FinConsolidationService {
 
     // ---------------------------------------------------------------- 合并架构
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public GroupEntityList entities() {
         String tenantId = FinSupport.requireTenant();
         List<EntityRow> rows = entityRows(tenantId);
@@ -147,6 +152,13 @@ public class FinConsolidationService {
         return new GroupEntityList(items, items.size(), FinSupport.money(ownership), full, equity);
     }
 
+    /**
+     * 处理相关数据，入参依次为entityId 入参。
+     *
+     * @param entityId entityId 入参
+     *
+     * @return 相关数据
+     */
     public GroupEntity entity(String entityId) {
         String tenantId = FinSupport.requireTenant();
         EntityRow row = requireEntity(tenantId, entityId);
@@ -157,6 +169,13 @@ public class FinConsolidationService {
         return toGroupEntity(row, byCode);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public GroupEntity createEntity(GroupEntityRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -193,6 +212,15 @@ public class FinConsolidationService {
         return entity(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为entityId 入参、请求体。
+     *
+     * @param entityId entityId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public GroupEntity updateEntity(String entityId, GroupEntityRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -306,6 +334,15 @@ public class FinConsolidationService {
 
     // ---------------------------------------------------------------- 内部交易与对账
 
+    /**
+     * 处理内部，入参依次为periodNo 入参、状态。
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @param status 状态
+     *
+     * @return 内部
+     */
     public InternalTransactionPage internalTransactions(String periodNo, String status) {
         String tenantId = FinSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE t.tenant_id = ?");
@@ -345,6 +382,13 @@ public class FinConsolidationService {
         return new InternalTransactionPage(items, items.size(), total, statusCounts);
     }
 
+    /**
+     * 创建内部，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 内部
+     */
     @Transactional
     public InternalTransaction createInternalTransaction(InternalTransactionCreate request) {
         String tenantId = FinSupport.requireTenant();
@@ -446,6 +490,13 @@ public class FinConsolidationService {
         return reconciliation(period);
     }
 
+    /**
+     * 处理相关数据，入参依次为periodNo 入参。
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @return 相关数据
+     */
     public ReconciliationReport reconciliation(String periodNo) {
         String tenantId = FinSupport.requireTenant();
         String period = normalizePeriod(requireText(periodNo, "期间"));
@@ -478,6 +529,15 @@ public class FinConsolidationService {
 
     // ---------------------------------------------------------------- 合并批次与报表
 
+    /**
+     * 处理相关数据，入参依次为periodNo 入参、状态。
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public ConsolidationRunPage runs(String periodNo, String status) {
         String tenantId = FinSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -511,6 +571,13 @@ public class FinConsolidationService {
         return new ConsolidationRunPage(items, items.size(), statusCounts);
     }
 
+    /**
+     * 执行相关数据，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 相关数据
+     */
     public ConsolidationRun run(String runId) {
         String tenantId = FinSupport.requireTenant();
         return toRun(requireRunRow(tenantId, runId), true);

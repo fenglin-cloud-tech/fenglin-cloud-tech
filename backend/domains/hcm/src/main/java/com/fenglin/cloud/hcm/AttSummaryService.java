@@ -48,6 +48,17 @@ public class AttSummaryService {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 处理相关数据，入参依次为业务期间、员工标识、departmentId 入参。
+     *
+     * @param month 业务期间
+     *
+     * @param employeeId 员工标识
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @return 相关数据
+     */
     public Summary summary(String month, String employeeId, String departmentId) {
         String tenantId = AttSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -77,6 +88,15 @@ public class AttSummaryService {
                 close == null ? null : close.closedBy(), rows, totals);
     }
 
+    /**
+     * 关闭相关数据，入参依次为业务期间、说明。
+     *
+     * @param month 业务期间
+     *
+     * @param comment 说明
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CloseResult close(String month, String comment) {
         String tenantId = AttSupport.requireTenant();

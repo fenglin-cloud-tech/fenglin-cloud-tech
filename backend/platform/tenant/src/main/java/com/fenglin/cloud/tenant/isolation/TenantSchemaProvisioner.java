@@ -30,6 +30,11 @@ public class TenantSchemaProvisioner {
         this.dataSource = dataSource;
     }
 
+    /**
+     * 处理相关数据，入参依次为schema 入参。
+     *
+     * @param schema schema 入参
+     */
     public void ensureSchema(String schema) {
         if (!SAFE_SCHEMA.matcher(schema).matches()) {
             throw new IllegalArgumentException("非法 schema 名称：" + schema);
@@ -43,6 +48,13 @@ public class TenantSchemaProvisioner {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为schema 入参。
+     *
+     * @param schema schema 入参
+     *
+     * @return 相关数据
+     */
     public boolean schemaExists(String schema) {
         try (Connection connection = dataSource.getConnection()) {
             Set<String> schemas = new HashSet<>();

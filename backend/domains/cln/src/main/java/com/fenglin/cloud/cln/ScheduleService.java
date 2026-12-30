@@ -105,6 +105,13 @@ public class ScheduleService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SlotView create(SlotCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -162,6 +169,13 @@ public class ScheduleService {
         return requireView(tenantId, id);
     }
 
+    /**
+     * 发布相关数据，入参依次为slotIds 入参。
+     *
+     * @param slotIds slotIds 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SlotBatchResult publish(List<String> slotIds) {
         String tenantId = ClnSupport.requireTenant();
@@ -171,7 +185,10 @@ public class ScheduleService {
         List<String> published = new ArrayList<>();
         int skipped = 0;
         for (String slotId : slotIds) {
-            SlotRow slot = jdbc.query("SELECT * FROM cln_schedule_slot WHERE tenant_id = ? AND id = ?",
+            SlotRow slot = jdbc.query("SELECT id, tenant_id, campus_id, department_id, doctor_id, doctor_name, "
+                    + "slot_date, period, start_time, end_time, reg_type, fee_amount, capacity, booked_count, "
+                    + "held_count, status, version, created_by, created_at, "
+                    + "updated_at FROM cln_schedule_slot WHERE tenant_id = ? AND id = ?",
                     ClnRows::slot, tenantId, slotId).stream().findFirst().orElse(null);
             if (slot == null) {
                 skipped++;
@@ -196,6 +213,15 @@ public class ScheduleService {
         return new SlotBatchResult(published.size(), skipped, published);
     }
 
+    /**
+     * 关闭相关数据，入参依次为slotId 入参、变更原因。
+     *
+     * @param slotId slotId 入参
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SlotView close(String slotId, String reason) {
         String tenantId = ClnSupport.requireTenant();
@@ -229,7 +255,9 @@ public class ScheduleService {
     }
 
     SlotRow require(String tenantId, String slotId) {
-        return jdbc.query("SELECT * FROM cln_schedule_slot WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, campus_id, department_id, doctor_id, doctor_name, slot_date, "
+                + "period, start_time, end_time, reg_type, fee_amount, capacity, booked_count, held_count, status, "
+                + "version, created_by, created_at, updated_at FROM cln_schedule_slot WHERE tenant_id = ? AND id = ?",
                         ClnRows::slot, tenantId, slotId).stream().findFirst()
                 .orElseThrow(ClnErrors::registrationNotFound);
     }

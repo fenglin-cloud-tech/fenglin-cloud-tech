@@ -51,6 +51,13 @@ public class HcmEmployeeClient {
         return restClient != null;
     }
 
+    /**
+     * 拉取相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public List<EmployeeProjectionService.Projection> fetch(String tenantId) {
         if (restClient == null) {
             return List.of();
@@ -85,6 +92,13 @@ public class HcmEmployeeClient {
         return items;
     }
 
+    /**
+     * 拉取存储，入参依次为投影服务、租户标识。
+     *
+     * @param projectionService 投影服务
+     *
+     * @param tenantId 租户标识
+     */
     public void fetchAndStore(EmployeeProjectionService projectionService, String tenantId) {
         if (restClient == null) {
             return;

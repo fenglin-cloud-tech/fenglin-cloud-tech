@@ -129,6 +129,11 @@ public class TenantProvisioningService {
         return accepted;
     }
 
+    /**
+     * 执行相关数据，入参依次为开通。
+     *
+     * @param provisioningId 开通
+     */
     public void execute(String provisioningId) {
         var provisioning = provisioningRepository.find(provisioningId).orElse(null);
         if (provisioning == null) {
@@ -241,12 +246,26 @@ public class TenantProvisioningService {
         }
     }
 
+    /**
+     * 处理视图，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 视图
+     */
     public ProvisioningView view(String tenantId) {
         var provisioning = provisioningRepository.findLatest(tenantId)
                 .orElseThrow(() -> SuiteErrors.notFound("租户尚未发起开通：" + tenantId));
         return view(provisioning);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public ProvisioningView retry(String tenantId) {
         var provisioning = provisioningRepository.findLatest(tenantId)
                 .orElseThrow(() -> SuiteErrors.notFound("租户尚未发起开通：" + tenantId));

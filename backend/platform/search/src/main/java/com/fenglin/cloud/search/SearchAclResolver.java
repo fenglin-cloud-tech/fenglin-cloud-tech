@@ -32,6 +32,13 @@ public class SearchAclResolver {
     private static final int MAX_ORG_PATHS = 200;
     private static final int MAX_DOC_GRANTS = 100;
 
+    /**
+     * 解析相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public SearchAcl resolve(HttpServletRequest request) {
         String tenantId = TenantContext.tenantId();
         String userId = TenantContext.userId();

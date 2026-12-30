@@ -13,6 +13,9 @@ public final class CatalogModels {
     private CatalogModels() {
     }
 
+    /**
+     * 集成平台记录，作为集成平台域内部传递的数据载体。
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ObjectField(String path, String name, String type, boolean required,
                               boolean pii, String sample, Map<String, String> enumMap) {
@@ -23,6 +26,9 @@ public final class CatalogModels {
         }
     }
 
+    /**
+     * 连接器记录，作为集成平台域内部传递的数据载体。
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ConnectorObject(String objectCode, String name, String direction,
                                   String primaryKey, String watermarkField,
@@ -33,12 +39,22 @@ public final class CatalogModels {
             }
         }
 
+        /**
+         * 处理相关数据，入参依次为path 入参。
+         *
+         * @param path path 入参
+         *
+         * @return 相关数据
+         */
         public ObjectField fieldByPath(String path) {
             return fields.stream().filter(field -> field.path().equals(path)).findFirst()
                     .orElse(null);
         }
     }
 
+    /**
+     * 连接器记录，作为集成平台域内部传递的数据载体。
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ConnectorDefinition(String connectorCode, String name, String vendor,
                                       String domain, String protocol, String direction,
@@ -54,6 +70,13 @@ public final class CatalogModels {
             }
         }
 
+        /**
+         * 处理相关数据，入参依次为编码。
+         *
+         * @param objectCode 编码
+         *
+         * @return 相关数据
+         */
         public ConnectorObject object(String objectCode) {
             return objects.stream()
                     .filter(object -> object.objectCode().equals(objectCode))

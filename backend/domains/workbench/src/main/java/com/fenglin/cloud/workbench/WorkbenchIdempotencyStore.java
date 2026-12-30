@@ -20,6 +20,15 @@ public class WorkbenchIdempotencyStore {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、幂等键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param key 幂等键
+     *
+     * @return 相关数据
+     */
     public Optional<String> find(String tenantId, String key) {
         if (key == null || key.isBlank()) {
             return Optional.empty();
@@ -28,6 +37,17 @@ public class WorkbenchIdempotencyStore {
                 (rs, i) -> rs.getString("response"), tenantId, key).stream().findFirst();
     }
 
+    /**
+     * 保存相关数据，入参依次为租户标识、幂等键、scope 入参、响应体。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param key 幂等键
+     *
+     * @param scope scope 入参
+     *
+     * @param response 响应体
+     */
     public void save(String tenantId, String key, String scope, String response) {
         if (key == null || key.isBlank()) {
             return;

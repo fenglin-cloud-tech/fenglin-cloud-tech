@@ -10,6 +10,7 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import com.fenglin.cloud.common.api.GlobalExceptionHandler;
+import com.fenglin.cloud.common.security.EndpointAccessInterceptor;
 import com.fenglin.cloud.common.security.PermissionInterceptor;
 import com.fenglin.cloud.common.security.UnitEntitlementInterceptor;
 import com.fenglin.cloud.common.serviceauth.ServiceAuthFilter;
@@ -26,6 +27,13 @@ import com.fenglin.cloud.common.tenant.TenantContextTaskDecorator;
 @EnableConfigurationProperties(ServiceAuthProperties.class)
 public class FlCommonConfiguration {
 
+    /**
+     * 处理服务令牌，入参依次为配置项。
+     *
+     * @param properties 配置项
+     *
+     * @return 服务令牌
+     */
     @Bean
     @ConditionalOnMissingBean
     public ServiceTokenService serviceTokenService(ServiceAuthProperties properties) {
@@ -45,6 +53,11 @@ public class FlCommonConfiguration {
         return registration;
     }
 
+    /**
+     * 处理租户过滤器。
+     *
+     * @return 租户过滤器
+     */
     @Bean
     public FilterRegistrationBean<TenantContextFilter> tenantContextFilter() {
         FilterRegistrationBean<TenantContextFilter> registration =
@@ -68,6 +81,14 @@ public class FlCommonConfiguration {
         return new PermissionInterceptor();
     }
 
+    /**
+     * 端点访问策略守卫：未声明 {@code @RequirePermission} 或任何访问标记的端点默认拒绝。
+     */
+    @Bean
+    public EndpointAccessInterceptor endpointAccessInterceptor() {
+        return new EndpointAccessInterceptor();
+    }
+
     @Bean
     public UnitEntitlementInterceptor unitEntitlementInterceptor() {
         return new UnitEntitlementInterceptor();
@@ -75,10 +96,12 @@ public class FlCommonConfiguration {
 
     @Bean
     public WebMvcConfigurer permissionWebMvcConfigurer(PermissionInterceptor permissionInterceptor,
+                                                       EndpointAccessInterceptor endpointAccessInterceptor,
                                                        UnitEntitlementInterceptor unitEntitlementInterceptor) {
         return new WebMvcConfigurer() {
             @Override
             public void addInterceptors(InterceptorRegistry registry) {
+                registry.addInterceptor(endpointAccessInterceptor).addPathPatterns("/**");
                 registry.addInterceptor(permissionInterceptor).addPathPatterns("/**");
                 registry.addInterceptor(unitEntitlementInterceptor).addPathPatterns("/**");
             }

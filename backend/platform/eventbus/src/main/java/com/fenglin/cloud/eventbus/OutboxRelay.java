@@ -76,6 +76,9 @@ public class OutboxRelay {
 
     // 分片线程在启动后按 initial-delay 才开始工作：本地单测里的 Outbox 断言不受后台排空干扰，
     // 生产环境 2s 与旧版 @Scheduled 的初始延迟保持一致。
+    /**
+     * 启动相关数据。
+     */
     @PostConstruct
     public void start() {
         if (!running.compareAndSet(false, true)) {
@@ -97,6 +100,9 @@ public class OutboxRelay {
                 workers, batchSize, pollIntervalMillis, recoverIntervalMillis);
     }
 
+    /**
+     * 停止相关数据。
+     */
     @PreDestroy
     public void stop() {
         if (!running.compareAndSet(true, false)) {
@@ -210,6 +216,11 @@ public class OutboxRelay {
         }
     }
 
+    /**
+     * 响应相关数据，入参依次为事件。
+     *
+     * @param event 事件
+     */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onAppended(OutboxAppendedEvent event) {
         if (!inlineFlush) {
@@ -222,6 +233,11 @@ public class OutboxRelay {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为消息。
+     *
+     * @param message 消息
+     */
     public void dispatch(OutboxMessage message) {
         try {
             dispatcher.dispatch(message);

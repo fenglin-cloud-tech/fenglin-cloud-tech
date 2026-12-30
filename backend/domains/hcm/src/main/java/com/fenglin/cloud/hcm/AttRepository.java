@@ -77,17 +77,44 @@ public class AttRepository {
 
     // ---------------------------------------------------------------- 班次
 
+    /**
+     * 查询相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public List<ShiftRow> findShifts(String tenantId) {
         return jdbc.query("SELECT " + SHIFT_COLUMNS + " FROM att_shift WHERE tenant_id = ?"
                         + " ORDER BY code", (rs, i) -> mapShift(rs), tenantId);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<ShiftRow> findShift(String tenantId, String id) {
         return jdbc.query("SELECT " + SHIFT_COLUMNS
                                 + " FROM att_shift WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> mapShift(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 处理编码，入参依次为租户标识、编码、excludeId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param code 编码
+     *
+     * @param excludeId excludeId 入参
+     *
+     * @return 编码
+     */
     public boolean shiftCodeExists(String tenantId, String code, String excludeId) {
         Integer count = excludeId == null
                 ? jdbc.queryForObject("SELECT COUNT(*) FROM att_shift WHERE tenant_id = ? AND code = ?",
@@ -99,6 +126,11 @@ public class AttRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertShift(ShiftRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -127,12 +159,28 @@ public class AttRepository {
 
     // ---------------------------------------------------------------- 排班模板
 
+    /**
+     * 查询相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public List<TemplateRow> findTemplates(String tenantId) {
         return jdbc.query("SELECT " + TEMPLATE_COLUMNS
                         + " FROM att_schedule_template WHERE tenant_id = ? ORDER BY code",
                 (rs, i) -> mapTemplate(rs), tenantId);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<TemplateRow> findTemplate(String tenantId, String id) {
         return jdbc.query("SELECT " + TEMPLATE_COLUMNS
                                 + " FROM att_schedule_template WHERE tenant_id = ? AND id = ?",
@@ -149,6 +197,17 @@ public class AttRepository {
                 (rs, i) -> mapSchedule(rs), tenantId, employeeId, sqlDate(from), sqlDate(to));
     }
 
+    /**
+     * 查询排班，入参依次为租户标识、员工标识、业务日期。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param employeeId 员工标识
+     *
+     * @param date 业务日期
+     *
+     * @return 排班
+     */
     public Optional<ScheduleRow> findSchedule(String tenantId, String employeeId, LocalDate date) {
         return jdbc.query("SELECT " + SCHEDULE_COLUMNS
                                 + " FROM att_schedule WHERE tenant_id = ? AND employee_id = ?"
@@ -157,12 +216,32 @@ public class AttRepository {
                 .stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、业务日期。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param date 业务日期
+     *
+     * @return 相关数据
+     */
     public List<ScheduleRow> findSchedulesByDate(String tenantId, LocalDate date) {
         return jdbc.query("SELECT " + SCHEDULE_COLUMNS
                         + " FROM att_schedule WHERE tenant_id = ? AND schedule_date = ?",
                 (rs, i) -> mapSchedule(rs), tenantId, sqlDate(date));
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、起始时间、截止时间。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 相关数据
+     */
     public List<ScheduleRow> findSchedulesBetween(String tenantId, LocalDate from, LocalDate to) {
         return jdbc.query("SELECT " + SCHEDULE_COLUMNS
                         + " FROM att_schedule WHERE tenant_id = ? AND schedule_date BETWEEN ? AND ?"
@@ -170,6 +249,11 @@ public class AttRepository {
                 (rs, i) -> mapSchedule(rs), tenantId, sqlDate(from), sqlDate(to));
     }
 
+    /**
+     * 写入排班，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertSchedule(ScheduleRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -193,6 +277,15 @@ public class AttRepository {
 
     // ---------------------------------------------------------------- 打卡
 
+    /**
+     * 查询幂等密钥，入参依次为租户标识、幂等键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param key 幂等键
+     *
+     * @return 幂等密钥
+     */
     public Optional<ClockRow> findClockByIdempotencyKey(String tenantId, String key) {
         return jdbc.query("SELECT " + CLOCK_COLUMNS
                                 + " FROM att_clock_record WHERE tenant_id = ? AND idempotency_key = ?",
@@ -210,6 +303,11 @@ public class AttRepository {
                         Timestamp.valueOf(from), Timestamp.valueOf(to)).stream().findFirst();
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertClock(ClockRow row) {
         jdbc.update("""
                         INSERT INTO att_clock_record (id, tenant_id, employee_id, work_date, clock_type,
@@ -233,6 +331,15 @@ public class AttRepository {
                 (rs, i) -> mapClock(rs), tenantId, employeeId, sqlDate(from), sqlDate(to));
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、业务日期。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param date 业务日期
+     *
+     * @return 相关数据
+     */
     public List<ClockRow> findClocksByDate(String tenantId, LocalDate date) {
         return jdbc.query("SELECT " + CLOCK_COLUMNS
                         + " FROM att_clock_record WHERE tenant_id = ? AND work_date = ?"
@@ -240,6 +347,17 @@ public class AttRepository {
                 (rs, i) -> mapClock(rs), tenantId, sqlDate(date));
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、起始时间、截止时间。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 相关数据
+     */
     public List<ClockRow> findClocksBetween(String tenantId, LocalDate from, LocalDate to) {
         return jdbc.query("SELECT " + CLOCK_COLUMNS
                         + " FROM att_clock_record WHERE tenant_id = ? AND work_date BETWEEN ? AND ?"
@@ -249,18 +367,43 @@ public class AttRepository {
 
     // ---------------------------------------------------------------- 假期类型与额度
 
+    /**
+     * 查询相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public List<LeaveTypeRow> findLeaveTypes(String tenantId) {
         return jdbc.query("SELECT " + LEAVE_TYPE_COLUMNS
                         + " FROM att_leave_type WHERE tenant_id = ? ORDER BY code",
                 (rs, i) -> mapLeaveType(rs), tenantId);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<LeaveTypeRow> findLeaveType(String tenantId, String id) {
         return jdbc.query("SELECT " + LEAVE_TYPE_COLUMNS
                                 + " FROM att_leave_type WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> mapLeaveType(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询编码，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param code 编码
+     *
+     * @return 编码
+     */
     public Optional<LeaveTypeRow> findLeaveTypeByCode(String tenantId, String code) {
         return jdbc.query("SELECT " + LEAVE_TYPE_COLUMNS
                                 + " FROM att_leave_type WHERE tenant_id = ? AND code = ?",
@@ -310,6 +453,11 @@ public class AttRepository {
 
     // ---------------------------------------------------------------- 请假
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertLeave(LeaveRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -327,6 +475,15 @@ public class AttRepository {
                 row.comment(), now, now);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<LeaveRow> findLeave(String tenantId, String id) {
         return jdbc.query("SELECT " + LEAVE_COLUMNS
                                 + " FROM att_leave_request WHERE tenant_id = ? AND id = ?",
@@ -368,6 +525,15 @@ public class AttRepository {
         return jdbc.query(sql.toString(), (rs, i) -> mapLeave(rs), params.toArray());
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、业务日期。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param date 业务日期
+     *
+     * @return 相关数据
+     */
     public List<LeaveRow> findApprovedLeavesOn(String tenantId, LocalDate date) {
         return jdbc.query("SELECT " + LEAVE_COLUMNS
                         + " FROM att_leave_request WHERE tenant_id = ? AND status = 'APPROVED'"
@@ -377,6 +543,11 @@ public class AttRepository {
 
     // ---------------------------------------------------------------- 加班
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertOvertime(OvertimeRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -396,6 +567,15 @@ public class AttRepository {
                 row.comment(), now, now);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<OvertimeRow> findOvertime(String tenantId, String id) {
         return jdbc.query("SELECT " + OVERTIME_COLUMNS
                                 + " FROM att_overtime_request WHERE tenant_id = ? AND id = ?",
@@ -439,6 +619,15 @@ public class AttRepository {
 
     // ---------------------------------------------------------------- 考勤异常
 
+    /**
+     * 查询异常，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 异常
+     */
     public Optional<ExceptionRow> findException(String tenantId, String id) {
         return jdbc.query("SELECT " + EXCEPTION_COLUMNS
                                 + " FROM att_exception WHERE tenant_id = ? AND id = ?",
@@ -454,6 +643,11 @@ public class AttRepository {
                 .stream().findFirst();
     }
 
+    /**
+     * 写入异常，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertException(ExceptionRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -471,6 +665,19 @@ public class AttRepository {
                 row.resolution(), now, now);
     }
 
+    /**
+     * 更新异常，入参依次为租户标识、主键、变更原因、appealedAt 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @param reason 变更原因
+     *
+     * @param appealedAt appealedAt 入参
+     *
+     * @return 异常
+     */
     public int updateExceptionAppeal(String tenantId, String id, String reason, Instant appealedAt) {
         return jdbc.update("""
                 UPDATE att_exception SET status = 'APPEALED', appeal_reason = ?, appealed_at = ?,
@@ -517,6 +724,15 @@ public class AttRepository {
 
     // ---------------------------------------------------------------- 月度汇总与月结
 
+    /**
+     * 查询相关数据，入参依次为租户标识、业务期间。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param month 业务期间
+     *
+     * @return 相关数据
+     */
     public Optional<MonthCloseRow> findMonthClose(String tenantId, String month) {
         return jdbc.query("""
                         SELECT tenant_id, summary_month, status, employee_count, closed_at, closed_by
@@ -528,6 +744,11 @@ public class AttRepository {
                 tenantId, month).stream().findFirst();
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertMonthClose(MonthCloseRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -538,6 +759,17 @@ public class AttRepository {
                 Timestamp.from(row.closedAt()), row.closedBy(), now, now);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、员工标识、业务期间。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param employeeId 员工标识
+     *
+     * @param month 业务期间
+     *
+     * @return 相关数据
+     */
     public Optional<SummaryRow> findMonthSummary(String tenantId, String employeeId, String month) {
         return jdbc.query("SELECT " + SUMMARY_COLUMNS
                                 + " FROM att_month_summary WHERE tenant_id = ? AND employee_id = ?"
@@ -545,12 +777,26 @@ public class AttRepository {
                         (rs, i) -> mapSummary(rs), tenantId, employeeId, month).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、业务期间。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param month 业务期间
+     *
+     * @return 相关数据
+     */
     public List<SummaryRow> findMonthSummaries(String tenantId, String month) {
         return jdbc.query("SELECT " + SUMMARY_COLUMNS
                         + " FROM att_month_summary WHERE tenant_id = ? AND summary_month = ?"
                         + " ORDER BY employee_id", (rs, i) -> mapSummary(rs), tenantId, month);
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertMonthSummary(SummaryRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -566,6 +812,13 @@ public class AttRepository {
                 row.closedBy(), now, now);
     }
 
+    /**
+     * 更新相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     *
+     * @return 相关数据
+     */
     public int updateMonthSummary(SummaryRow row) {
         return jdbc.update("""
                 UPDATE att_month_summary SET work_days = ?, present_days = ?, late_count = ?,
@@ -690,21 +943,33 @@ public class AttRepository {
 
     // ---------------------------------------------------------------- 行记录
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record ShiftRow(String id, String tenantId, String code, String name,
                            LocalTime startTime, LocalTime endTime, int breakMinutes,
                            int flexMinutes, int lateGraceMinutes, int earlyGraceMinutes,
                            String status) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record TemplateRow(String id, String tenantId, String code, String name, String shiftId,
                               String workdays, String status) {
     }
 
+    /**
+     * 排班记录，作为人力资源域内部传递的数据载体。
+     */
     public record ScheduleRow(String id, String tenantId, String employeeId, String shiftId,
                               LocalDate date, String source, String templateId,
                               String departmentId, String status) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record ClockRow(String id, String tenantId, String employeeId, LocalDate workDate,
                            String clockType, LocalDateTime clockTime, String source, String status,
                            int lateMinutes, int earlyMinutes, String ip, String wifiSsid,
@@ -713,15 +978,24 @@ public class AttRepository {
                            String remark, Instant createdAt) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record LeaveTypeRow(String id, String tenantId, String code, String name, boolean paid,
                                BigDecimal annualQuota, String unit, boolean requiresBalance,
                                String status) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record LeaveBalanceRow(String tenantId, String employeeId, String leaveTypeId, int year,
                                   BigDecimal grantedDays, BigDecimal usedDays) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record LeaveRow(String id, String tenantId, String employeeId, String leaveTypeId,
                            LocalDate startDate, LocalDate endDate, BigDecimal days, String reason,
                            String status, String approverEmployeeId, String approverIamUserId,
@@ -729,6 +1003,9 @@ public class AttRepository {
                            String comment, Instant createdAt, Instant updatedAt) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record OvertimeRow(String id, String tenantId, String employeeId,
                               LocalDate overtimeDate, LocalTime startTime, LocalTime endTime,
                               BigDecimal hours, String type, String reason, String status,
@@ -738,12 +1015,18 @@ public class AttRepository {
                               Instant updatedAt) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record ExceptionRow(String id, String tenantId, String employeeId, LocalDate workDate,
                                String type, String detail, String status, String appealReason,
                                Instant appealedAt, String resolvedBy, Instant resolvedAt,
                                String resolution, Instant createdAt, Instant updatedAt) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record SummaryRow(String tenantId, String employeeId, String month, int workDays,
                              int presentDays, int lateCount, int earlyCount,
                              BigDecimal absentDays, BigDecimal leaveDays,
@@ -751,6 +1034,9 @@ public class AttRepository {
                              String closedBy) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record MonthCloseRow(String tenantId, String month, String status, int employeeCount,
                                 Instant closedAt, String closedBy) {
     }

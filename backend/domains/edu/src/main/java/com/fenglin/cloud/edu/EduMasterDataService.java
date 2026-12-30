@@ -40,6 +40,19 @@ public class EduMasterDataService {
 
     // ---------------------------------------------------------------- 校区
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态、页码、每页条数。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public Page<Campus> campuses(String keyword, String status, String page, String size) {
         String tenantId = EduSupport.requireTenant();
         int currentPage = EduSupport.page(page);
@@ -66,15 +79,25 @@ public class EduMasterDataService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Campus> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_campus" + where + " ORDER BY campus_no LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, campus_no, name, city, address, contact_name, contact_phone, status, "
+                        + "created_at, updated_at FROM edu_campus" + where + " ORDER BY campus_no LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::toCampus).toList();
         return page(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为campusId 入参。
+     *
+     * @param campusId campusId 入参
+     *
+     * @return 相关数据
+     */
     public Campus campus(String campusId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_campus WHERE tenant_id = ? AND id = ?", tenantId, campusId);
+                "SELECT id, tenant_id, campus_no, name, city, address, contact_name, contact_phone, status, "
+                        + "created_at, "
+                        + "updated_at FROM edu_campus WHERE tenant_id = ? AND id = ?", tenantId, campusId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }
@@ -84,6 +107,19 @@ public class EduMasterDataService {
 
     // ---------------------------------------------------------------- 学期
 
+    /**
+     * 处理相关数据，入参依次为schoolYear 入参、状态、页码、每页条数。
+     *
+     * @param schoolYear schoolYear 入参
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public Page<Semester> semesters(String schoolYear, String status, String page, String size) {
         String tenantId = EduSupport.requireTenant();
         int currentPage = EduSupport.page(page);
@@ -105,16 +141,26 @@ public class EduMasterDataService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Semester> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_semester" + where
+                "SELECT id, tenant_id, term, name, school_year, start_date, end_date, status, is_current, "
+                        + "created_at, updated_at FROM edu_semester" + where
                         + " ORDER BY start_date DESC, term LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::toSemester).toList();
         return page(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为semesterId 入参。
+     *
+     * @param semesterId semesterId 入参
+     *
+     * @return 相关数据
+     */
     public Semester semester(String semesterId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_semester WHERE tenant_id = ? AND id = ?", tenantId, semesterId);
+                "SELECT id, tenant_id, term, name, school_year, start_date, end_date, status, is_current, "
+                        + "created_at, "
+                        + "updated_at FROM edu_semester WHERE tenant_id = ? AND id = ?", tenantId, semesterId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }
@@ -123,6 +169,19 @@ public class EduMasterDataService {
 
     // ---------------------------------------------------------------- 年级
 
+    /**
+     * 处理相关数据，入参依次为level 入参、状态、页码、每页条数。
+     *
+     * @param level level 入参
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public Page<Grade> grades(String level, String status, String page, String size) {
         String tenantId = EduSupport.requireTenant();
         int currentPage = EduSupport.page(page);
@@ -144,16 +203,25 @@ public class EduMasterDataService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Grade> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_grade" + where + " ORDER BY entry_year DESC, grade_code"
+                "SELECT id, tenant_id, grade_code, name, level, entry_year, status, created_at, "
+                        + "updated_at FROM edu_grade" + where + " ORDER BY entry_year DESC, grade_code"
                         + " LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::toGrade).toList();
         return page(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为gradeId 入参。
+     *
+     * @param gradeId gradeId 入参
+     *
+     * @return 相关数据
+     */
     public Grade grade(String gradeId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_grade WHERE tenant_id = ? AND id = ?", tenantId, gradeId);
+                "SELECT id, tenant_id, grade_code, name, level, entry_year, status, created_at, "
+                        + "updated_at FROM edu_grade WHERE tenant_id = ? AND id = ?", tenantId, gradeId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }
@@ -190,15 +258,27 @@ public class EduMasterDataService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Course> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_course" + where + " ORDER BY course_code LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, course_code, name, credits, total_hours, theory_hours, practice_hours, "
+                        + "course_type, assessment_type, department_id, is_active, remark, version, created_by, "
+                        + "created_at, updated_at FROM edu_course" + where + " ORDER BY course_code LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::toCourse).toList();
         return page(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为课程标识。
+     *
+     * @param courseId 课程标识
+     *
+     * @return 相关数据
+     */
     public Course course(String courseId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_course WHERE tenant_id = ? AND id = ?", tenantId, courseId);
+                "SELECT id, tenant_id, course_code, name, credits, total_hours, theory_hours, practice_hours, "
+                        + "course_type, assessment_type, department_id, is_active, remark, version, created_by, "
+                        + "created_at, "
+                        + "updated_at FROM edu_course WHERE tenant_id = ? AND id = ?", tenantId, courseId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }
@@ -238,15 +318,28 @@ public class EduMasterDataService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<ClassInfo> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_class" + where + " ORDER BY class_no LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, class_no, class_name, class_type, term, course_id, teaching_plan_id, "
+                        + "teacher_id, teacher_name, campus_id, department_id, major_code, grade, capacity, "
+                        + "student_count, status, publish_status, head_teacher_id, version, created_by, created_at, "
+                        + "updated_at FROM edu_class" + where + " ORDER BY class_no LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::toClass).toList();
         return page(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为classId 入参。
+     *
+     * @param classId classId 入参
+     *
+     * @return 相关数据
+     */
     public ClassInfo clazz(String classId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_class WHERE tenant_id = ? AND id = ?", tenantId, classId);
+                "SELECT id, tenant_id, class_no, class_name, class_type, term, course_id, teaching_plan_id, "
+                        + "teacher_id, teacher_name, campus_id, department_id, major_code, grade, capacity, "
+                        + "student_count, status, publish_status, head_teacher_id, version, created_by, created_at, "
+                        + "updated_at FROM edu_class WHERE tenant_id = ? AND id = ?", tenantId, classId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }

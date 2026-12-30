@@ -51,6 +51,11 @@ public class PlanCatalogService {
         this.clock = clock;
     }
 
+    /**
+     * 查询列表相关数据。
+     *
+     * @return 相关数据
+     */
     public List<BillingDtos.PlanSummary> list() {
         return plans.listPlans().stream()
                 .map(p -> new BillingDtos.PlanSummary(p.planCode(), p.productCode(), p.planName(),
@@ -58,6 +63,15 @@ public class PlanCatalogService {
                 .toList();
     }
 
+    /**
+     * 处理明细，入参依次为编码、版本号。
+     *
+     * @param planCode 编码
+     *
+     * @param version 版本号
+     *
+     * @return 明细
+     */
     public BillingDtos.PlanDetail detail(String planCode, Integer version) {
         PlanRepository.PlanRow plan = plans.findPlan(planCode)
                 .orElseThrow(() -> BillingErrors.notFound("套餐不存在：" + planCode));
@@ -93,6 +107,13 @@ public class PlanCatalogService {
                 entitlements);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.PlanDetail createPlan(BillingDtos.CreatePlanRequest request) {
         if (request == null || request.planCode() == null
@@ -113,6 +134,15 @@ public class PlanCatalogService {
         return detail(request.planCode(), null);
     }
 
+    /**
+     * 创建相关数据，入参依次为编码、请求体。
+     *
+     * @param planCode 编码
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.PlanDetail createVersion(String planCode, BillingDtos.VersionRequest request) {
         plans.findPlan(planCode).orElseThrow(() -> BillingErrors.notFound("套餐不存在：" + planCode));
@@ -207,6 +237,15 @@ public class PlanCatalogService {
         return detail(planCode, version);
     }
 
+    /**
+     * 发布相关数据，入参依次为编码、版本号。
+     *
+     * @param planCode 编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.PlanDetail publish(String planCode, int version) {
         PlanRepository.VersionRow row = plans.findVersion(planCode, version)
@@ -218,6 +257,15 @@ public class PlanCatalogService {
         return detail(planCode, version);
     }
 
+    /**
+     * 处理相关数据，入参依次为编码、版本号。
+     *
+     * @param planCode 编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public PlanRepository.VersionRow requirePublishedVersion(String planCode, Integer version) {
         int resolved = version == null
                 ? plans.findPlan(planCode)
@@ -229,10 +277,24 @@ public class PlanCatalogService {
         return row;
     }
 
+    /**
+     * 处理相关数据，入参依次为编码。
+     *
+     * @param planCode 编码
+     *
+     * @return 相关数据
+     */
     public PlanRepository.VersionRow latestPublished(String planCode) {
         return requirePublishedVersion(planCode, null);
     }
 
+    /**
+     * 处理相关数据，入参依次为版本号。
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> quota(PlanRepository.VersionRow version) {
         return json.readMap(version.quotaJson());
     }
@@ -318,10 +380,28 @@ public class PlanCatalogService {
         return tiers;
     }
 
+    /**
+     * 处理相关数据，入参依次为编码、版本号。
+     *
+     * @param planCode 编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public List<PlanRepository.MeterRow> meters(String planCode, int version) {
         return plans.meters(planCode, version);
     }
 
+    /**
+     * 处理相关数据，入参依次为编码、版本号。
+     *
+     * @param planCode 编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public List<PlanRepository.UnitRow> units(String planCode, int version) {
         return plans.units(planCode, version);
     }
@@ -331,16 +411,37 @@ public class PlanCatalogService {
         return plans.findUnit(planCode, version, unitCode);
     }
 
+    /**
+     * 处理相关数据，入参依次为版本号。
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public int includedSeats(PlanRepository.VersionRow version) {
         Object value = quota(version).get("seat");
         return value instanceof Number number ? number.intValue() : version.minSeats();
     }
 
+    /**
+     * 处理席位，入参依次为版本号。
+     *
+     * @param version 版本号
+     *
+     * @return 席位
+     */
     public BigDecimal seatPrice(PlanRepository.VersionRow version) {
         Object value = quota(version).get("seatPrice");
         return value == null ? BigDecimal.ZERO : new BigDecimal(String.valueOf(value));
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscription 订阅
+     *
+     * @return 相关数据
+     */
     public BillingDtos.PlanSnapshot snapshot(SubscriptionRepository.SubscriptionRow subscription) {
         PlanRepository.VersionRow version = requirePublishedVersion(subscription.planCode(),
                 subscription.planVersion());

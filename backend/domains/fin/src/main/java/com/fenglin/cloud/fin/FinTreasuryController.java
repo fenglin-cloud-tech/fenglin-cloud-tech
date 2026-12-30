@@ -3,6 +3,7 @@ package com.fenglin.cloud.fin;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -45,7 +46,7 @@ import com.fenglin.cloud.fin.FinTreasuryDtos.TreasuryPosition;
  */
 @Tag(name = "财务 · FinTreasury")
 @RestController
-@RequestMapping("/api/fin/treasury")
+@RequestMapping({"/api/v1/fin/treasury", "/api/fin/treasury"})
 public class FinTreasuryController {
 
     private final FinTreasuryService treasuryService;
@@ -64,22 +65,36 @@ public class FinTreasuryController {
         return ApiResponse.ok(treasuryService.accounts(type, status, keyword));
     }
 
+    /**
+     * 处理账号，入参依次为账号。
+     *
+     * @param accountId 账号
+     *
+     * @return 账号
+     */
     @GetMapping("/accounts/{accountId}")
     @RequirePermission({"fin:treasury:read"})
     public ApiResponse<BankAccount> account(@PathVariable String accountId) {
         return ApiResponse.ok(treasuryService.account(accountId));
     }
 
+    /**
+     * 创建账号，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 账号
+     */
     @PostMapping("/accounts")
     @RequirePermission({"fin:treasury:write"})
-    public ApiResponse<BankAccount> createAccount(@RequestBody BankAccountCreate request) {
+    public ApiResponse<BankAccount> createAccount(@Valid @RequestBody BankAccountCreate request) {
         return ApiResponse.ok(treasuryService.createAccount(request));
     }
 
     @PutMapping("/accounts/{accountId}")
     @RequirePermission({"fin:treasury:write"})
     public ApiResponse<BankAccount> updateAccount(@PathVariable String accountId,
-                                                  @RequestBody BankAccountUpdate request) {
+                                                  @Valid @RequestBody BankAccountUpdate request) {
         return ApiResponse.ok(treasuryService.updateAccount(accountId, request));
     }
 
@@ -95,43 +110,57 @@ public class FinTreasuryController {
         return ApiResponse.ok(treasuryService.plans(periodType, periodNo, status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/plans/{planId}")
     @RequirePermission({"fin:treasury:read"})
     public ApiResponse<FundPlan> plan(@PathVariable String planId) {
         return ApiResponse.ok(treasuryService.plan(planId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/plans")
     @RequirePermission({"fin:treasury:write"})
-    public ApiResponse<FundPlan> createPlan(@RequestBody FundPlanCreate request) {
+    public ApiResponse<FundPlan> createPlan(@Valid @RequestBody FundPlanCreate request) {
         return ApiResponse.ok(treasuryService.createPlan(request));
     }
 
     @PutMapping("/plans/{planId}")
     @RequirePermission({"fin:treasury:write"})
     public ApiResponse<FundPlan> updatePlan(@PathVariable String planId,
-                                            @RequestBody FundPlanUpdate request) {
+                                            @Valid @RequestBody FundPlanUpdate request) {
         return ApiResponse.ok(treasuryService.updatePlan(planId, request));
     }
 
     @PostMapping("/plans/{planId}/submit")
     @RequirePermission({"fin:treasury:write"})
     public ApiResponse<FundPlan> submitPlan(@PathVariable String planId,
-                                            @RequestBody(required = false) ActionRequest request) {
+                                            @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(treasuryService.submitPlan(planId, request));
     }
 
     @PostMapping("/plans/{planId}/approve")
     @RequirePermission({"fin:treasury:execute"})
     public ApiResponse<FundPlan> approvePlan(@PathVariable String planId,
-                                             @RequestBody(required = false) ActionRequest request) {
+                                             @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(treasuryService.approvePlan(planId, request));
     }
 
     @PostMapping("/plans/{planId}/close")
     @RequirePermission({"fin:treasury:execute"})
     public ApiResponse<FundPlan> closePlan(@PathVariable String planId,
-                                           @RequestBody(required = false) ActionRequest request) {
+                                           @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(treasuryService.closePlan(planId, request));
     }
 
@@ -148,6 +177,13 @@ public class FinTreasuryController {
         return ApiResponse.ok(treasuryService.payments(direction, status, planId, page, size));
     }
 
+    /**
+     * 处理支付，入参依次为instructionId 入参。
+     *
+     * @param instructionId instructionId 入参
+     *
+     * @return 支付
+     */
     @GetMapping("/payments/{instructionId}")
     @RequirePermission({"fin:treasury:read"})
     public ApiResponse<PaymentInstruction> payment(@PathVariable String instructionId) {
@@ -157,7 +193,7 @@ public class FinTreasuryController {
     @PostMapping("/payments")
     @RequirePermission({"fin:treasury:write"})
     public ApiResponse<PaymentInstruction> createPayment(
-            @RequestBody PaymentInstructionCreate request) {
+            @Valid @RequestBody PaymentInstructionCreate request) {
         return ApiResponse.ok(treasuryService.createPayment(request));
     }
 
@@ -165,7 +201,7 @@ public class FinTreasuryController {
     @RequirePermission({"fin:treasury:execute"})
     public ApiResponse<PaymentInstruction> executePayment(
             @PathVariable String instructionId,
-            @RequestBody(required = false) PaymentExecuteRequest request) {
+            @Valid @RequestBody(required = false) PaymentExecuteRequest request) {
         return ApiResponse.ok(treasuryService.executePayment(instructionId, request));
     }
 
@@ -173,7 +209,7 @@ public class FinTreasuryController {
     @RequirePermission({"fin:treasury:write"})
     public ApiResponse<PaymentInstruction> cancelPayment(
             @PathVariable String instructionId,
-            @RequestBody(required = false) ActionRequest request) {
+            @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(treasuryService.cancelPayment(instructionId, request));
     }
 
@@ -195,18 +231,39 @@ public class FinTreasuryController {
         return ApiResponse.ok(treasuryService.pools());
     }
 
+    /**
+     * 处理相关数据，入参依次为poolId 入参。
+     *
+     * @param poolId poolId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/pools/{poolId}")
     @RequirePermission({"fin:treasury:read"})
     public ApiResponse<CashPool> pool(@PathVariable String poolId) {
         return ApiResponse.ok(treasuryService.pool(poolId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/pools")
     @RequirePermission({"fin:treasury:write"})
-    public ApiResponse<CashPool> createPool(@RequestBody CashPoolCreate request) {
+    public ApiResponse<CashPool> createPool(@Valid @RequestBody CashPoolCreate request) {
         return ApiResponse.ok(treasuryService.createPool(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为poolId 入参。
+     *
+     * @param poolId poolId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/pools/{poolId}/sweep")
     @RequirePermission({"fin:treasury:execute"})
     public ApiResponse<CashSweepResult> sweep(@PathVariable String poolId) {
@@ -223,16 +280,23 @@ public class FinTreasuryController {
         return ApiResponse.ok(treasuryService.bills(direction, status, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/bills")
     @RequirePermission({"fin:treasury:write"})
-    public ApiResponse<Bill> createBill(@RequestBody BillCreate request) {
+    public ApiResponse<Bill> createBill(@Valid @RequestBody BillCreate request) {
         return ApiResponse.ok(treasuryService.createBill(request));
     }
 
     @PutMapping("/bills/{billId}/status")
     @RequirePermission({"fin:treasury:write"})
     public ApiResponse<Bill> changeBillStatus(@PathVariable String billId,
-                                              @RequestBody BillStatusChange request) {
+                                              @Valid @RequestBody BillStatusChange request) {
         return ApiResponse.ok(treasuryService.changeBillStatus(billId, request));
     }
 }

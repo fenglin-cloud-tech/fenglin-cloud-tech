@@ -9,6 +9,9 @@ import java.util.Map;
 public record HcmScope(Level level, String departmentPath, String selfEmployeeId,
                        String iamUserId, Map<String, String> departmentPaths) {
 
+    /**
+     * 人力资源枚举，限定字段取值集合。
+     */
     public enum Level {
         ALL, SUBTREE, SELF
     }
@@ -41,6 +44,13 @@ public record HcmScope(Level level, String departmentPath, String selfEmployeeId
         return level == Level.ALL;
     }
 
+    /**
+     * 判断相关数据，入参依次为path 入参。
+     *
+     * @param path path 入参
+     *
+     * @return 相关数据
+     */
     public boolean canAccessDepartment(String path) {
         if (level == Level.ALL) {
             return true;
@@ -52,6 +62,13 @@ public record HcmScope(Level level, String departmentPath, String selfEmployeeId
         return path != null && departmentPath != null && departmentPath.startsWith(path);
     }
 
+    /**
+     * 判断视图，入参依次为row 入参。
+     *
+     * @param row row 入参
+     *
+     * @return 视图
+     */
     public boolean canView(HcmRepository.EmployeeRow row) {
         if (level == Level.ALL) {
             return true;

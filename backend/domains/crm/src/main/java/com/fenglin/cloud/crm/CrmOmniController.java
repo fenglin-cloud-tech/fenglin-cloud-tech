@@ -3,6 +3,7 @@ package com.fenglin.cloud.crm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,7 +28,7 @@ import com.fenglin.cloud.crm.CrmRetailDtos.OmniSplitRequest;
  */
 @Tag(name = "客户关系 · CrmOmni")
 @RestController
-@RequestMapping("/api/crm/omni")
+@RequestMapping({"/api/v1/crm/omni", "/api/crm/omni"})
 public class CrmOmniController {
 
     private final CrmRetailOmniService omniService;
@@ -42,9 +43,16 @@ public class CrmOmniController {
         return ApiResponse.ok(omniService.channels());
     }
 
+    /**
+     * 创建渠道，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 渠道
+     */
     @PostMapping("/channels")
     @RequirePermission({"crm:omni:write"})
-    public ApiResponse<Channel> createChannel(@RequestBody ChannelRequest request) {
+    public ApiResponse<Channel> createChannel(@Valid @RequestBody ChannelRequest request) {
         return ApiResponse.ok(omniService.createChannel(request));
     }
 
@@ -55,12 +63,26 @@ public class CrmOmniController {
         return ApiResponse.ok(omniService.orders(keyword, status));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/orders")
     @RequirePermission({"crm:omni:write"})
-    public ApiResponse<OmniOrder> accept(@RequestBody OmniOrderRequest request) {
+    public ApiResponse<OmniOrder> accept(@Valid @RequestBody OmniOrderRequest request) {
         return ApiResponse.ok(omniService.accept(request));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @GetMapping("/orders/{orderId}")
     @RequirePermission({"crm:omni:read"})
     public ApiResponse<OmniOrder> order(@PathVariable String orderId) {
@@ -70,30 +92,44 @@ public class CrmOmniController {
     @PostMapping("/orders/{orderId}/route")
     @RequirePermission({"crm:omni:write"})
     public ApiResponse<OmniOrder> route(@PathVariable String orderId,
-                                        @RequestBody(required = false) OmniRouteRequest request) {
+                                        @Valid @RequestBody(required = false) OmniRouteRequest request) {
         return ApiResponse.ok(omniService.route(orderId, request));
     }
 
     @PostMapping("/orders/{orderId}/split")
     @RequirePermission({"crm:omni:split"})
     public ApiResponse<OmniOrder> split(@PathVariable String orderId,
-                                        @RequestBody OmniSplitRequest request) {
+                                        @Valid @RequestBody OmniSplitRequest request) {
         return ApiResponse.ok(omniService.split(orderId, request));
     }
 
     @PostMapping("/fulfillments/{fulfillmentId}/ship")
     @RequirePermission({"crm:omni:fulfill"})
     public ApiResponse<OmniOrder> ship(@PathVariable String fulfillmentId,
-                                       @RequestBody(required = false) FulfillRequest request) {
+                                       @Valid @RequestBody(required = false) FulfillRequest request) {
         return ApiResponse.ok(omniService.ship(fulfillmentId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为fulfillmentId 入参。
+     *
+     * @param fulfillmentId fulfillmentId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/fulfillments/{fulfillmentId}/ready-pickup")
     @RequirePermission({"crm:omni:fulfill"})
     public ApiResponse<OmniOrder> readyPickup(@PathVariable String fulfillmentId) {
         return ApiResponse.ok(omniService.readyPickup(fulfillmentId));
     }
 
+    /**
+     * 核验相关数据，入参依次为编码。
+     *
+     * @param pickupCode 编码
+     *
+     * @return 相关数据
+     */
     @PostMapping("/pickup/{pickupCode}/verify")
     @RequirePermission({"crm:omni:fulfill"})
     public ApiResponse<OmniOrder> verifyPickup(@PathVariable String pickupCode) {

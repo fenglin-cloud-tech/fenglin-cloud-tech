@@ -10,6 +10,11 @@ import com.fenglin.cloud.oac.OacAdminDtos.AdminMetaOptions;
 @Service
 public class OacAdminMetaService {
 
+    /**
+     * 处理元数据。
+     *
+     * @return 元数据
+     */
     public AdminMetaOptions metaOptions() {
         OacSupport.requireTenant();
         return new AdminMetaOptions(

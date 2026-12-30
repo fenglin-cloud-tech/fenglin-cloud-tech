@@ -53,6 +53,15 @@ public class PmProgressService {
 
     // ---------------------------------------------------------------- WBS 进度填报
 
+    /**
+     * 处理相关数据，入参依次为项目标识、期间。
+     *
+     * @param projectId 项目标识
+     *
+     * @param period 期间
+     *
+     * @return 相关数据
+     */
     public List<WbsProgress> wbsReports(String projectId, String period) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -75,6 +84,15 @@ public class PmProgressService {
                 .map(this::toWbsProgress).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public WbsProgress createWbsReport(String projectId, WbsProgressRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -141,6 +159,13 @@ public class PmProgressService {
         return requireWbsReport(tenantId, id);
     }
 
+    /**
+     * 提交相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public WbsProgress submitWbsReport(String reportId) {
         String tenantId = PmSupport.requireTenant();
@@ -163,6 +188,15 @@ public class PmProgressService {
         return requireWbsReport(tenantId, reportId);
     }
 
+    /**
+     * 审批通过相关数据，入参依次为reportId 入参、请求体。
+     *
+     * @param reportId reportId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public WbsProgress approveWbsReport(String reportId, ActionRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -195,6 +229,15 @@ public class PmProgressService {
         return requireWbsReport(tenantId, reportId);
     }
 
+    /**
+     * 驳回相关数据，入参依次为reportId 入参、请求体。
+     *
+     * @param reportId reportId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public WbsProgress rejectWbsReport(String reportId, ActionRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -222,6 +265,15 @@ public class PmProgressService {
 
     // ---------------------------------------------------------------- 形象进度
 
+    /**
+     * 处理相关数据，入参依次为项目标识、期间。
+     *
+     * @param projectId 项目标识
+     *
+     * @param period 期间
+     *
+     * @return 相关数据
+     */
     public List<VisualProgress> visualProgress(String projectId, String period) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -233,12 +285,23 @@ public class PmProgressService {
             suffix = " AND period_no = ?";
             args.add(PmSupport.period(period, "计量期"));
         }
-        return jdbc.query("SELECT * FROM pm_visual_progress WHERE tenant_id = ? AND project_id = ?"
+        return jdbc.query("SELECT id, tenant_id, project_id, period_no, milestone_id, node_name, planned_percent, "
+                + "actual_percent, description, status, reporter_id, reporter_name, confirmed_by, confirmed_at, "
+                + "created_at, updated_at FROM pm_visual_progress WHERE tenant_id = ? AND project_id = ?"
                         + suffix + " ORDER BY period_no DESC, node_name",
                 PmConstructionRepository.VISUAL_PROGRESS_MAPPER, args.toArray()).stream()
                 .map(this::toVisualProgress).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public VisualProgress createVisualProgress(String projectId, VisualProgressRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -277,6 +340,13 @@ public class PmProgressService {
         return requireVisualProgress(tenantId, id);
     }
 
+    /**
+     * 确认相关数据，入参依次为progressId 入参。
+     *
+     * @param progressId progressId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public VisualProgress confirmVisualProgress(String progressId) {
         String tenantId = PmSupport.requireTenant();
@@ -344,7 +414,8 @@ public class PmProgressService {
 
     private WbsRow requireWbs(String tenantId, String projectId, String wbsId) {
         return jdbc.query("""
-                        SELECT * FROM pm_wbs_node
+                        SELECT id, tenant_id, project_id, parent_id, code, name, wbs_level, sort_order, weight,
+                               description, created_at, updated_at FROM pm_wbs_node
                         WHERE tenant_id = ? AND project_id = ? AND id = ?
                         """, PmRepository.WBS_MAPPER, tenantId, projectId, wbsId).stream()
                 .findFirst()
@@ -385,7 +456,9 @@ public class PmProgressService {
     }
 
     private VisualProgressRow requireVisualProgressRow(String tenantId, String progressId) {
-        return jdbc.query("SELECT * FROM pm_visual_progress WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, project_id, period_no, milestone_id, node_name, planned_percent, "
+                + "actual_percent, description, status, reporter_id, reporter_name, confirmed_by, confirmed_at, "
+                + "created_at, updated_at FROM pm_visual_progress WHERE tenant_id = ? AND id = ?",
                         PmConstructionRepository.VISUAL_PROGRESS_MAPPER, tenantId, progressId)
                 .stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("形象进度不存在：" + progressId));

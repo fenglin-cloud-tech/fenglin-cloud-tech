@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -113,7 +114,7 @@ import com.fenglin.cloud.mom.MomDtos.WorkstationRequest;
  */
 @Tag(name = "制造执行 · Mom")
 @RestController
-@RequestMapping("/api/mom")
+@RequestMapping({"/api/v1/mom", "/api/mom"})
 public class MomController {
 
     private final MomMasterDataService masterDataService;
@@ -166,22 +167,36 @@ public class MomController {
         return ApiResponse.ok(masterDataService.materials(keyword, category, materialType, status));
     }
 
+    /**
+     * 处理相关数据，入参依次为materialId 入参。
+     *
+     * @param materialId materialId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/materials/{materialId}")
     @RequirePermission({"mom:bom:read"})
     public ApiResponse<Material> material(@PathVariable String materialId) {
         return ApiResponse.ok(masterDataService.material(materialId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/materials")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<Material> createMaterial(@RequestBody MaterialRequest request) {
+    public ApiResponse<Material> createMaterial(@Valid @RequestBody MaterialRequest request) {
         return ApiResponse.ok(masterDataService.createMaterial(request));
     }
 
     @PutMapping("/materials/{materialId}")
     @RequirePermission({"mom:bom:write"})
     public ApiResponse<Material> updateMaterial(@PathVariable String materialId,
-                                                @RequestBody MaterialRequest request) {
+                                                @Valid @RequestBody MaterialRequest request) {
         return ApiResponse.ok(masterDataService.updateMaterial(materialId, request));
     }
 
@@ -192,9 +207,16 @@ public class MomController {
         return ApiResponse.ok(masterDataService.plants(keyword, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/plants")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<Plant> createPlant(@RequestBody PlantRequest request) {
+    public ApiResponse<Plant> createPlant(@Valid @RequestBody PlantRequest request) {
         return ApiResponse.ok(masterDataService.createPlant(request));
     }
 
@@ -205,9 +227,16 @@ public class MomController {
         return ApiResponse.ok(masterDataService.workshops(plantId, keyword));
     }
 
+    /**
+     * 创建车间，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 车间
+     */
     @PostMapping("/workshops")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<Workshop> createWorkshop(@RequestBody WorkshopRequest request) {
+    public ApiResponse<Workshop> createWorkshop(@Valid @RequestBody WorkshopRequest request) {
         return ApiResponse.ok(masterDataService.createWorkshop(request));
     }
 
@@ -220,9 +249,16 @@ public class MomController {
         return ApiResponse.ok(masterDataService.workCenters(workshopId, plantId, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/work-centers")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<WorkCenter> createWorkCenter(@RequestBody WorkCenterRequest request) {
+    public ApiResponse<WorkCenter> createWorkCenter(@Valid @RequestBody WorkCenterRequest request) {
         return ApiResponse.ok(masterDataService.createWorkCenter(request));
     }
 
@@ -237,7 +273,7 @@ public class MomController {
     @PostMapping("/work-centers/{workCenterId}/calendar")
     @RequirePermission({"mom:bom:write"})
     public ApiResponse<CalendarDay> upsertCalendarDay(@PathVariable String workCenterId,
-                                                      @RequestBody CalendarDayRequest request) {
+                                                      @Valid @RequestBody CalendarDayRequest request) {
         return ApiResponse.ok(masterDataService.upsertCalendarDay(workCenterId, request));
     }
 
@@ -253,7 +289,7 @@ public class MomController {
      */
     @PostMapping("/inventory/sync")
     @RequirePermission({"mom:plan:write"})
-    public ApiResponse<InventorySyncResult> syncInventory(@RequestBody(required = false) String body) {
+    public ApiResponse<InventorySyncResult> syncInventory(@Valid @RequestBody(required = false) String body) {
         return ApiResponse.ok(scmSnapshotClient.sync());
     }
 
@@ -267,12 +303,26 @@ public class MomController {
         return ApiResponse.ok(bomService.boms(keyword, materialId, status));
     }
 
+    /**
+     * 处理物料清单，入参依次为物料清单。
+     *
+     * @param bomId 物料清单
+     *
+     * @return 物料清单
+     */
     @GetMapping("/boms/{bomId}")
     @RequirePermission({"mom:bom:read"})
     public ApiResponse<Bom> bom(@PathVariable String bomId) {
         return ApiResponse.ok(bomService.bom(bomId));
     }
 
+    /**
+     * 处理物料清单，入参依次为物料清单。
+     *
+     * @param bomId 物料清单
+     *
+     * @return 物料清单
+     */
     @GetMapping("/boms/{bomId}/lines")
     @RequirePermission({"mom:bom:read"})
     public ApiResponse<List<BomLine>> bomLines(@PathVariable String bomId) {
@@ -287,24 +337,54 @@ public class MomController {
         return ApiResponse.ok(bomService.tree(bomId, level));
     }
 
+    /**
+     * 创建物料清单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 物料清单
+     */
     @PostMapping("/boms")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<Bom> createBom(@RequestBody BomRequest request) {
+    public ApiResponse<Bom> createBom(@Valid @RequestBody BomRequest request) {
         return ApiResponse.ok(bomService.create(request));
     }
 
+    /**
+     * 更新物料清单，入参依次为物料清单、请求体。
+     *
+     * @param bomId 物料清单
+     *
+     * @param request 请求体
+     *
+     * @return 物料清单
+     */
     @PutMapping("/boms/{bomId}")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<Bom> updateBom(@PathVariable String bomId, @RequestBody BomRequest request) {
+    public ApiResponse<Bom> updateBom(@PathVariable String bomId, @Valid @RequestBody BomRequest request) {
         return ApiResponse.ok(bomService.update(bomId, request));
     }
 
+    /**
+     * 处理物料清单，入参依次为物料清单。
+     *
+     * @param bomId 物料清单
+     *
+     * @return 物料清单
+     */
     @PostMapping("/boms/{bomId}/release")
     @RequirePermission({"mom:bom:release"})
     public ApiResponse<Bom> releaseBom(@PathVariable String bomId) {
         return ApiResponse.ok(bomService.release(bomId));
     }
 
+    /**
+     * 处理物料清单，入参依次为物料清单。
+     *
+     * @param bomId 物料清单
+     *
+     * @return 物料清单
+     */
     @PostMapping("/boms/{bomId}/obsolete")
     @RequirePermission({"mom:bom:release"})
     public ApiResponse<Bom> obsoleteBom(@PathVariable String bomId) {
@@ -321,25 +401,46 @@ public class MomController {
         return ApiResponse.ok(routingService.routings(keyword, materialId, status));
     }
 
+    /**
+     * 处理路由，入参依次为路由。
+     *
+     * @param routingId 路由
+     *
+     * @return 路由
+     */
     @GetMapping("/routings/{routingId}")
     @RequirePermission({"mom:bom:read"})
     public ApiResponse<Routing> routing(@PathVariable String routingId) {
         return ApiResponse.ok(routingService.routing(routingId));
     }
 
+    /**
+     * 创建路由，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 路由
+     */
     @PostMapping("/routings")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<Routing> createRouting(@RequestBody RoutingRequest request) {
+    public ApiResponse<Routing> createRouting(@Valid @RequestBody RoutingRequest request) {
         return ApiResponse.ok(routingService.create(request));
     }
 
     @PutMapping("/routings/{routingId}")
     @RequirePermission({"mom:bom:write"})
     public ApiResponse<Routing> updateRouting(@PathVariable String routingId,
-                                              @RequestBody RoutingRequest request) {
+                                              @Valid @RequestBody RoutingRequest request) {
         return ApiResponse.ok(routingService.update(routingId, request));
     }
 
+    /**
+     * 处理路由，入参依次为路由。
+     *
+     * @param routingId 路由
+     *
+     * @return 路由
+     */
     @PostMapping("/routings/{routingId}/release")
     @RequirePermission({"mom:bom:release"})
     public ApiResponse<Routing> releaseRouting(@PathVariable String routingId) {
@@ -355,39 +456,60 @@ public class MomController {
         return ApiResponse.ok(ecnService.ecns(keyword, status));
     }
 
+    /**
+     * 处理相关数据，入参依次为ecnId 入参。
+     *
+     * @param ecnId ecnId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/ecns/{ecnId}")
     @RequirePermission({"mom:bom:read"})
     public ApiResponse<Ecn> ecn(@PathVariable String ecnId) {
         return ApiResponse.ok(ecnService.ecn(ecnId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/ecns")
     @RequirePermission({"mom:bom:write"})
-    public ApiResponse<Ecn> createEcn(@RequestBody EcnRequest request) {
+    public ApiResponse<Ecn> createEcn(@Valid @RequestBody EcnRequest request) {
         return ApiResponse.ok(ecnService.create(request));
     }
 
     @PostMapping("/ecns/{ecnId}/submit")
     @RequirePermission({"mom:bom:write"})
     public ApiResponse<Ecn> submitEcn(@PathVariable String ecnId,
-                                      @RequestBody(required = false) MomActionRequest request) {
+                                      @Valid @RequestBody(required = false) MomActionRequest request) {
         return ApiResponse.ok(ecnService.submit(ecnId, request));
     }
 
     @PostMapping("/ecns/{ecnId}/approve")
     @RequirePermission({"mom:bom:release"})
     public ApiResponse<Ecn> approveEcn(@PathVariable String ecnId,
-                                       @RequestBody(required = false) MomActionRequest request) {
+                                       @Valid @RequestBody(required = false) MomActionRequest request) {
         return ApiResponse.ok(ecnService.approve(ecnId, request));
     }
 
     @PostMapping("/ecns/{ecnId}/reject")
     @RequirePermission({"mom:bom:release"})
     public ApiResponse<Ecn> rejectEcn(@PathVariable String ecnId,
-                                      @RequestBody(required = false) MomActionRequest request) {
+                                      @Valid @RequestBody(required = false) MomActionRequest request) {
         return ApiResponse.ok(ecnService.reject(ecnId, request));
     }
 
+    /**
+     * 提交相关数据，入参依次为ecnId 入参。
+     *
+     * @param ecnId ecnId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/ecns/{ecnId}/apply")
     @RequirePermission({"mom:bom:release"})
     public ApiResponse<Ecn> applyEcn(@PathVariable String ecnId) {
@@ -404,31 +526,59 @@ public class MomController {
         return ApiResponse.ok(planningService.mpsList(keyword, status, plantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为mpsId 入参。
+     *
+     * @param mpsId mpsId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/mps/{mpsId}")
     @RequirePermission({"mom:plan:read"})
     public ApiResponse<Mps> mps(@PathVariable String mpsId) {
         return ApiResponse.ok(planningService.mps(mpsId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/mps")
     @RequirePermission({"mom:plan:write"})
-    public ApiResponse<Mps> createMps(@RequestBody MpsRequest request) {
+    public ApiResponse<Mps> createMps(@Valid @RequestBody MpsRequest request) {
         return ApiResponse.ok(planningService.create(request));
     }
 
     @PostMapping("/mps/{mpsId}/lines")
     @RequirePermission({"mom:plan:write"})
     public ApiResponse<Mps> addMpsLines(@PathVariable String mpsId,
-                                        @RequestBody List<MpsLineInput> lines) {
+                                        @Valid @RequestBody List<MpsLineInput> lines) {
         return ApiResponse.ok(planningService.addLines(mpsId, lines));
     }
 
+    /**
+     * 处理相关数据，入参依次为mpsId 入参。
+     *
+     * @param mpsId mpsId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/mps/{mpsId}/release")
     @RequirePermission({"mom:plan:write"})
     public ApiResponse<Mps> releaseMps(@PathVariable String mpsId) {
         return ApiResponse.ok(planningService.release(mpsId));
     }
 
+    /**
+     * 关闭相关数据，入参依次为mpsId 入参。
+     *
+     * @param mpsId mpsId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/mps/{mpsId}/close")
     @RequirePermission({"mom:plan:write"})
     public ApiResponse<Mps> closeMps(@PathVariable String mpsId) {
@@ -437,21 +587,42 @@ public class MomController {
 
     // ---------------------------------------------------------------- MRP / 产能 / APS
 
+    /**
+     * 处理相关数据，入参依次为mpsId 入参。
+     *
+     * @param mpsId mpsId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/mrp/runs")
     @RequirePermission({"mom:plan:read"})
     public ApiResponse<List<MrpRun>> mrpRuns(@RequestParam(required = false) String mpsId) {
         return ApiResponse.ok(mrpService.runs(mpsId));
     }
 
+    /**
+     * 处理相关数据，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/mrp/runs/{runId}")
     @RequirePermission({"mom:plan:read"})
     public ApiResponse<MrpRunDetail> mrpRun(@PathVariable String runId) {
         return ApiResponse.ok(mrpService.runDetail(runId));
     }
 
+    /**
+     * 执行相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/mrp/runs")
     @RequirePermission({"mom:plan:run"})
-    public ApiResponse<MrpRunDetail> runMrp(@RequestBody MrpRunRequest request) {
+    public ApiResponse<MrpRunDetail> runMrp(@Valid @RequestBody MrpRunRequest request) {
         return ApiResponse.ok(mrpService.run(request));
     }
 
@@ -466,7 +637,7 @@ public class MomController {
     @PostMapping("/capacity/loads")
     @RequirePermission({"mom:plan:run"})
     public ApiResponse<List<CapacityLoad>> computeCapacityLoads(
-            @RequestBody CapacityLoadRequest request) {
+            @Valid @RequestBody CapacityLoadRequest request) {
         return ApiResponse.ok(capacityService.computeLoads(request));
     }
 
@@ -477,9 +648,16 @@ public class MomController {
         return ApiResponse.ok(capacityService.schedules(runId, scheduleNo));
     }
 
+    /**
+     * 处理排班，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 排班
+     */
     @PostMapping("/schedules")
     @RequirePermission({"mom:plan:run"})
-    public ApiResponse<ScheduleResult> schedule(@RequestBody ScheduleRequest request) {
+    public ApiResponse<ScheduleResult> schedule(@Valid @RequestBody ScheduleRequest request) {
         return ApiResponse.ok(capacityService.schedule(request));
     }
 
@@ -494,6 +672,13 @@ public class MomController {
         return ApiResponse.ok(workOrderService.orders(keyword, status, plantId));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @GetMapping("/production-orders/{orderId}")
     @RequirePermission({"mom:plan:read"})
     public ApiResponse<ProductionOrder> productionOrder(@PathVariable String orderId) {
@@ -503,10 +688,17 @@ public class MomController {
     @PostMapping("/production-orders")
     @RequirePermission({"mom:plan:write"})
     public ApiResponse<ProductionOrder> createProductionOrder(
-            @RequestBody ProductionOrderRequest request) {
+            @Valid @RequestBody ProductionOrderRequest request) {
         return ApiResponse.ok(workOrderService.create(request));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @PostMapping("/production-orders/{orderId}/release")
     @RequirePermission({"mom:plan:write"})
     public ApiResponse<ProductionOrder> releaseProductionOrder(@PathVariable String orderId) {
@@ -517,7 +709,7 @@ public class MomController {
     @RequirePermission({"mom:plan:write"})
     public ApiResponse<ProductionOrder> cancelProductionOrder(
             @PathVariable String orderId,
-            @RequestBody(required = false) MomActionRequest request) {
+            @Valid @RequestBody(required = false) MomActionRequest request) {
         return ApiResponse.ok(workOrderService.cancel(orderId, request));
     }
 
@@ -530,9 +722,16 @@ public class MomController {
         return ApiResponse.ok(executionService.teams(plantId, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/teams")
     @RequirePermission({"mom:execution:write"})
-    public ApiResponse<Team> createTeam(@RequestBody TeamRequest request) {
+    public ApiResponse<Team> createTeam(@Valid @RequestBody TeamRequest request) {
         return ApiResponse.ok(executionService.createTeam(request));
     }
 
@@ -545,9 +744,16 @@ public class MomController {
         return ApiResponse.ok(executionService.workstations(workCenterId, teamId, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/workstations")
     @RequirePermission({"mom:execution:write"})
-    public ApiResponse<Workstation> createWorkstation(@RequestBody WorkstationRequest request) {
+    public ApiResponse<Workstation> createWorkstation(@Valid @RequestBody WorkstationRequest request) {
         return ApiResponse.ok(executionService.createWorkstation(request));
     }
 
@@ -561,18 +767,39 @@ public class MomController {
         return ApiResponse.ok(executionService.dispatches(orderId, status, teamId, workstationId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/dispatches")
     @RequirePermission({"mom:execution:write"})
-    public ApiResponse<Dispatch> dispatch(@RequestBody DispatchRequest request) {
+    public ApiResponse<Dispatch> dispatch(@Valid @RequestBody DispatchRequest request) {
         return ApiResponse.ok(executionService.dispatch(request));
     }
 
+    /**
+     * 启动相关数据，入参依次为dispatchId 入参。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/dispatches/{dispatchId}/start")
     @RequirePermission({"mom:execution:write"})
     public ApiResponse<Dispatch> startDispatch(@PathVariable String dispatchId) {
         return ApiResponse.ok(executionService.startDispatch(dispatchId));
     }
 
+    /**
+     * 处理相关数据，入参依次为dispatchId 入参。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/dispatches/{dispatchId}/complete")
     @RequirePermission({"mom:execution:write"})
     public ApiResponse<Dispatch> completeDispatch(@PathVariable String dispatchId) {
@@ -590,7 +817,7 @@ public class MomController {
     @PostMapping("/production-reports")
     @RequirePermission({"mom:execution:report"})
     public ApiResponse<ProductionReport> reportProduction(
-            @RequestBody ProductionReportRequest request) {
+            @Valid @RequestBody ProductionReportRequest request) {
         return ApiResponse.ok(executionService.report(request));
     }
 
@@ -602,12 +829,26 @@ public class MomController {
         return ApiResponse.ok(executionService.barcodes(orderId, barcodeType));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/barcodes")
     @RequirePermission({"mom:execution:write"})
-    public ApiResponse<Barcode> createBarcode(@RequestBody BarcodeRequest request) {
+    public ApiResponse<Barcode> createBarcode(@Valid @RequestBody BarcodeRequest request) {
         return ApiResponse.ok(executionService.createBarcode(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/wip")
     @RequirePermission({"mom:execution:read"})
     public ApiResponse<List<Wip>> wip(@RequestParam(required = false) String orderId) {
@@ -621,12 +862,26 @@ public class MomController {
         return ApiResponse.ok(executionService.andonCalls(status, orderId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/andon-calls")
     @RequirePermission({"mom:execution:write"})
-    public ApiResponse<AndonCall> createAndonCall(@RequestBody AndonCallRequest request) {
+    public ApiResponse<AndonCall> createAndonCall(@Valid @RequestBody AndonCallRequest request) {
         return ApiResponse.ok(executionService.createAndonCall(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为callId 入参。
+     *
+     * @param callId callId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/andon-calls/{callId}/respond")
     @RequirePermission({"mom:execution:write"})
     public ApiResponse<AndonCall> respondAndon(@PathVariable String callId) {
@@ -637,7 +892,7 @@ public class MomController {
     @RequirePermission({"mom:execution:write"})
     public ApiResponse<AndonCall> resolveAndon(
             @PathVariable String callId,
-            @RequestBody(required = false) MomActionRequest request) {
+            @Valid @RequestBody(required = false) MomActionRequest request) {
         return ApiResponse.ok(executionService.resolveAndon(callId, request));
     }
 
@@ -661,7 +916,7 @@ public class MomController {
     @PostMapping("/sampling-plans")
     @RequirePermission({"mom:quality:write"})
     public ApiResponse<SamplingPlan> createSamplingPlan(
-            @RequestBody SamplingPlanRequest request) {
+            @Valid @RequestBody SamplingPlanRequest request) {
         return ApiResponse.ok(qualityService.createSamplingPlan(request));
     }
 
@@ -675,15 +930,29 @@ public class MomController {
         return ApiResponse.ok(qualityService.inspections(inspectionType, status, orderId, batchNo));
     }
 
+    /**
+     * 处理相关数据，入参依次为inspectionId 入参。
+     *
+     * @param inspectionId inspectionId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/inspections/{inspectionId}")
     @RequirePermission({"mom:quality:read"})
     public ApiResponse<Inspection> inspection(@PathVariable String inspectionId) {
         return ApiResponse.ok(qualityService.inspection(inspectionId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/inspections")
     @RequirePermission({"mom:quality:inspect"})
-    public ApiResponse<Inspection> createInspection(@RequestBody InspectionRequest request) {
+    public ApiResponse<Inspection> createInspection(@Valid @RequestBody InspectionRequest request) {
         return ApiResponse.ok(qualityService.createInspection(request));
     }
 
@@ -694,19 +963,33 @@ public class MomController {
         return ApiResponse.ok(qualityService.ncrs(status, orderId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/ncrs")
     @RequirePermission({"mom:quality:write"})
-    public ApiResponse<Ncr> createNcr(@RequestBody NcrRequest request) {
+    public ApiResponse<Ncr> createNcr(@Valid @RequestBody NcrRequest request) {
         return ApiResponse.ok(qualityService.createNcr(request));
     }
 
     @PostMapping("/ncrs/{ncrId}/dispose")
     @RequirePermission({"mom:quality:write"})
     public ApiResponse<Ncr> disposeNcr(@PathVariable String ncrId,
-                                       @RequestBody NcrActionRequest request) {
+                                       @Valid @RequestBody NcrActionRequest request) {
         return ApiResponse.ok(qualityService.disposeNcr(ncrId, request));
     }
 
+    /**
+     * 关闭相关数据，入参依次为ncrId 入参。
+     *
+     * @param ncrId ncrId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/ncrs/{ncrId}/close")
     @RequirePermission({"mom:quality:write"})
     public ApiResponse<Ncr> closeNcr(@PathVariable String ncrId) {
@@ -721,12 +1004,26 @@ public class MomController {
         return ApiResponse.ok(qualityService.eightDReports(ncrId, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/8d-reports")
     @RequirePermission({"mom:quality:write"})
-    public ApiResponse<EightDReport> createEightD(@RequestBody EightDRequest request) {
+    public ApiResponse<EightDReport> createEightD(@Valid @RequestBody EightDRequest request) {
         return ApiResponse.ok(qualityService.createEightD(request));
     }
 
+    /**
+     * 关闭相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/8d-reports/{reportId}/close")
     @RequirePermission({"mom:quality:write"})
     public ApiResponse<EightDReport> closeEightD(@PathVariable String reportId) {
@@ -751,9 +1048,16 @@ public class MomController {
         return ApiResponse.ok(qualityService.spcSamples(itemName, chartType));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/spc/samples")
     @RequirePermission({"mom:quality:inspect"})
-    public ApiResponse<SpcSample> recordSpc(@RequestBody SpcSampleRequest request) {
+    public ApiResponse<SpcSample> recordSpc(@Valid @RequestBody SpcSampleRequest request) {
         return ApiResponse.ok(qualityService.recordSpc(request));
     }
 
@@ -770,15 +1074,29 @@ public class MomController {
                 workCenterId));
     }
 
+    /**
+     * 处理相关数据，入参依次为equipmentId 入参。
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/equipment/{equipmentId}")
     @RequirePermission({"mom:equipment:read"})
     public ApiResponse<Equipment> equipment(@PathVariable String equipmentId) {
         return ApiResponse.ok(equipmentService.equipment(equipmentId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/equipment")
     @RequirePermission({"mom:equipment:write"})
-    public ApiResponse<Equipment> createEquipment(@RequestBody EquipmentRequest request) {
+    public ApiResponse<Equipment> createEquipment(@Valid @RequestBody EquipmentRequest request) {
         return ApiResponse.ok(equipmentService.createEquipment(request));
     }
 
@@ -791,9 +1109,16 @@ public class MomController {
         return ApiResponse.ok(equipmentService.checkPlans(equipmentId, planType, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/equipment-check-plans")
     @RequirePermission({"mom:equipment:write"})
-    public ApiResponse<CheckPlan> createCheckPlan(@RequestBody CheckPlanRequest request) {
+    public ApiResponse<CheckPlan> createCheckPlan(@Valid @RequestBody CheckPlanRequest request) {
         return ApiResponse.ok(equipmentService.createCheckPlan(request));
     }
 
@@ -806,9 +1131,16 @@ public class MomController {
         return ApiResponse.ok(equipmentService.checkTasks(equipmentId, planId, status));
     }
 
+    /**
+     * 创建任务，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 任务
+     */
     @PostMapping("/equipment-check-tasks")
     @RequirePermission({"mom:equipment:maintain"})
-    public ApiResponse<CheckTask> createCheckTask(@RequestBody CheckTaskRequest request) {
+    public ApiResponse<CheckTask> createCheckTask(@Valid @RequestBody CheckTaskRequest request) {
         return ApiResponse.ok(equipmentService.createCheckTask(request));
     }
 
@@ -816,7 +1148,7 @@ public class MomController {
     @RequirePermission({"mom:equipment:maintain"})
     public ApiResponse<CheckTask> executeCheckTask(
             @PathVariable String taskId,
-            @RequestBody CheckTaskResultRequest request) {
+            @Valid @RequestBody CheckTaskResultRequest request) {
         return ApiResponse.ok(equipmentService.executeCheckTask(taskId, request));
     }
 
@@ -831,10 +1163,17 @@ public class MomController {
     @PostMapping("/maintenance-orders")
     @RequirePermission({"mom:equipment:write"})
     public ApiResponse<MaintenanceOrder> createMaintenanceOrder(
-            @RequestBody MaintenanceOrderRequest request) {
+            @Valid @RequestBody MaintenanceOrderRequest request) {
         return ApiResponse.ok(equipmentService.createMaintenanceOrder(request));
     }
 
+    /**
+     * 启动相关数据，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 相关数据
+     */
     @PostMapping("/maintenance-orders/{orderId}/start")
     @RequirePermission({"mom:equipment:maintain"})
     public ApiResponse<MaintenanceOrder> startMaintenance(@PathVariable String orderId) {
@@ -845,7 +1184,7 @@ public class MomController {
     @RequirePermission({"mom:equipment:maintain"})
     public ApiResponse<MaintenanceOrder> completeMaintenance(
             @PathVariable String orderId,
-            @RequestBody(required = false) MaintenanceCompleteRequest request) {
+            @Valid @RequestBody(required = false) MaintenanceCompleteRequest request) {
         return ApiResponse.ok(equipmentService.completeMaintenance(orderId, request));
     }
 
@@ -860,7 +1199,7 @@ public class MomController {
     @PostMapping("/spare-part-issues")
     @RequirePermission({"mom:equipment:maintain"})
     public ApiResponse<SparePartIssue> createSparePartIssue(
-            @RequestBody SparePartIssueRequest request) {
+            @Valid @RequestBody SparePartIssueRequest request) {
         return ApiResponse.ok(equipmentService.createSparePartIssue(request));
     }
 
@@ -876,7 +1215,7 @@ public class MomController {
     @PostMapping("/equipment-downtimes")
     @RequirePermission({"mom:equipment:maintain"})
     public ApiResponse<EquipmentDowntime> createEquipmentDowntime(
-            @RequestBody EquipmentDowntimeRequest request) {
+            @Valid @RequestBody EquipmentDowntimeRequest request) {
         return ApiResponse.ok(equipmentService.createDowntime(request));
     }
 
@@ -898,9 +1237,16 @@ public class MomController {
         return ApiResponse.ok(equipmentService.iotReadings(equipmentId, metric, from, to));
     }
 
+    /**
+     * 处理采集，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 采集
+     */
     @PostMapping("/iot/readings")
     @RequirePermission({"mom:equipment:write"})
-    public ApiResponse<IotReading> ingestIotReading(@RequestBody IotReadingRequest request) {
+    public ApiResponse<IotReading> ingestIotReading(@Valid @RequestBody IotReadingRequest request) {
         return ApiResponse.ok(equipmentService.ingestIot(request));
     }
 
@@ -916,15 +1262,29 @@ public class MomController {
         return ApiResponse.ok(costStandardService.standards(materialId, plantId, period, status));
     }
 
+    /**
+     * 处理成本，入参依次为standardId 入参。
+     *
+     * @param standardId standardId 入参
+     *
+     * @return 成本
+     */
     @GetMapping("/cost/standards/{standardId}")
     @RequirePermission({"mom:cost:read"})
     public ApiResponse<CostStandard> costStandard(@PathVariable String standardId) {
         return ApiResponse.ok(costStandardService.standard(standardId));
     }
 
+    /**
+     * 创建成本，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 成本
+     */
     @PostMapping("/cost/standards")
     @RequirePermission({"mom:cost:run"})
-    public ApiResponse<CostStandard> createCostStandard(@RequestBody CostStandardRequest request) {
+    public ApiResponse<CostStandard> createCostStandard(@Valid @RequestBody CostStandardRequest request) {
         return ApiResponse.ok(costStandardService.create(request));
     }
 
@@ -933,10 +1293,17 @@ public class MomController {
      */
     @PostMapping("/cost/standards/rollup")
     @RequirePermission({"mom:cost:run"})
-    public ApiResponse<CostStandard> rollupCostStandard(@RequestBody CostRollupRequest request) {
+    public ApiResponse<CostStandard> rollupCostStandard(@Valid @RequestBody CostRollupRequest request) {
         return ApiResponse.ok(costStandardService.rollup(request));
     }
 
+    /**
+     * 处理成本，入参依次为standardId 入参。
+     *
+     * @param standardId standardId 入参
+     *
+     * @return 成本
+     */
     @PostMapping("/cost/standards/{standardId}/release")
     @RequirePermission({"mom:cost:run"})
     public ApiResponse<CostStandard> releaseCostStandard(@PathVariable String standardId) {
@@ -951,27 +1318,55 @@ public class MomController {
         return ApiResponse.ok(costService.collections(orderId, period));
     }
 
+    /**
+     * 处理成本，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 成本
+     */
     @PostMapping("/cost/collect")
     @RequirePermission({"mom:cost:run"})
-    public ApiResponse<CostCollection> collectCost(@RequestBody CostCollectRequest request) {
+    public ApiResponse<CostCollection> collectCost(@Valid @RequestBody CostCollectRequest request) {
         return ApiResponse.ok(costService.collect(request));
     }
 
+    /**
+     * 处理成本，入参依次为期间。
+     *
+     * @param period 期间
+     *
+     * @return 成本
+     */
     @GetMapping("/cost/runs")
     @RequirePermission({"mom:cost:read"})
     public ApiResponse<List<CostRun>> costRuns(@RequestParam(required = false) String period) {
         return ApiResponse.ok(costService.runs(period));
     }
 
+    /**
+     * 处理成本，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 成本
+     */
     @GetMapping("/cost/runs/{runId}")
     @RequirePermission({"mom:cost:read"})
     public ApiResponse<CostRun> costRun(@PathVariable String runId) {
         return ApiResponse.ok(costService.run(runId));
     }
 
+    /**
+     * 执行成本，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 成本
+     */
     @PostMapping("/cost/run")
     @RequirePermission({"mom:cost:run"})
-    public ApiResponse<CostRun> runCostSettlement(@RequestBody CostRunRequest request) {
+    public ApiResponse<CostRun> runCostSettlement(@Valid @RequestBody CostRunRequest request) {
         return ApiResponse.ok(costService.settle(request));
     }
 

@@ -29,18 +29,40 @@ public class SuiteInstallWorker {
         this.sync = "SYNC".equalsIgnoreCase(mode);
     }
 
+    /**
+     * 提交安装，入参依次为安装。
+     *
+     * @param installId 安装
+     */
     public void submitInstall(String installId) {
         submit("INSTALL", installId, () -> service.executeInstall(installId));
     }
 
+    /**
+     * 提交相关数据，入参依次为安装。
+     *
+     * @param installId 安装
+     */
     public void submitUpgrade(String installId) {
         submit("UPGRADE", installId, () -> service.executeUpgrade(installId));
     }
 
+    /**
+     * 提交相关数据，入参依次为安装。
+     *
+     * @param installId 安装
+     */
     public void submitUninstall(String installId) {
         submit("UNINSTALL", installId, () -> service.executeUninstall(installId));
     }
 
+    /**
+     * 提交相关数据，入参依次为安装、operation 入参。
+     *
+     * @param installId 安装
+     *
+     * @param operation operation 入参
+     */
     public void submitRetry(String installId, String operation) {
         switch (operation == null ? "INSTALL" : operation) {
             case "UPGRADE" -> submitUpgrade(installId);

@@ -30,6 +30,9 @@ public class TenantStateRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 租户记录，作为租户平台域内部传递的数据载体。
+     */
     public record TenantRow(String tenantId, String tenantCode, String tenantName,
                             String industryCode, int isolationLevel, String planCode,
                             String status, int seatQuota, int entitlementVersion,
@@ -37,6 +40,13 @@ public class TenantStateRepository {
                             String subscriptionId) {
     }
 
+    /**
+     * 查询租户，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 租户
+     */
     public Optional<TenantRow> findTenant(String tenantId) {
         return jdbc.query("""
                         SELECT tenant_id, tenant_code, tenant_name, industry_code, isolation_level,
@@ -47,6 +57,13 @@ public class TenantStateRepository {
                 this::mapTenant, tenantId).stream().findFirst();
     }
 
+    /**
+     * 查询租户编码，入参依次为租户编码。
+     *
+     * @param tenantCode 租户编码
+     *
+     * @return 租户编码
+     */
     public Optional<TenantRow> findTenantByCode(String tenantCode) {
         return jdbc.query("""
                         SELECT tenant_id, tenant_code, tenant_name, industry_code, isolation_level,
@@ -83,6 +100,13 @@ public class TenantStateRepository {
                 Timestamp.from(now));
     }
 
+    /**
+     * 更新租户，入参依次为租户标识、状态。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param status 状态
+     */
     public void updateTenantStatus(String tenantId, String status) {
         jdbc.update("UPDATE tenant SET status = ?, updated_at = ? WHERE tenant_id = ?",
                 status, Timestamp.from(Instant.now()), tenantId);
@@ -114,6 +138,13 @@ public class TenantStateRepository {
                 """, String.class);
     }
 
+    /**
+     * 处理权益，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 权益
+     */
     public int bumpEntitlementVersion(String tenantId) {
         jdbc.update("""
                         UPDATE tenant SET entitlement_version = entitlement_version + 1,
@@ -147,6 +178,15 @@ public class TenantStateRepository {
         }
     }
 
+    /**
+     * 处理权益，入参依次为租户标识、幂等键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param key 幂等键
+     *
+     * @return 权益
+     */
     public Optional<String> entitlement(String tenantId, String key) {
         return jdbc.query("""
                         SELECT value_json FROM tenant_entitlement
@@ -155,11 +195,25 @@ public class TenantStateRepository {
                 (rs, i) -> rs.getString("value_json"), tenantId, key).stream().findFirst();
     }
 
+    /**
+     * 删除权益，入参依次为租户标识、幂等键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param key 幂等键
+     */
     public void deleteEntitlement(String tenantId, String key) {
         jdbc.update("DELETE FROM tenant_entitlement WHERE tenant_id = ? AND entitlement_key = ?",
                 tenantId, key);
     }
 
+    /**
+     * 删除来源，入参依次为租户标识、来源。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param source 来源
+     */
     public void deleteEntitlementsBySource(String tenantId, String source) {
         jdbc.update("""
                         DELETE FROM tenant_entitlement
@@ -169,6 +223,9 @@ public class TenantStateRepository {
 
     // ---------------------------------------------------------------- 功能开关
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record FeatureFlagRow(String tenantId, String flagKey, boolean enabled,
                                  String source, String suiteCode) {
     }
@@ -192,6 +249,15 @@ public class TenantStateRepository {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、密钥。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param flagKey 密钥
+     *
+     * @return 相关数据
+     */
     public Optional<FeatureFlagRow> featureFlag(String tenantId, String flagKey) {
         return jdbc.query("""
                         SELECT tenant_id, flag_key, enabled, source, suite_code
@@ -203,6 +269,13 @@ public class TenantStateRepository {
                 tenantId, flagKey).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public Map<String, Boolean> featureFlags(String tenantId) {
         Map<String, Boolean> flags = new LinkedHashMap<>();
         jdbc.query("""
@@ -215,6 +288,13 @@ public class TenantStateRepository {
         return flags;
     }
 
+    /**
+     * 处理来源，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 来源
+     */
     public List<FeatureFlagRow> featureFlagsWithSource(String tenantId) {
         return jdbc.query("""
                         SELECT tenant_id, flag_key, enabled, source, suite_code
@@ -225,6 +305,13 @@ public class TenantStateRepository {
                         rs.getString("source"), rs.getString("suite_code")), tenantId);
     }
 
+    /**
+     * 停用套件，入参依次为租户标识、套件编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param suiteCode 套件编码
+     */
     public void disableSuiteFlags(String tenantId, String suiteCode) {
         jdbc.update("""
                         UPDATE tenant_feature_flag SET enabled = FALSE, updated_at = ?

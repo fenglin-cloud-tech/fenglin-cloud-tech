@@ -1,6 +1,7 @@
 package com.fenglin.cloud.tenant.suite;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,7 +24,7 @@ import com.fenglin.cloud.tenant.suite.SuiteDtos.ProvisioningView;
  */
 @Tag(name = "租户 · TenantProvisioning")
 @RestController
-@RequestMapping("/api/admin/tenants")
+@RequestMapping({"/api/v1/admin/tenants", "/api/admin/tenants"})
 public class TenantProvisioningController {
 
     private final TenantProvisioningService service;
@@ -39,18 +40,32 @@ public class TenantProvisioningController {
     @RequirePermission({"admin.tenant.write"})
     public ResponseEntity<ApiResponse<ProvisioningAccepted>> create(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody CreateTenantRequest request) {
+            @Valid @RequestBody CreateTenantRequest request) {
         ProvisioningAccepted accepted = service.create(request, idempotencyKey, actor());
         worker.submit(accepted.provisioningId());
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(ApiResponse.ok(accepted));
     }
 
+    /**
+     * 处理开通，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 开通
+     */
     @GetMapping("/{tenantId}/provisioning")
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<ProvisioningView> provisioning(@PathVariable String tenantId) {
         return ApiResponse.ok(service.view(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @PostMapping("/{tenantId}/provisioning/retry")
     @RequirePermission({"admin.tenant.write"})
     public ResponseEntity<ApiResponse<ProvisioningView>> retry(@PathVariable String tenantId) {

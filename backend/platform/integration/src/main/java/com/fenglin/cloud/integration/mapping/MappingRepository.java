@@ -27,11 +27,25 @@ public class MappingRepository {
         this.json = json;
     }
 
+    /**
+     * 映射记录，作为集成平台域内部传递的数据载体。
+     */
     public record MappingRow(String mappingId, String tenantId, String instanceId,
                              String objectCode, String direction, int version, String status,
                              MappingDocument document, String checksum) {
     }
 
+    /**
+     * 处理相关数据，入参依次为实例、编码、direction 入参。
+     *
+     * @param instanceId 实例
+     *
+     * @param objectCode 编码
+     *
+     * @param direction direction 入参
+     *
+     * @return 相关数据
+     */
     public int nextVersion(String instanceId, String objectCode, String direction) {
         Integer max = jdbc.queryForObject("""
                         SELECT COALESCE(MAX(version), 0) FROM connector_mapping
@@ -58,7 +72,8 @@ public class MappingRepository {
     public Optional<MappingRow> findActive(String tenantId, String instanceId, String objectCode,
                                            String direction) {
         return jdbc.query("""
-                        SELECT * FROM connector_mapping
+                        SELECT mapping_id, tenant_id, instance_id, object_code, direction, version, status,
+                               mapping_json, checksum, created_by, created_at, activated_at FROM connector_mapping
                          WHERE tenant_id = ? AND instance_id = ? AND object_code = ?
                            AND direction = ? AND status = 'ACTIVE'
                          ORDER BY version DESC LIMIT 1
@@ -69,7 +84,8 @@ public class MappingRepository {
     public Optional<MappingRow> findLatest(String tenantId, String instanceId, String objectCode,
                                            String direction) {
         return jdbc.query("""
-                        SELECT * FROM connector_mapping
+                        SELECT mapping_id, tenant_id, instance_id, object_code, direction, version, status,
+                               mapping_json, checksum, created_by, created_at, activated_at FROM connector_mapping
                          WHERE tenant_id = ? AND instance_id = ? AND object_code = ?
                            AND direction = ?
                          ORDER BY version DESC LIMIT 1
@@ -77,11 +93,29 @@ public class MappingRepository {
                 .stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、映射。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param mappingId 映射
+     *
+     * @return 相关数据
+     */
     public Optional<MappingRow> findById(String tenantId, String mappingId) {
-        return jdbc.query("SELECT * FROM connector_mapping WHERE tenant_id = ? AND mapping_id = ?",
+        return jdbc.query("SELECT mapping_id, tenant_id, instance_id, object_code, direction, version, status, "
+                + "mapping_json, checksum, created_by, created_at, "
+                + "activated_at FROM connector_mapping WHERE tenant_id = ? AND mapping_id = ?",
                 this::map, tenantId, mappingId).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、row 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param row row 入参
+     */
     public void activate(String tenantId, MappingRow row) {
         Instant now = Instant.now();
         jdbc.update("""

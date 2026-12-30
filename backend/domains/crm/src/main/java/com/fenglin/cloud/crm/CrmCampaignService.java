@@ -64,13 +64,26 @@ public class CrmCampaignService {
 
     // ---------------------------------------------------------------- 客群分群
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<Segment> segments() {
         String tenantId = CrmSupport.requireTenant();
-        return jdbc.query("SELECT * FROM crm_member_segment WHERE tenant_id = ?"
+        return jdbc.query("SELECT id, tenant_id, segment_no, name, criteria, member_count, status, created_by, "
+                + "created_at, updated_at FROM crm_member_segment WHERE tenant_id = ?"
                         + " ORDER BY segment_no", CrmMarketingRepository.SEGMENT_MAPPER, tenantId)
                 .stream().map(this::toSegment).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Segment createSegment(SegmentRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -101,6 +114,19 @@ public class CrmCampaignService {
 
     // ---------------------------------------------------------------- 活动
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态、页码、每页条数。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public CampaignPage campaigns(String keyword, String status, String page, String size) {
         String tenantId = CrmSupport.requireTenant();
         int currentPage = CrmSupport.page(page);
@@ -123,7 +149,9 @@ public class CrmCampaignService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Campaign> items = jdbc.query("SELECT * FROM crm_campaign" + where
+        List<Campaign> items = jdbc.query("SELECT id, tenant_id, campaign_no, name, type, channel, segment_id, "
+                + "status, budget, start_date, end_date, goal, description, launched_at, launched_by, created_by, "
+                + "created_at, updated_at FROM crm_campaign" + where
                         + " ORDER BY campaign_no DESC LIMIT ? OFFSET ?",
                 CrmMarketingRepository.CAMPAIGN_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toCampaign(tenantId, row)).toList();
@@ -131,11 +159,25 @@ public class CrmCampaignService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为campaignId 入参。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @return 明细
+     */
     public Campaign detail(String campaignId) {
         String tenantId = CrmSupport.requireTenant();
         return toCampaign(tenantId, requireCampaign(tenantId, campaignId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Campaign create(CampaignRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -213,16 +255,33 @@ public class CrmCampaignService {
         return detail(campaignId);
     }
 
+    /**
+     * 处理相关数据，入参依次为campaignId 入参。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @return 相关数据
+     */
     public List<CampaignMember> campaignMembers(String campaignId) {
         String tenantId = CrmSupport.requireTenant();
         requireCampaign(tenantId, campaignId);
         return jdbc.query("""
-                        SELECT * FROM crm_campaign_member
+                        SELECT id, tenant_id, campaign_id, member_id, member_no, member_name, status, joined_at,
+                               remark, created_at FROM crm_campaign_member
                         WHERE tenant_id = ? AND campaign_id = ? ORDER BY joined_at, id
                         """, CrmMarketingRepository.CAMPAIGN_MEMBER_MAPPER, tenantId, campaignId)
                 .stream().map(this::toCampaignMember).toList();
     }
 
+    /**
+     * 新增相关数据，入参依次为campaignId 入参、请求体。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CampaignMember addMember(String campaignId, CampaignMemberRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -249,7 +308,8 @@ public class CrmCampaignService {
         }
         audit(tenantId, "CRM_CAMPAIGN_MEMBER", campaignId,
                 "活动 " + campaign.campaignNo() + " 新增成员 " + member.memberNo());
-        return jdbc.query("SELECT * FROM crm_campaign_member WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, campaign_id, member_id, member_no, member_name, status, joined_at, "
+                + "remark, created_at FROM crm_campaign_member WHERE tenant_id = ? AND id = ?",
                         CrmMarketingRepository.CAMPAIGN_MEMBER_MAPPER, tenantId, id).stream()
                 .findFirst().map(this::toCampaignMember)
                 .orElseThrow(() -> ApiException.notFound("活动成员不存在：" + id));
@@ -257,6 +317,15 @@ public class CrmCampaignService {
 
     // ---------------------------------------------------------------- ROI 与营销事件
 
+    /**
+     * 处理相关数据，入参依次为campaignId 入参、请求体。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CampaignMetric recordMetric(String campaignId, MetricRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -284,17 +353,26 @@ public class CrmCampaignService {
                 clicks, leads, conversions, cost, revenue, now);
         audit(tenantId, "CRM_CAMPAIGN_METRIC", campaignId,
                 "记录活动 ROI 指标，成本 " + cost + "，收入 " + revenue);
-        return jdbc.query("SELECT * FROM crm_campaign_metric WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, campaign_id, metric_date, impressions, clicks, leads, conversions, "
+                + "cost, revenue, created_at FROM crm_campaign_metric WHERE tenant_id = ? AND id = ?",
                         CrmMarketingRepository.METRIC_MAPPER, tenantId, id).stream().findFirst()
                 .map(this::toMetric)
                 .orElseThrow(() -> ApiException.notFound("ROI 指标不存在：" + id));
     }
 
+    /**
+     * 处理相关数据，入参依次为campaignId 入参。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @return 相关数据
+     */
     public CampaignRoi roi(String campaignId) {
         String tenantId = CrmSupport.requireTenant();
         CampaignRow campaign = requireCampaign(tenantId, campaignId);
         List<MetricRow> rows = jdbc.query("""
-                        SELECT * FROM crm_campaign_metric
+                        SELECT id, tenant_id, campaign_id, metric_date, impressions, clicks, leads, conversions,
+                               cost, revenue, created_at FROM crm_campaign_metric
                         WHERE tenant_id = ? AND campaign_id = ? ORDER BY metric_date, id
                         """, CrmMarketingRepository.METRIC_MAPPER, tenantId, campaignId);
         BigDecimal cost = rows.stream().map(MetricRow::cost)
@@ -316,6 +394,17 @@ public class CrmCampaignService {
                 rows.stream().map(this::toMetric).toList());
     }
 
+    /**
+     * 处理营销，入参依次为campaignId 入参、memberId 入参、limit 入参。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @param memberId memberId 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 营销
+     */
     public List<MarketingEvent> marketingEvents(String campaignId, String memberId, String limit) {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -331,12 +420,20 @@ public class CrmCampaignService {
         }
         int max = parseLimit(limit);
         args.add(max);
-        return jdbc.query("SELECT * FROM crm_marketing_event" + where
+        return jdbc.query("SELECT id, tenant_id, member_id, campaign_id, event_type, channel, occurred_at, payload, "
+                + "created_at FROM crm_marketing_event" + where
                         + " ORDER BY occurred_at DESC, id DESC LIMIT ?",
                 CrmMarketingRepository.MARKETING_EVENT_MAPPER, args.toArray()).stream()
                 .map(this::toMarketingEvent).toList();
     }
 
+    /**
+     * 处理营销事件，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 营销事件
+     */
     @Transactional
     public MarketingEvent recordMarketingEvent(MarketingEventRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -370,7 +467,8 @@ public class CrmCampaignService {
                 Timestamp.from(Instant.now()));
         audit(tenantId, "CRM_MARKETING_EVENT", id,
                 "记录营销事件 " + eventType + "，会员 " + memberId + "，活动 " + campaignId);
-        return jdbc.query("SELECT * FROM crm_marketing_event WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, member_id, campaign_id, event_type, channel, occurred_at, payload, "
+                + "created_at FROM crm_marketing_event WHERE tenant_id = ? AND id = ?",
                         CrmMarketingRepository.MARKETING_EVENT_MAPPER, tenantId, id).stream()
                 .findFirst().map(this::toMarketingEvent)
                 .orElseThrow(() -> ApiException.notFound("营销事件不存在：" + id));
@@ -379,14 +477,17 @@ public class CrmCampaignService {
     // ---------------------------------------------------------------- 内部方法
 
     CampaignRow requireCampaign(String tenantId, String campaignId) {
-        return jdbc.query("SELECT * FROM crm_campaign WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, campaign_no, name, type, channel, segment_id, status, budget, "
+                + "start_date, end_date, goal, description, launched_at, launched_by, created_by, created_at, "
+                + "updated_at FROM crm_campaign WHERE tenant_id = ? AND id = ?",
                         CrmMarketingRepository.CAMPAIGN_MAPPER, tenantId, campaignId).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("营销活动不存在：" + campaignId));
     }
 
     private SegmentRow requireSegment(String tenantId, String segmentId) {
-        return jdbc.query("SELECT * FROM crm_member_segment WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, segment_no, name, criteria, member_count, status, created_by, "
+                + "created_at, updated_at FROM crm_member_segment WHERE tenant_id = ? AND id = ?",
                         CrmMarketingRepository.SEGMENT_MAPPER, tenantId, segmentId).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("客群不存在：" + segmentId));

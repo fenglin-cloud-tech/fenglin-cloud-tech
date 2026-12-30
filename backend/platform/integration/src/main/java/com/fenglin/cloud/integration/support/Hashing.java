@@ -13,6 +13,13 @@ public final class Hashing {
     private Hashing() {
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static String sha256(String value) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -23,6 +30,15 @@ public final class Hashing {
         }
     }
 
+    /**
+     * 处理常量，入参依次为left 入参、right 入参。
+     *
+     * @param left left 入参
+     *
+     * @param right right 入参
+     *
+     * @return 常量
+     */
     public static boolean constantTimeEquals(String left, String right) {
         if (left == null || right == null) {
             return false;

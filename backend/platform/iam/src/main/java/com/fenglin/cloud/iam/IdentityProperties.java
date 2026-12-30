@@ -31,6 +31,11 @@ public class IdentityProperties {
         return seatEnforcement;
     }
 
+    /**
+     * 处理席位，入参依次为席位。
+     *
+     * @param seatEnforcement 席位
+     */
     public void setSeatEnforcement(boolean seatEnforcement) {
         this.seatEnforcement = seatEnforcement;
     }
@@ -39,10 +44,18 @@ public class IdentityProperties {
         return seatQuotaFallback;
     }
 
+    /**
+     * 处理席位，入参依次为席位。
+     *
+     * @param seatQuotaFallback 席位
+     */
     public void setSeatQuotaFallback(int seatQuotaFallback) {
         this.seatQuotaFallback = seatQuotaFallback;
     }
 
+    /**
+     * 身份与权限域Login组件。
+     */
     public static class Login {
         /** 连续失败次数达到该值即锁定，默认 5 次。 */
         private int maxFailures = 5;
@@ -53,6 +66,11 @@ public class IdentityProperties {
             return maxFailures;
         }
 
+        /**
+         * 处理相关数据，入参依次为maxFailures 入参。
+         *
+         * @param maxFailures maxFailures 入参
+         */
         public void setMaxFailures(int maxFailures) {
             this.maxFailures = maxFailures;
         }
@@ -61,11 +79,19 @@ public class IdentityProperties {
             return lockMinutes;
         }
 
+        /**
+         * 处理相关数据，入参依次为lockMinutes 入参。
+         *
+         * @param lockMinutes lockMinutes 入参
+         */
         public void setLockMinutes(int lockMinutes) {
             this.lockMinutes = lockMinutes;
         }
     }
 
+    /**
+     * 身份与权限域Password组件。
+     */
     public static class Password {
         /** 口令历史深度：最近 N 次用过的口令不可复用，默认 5。 */
         private int historySize = 5;
@@ -76,6 +102,11 @@ public class IdentityProperties {
             return historySize;
         }
 
+        /**
+         * 处理相关数据，入参依次为historySize 入参。
+         *
+         * @param historySize historySize 入参
+         */
         public void setHistorySize(int historySize) {
             this.historySize = historySize;
         }
@@ -84,6 +115,11 @@ public class IdentityProperties {
             return maxAgeDays;
         }
 
+        /**
+         * 处理相关数据，入参依次为maxAgeDays 入参。
+         *
+         * @param maxAgeDays maxAgeDays 入参
+         */
         public void setMaxAgeDays(int maxAgeDays) {
             this.maxAgeDays = maxAgeDays;
         }

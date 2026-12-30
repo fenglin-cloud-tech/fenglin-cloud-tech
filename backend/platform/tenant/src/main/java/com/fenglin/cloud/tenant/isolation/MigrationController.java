@@ -1,6 +1,7 @@
 package com.fenglin.cloud.tenant.isolation;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,16 +34,16 @@ public class MigrationController {
         this.migrationService = migrationService;
     }
 
-    @PostMapping("/api/admin/isolation/migrations")
+    @PostMapping({"/api/v1/admin/isolation/migrations", "/api/admin/isolation/migrations"})
     @RequirePermission({"admin.tenant.write"})
     public ResponseEntity<ApiResponse<MigrationView>> create(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody CreateMigrationRequest request) {
+            @Valid @RequestBody CreateMigrationRequest request) {
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(ApiResponse.ok(migrationService.create(request, idempotencyKey)));
     }
 
-    @GetMapping("/api/admin/isolation/migrations")
+    @GetMapping({"/api/v1/admin/isolation/migrations", "/api/admin/isolation/migrations"})
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<MigrationList> list(
             @RequestParam(value = "tenantId", required = false) String tenantId,
@@ -52,29 +53,40 @@ public class MigrationController {
         return ApiResponse.ok(migrationService.list(tenantId, status, page, size));
     }
 
-    @GetMapping("/api/admin/isolation/migrations/{migrationId}")
+    /**
+     * 处理明细，入参依次为migrationId 入参。
+     *
+     * @param migrationId migrationId 入参
+     *
+     * @return 明细
+     */
+    @GetMapping({"/api/v1/admin/isolation/migrations/{migrationId}", "/api/admin/isolation/migrations/{migrationId}"})
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<MigrationDetailView> detail(@PathVariable String migrationId) {
         return ApiResponse.ok(migrationService.detail(migrationId));
     }
 
-    @PostMapping("/api/admin/isolation/migrations/{migrationId}/cutover")
+    @PostMapping({
+            "/api/v1/admin/isolation/migrations/{migrationId}/cutover",
+            "/api/admin/isolation/migrations/{migrationId}/cutover"})
     @RequirePermission({"admin.tenant.write"})
     public ResponseEntity<ApiResponse<MigrationView>> cutover(
             @PathVariable String migrationId,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody CutoverRequest request) {
+            @Valid @RequestBody CutoverRequest request) {
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(ApiResponse.ok(migrationService.cutover(migrationId, request,
                         idempotencyKey)));
     }
 
-    @PostMapping("/api/admin/isolation/migrations/{migrationId}/rollback")
+    @PostMapping({
+            "/api/v1/admin/isolation/migrations/{migrationId}/rollback",
+            "/api/admin/isolation/migrations/{migrationId}/rollback"})
     @RequirePermission({"admin.tenant.write"})
     public ResponseEntity<ApiResponse<MigrationView>> rollback(
             @PathVariable String migrationId,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody RollbackRequest request) {
+            @Valid @RequestBody RollbackRequest request) {
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(ApiResponse.ok(migrationService.rollback(migrationId, request,
                         idempotencyKey)));

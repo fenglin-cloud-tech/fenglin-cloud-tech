@@ -55,6 +55,13 @@ public class IamAccountService {
         this.seatQuotaService = seatQuotaService;
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public IamAccountDtos.AccountResponse provision(IamAccountDtos.ProvisionRequest request) {
         String tenantId = requireTenant();
@@ -162,6 +169,15 @@ public class IamAccountService {
                 "账号 " + user.username() + " 激活完成并设置首个口令，历史令牌已吊销");
     }
 
+    /**
+     * 停用相关数据，入参依次为用户标识、变更原因。
+     *
+     * @param userId 用户标识
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public IamAccountDtos.AccountResponse disable(String userId, String reason) {
         String tenantId = requireTenant();
@@ -178,6 +194,15 @@ public class IamAccountService {
                 binding.employeeId(), null, null, null);
     }
 
+    /**
+     * 更新组织，入参依次为用户标识、请求体。
+     *
+     * @param userId 用户标识
+     *
+     * @param request 请求体
+     *
+     * @return 组织
+     */
     @Transactional
     public IamAccountDtos.AccountResponse updateOrg(String userId, IamAccountDtos.OrgRequest request) {
         String tenantId = requireTenant();
@@ -211,6 +236,9 @@ public class IamAccountService {
         return new IssuedActivation(raw, expiresAt);
     }
 
+    /**
+     * 身份与权限记录，作为身份与权限域内部传递的数据载体。
+     */
     public record IssuedActivation(String rawToken, Instant expiresAt) {
     }
 

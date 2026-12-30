@@ -26,6 +26,11 @@ public class FlRlsAutoConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(FlRlsAutoConfiguration.class);
 
+    /**
+     * 处理租户数据来源。
+     *
+     * @return 租户数据来源
+     */
     @Bean
     public static BeanPostProcessor tenantRlsDataSourcePostProcessor() {
         return new BeanPostProcessor() {

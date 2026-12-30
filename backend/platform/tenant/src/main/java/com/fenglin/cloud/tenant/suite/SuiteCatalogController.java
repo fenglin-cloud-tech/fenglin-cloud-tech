@@ -35,7 +35,7 @@ import com.fenglin.cloud.tenant.suite.SuiteDtos.VersionView;
  */
 @Tag(name = "租户 · SuiteCatalog")
 @RestController
-@RequestMapping("/api/admin/suites")
+@RequestMapping({"/api/v1/admin/suites", "/api/admin/suites"})
 public class SuiteCatalogController {
 
     private final SuiteCatalog catalog;
@@ -102,6 +102,11 @@ public class SuiteCatalogController {
         return ApiResponse.ok(detail(definition));
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     @PostMapping("/reload")
     @RequirePermission({"admin.suite.write"})
     public ApiResponse<ReloadResult> reload() {

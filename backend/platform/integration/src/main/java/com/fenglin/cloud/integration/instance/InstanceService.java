@@ -71,6 +71,13 @@ public class InstanceService {
         this.clock = clock;
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public InstanceView create(CreateRequest request) {
         String tenantId = TenantContext.requireTenantId();
@@ -131,6 +138,19 @@ public class InstanceService {
         return view(repository.find(tenantId, instanceId).orElseThrow());
     }
 
+    /**
+     * 查询列表相关数据，入参依次为状态、连接器编码、页码、每页条数。
+     *
+     * @param status 状态
+     *
+     * @param connectorCode 连接器编码
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public Paged<InstanceView> list(String status, String connectorCode, int page, int size) {
         String tenantId = TenantContext.requireTenantId();
         List<InstanceView> items = repository
@@ -140,10 +160,26 @@ public class InstanceService {
                 new PageInfo(page, size, repository.count(tenantId, status, connectorCode)));
     }
 
+    /**
+     * 获取相关数据，入参依次为实例。
+     *
+     * @param instanceId 实例
+     *
+     * @return 相关数据
+     */
     public InstanceView get(String instanceId) {
         return view(requireInstance(TenantContext.requireTenantId(), instanceId));
     }
 
+    /**
+     * 更新相关数据，入参依次为实例、请求体。
+     *
+     * @param instanceId 实例
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public InstanceView update(String instanceId, UpdateRequest request) {
         String tenantId = TenantContext.requireTenantId();
@@ -171,6 +207,11 @@ public class InstanceService {
         return view(repository.find(tenantId, instanceId).orElseThrow());
     }
 
+    /**
+     * 停用相关数据，入参依次为实例。
+     *
+     * @param instanceId 实例
+     */
     @Transactional
     public void disable(String instanceId) {
         String tenantId = TenantContext.requireTenantId();
@@ -182,6 +223,15 @@ public class InstanceService {
         audit("connector.instance.disable", instanceId, "previousStatus=" + current.status());
     }
 
+    /**
+     * 处理相关数据，入参依次为实例、请求体。
+     *
+     * @param instanceId 实例
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public RotateResult rotate(String instanceId, RotateRequest request) {
         String tenantId = TenantContext.requireTenantId();
@@ -217,15 +267,38 @@ public class InstanceService {
         return new RotateResult(fingerprint, now, overlapMinutes == 0 ? null : oldExpires);
     }
 
+    /**
+     * 处理凭据，入参依次为实例。
+     *
+     * @param instance 实例
+     *
+     * @return 凭据
+     */
     public Map<String, Object> credential(InstanceRepository.InstanceRow instance) {
         return credentialCipher.decrypt(instance.instanceId(), instance.credentialCipher());
     }
 
+    /**
+     * 处理实例，入参依次为租户标识、实例。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param instanceId 实例
+     *
+     * @return 实例
+     */
     public InstanceRepository.InstanceRow requireInstance(String tenantId, String instanceId) {
         return repository.find(tenantId, instanceId)
                 .orElseThrow(() -> ApiException.notFound("连接器实例不存在：" + instanceId));
     }
 
+    /**
+     * 处理视图，入参依次为row 入参。
+     *
+     * @param row row 入参
+     *
+     * @return 视图
+     */
     public InstanceView view(InstanceRepository.InstanceRow row) {
         return new InstanceView(row.instanceId(), row.connectorCode(), row.name(), row.endpoint(),
                 row.status(), row.authType(), row.credentialFp(), row.credentialRotatedAt(),
@@ -234,6 +307,13 @@ public class InstanceService {
                 row.createdAt(), row.updatedAt());
     }
 
+    /**
+     * 处理速率，入参依次为row 入参。
+     *
+     * @param row row 入参
+     *
+     * @return 速率
+     */
     public RateLimit rateLimitOf(InstanceRepository.InstanceRow row) {
         if (row.rateLimitJson() == null || row.rateLimitJson().isBlank()) {
             return new RateLimit(20, 4, null);
@@ -241,6 +321,13 @@ public class InstanceService {
         return json.mapper().convertValue(json.read(row.rateLimitJson()), RateLimit.class);
     }
 
+    /**
+     * 处理相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     *
+     * @return 相关数据
+     */
     public List<String> tagsOf(InstanceRepository.InstanceRow row) {
         if (row.tagsJson() == null || row.tagsJson().isBlank()) {
             return List.of();

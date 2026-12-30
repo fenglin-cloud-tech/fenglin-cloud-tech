@@ -62,6 +62,15 @@ public class ServiceTokenService {
         return issue(properties.getServiceId(), properties.getTokenTtlSeconds());
     }
 
+    /**
+     * 处理相关数据，入参依次为caller 入参、ttlSeconds 入参。
+     *
+     * @param caller caller 入参
+     *
+     * @param ttlSeconds ttlSeconds 入参
+     *
+     * @return 相关数据
+     */
     public String issue(String caller, long ttlSeconds) {
         long expiresAt = Instant.now().getEpochSecond() + ttlSeconds;
         String nonce = randomNonce();

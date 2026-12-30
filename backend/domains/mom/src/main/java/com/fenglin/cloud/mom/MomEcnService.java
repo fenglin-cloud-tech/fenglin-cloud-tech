@@ -51,9 +51,21 @@ public class MomEcnService {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Ecn> ecns(String keyword, String status) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_ecn WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, ecn_no, title, change_reason, change_type, "
+                + "material_id, material_code, material_name, target_bom_id, target_routing_id, status, "
+                + "effective_date, submitted_by, submitted_at, approved_by, approved_at, reject_reason, "
+                + "effective_at, created_by, created_at, updated_at FROM mom_ecn WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -73,13 +85,23 @@ public class MomEcnService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为ecnId 入参。
+     *
+     * @param ecnId ecnId 入参
+     *
+     * @return 相关数据
+     */
     public Ecn ecn(String ecnId) {
         String tenantId = MomSupport.requireTenant();
         return toEcn(tenantId, requireEcn(tenantId, ecnId));
     }
 
     private EcnRow requireEcn(String tenantId, String ecnId) {
-        List<EcnRow> rows = jdbc.query("SELECT * FROM mom_ecn WHERE tenant_id = ? AND id = ?",
+        List<EcnRow> rows = jdbc.query("SELECT id, tenant_id, ecn_no, title, change_reason, change_type, "
+                + "material_id, material_code, material_name, target_bom_id, target_routing_id, status, "
+                + "effective_date, submitted_by, submitted_at, approved_by, approved_at, reject_reason, "
+                + "effective_at, created_by, created_at, updated_at FROM mom_ecn WHERE tenant_id = ? AND id = ?",
                 MomRepository.ECN_MAPPER, tenantId, ecnId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("设计变更单不存在：" + ecnId);
@@ -88,10 +110,19 @@ public class MomEcnService {
     }
 
     private List<EcnLineRow> linesOf(String tenantId, String ecnId) {
-        return jdbc.query("SELECT * FROM mom_ecn_line WHERE tenant_id = ? AND ecn_id = ?"
+        return jdbc.query("SELECT id, tenant_id, ecn_id, line_no, change_action, bom_line_id, component_material_id, "
+                + "component_code, component_name, unit, quantity, loss_rate, substitute_group, substitute_rank, "
+                + "remark, created_at FROM mom_ecn_line WHERE tenant_id = ? AND ecn_id = ?"
                 + " ORDER BY line_no", MomRepository.ECN_LINE_MAPPER, tenantId, ecnId);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ecn create(EcnRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -171,6 +202,15 @@ public class MomEcnService {
         return ecn(id);
     }
 
+    /**
+     * 提交相关数据，入参依次为ecnId 入参、请求体。
+     *
+     * @param ecnId ecnId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ecn submit(String ecnId, MomActionRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -187,6 +227,15 @@ public class MomEcnService {
         return ecn(ecnId);
     }
 
+    /**
+     * 审批通过相关数据，入参依次为ecnId 入参、请求体。
+     *
+     * @param ecnId ecnId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ecn approve(String ecnId, MomActionRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -203,6 +252,15 @@ public class MomEcnService {
         return ecn(ecnId);
     }
 
+    /**
+     * 驳回相关数据，入参依次为ecnId 入参、请求体。
+     *
+     * @param ecnId ecnId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ecn reject(String ecnId, MomActionRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -297,7 +355,9 @@ public class MomEcnService {
         if (bomLineId == null || bomLineId.isBlank()) {
             throw ApiException.badRequest("变更明细缺少目标 BOM 行");
         }
-        List<BomLineRow> rows = jdbc.query("SELECT * FROM mom_bom_line"
+        List<BomLineRow> rows = jdbc.query("SELECT id, tenant_id, bom_id, line_no, component_material_id, "
+                + "component_code, component_name, unit, quantity, loss_rate, substitute_group, substitute_rank, "
+                + "remark, created_at, updated_at FROM mom_bom_line"
                         + " WHERE tenant_id = ? AND bom_id = ? AND id = ?",
                 MomRepository.BOM_LINE_MAPPER, tenantId, bomId, bomLineId);
         if (rows.isEmpty()) {

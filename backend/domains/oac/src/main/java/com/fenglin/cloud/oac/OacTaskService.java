@@ -106,6 +106,13 @@ public class OacTaskService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为任务。
+     *
+     * @param taskId 任务
+     *
+     * @return 明细
+     */
     public TaskDetail detail(String taskId) {
         String tenantId = OacSupport.requireTenant();
         TaskRow row = require(tenantId, taskId);
@@ -113,6 +120,13 @@ public class OacTaskService {
         return detailDto(row, comments(tenantId, taskId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TaskDetail create(TaskRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -149,6 +163,15 @@ public class OacTaskService {
         return detailDto(created, List.of());
     }
 
+    /**
+     * 更新相关数据，入参依次为任务、请求体。
+     *
+     * @param taskId 任务
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TaskDetail update(String taskId, TaskRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -204,12 +227,28 @@ public class OacTaskService {
         return detailDto(updated, comments(tenantId, taskId));
     }
 
+    /**
+     * 处理相关数据，入参依次为任务。
+     *
+     * @param taskId 任务
+     *
+     * @return 相关数据
+     */
     public List<TaskComment> comments(String taskId) {
         String tenantId = OacSupport.requireTenant();
         requireVisible(require(tenantId, taskId));
         return comments(tenantId, taskId);
     }
 
+    /**
+     * 处理相关数据，入参依次为任务、请求体。
+     *
+     * @param taskId 任务
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TaskComment comment(String taskId, CommentRequest request) {
         String tenantId = OacSupport.requireTenant();

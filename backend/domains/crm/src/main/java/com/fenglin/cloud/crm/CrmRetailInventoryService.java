@@ -48,9 +48,20 @@ public class CrmRetailInventoryService {
 
     // ---------------------------------------------------------------- 库存查询与维护
 
+    /**
+     * 处理相关数据，入参依次为存储、编码。
+     *
+     * @param storeId 存储
+     *
+     * @param skuCode 编码
+     *
+     * @return 相关数据
+     */
     public List<Stock> stocks(String storeId, String skuCode) {
         String tenantId = CrmSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM crm_retail_inventory WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, store_id, store_name, sku_code, sku_name, "
+                + "on_hand_quantity, reserved_quantity, available_quantity, sold_quantity, unit_cost, created_at, "
+                + "updated_at FROM crm_retail_inventory WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (storeId != null && !storeId.isBlank()) {
@@ -66,6 +77,15 @@ public class CrmRetailInventoryService {
                 .map(this::toStock).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为存储、编码。
+     *
+     * @param storeId 存储
+     *
+     * @param skuCode 编码
+     *
+     * @return 相关数据
+     */
     public Stock stock(String storeId, String skuCode) {
         String tenantId = CrmSupport.requireTenant();
         return toStock(requireStock(tenantId, storeId, skuCode));
@@ -86,7 +106,9 @@ public class CrmRetailInventoryService {
         BigDecimal unitCost = CrmRetailSupport.nonNegativeQty(request.unitCost(), "单位成本");
         Timestamp now = Timestamp.from(Instant.now());
         List<StockRow> existing = jdbc.query("""
-                SELECT * FROM crm_retail_inventory WHERE tenant_id = ? AND store_id = ?
+                SELECT id, tenant_id, store_id, store_name, sku_code, sku_name, on_hand_quantity, reserved_quantity,
+                       available_quantity, sold_quantity, unit_cost, created_at,
+                       updated_at FROM crm_retail_inventory WHERE tenant_id = ? AND store_id = ?
                     AND sku_code = ?
                 """, CrmRetailRepository.STOCK_MAPPER, tenantId, storeId, skuCode);
         if (existing.isEmpty()) {
@@ -195,9 +217,22 @@ public class CrmRetailInventoryService {
         }
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、存储、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param storeId 存储
+     *
+     * @param skuCode 编码
+     *
+     * @return 相关数据
+     */
     public Optional<StockRow> findStock(String tenantId, String storeId, String skuCode) {
         return jdbc.query("""
-                SELECT * FROM crm_retail_inventory WHERE tenant_id = ? AND store_id = ?
+                SELECT id, tenant_id, store_id, store_name, sku_code, sku_name, on_hand_quantity, reserved_quantity,
+                       available_quantity, sold_quantity, unit_cost, created_at,
+                       updated_at FROM crm_retail_inventory WHERE tenant_id = ? AND store_id = ?
                     AND sku_code = ?
                 """, CrmRetailRepository.STOCK_MAPPER, tenantId, storeId, skuCode).stream().findFirst();
     }
@@ -255,10 +290,20 @@ public class CrmRetailInventoryService {
 
     // ---------------------------------------------------------------- 渠道库存对账
 
+    /**
+     * 处理相关数据，入参依次为存储。
+     *
+     * @param storeId 存储
+     *
+     * @return 相关数据
+     */
     public List<Recon> recons(String storeId) {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder sql = new StringBuilder(
-                "SELECT * FROM crm_retail_inventory_recon WHERE tenant_id = ?");
+                "SELECT id, tenant_id, recon_no, store_id, store_name, business_date, status, line_count, "
+                        + "system_quantity, channel_quantity, diff_quantity, diff_amount, remark, created_by, "
+                        + "created_at, updated_at, confirmed_at, "
+                        + "confirmed_by FROM crm_retail_inventory_recon WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (storeId != null && !storeId.isBlank()) {
@@ -270,12 +315,26 @@ public class CrmRetailInventoryService {
                 .map(row -> toRecon(row, List.of())).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为reconId 入参。
+     *
+     * @param reconId reconId 入参
+     *
+     * @return 相关数据
+     */
     public Recon recon(String reconId) {
         String tenantId = CrmSupport.requireTenant();
         ReconRow row = requireRecon(tenantId, reconId);
         return toRecon(row, reconLines(tenantId, reconId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Recon reconcile(ReconRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -404,14 +463,19 @@ public class CrmRetailInventoryService {
     }
 
     private ReconRow requireRecon(String tenantId, String reconId) {
-        return jdbc.query("SELECT * FROM crm_retail_inventory_recon WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, recon_no, store_id, store_name, business_date, status, line_count, "
+                + "system_quantity, channel_quantity, diff_quantity, diff_amount, remark, created_by, created_at, "
+                + "updated_at, confirmed_at, "
+                + "confirmed_by FROM crm_retail_inventory_recon WHERE tenant_id = ? AND id = ?",
                         CrmRetailRepository.RECON_MAPPER, tenantId, reconId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("库存对账单不存在"));
     }
 
     private List<ReconLineRow> reconLines(String tenantId, String reconId) {
         return jdbc.query("""
-                SELECT * FROM crm_retail_inventory_recon_line WHERE tenant_id = ? AND recon_id = ?
+                SELECT id, tenant_id, recon_id, sku_code, sku_name, system_quantity, channel_quantity, diff_quantity,
+                       unit_cost, diff_amount, reason,
+                       created_at FROM crm_retail_inventory_recon_line WHERE tenant_id = ? AND recon_id = ?
                 ORDER BY sku_code
                 """, CrmRetailRepository.RECON_LINE_MAPPER, tenantId, reconId);
     }

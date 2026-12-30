@@ -51,6 +51,17 @@ public class MappingService {
         this.json = json;
     }
 
+    /**
+     * 保存相关数据，入参依次为实例、编码、文档。
+     *
+     * @param instanceId 实例
+     *
+     * @param objectCode 编码
+     *
+     * @param document 文档
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MappingDocument save(String instanceId, String objectCode, MappingDocument document) {
         String tenantId = TenantContext.requireTenantId();
@@ -93,6 +104,17 @@ public class MappingService {
         return versioned;
     }
 
+    /**
+     * 处理相关数据，入参依次为实例、编码、direction 入参。
+     *
+     * @param instanceId 实例
+     *
+     * @param objectCode 编码
+     *
+     * @param direction direction 入参
+     *
+     * @return 相关数据
+     */
     public MappingDocument active(String instanceId, String objectCode, String direction) {
         String tenantId = TenantContext.requireTenantId();
         String resolved = direction == null || direction.isBlank() ? "INBOUND"
@@ -103,6 +125,17 @@ public class MappingService {
                         "映射不存在或未生效：" + objectCode + "/" + resolved));
     }
 
+    /**
+     * 校验相关数据，入参依次为实例、编码、direction 入参。
+     *
+     * @param instanceId 实例
+     *
+     * @param objectCode 编码
+     *
+     * @param direction direction 入参
+     *
+     * @return 相关数据
+     */
     public ValidationResult validate(String instanceId, String objectCode, String direction) {
         String tenantId = TenantContext.requireTenantId();
         InstanceRepository.InstanceRow instance = requireInstance(tenantId, instanceId);
@@ -122,6 +155,17 @@ public class MappingService {
         return result;
     }
 
+    /**
+     * 处理相关数据，入参依次为实例、编码、请求体。
+     *
+     * @param instanceId 实例
+     *
+     * @param objectCode 编码
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public MappingPreview preview(String instanceId, String objectCode, PreviewRequest request) {
         String tenantId = TenantContext.requireTenantId();
         String direction = request.direction() == null || request.direction().isBlank()

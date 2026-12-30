@@ -34,6 +34,13 @@ public class EndpointPolicy {
         this.properties = properties;
     }
 
+    /**
+     * 校验实例端点，入参依次为端点、档案。
+     *
+     * @param endpoint 端点
+     *
+     * @param networkProfile 档案
+     */
     public void validateInstanceEndpoint(String endpoint, String networkProfile) {
         if (endpoint == null || endpoint.isBlank() || endpoint.length() > 500) {
             throw IntegrationErrors.invalidInstance("endpoint 必填且长度不超过 500");
@@ -55,6 +62,11 @@ public class EndpointPolicy {
         checkEgress(host);
     }
 
+    /**
+     * 校验回调，入参依次为url 入参。
+     *
+     * @param url url 入参
+     */
     public void validateWebhookUrl(String url) {
         if (url == null || url.isBlank() || url.length() > 500) {
             throw IntegrationErrors.invalidInstance("Webhook url 必填且长度不超过 500");

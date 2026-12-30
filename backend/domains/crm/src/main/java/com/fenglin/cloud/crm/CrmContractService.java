@@ -115,7 +115,10 @@ public class CrmContractService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Contract> items = jdbc.query("SELECT * FROM crm_sales_contract" + where
+        List<Contract> items = jdbc.query("SELECT id, tenant_id, contract_no, name, account_id, account_name, "
+                + "opportunity_id, quote_id, grc_contract_id, amount, currency, status, owner_id, owner_name, "
+                + "sign_date, start_date, end_date, signed_by, signed_at, terminated_reason, remark, created_by, "
+                + "created_at, updated_at, grc_sync_status FROM crm_sales_contract" + where
                         + " ORDER BY contract_no DESC LIMIT ? OFFSET ?",
                 CrmRepository.CONTRACT_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toContract(row, null, null)).toList();
@@ -123,6 +126,13 @@ public class CrmContractService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 明细
+     */
     public Contract detail(String contractId) {
         String tenantId = CrmSupport.requireTenant();
         ContractRow row = requireContract(tenantId, contractId);
@@ -131,6 +141,13 @@ public class CrmContractService {
 
     // ---------------------------------------------------------------- 建档
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract create(ContractRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -219,6 +236,15 @@ public class CrmContractService {
                 installments(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract update(String contractId, ContractRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -305,6 +331,13 @@ public class CrmContractService {
 
     // ---------------------------------------------------------------- 状态机
 
+    /**
+     * 提交相关数据，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract submit(String contractId) {
         String tenantId = CrmSupport.requireTenant();
@@ -362,16 +395,39 @@ public class CrmContractService {
         return toContract(signed, terms(tenantId, contractId), installments(tenantId, contractId));
     }
 
+    /**
+     * 处理相关数据，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract perform(String contractId) {
         return transit(contractId, "SIGNED", "PERFORMING", "开始履约", "CRM_CONTRACT_PERFORM");
     }
 
+    /**
+     * 处理相关数据，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract complete(String contractId) {
         return transit(contractId, "PERFORMING", "COMPLETED", "完成履约", "CRM_CONTRACT_COMPLETE");
     }
 
+    /**
+     * 处理相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract terminate(String contractId, CrmActionRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -476,7 +532,10 @@ public class CrmContractService {
     // ---------------------------------------------------------------- 内部方法
 
     ContractRow requireContract(String tenantId, String contractId) {
-        return jdbc.query("SELECT * FROM crm_sales_contract WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, contract_no, name, account_id, account_name, opportunity_id, "
+                + "quote_id, grc_contract_id, amount, currency, status, owner_id, owner_name, sign_date, start_date, "
+                + "end_date, signed_by, signed_at, terminated_reason, remark, created_by, created_at, updated_at, "
+                + "grc_sync_status FROM crm_sales_contract WHERE tenant_id = ? AND id = ?",
                         CrmRepository.CONTRACT_MAPPER, tenantId, contractId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("销售合同不存在：" + contractId));
     }
@@ -490,7 +549,8 @@ public class CrmContractService {
 
     private List<InstallmentRow> installments(String tenantId, String contractId) {
         return jdbc.query("""
-                        SELECT * FROM crm_contract_installment
+                        SELECT id, tenant_id, contract_id, seq_no, name, amount, due_date, status, paid_at, remark,
+                               created_at FROM crm_contract_installment
                         WHERE tenant_id = ? AND contract_id = ? ORDER BY seq_no
                         """, CrmRepository.INSTALLMENT_MAPPER, tenantId, contractId);
     }

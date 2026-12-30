@@ -19,7 +19,7 @@ import com.fenglin.cloud.integration.support.Pages.Paged;
  */
 @Tag(name = "集成中台 · ConnectorCatalog")
 @RestController
-@RequestMapping("/api/admin/connectors/catalog")
+@RequestMapping({"/api/v1/admin/connectors/catalog", "/api/admin/connectors/catalog"})
 @RequirePermission({"admin.connector.read"})
 public class ConnectorCatalogController {
 
@@ -40,6 +40,13 @@ public class ConnectorCatalogController {
                 Pages.page(page, 1), Pages.size(size, 20)));
     }
 
+    /**
+     * 处理明细，入参依次为连接器编码。
+     *
+     * @param connectorCode 连接器编码
+     *
+     * @return 明细
+     */
     @GetMapping("/{connectorCode}")
     public ApiResponse<CatalogDetail> detail(@PathVariable String connectorCode) {
         return ApiResponse.ok(service.detail(connectorCode));

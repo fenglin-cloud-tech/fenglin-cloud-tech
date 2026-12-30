@@ -14,9 +14,23 @@ public final class SearchAclSql {
     private SearchAclSql() {
     }
 
+    /**
+     * 统一搜索记录，作为统一搜索域内部传递的数据载体。
+     */
     public record Predicate(String where, List<Object> params) {
     }
 
+    /**
+     * 构建相关数据，入参依次为访问控制、types 入参、filters 入参。
+     *
+     * @param acl 访问控制
+     *
+     * @param types types 入参
+     *
+     * @param filters filters 入参
+     *
+     * @return 相关数据
+     */
     public static Predicate build(SearchAcl acl, Collection<String> types, SearchFilters filters) {
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
         List<Object> params = new ArrayList<>();
@@ -150,6 +164,13 @@ public final class SearchAclSql {
         where.append(" AND ").append(clause);
     }
 
+    /**
+     * 处理相关数据，入参依次为count 入参。
+     *
+     * @param count count 入参
+     *
+     * @return 相关数据
+     */
     public static String placeholders(int count) {
         StringBuilder builder = new StringBuilder();
         for (int i = 0; i < count; i++) {

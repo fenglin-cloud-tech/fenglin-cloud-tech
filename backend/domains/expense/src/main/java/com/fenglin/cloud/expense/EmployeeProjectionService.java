@@ -30,6 +30,13 @@ public class EmployeeProjectionService {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 保存相关数据，入参依次为投影、来源事件。
+     *
+     * @param projection 投影
+     *
+     * @param sourceEventId 来源事件
+     */
     @Transactional
     public void upsert(Projection projection, String sourceEventId) {
         if (projection == null || projection.tenantId() == null || projection.employeeId() == null) {
@@ -77,6 +84,15 @@ public class EmployeeProjectionService {
         }
     }
 
+    /**
+     * 查询员工，入参依次为租户标识、员工标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 员工
+     */
     public Optional<Projection> findByEmployeeId(String tenantId, String employeeId) {
         if (employeeId == null || employeeId.isBlank()) {
             return Optional.empty();
@@ -89,6 +105,15 @@ public class EmployeeProjectionService {
                 (rs, i) -> map(rs), tenantId, employeeId).stream().findFirst();
     }
 
+    /**
+     * 查询身份，入参依次为租户标识、身份。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param iamUserId 身份
+     *
+     * @return 身份
+     */
     public Optional<Projection> findByIamUserId(String tenantId, String iamUserId) {
         if (iamUserId == null || iamUserId.isBlank()) {
             return Optional.empty();
@@ -101,6 +126,13 @@ public class EmployeeProjectionService {
                 (rs, i) -> map(rs), tenantId, iamUserId).stream().findFirst();
     }
 
+    /**
+     * 查询租户，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 租户
+     */
     public List<Projection> findByTenant(String tenantId) {
         return jdbc.query("""
                         SELECT tenant_id, employee_id, employee_no, name, iam_user_id, department_id,
@@ -110,6 +142,13 @@ public class EmployeeProjectionService {
                 (rs, i) -> map(rs), tenantId);
     }
 
+    /**
+     * 处理同步，入参依次为projections 入参。
+     *
+     * @param projections projections 入参
+     *
+     * @return 同步
+     */
     @Transactional
     public int replaceFromSync(List<Projection> projections) {
         int count = 0;
@@ -128,6 +167,9 @@ public class EmployeeProjectionService {
                 rs.getString("status"));
     }
 
+    /**
+     * 投影记录，作为费用报销域内部传递的数据载体。
+     */
     public record Projection(String tenantId, String employeeId, String employeeNo, String name,
                              String iamUserId, String departmentId, String departmentName,
                              String costCenter, String managerId, String managerName, String status) {

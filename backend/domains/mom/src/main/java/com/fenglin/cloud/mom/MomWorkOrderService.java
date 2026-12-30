@@ -61,9 +61,23 @@ public class MomWorkOrderService {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态、plantId 入参。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @param plantId plantId 入参
+     *
+     * @return 相关数据
+     */
     public List<ProductionOrder> orders(String keyword, String status, String plantId) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_production_order WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, order_no, material_id, material_code, "
+                + "material_name, unit, plant_id, quantity, status, planned_start_date, planned_end_date, "
+                + "source_type, source_ref, mps_id, mrp_run_id, planned_order_id, released_by, released_at, "
+                + "closed_at, remark, created_at, updated_at FROM mom_production_order WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -88,6 +102,13 @@ public class MomWorkOrderService {
                 .toList();
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     public ProductionOrder order(String orderId) {
         String tenantId = MomSupport.requireTenant();
         return toOrder(tenantId, requireOrder(tenantId, orderId));
@@ -95,7 +116,10 @@ public class MomWorkOrderService {
 
     OrderRow requireOrder(String tenantId, String orderId) {
         List<OrderRow> rows = jdbc.query(
-                "SELECT * FROM mom_production_order WHERE tenant_id = ? AND id = ?",
+                "SELECT id, tenant_id, order_no, material_id, material_code, material_name, unit, plant_id, "
+                        + "quantity, status, planned_start_date, planned_end_date, source_type, source_ref, mps_id, "
+                        + "mrp_run_id, planned_order_id, released_by, released_at, closed_at, remark, created_at, "
+                        + "updated_at FROM mom_production_order WHERE tenant_id = ? AND id = ?",
                 MomRepository.ORDER_MAPPER, tenantId, orderId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("生产工单不存在：" + orderId);
@@ -104,11 +128,20 @@ public class MomWorkOrderService {
     }
 
     List<OrderLineRow> linesOf(String tenantId, String orderId) {
-        return jdbc.query("SELECT * FROM mom_production_order_line WHERE tenant_id = ?"
+        return jdbc.query("SELECT id, tenant_id, order_id, line_no, line_type, material_id, material_code, "
+                + "material_name, unit, required_qty, issued_qty, operation_seq, "
+                + "remark FROM mom_production_order_line WHERE tenant_id = ?"
                 + " AND order_id = ? ORDER BY line_no", MomRepository.ORDER_LINE_MAPPER, tenantId,
                 orderId);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ProductionOrder create(ProductionOrderRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -128,7 +161,9 @@ public class MomWorkOrderService {
         String plannedOrderId = null;
 
         if (request.plannedOrderId() != null && !request.plannedOrderId().isBlank()) {
-            List<PlannedOrderRow> rows = jdbc.query("SELECT * FROM mom_planned_order"
+            List<PlannedOrderRow> rows = jdbc.query("SELECT id, tenant_id, run_id, order_no, material_id, "
+                    + "material_code, material_name, unit, order_type, quantity, start_date, due_date, status, "
+                    + "source_type, source_ref, created_at FROM mom_planned_order"
                             + " WHERE tenant_id = ? AND id = ?", MomRepository.PLANNED_ORDER_MAPPER,
                     tenantId, request.plannedOrderId().trim());
             if (rows.isEmpty()) {
@@ -238,6 +273,15 @@ public class MomWorkOrderService {
         return order(orderId);
     }
 
+    /**
+     * 取消相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ProductionOrder cancel(String orderId, MomActionRequest request) {
         String tenantId = MomSupport.requireTenant();

@@ -70,6 +70,11 @@ public class OacKnowledgeService {
         this.audit = audit;
     }
 
+    /**
+     * 处理元数据。
+     *
+     * @return 元数据
+     */
     public KnowledgeMetaOptions metaOptions() {
         return new KnowledgeMetaOptions(
                 options(OacSupport.VISIBILITIES, OacSupport::visibilityLabel),
@@ -79,6 +84,11 @@ public class OacKnowledgeService {
 
     // ---------------------------------------------------------------- 空间与分类
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<KnowledgeSpace> spaces() {
         String tenantId = OacSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE s.tenant_id = ?");
@@ -103,6 +113,13 @@ public class OacKnowledgeService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public KnowledgeSpace createSpace(KnowledgeSpaceRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -133,6 +150,13 @@ public class OacKnowledgeService {
         return toSpace(requireSpace(tenantId, id));
     }
 
+    /**
+     * 处理相关数据，入参依次为spaceId 入参。
+     *
+     * @param spaceId spaceId 入参
+     *
+     * @return 相关数据
+     */
     public List<KnowledgeCategory> categories(String spaceId) {
         String tenantId = OacSupport.requireTenant();
         SpaceRow space = requireSpace(tenantId, spaceId);
@@ -145,6 +169,15 @@ public class OacKnowledgeService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为spaceId 入参、请求体。
+     *
+     * @param spaceId spaceId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public KnowledgeCategory createCategory(String spaceId, KnowledgeCategoryRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -179,11 +212,29 @@ public class OacKnowledgeService {
         return query(spaceId, categoryId, status, visibility, keyword, page, size);
     }
 
+    /**
+     * 检索相关数据，入参依次为检索关键字、页码、每页条数。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public ArticlePage search(String keyword, String page, String size) {
         String resolved = OacSupport.requireText(keyword, "搜索关键字");
         return query(null, null, null, null, resolved, page, size);
     }
 
+    /**
+     * 处理明细，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 明细
+     */
     @Transactional
     public ArticleDetail detail(String articleId) {
         String tenantId = OacSupport.requireTenant();
@@ -197,6 +248,13 @@ public class OacKnowledgeService {
         return toDetail(row, attachments);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ArticleDetail create(ArticleRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -237,6 +295,15 @@ public class OacKnowledgeService {
         return detail(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为articleId 入参、请求体。
+     *
+     * @param articleId articleId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ArticleDetail update(String articleId, ArticleRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -295,6 +362,13 @@ public class OacKnowledgeService {
         return detail(articleId);
     }
 
+    /**
+     * 提交相关数据，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ArticleDetail submit(String articleId) {
         String tenantId = OacSupport.requireTenant();
@@ -315,6 +389,13 @@ public class OacKnowledgeService {
         return detail(articleId);
     }
 
+    /**
+     * 发布相关数据，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ArticleDetail publish(String articleId) {
         String tenantId = OacSupport.requireTenant();
@@ -336,6 +417,15 @@ public class OacKnowledgeService {
         return detail(articleId);
     }
 
+    /**
+     * 驳回相关数据，入参依次为articleId 入参、请求体。
+     *
+     * @param articleId articleId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ArticleDetail reject(String articleId, RejectRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -358,12 +448,28 @@ public class OacKnowledgeService {
         return detail(articleId);
     }
 
+    /**
+     * 处理相关数据，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 相关数据
+     */
     public List<ArticleVersion> versions(String articleId) {
         String tenantId = OacSupport.requireTenant();
         requireReadable(require(tenantId, articleId));
         return listVersions(tenantId, articleId);
     }
 
+    /**
+     * 处理相关数据，入参依次为articleId 入参、versionNo 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @param versionNo versionNo 入参
+     *
+     * @return 相关数据
+     */
     public ArticleVersion version(String articleId, int versionNo) {
         String tenantId = OacSupport.requireTenant();
         requireReadable(require(tenantId, articleId));
@@ -382,12 +488,28 @@ public class OacKnowledgeService {
 
     // ---------------------------------------------------------------- 评论
 
+    /**
+     * 处理相关数据，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 相关数据
+     */
     public List<KnowledgeComment> comments(String articleId) {
         String tenantId = OacSupport.requireTenant();
         requireReadable(require(tenantId, articleId));
         return listComments(tenantId, articleId);
     }
 
+    /**
+     * 处理相关数据，入参依次为articleId 入参、请求体。
+     *
+     * @param articleId articleId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public KnowledgeComment comment(String articleId, KnowledgeCommentRequest request) {
         String tenantId = OacSupport.requireTenant();

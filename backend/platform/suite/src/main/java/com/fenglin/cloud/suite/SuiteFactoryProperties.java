@@ -29,6 +29,11 @@ public class SuiteFactoryProperties {
         return storageDir;
     }
 
+    /**
+     * 处理相关数据，入参依次为storageDir 入参。
+     *
+     * @param storageDir storageDir 入参
+     */
     public void setStorageDir(String storageDir) {
         this.storageDir = storageDir;
     }
@@ -37,6 +42,11 @@ public class SuiteFactoryProperties {
         return publicBaseUrl;
     }
 
+    /**
+     * 处理相关数据，入参依次为publicBaseUrl 入参。
+     *
+     * @param publicBaseUrl publicBaseUrl 入参
+     */
     public void setPublicBaseUrl(String publicBaseUrl) {
         this.publicBaseUrl = publicBaseUrl;
     }
@@ -45,6 +55,11 @@ public class SuiteFactoryProperties {
         return platformVersion;
     }
 
+    /**
+     * 处理平台，入参依次为平台。
+     *
+     * @param platformVersion 平台
+     */
     public void setPlatformVersion(String platformVersion) {
         this.platformVersion = platformVersion;
     }
@@ -53,6 +68,11 @@ public class SuiteFactoryProperties {
         return sandboxTenantId;
     }
 
+    /**
+     * 处理租户，入参依次为租户。
+     *
+     * @param sandboxTenantId 租户
+     */
     public void setSandboxTenantId(String sandboxTenantId) {
         this.sandboxTenantId = sandboxTenantId;
     }
@@ -61,6 +81,11 @@ public class SuiteFactoryProperties {
         return uploadTtlSeconds;
     }
 
+    /**
+     * 处理相关数据，入参依次为uploadTtlSeconds 入参。
+     *
+     * @param uploadTtlSeconds uploadTtlSeconds 入参
+     */
     public void setUploadTtlSeconds(long uploadTtlSeconds) {
         this.uploadTtlSeconds = uploadTtlSeconds;
     }
@@ -69,6 +94,11 @@ public class SuiteFactoryProperties {
         return exportTtlSeconds;
     }
 
+    /**
+     * 处理相关数据，入参依次为exportTtlSeconds 入参。
+     *
+     * @param exportTtlSeconds exportTtlSeconds 入参
+     */
     public void setExportTtlSeconds(long exportTtlSeconds) {
         this.exportTtlSeconds = exportTtlSeconds;
     }
@@ -77,6 +107,11 @@ public class SuiteFactoryProperties {
         return maxArchiveBytes;
     }
 
+    /**
+     * 处理档案，入参依次为档案。
+     *
+     * @param maxArchiveBytes 档案
+     */
     public void setMaxArchiveBytes(long maxArchiveBytes) {
         this.maxArchiveBytes = maxArchiveBytes;
     }
@@ -85,6 +120,11 @@ public class SuiteFactoryProperties {
         return maxUncompressedBytes;
     }
 
+    /**
+     * 处理相关数据，入参依次为maxUncompressedBytes 入参。
+     *
+     * @param maxUncompressedBytes maxUncompressedBytes 入参
+     */
     public void setMaxUncompressedBytes(long maxUncompressedBytes) {
         this.maxUncompressedBytes = maxUncompressedBytes;
     }
@@ -93,6 +133,11 @@ public class SuiteFactoryProperties {
         return maxConfigFileBytes;
     }
 
+    /**
+     * 处理配置文件，入参依次为配置文件。
+     *
+     * @param maxConfigFileBytes 配置文件
+     */
     public void setMaxConfigFileBytes(long maxConfigFileBytes) {
         this.maxConfigFileBytes = maxConfigFileBytes;
     }
@@ -101,6 +146,11 @@ public class SuiteFactoryProperties {
         return tenantBaseUrl;
     }
 
+    /**
+     * 处理租户，入参依次为租户。
+     *
+     * @param tenantBaseUrl 租户
+     */
     public void setTenantBaseUrl(String tenantBaseUrl) {
         this.tenantBaseUrl = tenantBaseUrl;
     }
@@ -113,6 +163,11 @@ public class SuiteFactoryProperties {
         return trustedKeys;
     }
 
+    /**
+     * 处理相关数据，入参依次为trustedKeys 入参。
+     *
+     * @param trustedKeys trustedKeys 入参
+     */
     public void setTrustedKeys(List<TrustedKey> trustedKeys) {
         this.trustedKeys = trustedKeys;
     }
@@ -121,6 +176,9 @@ public class SuiteFactoryProperties {
         return exportSigning;
     }
 
+    /**
+     * 套件域导入组件。
+     */
     public static class ImportSettings {
         private String mode = "ASYNC";
         private int workerCore = 2;
@@ -131,6 +189,11 @@ public class SuiteFactoryProperties {
             return mode;
         }
 
+        /**
+         * 处理相关数据，入参依次为mode 入参。
+         *
+         * @param mode mode 入参
+         */
         public void setMode(String mode) {
             this.mode = mode;
         }
@@ -139,6 +202,11 @@ public class SuiteFactoryProperties {
             return workerCore;
         }
 
+        /**
+         * 处理相关数据，入参依次为workerCore 入参。
+         *
+         * @param workerCore workerCore 入参
+         */
         public void setWorkerCore(int workerCore) {
             this.workerCore = workerCore;
         }
@@ -147,6 +215,11 @@ public class SuiteFactoryProperties {
             return workerMax;
         }
 
+        /**
+         * 处理相关数据，入参依次为workerMax 入参。
+         *
+         * @param workerMax workerMax 入参
+         */
         public void setWorkerMax(int workerMax) {
             this.workerMax = workerMax;
         }
@@ -155,11 +228,19 @@ public class SuiteFactoryProperties {
             return workerQueue;
         }
 
+        /**
+         * 处理相关数据，入参依次为workerQueue 入参。
+         *
+         * @param workerQueue workerQueue 入参
+         */
         public void setWorkerQueue(int workerQueue) {
             this.workerQueue = workerQueue;
         }
     }
 
+    /**
+     * 套件域密钥组件。
+     */
     public static class TrustedKey {
         private String keyId;
         private String algorithm = "SM2-SM3";
@@ -170,6 +251,11 @@ public class SuiteFactoryProperties {
             return keyId;
         }
 
+        /**
+         * 处理密钥，入参依次为密钥。
+         *
+         * @param keyId 密钥
+         */
         public void setKeyId(String keyId) {
             this.keyId = keyId;
         }
@@ -178,6 +264,11 @@ public class SuiteFactoryProperties {
             return algorithm;
         }
 
+        /**
+         * 处理相关数据，入参依次为algorithm 入参。
+         *
+         * @param algorithm algorithm 入参
+         */
         public void setAlgorithm(String algorithm) {
             this.algorithm = algorithm;
         }
@@ -186,6 +277,11 @@ public class SuiteFactoryProperties {
             return publicKey;
         }
 
+        /**
+         * 处理密钥，入参依次为密钥。
+         *
+         * @param publicKey 密钥
+         */
         public void setPublicKey(String publicKey) {
             this.publicKey = publicKey;
         }
@@ -194,11 +290,19 @@ public class SuiteFactoryProperties {
             return publisherId;
         }
 
+        /**
+         * 处理相关数据，入参依次为publisherId 入参。
+         *
+         * @param publisherId publisherId 入参
+         */
         public void setPublisherId(String publisherId) {
             this.publisherId = publisherId;
         }
     }
 
+    /**
+     * 套件域ExportSigning组件。
+     */
     public static class ExportSigning {
         private String keyId = "";
         private String algorithm = "Ed25519";
@@ -208,6 +312,11 @@ public class SuiteFactoryProperties {
             return keyId;
         }
 
+        /**
+         * 处理密钥，入参依次为密钥。
+         *
+         * @param keyId 密钥
+         */
         public void setKeyId(String keyId) {
             this.keyId = keyId;
         }
@@ -216,6 +325,11 @@ public class SuiteFactoryProperties {
             return algorithm;
         }
 
+        /**
+         * 处理相关数据，入参依次为algorithm 入参。
+         *
+         * @param algorithm algorithm 入参
+         */
         public void setAlgorithm(String algorithm) {
             this.algorithm = algorithm;
         }
@@ -224,6 +338,11 @@ public class SuiteFactoryProperties {
             return privateKey;
         }
 
+        /**
+         * 处理密钥，入参依次为密钥。
+         *
+         * @param privateKey 密钥
+         */
         public void setPrivateKey(String privateKey) {
             this.privateKey = privateKey;
         }

@@ -30,6 +30,13 @@ public final class Jcs {
     private Jcs() {
     }
 
+    /**
+     * 解析相关数据，入参依次为JSON。
+     *
+     * @param json JSON
+     *
+     * @return 相关数据
+     */
     public static JsonNode parse(String json) {
         try {
             return MAPPER.readTree(json);
@@ -38,12 +45,26 @@ public final class Jcs {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为node 入参。
+     *
+     * @param node node 入参
+     *
+     * @return 相关数据
+     */
     public static String canonicalize(JsonNode node) {
         StringBuilder out = new StringBuilder(256);
         write(node, out);
         return out.toString();
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static String canonicalize(Object value) {
         return canonicalize(MAPPER.valueToTree(value));
     }
@@ -63,10 +84,24 @@ public final class Jcs {
         return canonicalize(manifest);
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static String sha256Hex(String value) {
         return sha256Hex(value.getBytes(StandardCharsets.UTF_8));
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static String sha256Hex(byte[] value) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -76,6 +111,13 @@ public final class Jcs {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为manifest 入参。
+     *
+     * @param manifest manifest 入参
+     *
+     * @return 相关数据
+     */
     public static String checksum(JsonNode manifest) {
         return sha256Hex(canonicalizeWithoutSignature(manifest));
     }

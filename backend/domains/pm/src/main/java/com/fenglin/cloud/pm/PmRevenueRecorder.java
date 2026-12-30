@@ -59,7 +59,9 @@ class PmRevenueRecorder {
                 PmSupport.trimToNull(milestoneId), PmSupport.ratio(percent, "确认比例"),
                 PmSupport.amount(amount), recognizedOn, PmSupport.trimToNull(remark),
                 PmSupport.operatorId(), now);
-        RevenueRow row = jdbc.query("SELECT * FROM pm_revenue WHERE tenant_id = ? AND id = ?",
+        RevenueRow row = jdbc.query("SELECT id, tenant_id, project_id, revenue_no, method, milestone_id, "
+                + "percent_value, amount, recognized_on, remark, created_by, "
+                + "created_at FROM pm_revenue WHERE tenant_id = ? AND id = ?",
                         PmRepository.REVENUE_MAPPER, tenantId, id).stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("收入记录写入失败：" + id));
         publish(tenantId, project, row);

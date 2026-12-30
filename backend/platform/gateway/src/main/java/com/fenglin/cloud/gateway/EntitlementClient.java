@@ -37,6 +37,13 @@ public class EntitlementClient {
         this.timeoutMillis = Math.max(100, properties.getTimeoutMs());
     }
 
+    /**
+     * 拉取相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public Mono<Snapshot> fetch(String tenantId) {
         if (tenantId == null || tenantId.isBlank()) {
             return Mono.empty();
@@ -71,6 +78,9 @@ public class EntitlementClient {
                 });
     }
 
+    /**
+     * 网关记录，作为网关域内部传递的数据载体。
+     */
     public record Snapshot(int version, Set<String> units, Map<String, String> quotas) {
     }
 }

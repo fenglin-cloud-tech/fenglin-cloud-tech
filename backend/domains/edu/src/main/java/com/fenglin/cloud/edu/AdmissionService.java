@@ -76,6 +76,13 @@ public class AdmissionService {
 
     // ---------------------------------------------------------------- 招生计划
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> createPlan(PlanRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -160,11 +167,23 @@ public class AdmissionService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Map<String, Object>> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_admission_plan" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, plan_no, school_year, batch_code, campus_id, department_id, major_code, "
+                        + "major_name, level, plan_count, issued_count, accepted_count, enroll_count, "
+                        + "deferred_count, fee_standard_item_id, deposit_amount, application_start_at, "
+                        + "application_end_at, exam_required, min_score, status, remark, version, created_by, "
+                        + "created_at, "
+                        + "updated_at FROM edu_admission_plan" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::planView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 获取相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> getPlan(String planId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> plan = requirePlan(tenantId, planId);
@@ -172,6 +191,17 @@ public class AdmissionService {
         return planView(plan);
     }
 
+    /**
+     * 更新相关数据，入参依次为planId 入参、请求体、ifMatchVersion 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @param request 请求体
+     *
+     * @param ifMatchVersion ifMatchVersion 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> updatePlan(String planId, PlanRequest request, Integer ifMatchVersion) {
         String tenantId = EduSupport.requireTenant();
@@ -241,6 +271,13 @@ public class AdmissionService {
         return planView(requirePlan(tenantId, planId));
     }
 
+    /**
+     * 发布相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> publishPlan(String planId) {
         String tenantId = EduSupport.requireTenant();
@@ -259,6 +296,13 @@ public class AdmissionService {
         return counters(requirePlan(tenantId, planId));
     }
 
+    /**
+     * 关闭相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> closePlan(String planId) {
         String tenantId = EduSupport.requireTenant();
@@ -279,6 +323,13 @@ public class AdmissionService {
 
     // ---------------------------------------------------------------- 报名
 
+    /**
+     * 创建应用入口，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 应用入口
+     */
     @Transactional
     public Map<String, Object> createApplication(ApplicationRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -325,7 +376,13 @@ public class AdmissionService {
         String attachments = validateAttachments(request.attachments());
         String idCardHash = crypto.blindIndex(idCard);
         Map<String, Object> existing = EduRows.one(jdbc, """
-                SELECT * FROM edu_application WHERE tenant_id = ? AND plan_id = ?
+                SELECT id, tenant_id, application_no, plan_id, campus_id, department_id, applicant_name,
+                       id_card_encrypted, id_card_hash, gender, birth_date, phone_encrypted, phone_hash,
+                       guardian_name_encrypted, guardian_phone_encrypted, channel, crm_lead_id, first_choice_major,
+                       second_choice_major, exam_id, exam_score, interview_score, total_score, qualified,
+                       attachments, status, payment_status, offer_id, student_id, bill_id, submitted_at,
+                       confirmed_at, checked_in_at, review_deadline, active_token, remark, version, created_by,
+                       created_at, updated_at FROM edu_application WHERE tenant_id = ? AND plan_id = ?
                   AND id_card_hash = ? AND active_token = 'Y'
                 """, tenantId, planId, idCardHash);
         if (existing != null) {
@@ -372,7 +429,14 @@ public class AdmissionService {
                     EduSupport.operatorId(), now, now);
         } catch (DuplicateKeyException ex) {
             Map<String, Object> duplicated = EduRows.one(jdbc, """
-                    SELECT * FROM edu_application WHERE tenant_id = ? AND plan_id = ?
+                    SELECT id, tenant_id, application_no, plan_id, campus_id, department_id, applicant_name,
+                           id_card_encrypted, id_card_hash, gender, birth_date, phone_encrypted, phone_hash,
+                           guardian_name_encrypted, guardian_phone_encrypted, channel, crm_lead_id,
+                           first_choice_major, second_choice_major, exam_id, exam_score, interview_score,
+                           total_score, qualified, attachments, status, payment_status, offer_id, student_id,
+                           bill_id, submitted_at, confirmed_at, checked_in_at, review_deadline, active_token, remark,
+                           version, created_by, created_at,
+                           updated_at FROM edu_application WHERE tenant_id = ? AND plan_id = ?
                       AND id_card_hash = ? AND active_token = 'Y'
                     """, tenantId, planId, idCardHash);
             if (duplicated != null) {
@@ -418,11 +482,26 @@ public class AdmissionService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Map<String, Object>> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_application" + where + " ORDER BY submitted_at DESC LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, application_no, plan_id, campus_id, department_id, applicant_name, "
+                        + "id_card_encrypted, id_card_hash, gender, birth_date, phone_encrypted, phone_hash, "
+                        + "guardian_name_encrypted, guardian_phone_encrypted, channel, crm_lead_id, "
+                        + "first_choice_major, second_choice_major, exam_id, exam_score, interview_score, "
+                        + "total_score, qualified, attachments, status, payment_status, offer_id, student_id, "
+                        + "bill_id, submitted_at, confirmed_at, checked_in_at, review_deadline, active_token, "
+                        + "remark, version, created_by, "
+                        + "created_at, "
+                        + "updated_at FROM edu_application" + where + " ORDER BY submitted_at DESC LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::applicationView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 获取应用入口，入参依次为应用入口。
+     *
+     * @param applicationId 应用入口
+     *
+     * @return 应用入口
+     */
     public Map<String, Object> getApplication(String applicationId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = requireApplication(tenantId, applicationId);
@@ -445,6 +524,15 @@ public class AdmissionService {
         return view;
     }
 
+    /**
+     * 处理审阅，入参依次为应用入口、请求体。
+     *
+     * @param applicationId 应用入口
+     *
+     * @param request 请求体
+     *
+     * @return 审阅
+     */
     @Transactional
     public Map<String, Object> review(String applicationId, ReviewRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -500,6 +588,15 @@ public class AdmissionService {
         return view;
     }
 
+    /**
+     * 取消应用入口，入参依次为应用入口、请求体。
+     *
+     * @param applicationId 应用入口
+     *
+     * @param request 请求体
+     *
+     * @return 应用入口
+     */
     @Transactional
     public Map<String, Object> cancelApplication(String applicationId, CancelRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -524,6 +621,15 @@ public class AdmissionService {
         return applicationView(requireApplication(tenantId, applicationId));
     }
 
+    /**
+     * 处理相关数据，入参依次为应用入口、请求体。
+     *
+     * @param applicationId 应用入口
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> recordExamResult(String applicationId, ExamResultRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -574,6 +680,13 @@ public class AdmissionService {
 
     // ---------------------------------------------------------------- 考试场次
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> createExam(AdmissionExamRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -610,6 +723,13 @@ public class AdmissionService {
         return examView(requireExam(tenantId, examId));
     }
 
+    /**
+     * 发布相关数据，入参依次为examId 入参。
+     *
+     * @param examId examId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> publishExam(String examId) {
         String tenantId = EduSupport.requireTenant();
@@ -630,6 +750,19 @@ public class AdmissionService {
 
     // ---------------------------------------------------------------- 录取
 
+    /**
+     * 查询列表相关数据，入参依次为planId 入参、状态、页码、每页条数。
+     *
+     * @param planId planId 入参
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> listOffers(String planId, String status, String page, String size) {
         String tenantId = EduSupport.requireTenant();
         int currentPage = EduSupport.page(page);
@@ -652,11 +785,22 @@ public class AdmissionService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Map<String, Object>> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_offer" + where + " ORDER BY issued_at DESC LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, offer_no, application_id, plan_id, campus_id, department_id, major_code, "
+                        + "level, accept_deadline, deposit_amount, bill_id, payment_id, paid_amount, "
+                        + "manual_payment_no, status, issued_at, accepted_at, revoked_at, remark, active_token, "
+                        + "version, created_by, created_at, "
+                        + "updated_at FROM edu_offer" + where + " ORDER BY issued_at DESC LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::offerView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> createOffers(OfferBatchRequest request) {
         String tenantId = EduSupport.requireTenant();
         if (request == null || request.applicationIds() == null || request.applicationIds().isEmpty()) {
@@ -698,6 +842,15 @@ public class AdmissionService {
         return result;
     }
 
+    /**
+     * 确认相关数据，入参依次为offerId 入参、请求体。
+     *
+     * @param offerId offerId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> confirmOffer(String offerId, OfferConfirmRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -732,7 +885,11 @@ public class AdmissionService {
     public Map<String, Object> confirmFromPayment(String tenantId, String offerId, String billId,
                                                   String paymentId, BigDecimal amount) {
         Map<String, Object> offer = EduRows.one(jdbc,
-                "SELECT * FROM edu_offer WHERE tenant_id = ? AND id = ?", tenantId, offerId);
+                "SELECT id, tenant_id, offer_no, application_id, plan_id, campus_id, department_id, major_code, "
+                        + "level, accept_deadline, deposit_amount, bill_id, payment_id, paid_amount, "
+                        + "manual_payment_no, status, issued_at, accepted_at, revoked_at, remark, active_token, "
+                        + "version, created_by, created_at, "
+                        + "updated_at FROM edu_offer WHERE tenant_id = ? AND id = ?", tenantId, offerId);
         if (offer == null) {
             return null;
         }
@@ -797,6 +954,15 @@ public class AdmissionService {
         return offerView(requireOffer(tenantId, offerId));
     }
 
+    /**
+     * 处理相关数据，入参依次为offerId 入参、请求体。
+     *
+     * @param offerId offerId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> declineOffer(String offerId, CancelRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -814,6 +980,15 @@ public class AdmissionService {
         return offerView(requireOffer(tenantId, offerId));
     }
 
+    /**
+     * 撤销相关数据，入参依次为offerId 入参、请求体。
+     *
+     * @param offerId offerId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> revokeOffer(String offerId, CancelRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -882,6 +1057,13 @@ public class AdmissionService {
 
     // ---------------------------------------------------------------- 报到
 
+    /**
+     * 创建入学，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 入学
+     */
     @Transactional
     public Map<String, Object> createEnrollment(EnrollmentRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -889,7 +1071,10 @@ public class AdmissionService {
         Map<String, Object> offer = requireOffer(tenantId, offerId);
         EduSupport.assertCampus(EduRows.str(offer, "campus_id"), "FL220401");
         Map<String, Object> existing = EduRows.one(jdbc,
-                "SELECT * FROM edu_enrollment WHERE tenant_id = ? AND offer_id = ?", tenantId, offerId);
+                "SELECT id, tenant_id, enrollment_no, offer_id, application_id, student_id, campus_id, "
+                        + "department_id, major_code, class_id, checkin_at, status, defer_to_year, term, bill_id, "
+                        + "operator_id, operator_name, version, created_at, "
+                        + "updated_at FROM edu_enrollment WHERE tenant_id = ? AND offer_id = ?", tenantId, offerId);
         if (existing != null) {
             return enrollmentView(existing);
         }
@@ -973,7 +1158,10 @@ public class AdmissionService {
         payload.put("effectiveAt", checkin.toString());
         eventPublisher.publish(EduTopics.ADMISSION_ENROLLED, EduTopics.ADMISSION_ENROLLED, payload);
         return enrollmentView(EduRows.one(jdbc,
-                "SELECT * FROM edu_enrollment WHERE tenant_id = ? AND id = ?", tenantId, enrollmentId));
+                "SELECT id, tenant_id, enrollment_no, offer_id, application_id, student_id, campus_id, "
+                        + "department_id, major_code, class_id, checkin_at, status, defer_to_year, term, bill_id, "
+                        + "operator_id, operator_name, version, created_at, "
+                        + "updated_at FROM edu_enrollment WHERE tenant_id = ? AND id = ?", tenantId, enrollmentId));
     }
 
     public Map<String, Object> listEnrollments(String campusId, String status, String page,
@@ -999,16 +1187,32 @@ public class AdmissionService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Map<String, Object>> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_enrollment" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, enrollment_no, offer_id, application_id, student_id, campus_id, "
+                        + "department_id, major_code, class_id, checkin_at, status, defer_to_year, term, bill_id, "
+                        + "operator_id, operator_name, "
+                        + "version, created_at, "
+                        + "updated_at FROM edu_enrollment" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::enrollmentView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理入学，入参依次为入学、请求体。
+     *
+     * @param enrollmentId 入学
+     *
+     * @param request 请求体
+     *
+     * @return 入学
+     */
     @Transactional
     public Map<String, Object> deferEnrollment(String enrollmentId, DeferRequest request) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> enrollment = EduRows.one(jdbc,
-                "SELECT * FROM edu_enrollment WHERE tenant_id = ? AND id = ?", tenantId, enrollmentId);
+                "SELECT id, tenant_id, enrollment_no, offer_id, application_id, student_id, campus_id, "
+                        + "department_id, major_code, class_id, checkin_at, status, defer_to_year, term, bill_id, "
+                        + "operator_id, operator_name, version, created_at, "
+                        + "updated_at FROM edu_enrollment WHERE tenant_id = ? AND id = ?", tenantId, enrollmentId);
         if (enrollment == null) {
             throw EduErrors.admissionNotFound();
         }
@@ -1032,11 +1236,23 @@ public class AdmissionService {
                     AND id = ?)
                 """, EduSupport.now(), tenantId, tenantId, EduRows.str(enrollment, "offer_id"));
         return enrollmentView(EduRows.one(jdbc,
-                "SELECT * FROM edu_enrollment WHERE tenant_id = ? AND id = ?", tenantId, enrollmentId));
+                "SELECT id, tenant_id, enrollment_no, offer_id, application_id, student_id, campus_id, "
+                        + "department_id, major_code, class_id, checkin_at, status, defer_to_year, term, bill_id, "
+                        + "operator_id, operator_name, version, created_at, "
+                        + "updated_at FROM edu_enrollment WHERE tenant_id = ? AND id = ?", tenantId, enrollmentId));
     }
 
     // ---------------------------------------------------------------- 漏斗
 
+    /**
+     * 处理相关数据，入参依次为planId 入参、schoolYear 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @param schoolYear schoolYear 入参
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> funnel(String planId, String schoolYear) {
         String tenantId = EduSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE a.tenant_id = ?");
@@ -1094,7 +1310,10 @@ public class AdmissionService {
     @Transactional
     public int expireOffers(String tenantId) {
         List<Map<String, Object>> expired = EduRows.query(jdbc, """
-                SELECT * FROM edu_offer WHERE tenant_id = ? AND status = 'ISSUED'
+                SELECT id, tenant_id, offer_no, application_id, plan_id, campus_id, department_id, major_code, level,
+                       accept_deadline, deposit_amount, bill_id, payment_id, paid_amount, manual_payment_no, status,
+                       issued_at, accepted_at, revoked_at, remark, active_token, version, created_by, created_at,
+                       updated_at FROM edu_offer WHERE tenant_id = ? AND status = 'ISSUED'
                   AND accept_deadline < ?
                 """, tenantId, EduSupport.now());
         int count = 0;
@@ -1147,8 +1366,20 @@ public class AdmissionService {
                 """, billId, EduSupport.now(), tenantId, offerId);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、billId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> findOfferByBill(String tenantId, String billId) {
-        return EduRows.one(jdbc, "SELECT * FROM edu_offer WHERE tenant_id = ? AND bill_id = ?",
+        return EduRows.one(jdbc, "SELECT id, tenant_id, offer_no, application_id, plan_id, campus_id, department_id, "
+                + "major_code, level, accept_deadline, deposit_amount, bill_id, payment_id, paid_amount, "
+                + "manual_payment_no, status, issued_at, accepted_at, revoked_at, remark, active_token, version, "
+                + "created_by, created_at, updated_at FROM edu_offer WHERE tenant_id = ? AND bill_id = ?",
                 tenantId, billId);
     }
 
@@ -1156,7 +1387,12 @@ public class AdmissionService {
 
     Map<String, Object> requirePlan(String tenantId, String planId) {
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_admission_plan WHERE tenant_id = ? AND id = ?", tenantId, planId);
+                "SELECT id, tenant_id, plan_no, school_year, batch_code, campus_id, department_id, major_code, "
+                        + "major_name, level, plan_count, issued_count, accepted_count, enroll_count, "
+                        + "deferred_count, fee_standard_item_id, deposit_amount, application_start_at, "
+                        + "application_end_at, exam_required, min_score, status, remark, version, created_by, "
+                        + "created_at, "
+                        + "updated_at FROM edu_admission_plan WHERE tenant_id = ? AND id = ?", tenantId, planId);
         if (row == null) {
             throw EduErrors.admissionNotFound();
         }
@@ -1165,7 +1401,14 @@ public class AdmissionService {
 
     Map<String, Object> requireApplication(String tenantId, String applicationId) {
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_application WHERE tenant_id = ? AND id = ?", tenantId,
+                "SELECT id, tenant_id, application_no, plan_id, campus_id, department_id, applicant_name, "
+                        + "id_card_encrypted, id_card_hash, gender, birth_date, phone_encrypted, phone_hash, "
+                        + "guardian_name_encrypted, guardian_phone_encrypted, channel, crm_lead_id, "
+                        + "first_choice_major, second_choice_major, exam_id, exam_score, interview_score, "
+                        + "total_score, qualified, attachments, status, payment_status, offer_id, student_id, "
+                        + "bill_id, submitted_at, confirmed_at, checked_in_at, review_deadline, active_token, "
+                        + "remark, version, created_by, created_at, "
+                        + "updated_at FROM edu_application WHERE tenant_id = ? AND id = ?", tenantId,
                 applicationId);
         if (row == null) {
             throw EduErrors.admissionNotFound();
@@ -1175,7 +1418,11 @@ public class AdmissionService {
 
     Map<String, Object> requireOffer(String tenantId, String offerId) {
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_offer WHERE tenant_id = ? AND id = ?", tenantId, offerId);
+                "SELECT id, tenant_id, offer_no, application_id, plan_id, campus_id, department_id, major_code, "
+                        + "level, accept_deadline, deposit_amount, bill_id, payment_id, paid_amount, "
+                        + "manual_payment_no, status, issued_at, accepted_at, revoked_at, remark, active_token, "
+                        + "version, created_by, created_at, "
+                        + "updated_at FROM edu_offer WHERE tenant_id = ? AND id = ?", tenantId, offerId);
         if (row == null) {
             throw EduErrors.admissionNotFound();
         }
@@ -1184,7 +1431,10 @@ public class AdmissionService {
 
     Map<String, Object> requireExam(String tenantId, String examId) {
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_admission_exam WHERE tenant_id = ? AND id = ?", tenantId, examId);
+                "SELECT id, tenant_id, exam_no, plan_id, campus_id, exam_type, exam_date, start_time, end_time, "
+                        + "venue_room_id, venue_text, capacity, applicant_count, invigilator_ids, status, version, "
+                        + "created_by, created_at, "
+                        + "updated_at FROM edu_admission_exam WHERE tenant_id = ? AND id = ?", tenantId, examId);
         if (row == null) {
             throw EduErrors.admissionNotFound();
         }
@@ -1193,7 +1443,9 @@ public class AdmissionService {
 
     private Map<String, Object> requireLog(String tenantId, String logId) {
         return EduRows.one(jdbc,
-                "SELECT * FROM edu_application_log WHERE tenant_id = ? AND id = ?", tenantId, logId);
+                "SELECT id, tenant_id, application_id, action, from_status, to_status, operator_id, operator_name, "
+                        + "reason, diff_json, "
+                        + "created_at FROM edu_application_log WHERE tenant_id = ? AND id = ?", tenantId, logId);
     }
 
     // ---------------------------------------------------------------- 视图

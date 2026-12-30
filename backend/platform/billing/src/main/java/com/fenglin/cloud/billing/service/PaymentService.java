@@ -102,6 +102,13 @@ public class PaymentService {
         return view(payment);
     }
 
+    /**
+     * 查询列表相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     public List<BillingDtos.PaymentView> list(String billId) {
         documents.findBill(billId)
                 .orElseThrow(() -> BillingErrors.notFound("账单不存在：" + billId));

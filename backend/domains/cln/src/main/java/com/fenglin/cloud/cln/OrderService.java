@@ -88,6 +88,13 @@ public class OrderService {
 
     // ---------------------------------------------------------------- 开医嘱
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OrderBatchResult create(OrderBatchRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -230,6 +237,13 @@ public class OrderService {
                 .map(this::toView).toList();
     }
 
+    /**
+     * 提交相关数据，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OrderView submit(String orderId) {
         String tenantId = ClnSupport.requireTenant();
@@ -258,6 +272,15 @@ public class OrderService {
         return toView(requireOrder(tenantId, orderId));
     }
 
+    /**
+     * 执行相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OrderView execute(String orderId, OrderExecuteRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -292,6 +315,15 @@ public class OrderService {
         return toView(requireOrder(tenantId, orderId));
     }
 
+    /**
+     * 停止相关数据，入参依次为订单标识、变更原因。
+     *
+     * @param orderId 订单标识
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OrderView stop(String orderId, String reason) {
         String tenantId = ClnSupport.requireTenant();
@@ -309,6 +341,15 @@ public class OrderService {
         return toView(requireOrder(tenantId, orderId));
     }
 
+    /**
+     * 取消相关数据，入参依次为订单标识、变更原因。
+     *
+     * @param orderId 订单标识
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OrderView cancel(String orderId, String reason) {
         String tenantId = ClnSupport.requireTenant();
@@ -334,12 +375,26 @@ public class OrderService {
 
     // ---------------------------------------------------------------- 处方
 
+    /**
+     * 处理相关数据，入参依次为prescriptionId 入参。
+     *
+     * @param prescriptionId prescriptionId 入参
+     *
+     * @return 相关数据
+     */
     public PrescriptionView prescription(String prescriptionId) {
         String tenantId = ClnSupport.requireTenant();
         Map<String, Object> row = requirePrescription(tenantId, prescriptionId);
         return prescriptionView(tenantId, row);
     }
 
+    /**
+     * 核验相关数据，入参依次为prescriptionId 入参。
+     *
+     * @param prescriptionId prescriptionId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PrescriptionView verify(String prescriptionId) {
         String tenantId = ClnSupport.requireTenant();
@@ -359,6 +414,15 @@ public class OrderService {
         return prescriptionView(tenantId, requirePrescription(tenantId, prescriptionId));
     }
 
+    /**
+     * 驳回相关数据，入参依次为prescriptionId 入参、变更原因。
+     *
+     * @param prescriptionId prescriptionId 入参
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PrescriptionView reject(String prescriptionId, String reason) {
         String tenantId = ClnSupport.requireTenant();
@@ -378,6 +442,15 @@ public class OrderService {
         return prescriptionView(tenantId, requirePrescription(tenantId, prescriptionId));
     }
 
+    /**
+     * 处理相关数据，入参依次为prescriptionId 入参、请求体。
+     *
+     * @param prescriptionId prescriptionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public DispenseResult dispense(String prescriptionId, DispenseRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -430,6 +503,13 @@ public class OrderService {
 
     // ---------------------------------------------------------------- LIS / PACS 回调
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LisResultAck receiveLisResult(LisResultRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -478,7 +558,10 @@ public class OrderService {
                 ClnSupport.now());
         String orderStatus = null;
         if (request.orderId() != null) {
-            OrderRow order = jdbc.query("SELECT * FROM cln_order WHERE tenant_id = ? AND id = ?",
+            OrderRow order = jdbc.query("SELECT id, tenant_id, order_no, visit_id, patient_id, doctor_id, "
+                    + "order_type, priority, charge_item_id, item_name, spec, unit, quantity, dosage, dosage_unit, "
+                    + "frequency, route, days, amount, status, clinical_note, executed_at, executed_by, stop_reason, "
+                    + "cancel_reason, revision, created_at, updated_at FROM cln_order WHERE tenant_id = ? AND id = ?",
                     ClnRows::order, tenantId, request.orderId()).stream().findFirst().orElse(null);
             if (order == null) {
                 throw ClnErrors.connectorReferenceNotFound();
@@ -519,6 +602,13 @@ public class OrderService {
         return new LisResultAck(true, resultId, orderStatus, false);
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LisResultAck receiveLisSpecimen(LisSpecimenRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -544,6 +634,13 @@ public class OrderService {
         return new LisResultAck(true, null, status, false);
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LisResultAck receivePacsStudy(PacsStudyRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -575,6 +672,13 @@ public class OrderService {
         return new LisResultAck(true, studyId, "INDEXED", false);
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public LisResultAck receivePacsReport(PacsReportRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -680,9 +784,18 @@ public class OrderService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为resultId 入参。
+     *
+     * @param resultId resultId 入参
+     *
+     * @return 相关数据
+     */
     public LisResultView lisResult(String resultId) {
         String tenantId = ClnSupport.requireTenant();
-        LisResultView view = jdbc.query("SELECT * FROM cln_lis_result WHERE tenant_id = ? AND id = ?",
+        LisResultView view = jdbc.query("SELECT id, tenant_id, order_id, visit_id, patient_id, specimen_no, "
+                + "result_no, reported_at, critical_flag, items_json, created_at, "
+                + "abnormal_count FROM cln_lis_result WHERE tenant_id = ? AND id = ?",
                 this::mapLisResult, tenantId, resultId).stream().findFirst()
                 .orElseThrow(ClnErrors::lisResultNotFound);
         assertResultCampus(view.visitId(), "FL210431");
@@ -740,6 +853,13 @@ public class OrderService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     public PacsReportView pacsReport(String reportId) {
         String tenantId = ClnSupport.requireTenant();
         PacsReportView view = jdbc.query("""
@@ -822,7 +942,10 @@ public class OrderService {
     // ---------------------------------------------------------------- 公共
 
     OrderRow requireOrder(String tenantId, String orderId) {
-        return jdbc.query("SELECT * FROM cln_order WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, order_no, visit_id, patient_id, doctor_id, order_type, priority, "
+                + "charge_item_id, item_name, spec, unit, quantity, dosage, dosage_unit, frequency, route, days, "
+                + "amount, status, clinical_note, executed_at, executed_by, stop_reason, cancel_reason, revision, "
+                + "created_at, updated_at FROM cln_order WHERE tenant_id = ? AND id = ?",
                         ClnRows::order, tenantId, orderId).stream().findFirst()
                 .orElseThrow(ClnErrors::orderNotFound);
     }
@@ -862,7 +985,9 @@ public class OrderService {
 
     private Map<String, Object> requirePrescription(String tenantId, String prescriptionId) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT * FROM cln_prescription WHERE tenant_id = ? AND id = ?
+                SELECT id, tenant_id, rx_no, visit_id, patient_id, doctor_id, order_id, status, total_amount,
+                       verified_by, verified_at, dispensed_by, dispensed_at, reject_reason, revision, created_at,
+                       updated_at FROM cln_prescription WHERE tenant_id = ? AND id = ?
                 """, tenantId, prescriptionId);
         if (rows.isEmpty()) {
             throw ClnErrors.orderNotFound();
@@ -885,7 +1010,9 @@ public class OrderService {
 
     private List<PrescriptionItemView> prescriptionItems(String tenantId, String prescriptionId) {
         return jdbc.query("""
-                SELECT * FROM cln_prescription_item WHERE tenant_id = ? AND prescription_id = ?
+                SELECT id, tenant_id, prescription_id, order_id, drug_id, drug_name, spec, dosage, frequency, route,
+                       days, quantity, unit, unit_price,
+                       amount FROM cln_prescription_item WHERE tenant_id = ? AND prescription_id = ?
                 ORDER BY id
                 """, (rs, i) -> new PrescriptionItemView(rs.getString("drug_id"),
                 rs.getString("order_id"), rs.getString("drug_name"), rs.getString("spec"),

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -37,16 +38,29 @@ public class OacAdminAssetService {
         this.linkageEnabled = linkageEnabled;
     }
 
-    public record AssetIssueRequest(String assetId, String assetNo, String departmentId,
+    /**
+     * 协同办公请求体，字段与契约 schema 一一对应。
+     */
+    public record AssetIssueRequest(@NotBlank String assetId, String assetNo, String departmentId,
                                     String departmentName, String custodianId,
                                     String custodianName, String remark) {
     }
 
+    /**
+     * 协同办公记录，作为协同办公域内部传递的数据载体。
+     */
     public record AssetIssue(String id, String assetId, String assetNo, String departmentId,
                              String custodianId, String custodianName, String status,
                              String eamIssueId, String createdAt) {
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AssetIssue issue(AssetIssueRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -99,6 +113,11 @@ public class OacAdminAssetService {
         return require(tenantId, issueId);
     }
 
+    /**
+     * 查询列表相关数据。
+     *
+     * @return 相关数据
+     */
     public List<AssetIssue> list() {
         String tenantId = OacSupport.requireTenant();
         return jdbc.query("""

@@ -25,6 +25,17 @@ public class AuditQueryService {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 检索相关数据，入参依次为过滤条件、页码、每页条数。
+     *
+     * @param filter 过滤条件
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public AuditPage search(Filter filter, int page, int size) {
         int currentPage = Math.max(page, 1);
         int pageSize = Math.max(1, Math.min(size, MAX_PAGE_SIZE));
@@ -44,6 +55,13 @@ public class AuditQueryService {
         return new AuditPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 导出相关数据，入参依次为过滤条件。
+     *
+     * @param filter 过滤条件
+     *
+     * @return 相关数据
+     */
     public List<AuditRecord> export(Filter filter) {
         List<Object> args = new ArrayList<>();
         String where = where(filter, args);
@@ -113,10 +131,16 @@ public class AuditQueryService {
                 seq, rs.getString("prev_hash"), rs.getString("record_hash"));
     }
 
+    /**
+     * 过滤器记录，作为审计域内部传递的数据载体。
+     */
     public record Filter(String tenantId, String actor, String action, String objectType,
                          String objectId, String result, String keyword, Instant from, Instant to) {
     }
 
+    /**
+     * 审计记录，作为审计域内部传递的数据载体。
+     */
     public record AuditRecord(String id, String tenantId, String actorId, String actorName,
                               String clientId, String action, String objectType, String objectId,
                               String result, String detail, String requestId, String ip,
@@ -124,6 +148,9 @@ public class AuditQueryService {
                               String recordHash) {
     }
 
+    /**
+     * 审计分页记录，作为审计域内部传递的数据载体。
+     */
     public record AuditPage(List<AuditRecord> items, long total, int page, int size) {
     }
 }

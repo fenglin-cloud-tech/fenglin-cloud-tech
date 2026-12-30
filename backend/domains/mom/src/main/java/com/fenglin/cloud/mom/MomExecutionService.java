@@ -72,9 +72,19 @@ public class MomExecutionService {
 
     // ---------------------------------------------------------------- 班组 / 工位
 
+    /**
+     * 处理相关数据，入参依次为plantId 入参、检索关键字。
+     *
+     * @param plantId plantId 入参
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<Team> teams(String plantId, String keyword) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_team WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plant_id, workshop_id, code, name, leader, "
+                + "shift, status, created_at, updated_at FROM mom_team WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (plantId != null && !plantId.isBlank()) {
@@ -93,6 +103,13 @@ public class MomExecutionService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Team createTeam(TeamRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -117,9 +134,22 @@ public class MomExecutionService {
         return toTeam(requireTeam(tenantId, id));
     }
 
+    /**
+     * 处理相关数据，入参依次为workCenterId 入参、teamId 入参、检索关键字。
+     *
+     * @param workCenterId workCenterId 入参
+     *
+     * @param teamId teamId 入参
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<Workstation> workstations(String workCenterId, String teamId, String keyword) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_workstation WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plant_id, workshop_id, work_center_id, team_id, "
+                + "equipment_id, code, name, status, created_at, "
+                + "updated_at FROM mom_workstation WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (workCenterId != null && !workCenterId.isBlank()) {
@@ -142,6 +172,13 @@ public class MomExecutionService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Workstation createWorkstation(WorkstationRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -176,7 +213,12 @@ public class MomExecutionService {
     public List<Dispatch> dispatches(String orderId, String status, String teamId,
                                      String workstationId) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_dispatch WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, dispatch_no, order_id, order_no, material_id, "
+                + "material_code, material_name, operation_seq, operation_code, operation_name, work_center_id, "
+                + "work_center_code, work_center_name, workstation_id, workstation_code, team_id, team_code, "
+                + "assigned_to, planned_qty, good_qty, defect_qty, run_minutes_per_unit, status, planned_start, "
+                + "planned_end, dispatched_by, dispatched_at, started_at, completed_at, remark, created_at, "
+                + "updated_at FROM mom_dispatch WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (orderId != null && !orderId.isBlank()) {
@@ -201,6 +243,13 @@ public class MomExecutionService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Dispatch dispatch(DispatchRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -261,6 +310,13 @@ public class MomExecutionService {
         return toDispatch(requireDispatch(tenantId, id));
     }
 
+    /**
+     * 启动相关数据，入参依次为dispatchId 入参。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Dispatch startDispatch(String dispatchId) {
         String tenantId = MomSupport.requireTenant();
@@ -276,6 +332,13 @@ public class MomExecutionService {
         return toDispatch(requireDispatch(tenantId, dispatchId));
     }
 
+    /**
+     * 处理相关数据，入参依次为dispatchId 入参。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Dispatch completeDispatch(String dispatchId) {
         String tenantId = MomSupport.requireTenant();
@@ -296,9 +359,21 @@ public class MomExecutionService {
 
     // ---------------------------------------------------------------- 报工 / 条码 / WIP
 
+    /**
+     * 处理相关数据，入参依次为订单标识、dispatchId 入参。
+     *
+     * @param orderId 订单标识
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @return 相关数据
+     */
     public List<ProductionReport> reports(String orderId, String dispatchId) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_production_report"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, report_no, dispatch_id, order_id, order_no, "
+                + "operation_seq, operation_code, operation_name, workstation_id, team_id, equipment_id, batch_no, "
+                + "good_qty, defect_qty, rework_qty, labor_minutes, standard_minutes, shift, defect_reason, "
+                + "reported_by, reported_at, remark, created_at FROM mom_production_report"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -390,9 +465,20 @@ public class MomExecutionService {
         return toReport(requireReport(tenantId, id));
     }
 
+    /**
+     * 处理相关数据，入参依次为订单标识、barcodeType 入参。
+     *
+     * @param orderId 订单标识
+     *
+     * @param barcodeType barcodeType 入参
+     *
+     * @return 相关数据
+     */
     public List<Barcode> barcodes(String orderId, String barcodeType) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_barcode WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, barcode, barcode_type, order_id, order_no, "
+                + "batch_no, operation_seq, material_id, material_code, quantity, status, printed_at, "
+                + "created_at FROM mom_barcode WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (orderId != null && !orderId.isBlank()) {
@@ -409,6 +495,13 @@ public class MomExecutionService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Barcode createBarcode(BarcodeRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -447,9 +540,18 @@ public class MomExecutionService {
         return toBarcode(requireBarcode(tenantId, id));
     }
 
+    /**
+     * 处理相关数据，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 相关数据
+     */
     public List<Wip> wip(String orderId) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_wip WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, order_id, order_no, operation_seq, "
+                + "operation_code, workstation_id, batch_no, input_qty, good_qty, defect_qty, wip_qty, status, "
+                + "updated_at FROM mom_wip WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (orderId != null && !orderId.isBlank()) {
@@ -464,9 +566,21 @@ public class MomExecutionService {
 
     // ---------------------------------------------------------------- 安灯
 
+    /**
+     * 处理相关数据，入参依次为状态、订单标识。
+     *
+     * @param status 状态
+     *
+     * @param orderId 订单标识
+     *
+     * @return 相关数据
+     */
     public List<AndonCall> andonCalls(String status, String orderId) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_andon_call WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, call_no, order_id, order_no, dispatch_id, "
+                + "workstation_id, work_center_id, call_type, call_level, description, status, raised_by, raised_at, "
+                + "responded_by, responded_at, resolved_by, resolved_at, resolution, "
+                + "created_at FROM mom_andon_call WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -483,6 +597,13 @@ public class MomExecutionService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AndonCall createAndonCall(AndonCallRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -517,6 +638,13 @@ public class MomExecutionService {
         return toAndon(requireAndon(tenantId, id));
     }
 
+    /**
+     * 处理相关数据，入参依次为callId 入参。
+     *
+     * @param callId callId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AndonCall respondAndon(String callId) {
         String tenantId = MomSupport.requireTenant();
@@ -532,6 +660,15 @@ public class MomExecutionService {
         return toAndon(requireAndon(tenantId, callId));
     }
 
+    /**
+     * 解析相关数据，入参依次为callId 入参、请求体。
+     *
+     * @param callId callId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AndonCall resolveAndon(String callId, MomDtos.MomActionRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -556,7 +693,10 @@ public class MomExecutionService {
      */
     public ExecutionDashboard dashboard(String plantId) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_production_order WHERE tenant_id = ?"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, order_no, material_id, material_code, "
+                + "material_name, unit, plant_id, quantity, status, planned_start_date, planned_end_date, "
+                + "source_type, source_ref, mps_id, mrp_run_id, planned_order_id, released_by, released_at, "
+                + "closed_at, remark, created_at, updated_at FROM mom_production_order WHERE tenant_id = ?"
                 + " AND status IN ('RELEASED','IN_PROGRESS','COMPLETED')");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -602,7 +742,8 @@ public class MomExecutionService {
     // ---------------------------------------------------------------- 内部读写
 
     TeamRow requireTeam(String tenantId, String teamId) {
-        List<TeamRow> rows = jdbc.query("SELECT * FROM mom_team WHERE tenant_id = ? AND id = ?",
+        List<TeamRow> rows = jdbc.query("SELECT id, tenant_id, plant_id, workshop_id, code, name, leader, shift, "
+                + "status, created_at, updated_at FROM mom_team WHERE tenant_id = ? AND id = ?",
                 MomRepository.TEAM_MAPPER, tenantId, teamId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("班组不存在：" + teamId);
@@ -611,7 +752,8 @@ public class MomExecutionService {
     }
 
     WorkstationRow requireWorkstation(String tenantId, String workstationId) {
-        List<WorkstationRow> rows = jdbc.query("SELECT * FROM mom_workstation"
+        List<WorkstationRow> rows = jdbc.query("SELECT id, tenant_id, plant_id, workshop_id, work_center_id, "
+                + "team_id, equipment_id, code, name, status, created_at, updated_at FROM mom_workstation"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.WORKSTATION_MAPPER,
                 tenantId, workstationId);
         if (rows.isEmpty()) {
@@ -621,7 +763,12 @@ public class MomExecutionService {
     }
 
     DispatchRow requireDispatch(String tenantId, String dispatchId) {
-        List<DispatchRow> rows = jdbc.query("SELECT * FROM mom_dispatch"
+        List<DispatchRow> rows = jdbc.query("SELECT id, tenant_id, dispatch_no, order_id, order_no, material_id, "
+                + "material_code, material_name, operation_seq, operation_code, operation_name, work_center_id, "
+                + "work_center_code, work_center_name, workstation_id, workstation_code, team_id, team_code, "
+                + "assigned_to, planned_qty, good_qty, defect_qty, run_minutes_per_unit, status, planned_start, "
+                + "planned_end, dispatched_by, dispatched_at, started_at, completed_at, remark, created_at, "
+                + "updated_at FROM mom_dispatch"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.DISPATCH_MAPPER,
                 tenantId, dispatchId);
         if (rows.isEmpty()) {
@@ -631,7 +778,10 @@ public class MomExecutionService {
     }
 
     private ReportRow requireReport(String tenantId, String reportId) {
-        List<ReportRow> rows = jdbc.query("SELECT * FROM mom_production_report"
+        List<ReportRow> rows = jdbc.query("SELECT id, tenant_id, report_no, dispatch_id, order_id, order_no, "
+                + "operation_seq, operation_code, operation_name, workstation_id, team_id, equipment_id, batch_no, "
+                + "good_qty, defect_qty, rework_qty, labor_minutes, standard_minutes, shift, defect_reason, "
+                + "reported_by, reported_at, remark, created_at FROM mom_production_report"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.REPORT_MAPPER,
                 tenantId, reportId);
         if (rows.isEmpty()) {
@@ -641,7 +791,9 @@ public class MomExecutionService {
     }
 
     private BarcodeRow requireBarcode(String tenantId, String barcodeId) {
-        List<BarcodeRow> rows = jdbc.query("SELECT * FROM mom_barcode"
+        List<BarcodeRow> rows = jdbc.query("SELECT id, tenant_id, barcode, barcode_type, order_id, order_no, "
+                + "batch_no, operation_seq, material_id, material_code, quantity, status, printed_at, "
+                + "created_at FROM mom_barcode"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.BARCODE_MAPPER,
                 tenantId, barcodeId);
         if (rows.isEmpty()) {
@@ -651,7 +803,9 @@ public class MomExecutionService {
     }
 
     private AndonRow requireAndon(String tenantId, String callId) {
-        List<AndonRow> rows = jdbc.query("SELECT * FROM mom_andon_call"
+        List<AndonRow> rows = jdbc.query("SELECT id, tenant_id, call_no, order_id, order_no, dispatch_id, "
+                + "workstation_id, work_center_id, call_type, call_level, description, status, raised_by, raised_at, "
+                + "responded_by, responded_at, resolved_by, resolved_at, resolution, created_at FROM mom_andon_call"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.ANDON_MAPPER,
                 tenantId, callId);
         if (rows.isEmpty()) {
@@ -683,12 +837,16 @@ public class MomExecutionService {
 
     private void updateWip(String tenantId, DispatchRow dispatch, BigDecimal good,
                            BigDecimal defect, String batchNo, Timestamp now) {
-        List<WipRow> existing = jdbc.query("SELECT * FROM mom_wip WHERE tenant_id = ?"
+        List<WipRow> existing = jdbc.query("SELECT id, tenant_id, order_id, order_no, operation_seq, operation_code, "
+                + "workstation_id, batch_no, input_qty, good_qty, defect_qty, wip_qty, status, "
+                + "updated_at FROM mom_wip WHERE tenant_id = ?"
                         + " AND order_id = ? AND operation_seq = ?", MomRepository.WIP_MAPPER,
                 tenantId, dispatch.orderId(), dispatch.operationSeq());
         OrderRow order = orderOf(tenantId, dispatch.orderId());
         BigDecimal input = order.quantity();
-        List<WipRow> previous = jdbc.query("SELECT * FROM mom_wip WHERE tenant_id = ?"
+        List<WipRow> previous = jdbc.query("SELECT id, tenant_id, order_id, order_no, operation_seq, operation_code, "
+                + "workstation_id, batch_no, input_qty, good_qty, defect_qty, wip_qty, status, "
+                + "updated_at FROM mom_wip WHERE tenant_id = ?"
                         + " AND order_id = ? AND operation_seq < ? ORDER BY operation_seq DESC"
                         + " LIMIT 1", MomRepository.WIP_MAPPER, tenantId, dispatch.orderId(),
                 dispatch.operationSeq());

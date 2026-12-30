@@ -44,6 +44,13 @@ public final class SmCrypto {
     private SmCrypto() {
     }
 
+    /**
+     * 处理相关数据，入参依次为数据。
+     *
+     * @param data 数据
+     *
+     * @return 相关数据
+     */
     public static String sm3Hex(byte[] data) {
         try {
             var digest = new SM3Digest();
@@ -56,6 +63,15 @@ public final class SmCrypto {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为幂等键、数据。
+     *
+     * @param key 幂等键
+     *
+     * @param data 数据
+     *
+     * @return 相关数据
+     */
     public static String hmacSm3Hex(byte[] key, byte[] data) {
         try {
             Mac mac = Mac.getInstance("HMac-SM3", BC);
@@ -92,6 +108,17 @@ public final class SmCrypto {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为数据、signatureBase64 入参、密钥。
+     *
+     * @param data 数据
+     *
+     * @param signatureBase64 signatureBase64 入参
+     *
+     * @param publicKeyBase64 密钥
+     *
+     * @return 相关数据
+     */
     public static boolean sm2Verify(byte[] data, String signatureBase64, String publicKeyBase64) {
         try {
             Signature signature = Signature.getInstance("SM3withSM2", BC);
@@ -114,10 +141,20 @@ public final class SmCrypto {
         return factory.generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(base64)));
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static byte[] utf8(String value) {
         return value.getBytes(StandardCharsets.UTF_8);
     }
 
+    /**
+     * 密钥记录，作为公共平台域内部传递的数据载体。
+     */
     public record Sm2KeyPair(String privateKeyBase64, String publicKeyBase64) {
     }
 }

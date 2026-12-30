@@ -51,6 +51,15 @@ public class HealthService {
         this.properties = properties;
     }
 
+    /**
+     * 校验相关数据，入参依次为租户标识、实例。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param instanceId 实例
+     *
+     * @return 相关数据
+     */
     public String check(String tenantId, String instanceId) {
         InstanceRepository.InstanceRow instance = instanceRepository.find(tenantId, instanceId)
                 .orElse(null);
@@ -108,6 +117,9 @@ public class HealthService {
         return checked;
     }
 
+    /**
+     * 处理相关数据。
+     */
     @Scheduled(fixedDelayString = "${fl.integration.health.check-interval-ms:300000}")
     public void tick() {
         if (!properties.getHealth().isSchedulerEnabled()) {

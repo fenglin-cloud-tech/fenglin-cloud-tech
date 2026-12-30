@@ -70,6 +70,19 @@ public class ArtifactCrypto {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为digestHex 入参、algorithm 入参、密钥、密钥。
+     *
+     * @param digestHex digestHex 入参
+     *
+     * @param algorithm algorithm 入参
+     *
+     * @param keyId 密钥
+     *
+     * @param privateKeyBase64 密钥
+     *
+     * @return 相关数据
+     */
     public String sign(String digestHex, String algorithm, String keyId, String privateKeyBase64) {
         if (keyId == null || keyId.isBlank() || privateKeyBase64 == null
                 || privateKeyBase64.isBlank()) {
@@ -115,6 +128,13 @@ public class ArtifactCrypto {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为algorithm 入参。
+     *
+     * @param algorithm algorithm 入参
+     *
+     * @return 相关数据
+     */
     public static boolean supports(String algorithm) {
         return algorithm != null && SUPPORTED.contains(algorithm);
     }

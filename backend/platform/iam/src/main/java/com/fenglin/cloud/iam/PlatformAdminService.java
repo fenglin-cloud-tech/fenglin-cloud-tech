@@ -62,6 +62,11 @@ public class PlatformAdminService {
         this.kmsProvider = kmsProvider;
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public PlatformConsoleDtos.EntryResponse entry() {
         requireAdminClient();
         Set<String> roles = new LinkedHashSet<>(TenantContext.roles());
@@ -71,6 +76,13 @@ public class PlatformAdminService {
                 List.copyOf(roles), violation == null, violation);
     }
 
+    /**
+     * 处理相关数据，入参依次为检索关键字。
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<PlatformConsoleDtos.PlatformUser> users(String keyword) {
         requireRole(PlatformRoles.SYSTEM_ADMIN);
         return repository.platformUsers(keyword).stream()
@@ -79,6 +91,13 @@ public class PlatformAdminService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PlatformConsoleDtos.CreatedUser createUser(PlatformConsoleDtos.CreateUserRequest request) {
         requireRole(PlatformRoles.SYSTEM_ADMIN);
@@ -112,6 +131,13 @@ public class PlatformAdminService {
                 activation.expiresAt().toString());
     }
 
+    /**
+     * 处理相关数据，入参依次为用户标识、请求体。
+     *
+     * @param userId 用户标识
+     *
+     * @param request 请求体
+     */
     @Transactional
     public void assignRoles(String userId, PlatformConsoleDtos.AssignRolesRequest request) {
         requireRole(PlatformRoles.SYSTEM_ADMIN);
@@ -133,6 +159,13 @@ public class PlatformAdminService {
                 "变更平台角色：" + membership.roles() + " → " + roles + "，令牌版本已自增");
     }
 
+    /**
+     * 停用相关数据，入参依次为用户标识、变更原因。
+     *
+     * @param userId 用户标识
+     *
+     * @param reason 变更原因
+     */
     @Transactional
     public void disable(String userId, String reason) {
         requireRole(PlatformRoles.SYSTEM_ADMIN);
@@ -164,6 +197,11 @@ public class PlatformAdminService {
         return Map.of("status", "UNLOCKED", "username", user.username());
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<PlatformConsoleDtos.Policy> policies() {        requireRole(PlatformRoles.SECURITY_ADMIN);
         return jdbc.query("""
                         SELECT policy_key, policy_value, description, updated_at, updated_by
@@ -176,6 +214,13 @@ public class PlatformAdminService {
                         rs.getString("updated_by")));
     }
 
+    /**
+     * 更新策略，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 策略
+     */
     @Transactional
     public PlatformConsoleDtos.Policy updatePolicy(PlatformConsoleDtos.UpdatePolicyRequest request) {
         requireRole(PlatformRoles.SECURITY_ADMIN);
@@ -205,6 +250,11 @@ public class PlatformAdminService {
                 .findFirst().orElseThrow();
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<PlatformConsoleDtos.KeyInfo> keys() {        requireRole(PlatformRoles.SECURITY_ADMIN);
         KmsKeyRef active = kmsProvider.activeKey();
         return kmsProvider.keys().stream()
@@ -214,6 +264,13 @@ public class PlatformAdminService {
                 .toList();
     }
 
+    /**
+     * 处理密钥，入参依次为变更原因。
+     *
+     * @param reason 变更原因
+     *
+     * @return 密钥
+     */
     public PlatformConsoleDtos.KeyInfo rotateKey(String reason) {
         requireRole(PlatformRoles.SECURITY_ADMIN);
         KmsKeyRef rotated = keyRotationService.rotate(reason, TenantContext.userId(),

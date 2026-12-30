@@ -71,9 +71,20 @@ public class MomCapacityService {
 
     // ---------------------------------------------------------------- 产能负荷
 
+    /**
+     * 处理相关数据，入参依次为runId 入参、plantId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @param plantId plantId 入参
+     *
+     * @return 相关数据
+     */
     public List<CapacityLoad> loads(String runId, String plantId) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_capacity_load WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plant_id, work_center_id, work_center_code, "
+                + "work_center_name, load_date, required_minutes, available_minutes, load_rate, source_type, "
+                + "source_ref, created_at FROM mom_capacity_load WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (runId != null && !runId.isBlank()) {
@@ -168,9 +179,21 @@ public class MomCapacityService {
 
     // ---------------------------------------------------------------- APS 排程
 
+    /**
+     * 处理相关数据，入参依次为runId 入参、排班。
+     *
+     * @param runId runId 入参
+     *
+     * @param scheduleNo 排班
+     *
+     * @return 相关数据
+     */
     public List<Schedule> schedules(String runId, String scheduleNo) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_schedule WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, schedule_no, plant_id, order_id, order_no, "
+                + "material_id, material_code, material_name, operation_seq, operation_code, operation_name, "
+                + "work_center_id, work_center_code, work_center_name, planned_start, planned_end, required_minutes, "
+                + "priority, status, created_at FROM mom_schedule WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (runId != null && !runId.isBlank()) {
@@ -312,7 +335,8 @@ public class MomCapacityService {
      */
     private BigDecimal availability(WorkCenterRow center, LocalDate date) {
         String tenantId = MomSupport.requireTenant();
-        List<CalendarRow> rows = jdbc.query("SELECT * FROM mom_work_center_calendar"
+        List<CalendarRow> rows = jdbc.query("SELECT id, tenant_id, work_center_id, calendar_date, available_minutes, "
+                + "status, remark, created_at, updated_at FROM mom_work_center_calendar"
                 + " WHERE tenant_id = ? AND work_center_id = ? AND calendar_date = ?",
                 MomRepository.CALENDAR_MAPPER, tenantId, center.id(), Date.valueOf(date));
         if (!rows.isEmpty()) {

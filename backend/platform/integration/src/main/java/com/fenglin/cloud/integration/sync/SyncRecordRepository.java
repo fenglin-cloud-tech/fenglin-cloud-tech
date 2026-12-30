@@ -23,11 +23,17 @@ public class SyncRecordRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 集成平台记录，作为集成平台域内部传递的数据载体。
+     */
     public record RecordRow(String externalId, int version, String contentHash,
                             String payloadJson, boolean deleted, Instant remoteUpdatedAt,
                             Instant updatedAt) {
     }
 
+    /**
+     * 集成平台记录，作为集成平台域内部传递的数据载体。
+     */
     public record OutboundRow(String outboundId, String externalId, int version,
                               String payloadJson, String status) {
     }
@@ -35,7 +41,9 @@ public class SyncRecordRepository {
     public Optional<RecordRow> find(String tenantId, String instanceId, String objectCode,
                                     String externalId) {
         return jdbc.query("""
-                        SELECT * FROM sync_record
+                        SELECT tenant_id, instance_id, object_code, external_id, version, content_hash, payload_json,
+                               deleted, source_system, remote_updated_at, last_run_id, created_at,
+                               updated_at FROM sync_record
                          WHERE tenant_id = ? AND instance_id = ? AND object_code = ?
                            AND external_id = ?
                         """,
@@ -76,7 +84,8 @@ public class SyncRecordRepository {
     public List<OutboundRow> pendingOutbound(String tenantId, String instanceId,
                                              String objectCode, int limit) {
         return jdbc.query("""
-                        SELECT * FROM sync_outbound_record
+                        SELECT outbound_id, tenant_id, instance_id, object_code, external_id, version, payload_json,
+                               status, last_error, created_at, updated_at FROM sync_outbound_record
                          WHERE tenant_id = ? AND instance_id = ? AND object_code = ?
                            AND status = 'PENDING'
                          ORDER BY created_at ASC LIMIT ?
@@ -101,6 +110,17 @@ public class SyncRecordRepository {
                 Timestamp.from(now), Timestamp.from(now));
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、outboundId 入参、状态、错误。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param outboundId outboundId 入参
+     *
+     * @param status 状态
+     *
+     * @param error 错误
+     */
     public void markOutbound(String tenantId, String outboundId, String status, String error) {
         jdbc.update("""
                         UPDATE sync_outbound_record SET status = ?, last_error = ?, updated_at = ?
@@ -110,6 +130,17 @@ public class SyncRecordRepository {
                 Timestamp.from(Instant.now()), tenantId, outboundId);
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、实例、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param instanceId 实例
+     *
+     * @param objectCode 编码
+     *
+     * @return 相关数据
+     */
     public long countByObject(String tenantId, String instanceId, String objectCode) {
         Long total = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM sync_record

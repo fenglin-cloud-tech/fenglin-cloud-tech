@@ -29,6 +29,9 @@ public class WebhookRepository {
         this.json = json;
     }
 
+    /**
+     * 订阅记录，作为集成平台域内部传递的数据载体。
+     */
     public record SubscriptionRow(String subscriptionId, String tenantId, String instanceId,
                                   String objectCode, List<String> events, String url,
                                   String secretCipher, String secretLast4, String headersJson,
@@ -37,6 +40,9 @@ public class WebhookRepository {
                                   Instant createdAt, Instant updatedAt) {
     }
 
+    /**
+     * 集成平台记录，作为集成平台域内部传递的数据载体。
+     */
     public record DeliveryRow(String deliveryId, String tenantId, String subscriptionId,
                               String instanceId, String objectCode, String eventId,
                               String eventType, String status, int attempts,
@@ -44,6 +50,11 @@ public class WebhookRepository {
                               String payloadCipher, Instant createdAt, Instant updatedAt) {
     }
 
+    /**
+     * 写入订阅，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertSubscription(SubscriptionRow row) {
         jdbc.update("""
                         INSERT INTO webhook_subscription (subscription_id, tenant_id, instance_id,
@@ -59,29 +70,63 @@ public class WebhookRepository {
                 Timestamp.from(row.createdAt()), Timestamp.from(row.updatedAt()));
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、实例。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param instanceId 实例
+     *
+     * @return 相关数据
+     */
     public List<SubscriptionRow> listSubscriptions(String tenantId, String instanceId) {
         return jdbc.query("""
-                        SELECT * FROM webhook_subscription
+                        SELECT subscription_id, tenant_id, instance_id, object_code, events, url, secret_cipher,
+                               secret_last4, headers_json, ordering_mode, max_attempts, timeout_ms, status,
+                               consecutive_failures, paused_until, created_at, updated_at FROM webhook_subscription
                          WHERE tenant_id = ? AND instance_id = ? ORDER BY created_at DESC
                         """, this::mapSubscription, tenantId, instanceId);
     }
 
+    /**
+     * 查询订阅，入参依次为租户标识、订阅。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 订阅
+     */
     public Optional<SubscriptionRow> findSubscription(String tenantId, String subscriptionId) {
         return jdbc.query("""
-                        SELECT * FROM webhook_subscription
+                        SELECT subscription_id, tenant_id, instance_id, object_code, events, url, secret_cipher,
+                               secret_last4, headers_json, ordering_mode, max_attempts, timeout_ms, status,
+                               consecutive_failures, paused_until, created_at, updated_at FROM webhook_subscription
                          WHERE tenant_id = ? AND subscription_id = ?
                         """, this::mapSubscription, tenantId, subscriptionId).stream().findFirst();
     }
 
+    /**
+     * 查询订阅，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 订阅
+     */
     public Optional<SubscriptionRow> findSubscriptionById(String subscriptionId) {
-        return jdbc.query("SELECT * FROM webhook_subscription WHERE subscription_id = ?",
+        return jdbc.query("SELECT subscription_id, tenant_id, instance_id, object_code, events, url, secret_cipher, "
+                + "secret_last4, headers_json, ordering_mode, max_attempts, timeout_ms, status, "
+                + "consecutive_failures, paused_until, created_at, "
+                + "updated_at FROM webhook_subscription WHERE subscription_id = ?",
                 this::mapSubscription, subscriptionId).stream().findFirst();
     }
 
     public List<SubscriptionRow> activeSubscriptions(String tenantId, String instanceId,
                                                      String objectCode, String eventType) {
         return jdbc.query("""
-                        SELECT * FROM webhook_subscription
+                        SELECT subscription_id, tenant_id, instance_id, object_code, events, url, secret_cipher,
+                               secret_last4, headers_json, ordering_mode, max_attempts, timeout_ms, status,
+                               consecutive_failures, paused_until, created_at, updated_at FROM webhook_subscription
                          WHERE tenant_id = ? AND instance_id = ? AND object_code = ?
                            AND status = 'ACTIVE'
                         """, this::mapSubscription, tenantId, instanceId, objectCode)
@@ -110,6 +155,11 @@ public class WebhookRepository {
                 Timestamp.from(Instant.now()), subscriptionId);
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     */
     public void resetFailures(String subscriptionId) {
         jdbc.update("""
                         UPDATE webhook_subscription SET consecutive_failures = 0
@@ -142,14 +192,35 @@ public class WebhookRepository {
         }
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、deliveryId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param deliveryId deliveryId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<DeliveryRow> findDelivery(String tenantId, String deliveryId) {
         return jdbc.query("""
-                        SELECT * FROM webhook_delivery WHERE tenant_id = ? AND delivery_id = ?
+                        SELECT delivery_id, tenant_id, subscription_id, instance_id, object_code, event_id,
+                               event_type, status, attempts, next_attempt_at, last_http_status, last_error,
+                               payload_cipher, created_at,
+                               updated_at FROM webhook_delivery WHERE tenant_id = ? AND delivery_id = ?
                         """, this::mapDelivery, tenantId, deliveryId).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为deliveryId 入参。
+     *
+     * @param deliveryId deliveryId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<DeliveryRow> findDeliveryById(String deliveryId) {
-        return jdbc.query("SELECT * FROM webhook_delivery WHERE delivery_id = ?",
+        return jdbc.query("SELECT delivery_id, tenant_id, subscription_id, instance_id, object_code, event_id, "
+                + "event_type, status, attempts, next_attempt_at, last_http_status, last_error, payload_cipher, "
+                + "created_at, updated_at FROM webhook_delivery WHERE delivery_id = ?",
                 this::mapDelivery, deliveryId).stream().findFirst();
     }
 
@@ -168,10 +239,23 @@ public class WebhookRepository {
         }
         args.add(limit);
         args.add(offset);
-        return jdbc.query("SELECT * FROM webhook_delivery WHERE tenant_id = ? " + where
+        return jdbc.query("SELECT delivery_id, tenant_id, subscription_id, instance_id, object_code, event_id, "
+                + "event_type, status, attempts, next_attempt_at, last_http_status, last_error, payload_cipher, "
+                + "created_at, updated_at FROM webhook_delivery WHERE tenant_id = ? " + where
                 + " ORDER BY created_at DESC LIMIT ? OFFSET ?", this::mapDelivery, args.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、订阅、状态。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param subscriptionId 订阅
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public long countDeliveries(String tenantId, String subscriptionId, String status) {
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -192,12 +276,23 @@ public class WebhookRepository {
     /** 投递工作线程跨租户抢占到期投递（next_attempt_at <= now）。 */
     public List<DeliveryRow> claimDue(Instant now, int limit) {
         return jdbc.query("""
-                        SELECT * FROM webhook_delivery
+                        SELECT delivery_id, tenant_id, subscription_id, instance_id, object_code, event_id,
+                               event_type, status, attempts, next_attempt_at, last_http_status, last_error,
+                               payload_cipher, created_at, updated_at FROM webhook_delivery
                          WHERE status IN ('PENDING', 'RETRYING') AND next_attempt_at <= ?
                          ORDER BY next_attempt_at ASC LIMIT ?
                         """, this::mapDelivery, Timestamp.from(now), limit);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、deliveryId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param deliveryId deliveryId 入参
+     *
+     * @return 相关数据
+     */
     public boolean markDelivering(String tenantId, String deliveryId) {
         return jdbc.update("""
                         UPDATE webhook_delivery SET status = 'DELIVERING', updated_at = ?
@@ -206,6 +301,15 @@ public class WebhookRepository {
                         """, Timestamp.from(Instant.now()), tenantId, deliveryId) > 0;
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、deliveryId 入参、attempts 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param deliveryId deliveryId 入参
+     *
+     * @param attempts attempts 入参
+     */
     public void markSuccess(String tenantId, String deliveryId, int attempts) {
         jdbc.update("""
                         UPDATE webhook_delivery SET status = 'SUCCEEDED', attempts = ?,
@@ -240,6 +344,15 @@ public class WebhookRepository {
                 Timestamp.from(Instant.now()), tenantId, deliveryId);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、deliveryId 入参、变更原因。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param deliveryId deliveryId 入参
+     *
+     * @param reason 变更原因
+     */
     public void markDropped(String tenantId, String deliveryId, String reason) {
         jdbc.update("""
                         UPDATE webhook_delivery SET status = 'DROPPED', last_error = ?,
@@ -249,6 +362,13 @@ public class WebhookRepository {
                 reason, Timestamp.from(Instant.now()), tenantId, deliveryId);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、deliveryId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param deliveryId deliveryId 入参
+     */
     public void resetForReplay(String tenantId, String deliveryId) {
         jdbc.update("""
                         UPDATE webhook_delivery SET status = 'PENDING', attempts = 0,

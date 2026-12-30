@@ -37,6 +37,13 @@ public class LoggingEventTransport implements EventTransport {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为limit 入参。
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<OutboxMessage> recent(int limit) {
         List<OutboxMessage> snapshot = new ArrayList<>();
         for (OutboxMessage message : recent) {

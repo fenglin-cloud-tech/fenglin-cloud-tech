@@ -52,9 +52,22 @@ public class MomRoutingService {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、materialId 入参、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param materialId materialId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Routing> routings(String keyword, String materialId, String status) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_routing WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, routing_no, material_id, material_code, "
+                + "material_name, version, status, plant_id, effective_from, effective_to, description, created_by, "
+                + "released_by, released_at, created_at, updated_at FROM mom_routing WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (materialId != null && !materialId.isBlank()) {
@@ -79,13 +92,22 @@ public class MomRoutingService {
                 .toList();
     }
 
+    /**
+     * 处理路由，入参依次为路由。
+     *
+     * @param routingId 路由
+     *
+     * @return 路由
+     */
     public Routing routing(String routingId) {
         String tenantId = MomSupport.requireTenant();
         return toRouting(tenantId, requireRouting(tenantId, routingId));
     }
 
     RoutingRow requireRouting(String tenantId, String routingId) {
-        List<RoutingRow> rows = jdbc.query("SELECT * FROM mom_routing WHERE tenant_id = ? AND id = ?",
+        List<RoutingRow> rows = jdbc.query("SELECT id, tenant_id, routing_no, material_id, material_code, "
+                + "material_name, version, status, plant_id, effective_from, effective_to, description, created_by, "
+                + "released_by, released_at, created_at, updated_at FROM mom_routing WHERE tenant_id = ? AND id = ?",
                 MomRepository.ROUTING_MAPPER, tenantId, routingId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("工艺路线不存在：" + routingId);
@@ -94,12 +116,16 @@ public class MomRoutingService {
     }
 
     List<OperationRow> operationsOf(String tenantId, String routingId) {
-        return jdbc.query("SELECT * FROM mom_routing_operation WHERE tenant_id = ? AND routing_id = ?"
+        return jdbc.query("SELECT id, tenant_id, routing_id, seq_no, operation_code, name, work_center_id, "
+                + "work_center_code, work_center_name, setup_minutes, run_minutes_per_unit, queue_minutes, "
+                + "description, created_at, "
+                + "updated_at FROM mom_routing_operation WHERE tenant_id = ? AND routing_id = ?"
                 + " ORDER BY seq_no", MomRepository.OPERATION_MAPPER, tenantId, routingId);
     }
 
     private List<ParameterRow> parametersOf(String tenantId, String operationId) {
-        return jdbc.query("SELECT * FROM mom_operation_parameter WHERE tenant_id = ?"
+        return jdbc.query("SELECT id, tenant_id, operation_id, param_key, param_value, unit, remark, "
+                + "created_at FROM mom_operation_parameter WHERE tenant_id = ?"
                 + " AND operation_id = ? ORDER BY param_key", MomRepository.PARAMETER_MAPPER,
                 tenantId, operationId);
     }
@@ -107,7 +133,9 @@ public class MomRoutingService {
     Optional<RoutingRow> effectiveRouting(String tenantId, String materialId, LocalDate date) {
         LocalDate onDate = date == null ? LocalDate.now() : date;
         List<RoutingRow> rows = jdbc.query("""
-                SELECT * FROM mom_routing
+                SELECT id, tenant_id, routing_no, material_id, material_code, material_name, version, status,
+                       plant_id, effective_from, effective_to, description, created_by, released_by, released_at,
+                       created_at, updated_at FROM mom_routing
                 WHERE tenant_id = ? AND material_id = ? AND status = 'RELEASED'
                   AND (effective_from IS NULL OR effective_from <= ?)
                   AND (effective_to IS NULL OR effective_to >= ?)
@@ -117,6 +145,13 @@ public class MomRoutingService {
         return rows.stream().findFirst();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Routing create(RoutingRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -146,6 +181,15 @@ public class MomRoutingService {
         return routing(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为路由、请求体。
+     *
+     * @param routingId 路由
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Routing update(String routingId, RoutingRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -165,6 +209,13 @@ public class MomRoutingService {
         return routing(routingId);
     }
 
+    /**
+     * 处理相关数据，入参依次为路由。
+     *
+     * @param routingId 路由
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Routing release(String routingId) {
         String tenantId = MomSupport.requireTenant();

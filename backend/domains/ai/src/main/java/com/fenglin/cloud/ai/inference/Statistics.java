@@ -16,6 +16,13 @@ public final class Statistics {
     private Statistics() {
     }
 
+    /**
+     * 处理相关数据，入参依次为values 入参。
+     *
+     * @param values values 入参
+     *
+     * @return 相关数据
+     */
     public static BigDecimal mean(List<BigDecimal> values) {
         if (values == null || values.isEmpty()) {
             return BigDecimal.ZERO;
@@ -40,6 +47,13 @@ public final class Statistics {
         return sqrt(sum.divide(BigDecimal.valueOf(values.size() - 1L), MC));
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static BigDecimal sqrt(BigDecimal value) {
         if (value.signum() <= 0) {
             return BigDecimal.ZERO;

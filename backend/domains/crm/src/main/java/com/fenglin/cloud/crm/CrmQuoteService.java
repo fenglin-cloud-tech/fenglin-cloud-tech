@@ -92,7 +92,11 @@ public class CrmQuoteService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Quote> items = jdbc.query("SELECT * FROM crm_quote" + where
+        List<Quote> items = jdbc.query("SELECT id, tenant_id, quote_no, quote_version, latest, name, account_id, "
+                + "account_name, opportunity_id, opportunity_name, status, currency, subtotal_amount, discount_rate, "
+                + "discount_amount, total_amount, valid_until, owner_id, owner_name, approval_note, approved_by, "
+                + "approved_at, reject_reason, converted_contract_id, remark, created_by, created_at, "
+                + "updated_at FROM crm_quote" + where
                         + " ORDER BY quote_no DESC, quote_version DESC LIMIT ? OFFSET ?",
                 CrmRepository.QUOTE_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toQuote(row, null)).toList();
@@ -100,6 +104,13 @@ public class CrmQuoteService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为报价。
+     *
+     * @param quoteId 报价
+     *
+     * @return 明细
+     */
     public Quote detail(String quoteId) {
         String tenantId = CrmSupport.requireTenant();
         QuoteRow row = requireQuote(tenantId, quoteId);
@@ -108,6 +119,13 @@ public class CrmQuoteService {
 
     // ---------------------------------------------------------------- 建档
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Quote create(QuoteRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -258,6 +276,15 @@ public class CrmQuoteService {
         return toQuote(requireQuote(tenantId, quoteId), lines(tenantId, quoteId));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为报价、请求体。
+     *
+     * @param quoteId 报价
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Quote approve(String quoteId, CrmActionRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -286,6 +313,15 @@ public class CrmQuoteService {
         return toQuote(approved, lines(tenantId, quoteId));
     }
 
+    /**
+     * 驳回相关数据，入参依次为报价、请求体。
+     *
+     * @param quoteId 报价
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Quote reject(String quoteId, CrmActionRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -352,14 +388,20 @@ public class CrmQuoteService {
     }
 
     QuoteRow requireQuote(String tenantId, String quoteId) {
-        return jdbc.query("SELECT * FROM crm_quote WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, quote_no, quote_version, latest, name, account_id, account_name, "
+                + "opportunity_id, opportunity_name, status, currency, subtotal_amount, discount_rate, "
+                + "discount_amount, total_amount, valid_until, owner_id, owner_name, approval_note, approved_by, "
+                + "approved_at, reject_reason, converted_contract_id, remark, created_by, created_at, "
+                + "updated_at FROM crm_quote WHERE tenant_id = ? AND id = ?",
                         CrmRepository.QUOTE_MAPPER, tenantId, quoteId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("报价单不存在：" + quoteId));
     }
 
     private List<QuoteLineRow> lines(String tenantId, String quoteId) {
         return jdbc.query("""
-                        SELECT * FROM crm_quote_line WHERE tenant_id = ? AND quote_id = ?
+                        SELECT id, tenant_id, quote_id, line_no, product_code, product_name, spec, unit, quantity,
+                               list_price, unit_price, amount, remark,
+                               created_at FROM crm_quote_line WHERE tenant_id = ? AND quote_id = ?
                         ORDER BY line_no
                         """, CrmRepository.QUOTE_LINE_MAPPER, tenantId, quoteId);
     }

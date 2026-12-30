@@ -70,6 +70,21 @@ public class BundleLifecycleService {
 
     // ---------------------------------------------------------------- 查询
 
+    /**
+     * 查询列表相关数据，入参依次为q 入参、渠道、状态、页码、每页条数。
+     *
+     * @param q q 入参
+     *
+     * @param channel 渠道
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public BundlePage listBundles(String q, String channel, String status, int page, int size) {
         String keyword = q == null || q.isBlank() ? null : q.trim().toLowerCase(Locale.ROOT);
         String channelFilter = channel == null || channel.isBlank() ? null : channel.trim();
@@ -102,6 +117,13 @@ public class BundleLifecycleService {
                 new PageInfo(page, size, total));
     }
 
+    /**
+     * 处理视图，入参依次为row 入参。
+     *
+     * @param row row 入参
+     *
+     * @return 视图
+     */
     public BundleVersionView view(SuiteArtifactRepository.VersionRow row) {
         return new BundleVersionView(row.suiteCode(), row.version(), row.channel(), row.status(),
                 row.checksum(), row.signatureKeyId(), row.minPlatformVersion(), row.unitCount(),
@@ -109,6 +131,15 @@ public class BundleLifecycleService {
                 row.createdAt().toString());
     }
 
+    /**
+     * 处理相关数据，入参依次为套件编码、版本号。
+     *
+     * @param suiteCode 套件编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public SuiteArtifactRepository.VersionRow requireVersion(String suiteCode, String version) {
         return repository.findVersion(suiteCode, version)
                 .orElseThrow(() -> ApiException.notFound(
@@ -117,6 +148,15 @@ public class BundleLifecycleService {
 
     // ---------------------------------------------------------------- 重新校验
 
+    /**
+     * 处理相关数据，入参依次为套件编码、版本号。
+     *
+     * @param suiteCode 套件编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public ValidationReport revalidate(String suiteCode, String version) {
         SuiteArtifactRepository.VersionRow row = requireVersion(suiteCode, version);
         FlSuiteArchive.Archive archive = readArchive(row);
@@ -138,6 +178,13 @@ public class BundleLifecycleService {
                 : new ValidationReport(false, List.copyOf(errors), List.of(), diff);
     }
 
+    /**
+     * 处理档案，入参依次为row 入参。
+     *
+     * @param row row 入参
+     *
+     * @return 档案
+     */
     public FlSuiteArchive.Archive readArchive(SuiteArtifactRepository.VersionRow row) {
         byte[] bytes = storage.read(Path.of(row.artifactPath()));
         return FlSuiteArchive.open(bytes, properties.getMaxArchiveBytes(),
@@ -146,6 +193,17 @@ public class BundleLifecycleService {
 
     // ---------------------------------------------------------------- 发布
 
+    /**
+     * 发布相关数据，入参依次为套件编码、版本号、请求体。
+     *
+     * @param suiteCode 套件编码
+     *
+     * @param version 版本号
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BundleVersionView publish(String suiteCode, String version, PublishRequest request) {
         SuiteArtifactRepository.VersionRow row = requireVersion(suiteCode, version);
@@ -207,6 +265,17 @@ public class BundleLifecycleService {
 
     // ---------------------------------------------------------------- 弃用 / 召回
 
+    /**
+     * 处理相关数据，入参依次为套件编码、版本号、请求体。
+     *
+     * @param suiteCode 套件编码
+     *
+     * @param version 版本号
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BundleVersionView deprecate(String suiteCode, String version, DeprecateRequest request) {
         SuiteArtifactRepository.VersionRow row = requireVersion(suiteCode, version);

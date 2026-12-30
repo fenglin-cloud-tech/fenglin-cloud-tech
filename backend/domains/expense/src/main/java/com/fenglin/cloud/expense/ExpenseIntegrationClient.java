@@ -76,6 +76,15 @@ public class ExpenseIntegrationClient {
         return data.path("projectNo").asText(null);
     }
 
+    /**
+     * 处理预算，入参依次为租户标识、请求体。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param body 请求体
+     *
+     * @return 预算
+     */
     public JsonNode commitBudget(String tenantId, Map<String, Object> body) {
         if (fin == null) {
             throw ApiException.serviceUnavailable("预算强控已启用但未配置 FIN 地址");
@@ -84,6 +93,15 @@ public class ExpenseIntegrationClient {
                 "FIN 预算占用");
     }
 
+    /**
+     * 处理预算，入参依次为租户标识、reportId 入参、变更原因。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param reportId reportId 入参
+     *
+     * @param reason 变更原因
+     */
     public void releaseBudget(String tenantId, String reportId, String reason) {
         if (fin == null) {
             return;

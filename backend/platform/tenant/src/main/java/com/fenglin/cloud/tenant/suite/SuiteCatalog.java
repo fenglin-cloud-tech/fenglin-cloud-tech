@@ -22,6 +22,11 @@ public class SuiteCatalog {
     private volatile Map<String, List<SuiteDefinition>> versions = Map.of();
     private volatile Map<String, SuiteDefinition> latest = Map.of();
 
+    /**
+     * 处理相关数据，入参依次为definitions 入参。
+     *
+     * @param definitions definitions 入参
+     */
     public synchronized void replaceAll(List<SuiteDefinition> definitions) {
         Map<String, List<SuiteDefinition>> grouped = new LinkedHashMap<>();
         for (SuiteDefinition definition : definitions) {
@@ -37,6 +42,11 @@ public class SuiteCatalog {
         this.latest = Map.copyOf(resolvedLatest);
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<SuiteDefinition> latestAll() {
         return latest.values().stream()
                 .sorted(Comparator.comparing(SuiteDefinition::suiteCode))
@@ -47,10 +57,26 @@ public class SuiteCatalog {
         return latest.keySet().stream().sorted().toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为套件编码。
+     *
+     * @param suiteCode 套件编码
+     *
+     * @return 相关数据
+     */
     public Optional<SuiteDefinition> latest(String suiteCode) {
         return Optional.ofNullable(suiteCode == null ? null : latest.get(suiteCode));
     }
 
+    /**
+     * 查询相关数据，入参依次为套件编码、版本号。
+     *
+     * @param suiteCode 套件编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public Optional<SuiteDefinition> find(String suiteCode, String version) {
         if (suiteCode == null) {
             return Optional.empty();
@@ -62,6 +88,13 @@ public class SuiteCatalog {
         return items.stream().filter(item -> item.version().equals(version)).findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为套件编码。
+     *
+     * @param suiteCode 套件编码
+     *
+     * @return 相关数据
+     */
     public List<SuiteDefinition> versionsOf(String suiteCode) {
         return List.copyOf(versions.getOrDefault(suiteCode, List.of()));
     }
@@ -109,12 +142,21 @@ public class SuiteCatalog {
         return new UnitMatrix(columns, rows);
     }
 
+    /**
+     * 套件记录，作为租户平台域内部传递的数据载体。
+     */
     public record SuiteColumn(String suiteCode, String suiteName, String version) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record UnitMatrixRow(String unitCode, String unitName, Map<String, String> suites) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record UnitMatrix(List<SuiteColumn> suites, List<UnitMatrixRow> units) {
     }
 

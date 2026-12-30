@@ -44,6 +44,19 @@ public class GrcReminderService {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 处理相关数据，入参依次为类型、状态、合同、days 入参。
+     *
+     * @param type 类型
+     *
+     * @param status 状态
+     *
+     * @param contractId 合同
+     *
+     * @param days days 入参
+     *
+     * @return 相关数据
+     */
     public List<Reminder> reminders(String type, String status, String contractId, Integer days) {
         String tenantId = GrcSupport.requireTenant();
         refreshMilestoneOverdue(tenantId);
@@ -80,6 +93,13 @@ public class GrcReminderService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReminderScanResult scan(ReminderScanRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -163,6 +183,13 @@ public class GrcReminderService {
         return new ReminderScanResult(withinDays, dueContracts.size(), generated.size(), generated);
     }
 
+    /**
+     * 处理相关数据，入参依次为reminderId 入参。
+     *
+     * @param reminderId reminderId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Reminder markRead(String reminderId) {
         String tenantId = GrcSupport.requireTenant();

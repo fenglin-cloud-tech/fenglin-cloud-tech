@@ -8,6 +8,7 @@ import java.util.Map;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.EventEnvelope;
 import com.fenglin.cloud.eventbus.IdempotentEventHandler;
@@ -23,6 +25,7 @@ import com.fenglin.cloud.eventbus.IdempotentEventHandler;
 /** OAC 内部事件入口：消费 EAM 工单关闭/资产领用事件，回写行政单据状态。 */
 @Tag(name = "协同办公 · OacEvent")
 @RestController
+@InternalEndpoint
 public class OacEventController {
 
     static final String CONSUMER = "oac-eam-writeback";
@@ -40,9 +43,9 @@ public class OacEventController {
         this.idempotentEventHandler = idempotentEventHandler;
     }
 
-    @PostMapping("/internal/events")
+    @PostMapping({"/internal/v1/events", "/internal/events"})
     public ApiResponse<Map<String, Object>> ingest(
-            @RequestBody String body,
+            @Valid @RequestBody String body,
             @RequestHeader(value = "X-FL-Event-Topic", required = false) String topic) {
         EventEnvelope envelope;
         try {

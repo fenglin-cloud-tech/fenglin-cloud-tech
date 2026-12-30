@@ -20,6 +20,13 @@ public enum AuthType {
     DB_ACCOUNT,
     SSH_KEY;
 
+    /**
+     * 解析相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static AuthType parse(String value) {
         if (value == null || value.isBlank()) {
             throw IntegrationErrors.invalidInstance("缺少认证方式 authType");

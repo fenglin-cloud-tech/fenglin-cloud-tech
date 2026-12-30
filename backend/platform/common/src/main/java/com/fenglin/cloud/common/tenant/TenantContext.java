@@ -27,6 +27,9 @@ public final class TenantContext {
                 clientId));
     }
 
+    /**
+     * 处理相关数据。
+     */
     public static void clear() {
         HOLDER.remove();
     }
@@ -45,6 +48,11 @@ public final class TenantContext {
                 h.roles, h.permissions, clientId == null ? h.clientId : clientId));
     }
 
+    /**
+     * 处理请求体。
+     *
+     * @return 请求体
+     */
     public static String requestId() {
         Holder h = HOLDER.get();
         return h == null ? "" : h.requestId;
@@ -98,11 +106,21 @@ public final class TenantContext {
         }
     }
 
+    /**
+     * 处理租户。
+     *
+     * @return 租户
+     */
     public static String tenantId() {
         Holder h = HOLDER.get();
         return h == null ? null : h.tenantId;
     }
 
+    /**
+     * 处理租户。
+     *
+     * @return 租户
+     */
     public static String requireTenantId() {
         String tid = tenantId();
         if (tid == null || tid.isBlank()) {
@@ -111,31 +129,63 @@ public final class TenantContext {
         return tid;
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public static String userId() {
         Holder h = HOLDER.get();
         return h == null ? null : h.userId;
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public static String userName() {
         Holder h = HOLDER.get();
         return h == null ? null : h.userName;
     }
 
+    /**
+     * 处理客户端。
+     *
+     * @return 客户端
+     */
     public static String clientId() {
         Holder h = HOLDER.get();
         return h == null ? null : h.clientId;
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public static Set<String> roles() {
         Holder h = HOLDER.get();
         return h == null ? Set.of() : Collections.unmodifiableSet(h.roles);
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public static Set<String> permissions() {
         Holder h = HOLDER.get();
         return h == null ? Set.of() : Collections.unmodifiableSet(h.permissions);
     }
 
+    /**
+     * 判断权限，入参依次为权限点。
+     *
+     * @param permission 权限点
+     *
+     * @return 权限
+     */
     public static boolean hasPermission(String permission) {
         return permissions().contains(permission);
     }

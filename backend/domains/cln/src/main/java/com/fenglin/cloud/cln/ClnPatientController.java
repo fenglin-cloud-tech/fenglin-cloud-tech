@@ -3,6 +3,7 @@ package com.fenglin.cloud.cln;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,7 +35,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "连锁医疗 · ClnPatient")
 @RestController
-@RequestMapping("/api/cln/patients")
+@RequestMapping({"/api/v1/cln/patients", "/api/cln/patients"})
 public class ClnPatientController {
 
     private final PatientService patientService;
@@ -49,7 +50,7 @@ public class ClnPatientController {
     @RequirePermission({"cln:patient:create", "cln:patient:write"})
     public ApiResponse<PatientView> create(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody PatientCreateRequest request) {
+            @Valid @RequestBody PatientCreateRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("patient.create", key, request,
                 PatientView.class, () -> patientService.create(request)));
@@ -69,12 +70,26 @@ public class ClnPatientController {
                 idType));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/match")
     @RequirePermission("cln:patient:read")
-    public ApiResponse<PatientMatchResponse> match(@RequestBody PatientMatchRequest request) {
+    public ApiResponse<PatientMatchResponse> match(@Valid @RequestBody PatientMatchRequest request) {
         return ApiResponse.ok(patientService.match(request));
     }
 
+    /**
+     * 处理明细，入参依次为patientId 入参。
+     *
+     * @param patientId patientId 入参
+     *
+     * @return 明细
+     */
     @GetMapping("/{patientId}")
     @RequirePermission("cln:patient:read")
     public ApiResponse<PatientView> detail(@PathVariable String patientId) {
@@ -85,7 +100,7 @@ public class ClnPatientController {
     @RequirePermission("cln:patient:write")
     public ApiResponse<PatientView> update(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String patientId, @RequestBody PatientUpdateRequest request) {
+            @PathVariable String patientId, @Valid @RequestBody PatientUpdateRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("patient.update", key, request, PatientView.class,
                 () -> patientService.update(patientId, request)));
@@ -95,7 +110,7 @@ public class ClnPatientController {
     @RequirePermission({"cln:patient:merge"})
     public ApiResponse<PatientMergeResult> merge(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String patientId, @RequestBody PatientMergeRequest request) {
+            @PathVariable String patientId, @Valid @RequestBody PatientMergeRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("patient.merge", key, request,
                 PatientMergeResult.class, () -> patientService.merge(patientId, request)));
@@ -105,7 +120,7 @@ public class ClnPatientController {
     @RequirePermission({"cln:patient:merge"})
     public ApiResponse<PatientMergeResult> split(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String patientId, @RequestBody(required = false) PatientSplitRequest request) {
+            @PathVariable String patientId, @Valid @RequestBody(required = false) PatientSplitRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("patient.split", key, request,
                 PatientMergeResult.class, () -> patientService.split(patientId, request)));
@@ -115,7 +130,7 @@ public class ClnPatientController {
     @RequirePermission("cln:patient:write")
     public ApiResponse<PatientIdentifierView> addIdentifier(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String patientId, @RequestBody PatientIdentifierRequest request) {
+            @PathVariable String patientId, @Valid @RequestBody PatientIdentifierRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("patient.identifier", key, request,
                 PatientIdentifierView.class,

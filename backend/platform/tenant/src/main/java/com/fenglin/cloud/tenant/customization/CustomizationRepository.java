@@ -23,6 +23,9 @@ public class CustomizationRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record Row(String customizationId, String tenantId, String suiteCode,
                       String objectType, String targetUnitCode, String status, int version,
                       Instant effectiveAt, String payloadJson, String validationJson,
@@ -30,12 +33,22 @@ public class CustomizationRepository {
                       Instant updatedAt) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record HistoryRow(String historyId, String customizationId, String tenantId,
                              String suiteCode, String objectType, int version, String status,
                              String payloadJson, String validationJson, String changeSummary,
                              Instant publishedAt, String publishedBy, Instant createdAt) {
     }
 
+    /**
+     * 查询相关数据，入参依次为租户定制。
+     *
+     * @param customizationId 租户定制
+     *
+     * @return 相关数据
+     */
     public Optional<Row> find(String customizationId) {
         return jdbc.query("""
                         SELECT customization_id, tenant_id, suite_code, object_type,
@@ -46,6 +59,15 @@ public class CustomizationRepository {
                         """, rowMapper(), customizationId).stream().findFirst();
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、objectType 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param objectType objectType 入参
+     *
+     * @return 相关数据
+     */
     public List<Row> list(String tenantId, String objectType) {
         if (objectType == null || objectType.isBlank()) {
             return jdbc.query("""
@@ -65,6 +87,17 @@ public class CustomizationRepository {
                 """, rowMapper(), tenantId, objectType);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、套件编码、objectType 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param suiteCode 套件编码
+     *
+     * @param objectType objectType 入参
+     *
+     * @return 相关数据
+     */
     public Optional<Row> findDraft(String tenantId, String suiteCode, String objectType) {
         return jdbc.query("""
                         SELECT customization_id, tenant_id, suite_code, object_type,
@@ -77,6 +110,17 @@ public class CustomizationRepository {
                         """, rowMapper(), tenantId, suiteCode, objectType).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、套件编码、objectType 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param suiteCode 套件编码
+     *
+     * @param objectType objectType 入参
+     *
+     * @return 相关数据
+     */
     public int maxVersion(String tenantId, String suiteCode, String objectType) {
         Integer max = jdbc.queryForObject("""
                 SELECT COALESCE(MAX(version), 0) FROM tenant_suite_customization
@@ -85,6 +129,11 @@ public class CustomizationRepository {
         return max == null ? 0 : max;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insert(Row row) {
         jdbc.update("""
                 INSERT INTO tenant_suite_customization (customization_id, tenant_id, suite_code,
@@ -108,6 +157,15 @@ public class CustomizationRepository {
                 timestamp(updatedAt), customizationId);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户定制、effectiveAt 入参、updatedBy 入参。
+     *
+     * @param customizationId 租户定制
+     *
+     * @param effectiveAt effectiveAt 入参
+     *
+     * @param updatedBy updatedBy 入参
+     */
     public void markPublished(String customizationId, Instant effectiveAt, String updatedBy) {
         jdbc.update("""
                 UPDATE tenant_suite_customization
@@ -116,6 +174,11 @@ public class CustomizationRepository {
                 """, timestamp(effectiveAt), updatedBy, timestamp(Instant.now()), customizationId);
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertHistory(HistoryRow row) {
         jdbc.update("""
                 INSERT INTO tenant_suite_customization_history (history_id, customization_id,
@@ -128,6 +191,13 @@ public class CustomizationRepository {
                 row.publishedBy(), timestamp(row.createdAt()));
     }
 
+    /**
+     * 处理相关数据，入参依次为租户定制。
+     *
+     * @param customizationId 租户定制
+     *
+     * @return 相关数据
+     */
     public List<HistoryRow> history(String customizationId) {
         return jdbc.query("""
                 SELECT history_id, customization_id, tenant_id, suite_code, object_type, version,

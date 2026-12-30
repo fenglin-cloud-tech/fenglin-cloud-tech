@@ -1,6 +1,7 @@
 package com.fenglin.cloud.cln;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -25,7 +26,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "连锁医疗 · ClnConnector")
 @RestController
-@RequestMapping("/api/cln")
+@RequestMapping({"/api/v1/cln", "/api/cln"})
 public class ClnConnectorController {
 
     private final OrderService orderService;
@@ -40,7 +41,7 @@ public class ClnConnectorController {
     @RequirePermission("cln:connector:write")
     public ApiResponse<LisResultAck> lisResult(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody LisResultRequest request) {
+            @Valid @RequestBody LisResultRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("connector.lis.result", key, request,
                 LisResultAck.class, () -> orderService.receiveLisResult(request)));
@@ -50,7 +51,7 @@ public class ClnConnectorController {
     @RequirePermission("cln:connector:write")
     public ApiResponse<LisResultAck> lisSpecimen(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody LisSpecimenRequest request) {
+            @Valid @RequestBody LisSpecimenRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("connector.lis.specimen", key, request,
                 LisResultAck.class, () -> orderService.receiveLisSpecimen(request)));
@@ -60,7 +61,7 @@ public class ClnConnectorController {
     @RequirePermission("cln:connector:write")
     public ApiResponse<LisResultAck> pacsStudy(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody PacsStudyRequest request) {
+            @Valid @RequestBody PacsStudyRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("connector.pacs.study", key, request,
                 LisResultAck.class, () -> orderService.receivePacsStudy(request)));
@@ -70,7 +71,7 @@ public class ClnConnectorController {
     @RequirePermission("cln:connector:write")
     public ApiResponse<LisResultAck> pacsReport(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody PacsReportRequest request) {
+            @Valid @RequestBody PacsReportRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("connector.pacs.report", key, request,
                 LisResultAck.class, () -> orderService.receivePacsReport(request)));
@@ -80,7 +81,7 @@ public class ClnConnectorController {
     @RequirePermission("cln:connector:write")
     public ApiResponse<PatientView> hisPatient(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody HisPatientRequest request) {
+            @Valid @RequestBody HisPatientRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("connector.his.patient", key, request,
                 PatientView.class, () -> orderService.syncHisPatient(request)));

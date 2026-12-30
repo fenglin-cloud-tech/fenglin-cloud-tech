@@ -39,6 +39,13 @@ public class BundleValidationService {
 
     // ---------------------------------------------------------------- 依赖
 
+    /**
+     * 校验相关数据，入参依次为manifest 入参。
+     *
+     * @param manifest manifest 入参
+     *
+     * @return 相关数据
+     */
     public List<ValidationError> validateDependencies(JsonNode manifest) {
         List<ValidationError> errors = new ArrayList<>();
         String platformVersion = properties.getPlatformVersion();
@@ -222,6 +229,17 @@ public class BundleValidationService {
         return errors;
     }
 
+    /**
+     * 处理相关数据，入参依次为manifest 入参、套件编码、版本号。
+     *
+     * @param manifest manifest 入参
+     *
+     * @param suiteCode 套件编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public UnitDiff unitDiff(JsonNode manifest, String suiteCode, String version) {
         Set<String> current = new LinkedHashSet<>();
         manifest.path("contents").path("units").forEach(unit ->

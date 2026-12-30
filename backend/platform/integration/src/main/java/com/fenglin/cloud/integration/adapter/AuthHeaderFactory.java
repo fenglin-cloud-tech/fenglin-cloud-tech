@@ -99,6 +99,11 @@ public class AuthHeaderFactory {
         return headers;
     }
 
+    /**
+     * 处理令牌，入参依次为实例。
+     *
+     * @param instanceId 实例
+     */
     public void invalidateToken(String instanceId) {
         tokenCache.keySet().removeIf(key -> key.startsWith(instanceId + "|"));
     }

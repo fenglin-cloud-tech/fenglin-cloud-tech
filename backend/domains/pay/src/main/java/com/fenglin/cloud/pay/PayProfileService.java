@@ -78,11 +78,25 @@ public class PayProfileService {
         return new SalaryProfilePage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理档案，入参依次为档案。
+     *
+     * @param profileId 档案
+     *
+     * @return 档案
+     */
     public SalaryProfile profile(String profileId) {
         String tenantId = PaySupport.requireTenant();
         return toProfile(requireProfile(tenantId, profileId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SalaryProfile create(SalaryProfileRequest request) {
         String tenantId = PaySupport.requireTenant();
@@ -128,6 +142,15 @@ public class PayProfileService {
         return toProfile(requireProfile(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为档案、请求体。
+     *
+     * @param profileId 档案
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SalaryProfile update(String profileId, SalaryProfileRequest request) {
         String tenantId = PaySupport.requireTenant();

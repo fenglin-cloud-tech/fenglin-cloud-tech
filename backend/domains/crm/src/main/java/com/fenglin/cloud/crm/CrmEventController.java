@@ -3,12 +3,14 @@ package com.fenglin.cloud.crm;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 
 /**
  * 内部事件入口：接收 FIN 发票/收款与 GRC 合同事件，按 eventType 分发给对应消费者。
@@ -16,6 +18,7 @@ import com.fenglin.cloud.common.api.ApiResponse;
  */
 @Tag(name = "客户关系 · CrmEvent")
 @RestController
+@InternalEndpoint
 public class CrmEventController {
 
     private final CrmFinanceProjectionConsumer financeConsumer;
@@ -27,9 +30,9 @@ public class CrmEventController {
         this.grcConsumer = grcConsumer;
     }
 
-    @PostMapping("/internal/events")
+    @PostMapping({"/internal/v1/events", "/internal/events"})
     public ApiResponse<Map<String, Object>> ingest(
-            @RequestBody String body,
+            @Valid @RequestBody String body,
             @RequestHeader(value = "X-FL-Event-Topic", required = false) String topic) {
         if (topic != null && topic.startsWith("fl.grc.")) {
             return ApiResponse.ok(grcConsumer.ingest(body, topic));

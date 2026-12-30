@@ -74,6 +74,13 @@ public class EamDepreciationService {
 
     // ---------------------------------------------------------------- 预览与计提
 
+    /**
+     * 处理相关数据，入参依次为期间。
+     *
+     * @param period 期间
+     *
+     * @return 相关数据
+     */
     public DepreciationPreview preview(String period) {
         String tenantId = EamSupport.requireTenant();
         YearMonth month = EamSupport.period(period);
@@ -94,6 +101,13 @@ public class EamDepreciationService {
                 computed.stream().map(this::toLine).toList(), false);
     }
 
+    /**
+     * 执行相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public DepreciationRun run(DepreciationRunRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -154,6 +168,17 @@ public class EamDepreciationService {
 
     // ---------------------------------------------------------------- 查询
 
+    /**
+     * 处理相关数据，入参依次为期间、页码、每页条数。
+     *
+     * @param period 期间
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public DepreciationRunPage runs(String period, String page, String size) {
         String tenantId = EamSupport.requireTenant();
         int currentPage = EamSupport.page(page);
@@ -180,6 +205,13 @@ public class EamDepreciationService {
         return new DepreciationRunPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 执行明细，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 明细
+     */
     public DepreciationRun runDetail(String runId) {
         String tenantId = EamSupport.requireTenant();
         RunRow row = jdbc.query("""
@@ -191,6 +223,19 @@ public class EamDepreciationService {
         return toRun(row, loadLines(tenantId, " AND run_id = ?", row.id()));
     }
 
+    /**
+     * 处理相关数据，入参依次为期间、assetId 入参、页码、每页条数。
+     *
+     * @param period 期间
+     *
+     * @param assetId assetId 入参
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public DepreciationDetailPage details(String period, String assetId, String page, String size) {
         String tenantId = EamSupport.requireTenant();
         int currentPage = EamSupport.page(page);

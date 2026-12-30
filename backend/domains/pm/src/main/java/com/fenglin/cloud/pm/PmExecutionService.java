@@ -50,6 +50,17 @@ public class PmExecutionService {
 
     // ---------------------------------------------------------------- 任务
 
+    /**
+     * 处理相关数据，入参依次为项目标识、状态、assigneeId 入参。
+     *
+     * @param projectId 项目标识
+     *
+     * @param status 状态
+     *
+     * @param assigneeId assigneeId 入参
+     *
+     * @return 相关数据
+     */
     public List<Task> tasks(String projectId, String status, String assigneeId) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -65,11 +76,23 @@ public class PmExecutionService {
             where.append(" AND assignee_id = ?");
             args.add(assigneeId.trim());
         }
-        return jdbc.query("SELECT * FROM pm_task" + where + " ORDER BY task_no",
+        return jdbc.query("SELECT id, tenant_id, project_id, wbs_id, task_no, name, assignee_id, assignee_name, "
+                + "status, priority, progress, planned_start, planned_end, actual_start, actual_end, "
+                + "estimated_hours, actual_hours, description, created_by, "
+                + "created_at, updated_at FROM pm_task" + where + " ORDER BY task_no",
                         PmRepository.TASK_MAPPER, args.toArray()).stream()
                 .map(this::toTask).toList();
     }
 
+    /**
+     * 创建任务，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 任务
+     */
     @Transactional
     public Task createTask(String projectId, TaskRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -112,6 +135,15 @@ public class PmExecutionService {
         return toTask(requireTask(tenantId, id));
     }
 
+    /**
+     * 更新任务，入参依次为任务、请求体。
+     *
+     * @param taskId 任务
+     *
+     * @param request 请求体
+     *
+     * @return 任务
+     */
     @Transactional
     public Task updateTask(String taskId, TaskRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -214,6 +246,17 @@ public class PmExecutionService {
 
     // ---------------------------------------------------------------- 问题与风险
 
+    /**
+     * 处理相关数据，入参依次为项目标识、状态、项目。
+     *
+     * @param projectId 项目标识
+     *
+     * @param status 状态
+     *
+     * @param itemType 项目
+     *
+     * @return 相关数据
+     */
     public List<Issue> issues(String projectId, String status, String itemType) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -229,11 +272,22 @@ public class PmExecutionService {
             where.append(" AND item_type = ?");
             args.add(itemType.trim().toUpperCase());
         }
-        return jdbc.query("SELECT * FROM pm_issue" + where + " ORDER BY raised_on DESC, id",
+        return jdbc.query("SELECT id, tenant_id, project_id, task_id, issue_no, item_type, title, description, "
+                + "severity, status, owner_id, owner_name, due_date, raised_on, resolved_on, resolution, created_by, "
+                + "created_at, updated_at FROM pm_issue" + where + " ORDER BY raised_on DESC, id",
                         PmRepository.ISSUE_MAPPER, args.toArray()).stream()
                 .map(this::toIssue).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Issue createIssue(String projectId, IssueRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -271,6 +325,15 @@ public class PmExecutionService {
         return toIssue(requireIssue(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为issueId 入参、请求体。
+     *
+     * @param issueId issueId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Issue updateIssueStatus(String issueId, IssueStatusRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -297,6 +360,15 @@ public class PmExecutionService {
 
     // ---------------------------------------------------------------- 变更请求
 
+    /**
+     * 处理相关数据，入参依次为项目标识、状态。
+     *
+     * @param projectId 项目标识
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Change> changes(String projectId, String status) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -308,12 +380,23 @@ public class PmExecutionService {
             suffix = " AND status = ?";
             args.add(status.trim().toUpperCase());
         }
-        return jdbc.query("SELECT * FROM pm_change_request WHERE tenant_id = ? AND project_id = ?"
+        return jdbc.query("SELECT id, tenant_id, project_id, cr_no, title, description, impact_scope, impact_cost, "
+                + "impact_days, status, requester_id, requester_name, approver, decided_at, decision_note, "
+                + "created_at, updated_at FROM pm_change_request WHERE tenant_id = ? AND project_id = ?"
                         + suffix + " ORDER BY created_at DESC, id",
                 PmRepository.CHANGE_MAPPER, args.toArray()).stream()
                 .map(this::toChange).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Change createChange(String projectId, ChangeRequestInput request) {
         String tenantId = PmSupport.requireTenant();
@@ -341,6 +424,15 @@ public class PmExecutionService {
         return toChange(requireChange(tenantId, id));
     }
 
+    /**
+     * 提交相关数据，入参依次为changeId 入参、请求体。
+     *
+     * @param changeId changeId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Change submitChange(String changeId, ActionRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -360,6 +452,17 @@ public class PmExecutionService {
         return toChange(requireChange(tenantId, changeId));
     }
 
+    /**
+     * 处理相关数据，入参依次为changeId 入参、approve 入参、请求体。
+     *
+     * @param changeId changeId 入参
+     *
+     * @param approve approve 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Change decideChange(String changeId, boolean approve, ActionRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -393,19 +496,26 @@ public class PmExecutionService {
     // ---------------------------------------------------------------- 内部方法
 
     private TaskRow requireTask(String tenantId, String taskId) {
-        return jdbc.query("SELECT * FROM pm_task WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, project_id, wbs_id, task_no, name, assignee_id, assignee_name, "
+                + "status, priority, progress, planned_start, planned_end, actual_start, actual_end, "
+                + "estimated_hours, actual_hours, description, created_by, created_at, "
+                + "updated_at FROM pm_task WHERE tenant_id = ? AND id = ?",
                         PmRepository.TASK_MAPPER, tenantId, taskId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("任务不存在：" + taskId));
     }
 
     private IssueRow requireIssue(String tenantId, String issueId) {
-        return jdbc.query("SELECT * FROM pm_issue WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, project_id, task_id, issue_no, item_type, title, description, "
+                + "severity, status, owner_id, owner_name, due_date, raised_on, resolved_on, resolution, created_by, "
+                + "created_at, updated_at FROM pm_issue WHERE tenant_id = ? AND id = ?",
                         PmRepository.ISSUE_MAPPER, tenantId, issueId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("问题/风险不存在：" + issueId));
     }
 
     private ChangeRow requireChange(String tenantId, String changeId) {
-        return jdbc.query("SELECT * FROM pm_change_request WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, project_id, cr_no, title, description, impact_scope, impact_cost, "
+                + "impact_days, status, requester_id, requester_name, approver, decided_at, decision_note, "
+                + "created_at, updated_at FROM pm_change_request WHERE tenant_id = ? AND id = ?",
                         PmRepository.CHANGE_MAPPER, tenantId, changeId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("变更请求不存在：" + changeId));
     }

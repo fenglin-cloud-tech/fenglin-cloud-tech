@@ -1,5 +1,8 @@
 package com.fenglin.cloud.crm;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -41,6 +44,9 @@ class CrmRetailShiftDaycloseTest {
 
     @Test
     void shiftCloseAndDaycloseAggregateCash() throws Exception {
+        LocalDate businessDate = LocalDate.now();
+        String businessInstant = businessDate.atTime(10, 0)
+                .atZone(ZoneId.systemDefault()).toInstant().toString();
         String storeId = CrmTestSupport.readId(mockMvc.perform(as(
                         post("/api/crm/retail/stores").contentType("application/json")
                                 .content(CrmTestSupport.retailStoreBody("ST-SH-001", "班次测试店")),
@@ -66,7 +72,8 @@ class CrmRetailShiftDaycloseTest {
         mockMvc.perform(as(post("/api/crm/pos/orders").contentType("application/json")
                                 .content(posOrderBody("SH-ORDER-0001", storeId, registerId, shiftId,
                                         false, posLine("SKU-SH-001", "班次测试商品", 2, 100),
-                                        "[" + posPayment("PAY-SH-0001", "CASH", 200, null) + "]")),
+                                        "[" + posPayment("PAY-SH-0001", "CASH", 200, null,
+                                                businessInstant) + "]", businessInstant)),
                         TENANT, USER, "CASHIER", PERMS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("PAID"));
@@ -86,7 +93,7 @@ class CrmRetailShiftDaycloseTest {
                 .andExpect(status().isConflict());
 
         mockMvc.perform(as(post("/api/crm/pos/dayclose").contentType("application/json")
-                                .content(daycloseBody(storeId, "2026-12-20", 700)),
+                                .content(daycloseBody(storeId, businessDate.toString(), 700)),
                         TENANT, USER, "CASHIER", PERMS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.orderCount").value(1))
@@ -100,7 +107,7 @@ class CrmRetailShiftDaycloseTest {
                 .andExpect(jsonPath("$.data.differenceAmount").value(0.0));
 
         mockMvc.perform(as(post("/api/crm/pos/dayclose").contentType("application/json")
-                                .content(daycloseBody(storeId, "2026-12-20", 700)),
+                                .content(daycloseBody(storeId, businessDate.toString(), 700)),
                         TENANT, USER, "CASHIER", PERMS))
                 .andExpect(status().isConflict());
         assertEquals(1, eventCount("fl.crm.pos.dayclose.completed.v1"));

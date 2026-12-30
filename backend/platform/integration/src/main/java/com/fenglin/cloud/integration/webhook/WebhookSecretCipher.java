@@ -17,18 +17,54 @@ public class WebhookSecretCipher {
         this.kmsProvider = kmsProvider;
     }
 
+    /**
+     * 处理密钥，入参依次为订阅、密钥。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @param secret 密钥
+     *
+     * @return 密钥
+     */
     public String encryptSecret(String subscriptionId, String secret) {
         return kmsProvider.encrypt(secret, "webhook-secret/" + subscriptionId);
     }
 
+    /**
+     * 处理密钥，入参依次为订阅、加解密。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @param cipher 加解密
+     *
+     * @return 密钥
+     */
     public String decryptSecret(String subscriptionId, String cipher) {
         return kmsProvider.decrypt(cipher, "webhook-secret/" + subscriptionId);
     }
 
+    /**
+     * 处理相关数据，入参依次为deliveryId 入参、事件载荷。
+     *
+     * @param deliveryId deliveryId 入参
+     *
+     * @param payload 事件载荷
+     *
+     * @return 相关数据
+     */
     public String encryptPayload(String deliveryId, String payload) {
         return kmsProvider.encrypt(payload, "webhook-payload/" + deliveryId);
     }
 
+    /**
+     * 处理相关数据，入参依次为deliveryId 入参、加解密。
+     *
+     * @param deliveryId deliveryId 入参
+     *
+     * @param cipher 加解密
+     *
+     * @return 相关数据
+     */
     public String decryptPayload(String deliveryId, String cipher) {
         return kmsProvider.decrypt(cipher, "webhook-payload/" + deliveryId);
     }

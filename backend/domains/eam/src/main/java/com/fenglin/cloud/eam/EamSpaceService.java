@@ -61,6 +61,15 @@ public class EamSpaceService {
 
     // ---------------------------------------------------------------- 楼宇
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Building> buildings(String keyword, String status) {
         String tenantId = EamSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -97,6 +106,13 @@ public class EamSpaceService {
                 .stream().map(this::toBuilding).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Building createBuilding(BuildingRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -126,6 +142,13 @@ public class EamSpaceService {
         return requireBuildingView(tenantId, id);
     }
 
+    /**
+     * 处理明细，入参依次为buildingId 入参。
+     *
+     * @param buildingId buildingId 入参
+     *
+     * @return 明细
+     */
     public BuildingDetail buildingDetail(String buildingId) {
         String tenantId = EamSupport.requireTenant();
         Building building = requireBuildingView(tenantId, buildingId);
@@ -136,6 +159,15 @@ public class EamSpaceService {
 
     // ---------------------------------------------------------------- 楼层
 
+    /**
+     * 处理相关数据，入参依次为buildingId 入参、检索关键字。
+     *
+     * @param buildingId buildingId 入参
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<Floor> floors(String buildingId, String keyword) {
         String tenantId = EamSupport.requireTenant();
         return floors(tenantId, buildingId, keyword);
@@ -174,6 +206,13 @@ public class EamSpaceService {
                 .stream().map(this::toFloor).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Floor createFloor(FloorRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -206,6 +245,19 @@ public class EamSpaceService {
 
     // ---------------------------------------------------------------- 房间
 
+    /**
+     * 处理相关数据，入参依次为buildingId 入参、floorId 入参、roomType 入参、检索关键字。
+     *
+     * @param buildingId buildingId 入参
+     *
+     * @param floorId floorId 入参
+     *
+     * @param roomType roomType 入参
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<Room> rooms(String buildingId, String floorId, String roomType, String keyword) {
         String tenantId = EamSupport.requireTenant();
         return rooms(tenantId, buildingId, floorId, roomType, keyword);
@@ -247,6 +299,13 @@ public class EamSpaceService {
                 .stream().map(this::toRoom).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Room createRoom(RoomRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -324,6 +383,13 @@ public class EamSpaceService {
                 .stream().map(this::toWorkstation).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Workstation createWorkstation(WorkstationRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -366,6 +432,15 @@ public class EamSpaceService {
         return requireWorkstationView(tenantId, id);
     }
 
+    /**
+     * 处理相关数据，入参依次为workstationId 入参、请求体。
+     *
+     * @param workstationId workstationId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Workstation assign(String workstationId, AssignRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -396,6 +471,13 @@ public class EamSpaceService {
         return requireWorkstationView(tenantId, workstationId);
     }
 
+    /**
+     * 处理相关数据，入参依次为workstationId 入参。
+     *
+     * @param workstationId workstationId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Workstation release(String workstationId) {
         String tenantId = EamSupport.requireTenant();
@@ -418,6 +500,13 @@ public class EamSpaceService {
 
     // ---------------------------------------------------------------- 占用率
 
+    /**
+     * 处理相关数据，入参依次为buildingId 入参。
+     *
+     * @param buildingId buildingId 入参
+     *
+     * @return 相关数据
+     */
     public Occupancy occupancy(String buildingId) {
         String tenantId = EamSupport.requireTenant();
         String filter = buildingId == null || buildingId.isBlank()

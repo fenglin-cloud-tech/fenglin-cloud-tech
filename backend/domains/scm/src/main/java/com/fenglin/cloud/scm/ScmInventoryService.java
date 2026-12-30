@@ -79,6 +79,15 @@ public class ScmInventoryService {
 
     // ---------------------------------------------------------------- 仓库与库位
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Warehouse> warehouses(String keyword, String status) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -108,6 +117,13 @@ public class ScmInventoryService {
                 .map(this::toWarehouse).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Warehouse createWarehouse(WarehouseRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -130,6 +146,15 @@ public class ScmInventoryService {
         return requireWarehouseView(tenantId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为仓库标识、请求体。
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Warehouse updateWarehouse(String warehouseId, WarehouseRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -151,14 +176,31 @@ public class ScmInventoryService {
         return requireWarehouseView(tenantId, warehouseId);
     }
 
+    /**
+     * 处理相关数据，入参依次为仓库标识。
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @return 相关数据
+     */
     public List<Location> locations(String warehouseId) {
         String tenantId = ScmSupport.requireTenant();
         requireWarehouseRow(tenantId, warehouseId);
-        return jdbc.query("SELECT * FROM scm_location WHERE tenant_id = ? AND warehouse_id = ?"
+        return jdbc.query("SELECT id, tenant_id, warehouse_id, code, name, status, created_at, "
+                + "updated_at FROM scm_location WHERE tenant_id = ? AND warehouse_id = ?"
                         + " ORDER BY code", ScmRepository.LOCATION_MAPPER, tenantId, warehouseId)
                 .stream().map(this::toLocation).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为仓库标识、请求体。
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Location createLocation(String warehouseId, LocationRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -178,11 +220,23 @@ public class ScmInventoryService {
             throw ScmSupport.conflict("库位编码已存在：" + code);
         }
         audit(tenantId, "SCM_LOCATION_CREATE", id, "新增库位 " + code + " " + name);
-        return toLocation(jdbc.query("SELECT * FROM scm_location WHERE tenant_id = ? AND id = ?",
+        return toLocation(jdbc.query("SELECT id, tenant_id, warehouse_id, code, name, status, created_at, "
+                + "updated_at FROM scm_location WHERE tenant_id = ? AND id = ?",
                 ScmRepository.LOCATION_MAPPER, tenantId, id).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("库位不存在：" + id)));
     }
 
+    /**
+     * 更新相关数据，入参依次为仓库标识、locationId 入参、请求体。
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @param locationId locationId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Location updateLocation(String warehouseId, String locationId, LocationRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -205,6 +259,17 @@ public class ScmInventoryService {
 
     // ---------------------------------------------------------------- 物料
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、分类、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param category 分类
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Material> materials(String keyword, String category, String status) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -241,6 +306,13 @@ public class ScmInventoryService {
                 .map(this::toMaterial).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Material createMaterial(MaterialRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -272,6 +344,15 @@ public class ScmInventoryService {
         return toMaterial(created);
     }
 
+    /**
+     * 更新相关数据，入参依次为materialId 入参、请求体。
+     *
+     * @param materialId materialId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Material updateMaterial(String materialId, MaterialRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -360,6 +441,17 @@ public class ScmInventoryService {
         return new StockPage(items, totalRows, currentPage, pageSize, pages);
     }
 
+    /**
+     * 处理相关数据，入参依次为仓库标识、materialId 入参、limit 入参。
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @param materialId materialId 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<StockMovement> movements(String warehouseId, String materialId, String limit) {
         String tenantId = ScmSupport.requireTenant();
         int size = Math.min(Math.max(ScmSupport.size(limit == null ? null : limit), 1), 200);
@@ -392,6 +484,13 @@ public class ScmInventoryService {
 
     // ---------------------------------------------------------------- 出库 / 调拨 / 预留
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public StockMovement issue(IssueRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -411,6 +510,13 @@ public class ScmInventoryService {
         return latestMovement(tenantId, "ISSUE", material.id());
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public List<StockMovement> transfer(TransferRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -438,6 +544,13 @@ public class ScmInventoryService {
         return result;
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Reservation reserve(ReserveRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -465,6 +578,15 @@ public class ScmInventoryService {
         return requireReservationView(tenantId, id);
     }
 
+    /**
+     * 处理相关数据，入参依次为reservationId 入参、请求体。
+     *
+     * @param reservationId reservationId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Reservation releaseReservation(String reservationId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -511,7 +633,9 @@ public class ScmInventoryService {
             BigDecimal quantity = requireQuantity(line.quantity(), "预留数量");
             MaterialRow material = requireMaterial(tenantId, null, materialCode);
             ReservationRow existing = jdbc.query("""
-                            SELECT * FROM scm_stock_reservation
+                            SELECT id, tenant_id, material_id, material_code, material_name, warehouse_id, quantity,
+                                   status, source_type, source_ref, remark, created_at, updated_at,
+                                   consumed_quantity, expires_at FROM scm_stock_reservation
                             WHERE tenant_id = ? AND source_type = ? AND source_ref = ?
                             """, ScmRepository.RESERVATION_MAPPER, tenantId, sourceType, key)
                     .stream().findFirst().orElse(null);
@@ -544,7 +668,9 @@ public class ScmInventoryService {
                         """, quantity, warehouseId, expiresAt, now, tenantId, existing.id());
             }
             ReservationRow saved = jdbc.query("""
-                            SELECT * FROM scm_stock_reservation
+                            SELECT id, tenant_id, material_id, material_code, material_name, warehouse_id, quantity,
+                                   status, source_type, source_ref, remark, created_at, updated_at,
+                                   consumed_quantity, expires_at FROM scm_stock_reservation
                             WHERE tenant_id = ? AND source_type = ? AND source_ref = ?
                             """, ScmRepository.RESERVATION_MAPPER, tenantId, sourceType, key)
                     .stream().findFirst().orElseThrow();
@@ -574,7 +700,9 @@ public class ScmInventoryService {
             String materialCode = ScmSupport.requireText(line.materialCode(), "物料编码");
             BigDecimal quantity = requireQuantity(line.quantity(), "出库数量");
             ReservationRow reservation = jdbc.query("""
-                            SELECT * FROM scm_stock_reservation
+                            SELECT id, tenant_id, material_id, material_code, material_name, warehouse_id, quantity,
+                                   status, source_type, source_ref, remark, created_at, updated_at,
+                                   consumed_quantity, expires_at FROM scm_stock_reservation
                             WHERE tenant_id = ? AND source_ref = ?
                             """, ScmRepository.RESERVATION_MAPPER, tenantId, key)
                     .stream().findFirst()
@@ -611,7 +739,9 @@ public class ScmInventoryService {
                         updated_at = ? WHERE tenant_id = ? AND id = ?
                     """, consumedAfter, status, Timestamp.from(Instant.now()), tenantId,
                     reservation.id());
-            ReservationRow updated = jdbc.query("SELECT * FROM scm_stock_reservation"
+            ReservationRow updated = jdbc.query("SELECT id, tenant_id, material_id, material_code, material_name, "
+                    + "warehouse_id, quantity, status, source_type, source_ref, remark, created_at, updated_at, "
+                    + "consumed_quantity, expires_at FROM scm_stock_reservation"
                             + " WHERE tenant_id = ? AND id = ?", ScmRepository.RESERVATION_MAPPER,
                     tenantId, reservation.id()).stream().findFirst().orElseThrow();
             Map<String, Object> payload = reservationEventPayload(updated);
@@ -680,7 +810,9 @@ public class ScmInventoryService {
         String tenantId = ScmSupport.requireTenant();
         String sourceRef = ScmSupport.requireText(request.sourceRef(), "预留来源");
         List<ReservationRow> rows = jdbc.query("""
-                        SELECT * FROM scm_stock_reservation
+                        SELECT id, tenant_id, material_id, material_code, material_name, warehouse_id, quantity,
+                               status, source_type, source_ref, remark, created_at, updated_at, consumed_quantity,
+                               expires_at FROM scm_stock_reservation
                         WHERE tenant_id = ? AND source_ref LIKE ?
                           AND status IN ('ACTIVE', 'PARTIAL')
                         """, ScmRepository.RESERVATION_MAPPER, tenantId, sourceRef + "%");
@@ -719,9 +851,20 @@ public class ScmInventoryService {
         return payload;
     }
 
+    /**
+     * 处理相关数据，入参依次为materialId 入参、状态。
+     *
+     * @param materialId materialId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Reservation> reservations(String materialId, String status) {
         String tenantId = ScmSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM scm_stock_reservation WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, material_id, material_code, material_name, "
+                + "warehouse_id, quantity, status, source_type, source_ref, remark, created_at, updated_at, "
+                + "consumed_quantity, expires_at FROM scm_stock_reservation WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (materialId != null && !materialId.isBlank()) {
@@ -739,6 +882,19 @@ public class ScmInventoryService {
 
     // ---------------------------------------------------------------- 盘点
 
+    /**
+     * 处理相关数据，入参依次为状态、检索关键字、页码、每页条数。
+     *
+     * @param status 状态
+     *
+     * @param keyword 检索关键字
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public StocktakePage stocktakes(String status, String keyword, String page, String size) {
         String tenantId = ScmSupport.requireTenant();
         int currentPage = ScmSupport.page(page);
@@ -761,7 +917,9 @@ public class ScmInventoryService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Stocktake> items = jdbc.query("SELECT * FROM scm_stocktake" + where
+        List<Stocktake> items = jdbc.query("SELECT id, tenant_id, stocktake_no, warehouse_id, warehouse_name, name, "
+                + "status, planned_date, completed_at, adjusted_at, operator, remark, created_at, "
+                + "updated_at FROM scm_stocktake" + where
                         + " ORDER BY stocktake_no DESC LIMIT ? OFFSET ?",
                 ScmRepository.STOCKTAKE_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toStocktake(row, false)).toList();
@@ -769,11 +927,25 @@ public class ScmInventoryService {
                 stocktakeStatusCounts(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为stocktakeId 入参。
+     *
+     * @param stocktakeId stocktakeId 入参
+     *
+     * @return 相关数据
+     */
     public Stocktake stocktake(String stocktakeId) {
         String tenantId = ScmSupport.requireTenant();
         return toStocktake(requireStocktake(tenantId, stocktakeId), true);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Stocktake createStocktake(StocktakeRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -822,6 +994,13 @@ public class ScmInventoryService {
         return toStocktake(requireStocktake(tenantId, id), true);
     }
 
+    /**
+     * 启动相关数据，入参依次为stocktakeId 入参。
+     *
+     * @param stocktakeId stocktakeId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Stocktake startStocktake(String stocktakeId) {
         String tenantId = ScmSupport.requireTenant();
@@ -842,6 +1021,17 @@ public class ScmInventoryService {
         return toStocktake(requireStocktake(tenantId, stocktakeId), true);
     }
 
+    /**
+     * 统计相关数据，入参依次为stocktakeId 入参、lineId 入参、请求体。
+     *
+     * @param stocktakeId stocktakeId 入参
+     *
+     * @param lineId lineId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Stocktake countLine(String stocktakeId, String lineId, CountRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -872,6 +1062,13 @@ public class ScmInventoryService {
         return toStocktake(requireStocktake(tenantId, stocktakeId), true);
     }
 
+    /**
+     * 处理相关数据，入参依次为stocktakeId 入参。
+     *
+     * @param stocktakeId stocktakeId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Stocktake completeStocktake(String stocktakeId) {
         String tenantId = ScmSupport.requireTenant();
@@ -941,9 +1138,18 @@ public class ScmInventoryService {
 
     // ---------------------------------------------------------------- 安全库存预警
 
+    /**
+     * 处理相关数据，入参依次为状态。
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<StockAlert> alerts(String status) {
         String tenantId = ScmSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM scm_stock_alert WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, material_id, material_code, material_name, "
+                + "warehouse_id, warehouse_name, unit, quantity, safety_stock, status, event_id, detected_at, "
+                + "resolved_at, last_detected_at, created_at, updated_at FROM scm_stock_alert WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -1095,7 +1301,8 @@ public class ScmInventoryService {
     }
 
     private LocationRow requireLocationRow(String tenantId, String warehouseId, String locationId) {
-        return jdbc.query("SELECT * FROM scm_location"
+        return jdbc.query("SELECT id, tenant_id, warehouse_id, code, name, status, created_at, "
+                + "updated_at FROM scm_location"
                         + " WHERE tenant_id = ? AND warehouse_id = ? AND id = ?",
                 ScmRepository.LOCATION_MAPPER, tenantId, warehouseId, locationId).stream()
                 .findFirst()
@@ -1252,7 +1459,9 @@ public class ScmInventoryService {
     }
 
     private ReservationRow requireReservation(String tenantId, String reservationId) {
-        return jdbc.query("SELECT * FROM scm_stock_reservation WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, material_id, material_code, material_name, warehouse_id, quantity, "
+                + "status, source_type, source_ref, remark, created_at, updated_at, consumed_quantity, "
+                + "expires_at FROM scm_stock_reservation WHERE tenant_id = ? AND id = ?",
                         ScmRepository.RESERVATION_MAPPER, tenantId, reservationId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("预留记录不存在：" + reservationId));
     }
@@ -1262,13 +1471,17 @@ public class ScmInventoryService {
     }
 
     private StocktakeRow requireStocktake(String tenantId, String stocktakeId) {
-        return jdbc.query("SELECT * FROM scm_stocktake WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, stocktake_no, warehouse_id, warehouse_name, name, status, "
+                + "planned_date, completed_at, adjusted_at, operator, remark, created_at, "
+                + "updated_at FROM scm_stocktake WHERE tenant_id = ? AND id = ?",
                         ScmRepository.STOCKTAKE_MAPPER, tenantId, stocktakeId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("盘点单不存在：" + stocktakeId));
     }
 
     private StocktakeLineRow requireStocktakeLine(String tenantId, String stocktakeId, String lineId) {
-        return jdbc.query("SELECT * FROM scm_stocktake_line"
+        return jdbc.query("SELECT id, tenant_id, stocktake_id, material_id, material_code, material_name, unit, "
+                + "location_id, location_name, batch_no, book_quantity, counted_quantity, difference_quantity, "
+                + "unit_cost, difference_amount, adjusted, remark, created_at, updated_at FROM scm_stocktake_line"
                         + " WHERE tenant_id = ? AND stocktake_id = ? AND id = ?",
                 ScmRepository.STOCKTAKE_LINE_MAPPER, tenantId, stocktakeId, lineId).stream()
                 .findFirst()
@@ -1276,7 +1489,10 @@ public class ScmInventoryService {
     }
 
     private List<StocktakeLineRow> stocktakeLines(String tenantId, String stocktakeId) {
-        return jdbc.query("SELECT * FROM scm_stocktake_line WHERE tenant_id = ? AND stocktake_id = ?"
+        return jdbc.query("SELECT id, tenant_id, stocktake_id, material_id, material_code, material_name, unit, "
+                + "location_id, location_name, batch_no, book_quantity, counted_quantity, difference_quantity, "
+                + "unit_cost, difference_amount, adjusted, remark, created_at, "
+                + "updated_at FROM scm_stocktake_line WHERE tenant_id = ? AND stocktake_id = ?"
                         + " ORDER BY material_code, batch_no", ScmRepository.STOCKTAKE_LINE_MAPPER,
                 tenantId, stocktakeId);
     }
@@ -1321,7 +1537,9 @@ public class ScmInventoryService {
     private void evaluateLowStock(String tenantId, String warehouseId, MaterialRow material,
                                   BigDecimal quantity, Timestamp now) {
         boolean low = quantity.compareTo(material.safetyStock()) < 0;
-        AlertRow existing = jdbc.query("SELECT * FROM scm_stock_alert"
+        AlertRow existing = jdbc.query("SELECT id, tenant_id, material_id, material_code, material_name, "
+                + "warehouse_id, warehouse_name, unit, quantity, safety_stock, status, event_id, detected_at, "
+                + "resolved_at, last_detected_at, created_at, updated_at FROM scm_stock_alert"
                         + " WHERE tenant_id = ? AND material_id = ? AND warehouse_id = ?",
                 ScmRepository.ALERT_MAPPER, tenantId, material.id(), warehouseId).stream()
                 .findFirst().orElse(null);

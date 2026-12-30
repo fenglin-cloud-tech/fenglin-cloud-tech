@@ -98,6 +98,13 @@ public class EamWorkOrderService {
         return new WorkOrderPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     public WorkOrder order(String orderId) {
         String tenantId = EamSupport.requireTenant();
         return toWorkOrder(require(tenantId, orderId));
@@ -124,6 +131,11 @@ public class EamWorkOrderService {
                 .map(this::toWorkOrder).toList();
     }
 
+    /**
+     * 开启相关数据。
+     *
+     * @return 相关数据
+     */
     public int openCount() {
         String tenantId = EamSupport.requireTenant();
         Integer count = jdbc.queryForObject("""
@@ -133,6 +145,13 @@ public class EamWorkOrderService {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public WorkOrder create(WorkOrderRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -164,6 +183,15 @@ public class EamWorkOrderService {
         return order(id);
     }
 
+    /**
+     * 处理相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public WorkOrder accept(String orderId, AcceptRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -187,6 +215,13 @@ public class EamWorkOrderService {
         return order(orderId);
     }
 
+    /**
+     * 启动相关数据，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 相关数据
+     */
     @Transactional
     public WorkOrder start(String orderId) {
         String tenantId = EamSupport.requireTenant();
@@ -202,6 +237,15 @@ public class EamWorkOrderService {
         return order(orderId);
     }
 
+    /**
+     * 处理相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public WorkOrder complete(String orderId, CompleteRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -225,6 +269,15 @@ public class EamWorkOrderService {
         return order(orderId);
     }
 
+    /**
+     * 关闭相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public WorkOrder close(String orderId, CloseRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -245,6 +298,15 @@ public class EamWorkOrderService {
         return order(orderId);
     }
 
+    /**
+     * 取消相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public WorkOrder cancel(String orderId, CancelRequest request) {
         String tenantId = EamSupport.requireTenant();

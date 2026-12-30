@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -26,6 +27,7 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.AuthenticatedEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.security.RequireUnit;
 import com.fenglin.cloud.common.tenant.TenantContext;
@@ -76,13 +78,19 @@ public class ExpenseController {
         this.budgetAccountCode = budgetAccountCode;
     }
 
-    @GetMapping("/api/expense/employee/me")
+    @GetMapping({"/api/v1/expense/employee/me", "/api/expense/employee/me"})
     @RequirePermission({"expense.report.submit"})
     public ApiResponse<ExpenseEmployeeService.EmployeeOrgView> currentEmployee() {
         return ApiResponse.ok(employeeService.view());
     }
 
-    @GetMapping("/api/expense/meta")
+    /**
+     * 处理元数据。
+     *
+     * @return 元数据
+     */
+    @AuthenticatedEndpoint
+    @GetMapping({"/api/v1/expense/meta", "/api/expense/meta"})
     public ApiResponse<Map<String, String>> meta() {
         return ApiResponse.ok(Map.of(
                 "appId", "fl-exp",
@@ -101,7 +109,7 @@ public class ExpenseController {
      * 旧调用方仍能拿到数据，但响应体从数组变为 {@code items/total/page/size/pages}，
      * 前端已同步（web/expense-app）。</p>
      */
-    @GetMapping("/api/expense/reports")
+    @GetMapping({"/api/v1/expense/reports", "/api/expense/reports"})
     @RequirePermission({"expense.report.read"})
     public ApiResponse<ReportPage> list(
             @RequestParam(required = false) String page,
@@ -181,9 +189,16 @@ public class ExpenseController {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
-    @PostMapping("/api/expense/reports")
+    /**
+     * 提交相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
+    @PostMapping({"/api/v1/expense/reports", "/api/expense/reports"})
     @RequirePermission({"expense.report.submit"})
-    public ApiResponse<ReportView> submit(@RequestBody SubmitRequest request) {
+    public ApiResponse<ReportView> submit(@Valid @RequestBody SubmitRequest request) {
         if (request.amount() == null || request.amount().compareTo(BigDecimal.ZERO) <= 0) {
             throw ApiException.badRequest("金额必须大于 0");
         }
@@ -298,7 +313,12 @@ public class ExpenseController {
         return value != null && !value.isBlank();
     }
 
-    @GetMapping("/api/expense/summary")
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
+    @GetMapping({"/api/v1/expense/summary", "/api/expense/summary"})
     @RequirePermission({"expense.report.read"})
     public ApiResponse<Summary> summary() {
         String tenantId = requireTenant();
@@ -322,6 +342,9 @@ public class ExpenseController {
         return tenantId;
     }
 
+    /**
+     * 费用报销视图对象，仅承载对外展示字段。
+     */
     public record ReportView(String id, String reportNo, String applicant, BigDecimal amount,
                              String currency, String category, String status, String submittedAt) {
     }
@@ -330,12 +353,18 @@ public class ExpenseController {
     public record ReportPage(List<ReportView> items, long total, int page, int size, int pages) {
     }
 
+    /**
+     * 费用报销请求体，字段与契约 schema 一一对应。
+     */
     public record SubmitRequest(BigDecimal amount, String currency, String category, String remark,
                                 String projectId, String employeeId, String departmentId,
                                 String departmentName, String costCenter, String managerId,
                                 String managerName, String approverId) {
     }
 
+    /**
+     * 费用报销记录，作为费用报销域内部传递的数据载体。
+     */
     public record Summary(long count, long pending, BigDecimal totalAmount) {
     }
 }

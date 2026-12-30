@@ -8,6 +8,7 @@ import java.util.Map;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.EventEnvelope;
 import com.fenglin.cloud.eventbus.IdempotentEventHandler;
@@ -25,6 +27,7 @@ import com.fenglin.cloud.eventbus.IdempotentEventHandler;
  */
 @Tag(name = "供应链 · ScmEvent")
 @RestController
+@InternalEndpoint
 public class ScmEventController {
 
     static final String CONSUMER = "scm-fin-ap-writeback";
@@ -45,9 +48,9 @@ public class ScmEventController {
         this.tmsOrderService = tmsOrderService;
     }
 
-    @PostMapping("/internal/events")
+    @PostMapping({"/internal/v1/events", "/internal/events"})
     public ApiResponse<Map<String, Object>> ingest(
-            @RequestBody String body,
+            @Valid @RequestBody String body,
             @RequestHeader(value = "X-FL-Event-Topic", required = false) String topic) {
         EventEnvelope envelope;
         try {

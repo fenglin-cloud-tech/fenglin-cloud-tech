@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
@@ -18,7 +19,8 @@ import com.fenglin.cloud.common.tenant.TenantContext;
  */
 @Tag(name = "身份与权限 · IamApprover")
 @RestController
-@RequestMapping("/api/internal/iam")
+@InternalEndpoint
+@RequestMapping({"/api/v1/internal/iam", "/api/internal/iam"})
 public class IamApproverController {
 
     private final IamRepository repository;

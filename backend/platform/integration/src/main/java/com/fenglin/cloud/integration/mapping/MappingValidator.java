@@ -31,6 +31,15 @@ public class MappingValidator {
         this.catalogRepository = catalogRepository;
     }
 
+    /**
+     * 校验相关数据，入参依次为文档、连接器编码。
+     *
+     * @param document 文档
+     *
+     * @param connectorCode 连接器编码
+     *
+     * @return 相关数据
+     */
     public ValidationResult validate(MappingDocument document, String connectorCode) {
         List<ValidationError> errors = new ArrayList<>();
         List<String> warnings = new ArrayList<>();

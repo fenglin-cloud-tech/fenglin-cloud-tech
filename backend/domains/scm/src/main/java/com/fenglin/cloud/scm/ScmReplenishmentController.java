@@ -3,6 +3,7 @@ package com.fenglin.cloud.scm;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,7 +38,7 @@ import com.fenglin.cloud.scm.ScmReplenishmentDtos.ShortageScanResult;
  */
 @Tag(name = "供应链 · ScmReplenishment")
 @RestController
-@RequestMapping("/api/scm")
+@RequestMapping({"/api/v1/scm", "/api/scm"})
 public class ScmReplenishmentController {
 
     private final ScmReplenishmentService replenishmentService;
@@ -68,15 +69,29 @@ public class ScmReplenishmentController {
                 size));
     }
 
+    /**
+     * 处理预测，入参依次为预测。
+     *
+     * @param forecastId 预测
+     *
+     * @return 预测
+     */
     @GetMapping("/demand-forecasts/{forecastId}")
     @RequirePermission({"scm:replenish:read"})
     public ApiResponse<DemandForecastDetail> forecast(@PathVariable String forecastId) {
         return ApiResponse.ok(replenishmentService.forecastDetail(forecastId));
     }
 
+    /**
+     * 执行预测，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 预测
+     */
     @PostMapping("/demand-forecasts/run")
     @RequirePermission({"scm:replenish:run"})
-    public ApiResponse<DemandForecastDetail> runForecast(@RequestBody ForecastRunRequest request) {
+    public ApiResponse<DemandForecastDetail> runForecast(@Valid @RequestBody ForecastRunRequest request) {
         return ApiResponse.ok(replenishmentService.runForecast(request));
     }
 
@@ -91,7 +106,7 @@ public class ScmReplenishmentController {
     @RequirePermission({"scm:replenish:write"})
     public ApiResponse<DemandForecast> confirmForecast(
             @PathVariable String forecastId,
-            @RequestBody(required = false) ScmActionRequest request) {
+            @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(replenishmentService.confirmForecast(forecastId));
     }
 
@@ -108,7 +123,7 @@ public class ScmReplenishmentController {
     @PostMapping("/safety-stock-policies")
     @RequirePermission({"scm:replenish:write"})
     public ApiResponse<SafetyStockPolicy> upsertSafetyStock(
-            @RequestBody SafetyStockPolicyRequest request) {
+            @Valid @RequestBody SafetyStockPolicyRequest request) {
         return ApiResponse.ok(replenishmentService.upsertSafetyStock(request));
     }
 
@@ -116,7 +131,7 @@ public class ScmReplenishmentController {
     @RequirePermission({"scm:replenish:write"})
     public ApiResponse<SafetyStockPolicy> updateSafetyStock(
             @PathVariable String policyId,
-            @RequestBody SafetyStockPolicyRequest request) {
+            @Valid @RequestBody SafetyStockPolicyRequest request) {
         return ApiResponse.ok(replenishmentService.upsertSafetyStock(request));
     }
 
@@ -141,7 +156,7 @@ public class ScmReplenishmentController {
     @PostMapping("/replenishment-policies")
     @RequirePermission({"scm:replenish:write"})
     public ApiResponse<ReplenishmentPolicy> createPolicy(
-            @RequestBody ReplenishmentPolicyRequest request) {
+            @Valid @RequestBody ReplenishmentPolicyRequest request) {
         return ApiResponse.ok(replenishmentService.createPolicy(request));
     }
 
@@ -149,7 +164,7 @@ public class ScmReplenishmentController {
     @RequirePermission({"scm:replenish:write"})
     public ApiResponse<ReplenishmentPolicy> updatePolicy(
             @PathVariable String policyId,
-            @RequestBody ReplenishmentPolicyRequest request) {
+            @Valid @RequestBody ReplenishmentPolicyRequest request) {
         return ApiResponse.ok(replenishmentService.updatePolicy(policyId, request));
     }
 
@@ -168,7 +183,7 @@ public class ScmReplenishmentController {
     @PostMapping("/replenishment/run")
     @RequirePermission({"scm:replenish:run"})
     public ApiResponse<ReplenishmentRunResult> runReplenishment(
-            @RequestBody(required = false) ReplenishmentRunRequest request) {
+            @Valid @RequestBody(required = false) ReplenishmentRunRequest request) {
         return ApiResponse.ok(replenishmentService.runReplenishment(request));
     }
 
@@ -183,7 +198,7 @@ public class ScmReplenishmentController {
     @RequirePermission({"scm:replenish:write"})
     public ApiResponse<ReplenishmentSuggestion> rejectSuggestion(
             @PathVariable String suggestionId,
-            @RequestBody(required = false) ScmActionRequest request) {
+            @Valid @RequestBody(required = false) ScmActionRequest request) {
         return ApiResponse.ok(replenishmentService.rejectSuggestion(suggestionId));
     }
 
@@ -208,10 +223,17 @@ public class ScmReplenishmentController {
     @PostMapping("/shortage-alerts/scan")
     @RequirePermission({"scm:replenish:run"})
     public ApiResponse<ShortageScanResult> scanShortage(
-            @RequestBody(required = false) ShortageScanRequest request) {
+            @Valid @RequestBody(required = false) ShortageScanRequest request) {
         return ApiResponse.ok(replenishmentService.scanShortage(request));
     }
 
+    /**
+     * 关闭相关数据，入参依次为alertId 入参。
+     *
+     * @param alertId alertId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/shortage-alerts/{alertId}/close")
     @RequirePermission({"scm:replenish:write"})
     public ApiResponse<ShortageAlert> closeShortageAlert(@PathVariable String alertId) {

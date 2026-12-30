@@ -59,6 +59,15 @@ public class OacAdminSupplyService {
 
     // ---------------------------------------------------------------- 用品目录
 
+    /**
+     * 处理相关数据，入参依次为状态、检索关键字。
+     *
+     * @param status 状态
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<SupplyItem> items(String status, String keyword) {
         String tenantId = OacSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -77,6 +86,13 @@ public class OacAdminSupplyService {
                 .map(this::toItem).toList();
     }
 
+    /**
+     * 创建项目，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 项目
+     */
     @Transactional
     public SupplyItem createItem(SupplyItemRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -141,10 +157,24 @@ public class OacAdminSupplyService {
                 OacAdminSupport.statusCounts(jdbc, "oac_admin_supply_request", tenantId));
     }
 
+    /**
+     * 处理请求体，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 请求体
+     */
     public SupplyRequest request(String requestId) {
         return toRequest(requireRequest(OacSupport.requireTenant(), requestId), true);
     }
 
+    /**
+     * 创建请求体，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 请求体
+     */
     @Transactional
     public SupplyRequest createRequest(SupplyCreateRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -201,6 +231,13 @@ public class OacAdminSupplyService {
         return request(id);
     }
 
+    /**
+     * 审批通过请求体，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 请求体
+     */
     @Transactional
     public SupplyRequest approveRequest(String requestId) {
         String tenantId = OacSupport.requireTenant();
@@ -228,6 +265,15 @@ public class OacAdminSupplyService {
         return toRequest(approved, true);
     }
 
+    /**
+     * 驳回请求体，入参依次为请求体、请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @param request 请求体
+     *
+     * @return 请求体
+     */
     @Transactional
     public SupplyRequest rejectRequest(String requestId, RejectRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -252,6 +298,15 @@ public class OacAdminSupplyService {
         return request(requestId);
     }
 
+    /**
+     * 处理请求体，入参依次为请求体、请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @param request 请求体
+     *
+     * @return 请求体
+     */
     @Transactional
     public SupplyRequest issueRequest(String requestId, SupplyIssueRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -295,6 +350,13 @@ public class OacAdminSupplyService {
         return request(requestId);
     }
 
+    /**
+     * 取消请求体，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 请求体
+     */
     @Transactional
     public SupplyRequest cancelRequest(String requestId) {
         String tenantId = OacSupport.requireTenant();
@@ -314,6 +376,13 @@ public class OacAdminSupplyService {
         return request(requestId);
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 相关数据
+     */
     public List<SupplyIssue> issues(String requestId) {
         String tenantId = OacSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,7 +37,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "计费 · AdminBilling")
 @RestController
-@RequestMapping("/api/admin/billing")
+@RequestMapping({"/api/v1/admin/billing", "/api/admin/billing"})
 public class AdminBillingController {
 
     private final PlanCatalogService plans;
@@ -84,7 +85,7 @@ public class AdminBillingController {
     @PostMapping("/plans")
     @RequirePermission({"admin.billing.price"})
     public ApiResponse<BillingDtos.PlanDetail> createPlan(
-            @RequestBody BillingDtos.CreatePlanRequest request,
+            @Valid @RequestBody BillingDtos.CreatePlanRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         return ApiResponse.ok(idem("plan.create", key, request,
                 BillingDtos.PlanDetail.class, () -> plans.createPlan(request)));
@@ -93,7 +94,7 @@ public class AdminBillingController {
     @PostMapping("/plans/{planCode}/versions")
     @RequirePermission({"admin.billing.price"})
     public ApiResponse<BillingDtos.PlanDetail> createVersion(
-            @PathVariable String planCode, @RequestBody BillingDtos.VersionRequest request,
+            @PathVariable String planCode, @Valid @RequestBody BillingDtos.VersionRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         return ApiResponse.ok(idem("plan.version:" + planCode, key, request,
                 BillingDtos.PlanDetail.class, () -> plans.createVersion(planCode, request)));
@@ -106,12 +107,26 @@ public class AdminBillingController {
         return ApiResponse.ok(plans.publish(planCode, version));
     }
 
+    /**
+     * 处理租户订阅，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 租户订阅
+     */
     @GetMapping("/tenants/{tenantId}/subscription")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.SubscriptionView> tenantSubscription(@PathVariable String tenantId) {
         return ApiResponse.ok(subscriptions.current(tenantId));
     }
 
+    /**
+     * 处理订阅，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 订阅
+     */
     @GetMapping("/subscriptions/{subscriptionId}")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.SubscriptionView> subscription(@PathVariable String subscriptionId) {
@@ -121,7 +136,7 @@ public class AdminBillingController {
     @PostMapping("/subscriptions")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> createSubscription(
-            @RequestBody BillingDtos.CreateSubscriptionRequest request,
+            @Valid @RequestBody BillingDtos.CreateSubscriptionRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         String idempotencyKey = resolveKey(key, request == null ? null : request.idempotencyKey());
         if (idempotencyKey == null) {
@@ -136,7 +151,7 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> activate(
             @PathVariable String subscriptionId,
-            @RequestBody(required = false) BillingDtos.ActivateRequest request) {
+            @Valid @RequestBody(required = false) BillingDtos.ActivateRequest request) {
         return ApiResponse.ok(subscriptions.activate(subscriptionId,
                 request == null ? null : request.reason()));
     }
@@ -145,24 +160,31 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> changePlan(
             @PathVariable String subscriptionId,
-            @RequestBody BillingDtos.ChangePlanRequest request) {
+            @Valid @RequestBody BillingDtos.ChangePlanRequest request) {
         return ApiResponse.ok(subscriptions.changePlan(subscriptionId, request));
     }
 
     @PostMapping("/subscriptions/{subscriptionId}/seats")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> changeSeats(
-            @PathVariable String subscriptionId, @RequestBody BillingDtos.SeatsRequest request) {
+            @PathVariable String subscriptionId, @Valid @RequestBody BillingDtos.SeatsRequest request) {
         return ApiResponse.ok(subscriptions.changeSeats(subscriptionId, request));
     }
 
     @PostMapping("/subscriptions/{subscriptionId}/items")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> changeItem(
-            @PathVariable String subscriptionId, @RequestBody BillingDtos.ItemRequest request) {
+            @PathVariable String subscriptionId, @Valid @RequestBody BillingDtos.ItemRequest request) {
         return ApiResponse.ok(subscriptions.changeItem(subscriptionId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 相关数据
+     */
     @PostMapping("/subscriptions/{subscriptionId}/renew")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> renew(@PathVariable String subscriptionId) {
@@ -172,11 +194,18 @@ public class AdminBillingController {
     @PostMapping("/subscriptions/{subscriptionId}/suspend")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> suspend(
-            @PathVariable String subscriptionId, @RequestBody BillingDtos.LifecycleRequest request) {
+            @PathVariable String subscriptionId, @Valid @RequestBody BillingDtos.LifecycleRequest request) {
         return ApiResponse.ok(subscriptions.suspend(subscriptionId,
                 request == null ? null : request.reason()));
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 相关数据
+     */
     @PostMapping("/subscriptions/{subscriptionId}/resume")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> resume(@PathVariable String subscriptionId) {
@@ -186,7 +215,8 @@ public class AdminBillingController {
     @PostMapping("/subscriptions/{subscriptionId}/cancel")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> cancel(
-            @PathVariable String subscriptionId, @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
+                        @PathVariable String subscriptionId,
+            @Valid @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
         return ApiResponse.ok(subscriptions.cancel(subscriptionId,
                 request == null ? null : request.reason()));
     }
@@ -200,12 +230,26 @@ public class AdminBillingController {
         return ApiResponse.ok(bills.list(tenantId, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/bills/{billId}")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.BillView> bill(@PathVariable String billId) {
         return ApiResponse.ok(bills.get(billId));
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/bills/{billId}/issue")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.BillView> issueBill(@PathVariable String billId) {
@@ -216,20 +260,27 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.BillView> voidBill(
             @PathVariable String billId,
-            @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
+            @Valid @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
         return ApiResponse.ok(bills.voidBill(billId, request == null ? null : request.reason()));
     }
 
     @PostMapping("/bills/{billId}/payments")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.PaymentView> registerPayment(
-            @PathVariable String billId, @RequestBody BillingDtos.PaymentRequest request,
+            @PathVariable String billId, @Valid @RequestBody BillingDtos.PaymentRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         return ApiResponse.ok(idem("payment.register:" + billId, key, request,
                 BillingDtos.PaymentView.class,
                 () -> payments.register(billId, request, key)));
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/bills/{billId}/payments")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<List<BillingDtos.PaymentView>> payments(@PathVariable String billId) {
@@ -241,12 +292,19 @@ public class AdminBillingController {
     @PostMapping("/bills/{billId}/payment-orders")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.PaymentOrderView> createPaymentOrder(
-            @PathVariable String billId, @RequestBody BillingDtos.PaymentOrderRequest request,
+            @PathVariable String billId, @Valid @RequestBody BillingDtos.PaymentOrderRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         String idempotencyKey = resolveKey(key, request == null ? null : request.idempotencyKey());
         return ApiResponse.ok(paymentGateway.createOrder(billId, request, idempotencyKey));
     }
 
+    /**
+     * 处理支付订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 支付订单
+     */
     @GetMapping("/payment-orders/{orderId}")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.PaymentOrderView> paymentOrder(@PathVariable String orderId) {
@@ -262,6 +320,13 @@ public class AdminBillingController {
         return ApiResponse.ok(paymentGateway.list(tenantId, page, size));
     }
 
+    /**
+     * 处理薪酬，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 薪酬
+     */
     @PostMapping("/payment-orders/{orderId}/sandbox-pay")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.PaymentCallbackResult> sandboxPay(@PathVariable String orderId) {
@@ -291,12 +356,19 @@ public class AdminBillingController {
     @PostMapping("/bills/{billId}/invoices")
     @RequirePermission({"admin.billing.invoice"})
     public ApiResponse<BillingDtos.InvoiceView> applyInvoice(
-            @PathVariable String billId, @RequestBody BillingDtos.InvoiceApplyRequest request,
+            @PathVariable String billId, @Valid @RequestBody BillingDtos.InvoiceApplyRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         return ApiResponse.ok(idem("invoice.apply:" + billId, key, request,
                 BillingDtos.InvoiceView.class, () -> invoices.apply(billId, request)));
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/bills/{billId}/invoices")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<List<BillingDtos.InvoiceView>> billInvoices(@PathVariable String billId) {
@@ -306,10 +378,17 @@ public class AdminBillingController {
     @PostMapping("/invoices/{invoiceId}/issue")
     @RequirePermission({"admin.billing.invoice"})
     public ApiResponse<BillingDtos.InvoiceView> issueInvoice(
-            @PathVariable String invoiceId, @RequestBody BillingDtos.InvoiceIssueRequest request) {
+            @PathVariable String invoiceId, @Valid @RequestBody BillingDtos.InvoiceIssueRequest request) {
         return ApiResponse.ok(invoices.issue(invoiceId, request));
     }
 
+    /**
+     * 处理发票，入参依次为发票。
+     *
+     * @param invoiceId 发票
+     *
+     * @return 发票
+     */
     @PostMapping("/invoices/{invoiceId}/void")
     @RequirePermission({"admin.billing.invoice"})
     public ApiResponse<BillingDtos.InvoiceView> voidInvoice(@PathVariable String invoiceId) {
@@ -320,7 +399,7 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.invoice"})
     public ApiResponse<BillingDtos.InvoiceView> submitInvoice(
             @PathVariable String invoiceId,
-            @RequestBody(required = false) BillingDtos.InvoiceSubmitRequest request) {
+            @Valid @RequestBody(required = false) BillingDtos.InvoiceSubmitRequest request) {
         return ApiResponse.ok(invoices.submit(invoiceId, request));
     }
 
@@ -328,7 +407,7 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.invoice"})
     public ApiResponse<BillingDtos.InvoiceView> redFlush(
             @PathVariable String invoiceId,
-            @RequestBody(required = false) BillingDtos.RedFlushRequest request) {
+            @Valid @RequestBody(required = false) BillingDtos.RedFlushRequest request) {
         return ApiResponse.ok(invoices.redFlush(invoiceId, request));
     }
 
@@ -338,7 +417,7 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.ProrationPreview> prorationPreview(
             @PathVariable String subscriptionId,
-            @RequestBody BillingDtos.AdjustmentRequest request) {
+            @Valid @RequestBody BillingDtos.AdjustmentRequest request) {
         return ApiResponse.ok(prorations.preview(subscriptionId, request));
     }
 
@@ -346,7 +425,7 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.AdjustmentView> createAdjustment(
             @PathVariable String subscriptionId,
-            @RequestBody BillingDtos.AdjustmentRequest request,
+            @Valid @RequestBody BillingDtos.AdjustmentRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         String idempotencyKey = resolveKey(key,
                 request == null ? null : request.idempotencyKey());
@@ -359,6 +438,13 @@ public class AdminBillingController {
                 () -> prorations.create(subscriptionId, request, idempotencyKey)));
     }
 
+    /**
+     * 处理相关数据，入参依次为adjustmentId 入参。
+     *
+     * @param adjustmentId adjustmentId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/adjustments/{adjustmentId}")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.AdjustmentView> adjustment(@PathVariable String adjustmentId) {
@@ -392,7 +478,7 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.AdjustmentView> voidAdjustment(
             @PathVariable String adjustmentId,
-            @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
+            @Valid @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
         return ApiResponse.ok(prorations.voidAdjustment(adjustmentId,
                 request == null ? null : request.reason()));
     }
@@ -402,7 +488,7 @@ public class AdminBillingController {
     public ApiResponse<BillingDtos.RefundView> requestRefund(
             @RequestParam String subscriptionId,
             @RequestParam(required = false) String billId,
-            @RequestBody BillingDtos.RefundRequest request,
+            @Valid @RequestBody BillingDtos.RefundRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         String idempotencyKey = resolveKey(key,
                 request == null ? null : request.idempotencyKey());
@@ -418,6 +504,13 @@ public class AdminBillingController {
                         request.referenceNo(), resolved))));
     }
 
+    /**
+     * 处理相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/refunds/{refundId}")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.RefundView> refund(@PathVariable String refundId) {
@@ -433,12 +526,26 @@ public class AdminBillingController {
         return ApiResponse.ok(refunds.list(tenantId, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/bills/{billId}/refunds")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<List<BillingDtos.RefundView>> billRefunds(@PathVariable String billId) {
         return ApiResponse.ok(refunds.byBill(billId));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/refunds/{refundId}/approve")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.RefundView> approveRefund(@PathVariable String refundId) {
@@ -449,23 +556,37 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.RefundView> rejectRefund(
             @PathVariable String refundId,
-            @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
+            @Valid @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
         return ApiResponse.ok(refunds.reject(refundId, request == null ? null : request.reason()));
     }
 
     @PostMapping("/refunds/{refundId}/pay")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.RefundView> payRefund(
-            @PathVariable String refundId, @RequestBody BillingDtos.RefundSettleRequest request) {
+            @PathVariable String refundId, @Valid @RequestBody BillingDtos.RefundSettleRequest request) {
         return ApiResponse.ok(refunds.pay(refundId, request));
     }
 
+    /**
+     * 取消相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/refunds/{refundId}/cancel")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.RefundView> cancelRefund(@PathVariable String refundId) {
         return ApiResponse.ok(refunds.cancel(refundId));
     }
 
+    /**
+     * 处理用量，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 用量
+     */
     @GetMapping("/tenants/{tenantId}/usage")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<List<BillingDtos.UsageView>> usage(@PathVariable String tenantId) {

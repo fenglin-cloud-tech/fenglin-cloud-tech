@@ -3,6 +3,7 @@ package com.fenglin.cloud.cln;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,7 +33,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "连锁医疗 · ClnVisit")
 @RestController
-@RequestMapping("/api/cln")
+@RequestMapping({"/api/v1/cln", "/api/cln"})
 public class ClnVisitController {
 
     private final VisitService visitService;
@@ -76,7 +77,7 @@ public class ClnVisitController {
     @RequirePermission("cln:queue:call")
     public ApiResponse<QueueTicketView> skip(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String ticketId, @RequestBody(required = false) QueueSkipRequest request) {
+            @PathVariable String ticketId, @Valid @RequestBody(required = false) QueueSkipRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("queue.skip", key, request,
                 QueueTicketView.class, () -> visitService.skip(ticketId, request)));
@@ -97,12 +98,19 @@ public class ClnVisitController {
     @RequirePermission("cln:visit:start")
     public ApiResponse<VisitView> start(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody VisitStartRequest request) {
+            @Valid @RequestBody VisitStartRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("visit.start", key, request, VisitView.class,
                 () -> visitService.start(request)));
     }
 
+    /**
+     * 处理相关数据，入参依次为visitId 入参。
+     *
+     * @param visitId visitId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/visits/{visitId}")
     @RequirePermission("cln:visit:read")
     public ApiResponse<VisitView> visit(@PathVariable String visitId) {
@@ -128,7 +136,7 @@ public class ClnVisitController {
     @RequirePermission("cln:triage:write")
     public ApiResponse<TriageView> triage(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String visitId, @RequestBody TriageRequest request) {
+            @PathVariable String visitId, @Valid @RequestBody TriageRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("visit.triage", key, request, TriageView.class,
                 () -> visitService.triage(visitId, request)));
@@ -138,7 +146,7 @@ public class ClnVisitController {
     @RequirePermission("cln:visit:finish")
     public ApiResponse<VisitFinishResult> finish(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String visitId, @RequestBody(required = false) VisitFinishRequest request) {
+            @PathVariable String visitId, @Valid @RequestBody(required = false) VisitFinishRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("visit.finish", key, request,
                 VisitFinishResult.class, () -> visitService.finish(visitId, request)));
@@ -148,7 +156,7 @@ public class ClnVisitController {
     @RequirePermission("cln:visit:transfer")
     public ApiResponse<VisitView> transfer(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String visitId, @RequestBody VisitTransferRequest request) {
+            @PathVariable String visitId, @Valid @RequestBody VisitTransferRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("visit.transfer", key, request, VisitView.class,
                 () -> visitService.transfer(visitId, request)));

@@ -153,6 +153,13 @@ public class GrcContractService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 明细
+     */
     public ContractDetail detail(String contractId) {
         String tenantId = GrcSupport.requireTenant();
         ContractRow row = requireContract(tenantId, contractId);
@@ -167,6 +174,11 @@ public class GrcContractService {
                 reminders, timeline(contract, approvals, signatures, changes, renewals));
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public GrcOverview overview() {
         String tenantId = GrcSupport.requireTenant();
         int total = count("SELECT COUNT(*) FROM grc_contract WHERE tenant_id = ?", tenantId);
@@ -233,6 +245,13 @@ public class GrcContractService {
 
     // ---------------------------------------------------------------- 起草与修改
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract create(CreateContractRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -285,6 +304,15 @@ public class GrcContractService {
         return toContract(row, tenantId);
     }
 
+    /**
+     * 更新相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract update(String contractId, UpdateContractRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -343,6 +371,15 @@ public class GrcContractService {
 
     // ---------------------------------------------------------------- 审批
 
+    /**
+     * 提交相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract submit(String contractId, SubmitRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -357,6 +394,15 @@ public class GrcContractService {
         return toContract(requireContract(tenantId, contractId), tenantId);
     }
 
+    /**
+     * 审批通过相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract approve(String contractId, ApprovalRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -382,6 +428,15 @@ public class GrcContractService {
 
     // ---------------------------------------------------------------- 签署与履约
 
+    /**
+     * 处理相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract sign(String contractId, SignRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -423,6 +478,13 @@ public class GrcContractService {
         return toContract(updated, tenantId);
     }
 
+    /**
+     * 处理相关数据，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract perform(String contractId) {
         String tenantId = GrcSupport.requireTenant();
@@ -437,6 +499,15 @@ public class GrcContractService {
 
     // ---------------------------------------------------------------- 变更 / 续签 / 终止 / 归档
 
+    /**
+     * 处理相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract change(String contractId, ChangeRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -479,6 +550,15 @@ public class GrcContractService {
         return toContract(requireContract(tenantId, contractId), tenantId);
     }
 
+    /**
+     * 处理相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract renew(String contractId, RenewRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -538,6 +618,15 @@ public class GrcContractService {
         return toContract(newRow, tenantId);
     }
 
+    /**
+     * 处理相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract terminate(String contractId, TerminateRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -559,6 +648,15 @@ public class GrcContractService {
         return toContract(updated, tenantId);
     }
 
+    /**
+     * 归档相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract archive(String contractId, ArchiveRequest request) {
         String tenantId = GrcSupport.requireTenant();

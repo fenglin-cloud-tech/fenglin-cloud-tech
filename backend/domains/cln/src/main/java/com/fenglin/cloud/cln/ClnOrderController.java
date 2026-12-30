@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,7 +35,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "连锁医疗 · ClnOrder")
 @RestController
-@RequestMapping("/api/cln")
+@RequestMapping({"/api/v1/cln", "/api/cln"})
 public class ClnOrderController {
 
     private final OrderService orderService;
@@ -49,7 +50,7 @@ public class ClnOrderController {
     @RequirePermission("cln:order:write")
     public ApiResponse<OrderBatchResult> create(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody OrderBatchRequest request) {
+            @Valid @RequestBody OrderBatchRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("order.create", key, request,
                 OrderBatchResult.class, () -> orderService.create(request)));
@@ -90,7 +91,7 @@ public class ClnOrderController {
     @RequirePermission("cln:order:execute")
     public ApiResponse<OrderView> execute(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String orderId, @RequestBody(required = false) OrderExecuteRequest request) {
+            @PathVariable String orderId, @Valid @RequestBody(required = false) OrderExecuteRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("order.execute", key, request, OrderView.class,
                 () -> orderService.execute(orderId, request)));
@@ -100,7 +101,7 @@ public class ClnOrderController {
     @RequirePermission("cln:order:write")
     public ApiResponse<OrderView> stop(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String orderId, @RequestBody OrderReasonRequest request) {
+            @PathVariable String orderId, @Valid @RequestBody OrderReasonRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("order.stop", key, request, OrderView.class,
                 () -> orderService.stop(orderId, request == null ? null : request.reason())));
@@ -110,12 +111,19 @@ public class ClnOrderController {
     @RequirePermission("cln:order:write")
     public ApiResponse<OrderView> cancel(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String orderId, @RequestBody OrderReasonRequest request) {
+            @PathVariable String orderId, @Valid @RequestBody OrderReasonRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("order.cancel", key, request, OrderView.class,
                 () -> orderService.cancel(orderId, request == null ? null : request.reason())));
     }
 
+    /**
+     * 处理相关数据，入参依次为prescriptionId 入参。
+     *
+     * @param prescriptionId prescriptionId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/prescriptions/{prescriptionId}")
     @RequirePermission("cln:prescription:read")
     public ApiResponse<PrescriptionView> prescription(@PathVariable String prescriptionId) {
@@ -137,7 +145,7 @@ public class ClnOrderController {
     @RequirePermission("cln:prescription:verify")
     public ApiResponse<PrescriptionView> reject(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String prescriptionId, @RequestBody OrderReasonRequest request) {
+            @PathVariable String prescriptionId, @Valid @RequestBody OrderReasonRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("prescription.reject", key, request,
                 PrescriptionView.class,
@@ -149,7 +157,7 @@ public class ClnOrderController {
     @RequirePermission("cln:prescription:dispense")
     public ApiResponse<DispenseResult> dispense(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String prescriptionId, @RequestBody DispenseRequest request) {
+            @PathVariable String prescriptionId, @Valid @RequestBody DispenseRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("prescription.dispense", key, request,
                 DispenseResult.class, () -> orderService.dispense(prescriptionId, request)));
@@ -171,6 +179,13 @@ public class ClnOrderController {
                 page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为resultId 入参。
+     *
+     * @param resultId resultId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/lis/results/{resultId}")
     @RequirePermission("cln:lis:read")
     public ApiResponse<LisResultView> lisResult(@PathVariable String resultId) {
@@ -188,6 +203,13 @@ public class ClnOrderController {
         return ApiResponse.ok(orderService.pacsReports(patientId, visitId, from, to, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/pacs/reports/{reportId}")
     @RequirePermission("cln:pacs:read")
     public ApiResponse<PacsReportView> pacsReport(@PathVariable String reportId) {

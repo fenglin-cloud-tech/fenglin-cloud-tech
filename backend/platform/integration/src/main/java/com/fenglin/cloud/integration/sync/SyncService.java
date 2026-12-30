@@ -127,6 +127,15 @@ public class SyncService {
 
     // ------------------------------------------------------------------ 任务
 
+    /**
+     * 创建相关数据，入参依次为实例、请求体。
+     *
+     * @param instanceId 实例
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public JobView createJob(String instanceId, JobCreateRequest request) {
         String tenantId = TenantContext.requireTenantId();
@@ -207,12 +216,26 @@ public class SyncService {
         return view(jobRepository.find(tenantId, jobId).orElseThrow());
     }
 
+    /**
+     * 查询列表相关数据，入参依次为实例。
+     *
+     * @param instanceId 实例
+     *
+     * @return 相关数据
+     */
     public List<JobView> listJobs(String instanceId) {
         String tenantId = TenantContext.requireTenantId();
         return jobRepository.listByInstance(tenantId, instanceId).stream()
                 .map(this::view).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为jobId 入参。
+     *
+     * @param jobId jobId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public JobView pause(String jobId) {
         String tenantId = TenantContext.requireTenantId();
@@ -225,6 +248,15 @@ public class SyncService {
 
     // ------------------------------------------------------------------ 执行
 
+    /**
+     * 执行相关数据，入参依次为jobId 入参、请求体。
+     *
+     * @param jobId jobId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public RunView run(String jobId, RunRequest request) {
         String tenantId = TenantContext.requireTenantId();
         SyncJobRepository.JobRow job = jobRepository.find(tenantId, jobId)
@@ -261,6 +293,19 @@ public class SyncService {
         return runRepository.find(tenantId, runId).map(this::runView).orElseThrow();
     }
 
+    /**
+     * 查询列表相关数据，入参依次为jobId 入参、状态、页码、每页条数。
+     *
+     * @param jobId jobId 入参
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public Paged<RunView> listRuns(String jobId, String status, int page, int size) {
         String tenantId = TenantContext.requireTenantId();
         List<RunView> items = runRepository

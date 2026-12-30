@@ -8,6 +8,9 @@ public final class IamAccountDtos {
     private IamAccountDtos() {
     }
 
+    /**
+     * 身份与权限请求体，字段与契约 schema 一一对应。
+     */
     public record ProvisionRequest(String tenantId, String username, String displayName,
                                    String employeeId, String departmentId, String positionId,
                                    String roleCode, String tenantName) {
@@ -23,13 +26,22 @@ public final class IamAccountDtos {
                                   String roleCode) {
     }
 
+    /**
+     * 令牌视图对象，仅承载对外展示字段。
+     */
     public record ActivationTokenResponse(String userId, String activationToken,
                                           String activationExpiresAt) {
     }
 
+    /**
+     * 身份与权限请求体，字段与契约 schema 一一对应。
+     */
     public record DisableRequest(String reason) {
     }
 
+    /**
+     * 组织请求体，字段与契约 schema 一一对应。
+     */
     public record OrgRequest(String departmentId, String positionId) {
     }
 }

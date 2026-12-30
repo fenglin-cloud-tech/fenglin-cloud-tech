@@ -46,6 +46,9 @@ public class WebhookDeliveryService {
         this.json = json;
     }
 
+    /**
+     * 处理相关数据。
+     */
     @Scheduled(fixedDelayString = "${fl.integration.webhook.worker-delay-ms:5000}")
     public void tick() {
         if (!properties.getWebhook().isWorkerEnabled()) {

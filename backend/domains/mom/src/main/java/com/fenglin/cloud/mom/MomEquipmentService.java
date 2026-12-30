@@ -81,7 +81,9 @@ public class MomEquipmentService {
     public List<Equipment> equipmentList(String keyword, String status, String plantId,
                                          String workCenterId) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_equipment WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, equipment_no, name, eam_asset_id, eam_asset_no, "
+                + "equipment_type, model, spec, plant_id, work_center_id, work_center_code, location, status, "
+                + "commissioned_date, remark, created_at, updated_at FROM mom_equipment WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -109,10 +111,24 @@ public class MomEquipmentService {
                 .map(MomEquipmentService::toEquipment).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为equipmentId 入参。
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @return 相关数据
+     */
     public Equipment equipment(String equipmentId) {
         return toEquipment(requireEquipment(MomSupport.requireTenant(), equipmentId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Equipment createEquipment(EquipmentRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -156,9 +172,22 @@ public class MomEquipmentService {
 
     // ---------------------------------------------------------------- 点检 / 保养
 
+    /**
+     * 校验相关数据，入参依次为equipmentId 入参、planType 入参、状态。
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @param planType planType 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<CheckPlan> checkPlans(String equipmentId, String planType, String status) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_equipment_check_plan"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plan_no, equipment_id, equipment_no, plan_type, "
+                + "name, cycle_days, standard_minutes, items, next_due_date, assignee, status, remark, created_at, "
+                + "updated_at FROM mom_equipment_check_plan"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -179,6 +208,13 @@ public class MomEquipmentService {
                 .map(MomEquipmentService::toCheckPlan).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CheckPlan createCheckPlan(CheckPlanRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -212,9 +248,22 @@ public class MomEquipmentService {
         return toCheckPlan(requireCheckPlan(tenantId, id));
     }
 
+    /**
+     * 校验相关数据，入参依次为equipmentId 入参、planId 入参、状态。
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @param planId planId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<CheckTask> checkTasks(String equipmentId, String planId, String status) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_equipment_check_task"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, task_no, plan_id, equipment_id, equipment_no, "
+                + "plan_type, planned_date, status, result, executor, executed_at, consumed_minutes, remark, "
+                + "created_at, updated_at FROM mom_equipment_check_task"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -235,6 +284,13 @@ public class MomEquipmentService {
                 .map(MomEquipmentService::toCheckTask).toList();
     }
 
+    /**
+     * 创建任务，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 任务
+     */
     @Transactional
     public CheckTask createCheckTask(CheckTaskRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -261,6 +317,15 @@ public class MomEquipmentService {
         return toCheckTask(requireCheckTask(tenantId, id));
     }
 
+    /**
+     * 执行任务，入参依次为任务、请求体。
+     *
+     * @param taskId 任务
+     *
+     * @param request 请求体
+     *
+     * @return 任务
+     */
     @Transactional
     public CheckTask executeCheckTask(String taskId, CheckTaskResultRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -295,9 +360,21 @@ public class MomEquipmentService {
 
     // ---------------------------------------------------------------- 维修 / 备件
 
+    /**
+     * 处理相关数据，入参依次为状态、equipmentId 入参。
+     *
+     * @param status 状态
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @return 相关数据
+     */
     public List<MaintenanceOrder> maintenanceOrders(String status, String equipmentId) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_maintenance_order"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, order_no, equipment_id, equipment_no, "
+                + "maintenance_type, priority, fault_desc, status, reported_by, reported_at, assigned_to, "
+                + "started_at, completed_at, downtime_minutes, remark, created_at, "
+                + "updated_at FROM mom_maintenance_order"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -314,6 +391,13 @@ public class MomEquipmentService {
                 .map(MomEquipmentService::toMaintenance).toList();
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public MaintenanceOrder createMaintenanceOrder(MaintenanceOrderRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -339,6 +423,13 @@ public class MomEquipmentService {
         return toMaintenance(requireMaintenance(tenantId, id));
     }
 
+    /**
+     * 启动相关数据，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MaintenanceOrder startMaintenance(String orderId) {
         String tenantId = MomSupport.requireTenant();
@@ -379,9 +470,20 @@ public class MomEquipmentService {
         return toMaintenance(requireMaintenance(tenantId, orderId));
     }
 
+    /**
+     * 处理相关数据，入参依次为equipmentId 入参、订单。
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @param maintenanceOrderId 订单
+     *
+     * @return 相关数据
+     */
     public List<SparePartIssue> sparePartIssues(String equipmentId, String maintenanceOrderId) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_spare_part_issue"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, issue_no, maintenance_order_id, equipment_id, "
+                + "eam_asset_id, scm_material_id, material_code, material_name, warehouse_id, quantity, unit, "
+                + "status, issued_by, issued_at, remark, created_at FROM mom_spare_part_issue"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -398,6 +500,13 @@ public class MomEquipmentService {
                 .map(MomEquipmentService::toSpareIssue).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SparePartIssue createSparePartIssue(SparePartIssueRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -433,9 +542,22 @@ public class MomEquipmentService {
 
     // ---------------------------------------------------------------- 停机 / OEE / IoT
 
+    /**
+     * 处理相关数据，入参依次为equipmentId 入参、起始时间、截止时间。
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 相关数据
+     */
     public List<EquipmentDowntime> downtimes(String equipmentId, String from, String to) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_equipment_downtime"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, equipment_id, equipment_no, "
+                + "maintenance_order_id, order_id, downtime_type, reason_code, reason, start_at, end_at, minutes, "
+                + "recorded_by, recorded_at, remark, created_at FROM mom_equipment_downtime"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -522,7 +644,10 @@ public class MomEquipmentService {
             downtime = BigDecimal.ZERO;
         }
         BigDecimal run = planned.subtract(downtime).max(BigDecimal.ZERO);
-        List<ReportRow> reports = jdbc.query("SELECT * FROM mom_production_report"
+        List<ReportRow> reports = jdbc.query("SELECT id, tenant_id, report_no, dispatch_id, order_id, order_no, "
+                + "operation_seq, operation_code, operation_name, workstation_id, team_id, equipment_id, batch_no, "
+                + "good_qty, defect_qty, rework_qty, labor_minutes, standard_minutes, shift, defect_reason, "
+                + "reported_by, reported_at, remark, created_at FROM mom_production_report"
                         + " WHERE tenant_id = ? AND equipment_id = ? AND reported_at >= ?"
                         + " AND reported_at < ?", MomRepository.REPORT_MAPPER, tenantId,
                 equipmentId, Timestamp.valueOf(fromDate.atStartOfDay()),
@@ -545,9 +670,24 @@ public class MomEquipmentService {
                 performance, quality, oee);
     }
 
+    /**
+     * 处理相关数据，入参依次为equipmentId 入参、metric 入参、起始时间、截止时间。
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @param metric metric 入参
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 相关数据
+     */
     public List<IotReading> iotReadings(String equipmentId, String metric, String from, String to) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_iot_reading WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, equipment_id, equipment_no, metric, "
+                + "metric_value, unit, quality, source, collected_at, "
+                + "created_at FROM mom_iot_reading WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (equipmentId != null && !equipmentId.isBlank()) {
@@ -603,7 +743,9 @@ public class MomEquipmentService {
     // ---------------------------------------------------------------- 内部读写
 
     EquipmentRow requireEquipment(String tenantId, String equipmentId) {
-        List<EquipmentRow> rows = jdbc.query("SELECT * FROM mom_equipment"
+        List<EquipmentRow> rows = jdbc.query("SELECT id, tenant_id, equipment_no, name, eam_asset_id, eam_asset_no, "
+                + "equipment_type, model, spec, plant_id, work_center_id, work_center_code, location, status, "
+                + "commissioned_date, remark, created_at, updated_at FROM mom_equipment"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.EQUIPMENT_MAPPER,
                 tenantId, equipmentId);
         if (rows.isEmpty()) {
@@ -613,7 +755,9 @@ public class MomEquipmentService {
     }
 
     private CheckPlanRow requireCheckPlan(String tenantId, String planId) {
-        List<CheckPlanRow> rows = jdbc.query("SELECT * FROM mom_equipment_check_plan"
+        List<CheckPlanRow> rows = jdbc.query("SELECT id, tenant_id, plan_no, equipment_id, equipment_no, plan_type, "
+                + "name, cycle_days, standard_minutes, items, next_due_date, assignee, status, remark, created_at, "
+                + "updated_at FROM mom_equipment_check_plan"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.CHECK_PLAN_MAPPER,
                 tenantId, planId);
         if (rows.isEmpty()) {
@@ -623,7 +767,9 @@ public class MomEquipmentService {
     }
 
     private CheckTaskRow requireCheckTask(String tenantId, String taskId) {
-        List<CheckTaskRow> rows = jdbc.query("SELECT * FROM mom_equipment_check_task"
+        List<CheckTaskRow> rows = jdbc.query("SELECT id, tenant_id, task_no, plan_id, equipment_id, equipment_no, "
+                + "plan_type, planned_date, status, result, executor, executed_at, consumed_minutes, remark, "
+                + "created_at, updated_at FROM mom_equipment_check_task"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.CHECK_TASK_MAPPER,
                 tenantId, taskId);
         if (rows.isEmpty()) {
@@ -633,7 +779,10 @@ public class MomEquipmentService {
     }
 
     private MaintenanceRow requireMaintenance(String tenantId, String orderId) {
-        List<MaintenanceRow> rows = jdbc.query("SELECT * FROM mom_maintenance_order"
+        List<MaintenanceRow> rows = jdbc.query("SELECT id, tenant_id, order_no, equipment_id, equipment_no, "
+                + "maintenance_type, priority, fault_desc, status, reported_by, reported_at, assigned_to, "
+                + "started_at, completed_at, downtime_minutes, remark, created_at, "
+                + "updated_at FROM mom_maintenance_order"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.MAINTENANCE_MAPPER,
                 tenantId, orderId);
         if (rows.isEmpty()) {
@@ -643,7 +792,9 @@ public class MomEquipmentService {
     }
 
     private SpareIssueRow requireSpareIssue(String tenantId, String issueId) {
-        List<SpareIssueRow> rows = jdbc.query("SELECT * FROM mom_spare_part_issue"
+        List<SpareIssueRow> rows = jdbc.query("SELECT id, tenant_id, issue_no, maintenance_order_id, equipment_id, "
+                + "eam_asset_id, scm_material_id, material_code, material_name, warehouse_id, quantity, unit, "
+                + "status, issued_by, issued_at, remark, created_at FROM mom_spare_part_issue"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.SPARE_ISSUE_MAPPER,
                 tenantId, issueId);
         if (rows.isEmpty()) {
@@ -653,7 +804,9 @@ public class MomEquipmentService {
     }
 
     private DowntimeRow requireDowntime(String tenantId, String downtimeId) {
-        List<DowntimeRow> rows = jdbc.query("SELECT * FROM mom_equipment_downtime"
+        List<DowntimeRow> rows = jdbc.query("SELECT id, tenant_id, equipment_id, equipment_no, maintenance_order_id, "
+                + "order_id, downtime_type, reason_code, reason, start_at, end_at, minutes, recorded_by, "
+                + "recorded_at, remark, created_at FROM mom_equipment_downtime"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.DOWNTIME_MAPPER,
                 tenantId, downtimeId);
         if (rows.isEmpty()) {
@@ -663,7 +816,8 @@ public class MomEquipmentService {
     }
 
     private IotRow requireIot(String tenantId, String readingId) {
-        List<IotRow> rows = jdbc.query("SELECT * FROM mom_iot_reading"
+        List<IotRow> rows = jdbc.query("SELECT id, tenant_id, equipment_id, equipment_no, metric, metric_value, "
+                + "unit, quality, source, collected_at, created_at FROM mom_iot_reading"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.IOT_MAPPER, tenantId,
                 readingId);
         if (rows.isEmpty()) {

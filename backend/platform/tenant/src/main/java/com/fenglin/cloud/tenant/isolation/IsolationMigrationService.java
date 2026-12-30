@@ -284,6 +284,17 @@ public class IsolationMigrationService {
 
     // ---------------------------------------------------------------- 切流
 
+    /**
+     * 处理相关数据，入参依次为migrationId 入参、请求体、幂等密钥。
+     *
+     * @param migrationId migrationId 入参
+     *
+     * @param request 请求体
+     *
+     * @param idempotencyKey 幂等密钥
+     *
+     * @return 相关数据
+     */
     public MigrationView cutover(String migrationId, CutoverRequest request, String idempotencyKey) {
         MigrationRow row = reload(migrationId);
         String hash = hash(request);
@@ -431,6 +442,19 @@ public class IsolationMigrationService {
 
     // ---------------------------------------------------------------- 查询与观察期收敛
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、状态、页码、每页条数。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public MigrationList list(String tenantId, String status, int page, int size) {
         int safePage = Math.max(1, page);
         int safeSize = Math.min(100, Math.max(1, size));
@@ -440,6 +464,13 @@ public class IsolationMigrationService {
         return profileService.migrationList(rows, safePage, safeSize, total);
     }
 
+    /**
+     * 处理明细，入参依次为migrationId 入参。
+     *
+     * @param migrationId migrationId 入参
+     *
+     * @return 明细
+     */
     public MigrationDetailView detail(String migrationId) {
         finalizeIfDue(migrationId);
         MigrationRow row = reload(migrationId);
@@ -460,6 +491,9 @@ public class IsolationMigrationService {
         });
     }
 
+    /**
+     * 处理相关数据。
+     */
     public void sweepObservation() {
         repository.findObservable().forEach(row -> finalizeIfDue(row.migrationId()));
     }

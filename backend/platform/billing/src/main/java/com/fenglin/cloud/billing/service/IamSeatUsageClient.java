@@ -26,6 +26,13 @@ public class IamSeatUsageClient {
                 .build();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @SuppressWarnings("unchecked")
     public Optional<Integer> activeSeats(String tenantId) {
         try {

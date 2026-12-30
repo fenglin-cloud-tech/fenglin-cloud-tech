@@ -5,6 +5,7 @@ import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,7 +33,7 @@ import com.fenglin.cloud.workbench.WorkbenchDtos.TodoReadResult;
  */
 @Tag(name = "统一工作台 · Workbench")
 @RestController
-@RequestMapping("/api/workbench")
+@RequestMapping({"/api/v1/workbench", "/api/workbench"})
 public class WorkbenchController {
 
     private final WorkbenchService service;
@@ -104,12 +105,26 @@ public class WorkbenchController {
         }
     }
 
+    /**
+     * 处理待办，入参依次为待办。
+     *
+     * @param todoId 待办
+     *
+     * @return 待办
+     */
     @GetMapping("/todos/{todoId}")
     @RequirePermission({"workbench:read"})
     public ApiResponse<Todo> todo(@PathVariable String todoId) {
         return ApiResponse.ok(service.todo(todoId));
     }
 
+    /**
+     * 处理待办，入参依次为待办。
+     *
+     * @param todoId 待办
+     *
+     * @return 待办
+     */
     @PostMapping("/todos/{todoId}/read")
     @RequirePermission({"workbench:read"})
     public ApiResponse<TodoReadResult> readTodo(@PathVariable String todoId) {
@@ -119,14 +134,14 @@ public class WorkbenchController {
     @PostMapping("/todos/{todoId}/approve")
     @RequirePermission({"workbench:todo:approve"})
     public ApiResponse<Todo> approveTodo(@PathVariable String todoId,
-                                         @RequestBody(required = false) DecisionRequest body) {
+                                         @Valid @RequestBody(required = false) DecisionRequest body) {
         return ApiResponse.ok(service.approveTodo(todoId, body == null ? null : body.comment()));
     }
 
     @PostMapping("/todos/{todoId}/reject")
     @RequirePermission({"workbench:todo:approve"})
     public ApiResponse<Todo> rejectTodo(@PathVariable String todoId,
-                                        @RequestBody(required = false) RejectRequest body) {
+                                        @Valid @RequestBody(required = false) RejectRequest body) {
         return ApiResponse.ok(service.rejectTodo(todoId, body == null ? null : body.reason()));
     }
 
@@ -147,6 +162,13 @@ public class WorkbenchController {
                 keyword, page, size));
     }
 
+    /**
+     * 处理消息，入参依次为消息。
+     *
+     * @param messageId 消息
+     *
+     * @return 消息
+     */
     @PostMapping("/messages/{messageId}/read")
     @RequirePermission({"workbench:message:write"})
     public ApiResponse<MessageReadResult> readMessage(@PathVariable String messageId) {
@@ -156,37 +178,67 @@ public class WorkbenchController {
     @PostMapping("/messages/read-all")
     @RequirePermission({"workbench:message:write"})
     public ApiResponse<ReadAllResult> readAllMessages(
-            @RequestBody(required = false) ReadAllRequest body) {
+            @Valid @RequestBody(required = false) ReadAllRequest body) {
         var result = messageService.readAll(body == null ? null : body.category());
         return ApiResponse.ok(new ReadAllResult(result.unreadCount()));
     }
 
     // ---------------------------------------------------------------- 应用
 
+    /**
+     * 处理相关数据，入参依次为检索关键字。
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     @GetMapping("/apps")
     @RequirePermission({"workbench:read"})
     public ApiResponse<AppCatalog> apps(@RequestParam(required = false) String keyword) {
         return ApiResponse.ok(service.apps(keyword));
     }
 
+    /**
+     * 处理相关数据，入参依次为应用。
+     *
+     * @param appId 应用
+     *
+     * @return 相关数据
+     */
     @PostMapping("/apps/{appId}/subscribe")
     @RequirePermission({"workbench:app:subscribe"})
     public ApiResponse<App> subscribe(@PathVariable String appId) {
         return ApiResponse.ok(service.subscribe(appId));
     }
 
+    /**
+     * 处理相关数据，入参依次为应用。
+     *
+     * @param appId 应用
+     *
+     * @return 相关数据
+     */
     @PostMapping("/apps/{appId}/launch")
     @RequirePermission({"workbench:read"})
     public ApiResponse<LaunchResult> launch(@PathVariable String appId) {
         return ApiResponse.ok(service.launch(appId));
     }
 
+    /**
+     * 统一工作台请求体，字段与契约 schema 一一对应。
+     */
     public record DecisionRequest(String comment) {
     }
 
+    /**
+     * 统一工作台请求体，字段与契约 schema 一一对应。
+     */
     public record RejectRequest(String reason) {
     }
 
+    /**
+     * 统一工作台请求体，字段与契约 schema 一一对应。
+     */
     public record ReadAllRequest(String category) {
     }
 }

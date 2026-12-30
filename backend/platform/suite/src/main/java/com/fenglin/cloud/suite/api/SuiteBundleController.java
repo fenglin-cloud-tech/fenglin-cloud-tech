@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -51,7 +52,7 @@ import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ValidationReport;
  */
 @Tag(name = "行业套件 · SuiteBundle")
 @RestController
-@RequestMapping("/api/admin/suite-bundles")
+@RequestMapping({"/api/v1/admin/suite-bundles", "/api/admin/suite-bundles"})
 public class SuiteBundleController {
 
     private final BundleLifecycleService lifecycle;
@@ -98,7 +99,7 @@ public class SuiteBundleController {
     @RequirePermission({"admin.suite.write"})
     public ApiResponse<UploadView> createUpload(
             @RequestHeader("Idempotency-Key") String idempotencyKey,
-            @RequestBody UploadRequest request) {
+            @Valid @RequestBody UploadRequest request) {
         guard.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(uploadService.create(request));
     }
@@ -108,7 +109,7 @@ public class SuiteBundleController {
             consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     @RequirePermission({"admin.suite.write"})
     public ApiResponse<UploadView> uploadContent(@PathVariable String uploadId,
-                                                 @RequestBody byte[] content) {
+                                                 @Valid @RequestBody byte[] content) {
         uploadService.store(uploadId, content);
         return ApiResponse.ok(new UploadView(uploadId, null, null));
     }
@@ -118,7 +119,7 @@ public class SuiteBundleController {
     @RequirePermission({"admin.suite.write"})
     public ApiResponse<ImportTaskView> importBundle(
             @RequestHeader("Idempotency-Key") String idempotencyKey,
-            @RequestBody ImportRequest request) {
+            @Valid @RequestBody ImportRequest request) {
         guard.idempotencyKey(idempotencyKey);
         ImportTaskView task = importService.start(request, idempotencyKey);
         auditClient.record(AuditEvent.of("SUITE_IMPORT", "suite_bundle",
@@ -126,6 +127,13 @@ public class SuiteBundleController {
         return ApiResponse.ok(task);
     }
 
+    /**
+     * 导入任务，入参依次为导入。
+     *
+     * @param importId 导入
+     *
+     * @return 任务
+     */
     @GetMapping("/imports/{importId}")
     @RequirePermission({"admin.suite.read"})
     public ApiResponse<ImportTaskView> importTask(@PathVariable String importId) {
@@ -147,7 +155,7 @@ public class SuiteBundleController {
     public ApiResponse<DryRunView> dryRun(@PathVariable String suiteCode,
                                           @PathVariable String version,
                                           @RequestHeader("Idempotency-Key") String idempotencyKey,
-                                          @RequestBody(required = false) DryRunRequest request) {
+                                          @Valid @RequestBody(required = false) DryRunRequest request) {
         guard.idempotencyKey(idempotencyKey);
         guard.suiteCode(suiteCode);
         guard.version(version);
@@ -164,7 +172,7 @@ public class SuiteBundleController {
     public ApiResponse<BundleVersionView> publish(@PathVariable String suiteCode,
                                                   @PathVariable String version,
                                                   @RequestHeader("Idempotency-Key") String idempotencyKey,
-                                                  @RequestBody PublishRequest request) {
+                                                  @Valid @RequestBody PublishRequest request) {
         guard.idempotencyKey(idempotencyKey);
         guard.suiteCode(suiteCode);
         guard.version(version);
@@ -180,7 +188,7 @@ public class SuiteBundleController {
     public ApiResponse<BundleVersionView> deprecate(@PathVariable String suiteCode,
                                                     @PathVariable String version,
                                                     @RequestHeader("Idempotency-Key") String idempotencyKey,
-                                                    @RequestBody DeprecateRequest request) {
+                                                    @Valid @RequestBody DeprecateRequest request) {
         guard.idempotencyKey(idempotencyKey);
         guard.suiteCode(suiteCode);
         guard.version(version);
@@ -197,13 +205,20 @@ public class SuiteBundleController {
     public ApiResponse<ExportView> export(@PathVariable String suiteCode,
                                           @PathVariable String version,
                                           @RequestHeader("Idempotency-Key") String idempotencyKey,
-                                          @RequestBody(required = false) ExportRequest request) {
+                                          @Valid @RequestBody(required = false) ExportRequest request) {
         guard.idempotencyKey(idempotencyKey);
         guard.suiteCode(suiteCode);
         guard.version(version);
         return ApiResponse.ok(exportService.export(suiteCode, version, request, idempotencyKey));
     }
 
+    /**
+     * 下载相关数据，入参依次为exportId 入参。
+     *
+     * @param exportId exportId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/exports/{exportId}/download")
     @RequirePermission({"admin.suite.read"})
     public ResponseEntity<byte[]> download(@PathVariable String exportId) {

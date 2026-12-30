@@ -104,7 +104,9 @@ public class InsuranceService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<InsuranceCatalogView> items = jdbc.query("SELECT * FROM fin_med_insurance_catalog" + where
+        List<InsuranceCatalogView> items = jdbc.query("SELECT id, tenant_id, region_code, policy_version, "
+                + "catalog_type, insurance_code, item_code, reimburse_grade, self_pay_ratio, limit_amount, "
+                + "effective_from, effective_to, status, created_at FROM fin_med_insurance_catalog" + where
                         + " ORDER BY region_code, policy_version, insurance_code LIMIT ? OFFSET ?",
                 this::mapCatalog, pageArgs.toArray()).stream().map(this::toCatalogView).toList();
         int totalValue = total == null ? 0 : total;
@@ -112,6 +114,13 @@ public class InsuranceService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 创建目录，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 目录
+     */
     @Transactional
     public InsuranceCatalogView createCatalog(InsuranceCatalogRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -149,6 +158,15 @@ public class InsuranceService {
         return toCatalogView(mapCatalogById(tenantId, catalogId));
     }
 
+    /**
+     * 映射项目，入参依次为项目、请求体。
+     *
+     * @param itemId 项目
+     *
+     * @param request 请求体
+     *
+     * @return 项目
+     */
     @Transactional
     public InsuranceCatalogView mapItem(String itemId, InsuranceMappingRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -181,6 +199,15 @@ public class InsuranceService {
 
     // ---------------------------------------------------------------- 试算
 
+    /**
+     * 处理相关数据，入参依次为chargeId 入参、请求体。
+     *
+     * @param chargeId chargeId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public ChargePreview previewCharge(String chargeId, ChargePreviewRequest request) {
         String tenantId = ClnSupport.requireTenant();
         ChargeRow charge = chargeService.require(tenantId, chargeId);
@@ -196,6 +223,13 @@ public class InsuranceService {
                 RoundingMode.HALF_UP), lines);
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public SettlementPreviewView previewSettlement(SettlementPreviewRequest request) {
         String tenantId = ClnSupport.requireTenant();
         ChargeRow charge = requireCharge(tenantId, request == null ? null : request.chargeId(),
@@ -251,6 +285,13 @@ public class InsuranceService {
 
     // ---------------------------------------------------------------- 结算单
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SettlementView createSettlement(SettlementCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -302,6 +343,13 @@ public class InsuranceService {
         return toView(require(tenantId, settlementId));
     }
 
+    /**
+     * 确认相关数据，入参依次为settlementId 入参。
+     *
+     * @param settlementId settlementId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SettlementView confirm(String settlementId) {
         String tenantId = ClnSupport.requireTenant();
@@ -417,7 +465,11 @@ public class InsuranceService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<SettlementView> items = jdbc.query("SELECT * FROM fin_med_settlement" + where
+        List<SettlementView> items = jdbc.query("SELECT id, tenant_id, settlement_no, visit_id, charge_id, "
+                + "patient_id, region_code, policy_version, insurance_type, total_amount, fund_amount, "
+                + "account_amount, self_pay_amount, self_fund_amount, deductible_amount, reimburse_ratio, "
+                + "platform_serial, status, active_token, settled_at, void_reason, revision, created_at, "
+                + "updated_at FROM fin_med_settlement" + where
                         + " ORDER BY created_at DESC LIMIT ? OFFSET ?", ClnRows::settlement,
                 pageArgs.toArray()).stream().map(this::toView).toList();
         int totalValue = total == null ? 0 : total;
@@ -425,6 +477,13 @@ public class InsuranceService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为settlementId 入参。
+     *
+     * @param settlementId settlementId 入参
+     *
+     * @return 相关数据
+     */
     public SettlementView settlement(String settlementId) {
         String tenantId = ClnSupport.requireTenant();
         return toView(require(tenantId, settlementId));
@@ -432,6 +491,13 @@ public class InsuranceService {
 
     // ---------------------------------------------------------------- 申报
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ClaimView createClaim(ClaimCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -499,6 +565,13 @@ public class InsuranceService {
         return claimView(tenantId, claimId);
     }
 
+    /**
+     * 提交相关数据，入参依次为claimId 入参。
+     *
+     * @param claimId claimId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ClaimView submitClaim(String claimId) {
         String tenantId = ClnSupport.requireTenant();
@@ -557,10 +630,28 @@ public class InsuranceService {
         return claimView(tenantId, claimId);
     }
 
+    /**
+     * 处理相关数据，入参依次为claimId 入参。
+     *
+     * @param claimId claimId 入参
+     *
+     * @return 相关数据
+     */
     public ClaimView claim(String claimId) {
         return claimView(ClnSupport.requireTenant(), claimId);
     }
 
+    /**
+     * 处理相关数据，入参依次为状态、页码、每页条数。
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> claims(String status, String page, String size) {
         String tenantId = ClnSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -592,6 +683,13 @@ public class InsuranceService {
 
     // ---------------------------------------------------------------- 回款与对账
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReceiptView createReceipt(ReceiptCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -649,6 +747,19 @@ public class InsuranceService {
                 unallocated, "RECEIVED");
     }
 
+    /**
+     * 处理相关数据，入参依次为claimId 入参、状态、页码、每页条数。
+     *
+     * @param claimId claimId 入参
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public ReconDiffPage reconDiffs(String claimId, String status, String page, String size) {
         String tenantId = ClnSupport.requireTenant();
         int currentPage = ClnSupport.page(page);
@@ -669,7 +780,9 @@ public class InsuranceService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<ReconDiffView> items = jdbc.query("SELECT * FROM fin_med_recon_diff" + where
+        List<ReconDiffView> items = jdbc.query("SELECT id, tenant_id, claim_id, settlement_id, diff_type, "
+                + "diff_amount, reason, status, resolved_by, resolved_at, voucher_ref, "
+                + "created_at FROM fin_med_recon_diff" + where
                         + " ORDER BY created_at DESC LIMIT ? OFFSET ?", this::mapDiff,
                 pageArgs.toArray());
         int totalValue = total == null ? 0 : total;
@@ -677,11 +790,21 @@ public class InsuranceService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 解析相关数据，入参依次为diffId 入参、请求体。
+     *
+     * @param diffId diffId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReconDiffView resolveDiff(String diffId, ReconDiffResolveRequest request) {
         String tenantId = ClnSupport.requireTenant();
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT * FROM fin_med_recon_diff WHERE tenant_id = ? AND id = ?
+                SELECT id, tenant_id, claim_id, settlement_id, diff_type, diff_amount, reason, status, resolved_by,
+                       resolved_at, voucher_ref, created_at FROM fin_med_recon_diff WHERE tenant_id = ? AND id = ?
                 """, tenantId, diffId);
         if (rows.isEmpty()) {
             throw ClnErrors.settlementNotFound();
@@ -703,12 +826,22 @@ public class InsuranceService {
                 """, resolution, reason, ClnSupport.operatorId(), ClnSupport.now(), voucherRef,
                 tenantId, diffId);
         return mapDiffRow(jdbc.queryForList("""
-                SELECT * FROM fin_med_recon_diff WHERE tenant_id = ? AND id = ?
+                SELECT id, tenant_id, claim_id, settlement_id, diff_type, diff_amount, reason, status, resolved_by,
+                       resolved_at, voucher_ref, created_at FROM fin_med_recon_diff WHERE tenant_id = ? AND id = ?
                 """, tenantId, diffId).get(0));
     }
 
     // ---------------------------------------------------------------- DRG
 
+    /**
+     * 处理相关数据，入参依次为visitId 入参、编码。
+     *
+     * @param visitId visitId 入参
+     *
+     * @param regionCode 编码
+     *
+     * @return 相关数据
+     */
     public DrgSimulationView drgSimulate(String visitId, String regionCode) {
         String tenantId = ClnSupport.requireTenant();
         BigDecimal feeForService = jdbc.queryForObject("""
@@ -804,7 +937,9 @@ public class InsuranceService {
             return null;
         }
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT * FROM fin_med_insurance_catalog
+                SELECT id, tenant_id, region_code, policy_version, catalog_type, insurance_code, item_code,
+                       reimburse_grade, self_pay_ratio, limit_amount, effective_from, effective_to, status,
+                       created_at FROM fin_med_insurance_catalog
                 WHERE tenant_id = ? AND region_code = ? AND item_code = ? AND status = 'ACTIVE'
                   AND (policy_version = ? OR ? IS NULL)
                 ORDER BY effective_from DESC
@@ -831,14 +966,21 @@ public class InsuranceService {
     }
 
     private SettlementRow require(String tenantId, String settlementId) {
-        return jdbc.query("SELECT * FROM fin_med_settlement WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, settlement_no, visit_id, charge_id, patient_id, region_code, "
+                + "policy_version, insurance_type, total_amount, fund_amount, account_amount, self_pay_amount, "
+                + "self_fund_amount, deductible_amount, reimburse_ratio, platform_serial, status, active_token, "
+                + "settled_at, void_reason, revision, created_at, "
+                + "updated_at FROM fin_med_settlement WHERE tenant_id = ? AND id = ?",
                         ClnRows::settlement, tenantId, settlementId).stream().findFirst()
                 .orElseThrow(ClnErrors::settlementNotFound);
     }
 
     private Map<String, Object> requireClaim(String tenantId, String claimId) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT * FROM fin_med_claim WHERE tenant_id = ? AND id = ?
+                SELECT id, tenant_id, claim_no, period_start, period_end, region_code, settlement_count,
+                       total_amount, fund_amount, status, platform_batch_no, submitted_at, accepted_at,
+                       reject_reason, idempotency_key, revision, created_at,
+                       updated_at FROM fin_med_claim WHERE tenant_id = ? AND id = ?
                 """, tenantId, claimId);
         if (rows.isEmpty()) {
             throw ClnErrors.settlementNotFound();
@@ -849,7 +991,8 @@ public class InsuranceService {
     private ClaimView claimView(String tenantId, String claimId) {
         Map<String, Object> claim = requireClaim(tenantId, claimId);
         List<ClaimLineView> lines = jdbc.query("""
-                SELECT * FROM fin_med_claim_line WHERE tenant_id = ? AND claim_id = ?
+                SELECT id, tenant_id, claim_id, settlement_id, amount, fund_amount,
+                status FROM fin_med_claim_line WHERE tenant_id = ? AND claim_id = ?
                 ORDER BY created_at, id
                 """.replace("created_at, id", "settlement_id"),
                 (rs, i) -> new ClaimLineView(rs.getString("settlement_id"),
@@ -873,7 +1016,9 @@ public class InsuranceService {
     private SettlementView toView(SettlementRow row) {
         String tenantId = ClnSupport.requireTenant();
         List<SettlementLineView> lines = jdbc.query("""
-                SELECT * FROM fin_med_settlement_line WHERE tenant_id = ? AND settlement_id = ?
+                SELECT id, tenant_id, settlement_id, charge_line_id, insurance_code, grade, amount, fund_amount,
+                       self_pay_amount, self_fund_amount,
+                       reject_reason FROM fin_med_settlement_line WHERE tenant_id = ? AND settlement_id = ?
                 ORDER BY id
                 """, (rs, i) -> new SettlementLineView(rs.getString("charge_line_id"),
                 rs.getString("insurance_code"), rs.getString("grade"),
@@ -901,7 +1046,9 @@ public class InsuranceService {
     }
 
     private InsuranceCatalogView mapCatalogById(String tenantId, String catalogId) {
-        return jdbc.query("SELECT * FROM fin_med_insurance_catalog WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, region_code, policy_version, catalog_type, insurance_code, "
+                + "item_code, reimburse_grade, self_pay_ratio, limit_amount, effective_from, effective_to, status, "
+                + "created_at FROM fin_med_insurance_catalog WHERE tenant_id = ? AND id = ?",
                         this::mapCatalog, tenantId, catalogId).stream().findFirst()
                 .orElseThrow(ClnErrors::settlementNotFound);
     }

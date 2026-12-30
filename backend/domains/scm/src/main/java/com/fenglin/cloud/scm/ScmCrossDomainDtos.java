@@ -12,27 +12,48 @@ public final class ScmCrossDomainDtos {
     private ScmCrossDomainDtos() {
     }
 
+    /**
+     * 供应链记录，作为供应链域内部传递的数据载体。
+     */
     public record ReserveLine(String reservationKey, String materialCode, BigDecimal quantity) {
     }
 
+    /**
+     * 批次记录，作为供应链域内部传递的数据载体。
+     */
     public record ReserveBatch(String sourceType, String sourceRef, String orderId,
                                String warehouseId, String expiresAt, List<ReserveLine> lines) {
     }
 
+    /**
+     * 供应链记录，作为供应链域内部传递的数据载体。
+     */
     public record IssueLine(String reservationKey, String materialCode, BigDecimal quantity) {
     }
 
+    /**
+     * 批次记录，作为供应链域内部传递的数据载体。
+     */
     public record IssueBatch(String sourceType, String sourceRef, String warehouseId,
                              List<IssueLine> lines) {
     }
 
+    /**
+     * 供应链记录，作为供应链域内部传递的数据载体。
+     */
     public record ReturnLine(String materialCode, BigDecimal quantity, BigDecimal unitPrice) {
     }
 
+    /**
+     * 批次记录，作为供应链域内部传递的数据载体。
+     */
     public record ReturnBatch(String sourceType, String sourceRef, String orderId,
                               String warehouseId, List<ReturnLine> lines) {
     }
 
+    /**
+     * 供应链请求体，字段与契约 schema 一一对应。
+     */
     public record ReleaseRequest(String sourceRef, String reason) {
     }
 }

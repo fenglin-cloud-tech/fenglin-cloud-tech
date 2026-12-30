@@ -1,6 +1,7 @@
 package com.fenglin.cloud.tenant.isolation;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,18 +33,25 @@ public class IsolationController {
         this.migrationService = migrationService;
     }
 
-    @GetMapping("/api/admin/tenants/{tenantId}/isolation")
+    /**
+     * 获取相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
+    @GetMapping({"/api/v1/admin/tenants/{tenantId}/isolation", "/api/admin/tenants/{tenantId}/isolation"})
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<IsolationProfileView> get(@PathVariable String tenantId) {
         return ApiResponse.ok(profileService.profile(tenantId));
     }
 
-    @PutMapping("/api/admin/tenants/{tenantId}/isolation")
+    @PutMapping({"/api/v1/admin/tenants/{tenantId}/isolation", "/api/admin/tenants/{tenantId}/isolation"})
     @RequirePermission({"admin.tenant.write"})
     public ResponseEntity<ApiResponse<MigrationView>> change(
             @PathVariable String tenantId,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody IsolationChangeRequest request) {
+            @Valid @RequestBody IsolationChangeRequest request) {
         MigrationView view = migrationService.requestChange(tenantId, request, idempotencyKey);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(ApiResponse.ok(view));
     }

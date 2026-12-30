@@ -32,6 +32,13 @@ public class ConnectorCatalogService {
                 new PageInfo(page, size, repository.count(domain, protocol, direction)));
     }
 
+    /**
+     * 处理明细，入参依次为连接器编码。
+     *
+     * @param connectorCode 连接器编码
+     *
+     * @return 明细
+     */
     public CatalogDetail detail(String connectorCode) {
         return repository.find(connectorCode).map(CatalogDtos::detail)
                 .orElseThrow(() -> ApiException.notFound("连接器不存在：" + connectorCode));

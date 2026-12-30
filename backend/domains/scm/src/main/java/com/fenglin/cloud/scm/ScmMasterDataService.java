@@ -44,9 +44,22 @@ public class ScmMasterDataService {
 
     // ---------------------------------------------------------------- 司机
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、siteId 入参、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param siteId siteId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<TmsDriver> drivers(String keyword, String siteId, String status) {
         String tenantId = ScmSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM scm_tms_driver WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, driver_no, name, phone, driver_license_no, "
+                + "driver_license_type, qualification_valid_to, site_id, carrier_id, status, remark, created_at, "
+                + "updated_at, license_class, license_valid_to FROM scm_tms_driver WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (keyword != null && !keyword.isBlank()) {
@@ -81,6 +94,15 @@ public class ScmMasterDataService {
 
     // ---------------------------------------------------------------- 承运商
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Carrier> carriers(String keyword, String status) {
         return logisticsService.carriers(keyword, status);
     }

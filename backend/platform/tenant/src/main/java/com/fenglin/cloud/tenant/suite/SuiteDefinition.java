@@ -26,6 +26,9 @@ public record SuiteDefinition(
         List<SampleDocument> sampleDocuments,
         List<FeatureFlag> featureFlags) {
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record Unit(String unitCode, String unitName, List<String> appIds,
                        boolean required, boolean defaultEnabled,
                        Map<String, Object> config, int sortOrder,
@@ -33,29 +36,47 @@ public record SuiteDefinition(
                        List<String> permissions) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record Menu(String menuId, String parentId, String name, String appId,
                        String entryPath, String permissionCode, String featureFlag,
                        int sortOrder) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record Role(String roleCode, String roleName, String roleType,
                        List<String> permissions, Map<String, Object> dataScope,
                        String description) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record Kpi(String kpiCode, String name, String formula, String datasetCode,
                       List<String> dimensions, Map<String, Object> target,
                       String permissionCode) {
     }
 
+    /**
+     * 主数据数据记录，作为租户平台域内部传递的数据载体。
+     */
     public record MasterData(String dataSet, String naturalKey, String ownerDomain,
                              Map<String, Object> row, int applyOrder) {
     }
 
+    /**
+     * 文档记录，作为租户平台域内部传递的数据载体。
+     */
     public record SampleDocument(String docType, String sampleCode, String unitCode,
                                  Map<String, Object> document, String scenario) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record FeatureFlag(String flagKey, String defaultValue, String valueType,
                               String unitCode, String description) {
     }
@@ -72,6 +93,13 @@ public record SuiteDefinition(
         return units.stream().flatMap(unit -> unit.appIds().stream()).distinct().toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为编码。
+     *
+     * @param unitCode 编码
+     *
+     * @return 相关数据
+     */
     public Unit unit(String unitCode) {
         return units.stream().filter(unit -> unit.unitCode().equals(unitCode))
                 .findFirst().orElse(null);

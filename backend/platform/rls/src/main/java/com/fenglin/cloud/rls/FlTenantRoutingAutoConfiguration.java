@@ -30,6 +30,13 @@ public class FlTenantRoutingAutoConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(FlTenantRoutingAutoConfiguration.class);
 
+    /**
+     * 处理租户密钥解析器，入参依次为配置项。
+     *
+     * @param properties 配置项
+     *
+     * @return 租户密钥解析器
+     */
     @Bean
     @ConditionalOnMissingBean
     public SecretResolver tenantSecretResolver(TenantRoutingProperties properties) {
@@ -43,6 +50,13 @@ public class FlTenantRoutingAutoConfiguration {
         return new L2DataSourceRegistry(secretResolver, properties);
     }
 
+    /**
+     * 处理租户预算，入参依次为配置项。
+     *
+     * @param properties 配置项
+     *
+     * @return 租户预算
+     */
     @Bean
     @ConditionalOnMissingBean
     public TenantConnectionBudget tenantConnectionBudget(TenantRoutingProperties properties) {

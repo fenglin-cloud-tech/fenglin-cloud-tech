@@ -24,10 +24,24 @@ public class SuiteIdempotencyRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 套件记录，作为套件域内部传递的数据载体。
+     */
     public record Record(String tenantId, String scope, String idempotencyKey, String requestHash,
                          String resourceId, String status) {
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、scope 入参、幂等键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param scope scope 入参
+     *
+     * @param key 幂等键
+     *
+     * @return 相关数据
+     */
     public Optional<Record> find(String tenantId, String scope, String key) {
         return jdbc.query("""
                         SELECT tenant_id, scope, idempotency_key, request_hash, resource_id, status

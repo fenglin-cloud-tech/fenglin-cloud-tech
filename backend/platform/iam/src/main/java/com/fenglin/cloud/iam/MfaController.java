@@ -6,6 +6,7 @@ import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -15,7 +16,9 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.AuthenticatedEndpoint;
 import com.fenglin.cloud.common.security.JwtService;
+import com.fenglin.cloud.common.security.PublicEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.iam.mfa.MfaService;
 
@@ -42,9 +45,10 @@ public class MfaController {
         this.auditClient = auditClient;
     }
 
-    @PostMapping("/api/auth/mfa/enroll")
+    @PublicEndpoint
+    @PostMapping({"/api/v1/auth/mfa/enroll", "/api/auth/mfa/enroll"})
     public ApiResponse<IamDtos.MfaEnrollResponse> enroll(
-            @RequestBody(required = false) IamDtos.MfaEnrollRequest request,
+            @Valid @RequestBody(required = false) IamDtos.MfaEnrollRequest request,
             HttpServletRequest http) {
         JwtService.MfaChallenge challenge = challenge(request == null ? null : request.mfaToken());
         MfaService.EnrollResult result = mfaService.enroll(challenge.userId(), challenge.userName());
@@ -54,8 +58,9 @@ public class MfaController {
                 result.otpauthUri(), result.recoveryCodes()));
     }
 
-    @PostMapping("/api/auth/mfa/activate")
-    public ApiResponse<Map<String, Object>> activate(@RequestBody IamDtos.MfaCodeRequest request,
+    @PublicEndpoint
+    @PostMapping({"/api/v1/auth/mfa/activate", "/api/auth/mfa/activate"})
+    public ApiResponse<Map<String, Object>> activate(@Valid @RequestBody IamDtos.MfaCodeRequest request,
                                                      HttpServletRequest http) {
         JwtService.MfaChallenge challenge = challenge(request == null ? null : request.mfaToken());
         mfaService.activate(challenge.userId(), request == null ? null : request.code());
@@ -64,8 +69,9 @@ public class MfaController {
         return ApiResponse.ok(Map.of("status", "ACTIVE", "mfaEnabled", true));
     }
 
-    @PostMapping("/api/auth/mfa/verify")
-    public ApiResponse<IamDtos.LoginResponse> verify(@RequestBody IamDtos.MfaCodeRequest request,
+    @PublicEndpoint
+    @PostMapping({"/api/v1/auth/mfa/verify", "/api/auth/mfa/verify"})
+    public ApiResponse<IamDtos.LoginResponse> verify(@Valid @RequestBody IamDtos.MfaCodeRequest request,
                                                      HttpServletRequest http) {
         if (request == null) {
             throw ApiException.badRequest("请求体不能为空");
@@ -74,7 +80,13 @@ public class MfaController {
                 authService.completeMfaLogin(request.mfaToken(), request.code(), ip(http)));
     }
 
-    @GetMapping("/api/auth/mfa/status")
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
+    @AuthenticatedEndpoint
+    @GetMapping({"/api/v1/auth/mfa/status", "/api/auth/mfa/status"})
     public ApiResponse<Map<String, Object>> status() {
         String userId = requireUser();
         MfaService.Status status = mfaService.status(userId);
@@ -85,8 +97,9 @@ public class MfaController {
                 "recoveryCodesLeft", status.recoveryCodesLeft()));
     }
 
-    @PostMapping("/api/auth/mfa/disable")
-    public ApiResponse<Map<String, Object>> disable(@RequestBody IamDtos.MfaDisableRequest request,
+    @AuthenticatedEndpoint
+    @PostMapping({"/api/v1/auth/mfa/disable", "/api/auth/mfa/disable"})
+    public ApiResponse<Map<String, Object>> disable(@Valid @RequestBody IamDtos.MfaDisableRequest request,
                                                     HttpServletRequest http) {
         String userId = requireUser();
         mfaService.disable(userId, request == null ? null : request.code());
@@ -95,7 +108,13 @@ public class MfaController {
         return ApiResponse.ok(Map.of("status", "DISABLED", "mfaEnabled", false));
     }
 
-    @GetMapping("/api/auth/mfa/recovery-codes")
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
+    @AuthenticatedEndpoint
+    @GetMapping({"/api/v1/auth/mfa/recovery-codes", "/api/auth/mfa/recovery-codes"})
     public ApiResponse<List<String>> recoveryCodesHint() {
         requireUser();
         MfaService.Status status = mfaService.status(TenantContext.userId());

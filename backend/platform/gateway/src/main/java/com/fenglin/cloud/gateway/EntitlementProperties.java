@@ -52,6 +52,11 @@ public class EntitlementProperties {
         return platformPaths;
     }
 
+    /**
+     * 处理平台，入参依次为平台。
+     *
+     * @param platformPaths 平台
+     */
     public void setPlatformPaths(List<String> platformPaths) {
         this.platformPaths = platformPaths == null ? new ArrayList<>() : platformPaths;
     }
@@ -98,6 +103,11 @@ public class EntitlementProperties {
         return enabled;
     }
 
+    /**
+     * 处理相关数据，入参依次为enabled 入参。
+     *
+     * @param enabled enabled 入参
+     */
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
     }
@@ -106,6 +116,11 @@ public class EntitlementProperties {
         return tenantUri;
     }
 
+    /**
+     * 处理租户，入参依次为租户。
+     *
+     * @param tenantUri 租户
+     */
     public void setTenantUri(String tenantUri) {
         this.tenantUri = tenantUri;
     }
@@ -114,6 +129,11 @@ public class EntitlementProperties {
         return cacheTtlMs;
     }
 
+    /**
+     * 处理缓存，入参依次为缓存。
+     *
+     * @param cacheTtlMs 缓存
+     */
     public void setCacheTtlMs(long cacheTtlMs) {
         this.cacheTtlMs = cacheTtlMs;
     }
@@ -122,6 +142,11 @@ public class EntitlementProperties {
         return maxStaleMs;
     }
 
+    /**
+     * 处理相关数据，入参依次为maxStaleMs 入参。
+     *
+     * @param maxStaleMs maxStaleMs 入参
+     */
     public void setMaxStaleMs(long maxStaleMs) {
         this.maxStaleMs = maxStaleMs;
     }
@@ -130,6 +155,11 @@ public class EntitlementProperties {
         return timeoutMs;
     }
 
+    /**
+     * 处理相关数据，入参依次为timeoutMs 入参。
+     *
+     * @param timeoutMs timeoutMs 入参
+     */
     public void setTimeoutMs(long timeoutMs) {
         this.timeoutMs = timeoutMs;
     }
@@ -138,6 +168,11 @@ public class EntitlementProperties {
         return routes;
     }
 
+    /**
+     * 处理相关数据，入参依次为routes 入参。
+     *
+     * @param routes routes 入参
+     */
     public void setRoutes(Map<String, List<String>> routes) {
         this.routes = routes;
     }

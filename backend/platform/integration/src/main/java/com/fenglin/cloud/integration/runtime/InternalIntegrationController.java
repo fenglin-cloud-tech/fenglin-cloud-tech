@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.integration.deadletter.DeadLetterRepository;
 import com.fenglin.cloud.integration.instance.InstanceRepository;
@@ -37,7 +39,8 @@ import com.fenglin.cloud.integration.sync.SyncService;
  */
 @Tag(name = "集成中台 · InternalIntegration")
 @RestController
-@RequestMapping("/api/internal/integration")
+@InternalEndpoint
+@RequestMapping({"/api/v1/internal/integration", "/api/internal/integration"})
 public class InternalIntegrationController {
 
     private final InstanceRepository instanceRepository;
@@ -68,17 +71,33 @@ public class InternalIntegrationController {
         this.clock = clock;
     }
 
+    /**
+     * 内部请求体，字段与契约 schema 一一对应。
+     */
     public record InternalRunRequest(String jobId, String mode, Instant windowStart,
                                      Instant windowEnd) {
     }
 
+    /**
+     * 集成平台请求体，字段与契约 schema 一一对应。
+     */
     public record OutboundRequest(String instanceId, String objectCode, String externalId,
                                   Integer version, Map<String, Object> payload) {
     }
 
+    /**
+     * 集成平台请求体，字段与契约 schema 一一对应。
+     */
     public record ResolveRequest(String resolution) {
     }
 
+    /**
+     * 处理相关数据，入参依次为实例。
+     *
+     * @param instanceId 实例
+     *
+     * @return 相关数据
+     */
     @GetMapping("/instances/{instanceId}/summary")
     public ApiResponse<Map<String, Object>> summary(@PathVariable String instanceId) {
         String tenantId = TenantContext.requireTenantId();
@@ -118,8 +137,15 @@ public class InternalIntegrationController {
         return ApiResponse.ok(summary);
     }
 
+    /**
+     * 执行相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/sync/run")
-    public ApiResponse<RunView> run(@RequestBody InternalRunRequest request) {
+    public ApiResponse<RunView> run(@Valid @RequestBody InternalRunRequest request) {
         if (request == null || request.jobId() == null) {
             throw ApiException.badRequest("jobId 必填");
         }
@@ -128,8 +154,15 @@ public class InternalIntegrationController {
                         request.windowStart(), request.windowEnd())));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/outbound-records")
-    public ApiResponse<Map<String, Object>> outbound(@RequestBody OutboundRequest request) {
+    public ApiResponse<Map<String, Object>> outbound(@Valid @RequestBody OutboundRequest request) {
         String tenantId = TenantContext.requireTenantId();
         if (request == null || request.instanceId() == null || request.objectCode() == null
                 || request.externalId() == null || request.payload() == null) {
@@ -144,6 +177,11 @@ public class InternalIntegrationController {
         return ApiResponse.ok(Map.of("outboundId", outboundId, "status", "PENDING"));
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     @GetMapping("/conflicts")
     public ApiResponse<Map<String, Object>> conflicts() {
         String tenantId = TenantContext.requireTenantId();
@@ -153,7 +191,7 @@ public class InternalIntegrationController {
 
     @PostMapping("/conflicts/{conflictId}/resolve")
     public ApiResponse<Map<String, Object>> resolve(@PathVariable String conflictId,
-                                                     @RequestBody ResolveRequest request) {
+                                                     @Valid @RequestBody ResolveRequest request) {
         String tenantId = TenantContext.requireTenantId();
         String resolution = request == null || request.resolution() == null ? null
                 : request.resolution().toUpperCase();

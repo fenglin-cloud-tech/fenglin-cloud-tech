@@ -57,14 +57,35 @@ public final class IsolationErrors {
         return new ApiException("FL170109", message, HttpStatus.CONFLICT);
     }
 
+    /**
+     * 处理相关数据，入参依次为消息。
+     *
+     * @param message 消息
+     *
+     * @return 相关数据
+     */
     public static ApiException migrationNotFound(String message) {
         return new ApiException("FL170110", message, HttpStatus.NOT_FOUND);
     }
 
+    /**
+     * 处理相关数据，入参依次为消息。
+     *
+     * @param message 消息
+     *
+     * @return 相关数据
+     */
     public static ApiException backupNotFound(String message) {
         return new ApiException("FL170111", message, HttpStatus.NOT_FOUND);
     }
 
+    /**
+     * 处理相关数据，入参依次为消息。
+     *
+     * @param message 消息
+     *
+     * @return 相关数据
+     */
     public static ApiException backupFailed(String message) {
         return new ApiException("FL170112", message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

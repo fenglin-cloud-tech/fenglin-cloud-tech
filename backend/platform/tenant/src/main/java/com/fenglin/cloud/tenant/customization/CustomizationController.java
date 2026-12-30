@@ -1,6 +1,7 @@
 package com.fenglin.cloud.tenant.customization;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,7 +28,12 @@ import com.fenglin.cloud.tenant.suite.SuiteJson;
  */
 @Tag(name = "租户 · Customization")
 @RestController
-@RequestMapping("/api/admin/tenants/{tenantId}/suite-customizations")
+@RequestMapping({
+        "/api/v1/admin/tenants/{tenantId}/suite-customizations",
+        "/api/admin/tenants/{tenantId}/suite-customizations"})
+/**
+ * 租户平台接口层：租户定制相关端点的入参校验与统一返回体封装。
+ */
 public class CustomizationController {
 
     private final CustomizationService service;
@@ -49,7 +55,7 @@ public class CustomizationController {
     public ApiResponse<CustomizationView> create(
             @PathVariable String tenantId,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
-            @RequestBody CustomizationDraft draft) {
+            @Valid @RequestBody CustomizationDraft draft) {
         requireKey(idempotencyKey);
         return ApiResponse.ok(service.create(tenantId, draft, idempotencyKey,
                 SuiteJson.requestHash(draft)));
@@ -68,7 +74,7 @@ public class CustomizationController {
             @PathVariable String tenantId,
             @PathVariable String customizationId,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
-            @RequestBody CustomizationDraft draft) {
+            @Valid @RequestBody CustomizationDraft draft) {
         requireKey(idempotencyKey);
         return ApiResponse.ok(service.update(tenantId, customizationId, draft, idempotencyKey,
                 SuiteJson.requestHash(draft)));
@@ -91,7 +97,7 @@ public class CustomizationController {
             @PathVariable String tenantId,
             @PathVariable String customizationId,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
-            @RequestBody RollbackRequest request) {
+            @Valid @RequestBody RollbackRequest request) {
         requireKey(idempotencyKey);
         if (request == null || request.targetVersion() == null) {
             throw SuiteFactoryErrors.manifestInvalid("targetVersion 为必填");

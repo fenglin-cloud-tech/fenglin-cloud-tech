@@ -91,9 +91,22 @@ public class ScmReplenishmentService {
 
     // ---------------------------------------------------------------- 需求历史
 
+    /**
+     * 处理相关数据，入参依次为materialId 入参、仓库标识、periodNo 入参。
+     *
+     * @param materialId materialId 入参
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @return 相关数据
+     */
     public List<DemandHistory> history(String materialId, String warehouseId, String periodNo) {
         String tenantId = ScmSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM scm_demand_history WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, material_id, material_code, material_name, "
+                + "unit, warehouse_id, warehouse_name, period_no, demand_qty, source_type, created_at, "
+                + "updated_at FROM scm_demand_history WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (materialId != null && !materialId.isBlank()) {
@@ -143,7 +156,10 @@ public class ScmReplenishmentService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<DemandForecast> items = jdbc.query("SELECT * FROM scm_demand_forecast" + where
+        List<DemandForecast> items = jdbc.query("SELECT id, tenant_id, forecast_no, period_no, warehouse_id, "
+                + "warehouse_name, scope, method, window_periods, smoothing_alpha, status, item_count, "
+                + "total_forecast_qty, avg_accuracy, run_by, run_at, confirmed_by, confirmed_at, remark, created_at, "
+                + "updated_at FROM scm_demand_forecast" + where
                         + " ORDER BY period_no DESC, forecast_no DESC LIMIT ? OFFSET ?",
                 ScmReplenishmentRepository.FORECAST_MAPPER, pageArgs.toArray()).stream()
                 .map(this::toForecast).toList();
@@ -159,6 +175,13 @@ public class ScmReplenishmentService {
                 counts);
     }
 
+    /**
+     * 处理预测明细，入参依次为预测。
+     *
+     * @param forecastId 预测
+     *
+     * @return 预测明细
+     */
     public DemandForecastDetail forecastDetail(String forecastId) {
         String tenantId = ScmSupport.requireTenant();
         ForecastRow row = requireForecast(tenantId, forecastId);
@@ -183,7 +206,9 @@ public class ScmReplenishmentService {
             throw ApiException.badRequest("指数平滑系数 α 取值范围为 0-1");
         }
         List<DemandHistoryRow> rows = jdbc.query("""
-                        SELECT * FROM scm_demand_history
+                        SELECT id, tenant_id, material_id, material_code, material_name, unit, warehouse_id,
+                               warehouse_name, period_no, demand_qty, source_type, created_at,
+                               updated_at FROM scm_demand_history
                         WHERE tenant_id = ? AND warehouse_id = ? AND period_no < ?
                         ORDER BY material_code, period_no
                         """, ScmReplenishmentRepository.HISTORY_MAPPER, tenantId, warehouseId,
@@ -287,6 +312,13 @@ public class ScmReplenishmentService {
                 forecastLines(tenantId, forecastId));
     }
 
+    /**
+     * 确认预测，入参依次为预测。
+     *
+     * @param forecastId 预测
+     *
+     * @return 预测
+     */
     @Transactional
     public DemandForecast confirmForecast(String forecastId) {
         String tenantId = ScmSupport.requireTenant();
@@ -306,9 +338,21 @@ public class ScmReplenishmentService {
 
     // ---------------------------------------------------------------- 安全库存与服务水平
 
+    /**
+     * 处理相关数据，入参依次为materialId 入参、仓库标识。
+     *
+     * @param materialId materialId 入参
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @return 相关数据
+     */
     public List<SafetyStockPolicy> safetyStocks(String materialId, String warehouseId) {
         String tenantId = ScmSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM scm_safety_stock_policy"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, material_id, material_code, material_name, "
+                + "unit, warehouse_id, warehouse_name, service_level, z_score, demand_std_dev, lead_time_days, "
+                + "safety_stock, reorder_point, calc_basis, status, updated_by, created_at, "
+                + "updated_at FROM scm_safety_stock_policy"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -348,7 +392,10 @@ public class ScmReplenishmentService {
                 leadDays);
         Timestamp now = Timestamp.from(Instant.now());
         Optional<SafetyStockRow> existing = jdbc.query("""
-                        SELECT * FROM scm_safety_stock_policy
+                        SELECT id, tenant_id, material_id, material_code, material_name, unit, warehouse_id,
+                               warehouse_name, service_level, z_score, demand_std_dev, lead_time_days, safety_stock,
+                               reorder_point, calc_basis, status, updated_by, created_at,
+                               updated_at FROM scm_safety_stock_policy
                         WHERE tenant_id = ? AND material_id = ? AND warehouse_id = ?
                         """, ScmReplenishmentRepository.SAFETY_STOCK_MAPPER, tenantId, material.id(),
                 warehouseId).stream().findFirst();
@@ -382,6 +429,13 @@ public class ScmReplenishmentService {
         return toSafetyStock(requireSafetyStock(tenantId, id));
     }
 
+    /**
+     * 处理相关数据，入参依次为策略。
+     *
+     * @param policyId 策略
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SafetyStockPolicy recalculateSafetyStock(String policyId) {
         String tenantId = ScmSupport.requireTenant();
@@ -402,9 +456,23 @@ public class ScmReplenishmentService {
 
     // ---------------------------------------------------------------- 补货策略
 
+    /**
+     * 处理相关数据，入参依次为仓库标识、状态、类型。
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @param status 状态
+     *
+     * @param type 类型
+     *
+     * @return 相关数据
+     */
     public List<ReplenishmentPolicy> policies(String warehouseId, String status, String type) {
         String tenantId = ScmSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM scm_replenishment_policy"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, policy_no, material_id, material_code, "
+                + "material_name, unit, warehouse_id, warehouse_name, policy_type, min_qty, max_qty, reorder_point, "
+                + "order_qty, lead_time_days, safety_stock, status, remark, created_at, "
+                + "updated_at FROM scm_replenishment_policy"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -425,6 +493,13 @@ public class ScmReplenishmentService {
                 .stream().map(this::toPolicy).toList();
     }
 
+    /**
+     * 创建策略，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 策略
+     */
     @Transactional
     public ReplenishmentPolicy createPolicy(ReplenishmentPolicyRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -473,6 +548,15 @@ public class ScmReplenishmentService {
         return toPolicy(requirePolicy(tenantId, id));
     }
 
+    /**
+     * 更新策略，入参依次为策略、请求体。
+     *
+     * @param policyId 策略
+     *
+     * @param request 请求体
+     *
+     * @return 策略
+     */
     @Transactional
     public ReplenishmentPolicy updatePolicy(String policyId, ReplenishmentPolicyRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -515,7 +599,11 @@ public class ScmReplenishmentService {
     public List<ReplenishmentSuggestion> suggestions(String periodNo, String type, String status,
                                                      String warehouseId) {
         String tenantId = ScmSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM scm_replenishment_suggestion"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, suggestion_no, period_no, suggestion_type, "
+                + "material_id, material_code, material_name, unit, warehouse_id, warehouse_name, "
+                + "source_warehouse_id, source_warehouse_name, policy_id, policy_type, forecast_id, current_qty, "
+                + "available_qty, safety_stock, reorder_point, suggested_qty, suggested_date, priority, status, "
+                + "reason, event_id, created_at, updated_at FROM scm_replenishment_suggestion"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -550,7 +638,10 @@ public class ScmReplenishmentService {
         YearMonth period = parsePeriod(request == null ? null : request.periodNo());
         String periodNo = period.toString();
         String warehouseFilter = request == null ? null : ScmSupport.trimToNull(request.warehouseId());
-        StringBuilder sql = new StringBuilder("SELECT * FROM scm_replenishment_policy"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, policy_no, material_id, material_code, "
+                + "material_name, unit, warehouse_id, warehouse_name, policy_type, min_qty, max_qty, reorder_point, "
+                + "order_qty, lead_time_days, safety_stock, status, remark, created_at, "
+                + "updated_at FROM scm_replenishment_policy"
                 + " WHERE tenant_id = ? AND status = 'ACTIVE'");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -593,16 +684,37 @@ public class ScmReplenishmentService {
                 counter.skipped, counter.events, items);
     }
 
+    /**
+     * 处理相关数据，入参依次为suggestionId 入参。
+     *
+     * @param suggestionId suggestionId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReplenishmentSuggestion acceptSuggestion(String suggestionId) {
         return changeSuggestionStatus(suggestionId, Set.of("OPEN"), "ACCEPTED");
     }
 
+    /**
+     * 驳回相关数据，入参依次为suggestionId 入参。
+     *
+     * @param suggestionId suggestionId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReplenishmentSuggestion rejectSuggestion(String suggestionId) {
         return changeSuggestionStatus(suggestionId, Set.of("OPEN", "ACCEPTED"), "REJECTED");
     }
 
+    /**
+     * 执行相关数据，入参依次为suggestionId 入参。
+     *
+     * @param suggestionId suggestionId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReplenishmentSuggestion executeSuggestion(String suggestionId) {
         return changeSuggestionStatus(suggestionId, Set.of("ACCEPTED"), "EXECUTED");
@@ -626,9 +738,23 @@ public class ScmReplenishmentService {
 
     // ---------------------------------------------------------------- 缺料与齐套预警
 
+    /**
+     * 处理相关数据，入参依次为状态、类型、仓库标识。
+     *
+     * @param status 状态
+     *
+     * @param type 类型
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @return 相关数据
+     */
     public List<ShortageAlert> shortageAlerts(String status, String type, String warehouseId) {
         String tenantId = ScmSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM scm_shortage_alert"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, alert_no, alert_type, material_id, "
+                + "material_code, material_name, unit, warehouse_id, warehouse_name, source_type, source_ref, "
+                + "required_qty, available_qty, shortage_qty, required_date, kitting_rate, status, event_id, "
+                + "detected_at, closed_at, created_at, updated_at FROM scm_shortage_alert"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -659,7 +785,10 @@ public class ScmReplenishmentService {
         YearMonth period = parsePeriod(request == null ? null : request.periodNo());
         String periodNo = period.toString();
         String warehouseFilter = request == null ? null : ScmSupport.trimToNull(request.warehouseId());
-        StringBuilder sql = new StringBuilder("SELECT * FROM scm_replenishment_policy"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, policy_no, material_id, material_code, "
+                + "material_name, unit, warehouse_id, warehouse_name, policy_type, min_qty, max_qty, reorder_point, "
+                + "order_qty, lead_time_days, safety_stock, status, remark, created_at, "
+                + "updated_at FROM scm_replenishment_policy"
                 + " WHERE tenant_id = ? AND status = 'ACTIVE'");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -681,7 +810,10 @@ public class ScmReplenishmentService {
             String sourceType = forecast.isPresent() ? "FORECAST" : "STOCK";
             String sourceRef = forecast.map(ForecastRef::forecastId).orElse(periodNo);
             Optional<AlertRow> existing = jdbc.query("""
-                            SELECT * FROM scm_shortage_alert
+                            SELECT id, tenant_id, alert_no, alert_type, material_id, material_code, material_name,
+                                   unit, warehouse_id, warehouse_name, source_type, source_ref, required_qty,
+                                   available_qty, shortage_qty, required_date, kitting_rate, status, event_id,
+                                   detected_at, closed_at, created_at, updated_at FROM scm_shortage_alert
                             WHERE tenant_id = ? AND material_id = ? AND warehouse_id = ?
                               AND alert_type = ? AND status = 'OPEN'
                             """, ScmReplenishmentRepository.ALERT_MAPPER, tenantId,
@@ -737,6 +869,13 @@ public class ScmReplenishmentService {
                 counter.resolved, items);
     }
 
+    /**
+     * 关闭相关数据，入参依次为alertId 入参。
+     *
+     * @param alertId alertId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ShortageAlert closeShortageAlert(String alertId) {
         String tenantId = ScmSupport.requireTenant();
@@ -828,7 +967,11 @@ public class ScmReplenishmentService {
                                   String reason, Counter counter) {
         String periodNo = period.toString();
         Optional<SuggestionRow> existing = jdbc.query("""
-                        SELECT * FROM scm_replenishment_suggestion
+                        SELECT id, tenant_id, suggestion_no, period_no, suggestion_type, material_id, material_code,
+                               material_name, unit, warehouse_id, warehouse_name, source_warehouse_id,
+                               source_warehouse_name, policy_id, policy_type, forecast_id, current_qty,
+                               available_qty, safety_stock, reorder_point, suggested_qty, suggested_date, priority,
+                               status, reason, event_id, created_at, updated_at FROM scm_replenishment_suggestion
                         WHERE tenant_id = ? AND period_no = ? AND suggestion_type = ?
                           AND material_id = ? AND warehouse_id = ?
                         """, ScmReplenishmentRepository.SUGGESTION_MAPPER, tenantId, periodNo, type,
@@ -1058,7 +1201,10 @@ public class ScmReplenishmentService {
 
     private ForecastRow requireForecast(String tenantId, String forecastId) {
         String resolved = ScmSupport.requireText(forecastId, "需求预测");
-        return jdbc.query("SELECT * FROM scm_demand_forecast WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, forecast_no, period_no, warehouse_id, warehouse_name, scope, "
+                + "method, window_periods, smoothing_alpha, status, item_count, total_forecast_qty, avg_accuracy, "
+                + "run_by, run_at, confirmed_by, confirmed_at, remark, created_at, "
+                + "updated_at FROM scm_demand_forecast WHERE tenant_id = ? AND id = ?",
                         ScmReplenishmentRepository.FORECAST_MAPPER, tenantId, resolved).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("需求预测不存在：" + forecastId));
@@ -1066,7 +1212,10 @@ public class ScmReplenishmentService {
 
     private SafetyStockRow requireSafetyStock(String tenantId, String policyId) {
         String resolved = ScmSupport.requireText(policyId, "安全库存策略");
-        return jdbc.query("SELECT * FROM scm_safety_stock_policy WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, material_id, material_code, material_name, unit, warehouse_id, "
+                + "warehouse_name, service_level, z_score, demand_std_dev, lead_time_days, safety_stock, "
+                + "reorder_point, calc_basis, status, updated_by, created_at, "
+                + "updated_at FROM scm_safety_stock_policy WHERE tenant_id = ? AND id = ?",
                         ScmReplenishmentRepository.SAFETY_STOCK_MAPPER, tenantId, resolved).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("安全库存策略不存在：" + policyId));
@@ -1074,7 +1223,10 @@ public class ScmReplenishmentService {
 
     private PolicyRow requirePolicy(String tenantId, String policyId) {
         String resolved = ScmSupport.requireText(policyId, "补货策略");
-        return jdbc.query("SELECT * FROM scm_replenishment_policy WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, policy_no, material_id, material_code, material_name, unit, "
+                + "warehouse_id, warehouse_name, policy_type, min_qty, max_qty, reorder_point, order_qty, "
+                + "lead_time_days, safety_stock, status, remark, created_at, "
+                + "updated_at FROM scm_replenishment_policy WHERE tenant_id = ? AND id = ?",
                         ScmReplenishmentRepository.POLICY_MAPPER, tenantId, resolved).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("补货策略不存在：" + policyId));
@@ -1082,7 +1234,11 @@ public class ScmReplenishmentService {
 
     private SuggestionRow requireSuggestion(String tenantId, String suggestionId) {
         String resolved = ScmSupport.requireText(suggestionId, "补货建议");
-        return jdbc.query("SELECT * FROM scm_replenishment_suggestion"
+        return jdbc.query("SELECT id, tenant_id, suggestion_no, period_no, suggestion_type, material_id, "
+                + "material_code, material_name, unit, warehouse_id, warehouse_name, source_warehouse_id, "
+                + "source_warehouse_name, policy_id, policy_type, forecast_id, current_qty, available_qty, "
+                + "safety_stock, reorder_point, suggested_qty, suggested_date, priority, status, reason, event_id, "
+                + "created_at, updated_at FROM scm_replenishment_suggestion"
                                 + " WHERE tenant_id = ? AND id = ?",
                         ScmReplenishmentRepository.SUGGESTION_MAPPER, tenantId, resolved).stream()
                 .findFirst()
@@ -1091,14 +1247,19 @@ public class ScmReplenishmentService {
 
     private AlertRow requireAlert(String tenantId, String alertId) {
         String resolved = ScmSupport.requireText(alertId, "缺料预警");
-        return jdbc.query("SELECT * FROM scm_shortage_alert WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, alert_no, alert_type, material_id, material_code, material_name, "
+                + "unit, warehouse_id, warehouse_name, source_type, source_ref, required_qty, available_qty, "
+                + "shortage_qty, required_date, kitting_rate, status, event_id, detected_at, closed_at, created_at, "
+                + "updated_at FROM scm_shortage_alert WHERE tenant_id = ? AND id = ?",
                         ScmReplenishmentRepository.ALERT_MAPPER, tenantId, resolved).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("缺料预警不存在：" + alertId));
     }
 
     private List<ForecastLineRow> forecastLineRows(String tenantId, String forecastId) {
-        return jdbc.query("SELECT * FROM scm_demand_forecast_line WHERE tenant_id = ?"
+        return jdbc.query("SELECT id, tenant_id, forecast_id, line_no, material_id, material_code, material_name, "
+                + "unit, warehouse_id, history_avg, forecast_qty, actual_qty, absolute_error, accuracy_rate, "
+                + "recalculated_at, created_at FROM scm_demand_forecast_line WHERE tenant_id = ?"
                         + " AND forecast_id = ? ORDER BY line_no",
                 ScmReplenishmentRepository.FORECAST_LINE_MAPPER, tenantId, forecastId);
     }

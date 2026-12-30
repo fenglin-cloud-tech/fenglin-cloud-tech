@@ -63,6 +63,13 @@ public class OutboxStore {
         this.clock = clock;
     }
 
+    /**
+     * 处理相关数据，入参依次为topic 入参、envelope 入参。
+     *
+     * @param topic topic 入参
+     *
+     * @param envelope envelope 入参
+     */
     public void append(String topic, EventEnvelope envelope) {
         Instant now = Instant.now(clock);
         jdbc.update(INSERT,
@@ -159,12 +166,24 @@ public class OutboxStore {
         return Math.floorMod(tenantId == null ? 0 : tenantId.hashCode(), Math.max(1, shards));
     }
 
+    /**
+     * 查询相关数据，入参依次为主键。
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<OutboxMessage> findPending(String id) {
         return jdbc.query("SELECT " + SELECT_COLUMNS
                                 + " FROM outbox_event WHERE id = ? AND status = 'PENDING'",
                         (rs, i) -> map(rs), id).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为主键。
+     *
+     * @param id 主键
+     */
     public void markSent(String id) {
         jdbc.update("""
                 UPDATE outbox_event SET status = 'SENT', updated_at = ?, last_error = NULL
@@ -232,6 +251,15 @@ public class OutboxStore {
         return recoverStale(stale, 5_000);
     }
 
+    /**
+     * 处理相关数据，入参依次为stale 入参、limit 入参。
+     *
+     * @param stale stale 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public int recoverStale(Duration stale, int limit) {
         Instant now = Instant.now(clock);
         Timestamp cutoff = Timestamp.from(now.minus(stale));
@@ -253,6 +281,13 @@ public class OutboxStore {
                 """, nowTs, cutoff);
     }
 
+    /**
+     * 统计相关数据，入参依次为状态。
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public long countByStatus(String status) {
         Long count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM outbox_event WHERE status = ?", Long.class, status);

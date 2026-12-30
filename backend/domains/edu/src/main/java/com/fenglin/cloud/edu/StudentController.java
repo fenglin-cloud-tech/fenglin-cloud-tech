@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ContentDisposition;
@@ -37,7 +38,7 @@ import com.fenglin.cloud.edu.StudentDtos.TermRegisterRequest;
  */
 @Tag(name = "教育 · Student")
 @RestController
-@RequestMapping("/api/edu/students")
+@RequestMapping({"/api/v1/edu/students", "/api/edu/students"})
 public class StudentController {
 
     private static final Logger log = LoggerFactory.getLogger(StudentController.class);
@@ -54,7 +55,7 @@ public class StudentController {
     @RequirePermission("edu:student:write")
     public ApiResponse<Object> create(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody StudentRequest request) {
+            @Valid @RequestBody StudentRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("student.create", key, request, Map.class,
                 () -> studentService.create(request)));
@@ -82,6 +83,13 @@ public class StudentController {
         return ApiResponse.ok(studentService.statistics(term, campusId));
     }
 
+    /**
+     * 处理明细，入参依次为学生标识。
+     *
+     * @param studentId 学生标识
+     *
+     * @return 明细
+     */
     @GetMapping("/{studentId}")
     @RequirePermission("edu:student:read")
     public ApiResponse<Object> detail(@PathVariable String studentId) {
@@ -93,12 +101,19 @@ public class StudentController {
     public ApiResponse<Object> update(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @RequestHeader(value = "If-Match", required = false) String ifMatch,
-            @PathVariable String studentId, @RequestBody StudentUpdateRequest request) {
+            @PathVariable String studentId, @Valid @RequestBody StudentUpdateRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("student.update:" + studentId, key, request,
                 Map.class, () -> studentService.update(studentId, request, parseVersion(ifMatch))));
     }
 
+    /**
+     * 处理相关数据，入参依次为学生标识。
+     *
+     * @param studentId 学生标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/{studentId}/status")
     @RequirePermission("edu:student:read")
     public ApiResponse<Object> status(@PathVariable String studentId) {
@@ -112,7 +127,7 @@ public class StudentController {
             @PathVariable String studentId,
             @RequestParam(value = "ignoreFeeGate", required = false, defaultValue = "false")
             boolean ignoreFeeGate,
-            @RequestBody TermRegisterRequest request) {
+            @Valid @RequestBody TermRegisterRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("student.term.register:" + studentId, key, request,
                 Map.class, () -> studentService.registerTerm(studentId, request, ignoreFeeGate)));
@@ -122,7 +137,7 @@ public class StudentController {
     @RequirePermission("edu:student:status")
     public ApiResponse<Object> registerBatch(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody TermRegisterBatchRequest request) {
+            @Valid @RequestBody TermRegisterBatchRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("student.term.register.batch", key, request,
                 Map.class, () -> studentService.registerTermBatch(request)));
@@ -132,7 +147,7 @@ public class StudentController {
     @RequirePermission("edu:student:status")
     public ApiResponse<Object> createStatusChange(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String studentId, @RequestBody StatusChangeRequest request) {
+            @PathVariable String studentId, @Valid @RequestBody StatusChangeRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("student.status-change:" + studentId, key, request,
                 Map.class, () -> studentService.createStatusChange(studentId, request)));
@@ -152,7 +167,7 @@ public class StudentController {
     public ApiResponse<Object> approveStatusChange(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @PathVariable String studentId, @PathVariable String changeId,
-            @RequestBody ApprovalRequest request) {
+            @Valid @RequestBody ApprovalRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("student.status-change.approve:" + changeId, key,
                 request, Map.class, () -> studentService.approveStatusChange(changeId,
@@ -164,7 +179,7 @@ public class StudentController {
     public ApiResponse<Object> cancelStatusChange(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @PathVariable String studentId, @PathVariable String changeId,
-            @RequestBody(required = false) ApprovalRequest request) {
+            @Valid @RequestBody(required = false) ApprovalRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("student.status-change.cancel:" + changeId, key,
                 request, Map.class, () -> studentService.cancelStatusChange(changeId,
@@ -175,7 +190,7 @@ public class StudentController {
     @RequirePermission("edu:student:status")
     public ApiResponse<Object> graduation(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String studentId, @RequestBody GraduationRequest request) {
+            @PathVariable String studentId, @Valid @RequestBody GraduationRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("student.graduation:" + studentId, key, request,
                 Map.class, () -> studentService.createGraduation(studentId, request)));
@@ -186,7 +201,7 @@ public class StudentController {
     public ApiResponse<Object> approveGraduation(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @PathVariable String studentId,
-            @RequestBody ApprovalRequest request) {
+            @Valid @RequestBody ApprovalRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("student.graduation.approve:" + studentId, key,
                 request, Map.class, () -> studentService.approveGraduationByStudent(studentId,
@@ -207,7 +222,7 @@ public class StudentController {
     @RequirePermission("edu:student:write")
     public ApiResponse<Object> importStudents(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody StudentImportRequest request) {
+            @Valid @RequestBody StudentImportRequest request) {
         String key = EduSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("student.import", key, request, Map.class,
                 () -> studentService.importStudents(request)));

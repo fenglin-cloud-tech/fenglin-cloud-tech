@@ -93,6 +93,13 @@ public class ManifestValidator {
     private static final Set<String> SCOPES = Set.of("platform", "suite", "tenant");
     private static final Set<String> WIDGETS = Set.of("switch", "select", "input", "number", "tags");
 
+    /**
+     * 校验相关数据，入参依次为manifest 入参。
+     *
+     * @param manifest manifest 入参
+     *
+     * @return 相关数据
+     */
     public ValidationReport validate(JsonNode manifest) {
         List<ValidationError> errors = new ArrayList<>();
         if (manifest == null || !manifest.isObject()) {
@@ -411,6 +418,13 @@ public class ManifestValidator {
 
     // ---------------------------------------------------------------- 配置 schema 边界
 
+    /**
+     * 校验配置，入参依次为schema 入参。
+     *
+     * @param schema schema 入参
+     *
+     * @return 配置
+     */
     public List<ValidationError> validateConfigSchema(JsonNode schema) {
         List<ValidationError> errors = new ArrayList<>();
         if (!schema.isObject()) {
@@ -604,6 +618,13 @@ public class ManifestValidator {
         return new ValidationError("FL130101", path, message, "ERROR");
     }
 
+    /**
+     * 处理相关数据，入参依次为套件编码。
+     *
+     * @param suiteCode 套件编码
+     *
+     * @return 相关数据
+     */
     public static String normalizedFlagNamespace(String suiteCode) {
         return suiteCode == null ? "" : suiteCode.toLowerCase(Locale.ROOT) + ".";
     }

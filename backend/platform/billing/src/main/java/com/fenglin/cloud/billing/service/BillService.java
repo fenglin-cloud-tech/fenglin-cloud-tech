@@ -133,6 +133,13 @@ public class BillService {
         return view(row);
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.BillView issue(String billId) {
         BillRow bill = documents.findBill(billId)
@@ -161,6 +168,15 @@ public class BillService {
         return view(updated);
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参、变更原因。
+     *
+     * @param billId billId 入参
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.BillView voidBill(String billId, String reason) {
         BillRow bill = documents.findBill(billId)
@@ -176,11 +192,29 @@ public class BillService {
         return view(documents.findBill(billId).orElseThrow());
     }
 
+    /**
+     * 获取相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     public BillingDtos.BillView get(String billId) {
         return view(documents.findBill(billId)
                 .orElseThrow(() -> BillingErrors.notFound("账单不存在：" + billId)));
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、页码、每页条数。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public BillingDtos.PageResult<BillingDtos.BillView> list(String tenantId, int page, int size) {
         int safePage = Math.max(1, page);
         int safeSize = Math.min(Math.max(1, size), 100);
@@ -192,10 +226,24 @@ public class BillService {
                 (int) Math.ceil(total / (double) safeSize));
     }
 
+    /**
+     * 判断相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public boolean hasOutstanding(String tenantId) {
         return documents.outstandingCount(tenantId, Instant.now(clock)) > 0;
     }
 
+    /**
+     * 判断相关数据，入参依次为订阅。
+     *
+     * @param subscription 订阅
+     *
+     * @return 相关数据
+     */
     public boolean hasBillForCurrentPeriod(SubscriptionRepository.SubscriptionRow subscription) {
         return documents.findBillByPeriod(subscription.tenantId(), subscription.subscriptionId(),
                 subscription.currentPeriodStart(), subscription.currentPeriodEnd()).isPresent();
@@ -341,6 +389,13 @@ public class BillService {
                 type, code, description, quantity, unitPrice, amount, taxRate, tax, order);
     }
 
+    /**
+     * 处理视图，入参依次为bill 入参。
+     *
+     * @param bill bill 入参
+     *
+     * @return 视图
+     */
     public BillingDtos.BillView view(BillRow bill) {
         List<BillingDtos.BillLineView> lines = documents.lines(bill.billId()).stream()
                 .map(line -> new BillingDtos.BillLineView(line.lineId(), line.lineType(),

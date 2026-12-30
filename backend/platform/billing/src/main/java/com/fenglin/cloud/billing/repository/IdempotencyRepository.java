@@ -20,9 +20,21 @@ public class IdempotencyRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 计费记录，作为计费域内部传递的数据载体。
+     */
     public record Record(String requestHash, String responseJson) {
     }
 
+    /**
+     * 查询相关数据，入参依次为scope 入参、幂等键。
+     *
+     * @param scope scope 入参
+     *
+     * @param key 幂等键
+     *
+     * @return 相关数据
+     */
     public Optional<Record> find(String scope, String key) {
         return jdbc.query("""
                         SELECT request_hash, response_json FROM billing_idempotency
@@ -31,6 +43,19 @@ public class IdempotencyRepository {
                         rs.getString("response_json")), scope, key).stream().findFirst();
     }
 
+    /**
+     * 写入相关数据，入参依次为scope 入参、幂等键、请求体、响应体JSON、now 入参。
+     *
+     * @param scope scope 入参
+     *
+     * @param key 幂等键
+     *
+     * @param requestHash 请求体
+     *
+     * @param responseJson 响应体JSON
+     *
+     * @param now now 入参
+     */
     public void insert(String scope, String key, String requestHash, String responseJson, Instant now) {
         try {
             jdbc.update("""

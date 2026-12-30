@@ -1,6 +1,7 @@
 package com.fenglin.cloud.cln;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,7 +31,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "连锁医疗 · ClnRegistration")
 @RestController
-@RequestMapping("/api/cln")
+@RequestMapping({"/api/v1/cln", "/api/cln"})
 public class ClnRegistrationController {
 
     private final ScheduleService scheduleService;
@@ -64,7 +65,7 @@ public class ClnRegistrationController {
     @RequirePermission("cln:schedule:write")
     public ApiResponse<SlotView> createSlot(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody SlotCreateRequest request) {
+            @Valid @RequestBody SlotCreateRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("schedule.create", key, request, SlotView.class,
                 () -> scheduleService.create(request)));
@@ -74,7 +75,7 @@ public class ClnRegistrationController {
     @RequirePermission("cln:schedule:publish")
     public ApiResponse<SlotBatchResult> publish(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody SlotPublishRequest request) {
+            @Valid @RequestBody SlotPublishRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("schedule.publish", key, request,
                 SlotBatchResult.class, () -> scheduleService.publish(request.slotIds())));
@@ -84,7 +85,7 @@ public class ClnRegistrationController {
     @RequirePermission("cln:schedule:publish")
     public ApiResponse<SlotView> closeSlot(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String slotId, @RequestBody(required = false) SlotCloseRequest request) {
+            @PathVariable String slotId, @Valid @RequestBody(required = false) SlotCloseRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("schedule.close", key, request, SlotView.class,
                 () -> scheduleService.close(slotId, request == null ? null : request.reason())));
@@ -96,7 +97,7 @@ public class ClnRegistrationController {
     @RequirePermission({"cln:registration:create", "cln:registration:self"})
     public ApiResponse<RegistrationView> register(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody RegistrationCreateRequest request) {
+            @Valid @RequestBody RegistrationCreateRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("registration.create", key, request,
                 RegistrationView.class, () -> registrationService.create(request)));
@@ -115,6 +116,13 @@ public class ClnRegistrationController {
                 size));
     }
 
+    /**
+     * 处理相关数据，入参依次为registrationId 入参。
+     *
+     * @param registrationId registrationId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/registrations/{registrationId}")
     @RequirePermission({"cln:registration:read", "cln:registration:self"})
     public ApiResponse<RegistrationView> registration(@PathVariable String registrationId) {
@@ -126,7 +134,7 @@ public class ClnRegistrationController {
     public ApiResponse<RegistrationCancelResult> cancel(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @PathVariable String registrationId,
-            @RequestBody(required = false) RegistrationCancelRequest request) {
+            @Valid @RequestBody(required = false) RegistrationCancelRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("registration.cancel", key, request,
                 RegistrationCancelResult.class,
@@ -138,7 +146,7 @@ public class ClnRegistrationController {
     public ApiResponse<RegistrationView> reassign(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @PathVariable String registrationId,
-            @RequestBody RegistrationReassignRequest request) {
+            @Valid @RequestBody RegistrationReassignRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("registration.reassign", key, request,
                 RegistrationView.class,

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -47,7 +48,7 @@ import com.fenglin.cloud.pay.PayDtos.TaxRecord;
  */
 @Tag(name = "薪酬 · Pay")
 @RestController
-@RequestMapping("/api/pay")
+@RequestMapping({"/api/v1/pay", "/api/pay"})
 public class PayController {
 
     private final PayMasterDataService masterDataService;
@@ -83,16 +84,23 @@ public class PayController {
         return ApiResponse.ok(masterDataService.salaryItems(keyword, status));
     }
 
+    /**
+     * 创建薪资项目，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 薪资项目
+     */
     @PostMapping("/salary-items")
     @RequirePermission({"pay:salary:write"})
-    public ApiResponse<SalaryItem> createSalaryItem(@RequestBody SalaryItemRequest request) {
+    public ApiResponse<SalaryItem> createSalaryItem(@Valid @RequestBody SalaryItemRequest request) {
         return ApiResponse.ok(masterDataService.createSalaryItem(request));
     }
 
     @PutMapping("/salary-items/{itemId}")
     @RequirePermission({"pay:salary:write"})
     public ApiResponse<SalaryItem> updateSalaryItem(@PathVariable String itemId,
-                                                    @RequestBody SalaryItemRequest request) {
+                                                    @Valid @RequestBody SalaryItemRequest request) {
         return ApiResponse.ok(masterDataService.updateSalaryItem(itemId, request));
     }
 
@@ -108,22 +116,36 @@ public class PayController {
         return ApiResponse.ok(profileService.profiles(keyword, departmentId, status, page, size));
     }
 
+    /**
+     * 处理档案，入参依次为档案。
+     *
+     * @param profileId 档案
+     *
+     * @return 档案
+     */
     @GetMapping("/profiles/{profileId}")
     @RequirePermission({"pay:read"})
     public ApiResponse<SalaryProfile> profile(@PathVariable String profileId) {
         return ApiResponse.ok(profileService.profile(profileId));
     }
 
+    /**
+     * 创建档案，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 档案
+     */
     @PostMapping("/profiles")
     @RequirePermission({"pay:salary:write"})
-    public ApiResponse<SalaryProfile> createProfile(@RequestBody SalaryProfileRequest request) {
+    public ApiResponse<SalaryProfile> createProfile(@Valid @RequestBody SalaryProfileRequest request) {
         return ApiResponse.ok(profileService.create(request));
     }
 
     @PutMapping("/profiles/{profileId}")
     @RequirePermission({"pay:salary:write"})
     public ApiResponse<SalaryProfile> updateProfile(@PathVariable String profileId,
-                                                    @RequestBody SalaryProfileRequest request) {
+                                                    @Valid @RequestBody SalaryProfileRequest request) {
         return ApiResponse.ok(profileService.update(profileId, request));
     }
 
@@ -137,16 +159,23 @@ public class PayController {
         return ApiResponse.ok(masterDataService.socialConfigs(city, status));
     }
 
+    /**
+     * 创建配置，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 配置
+     */
     @PostMapping("/social-configs")
     @RequirePermission({"pay:salary:write"})
-    public ApiResponse<SocialConfig> createSocialConfig(@RequestBody SocialConfigRequest request) {
+    public ApiResponse<SocialConfig> createSocialConfig(@Valid @RequestBody SocialConfigRequest request) {
         return ApiResponse.ok(masterDataService.createSocialConfig(request));
     }
 
     @PutMapping("/social-configs/{configId}")
     @RequirePermission({"pay:salary:write"})
     public ApiResponse<SocialConfig> updateSocialConfig(@PathVariable String configId,
-                                                        @RequestBody SocialConfigRequest request) {
+                                                        @Valid @RequestBody SocialConfigRequest request) {
         return ApiResponse.ok(masterDataService.updateSocialConfig(configId, request));
     }
 
@@ -163,14 +192,14 @@ public class PayController {
     @PostMapping("/special-deductions")
     @RequirePermission({"pay:salary:write"})
     public ApiResponse<SpecialDeduction> createSpecialDeduction(
-            @RequestBody SpecialDeductionRequest request) {
+            @Valid @RequestBody SpecialDeductionRequest request) {
         return ApiResponse.ok(masterDataService.createSpecialDeduction(request));
     }
 
     @PutMapping("/special-deductions/{deductionId}")
     @RequirePermission({"pay:salary:write"})
     public ApiResponse<SpecialDeduction> updateSpecialDeduction(
-            @PathVariable String deductionId, @RequestBody SpecialDeductionRequest request) {
+            @PathVariable String deductionId, @Valid @RequestBody SpecialDeductionRequest request) {
         return ApiResponse.ok(masterDataService.updateSpecialDeduction(deductionId, request));
     }
 
@@ -185,24 +214,52 @@ public class PayController {
         return ApiResponse.ok(payrollService.batches(period, status, page, size));
     }
 
+    /**
+     * 处理批次，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 批次
+     */
     @GetMapping("/payroll/batches/{batchId}")
     @RequirePermission({"pay:read"})
     public ApiResponse<PayrollBatchDetail> batch(@PathVariable String batchId) {
         return ApiResponse.ok(payrollService.detail(batchId));
     }
 
+    /**
+     * 处理相关数据，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 相关数据
+     */
     @GetMapping("/payroll/batches/{batchId}/items")
     @RequirePermission({"pay:read"})
     public ApiResponse<List<PayrollItem>> items(@PathVariable String batchId) {
         return ApiResponse.ok(payrollService.items(batchId));
     }
 
+    /**
+     * 创建批次，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 批次
+     */
     @PostMapping("/payroll/batches")
     @RequirePermission({"pay:payroll:run"})
-    public ApiResponse<PayrollBatch> createBatch(@RequestBody PayrollBatchRequest request) {
+    public ApiResponse<PayrollBatch> createBatch(@Valid @RequestBody PayrollBatchRequest request) {
         return ApiResponse.ok(payrollService.create(request));
     }
 
+    /**
+     * 计算相关数据，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 相关数据
+     */
     @PostMapping("/payroll/batches/{batchId}/calculate")
     @RequirePermission({"pay:payroll:run"})
     public ApiResponse<PayrollBatch> calculate(@PathVariable String batchId) {
@@ -212,30 +269,44 @@ public class PayController {
     @PostMapping("/payroll/batches/{batchId}/submit")
     @RequirePermission({"pay:payroll:approve"})
     public ApiResponse<PayrollBatch> submit(@PathVariable String batchId,
-                                            @RequestBody(required = false) SubmitRequest request) {
+                                            @Valid @RequestBody(required = false) SubmitRequest request) {
         return ApiResponse.ok(payrollService.submit(batchId, request));
     }
 
     @PostMapping("/payroll/batches/{batchId}/approve")
     @RequirePermission({"pay:payroll:approve"})
     public ApiResponse<PayrollBatch> approve(@PathVariable String batchId,
-                                             @RequestBody(required = false) ApprovalRequest request) {
+                                             @Valid @RequestBody(required = false) ApprovalRequest request) {
         return ApiResponse.ok(payrollService.approve(batchId, request));
     }
 
     @PostMapping("/payroll/batches/{batchId}/lock")
     @RequirePermission({"pay:payroll:approve"})
     public ApiResponse<PayrollBatch> lock(@PathVariable String batchId,
-                                          @RequestBody(required = false) ActionRequest request) {
+                                          @Valid @RequestBody(required = false) ActionRequest request) {
         return ApiResponse.ok(payrollService.lock(batchId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 相关数据
+     */
     @PostMapping("/payroll/batches/{batchId}/payslips")
     @RequirePermission({"pay:payroll:run"})
     public ApiResponse<PayslipIssueResult> issuePayslips(@PathVariable String batchId) {
         return ApiResponse.ok(payslipService.issue(batchId));
     }
 
+    /**
+     * 处理银行文件，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 银行文件
+     */
     @GetMapping("/payroll/batches/{batchId}/bank-file")
     @RequirePermission({"pay:payroll:run"})
     public ApiResponse<BankFile> bankFile(@PathVariable String batchId) {
@@ -254,6 +325,13 @@ public class PayController {
         return ApiResponse.ok(payslipService.list(period, batchId, employeeId, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为payslipId 入参。
+     *
+     * @param payslipId payslipId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/payslips/{payslipId}")
     @RequirePermission({"pay:payslip:read"})
     public ApiResponse<Payslip> payslip(@PathVariable String payslipId) {
@@ -273,7 +351,7 @@ public class PayController {
     @RequirePermission({"pay:payroll:run"})
     public ApiResponse<AttendanceSyncResult> syncAttendance(
             @RequestParam(required = false) String month,
-            @RequestBody(required = false) Map<String, String> body) {
+            @Valid @RequestBody(required = false) Map<String, String> body) {
         String resolved = month != null && !month.isBlank() ? month
                 : body == null ? null : body.get("month");
         return ApiResponse.ok(attendanceService.sync(resolved));

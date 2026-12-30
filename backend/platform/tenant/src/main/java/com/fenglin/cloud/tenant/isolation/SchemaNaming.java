@@ -22,6 +22,15 @@ public final class SchemaNaming {
     private SchemaNaming() {
     }
 
+    /**
+     * 处理相关数据，入参依次为租户编码、租户标识。
+     *
+     * @param tenantCode 租户编码
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public static String schemaFor(String tenantCode, String tenantId) {
         String normalized = tenantCode == null ? "" : tenantCode.toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9_]", "_");
@@ -38,18 +47,47 @@ public final class SchemaNaming {
         return schema.length() > MAX_IDENTIFIER ? schema.substring(0, MAX_IDENTIFIER) : schema;
     }
 
+    /**
+     * 处理相关数据，入参依次为租户编码、租户标识、suffix 入参。
+     *
+     * @param tenantCode 租户编码
+     *
+     * @param tenantId 租户标识
+     *
+     * @param suffix suffix 入参
+     *
+     * @return 相关数据
+     */
     public static String backupSchemaFor(String tenantCode, String tenantId, String suffix) {
         String base = schemaFor(tenantCode, tenantId);
         String schema = "bk_" + base.substring(2) + "_" + suffix;
         return schema.length() > MAX_IDENTIFIER ? schema.substring(0, MAX_IDENTIFIER) : schema;
     }
 
+    /**
+     * 恢复相关数据，入参依次为租户编码、租户标识、suffix 入参。
+     *
+     * @param tenantCode 租户编码
+     *
+     * @param tenantId 租户标识
+     *
+     * @param suffix suffix 入参
+     *
+     * @return 相关数据
+     */
     public static String restoreSchemaFor(String tenantCode, String tenantId, String suffix) {
         String base = schemaFor(tenantCode, tenantId);
         String schema = "rs_" + base.substring(2) + "_" + suffix;
         return schema.length() > MAX_IDENTIFIER ? schema.substring(0, MAX_IDENTIFIER) : schema;
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static String shortHash(String value) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")

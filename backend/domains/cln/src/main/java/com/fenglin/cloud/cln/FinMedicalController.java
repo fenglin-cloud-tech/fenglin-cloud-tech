@@ -3,6 +3,7 @@ package com.fenglin.cloud.cln;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -66,7 +67,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "连锁医疗 · FinMedical")
 @RestController
-@RequestMapping("/api/fin/medical")
+@RequestMapping({"/api/v1/fin/medical", "/api/fin/medical"})
 public class FinMedicalController {
 
     private final ChargeService chargeService;
@@ -96,7 +97,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:catalog:write")
     public ApiResponse<MedicalItemView> createItem(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody MedicalItemRequest request) {
+            @Valid @RequestBody MedicalItemRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.item.create", key, request,
                 MedicalItemView.class, () -> chargeService.createItem(request)));
@@ -106,7 +107,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:catalog:write")
     public ApiResponse<MedicalItemView> updateItem(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String itemId, @RequestBody MedicalItemRequest request) {
+            @PathVariable String itemId, @Valid @RequestBody MedicalItemRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.item.update", key, request,
                 MedicalItemView.class, () -> chargeService.updateItem(itemId, request)));
@@ -116,7 +117,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:catalog:write")
     public ApiResponse<MedicalItemPriceView> addPrice(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String itemId, @RequestBody MedicalItemPriceRequest request) {
+            @PathVariable String itemId, @Valid @RequestBody MedicalItemPriceRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.item.price", key, request,
                 MedicalItemPriceView.class, () -> chargeService.addPrice(itemId, request)));
@@ -126,7 +127,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:catalog:write")
     public ApiResponse<InsuranceCatalogView> mapInsurance(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String itemId, @RequestBody InsuranceMappingRequest request) {
+            @PathVariable String itemId, @Valid @RequestBody InsuranceMappingRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.item.insurance", key, request,
                 InsuranceCatalogView.class, () -> insuranceService.mapItem(itemId, request)));
@@ -138,7 +139,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:charge:write")
     public ApiResponse<ChargeView> createCharge(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody ChargeCreateRequest request) {
+            @Valid @RequestBody ChargeCreateRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.charge.create", key, request,
                 ChargeView.class, () -> chargeService.createCharge(request)));
@@ -148,7 +149,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:charge:write")
     public ApiResponse<ChargeView> draftLines(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody DraftLinesRequest request) {
+            @Valid @RequestBody DraftLinesRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.charge.lines", key, request,
                 ChargeView.class, () -> chargeService.addDraftLines(request.visitId(),
@@ -165,6 +166,13 @@ public class FinMedicalController {
         return ApiResponse.ok(chargeService.list(visitId, patientId, status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为chargeId 入参。
+     *
+     * @param chargeId chargeId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/charges/{chargeId}")
     @RequirePermission("fin:medical:charge:read")
     public ApiResponse<ChargeView> charge(@PathVariable String chargeId) {
@@ -174,7 +182,7 @@ public class FinMedicalController {
     @PostMapping("/charges/{chargeId}/preview")
     @RequirePermission("fin:medical:charge:read")
     public ApiResponse<ChargePreview> preview(@PathVariable String chargeId,
-                                              @RequestBody ChargePreviewRequest request) {
+                                              @Valid @RequestBody ChargePreviewRequest request) {
         return ApiResponse.ok(insuranceService.previewCharge(chargeId, request));
     }
 
@@ -182,7 +190,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:charge:pay")
     public ApiResponse<ChargePayResult> pay(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String chargeId, @RequestBody ChargePayRequest request) {
+            @PathVariable String chargeId, @Valid @RequestBody ChargePayRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.charge.pay", key, request,
                 ChargePayResult.class, () -> chargeService.pay(chargeId, request)));
@@ -192,7 +200,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:charge:write")
     public ApiResponse<ChargeView> cancelCharge(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String chargeId, @RequestBody ChargeCancelRequest request) {
+            @PathVariable String chargeId, @Valid @RequestBody ChargeCancelRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.charge.cancel", key, request,
                 ChargeView.class, () -> chargeService.cancel(chargeId, request)));
@@ -202,7 +210,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:refund:write")
     public ApiResponse<RefundView> createRefund(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String chargeId, @RequestBody RefundCreateRequest request) {
+            @PathVariable String chargeId, @Valid @RequestBody RefundCreateRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.refund.create", key, request,
                 RefundView.class, () -> chargeService.createRefund(chargeId, request)));
@@ -212,7 +220,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:refund:approve")
     public ApiResponse<RefundView> approveRefund(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String refundId, @RequestBody RefundApproveRequest request) {
+            @PathVariable String refundId, @Valid @RequestBody RefundApproveRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.refund.approve", key, request,
                 RefundView.class, () -> chargeService.approveRefund(refundId, request)));
@@ -232,6 +240,13 @@ public class FinMedicalController {
                 page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/refunds/{refundId}")
     @RequirePermission("fin:medical:read")
     public ApiResponse<RefundView> refund(@PathVariable String refundId) {
@@ -242,7 +257,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:invoice:write")
     public ApiResponse<InvoiceResult> invoice(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String chargeId, @RequestBody(required = false) InvoiceRequest request) {
+            @PathVariable String chargeId, @Valid @RequestBody(required = false) InvoiceRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.invoice.issue", key, request,
                 InvoiceResult.class, () -> chargeService.issueInvoice(chargeId, request)));
@@ -254,7 +269,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:dayclose:write")
     public ApiResponse<DayCloseView> dayClose(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody DayCloseRequest request) {
+            @Valid @RequestBody DayCloseRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.dayclose.create", key, request,
                 DayCloseView.class, () -> chargeService.createDayClose(request)));
@@ -269,6 +284,13 @@ public class FinMedicalController {
         return ApiResponse.ok(chargeService.listDayCloses(closeDate, cashierId, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为dayCloseId 入参。
+     *
+     * @param dayCloseId dayCloseId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/day-closes/{dayCloseId}")
     @RequirePermission("fin:medical:dayclose:read")
     public ApiResponse<DayCloseView> dayClose(@PathVariable String dayCloseId) {
@@ -292,7 +314,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:catalog:write")
     public ApiResponse<InsuranceCatalogView> createCatalog(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody InsuranceCatalogRequest request) {
+            @Valid @RequestBody InsuranceCatalogRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.insurance.catalog", key, request,
                 InsuranceCatalogView.class, () -> insuranceService.createCatalog(request)));
@@ -301,14 +323,14 @@ public class FinMedicalController {
     @PostMapping({"/insurance/settlements/preview", "/settlements/preview"})
     @RequirePermission("fin:medical:settlement:write")
     public ApiResponse<SettlementPreviewView> previewSettlement(
-            @RequestBody SettlementPreviewRequest request) {
+            @Valid @RequestBody SettlementPreviewRequest request) {
         return ApiResponse.ok(insuranceService.previewSettlement(request));
     }
 
     @PostMapping({"/insurance/settlements/estimate", "/settlements/estimate"})
     @RequirePermission("fin:medical:settlement:read")
     public ApiResponse<SettlementEstimateView> estimateSettlement(
-            @RequestBody SettlementEstimateRequest request) {
+            @Valid @RequestBody SettlementEstimateRequest request) {
         return ApiResponse.ok(insuranceService.estimate(request));
     }
 
@@ -316,7 +338,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:settlement:write")
     public ApiResponse<SettlementView> createSettlement(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody SettlementCreateRequest request) {
+            @Valid @RequestBody SettlementCreateRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.settlement.create", key, request,
                 SettlementView.class, () -> insuranceService.createSettlement(request)));
@@ -332,6 +354,13 @@ public class FinMedicalController {
         return ApiResponse.ok(insuranceService.settlements(patientId, visitId, status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为settlementId 入参。
+     *
+     * @param settlementId settlementId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/insurance/settlements/{settlementId}")
     @RequirePermission("fin:medical:settlement:read")
     public ApiResponse<SettlementView> settlement(@PathVariable String settlementId) {
@@ -353,7 +382,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:settlement:confirm")
     public ApiResponse<SettlementView> voidSettlement(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String settlementId, @RequestBody SettlementVoidRequest request) {
+            @PathVariable String settlementId, @Valid @RequestBody SettlementVoidRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.settlement.void", key, request,
                 SettlementView.class,
@@ -365,7 +394,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:claim:write")
     public ApiResponse<ClaimView> createClaim(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody ClaimCreateRequest request) {
+            @Valid @RequestBody ClaimCreateRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.claim.create", key, request,
                 ClaimView.class, () -> insuranceService.createClaim(request)));
@@ -390,6 +419,13 @@ public class FinMedicalController {
         return ApiResponse.ok(insuranceService.claims(status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为claimId 入参。
+     *
+     * @param claimId claimId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/insurance/claims/{claimId}")
     @RequirePermission("fin:medical:claim:read")
     public ApiResponse<ClaimView> claim(@PathVariable String claimId) {
@@ -400,7 +436,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:claim:write")
     public ApiResponse<ReceiptView> createReceipt(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody ReceiptCreateRequest request) {
+            @Valid @RequestBody ReceiptCreateRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.receipt.create", key, request,
                 ReceiptView.class, () -> insuranceService.createReceipt(request)));
@@ -419,7 +455,7 @@ public class FinMedicalController {
     @RequirePermission("fin:medical:recon:write")
     public ApiResponse<ReconDiffView> resolveDiff(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable String diffId, @RequestBody ReconDiffResolveRequest request) {
+            @PathVariable String diffId, @Valid @RequestBody ReconDiffResolveRequest request) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.recon.resolve", key, request,
                 ReconDiffView.class, () -> insuranceService.resolveDiff(diffId, request)));

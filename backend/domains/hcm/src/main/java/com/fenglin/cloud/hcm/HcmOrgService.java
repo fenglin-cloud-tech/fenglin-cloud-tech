@@ -59,6 +59,11 @@ public class HcmOrgService {
 
     // ---------------------------------------------------------------- 组织树
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public OrgTree tree() {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -124,6 +129,15 @@ public class HcmOrgService {
 
     // ---------------------------------------------------------------- 部门
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、parentId 入参。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param parentId parentId 入参
+     *
+     * @return 相关数据
+     */
     public List<Department> departments(String keyword, String parentId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -140,6 +154,13 @@ public class HcmOrgService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Department createDepartment(CreateDepartmentRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -194,6 +215,15 @@ public class HcmOrgService {
         return mapDepartment(tenantId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为departmentId 入参、请求体。
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Department updateDepartment(String departmentId, UpdateDepartmentRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -224,6 +254,13 @@ public class HcmOrgService {
         return mapDepartment(tenantId, departmentId);
     }
 
+    /**
+     * 停用相关数据，入参依次为departmentId 入参。
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Department disableDepartment(String departmentId) {
         String tenantId = HcmSupport.requireTenant();
@@ -250,6 +287,13 @@ public class HcmOrgService {
 
     // ---------------------------------------------------------------- 岗位
 
+    /**
+     * 处理相关数据，入参依次为检索关键字。
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<Position> positions(String keyword) {
         String tenantId = HcmSupport.requireTenant();
         Map<String, Long> counts = repository.employeeCountByPosition(tenantId);
@@ -262,6 +306,13 @@ public class HcmOrgService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Position createPosition(CreatePositionRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -284,6 +335,15 @@ public class HcmOrgService {
         return mapPosition(tenantId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为positionId 入参、请求体。
+     *
+     * @param positionId positionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Position updatePosition(String positionId, UpdatePositionRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -310,6 +370,13 @@ public class HcmOrgService {
         return mapPosition(tenantId, positionId);
     }
 
+    /**
+     * 停用相关数据，入参依次为positionId 入参。
+     *
+     * @param positionId positionId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Position disablePosition(String positionId) {
         String tenantId = HcmSupport.requireTenant();
@@ -329,6 +396,13 @@ public class HcmOrgService {
 
     // ---------------------------------------------------------------- 编制
 
+    /**
+     * 处理相关数据，入参依次为departmentId 入参。
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @return 相关数据
+     */
     public List<Headcount> headcounts(String departmentId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -349,6 +423,13 @@ public class HcmOrgService {
                 .toList();
     }
 
+    /**
+     * 保存相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Headcount upsertHeadcount(HeadcountRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -390,6 +471,11 @@ public class HcmOrgService {
 
     // ---------------------------------------------------------------- 法人 / 元数据
 
+    /**
+     * 处理法务。
+     *
+     * @return 法务
+     */
     public List<LegalEntity> legalEntities() {
         String tenantId = HcmSupport.requireTenant();
         return repository.findLegalEntities(tenantId).stream()
@@ -398,6 +484,11 @@ public class HcmOrgService {
                 .toList();
     }
 
+    /**
+     * 处理元数据。
+     *
+     * @return 元数据
+     */
     public MetaOptions metaOptions() {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);

@@ -25,6 +25,13 @@ public class Json {
                 .configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public String write(Object value) {
         try {
             return mapper.writeValueAsString(value);
@@ -33,6 +40,13 @@ public class Json {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public String canonical(Object value) {
         try {
             return canonicalMapper.writeValueAsString(value);
@@ -41,6 +55,13 @@ public class Json {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为JSON。
+     *
+     * @param json JSON
+     *
+     * @return 相关数据
+     */
     public JsonNode read(String json) {
         try {
             return mapper.readTree(json);
@@ -49,6 +70,13 @@ public class Json {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为JSON。
+     *
+     * @param json JSON
+     *
+     * @return 相关数据
+     */
     public JsonNode readOrNull(String json) {
         if (json == null || json.isBlank()) {
             return null;
@@ -60,6 +88,13 @@ public class Json {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为JSON。
+     *
+     * @param json JSON
+     *
+     * @return 相关数据
+     */
     @SuppressWarnings("unchecked")
     public Map<String, Object> readMap(String json) {
         if (json == null || json.isBlank()) {

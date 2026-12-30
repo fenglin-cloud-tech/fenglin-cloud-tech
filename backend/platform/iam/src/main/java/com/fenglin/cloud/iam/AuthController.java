@@ -5,6 +5,7 @@ import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -12,6 +13,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.AuthenticatedEndpoint;
+import com.fenglin.cloud.common.security.InternalEndpoint;
+import com.fenglin.cloud.common.security.PublicEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 
 /**
@@ -29,8 +33,9 @@ public class AuthController {
         this.accountService = accountService;
     }
 
-    @PostMapping("/api/auth/login")
-    public ApiResponse<IamDtos.LoginResponse> login(@RequestBody IamDtos.LoginRequest request,
+    @PublicEndpoint
+    @PostMapping({"/api/v1/auth/login", "/api/auth/login"})
+    public ApiResponse<IamDtos.LoginResponse> login(@Valid @RequestBody IamDtos.LoginRequest request,
                                                     HttpServletRequest http) {
         return ApiResponse.ok(authService.login(request, ip(http)));
     }
@@ -38,9 +43,10 @@ public class AuthController {
     /**
      * 一次性激活 + 首次设置口令：令牌从请求体传入，不依赖登录态，故网关白名单放行。
      */
-    @PostMapping("/api/auth/activate")
+    @PublicEndpoint
+    @PostMapping({"/api/v1/auth/activate", "/api/auth/activate"})
     public ApiResponse<Map<String, Object>> activate(
-            @RequestBody IamDtos.ActivateRequest request) {
+            @Valid @RequestBody IamDtos.ActivateRequest request) {
         accountService.activate(request == null ? null : request.activationToken(),
                 request == null ? null : request.newPassword());
         return ApiResponse.ok(Map.of("status", "ACTIVE", "activated", true));
@@ -49,9 +55,10 @@ public class AuthController {
     /**
      * 首次改密 / 主动改密：使用登录返回的受限改密令牌。
      */
-    @PostMapping("/api/auth/password/change")
+    @PublicEndpoint
+    @PostMapping({"/api/v1/auth/password/change", "/api/auth/password/change"})
     public ApiResponse<Map<String, Object>> changePassword(
-            @RequestBody IamDtos.ChangePasswordRequest request, HttpServletRequest http) {
+            @Valid @RequestBody IamDtos.ChangePasswordRequest request, HttpServletRequest http) {
         authService.changePassword(request == null ? null : request.passwordChangeToken(),
                 request == null ? null : request.oldPassword(),
                 request == null ? null : request.newPassword(), ip(http));
@@ -59,24 +66,27 @@ public class AuthController {
                 "message", "口令已更新，请重新登录"));
     }
 
-    @PostMapping("/api/auth/switch-tenant")
+    @AuthenticatedEndpoint
+    @PostMapping({"/api/v1/auth/switch-tenant", "/api/auth/switch-tenant"})
     public ApiResponse<IamDtos.SwitchTenantResponse> switchTenant(
-            @RequestBody IamDtos.SwitchTenantRequest request, HttpServletRequest http) {
+            @Valid @RequestBody IamDtos.SwitchTenantRequest request, HttpServletRequest http) {
         return ApiResponse.ok(authService.switchTenant(request.tenantId(), ip(http)));
     }
 
-    @GetMapping("/api/auth/me")
+    @AuthenticatedEndpoint
+    @GetMapping({"/api/v1/auth/me", "/api/auth/me"})
     public ApiResponse<IamDtos.MeResponse> me() {
         return ApiResponse.ok(authService.me());
     }
 
-    @GetMapping("/api/users")
+    @GetMapping({"/api/v1/users", "/api/users"})
     @RequirePermission({"tenant.user.read"})
     public ApiResponse<List<IamDtos.UserListItem>> users() {
         return ApiResponse.ok(authService.usersOfCurrentTenant());
     }
 
-    @GetMapping("/api/internal/iam/token-status")
+    @InternalEndpoint
+    @GetMapping({"/api/v1/internal/iam/token-status", "/api/internal/iam/token-status"})
     public ApiResponse<IamDtos.TokenStatusResponse> tokenStatus(
             @RequestParam String userId,
             @RequestParam(required = false) Integer tokenVersion) {
@@ -87,7 +97,8 @@ public class AuthController {
      * 令牌吊销纪元：网关每 500ms 拉一次，值变化即清空本地令牌状态缓存，
      * 把「停用/改密最迟生效窗口」压到 ≤1 秒（缓存 TTL 1000ms / 纪元轮询 500ms）。
      */
-    @GetMapping("/api/internal/iam/token-status/epoch")
+    @InternalEndpoint
+    @GetMapping({"/api/v1/internal/iam/token-status/epoch", "/api/internal/iam/token-status/epoch"})
     public ApiResponse<IamDtos.TokenEpochResponse> tokenEpoch() {
         return ApiResponse.ok(authService.tokenEpoch());
     }

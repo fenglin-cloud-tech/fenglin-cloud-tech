@@ -50,6 +50,15 @@ public class ReviewService {
         this.events = events;
     }
 
+    /**
+     * 提交相关数据，入参依次为entryId 入参、请求体。
+     *
+     * @param entryId entryId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReviewTaskView submit(String entryId, ReviewRequest request) {
         if (request.stage() == null || !STAGES.contains(request.stage())) {
@@ -173,6 +182,13 @@ public class ReviewService {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为entryId 入参。
+     *
+     * @param entryId entryId 入参
+     *
+     * @return 相关数据
+     */
     public boolean fullyApproved(String entryId) {
         return STAGES.stream().allMatch(stage -> repository.hasApprovedStage(entryId, stage));
     }

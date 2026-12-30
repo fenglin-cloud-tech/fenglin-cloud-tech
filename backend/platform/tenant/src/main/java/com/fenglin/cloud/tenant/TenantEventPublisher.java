@@ -26,6 +26,17 @@ public class TenantEventPublisher {
         this.clock = clock;
     }
 
+    /**
+     * 发布相关数据，入参依次为topic 入参、租户标识、事件载荷。
+     *
+     * @param topic topic 入参
+     *
+     * @param tenantId 租户标识
+     *
+     * @param payload 事件载荷
+     *
+     * @return 相关数据
+     */
     public String publish(String topic, String tenantId, Map<String, Object> payload) {
         String eventId = "evt_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
         Instant now = Instant.now(clock);

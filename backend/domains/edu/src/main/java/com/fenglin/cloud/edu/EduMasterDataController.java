@@ -24,7 +24,7 @@ import com.fenglin.cloud.edu.EduMasterDtos.Semester;
  */
 @Tag(name = "教育 · EduMasterData")
 @RestController
-@RequestMapping("/api/edu/master")
+@RequestMapping({"/api/v1/edu/master", "/api/edu/master"})
 public class EduMasterDataController {
 
     private final EduMasterDataService masterDataService;
@@ -42,6 +42,13 @@ public class EduMasterDataController {
         return ApiResponse.ok(masterDataService.campuses(keyword, status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为campusId 入参。
+     *
+     * @param campusId campusId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/campuses/{campusId}")
     @RequirePermission({"edu:academic:read", "edu:admission:read", "edu:student:read"})
     public ApiResponse<Campus> campus(@PathVariable String campusId) {
@@ -57,6 +64,13 @@ public class EduMasterDataController {
         return ApiResponse.ok(masterDataService.semesters(schoolYear, status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为semesterId 入参。
+     *
+     * @param semesterId semesterId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/semesters/{semesterId}")
     @RequirePermission({"edu:academic:read", "edu:admission:read", "edu:student:read"})
     public ApiResponse<Semester> semester(@PathVariable String semesterId) {
@@ -72,6 +86,13 @@ public class EduMasterDataController {
         return ApiResponse.ok(masterDataService.grades(level, status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为gradeId 入参。
+     *
+     * @param gradeId gradeId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/grades/{gradeId}")
     @RequirePermission({"edu:academic:read", "edu:admission:read", "edu:student:read"})
     public ApiResponse<Grade> grade(@PathVariable String gradeId) {
@@ -89,6 +110,13 @@ public class EduMasterDataController {
                 size));
     }
 
+    /**
+     * 处理相关数据，入参依次为课程标识。
+     *
+     * @param courseId 课程标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/courses/{courseId}")
     @RequirePermission({"edu:academic:read"})
     public ApiResponse<Course> course(@PathVariable String courseId) {
@@ -107,6 +135,13 @@ public class EduMasterDataController {
                 size));
     }
 
+    /**
+     * 处理相关数据，入参依次为classId 入参。
+     *
+     * @param classId classId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/classes/{classId}")
     @RequirePermission({"edu:academic:read"})
     public ApiResponse<ClassInfo> clazz(@PathVariable String classId) {

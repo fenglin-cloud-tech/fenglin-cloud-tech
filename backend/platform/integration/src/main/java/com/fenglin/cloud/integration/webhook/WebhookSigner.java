@@ -18,6 +18,17 @@ public final class WebhookSigner {
     private WebhookSigner() {
     }
 
+    /**
+     * 处理相关数据，入参依次为密钥、timestampSeconds 入参、请求体。
+     *
+     * @param secret 密钥
+     *
+     * @param timestampSeconds timestampSeconds 入参
+     *
+     * @param body 请求体
+     *
+     * @return 相关数据
+     */
     public static String signature(String secret, long timestampSeconds, String body) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
@@ -30,6 +41,17 @@ public final class WebhookSigner {
         }
     }
 
+    /**
+     * 处理表头，入参依次为密钥、timestampSeconds 入参、请求体。
+     *
+     * @param secret 密钥
+     *
+     * @param timestampSeconds timestampSeconds 入参
+     *
+     * @param body 请求体
+     *
+     * @return 表头
+     */
     public static String header(String secret, long timestampSeconds, String body) {
         return "t=" + timestampSeconds + ",v1=" + signature(secret, timestampSeconds, body);
     }

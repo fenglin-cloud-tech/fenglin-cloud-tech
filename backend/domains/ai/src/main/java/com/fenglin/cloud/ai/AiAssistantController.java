@@ -3,6 +3,7 @@ package com.fenglin.cloud.ai;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,7 +26,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "智能助手 · AiAssistant")
 @RestController
-@RequestMapping("/api/ai/assistant")
+@RequestMapping({"/api/v1/ai/assistant", "/api/ai/assistant"})
 public class AiAssistantController {
 
     private final AiAssistantService assistantService;
@@ -41,9 +42,16 @@ public class AiAssistantController {
         return ApiResponse.ok(assistantService.catalog(category, keyword));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/questions")
     @RequirePermission({"ai:assistant:ask"})
-    public ApiResponse<AssistantAnswer> ask(@RequestBody AskRequest request) {
+    public ApiResponse<AssistantAnswer> ask(@Valid @RequestBody AskRequest request) {
         return ApiResponse.ok(assistantService.ask(request));
     }
 
@@ -54,6 +62,13 @@ public class AiAssistantController {
         return ApiResponse.ok(assistantService.questions(page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为questionId 入参。
+     *
+     * @param questionId questionId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/questions/{questionId}")
     @RequirePermission({"ai:assistant:ask"})
     public ApiResponse<AssistantAnswer> question(@PathVariable String questionId) {
