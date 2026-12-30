@@ -1,4 +1,4 @@
-package com.fenglin.cloud.pay;
+package com.fenglin.cloud.pay.service;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -22,7 +22,7 @@ import org.springframework.web.client.RestClient;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
-import com.fenglin.cloud.pay.PayRepository.AttendanceRow;
+import com.fenglin.cloud.pay.dao.PayRepository.AttendanceRow;
 
 /**
  * 考勤月结结果拉取：调用 HCM 内部接口获取当月每名员工的缺勤/请假/加班口径。

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.pay;
+package com.fenglin.cloud.pay.controller;
 
 import java.util.List;
 import java.util.Map;
@@ -16,30 +16,35 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.pay.PayDtos.ActionRequest;
-import com.fenglin.cloud.pay.PayDtos.ApprovalRequest;
-import com.fenglin.cloud.pay.PayDtos.AttendanceSyncResult;
-import com.fenglin.cloud.pay.PayDtos.BankFile;
-import com.fenglin.cloud.pay.PayDtos.MetaOptions;
-import com.fenglin.cloud.pay.PayDtos.PayrollBatch;
-import com.fenglin.cloud.pay.PayDtos.PayrollBatchDetail;
-import com.fenglin.cloud.pay.PayDtos.PayrollBatchPage;
-import com.fenglin.cloud.pay.PayDtos.PayrollBatchRequest;
-import com.fenglin.cloud.pay.PayDtos.PayrollItem;
-import com.fenglin.cloud.pay.PayDtos.Payslip;
-import com.fenglin.cloud.pay.PayDtos.PayslipIssueResult;
-import com.fenglin.cloud.pay.PayDtos.PayslipPage;
-import com.fenglin.cloud.pay.PayDtos.SalaryItem;
-import com.fenglin.cloud.pay.PayDtos.SalaryItemRequest;
-import com.fenglin.cloud.pay.PayDtos.SalaryProfile;
-import com.fenglin.cloud.pay.PayDtos.SalaryProfilePage;
-import com.fenglin.cloud.pay.PayDtos.SalaryProfileRequest;
-import com.fenglin.cloud.pay.PayDtos.SocialConfig;
-import com.fenglin.cloud.pay.PayDtos.SocialConfigRequest;
-import com.fenglin.cloud.pay.PayDtos.SpecialDeduction;
-import com.fenglin.cloud.pay.PayDtos.SpecialDeductionRequest;
-import com.fenglin.cloud.pay.PayDtos.SubmitRequest;
-import com.fenglin.cloud.pay.PayDtos.TaxRecord;
+import com.fenglin.cloud.pay.dto.PayDtos.ActionRequest;
+import com.fenglin.cloud.pay.dto.PayDtos.ApprovalRequest;
+import com.fenglin.cloud.pay.dto.PayDtos.AttendanceSyncResult;
+import com.fenglin.cloud.pay.dto.PayDtos.BankFile;
+import com.fenglin.cloud.pay.dto.PayDtos.MetaOptions;
+import com.fenglin.cloud.pay.dto.PayDtos.PayrollBatch;
+import com.fenglin.cloud.pay.dto.PayDtos.PayrollBatchDetail;
+import com.fenglin.cloud.pay.dto.PayDtos.PayrollBatchPage;
+import com.fenglin.cloud.pay.dto.PayDtos.PayrollBatchRequest;
+import com.fenglin.cloud.pay.dto.PayDtos.PayrollItem;
+import com.fenglin.cloud.pay.dto.PayDtos.Payslip;
+import com.fenglin.cloud.pay.dto.PayDtos.PayslipIssueResult;
+import com.fenglin.cloud.pay.dto.PayDtos.PayslipPage;
+import com.fenglin.cloud.pay.dto.PayDtos.SalaryItem;
+import com.fenglin.cloud.pay.dto.PayDtos.SalaryItemRequest;
+import com.fenglin.cloud.pay.dto.PayDtos.SalaryProfile;
+import com.fenglin.cloud.pay.dto.PayDtos.SalaryProfilePage;
+import com.fenglin.cloud.pay.dto.PayDtos.SalaryProfileRequest;
+import com.fenglin.cloud.pay.dto.PayDtos.SocialConfig;
+import com.fenglin.cloud.pay.dto.PayDtos.SocialConfigRequest;
+import com.fenglin.cloud.pay.dto.PayDtos.SpecialDeduction;
+import com.fenglin.cloud.pay.dto.PayDtos.SpecialDeductionRequest;
+import com.fenglin.cloud.pay.dto.PayDtos.SubmitRequest;
+import com.fenglin.cloud.pay.dto.PayDtos.TaxRecord;
+import com.fenglin.cloud.pay.service.PayAttendanceService;
+import com.fenglin.cloud.pay.service.PayMasterDataService;
+import com.fenglin.cloud.pay.service.PayPayslipService;
+import com.fenglin.cloud.pay.service.PayProfileService;
+import com.fenglin.cloud.pay.service.PayrollService;
 
 /**
  * 丰麟云人力·薪酬与个税对外接口，契约见 ecosystem/contracts/openapi/pay.yaml。

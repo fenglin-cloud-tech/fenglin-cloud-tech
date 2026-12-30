@@ -1,4 +1,4 @@
-package com.fenglin.cloud.pay;
+package com.fenglin.cloud.pay.service;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -11,8 +11,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fenglin.cloud.pay.PayDtos.AttendanceSyncResult;
-import com.fenglin.cloud.pay.PayRepository.AttendanceRow;
+import com.fenglin.cloud.pay.dao.PayRepository;
+import com.fenglin.cloud.pay.dao.PayRepository.AttendanceRow;
+import com.fenglin.cloud.pay.dto.PayDtos.AttendanceSyncResult;
 
 /**
  * 考勤月结快照：把 HCM 月结口径落到薪酬域，算薪时只读快照，保证同批次重复算薪结果一致。

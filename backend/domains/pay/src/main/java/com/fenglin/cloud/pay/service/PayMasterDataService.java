@@ -1,4 +1,4 @@
-package com.fenglin.cloud.pay;
+package com.fenglin.cloud.pay.service;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -14,17 +14,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.pay.PayDtos.MetaOptions;
-import com.fenglin.cloud.pay.PayDtos.Option;
-import com.fenglin.cloud.pay.PayDtos.SalaryItem;
-import com.fenglin.cloud.pay.PayDtos.SalaryItemRequest;
-import com.fenglin.cloud.pay.PayDtos.SocialConfig;
-import com.fenglin.cloud.pay.PayDtos.SocialConfigRequest;
-import com.fenglin.cloud.pay.PayDtos.SpecialDeduction;
-import com.fenglin.cloud.pay.PayDtos.SpecialDeductionRequest;
-import com.fenglin.cloud.pay.PayRepository.SalaryItemRow;
-import com.fenglin.cloud.pay.PayRepository.SocialConfigRow;
-import com.fenglin.cloud.pay.PayRepository.SpecialDeductionRow;
+import com.fenglin.cloud.pay.dao.PayRepository;
+import com.fenglin.cloud.pay.dao.PayRepository.SalaryItemRow;
+import com.fenglin.cloud.pay.dao.PayRepository.SocialConfigRow;
+import com.fenglin.cloud.pay.dao.PayRepository.SpecialDeductionRow;
+import com.fenglin.cloud.pay.dto.PayDtos.MetaOptions;
+import com.fenglin.cloud.pay.dto.PayDtos.Option;
+import com.fenglin.cloud.pay.dto.PayDtos.SalaryItem;
+import com.fenglin.cloud.pay.dto.PayDtos.SalaryItemRequest;
+import com.fenglin.cloud.pay.dto.PayDtos.SocialConfig;
+import com.fenglin.cloud.pay.dto.PayDtos.SocialConfigRequest;
+import com.fenglin.cloud.pay.dto.PayDtos.SpecialDeduction;
+import com.fenglin.cloud.pay.dto.PayDtos.SpecialDeductionRequest;
 
 /**
  * 薪酬主数据：薪资项目、社保公积金配置（城市/基数/比例）、专项附加扣除与元数据字典。

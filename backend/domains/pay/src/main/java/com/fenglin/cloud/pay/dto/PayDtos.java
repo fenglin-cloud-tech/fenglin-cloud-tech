@@ -1,4 +1,4 @@
-package com.fenglin.cloud.pay;
+package com.fenglin.cloud.pay.dto;
 
 import java.math.BigDecimal;
 import java.util.List;

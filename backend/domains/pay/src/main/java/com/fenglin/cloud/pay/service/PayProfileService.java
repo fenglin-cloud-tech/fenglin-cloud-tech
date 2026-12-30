@@ -1,4 +1,4 @@
-package com.fenglin.cloud.pay;
+package com.fenglin.cloud.pay.service;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -13,10 +13,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.pay.PayDtos.SalaryProfile;
-import com.fenglin.cloud.pay.PayDtos.SalaryProfilePage;
-import com.fenglin.cloud.pay.PayDtos.SalaryProfileRequest;
-import com.fenglin.cloud.pay.PayRepository.ProfileRow;
+import com.fenglin.cloud.pay.dao.PayRepository;
+import com.fenglin.cloud.pay.dao.PayRepository.ProfileRow;
+import com.fenglin.cloud.pay.dto.PayDtos.SalaryProfile;
+import com.fenglin.cloud.pay.dto.PayDtos.SalaryProfilePage;
+import com.fenglin.cloud.pay.dto.PayDtos.SalaryProfileRequest;
 
 /**
  * 员工薪资档案：基本工资、津贴、奖金、其他扣款、社保城市与缴费基数、银行代发账户。
