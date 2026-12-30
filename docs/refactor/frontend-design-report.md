@@ -56,7 +56,7 @@
 | --- | --- | --- |
 | 间距（8px 栅格，4px 半格） | `--fl-space-*` | 0 / 2 / 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 48 / 56 / 64 / 80 / 96 |
 | 字号层级 | `--fl-font-*` | 11 / 12 / 13 / 14 / 15 / 16 / 18 / 20 / 24 / 30 / 36；`--fl-font-input: 16px`（硬指标） |
-| 色板 | `--fl-color-*` | 品牌（brand / brand-strong / brand-accent / brand-navy / soft / line）、中性 0–950、语义 success/warning/danger/info、表面/边框/文字、alpha 叠加用 `--fl-rgb-*` 三元组 |
+| 色板 | `--fl-color-*` | 品牌族按 LOGO 定稿取色（brand `#0068B3` / hover `#005A9E` / active `#004A85` / 深色导航 `#002D82` / 装饰亮青 `#00C3D9` / soft / line）、品牌渐变 `--fl-gradient-brand`、中性 0–950、语义 success/warning/danger/info、表面/边框/文字、alpha 叠加用 `--fl-rgb-*` 三元组 |
 | 圆角 | `--fl-radius-*` | 0 / 2 / 4 / 6 / 8 / 12 / 16 / 20 / pill |
 | 阴影 | `--fl-shadow-*` | none / sm / md / lg / xl / focus / inset |
 | 断点 | `--fl-bp-*` | 1440 / 1024 / 768（媒体查询字面量同步为 1439/1023/767 上界） |
@@ -105,13 +105,13 @@
 | 移动端安全区 | `--fl-safe-*` + `viewport-fit=cover` + 页头/弹窗/分页/侧栏 padding 叠加安全区 | 18 个 `index.html` 全部更新；弹窗底部与侧栏上下内边距使用 `env()` |
 | 100vh / dvh | 外壳、侧栏、弹窗、登录页等统一 `100vh` 后紧跟 `100dvh` | 6 个页面状态均检测到 `100dvh` 生效 |
 | 返回栈与滚动位置恢复 | vue-router `scrollBehavior`：后退/前进恢复保存位置、新页面回顶、仅 `?tab=` 变化不跳动；`scroll.js` 提供容器级保存/恢复 | 工作台：滚动 900px（实际 200px 上限）→ 跳转应用中心回到 0 → 返回恢复至 200 |
-| 文字对比度 WCAG AA | 品牌主色承载白字时使用 `#0a7164`（5.9:1），需要亮色时用 `--fl-color-brand-accent` 仅作装饰；弱化文字统一 `#5a6b7a`；文字色自动压暗 | 工作台 / 管理端 / hcm / crm / fin / hcm-mobile 六态：AA 失败项 **0**（自动遍历文本节点，渐变背景按最差色标计算） |
+| 文字对比度 WCAG AA | 品牌主色 `#0068B3` 承载白字 5.78:1；深色导航 `#002D82` 承载白字 12.37:1；亮青 `#00C3D9` 仅用于装饰/深色底图表，不承载白字；弱化文字统一 `#5a6b7a`，深色底弱化文字 `#dceaf7`（对品牌蓝 4.72:1） | 工作台 / 管理端 / 登录页 / hcm / crm / fin / tms / pos / hcm-mobile 九态：AA 失败项 **0**（自动遍历文本节点；登录页按渐变几何取采样点计算） |
 | 桌面端侧栏可折叠 | 13 个带侧栏微应用接入 `useSidebar`，折叠为 44px 轨道，`localStorage` 记忆 | crm：228px → 44px，栅格 228px+1212 → 44px+1396，刷新后保持折叠，`aria-label` 切换为「展开侧栏」 |
 | 表格不横向溢出 | 表格容器 `overflow-x:auto`，页面 `scrollWidth = innerWidth` | 7 个页面状态：`overflowX = 0` |
 
 ## 5. 前后对比
 
-截图目录：`docs/screenshots/frontend-design/{before,after}`（1440×900，另附 390×844 移动端与折叠态）。
+截图目录：`docs/screenshots/frontend-design/{before,brand-before,after}`（1440×900，另附 390×844 移动端与折叠态）。`before` 为改造前基线，`brand-before` 为青绿品牌态，`after` 为当前最新状态（蓝色品牌）。
 
 | 页面 | 改造前 | 改造后 | 主要变化 |
 | --- | --- | --- | --- |
@@ -126,14 +126,53 @@
 
 > 说明：前后截图为同一套 mock 数据、同一视口、同一登录路径（工作台 `?mock=1` 登录 → 选租户 → 首页；微应用为独立 harness 挂载）。截图仅用于布局与样式对比，不涉及业务数据变化。
 
+## 5.1 品牌色更新（LOGO 定稿取色）
+
+第 2 轮改造按 LOGO 定稿主色替换原青绿方案，仅调整品牌族与引用点，状态色（成功/警告/危险/信息）保持原值。
+
+### 5.1.1 取色与用途
+
+| 变量 | 色值 | 用途 | 白字对比度 |
+| --- | --- | --- | --- |
+| `--fl-color-brand` | `#0068B3` | 主按钮、链接、选中态、焦点环、浅色底图表主色 | 5.78:1（AA 正文） |
+| `--fl-color-brand-strong` | `#005A9E` | hover 态、次级强调 | 7.10:1 |
+| `--fl-color-brand-deep` | `#004A85` | active/pressed 态 | 9.06:1 |
+| `--fl-color-brand-navy` | `#002D82` | 深色导航、页头、标题底色 | 12.37:1 |
+| `--fl-color-brand-accent` | `#00C3D9` | 装饰、渐变末端、深色底图表主色（不承载白字） | 对 navy 5.78:1 / 对白底 2.14:1（仅装饰） |
+| `--fl-gradient-brand` | `#002D82 → #0068B3 → #00C3D9`（100deg） | 登录页品牌区等大面积品牌面 | 文字集中在深蓝端，实测最低 5.01:1 |
+| `--fl-color-brand-soft` / `-line` | `#E6F2FB` / `#B3D4EF` | 选中底纹、浅色分隔 | 品牌蓝字对 soft 5.08:1 |
+
+取色来源：用户提供的 LOGO 定稿主色及 hover/active/深色/亮青四档，未做二次调色；仅把渐变角度设为 100deg，使亮青落在无文字的一侧。
+
+### 5.1.2 引用点更新
+
+| 范围 | 数量 | 内容 |
+| --- | --- | --- |
+| 共享 tokens | 23 项 | 品牌族 7 项、渐变 2 项、link/focus 2 项、RGB 三元组 12 项 |
+| 应用级强调色 token | 112 个 | 18 个产物内青绿系 `--<app>-*` 强调色按明度映射到蓝色阶（`#EAF4FE`→`#00206B`），保持原有明暗关系与语义 |
+| 图表与 SVG 主色 | 4 个文件 | BI 图表/迷你图/调色板 21 处（`#4ee1c1`→`#00c3d9`）、TMS 路线图与温度曲线 6 处（→`#0068B3`/`#002D82`）、工作台用量条 4 处 |
+| 焦点环 | 共享 + 12 个应用 | 浅色底用品牌蓝（对白 5.78:1）；深色侧栏/页头内改用亮青（对 navy 5.78:1），满足 1.4.11 非文本对比 ≥3:1 |
+| 状态色 | 0 项变更 | success `#0A7164`、warning、danger、info 及各自 soft/line 保持原值 |
+
+### 5.1.3 前后对比
+
+| 页面 | 青绿品牌态 | 蓝色品牌态 | 变化 |
+| --- | --- | --- | --- |
+| 登录页 | [brand-before/00-login.png](./screenshots/frontend-design/brand-before/00-login.png) | [after/00-login.png](./screenshots/frontend-design/after/00-login.png) | 品牌渐变改为深蓝→品牌蓝→亮青，主按钮/链接转蓝；弱化文字提亮至 AA |
+| 工作台首页 | [brand-before/02-workbench.png](./screenshots/frontend-design/brand-before/02-workbench.png) | [after/02-workbench.png](./screenshots/frontend-design/after/02-workbench.png) | 页头、搜索按钮、页签选中态、链接转品牌蓝 |
+| 管理端概览 | [brand-before/04-admin-dashboard.png](./screenshots/frontend-design/brand-before/04-admin-dashboard.png) | [after/04-admin-dashboard.png](./screenshots/frontend-design/after/04-admin-dashboard.png) | 侧栏与图表主色转蓝，状态徽标不变 |
+| 人力·组织人事 | [brand-before/06-hcm.png](./screenshots/frontend-design/brand-before/06-hcm.png) | [after/06-hcm.png](./screenshots/frontend-design/after/06-hcm.png) | 深色页头由墨青转深蓝，页头弱化文字提亮至 4.72:1 |
+| 客户·客户 360 | [brand-before/07-crm.png](./screenshots/frontend-design/brand-before/07-crm.png) | [after/07-crm.png](./screenshots/frontend-design/after/07-crm.png) | 侧栏选中态、主按钮转蓝，铜色业务强调色保留 |
+| 财务·会计科目 | [brand-before/08-fin.png](./screenshots/frontend-design/brand-before/08-fin.png) | [after/08-fin.png](./screenshots/frontend-design/after/08-fin.png) | 页签、链接、表单焦点环转蓝 |
+
 ## 6. 验证结果
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |
 | 依赖安装 | `npm install` | 成功（237 packages） |
-| 构建 | `npm run build` | **19 / 19 产物构建成功**（工作台 + 管理端 + 17 微应用） |
-| 单元测试 | 逐 workspace `npm test` | **18 / 18 包通过，200 个测试文件、1,163 条用例全部通过**（`expense-app` 无测试脚本） |
-| 运行时检查 | Playwright 脚本 | 7 个页面状态：横向溢出 0、触控目标不足 0、输入字号不足 0、AA 失败 0 |
+| 构建 | `npm run build` | **19 / 19 产物构建成功**（工作台 + 管理端 + 17 微应用），品牌色替换后复跑仍全绿 |
+| 单元测试 | 逐 workspace `npm test` | **18 / 18 包通过，200 个测试文件、1,163 条用例全部通过**（`expense-app` 无测试脚本）；品牌色替换后复跑同样全绿 |
+| 运行时检查 | Playwright 脚本 | 7 个页面状态：横向溢出 0、触控目标不足 0、输入字号不足 0；9 个页面状态 AA 失败 0（含登录页渐变采样） |
 | 交互验证 | Playwright 脚本 | 侧栏折叠/持久化、返回栈滚动恢复均通过 |
 
 构建日志与检查脚本为一次性验证产物，未入库；关键量化结果已记录于本文。
@@ -153,5 +192,6 @@
 ## 8. 风险与回滚
 
 - 风险：字号层级与间距吸附会带来 ±1–4px 的视觉微调；输入框统一 16px、按钮统一 ≥44px 会提高信息密度较低页面的行高。以上均为手册要求项。
-- 风险：品牌主色 `--fl-color-brand` 调整为 `#0a7164`（原亮色保留为 `--fl-color-brand-accent`），以满足「白字压品牌色」的 AA 要求；色相不变。
+- 品牌色：主色由青绿 `#0A7164` 改为 LOGO 定稿蓝 `#0068B3`，亮青 `#00C3D9` 仅作装饰；状态色未变，若业务方认为「成功」绿色与品牌蓝不协调，需另行确认后调整。
+- 风险：深色导航由墨青 `#0D2B45` 转为高饱和深蓝 `#002D82`，视觉对比更强，属 LOGO 定稿要求。
 - 回滚：全部改动集中在 `frontend/**` 的样式、`App.vue` 侧栏开关、两个 `router.js` 的 `scrollBehavior`、`index.html` 的 viewport 与 `frontend/shared/design`，可按目录回退，不涉及接口、数据库与后端制品。
