@@ -77,7 +77,9 @@ public class PmTimesheetService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Timesheet> items = jdbc.query("SELECT * FROM pm_timesheet" + where
+        List<Timesheet> items = jdbc.query("SELECT id, tenant_id, project_id, timesheet_no, user_id, user_name, "
+                + "week_start, week_end, status, total_hours, labor_cost, approver, submitted_at, approved_at, "
+                + "reject_reason, remark, created_by, created_at, updated_at" + where
                         + " ORDER BY timesheet_no DESC LIMIT ? OFFSET ?",
                 PmRepository.TIMESHEET_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toTimesheet(row, null)).toList();
@@ -118,7 +120,10 @@ public class PmTimesheetService {
             String taskName = null;
             if (taskId != null) {
                 TaskRow task = jdbc.query("""
-                                SELECT * FROM pm_task
+                                SELECT id, tenant_id, project_id, wbs_id, task_no, name, assignee_id, assignee_name,
+                                       status, priority, progress, planned_start, planned_end, actual_start,
+                                       actual_end, estimated_hours, actual_hours, description, created_by,
+                                       created_at, updated_at
                                 WHERE tenant_id = ? AND project_id = ? AND id = ?
                                 """, PmRepository.TASK_MAPPER, tenantId, project.id(), taskId)
                         .stream().findFirst()
@@ -246,21 +251,25 @@ public class PmTimesheetService {
     // ---------------------------------------------------------------- 内部方法
 
     private TimesheetRow requireTimesheet(String tenantId, String timesheetId) {
-        return jdbc.query("SELECT * FROM pm_timesheet WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, project_id, timesheet_no, user_id, user_name, week_start, week_end, "
+                + "status, total_hours, labor_cost, approver, submitted_at, approved_at, reject_reason, remark, "
+                + "created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?",
                         PmRepository.TIMESHEET_MAPPER, tenantId, timesheetId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("工时单不存在：" + timesheetId));
     }
 
     private List<TimesheetEntryRow> entries(String tenantId, String timesheetId) {
         return jdbc.query("""
-                        SELECT * FROM pm_timesheet_entry
+                        SELECT id, tenant_id, timesheet_id, project_id, task_id, task_name, work_date, hours,
+                               hourly_rate, amount, work_content, billable, created_at
                         WHERE tenant_id = ? AND timesheet_id = ? ORDER BY work_date, id
                         """, PmRepository.TIMESHEET_ENTRY_MAPPER, tenantId, timesheetId);
     }
 
     private BigDecimal resourceRate(String tenantId, ProjectRow project, String userId) {
         return jdbc.query("""
-                        SELECT * FROM pm_resource_plan
+                        SELECT id, tenant_id, project_id, role_name, user_id, user_name, planned_hours, hourly_rate,
+                               planned_cost, start_date, end_date, remark, created_at, updated_at
                         WHERE tenant_id = ? AND project_id = ? AND user_id = ?
                         ORDER BY created_at LIMIT 1
                         """, PmRepository.RESOURCE_MAPPER, tenantId, project.id(), userId).stream()
@@ -285,7 +294,9 @@ public class PmTimesheetService {
         } catch (DuplicateKeyException ex) {
             throw PmSupport.conflict("该工时单人工成本已归集，请勿重复入账");
         }
-        return jdbc.query("SELECT * FROM pm_cost_entry WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, project_id, cost_no, cost_type, source_type, source_id, amount, "
+                + "hours, incurred_on, vendor, description, created_by, created_at, "
+                + "voucher_no WHERE tenant_id = ? AND id = ?",
                         PmRepository.COST_MAPPER, tenantId, id).stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("人工成本写入失败：" + id));
     }

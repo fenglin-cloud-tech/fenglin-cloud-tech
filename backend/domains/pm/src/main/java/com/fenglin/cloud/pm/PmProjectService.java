@@ -102,7 +102,11 @@ public class PmProjectService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Project> items = jdbc.query("SELECT * FROM pm_project" + where
+        List<Project> items = jdbc.query("SELECT id, tenant_id, project_no, name, project_type, customer_id, "
+                + "customer_name, manager_id, manager_name, department, status, priority, planned_start, "
+                + "planned_end, contract_amount, budget_amount, default_hourly_rate, revenue_method, currency, "
+                + "description, approval_note, approved_by, approved_at, reject_reason, created_by, created_at, "
+                + "updated_at, contract_id, tax_rate" + where
                         + " ORDER BY project_no DESC LIMIT ? OFFSET ?",
                 PmRepository.PROJECT_MAPPER, pageArgs.toArray()).stream()
                 .map(this::toProject).toList();
@@ -277,7 +281,9 @@ public class PmProjectService {
     public Charter charter(String projectId) {
         String tenantId = PmSupport.requireTenant();
         requireProject(tenantId, projectId);
-        return jdbc.query("SELECT * FROM pm_project_charter WHERE tenant_id = ? AND project_id = ?",
+        return jdbc.query("SELECT id, tenant_id, project_id, version, background, objectives, scope_text, "
+                + "deliverables, success_criteria, assumptions, constraint_notes, status, confirmed_by, "
+                + "confirmed_at, created_by, created_at, updated_at WHERE tenant_id = ? AND project_id = ?",
                         PmRepository.CHARTER_MAPPER, tenantId, projectId).stream().findFirst()
                 .map(this::toCharter)
                 .orElseThrow(() -> ApiException.notFound("项目章程尚未创建：" + projectId));
@@ -291,7 +297,9 @@ public class PmProjectService {
                 "章程状态", "DRAFT");
         Timestamp now = Timestamp.from(Instant.now());
         CharterRow existing = jdbc.query("""
-                        SELECT * FROM pm_project_charter WHERE tenant_id = ? AND project_id = ?
+                        SELECT id, tenant_id, project_id, version, background, objectives, scope_text, deliverables,
+                               success_criteria, assumptions, constraint_notes, status, confirmed_by, confirmed_at,
+                               created_by, created_at, updated_at WHERE tenant_id = ? AND project_id = ?
                         """, PmRepository.CHARTER_MAPPER, tenantId, projectId)
                 .stream().findFirst().orElse(null);
         String id = existing == null ? PmSupport.id("pchar") : existing.id();
@@ -343,7 +351,8 @@ public class PmProjectService {
         String tenantId = PmSupport.requireTenant();
         requireProject(tenantId, projectId);
         return jdbc.query("""
-                        SELECT * FROM pm_wbs_node WHERE tenant_id = ? AND project_id = ?
+                        SELECT id, tenant_id, project_id, parent_id, code, name, wbs_level, sort_order, weight,
+                               description, created_at, updated_at WHERE tenant_id = ? AND project_id = ?
                         ORDER BY code
                         """, PmRepository.WBS_MAPPER, tenantId, projectId).stream()
                 .map(this::toWbs).toList();
@@ -359,7 +368,8 @@ public class PmProjectService {
         int level = 1;
         if (parentId != null) {
             WbsRow parent = jdbc.query("""
-                            SELECT * FROM pm_wbs_node
+                            SELECT id, tenant_id, project_id, parent_id, code, name, wbs_level, sort_order, weight,
+                                   description, created_at, updated_at
                             WHERE tenant_id = ? AND project_id = ? AND id = ?
                             """, PmRepository.WBS_MAPPER, tenantId, projectId, parentId)
                     .stream().findFirst()
@@ -386,7 +396,8 @@ public class PmProjectService {
             throw PmSupport.conflict("WBS 编码已存在：" + code);
         }
         audit(tenantId, "PM_WBS_CREATE", id, "新增 WBS " + code + " " + name);
-        return toWbs(jdbc.query("SELECT * FROM pm_wbs_node WHERE tenant_id = ? AND id = ?",
+        return toWbs(jdbc.query("SELECT id, tenant_id, project_id, parent_id, code, name, wbs_level, sort_order, "
+                + "weight, description, created_at, updated_at WHERE tenant_id = ? AND id = ?",
                         PmRepository.WBS_MAPPER, tenantId, id).stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("WBS 写入失败：" + id)));
     }
@@ -397,7 +408,9 @@ public class PmProjectService {
         String tenantId = PmSupport.requireTenant();
         requireProject(tenantId, projectId);
         return jdbc.query("""
-                        SELECT * FROM pm_milestone WHERE tenant_id = ? AND project_id = ?
+                        SELECT id, tenant_id, project_id, name, planned_date, actual_date, status, weight,
+                               revenue_amount, description, reached_by, reached_at, created_at,
+                               updated_at WHERE tenant_id = ? AND project_id = ?
                         ORDER BY planned_date, id
                         """, PmRepository.MILESTONE_MAPPER, tenantId, projectId).stream()
                 .map(this::toMilestone).toList();
@@ -423,7 +436,9 @@ public class PmProjectService {
                 """, id, tenantId, projectId, name, plannedDate, weight, revenueAmount,
                 PmSupport.trimToNull(request.description()), now, now);
         audit(tenantId, "PM_MILESTONE_CREATE", id, "新增里程碑 " + name);
-        return toMilestone(jdbc.query("SELECT * FROM pm_milestone WHERE tenant_id = ? AND id = ?",
+        return toMilestone(jdbc.query("SELECT id, tenant_id, project_id, name, planned_date, actual_date, status, "
+                + "weight, revenue_amount, description, reached_by, reached_at, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         PmRepository.MILESTONE_MAPPER, tenantId, id).stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("里程碑写入失败：" + id)));
     }
@@ -438,7 +453,8 @@ public class PmProjectService {
         String tenantId = PmSupport.requireTenant();
         ProjectRow project = requireProject(tenantId, projectId);
         MilestoneRow row = jdbc.query("""
-                        SELECT * FROM pm_milestone
+                        SELECT id, tenant_id, project_id, name, planned_date, actual_date, status, weight,
+                               revenue_amount, description, reached_by, reached_at, created_at, updated_at
                         WHERE tenant_id = ? AND project_id = ? AND id = ?
                         """, PmRepository.MILESTONE_MAPPER, tenantId, projectId, milestoneId)
                 .stream().findFirst()
@@ -459,7 +475,9 @@ public class PmProjectService {
             throw PmSupport.conflict("里程碑状态已变化，请刷新后重试");
         }
         MilestoneRow reached = jdbc.query("""
-                        SELECT * FROM pm_milestone WHERE tenant_id = ? AND id = ?
+                        SELECT id, tenant_id, project_id, name, planned_date, actual_date, status, weight,
+                               revenue_amount, description, reached_by, reached_at, created_at,
+                               updated_at WHERE tenant_id = ? AND id = ?
                         """, PmRepository.MILESTONE_MAPPER, tenantId, milestoneId).stream()
                 .findFirst().orElseThrow(() -> ApiException.notFound("里程碑不存在：" + milestoneId));
         publishMilestoneReached(tenantId, project, reached);
@@ -480,7 +498,9 @@ public class PmProjectService {
         Map<String, String> taskNames = idNames("pm_task", tenantId, projectId);
         Map<String, String> milestoneNames = idNames("pm_milestone", tenantId, projectId);
         return jdbc.query("""
-                        SELECT * FROM pm_dependency WHERE tenant_id = ? AND project_id = ?
+                        SELECT id, tenant_id, project_id, predecessor_type, predecessor_id, successor_type,
+                               successor_id, dependency_type, lag_days,
+                               created_at WHERE tenant_id = ? AND project_id = ?
                         ORDER BY created_at, id
                         """, PmRepository.DEPENDENCY_MAPPER, tenantId, projectId).stream()
                 .map(row -> new Dependency(row.id(), row.projectId(), row.predecessorType(),
@@ -537,7 +557,9 @@ public class PmProjectService {
         String tenantId = PmSupport.requireTenant();
         requireProject(tenantId, projectId);
         return jdbc.query("""
-                        SELECT * FROM pm_baseline WHERE tenant_id = ? AND project_id = ?
+                        SELECT id, tenant_id, project_id, version, name, baseline_date, status, total_hours,
+                               total_cost, description, approved_by, approved_at, created_by, created_at,
+                               updated_at WHERE tenant_id = ? AND project_id = ?
                         ORDER BY version DESC
                         """, PmRepository.BASELINE_MAPPER, tenantId, projectId).stream()
                 .map(row -> toBaseline(row, baselineItems(tenantId, row.id()))).toList();
@@ -556,11 +578,16 @@ public class PmProjectService {
                 """, Integer.class, tenantId, projectId);
         int version = (maxVersion == null ? 0 : maxVersion) + 1;
         List<TaskRow> tasks = jdbc.query("""
-                        SELECT * FROM pm_task WHERE tenant_id = ? AND project_id = ?
+                        SELECT id, tenant_id, project_id, wbs_id, task_no, name, assignee_id, assignee_name, status,
+                               priority, progress, planned_start, planned_end, actual_start, actual_end,
+                               estimated_hours, actual_hours, description, created_by, created_at,
+                               updated_at WHERE tenant_id = ? AND project_id = ?
                         ORDER BY task_no
                         """, PmRepository.TASK_MAPPER, tenantId, projectId);
         List<MilestoneRow> milestones = jdbc.query("""
-                        SELECT * FROM pm_milestone WHERE tenant_id = ? AND project_id = ?
+                        SELECT id, tenant_id, project_id, name, planned_date, actual_date, status, weight,
+                               revenue_amount, description, reached_by, reached_at, created_at,
+                               updated_at WHERE tenant_id = ? AND project_id = ?
                         ORDER BY planned_date, id
                         """, PmRepository.MILESTONE_MAPPER, tenantId, projectId);
         BigDecimal totalHours = PmSupport.ZERO_HOURS;
@@ -594,7 +621,9 @@ public class PmProjectService {
                 baselineId);
         audit(tenantId, "PM_BASELINE_CREATE", baselineId,
                 "生成项目基线 " + project.projectNo() + " v" + version);
-        BaselineRow row = jdbc.query("SELECT * FROM pm_baseline WHERE tenant_id = ? AND id = ?",
+        BaselineRow row = jdbc.query("SELECT id, tenant_id, project_id, version, name, baseline_date, status, "
+                + "total_hours, total_cost, description, approved_by, approved_at, created_by, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         PmRepository.BASELINE_MAPPER, tenantId, baselineId).stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("基线写入失败：" + baselineId));
         return toBaseline(row, baselineItems(tenantId, baselineId));
@@ -603,7 +632,9 @@ public class PmProjectService {
     @Transactional
     public Baseline approveBaseline(String baselineId, ActionRequest request) {
         String tenantId = PmSupport.requireTenant();
-        BaselineRow row = jdbc.query("SELECT * FROM pm_baseline WHERE tenant_id = ? AND id = ?",
+        BaselineRow row = jdbc.query("SELECT id, tenant_id, project_id, version, name, baseline_date, status, "
+                + "total_hours, total_cost, description, approved_by, approved_at, created_by, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         PmRepository.BASELINE_MAPPER, tenantId, baselineId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("基线不存在：" + baselineId));
         if (!"DRAFT".equals(row.status())) {
@@ -621,7 +652,9 @@ public class PmProjectService {
         }
         audit(tenantId, "PM_BASELINE_APPROVE", baselineId,
                 "批准项目基线 v" + row.version());
-        BaselineRow approved = jdbc.query("SELECT * FROM pm_baseline WHERE tenant_id = ? AND id = ?",
+        BaselineRow approved = jdbc.query("SELECT id, tenant_id, project_id, version, name, baseline_date, status, "
+                + "total_hours, total_cost, description, approved_by, approved_at, created_by, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         PmRepository.BASELINE_MAPPER, tenantId, baselineId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("基线不存在：" + baselineId));
         return toBaseline(approved, baselineItems(tenantId, baselineId));
@@ -631,7 +664,9 @@ public class PmProjectService {
         String tenantId = PmSupport.requireTenant();
         requireProject(tenantId, projectId);
         return jdbc.query("""
-                        SELECT * FROM pm_resource_plan WHERE tenant_id = ? AND project_id = ?
+                        SELECT id, tenant_id, project_id, role_name, user_id, user_name, planned_hours, hourly_rate,
+                               planned_cost, start_date, end_date, remark, created_at,
+                               updated_at WHERE tenant_id = ? AND project_id = ?
                         ORDER BY created_at, id
                         """, PmRepository.RESOURCE_MAPPER, tenantId, projectId).stream()
                 .map(this::toResource).toList();
@@ -662,7 +697,9 @@ public class PmProjectService {
                 PmSupport.date(request.endDate(), "结束日期", null),
                 PmSupport.trimToNull(request.remark()), now, now);
         audit(tenantId, "PM_RESOURCE_CREATE", id, "新增资源计划 " + roleName);
-        return toResource(jdbc.query("SELECT * FROM pm_resource_plan WHERE tenant_id = ? AND id = ?",
+        return toResource(jdbc.query("SELECT id, tenant_id, project_id, role_name, user_id, user_name, "
+                + "planned_hours, hourly_rate, planned_cost, start_date, end_date, remark, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         PmRepository.RESOURCE_MAPPER, tenantId, id).stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("资源计划写入失败：" + id)));
     }
@@ -671,7 +708,8 @@ public class PmProjectService {
         String tenantId = PmSupport.requireTenant();
         requireProject(tenantId, projectId);
         return jdbc.query("""
-                        SELECT * FROM pm_project_budget WHERE tenant_id = ? AND project_id = ?
+                        SELECT id, tenant_id, project_id, category, budget_amount, remark, created_at,
+                               updated_at WHERE tenant_id = ? AND project_id = ?
                         ORDER BY category
                         """, PmRepository.BUDGET_MAPPER, tenantId, projectId).stream()
                 .map(this::toBudget).toList();
@@ -697,7 +735,8 @@ public class PmProjectService {
             throw PmSupport.conflict("该预算科目已存在：" + category);
         }
         audit(tenantId, "PM_BUDGET_CREATE", id, "新增预算科目 " + category + " " + amount);
-        return toBudget(jdbc.query("SELECT * FROM pm_project_budget WHERE tenant_id = ? AND id = ?",
+        return toBudget(jdbc.query("SELECT id, tenant_id, project_id, category, budget_amount, remark, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         PmRepository.BUDGET_MAPPER, tenantId, id).stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("预算写入失败：" + id)));
     }
@@ -708,7 +747,11 @@ public class PmProjectService {
         if (projectId == null || projectId.isBlank()) {
             throw ApiException.badRequest("项目 ID 不能为空");
         }
-        return jdbc.query("SELECT * FROM pm_project WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, project_no, name, project_type, customer_id, customer_name, "
+                + "manager_id, manager_name, department, status, priority, planned_start, planned_end, "
+                + "contract_amount, budget_amount, default_hourly_rate, revenue_method, currency, description, "
+                + "approval_note, approved_by, approved_at, reject_reason, created_by, created_at, updated_at, "
+                + "contract_id, tax_rate WHERE tenant_id = ? AND id = ?",
                         PmRepository.PROJECT_MAPPER, tenantId, projectId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("项目不存在：" + projectId));
     }
@@ -784,7 +827,8 @@ public class PmProjectService {
 
     private List<BaselineItemRow> baselineItems(String tenantId, String baselineId) {
         return jdbc.query("""
-                        SELECT * FROM pm_baseline_item WHERE tenant_id = ? AND baseline_id = ?
+                        SELECT id, tenant_id, baseline_id, item_type, item_id, item_name, planned_start, planned_end,
+                               planned_hours, planned_cost, created_at WHERE tenant_id = ? AND baseline_id = ?
                         ORDER BY item_type, item_name
                         """, PmRepository.BASELINE_ITEM_MAPPER, tenantId, baselineId);
     }

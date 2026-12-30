@@ -35,7 +35,8 @@ public class SyncRecordRepository {
     public Optional<RecordRow> find(String tenantId, String instanceId, String objectCode,
                                     String externalId) {
         return jdbc.query("""
-                        SELECT * FROM sync_record
+                        SELECT tenant_id, instance_id, object_code, external_id, version, content_hash, payload_json,
+                               deleted, source_system, remote_updated_at, last_run_id, created_at, updated_at
                          WHERE tenant_id = ? AND instance_id = ? AND object_code = ?
                            AND external_id = ?
                         """,
@@ -76,7 +77,8 @@ public class SyncRecordRepository {
     public List<OutboundRow> pendingOutbound(String tenantId, String instanceId,
                                              String objectCode, int limit) {
         return jdbc.query("""
-                        SELECT * FROM sync_outbound_record
+                        SELECT outbound_id, tenant_id, instance_id, object_code, external_id, version, payload_json,
+                               status, last_error, created_at, updated_at
                          WHERE tenant_id = ? AND instance_id = ? AND object_code = ?
                            AND status = 'PENDING'
                          ORDER BY created_at ASC LIMIT ?

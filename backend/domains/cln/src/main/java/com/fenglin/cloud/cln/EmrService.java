@@ -228,7 +228,8 @@ public class EmrService {
             where.append(" AND (department_id IS NULL OR department_id = ?)");
             args.add(departmentId.trim());
         }
-        return jdbc.query("SELECT * FROM cln_emr_template" + where + " ORDER BY is_default DESC, name",
+        return jdbc.query("SELECT id, tenant_id, department_id, name, doc_type, schema_json, is_default, status, "
+                + "version, created_at, updated_at" + where + " ORDER BY is_default DESC, name",
                 (rs, i) -> new EmrTemplateView(rs.getString("id"), rs.getString("name"),
                         rs.getString("department_id"), rs.getString("doc_type"),
                         rs.getBoolean("is_default"), rs.getString("status"),
@@ -238,7 +239,10 @@ public class EmrService {
     // ---------------------------------------------------------------- 公共
 
     DocRow require(String tenantId, String documentId) {
-        return jdbc.query("SELECT * FROM cln_emr_document WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, visit_id, patient_id, doctor_id, template_id, chief_complaint, "
+                + "present_illness, past_history, physical_exam, diagnosis, treatment_plan, status, signed_at, "
+                + "signed_by, signature_hash, amended_from, amend_reason, revision, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> new DocRow(rs.getString("id"), rs.getString("visit_id"),
                                 rs.getString("patient_id"), rs.getString("doctor_id"),
                                 rs.getString("template_id"), rs.getString("chief_complaint"),
@@ -272,7 +276,10 @@ public class EmrService {
 
     private void snapshot(String tenantId, String documentId, int revision, String status,
                           String changeReason) {
-        List<DocRow> docs = jdbc.query("SELECT * FROM cln_emr_document WHERE tenant_id = ? AND id = ?",
+        List<DocRow> docs = jdbc.query("SELECT id, tenant_id, visit_id, patient_id, doctor_id, template_id, "
+                + "chief_complaint, present_illness, past_history, physical_exam, diagnosis, treatment_plan, status, "
+                + "signed_at, signed_by, signature_hash, amended_from, amend_reason, revision, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> new DocRow(rs.getString("id"), rs.getString("visit_id"),
                         rs.getString("patient_id"), rs.getString("doctor_id"),
                         rs.getString("template_id"), rs.getString("chief_complaint"),

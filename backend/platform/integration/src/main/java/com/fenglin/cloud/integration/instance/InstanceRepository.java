@@ -99,14 +99,21 @@ public class InstanceRepository {
 
     public Optional<InstanceRow> find(String tenantId, String instanceId) {
         return jdbc.query("""
-                        SELECT * FROM connector_instance
+                        SELECT instance_id, tenant_id, connector_code, name, endpoint, auth_type, credential_cipher,
+                               credential_fp, prev_credential_cipher, prev_credential_fp, prev_credential_expires_at,
+                               credential_rotated_at, network_profile, rate_limit_json, timezone, tags_json, status,
+                               health_status, health_message, last_check_at, created_by, created_at, updated_at
                          WHERE tenant_id = ? AND instance_id = ?
                         """, this::map, tenantId, instanceId).stream().findFirst();
     }
 
     /** 开放入站端点按 instanceId 定位（HMAC 校验后由实例自身确定租户）。 */
     public Optional<InstanceRow> findById(String instanceId) {
-        return jdbc.query("SELECT * FROM connector_instance WHERE instance_id = ?",
+        return jdbc.query("SELECT instance_id, tenant_id, connector_code, name, endpoint, auth_type, "
+                + "credential_cipher, credential_fp, prev_credential_cipher, prev_credential_fp, "
+                + "prev_credential_expires_at, credential_rotated_at, network_profile, rate_limit_json, timezone, "
+                + "tags_json, status, health_status, health_message, last_check_at, created_by, created_at, "
+                + "updated_at WHERE instance_id = ?",
                 this::map, instanceId).stream().findFirst();
     }
 
@@ -117,7 +124,11 @@ public class InstanceRepository {
         String where = where(status, connectorCode, args);
         args.add(limit);
         args.add(offset);
-        return jdbc.query("SELECT * FROM connector_instance WHERE tenant_id = ? " + where
+        return jdbc.query("SELECT instance_id, tenant_id, connector_code, name, endpoint, auth_type, "
+                + "credential_cipher, credential_fp, prev_credential_cipher, prev_credential_fp, "
+                + "prev_credential_expires_at, credential_rotated_at, network_profile, rate_limit_json, timezone, "
+                + "tags_json, status, health_status, health_message, last_check_at, created_by, created_at, "
+                + "updated_at WHERE tenant_id = ? " + where
                 + " ORDER BY created_at DESC LIMIT ? OFFSET ?", this::map, args.toArray());
     }
 
@@ -140,7 +151,10 @@ public class InstanceRepository {
 
     public List<InstanceRow> listForHealthCheck(int limit) {
         return jdbc.query("""
-                        SELECT * FROM connector_instance
+                        SELECT instance_id, tenant_id, connector_code, name, endpoint, auth_type, credential_cipher,
+                               credential_fp, prev_credential_cipher, prev_credential_fp, prev_credential_expires_at,
+                               credential_rotated_at, network_profile, rate_limit_json, timezone, tags_json, status,
+                               health_status, health_message, last_check_at, created_by, created_at, updated_at
                          WHERE status = 'ACTIVE'
                          ORDER BY COALESCE(last_check_at, created_at) ASC
                          LIMIT ?

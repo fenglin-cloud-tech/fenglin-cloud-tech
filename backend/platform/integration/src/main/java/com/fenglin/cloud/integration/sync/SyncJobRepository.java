@@ -57,13 +57,19 @@ public class SyncJobRepository {
     }
 
     public Optional<JobRow> find(String tenantId, String jobId) {
-        return jdbc.query("SELECT * FROM sync_job WHERE tenant_id = ? AND job_id = ?",
+        return jdbc.query("SELECT job_id, tenant_id, instance_id, object_code, direction, schedule_json, "
+                + "conflict_policy, delete_policy, loop_prevention_json, mapping_version, lookback_minutes, "
+                + "page_size, status, last_run_at, last_success_at, created_at, "
+                + "updated_at WHERE tenant_id = ? AND job_id = ?",
                 this::map, tenantId, jobId).stream().findFirst();
     }
 
     public List<JobRow> listByInstance(String tenantId, String instanceId) {
         return jdbc.query("""
-                        SELECT * FROM sync_job WHERE tenant_id = ? AND instance_id = ?
+                        SELECT job_id, tenant_id, instance_id, object_code, direction, schedule_json,
+                               conflict_policy, delete_policy, loop_prevention_json, mapping_version,
+                               lookback_minutes, page_size, status, last_run_at, last_success_at, created_at,
+                               updated_at WHERE tenant_id = ? AND instance_id = ?
                          ORDER BY created_at DESC
                         """, this::map, tenantId, instanceId);
     }
@@ -71,7 +77,10 @@ public class SyncJobRepository {
     /** 调度器跨租户扫描到期任务；返回结果带 tenantId，调用方负责建立租户上下文。 */
     public List<JobRow> listDueCandidates(Instant now, int limit) {
         List<JobRow> candidates = jdbc.query("""
-                        SELECT * FROM sync_job WHERE status = 'ACTIVE'
+                        SELECT job_id, tenant_id, instance_id, object_code, direction, schedule_json,
+                               conflict_policy, delete_policy, loop_prevention_json, mapping_version,
+                               lookback_minutes, page_size, status, last_run_at, last_success_at, created_at,
+                               updated_at WHERE status = 'ACTIVE'
                          ORDER BY COALESCE(last_run_at, created_at) ASC LIMIT ?
                         """, this::map, limit);
         List<JobRow> due = new ArrayList<>();

@@ -217,7 +217,9 @@ public class AcademicService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Map<String, Object>> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_course" + where + " ORDER BY course_code LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, course_code, name, credits, total_hours, theory_hours, practice_hours, "
+                        + "course_type, assessment_type, department_id, is_active, remark, version, created_by, "
+                        + "created_at, updated_at" + where + " ORDER BY course_code LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::courseView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
@@ -331,7 +333,10 @@ public class AcademicService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Map<String, Object>> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_teaching_plan" + where + " ORDER BY plan_no LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, plan_no, term, school_year, course_id, department_id, major_code, grade, "
+                        + "credits, total_hours, weekly_hours, start_week, end_week, week_pattern, assessment_type, "
+                        + "teacher_id, teacher_name, status, "
+                        + "version, created_by, created_at, updated_at" + where + " ORDER BY plan_no LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::teachingPlanView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
@@ -461,7 +466,13 @@ public class AcademicService {
         int changed = 0;
         for (String studentId : request.studentIds()) {
             Map<String, Object> student = EduRows.one(jdbc,
-                    "SELECT * FROM edu_student WHERE tenant_id = ? AND id = ?", tenantId, studentId);
+                    "SELECT id, tenant_id, student_no, name, gender, birth_date, id_card_encrypted, id_card_hash, "
+                            + "phone_encrypted, phone_hash, guardian_name_encrypted, guardian_phone_encrypted, "
+                            + "campus_id, department_id, major_code, major_name, class_id, grade, level, study_form, "
+                            + "enrollment_date, expected_graduation_date, actual_graduation_date, status, "
+                            + "fee_status, application_id, offer_id, enrollment_id, external_ref, remark, "
+                            + "active_token, version, created_by, created_at, "
+                            + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, studentId);
             if (student == null) {
                 throw EduErrors.studentNotFound();
             }
@@ -564,7 +575,10 @@ public class AcademicService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Map<String, Object>> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_class" + where + " ORDER BY class_no LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, class_no, class_name, class_type, term, course_id, teaching_plan_id, "
+                        + "teacher_id, teacher_name, campus_id, department_id, major_code, grade, capacity, "
+                        + "student_count, status, publish_status, head_teacher_id, version, created_by, created_at, "
+                        + "updated_at" + where + " ORDER BY class_no LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::classView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
@@ -857,7 +871,11 @@ public class AcademicService {
             EduSupport.assertCampus(request.campusId().trim(), "FL220421");
         }
         List<Map<String, Object>> drafts = EduRows.query(jdbc,
-                "SELECT * FROM edu_schedule" + where, args.toArray());
+                "SELECT id, tenant_id, schedule_no, term, class_id, course_id, teacher_id, teacher_name, campus_id, "
+                        + "room_id, room_name, room_capacity, room_text, weekday, period_start, period_end, "
+                        + "week_start, week_end, week_pattern, week_set, status, conflict_status, "
+                        + "supersedes_schedule_id, superseded_by, adjust_reason, published_at, active_token, "
+                        + "version, created_by, created_at, updated_at" + where, args.toArray());
         List<Map<String, Object>> conflicts = new ArrayList<>();
         for (Map<String, Object> draft : drafts) {
             Slot slot = slotOf(draft);
@@ -925,7 +943,11 @@ public class AcademicService {
                             request.classIds().size(), "?"))).append(")");
             args.addAll(request.classIds());
         }
-        List<Map<String, Object>> published = EduRows.query(jdbc, "SELECT * FROM edu_schedule"
+        List<Map<String, Object>> published = EduRows.query(jdbc, "SELECT id, tenant_id, schedule_no, term, "
+                + "class_id, course_id, teacher_id, teacher_name, campus_id, room_id, room_name, room_capacity, "
+                + "room_text, weekday, period_start, period_end, week_start, week_end, week_pattern, week_set, "
+                + "status, conflict_status, supersedes_schedule_id, superseded_by, adjust_reason, published_at, "
+                + "active_token, version, created_by, created_at, updated_at"
                 + where, args.toArray());
         Timestamp now = EduSupport.now();
         Set<String> classIds = new HashSet<>();
@@ -990,7 +1012,12 @@ public class AcademicService {
             args.add(studentId.trim());
         }
         List<Map<String, Object>> rows = EduRows.query(jdbc,
-                "SELECT * FROM edu_schedule" + where + " ORDER BY weekday, period_start", args.toArray());
+                "SELECT id, tenant_id, schedule_no, term, class_id, course_id, teacher_id, teacher_name, campus_id, "
+                        + "room_id, room_name, room_capacity, room_text, weekday, period_start, period_end, "
+                        + "week_start, week_end, week_pattern, week_set, status, conflict_status, "
+                        + "supersedes_schedule_id, superseded_by, adjust_reason, published_at, active_token, "
+                        + "version, created_by, "
+                        + "created_at, updated_at" + where + " ORDER BY weekday, period_start", args.toArray());
         List<Map<String, Object>> items = rows.stream()
                 .filter(row -> week == null || EduSupport.parseWeekSet(EduRows.str(row, "week_set"))
                         .contains(week))
@@ -1040,7 +1067,11 @@ public class AcademicService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Map<String, Object>> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_schedule" + where
+                "SELECT id, tenant_id, schedule_no, term, class_id, course_id, teacher_id, teacher_name, campus_id, "
+                        + "room_id, room_name, room_capacity, room_text, weekday, period_start, period_end, "
+                        + "week_start, week_end, week_pattern, week_set, status, conflict_status, "
+                        + "supersedes_schedule_id, superseded_by, adjust_reason, published_at, active_token, "
+                        + "version, created_by, created_at, updated_at" + where
                         + " ORDER BY weekday, period_start LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::scheduleView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
@@ -1283,7 +1314,10 @@ public class AcademicService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Map<String, Object>> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_exam" + where + " ORDER BY exam_date, start_time LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, exam_no, term, course_id, class_id, exam_type, exam_date, start_time, "
+                        + "end_time, room_id, room_text, invigilator_ids, student_count, status, version, "
+                        + "created_by, created_at, "
+                        + "updated_at" + where + " ORDER BY exam_date, start_time LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::examView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
@@ -1482,7 +1516,9 @@ public class AcademicService {
 
     Map<String, Object> requireCourse(String tenantId, String courseId) {
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_course WHERE tenant_id = ? AND id = ?", tenantId, courseId);
+                "SELECT id, tenant_id, course_code, name, credits, total_hours, theory_hours, practice_hours, "
+                        + "course_type, assessment_type, department_id, is_active, remark, version, created_by, "
+                        + "created_at, updated_at WHERE tenant_id = ? AND id = ?", tenantId, courseId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }
@@ -1491,7 +1527,10 @@ public class AcademicService {
 
     Map<String, Object> requireTeachingPlan(String tenantId, String planId) {
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_teaching_plan WHERE tenant_id = ? AND id = ?", tenantId, planId);
+                "SELECT id, tenant_id, plan_no, term, school_year, course_id, department_id, major_code, grade, "
+                        + "credits, total_hours, weekly_hours, start_week, end_week, week_pattern, assessment_type, "
+                        + "teacher_id, teacher_name, status, version, created_by, created_at, "
+                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, planId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }
@@ -1500,7 +1539,10 @@ public class AcademicService {
 
     Map<String, Object> requireClass(String tenantId, String classId) {
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_class WHERE tenant_id = ? AND id = ?", tenantId, classId);
+                "SELECT id, tenant_id, class_no, class_name, class_type, term, course_id, teaching_plan_id, "
+                        + "teacher_id, teacher_name, campus_id, department_id, major_code, grade, capacity, "
+                        + "student_count, status, publish_status, head_teacher_id, version, created_by, created_at, "
+                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, classId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }
@@ -1509,7 +1551,12 @@ public class AcademicService {
 
     Map<String, Object> requireSchedule(String tenantId, String scheduleId) {
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_schedule WHERE tenant_id = ? AND id = ?", tenantId, scheduleId);
+                "SELECT id, tenant_id, schedule_no, term, class_id, course_id, teacher_id, teacher_name, campus_id, "
+                        + "room_id, room_name, room_capacity, room_text, weekday, period_start, period_end, "
+                        + "week_start, week_end, week_pattern, week_set, status, conflict_status, "
+                        + "supersedes_schedule_id, superseded_by, adjust_reason, published_at, active_token, "
+                        + "version, created_by, created_at, "
+                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, scheduleId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }
@@ -1518,7 +1565,9 @@ public class AcademicService {
 
     Map<String, Object> requireExam(String tenantId, String examId) {
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_exam WHERE tenant_id = ? AND id = ?", tenantId, examId);
+                "SELECT id, tenant_id, exam_no, term, course_id, class_id, exam_type, exam_date, start_time, "
+                        + "end_time, room_id, room_text, invigilator_ids, student_count, status, version, "
+                        + "created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?", tenantId, examId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }

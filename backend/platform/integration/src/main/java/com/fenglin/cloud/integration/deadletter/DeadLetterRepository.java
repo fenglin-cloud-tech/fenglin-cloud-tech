@@ -74,7 +74,9 @@ public class DeadLetterRepository {
 
     public Optional<DeadLetterRow> find(String tenantId, String deadLetterId) {
         return jdbc.query("""
-                        SELECT * FROM dead_letter WHERE tenant_id = ? AND dead_letter_id = ?
+                        SELECT dead_letter_id, tenant_id, instance_id, source, ref_id, error_code, error_message,
+                               payload_json, payload_hash, attempts, status, expire_at, created_at,
+                               replayed_at WHERE tenant_id = ? AND dead_letter_id = ?
                         """, this::map, tenantId, deadLetterId).stream().findFirst();
     }
 
@@ -93,7 +95,9 @@ public class DeadLetterRepository {
         }
         args.add(limit);
         args.add(offset);
-        return jdbc.query("SELECT * FROM dead_letter WHERE tenant_id = ? " + where
+        return jdbc.query("SELECT dead_letter_id, tenant_id, instance_id, source, ref_id, error_code, error_message, "
+                + "payload_json, payload_hash, attempts, status, expire_at, created_at, "
+                + "replayed_at WHERE tenant_id = ? " + where
                 + " ORDER BY created_at DESC LIMIT ? OFFSET ?", this::map, args.toArray());
     }
 

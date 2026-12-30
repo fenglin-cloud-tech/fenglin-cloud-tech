@@ -75,7 +75,10 @@ public class MomCostService {
 
     public List<CostCollection> collections(String orderId, String period) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_cost_collect WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, collect_no, order_id, order_no, material_id, "
+                + "material_code, plant_id, period_no, element, source_type, source_ref, component_material_id, "
+                + "component_material_code, quantity, unit, rate, amount, currency, collected_by, collected_at, "
+                + "remark, created_at WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (orderId != null && !orderId.isBlank()) {
@@ -158,7 +161,9 @@ public class MomCostService {
 
     public List<CostRun> runs(String period) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_cost_run WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, run_no, period_no, plant_id, status, "
+                + "order_count, total_actual, total_standard, total_variance, total_transferred, total_closing_wip, "
+                + "currency, run_by, run_at, remark WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (period != null && !period.isBlank()) {
@@ -183,7 +188,9 @@ public class MomCostService {
         if (plantId != null) {
             masterData.requirePlant(tenantId, plantId);
         }
-        List<CostRunRow> existing = jdbc.query("SELECT * FROM mom_cost_run"
+        List<CostRunRow> existing = jdbc.query("SELECT id, tenant_id, run_no, period_no, plant_id, status, "
+                + "order_count, total_actual, total_standard, total_variance, total_transferred, total_closing_wip, "
+                + "currency, run_by, run_at, remark"
                 + " WHERE tenant_id = ? AND period_no = ?", MomRepository.COST_RUN_MAPPER,
                 tenantId, period);
         for (CostRunRow row : existing) {
@@ -233,7 +240,10 @@ public class MomCostService {
             BigDecimal openingWip = MomSupport.money(openingMaterial.add(openingLabor)
                     .add(openingOverhead));
 
-            List<CostCollectRow> collected = jdbc.query("SELECT * FROM mom_cost_collect"
+            List<CostCollectRow> collected = jdbc.query("SELECT id, tenant_id, collect_no, order_id, order_no, "
+                    + "material_id, material_code, plant_id, period_no, element, source_type, source_ref, "
+                    + "component_material_id, component_material_code, quantity, unit, rate, amount, currency, "
+                    + "collected_by, collected_at, remark, created_at"
                             + " WHERE tenant_id = ? AND order_id = ? AND period_no = ?",
                     MomRepository.COST_COLLECT_MAPPER, tenantId, orderId, period);
             BigDecimal actualMaterial = sum(collected, "MATERIAL");
@@ -425,7 +435,15 @@ public class MomCostService {
     public CostVarianceReport varianceReport(String orderId, String period) {
         String tenantId = MomSupport.requireTenant();
         OrderRow order = workOrders.requireOrder(tenantId, orderId);
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_cost_settlement"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, run_id, order_id, order_no, material_id, "
+                + "material_code, plant_id, period_no, order_qty, completed_qty, opening_wip, opening_material, "
+                + "opening_labor, opening_overhead, opening_material_qty, opening_labor_qty, opening_overhead_qty, "
+                + "actual_material, actual_labor, actual_overhead, actual_material_qty, actual_labor_qty, "
+                + "actual_overhead_qty, actual_total, standard_material, standard_labor, standard_overhead, "
+                + "standard_total, transferred_material, transferred_labor, transferred_overhead, transferred_cost, "
+                + "closing_wip, closing_material, closing_labor, closing_overhead, closing_material_qty, "
+                + "closing_labor_qty, closing_overhead_qty, unit_cost, variance_total, standard_id, status, "
+                + "created_at"
                 + " WHERE tenant_id = ? AND order_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -448,7 +466,13 @@ public class MomCostService {
 
     public List<WipBalance> wipBalances(String period, String plantId, String orderId) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_wip_balance WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, order_id, order_no, material_id, material_code, "
+                + "plant_id, period_no, opening_wip, opening_material, opening_labor, opening_overhead, "
+                + "opening_material_qty, opening_labor_qty, opening_overhead_qty, current_material, current_labor, "
+                + "current_overhead, current_material_qty, current_labor_qty, current_overhead_qty, current_total, "
+                + "transferred_material, transferred_labor, transferred_overhead, transferred_cost, closing_wip, "
+                + "closing_material, closing_labor, closing_overhead, closing_material_qty, closing_labor_qty, "
+                + "closing_overhead_qty, status, run_id, updated_at WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (period != null && !period.isBlank()) {
@@ -798,7 +822,10 @@ public class MomCostService {
     // ---------------------------------------------------------------- 内部
 
     private CostCollectRow requireCollection(String tenantId, String collectId) {
-        List<CostCollectRow> rows = jdbc.query("SELECT * FROM mom_cost_collect"
+        List<CostCollectRow> rows = jdbc.query("SELECT id, tenant_id, collect_no, order_id, order_no, material_id, "
+                + "material_code, plant_id, period_no, element, source_type, source_ref, component_material_id, "
+                + "component_material_code, quantity, unit, rate, amount, currency, collected_by, collected_at, "
+                + "remark, created_at"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.COST_COLLECT_MAPPER,
                 tenantId, collectId);
         if (rows.isEmpty()) {
@@ -808,7 +835,9 @@ public class MomCostService {
     }
 
     private CostRunRow requireRun(String tenantId, String runId) {
-        List<CostRunRow> rows = jdbc.query("SELECT * FROM mom_cost_run"
+        List<CostRunRow> rows = jdbc.query("SELECT id, tenant_id, run_no, period_no, plant_id, status, order_count, "
+                + "total_actual, total_standard, total_variance, total_transferred, total_closing_wip, currency, "
+                + "run_by, run_at, remark"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.COST_RUN_MAPPER,
                 tenantId, runId);
         if (rows.isEmpty()) {
@@ -818,19 +847,35 @@ public class MomCostService {
     }
 
     private Optional<WipBalanceRow> findBalance(String tenantId, String orderId, String period) {
-        return jdbc.query("SELECT * FROM mom_wip_balance WHERE tenant_id = ? AND order_id = ?"
+        return jdbc.query("SELECT id, tenant_id, order_id, order_no, material_id, material_code, plant_id, "
+                + "period_no, opening_wip, opening_material, opening_labor, opening_overhead, opening_material_qty, "
+                + "opening_labor_qty, opening_overhead_qty, current_material, current_labor, current_overhead, "
+                + "current_material_qty, current_labor_qty, current_overhead_qty, current_total, "
+                + "transferred_material, transferred_labor, transferred_overhead, transferred_cost, closing_wip, "
+                + "closing_material, closing_labor, closing_overhead, closing_material_qty, closing_labor_qty, "
+                + "closing_overhead_qty, status, run_id, updated_at WHERE tenant_id = ? AND order_id = ?"
                         + " AND period_no = ?", MomRepository.WIP_BALANCE_MAPPER, tenantId, orderId,
                 period).stream().findFirst();
     }
 
     private List<CostVariance> variancesOf(String tenantId, String settlementId) {
-        return jdbc.query("SELECT * FROM mom_cost_variance WHERE tenant_id = ? AND settlement_id = ?"
+        return jdbc.query("SELECT id, tenant_id, settlement_id, run_id, order_id, order_no, period_no, element, "
+                + "variance_type, actual_qty, standard_qty, actual_rate, standard_rate, amount, favorable, remark, "
+                + "created_at WHERE tenant_id = ? AND settlement_id = ?"
                         + " ORDER BY element, variance_type", MomRepository.COST_VARIANCE_MAPPER,
                 tenantId, settlementId).stream().map(MomCostService::toVariance).toList();
     }
 
     private CostRun toRun(String tenantId, CostRunRow row) {
-        List<CostSettlement> settlements = jdbc.query("SELECT * FROM mom_cost_settlement"
+        List<CostSettlement> settlements = jdbc.query("SELECT id, tenant_id, run_id, order_id, order_no, "
+                + "material_id, material_code, plant_id, period_no, order_qty, completed_qty, opening_wip, "
+                + "opening_material, opening_labor, opening_overhead, opening_material_qty, opening_labor_qty, "
+                + "opening_overhead_qty, actual_material, actual_labor, actual_overhead, actual_material_qty, "
+                + "actual_labor_qty, actual_overhead_qty, actual_total, standard_material, standard_labor, "
+                + "standard_overhead, standard_total, transferred_material, transferred_labor, transferred_overhead, "
+                + "transferred_cost, closing_wip, closing_material, closing_labor, closing_overhead, "
+                + "closing_material_qty, closing_labor_qty, closing_overhead_qty, unit_cost, variance_total, "
+                + "standard_id, status, created_at"
                                 + " WHERE tenant_id = ? AND run_id = ? ORDER BY order_no",
                         MomRepository.COST_SETTLEMENT_MAPPER, tenantId, row.id()).stream()
                 .map(settlement -> toSettlement(tenantId, settlement)).toList();

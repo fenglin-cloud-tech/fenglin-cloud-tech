@@ -65,7 +65,10 @@ public class PmExecutionService {
             where.append(" AND assignee_id = ?");
             args.add(assigneeId.trim());
         }
-        return jdbc.query("SELECT * FROM pm_task" + where + " ORDER BY task_no",
+        return jdbc.query("SELECT id, tenant_id, project_id, wbs_id, task_no, name, assignee_id, assignee_name, "
+                + "status, priority, progress, planned_start, planned_end, actual_start, actual_end, "
+                + "estimated_hours, actual_hours, description, created_by, "
+                + "created_at, updated_at" + where + " ORDER BY task_no",
                         PmRepository.TASK_MAPPER, args.toArray()).stream()
                 .map(this::toTask).toList();
     }
@@ -229,7 +232,9 @@ public class PmExecutionService {
             where.append(" AND item_type = ?");
             args.add(itemType.trim().toUpperCase());
         }
-        return jdbc.query("SELECT * FROM pm_issue" + where + " ORDER BY raised_on DESC, id",
+        return jdbc.query("SELECT id, tenant_id, project_id, task_id, issue_no, item_type, title, description, "
+                + "severity, status, owner_id, owner_name, due_date, raised_on, resolved_on, resolution, created_by, "
+                + "created_at, updated_at" + where + " ORDER BY raised_on DESC, id",
                         PmRepository.ISSUE_MAPPER, args.toArray()).stream()
                 .map(this::toIssue).toList();
     }
@@ -308,7 +313,9 @@ public class PmExecutionService {
             suffix = " AND status = ?";
             args.add(status.trim().toUpperCase());
         }
-        return jdbc.query("SELECT * FROM pm_change_request WHERE tenant_id = ? AND project_id = ?"
+        return jdbc.query("SELECT id, tenant_id, project_id, cr_no, title, description, impact_scope, impact_cost, "
+                + "impact_days, status, requester_id, requester_name, approver, decided_at, decision_note, "
+                + "created_at, updated_at WHERE tenant_id = ? AND project_id = ?"
                         + suffix + " ORDER BY created_at DESC, id",
                 PmRepository.CHANGE_MAPPER, args.toArray()).stream()
                 .map(this::toChange).toList();
@@ -393,19 +400,26 @@ public class PmExecutionService {
     // ---------------------------------------------------------------- 内部方法
 
     private TaskRow requireTask(String tenantId, String taskId) {
-        return jdbc.query("SELECT * FROM pm_task WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, project_id, wbs_id, task_no, name, assignee_id, assignee_name, "
+                + "status, priority, progress, planned_start, planned_end, actual_start, actual_end, "
+                + "estimated_hours, actual_hours, description, created_by, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         PmRepository.TASK_MAPPER, tenantId, taskId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("任务不存在：" + taskId));
     }
 
     private IssueRow requireIssue(String tenantId, String issueId) {
-        return jdbc.query("SELECT * FROM pm_issue WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, project_id, task_id, issue_no, item_type, title, description, "
+                + "severity, status, owner_id, owner_name, due_date, raised_on, resolved_on, resolution, created_by, "
+                + "created_at, updated_at WHERE tenant_id = ? AND id = ?",
                         PmRepository.ISSUE_MAPPER, tenantId, issueId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("问题/风险不存在：" + issueId));
     }
 
     private ChangeRow requireChange(String tenantId, String changeId) {
-        return jdbc.query("SELECT * FROM pm_change_request WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, project_id, cr_no, title, description, impact_scope, impact_cost, "
+                + "impact_days, status, requester_id, requester_name, approver, decided_at, decision_note, "
+                + "created_at, updated_at WHERE tenant_id = ? AND id = ?",
                         PmRepository.CHANGE_MAPPER, tenantId, changeId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("变更请求不存在：" + changeId));
     }

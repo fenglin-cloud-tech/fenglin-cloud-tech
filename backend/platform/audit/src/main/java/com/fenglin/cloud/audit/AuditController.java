@@ -71,12 +71,16 @@ public class AuditController {
         List<AuditRow> rows;
         if (TenantContext.isPlatformOperator()) {
             rows = jdbc.query("""
-                            SELECT * FROM audit_event ORDER BY occurred_at DESC LIMIT ?
+                            SELECT id, tenant_id, actor_id, actor_name, client_id, action, object_type, object_id,
+                                   result, detail, request_id, ip, occurred_at, chain_scope, chain_seq, prev_hash,
+                                   record_hash, hash_algo ORDER BY occurred_at DESC LIMIT ?
                             """,
                     (rs, i) -> map(rs), size);
         } else {
             rows = jdbc.query("""
-                            SELECT * FROM audit_event WHERE tenant_id = ?
+                            SELECT id, tenant_id, actor_id, actor_name, client_id, action, object_type, object_id,
+                                   result, detail, request_id, ip, occurred_at, chain_scope, chain_seq, prev_hash,
+                                   record_hash, hash_algo WHERE tenant_id = ?
                             ORDER BY occurred_at DESC LIMIT ?
                             """,
                     (rs, i) -> map(rs), TenantContext.tenantId(), size);

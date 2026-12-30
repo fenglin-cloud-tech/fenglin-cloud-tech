@@ -88,7 +88,10 @@ public class CrmOpportunityService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Opportunity> items = jdbc.query("SELECT * FROM crm_opportunity" + where
+        List<Opportunity> items = jdbc.query("SELECT id, tenant_id, opportunity_no, name, account_id, account_name, "
+                + "lead_id, stage, amount, probability, forecast_amount, currency, expected_close_date, owner_id, "
+                + "owner_name, competitor, win_reason, loss_reason, closed_at, remark, created_by, created_at, "
+                + "updated_at" + where
                         + " ORDER BY opportunity_no DESC LIMIT ? OFFSET ?",
                 CrmRepository.OPPORTUNITY_MAPPER, pageArgs.toArray()).stream()
                 .map(this::toOpportunity).toList();
@@ -343,7 +346,10 @@ public class CrmOpportunityService {
         if (CrmSupport.trimToNull(opportunityId) == null) {
             throw ApiException.badRequest("商机 ID 不能为空");
         }
-        return jdbc.query("SELECT * FROM crm_opportunity WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, opportunity_no, name, account_id, account_name, lead_id, stage, "
+                + "amount, probability, forecast_amount, currency, expected_close_date, owner_id, owner_name, "
+                + "competitor, win_reason, loss_reason, closed_at, remark, created_by, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         CrmRepository.OPPORTUNITY_MAPPER, tenantId, opportunityId).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("商机不存在：" + opportunityId));

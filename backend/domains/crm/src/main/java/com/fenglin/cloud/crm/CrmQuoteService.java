@@ -92,7 +92,11 @@ public class CrmQuoteService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Quote> items = jdbc.query("SELECT * FROM crm_quote" + where
+        List<Quote> items = jdbc.query("SELECT id, tenant_id, quote_no, quote_version, latest, name, account_id, "
+                + "account_name, opportunity_id, opportunity_name, status, currency, subtotal_amount, discount_rate, "
+                + "discount_amount, total_amount, valid_until, owner_id, owner_name, approval_note, approved_by, "
+                + "approved_at, reject_reason, converted_contract_id, remark, created_by, created_at, "
+                + "updated_at" + where
                         + " ORDER BY quote_no DESC, quote_version DESC LIMIT ? OFFSET ?",
                 CrmRepository.QUOTE_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toQuote(row, null)).toList();
@@ -352,14 +356,19 @@ public class CrmQuoteService {
     }
 
     QuoteRow requireQuote(String tenantId, String quoteId) {
-        return jdbc.query("SELECT * FROM crm_quote WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, quote_no, quote_version, latest, name, account_id, account_name, "
+                + "opportunity_id, opportunity_name, status, currency, subtotal_amount, discount_rate, "
+                + "discount_amount, total_amount, valid_until, owner_id, owner_name, approval_note, approved_by, "
+                + "approved_at, reject_reason, converted_contract_id, remark, created_by, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         CrmRepository.QUOTE_MAPPER, tenantId, quoteId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("报价单不存在：" + quoteId));
     }
 
     private List<QuoteLineRow> lines(String tenantId, String quoteId) {
         return jdbc.query("""
-                        SELECT * FROM crm_quote_line WHERE tenant_id = ? AND quote_id = ?
+                        SELECT id, tenant_id, quote_id, line_no, product_code, product_name, spec, unit, quantity,
+                               list_price, unit_price, amount, remark, created_at WHERE tenant_id = ? AND quote_id = ?
                         ORDER BY line_no
                         """, CrmRepository.QUOTE_LINE_MAPPER, tenantId, quoteId);
     }

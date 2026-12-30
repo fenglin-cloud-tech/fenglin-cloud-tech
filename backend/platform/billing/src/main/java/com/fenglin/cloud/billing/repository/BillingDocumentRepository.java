@@ -51,14 +51,20 @@ public class BillingDocumentRepository {
     }
 
     public Optional<BillRow> findBill(String billId) {
-        return jdbc.query("SELECT * FROM bill WHERE bill_id = ?", (rs, i) -> mapBill(rs), billId)
+        return jdbc.query("SELECT bill_id, tenant_id, subscription_id, bill_no, period_start, period_end, currency, "
+                + "subtotal, discount, tax_rate, tax_amount, total_amount, paid_amount, status, due_date, issued_at, "
+                + "paid_at, usage_incomplete, remark, created_by, created_at, "
+                + "updated_at WHERE bill_id = ?", (rs, i) -> mapBill(rs), billId)
                 .stream().findFirst();
     }
 
     public Optional<BillRow> findBillByPeriod(String tenantId, String subscriptionId,
                                               Instant periodStart, Instant periodEnd) {
         return jdbc.query("""
-                        SELECT * FROM bill WHERE tenant_id = ? AND subscription_id = ?
+                        SELECT bill_id, tenant_id, subscription_id, bill_no, period_start, period_end, currency,
+                               subtotal, discount, tax_rate, tax_amount, total_amount, paid_amount, status, due_date,
+                               issued_at, paid_at, usage_incomplete, remark, created_by, created_at,
+                               updated_at WHERE tenant_id = ? AND subscription_id = ?
                         AND period_start = ? AND period_end = ?
                         """, (rs, i) -> mapBill(rs), tenantId, subscriptionId,
                 Timestamp.from(periodStart), Timestamp.from(periodEnd)).stream().findFirst();
@@ -66,7 +72,9 @@ public class BillingDocumentRepository {
 
     public List<BillRow> listBills(String tenantId, int offset, int limit) {
         return jdbc.query("""
-                SELECT * FROM bill WHERE tenant_id = ?
+                SELECT bill_id, tenant_id, subscription_id, bill_no, period_start, period_end, currency, subtotal,
+                       discount, tax_rate, tax_amount, total_amount, paid_amount, status, due_date, issued_at,
+                       paid_at, usage_incomplete, remark, created_by, created_at, updated_at WHERE tenant_id = ?
                 ORDER BY period_start DESC, created_at DESC LIMIT ? OFFSET ?
                 """, (rs, i) -> mapBill(rs), tenantId, limit, offset);
     }
@@ -139,7 +147,8 @@ public class BillingDocumentRepository {
 
     public List<LineRow> lines(String billId) {
         return jdbc.query("""
-                SELECT * FROM bill_line WHERE bill_id = ? ORDER BY sort_order
+                SELECT line_id, bill_id, line_type, item_code, description, quantity, unit_price, amount, tax_rate,
+                       tax_amount, sort_order WHERE bill_id = ? ORDER BY sort_order
                 """, (rs, i) -> new LineRow(rs.getString("line_id"), rs.getString("line_type"),
                 rs.getString("item_code"), rs.getString("description"), rs.getBigDecimal("quantity"),
                 rs.getBigDecimal("unit_price"), rs.getBigDecimal("amount"),
@@ -161,20 +170,24 @@ public class BillingDocumentRepository {
 
     public Optional<PaymentRow> findPaymentByReference(String tenantId, String referenceNo) {
         return jdbc.query("""
-                        SELECT * FROM payment_record WHERE tenant_id = ? AND reference_no = ?
+                        SELECT payment_id, bill_id, tenant_id, amount, currency, method, reference_no, paid_at,
+                               status, idempotency_key, attachment_ref, remark,
+                               created_at WHERE tenant_id = ? AND reference_no = ?
                         """, (rs, i) -> mapPayment(rs), tenantId, referenceNo).stream().findFirst();
     }
 
     public List<PaymentRow> payments(String billId) {
         return jdbc.query("""
-                SELECT * FROM payment_record WHERE bill_id = ? ORDER BY paid_at
+                SELECT payment_id, bill_id, tenant_id, amount, currency, method, reference_no, paid_at, status,
+                       idempotency_key, attachment_ref, remark, created_at WHERE bill_id = ? ORDER BY paid_at
                 """, (rs, i) -> mapPayment(rs), billId);
     }
 
     /** 对账：按渠道与支付时间窗口扫描全平台收款（不按租户过滤）。 */
     public List<PaymentRow> paymentsByMethod(String method, Instant from, Instant to) {
         return jdbc.query("""
-                SELECT * FROM payment_record
+                SELECT payment_id, bill_id, tenant_id, amount, currency, method, reference_no, paid_at, status,
+                       idempotency_key, attachment_ref, remark, created_at
                 WHERE method = ? AND status = 'CONFIRMED' AND paid_at >= ? AND paid_at < ?
                 ORDER BY paid_at
                 """, (rs, i) -> mapPayment(rs), method, Timestamp.from(from), Timestamp.from(to));
@@ -191,19 +204,27 @@ public class BillingDocumentRepository {
     }
 
     public Optional<InvoiceRow> findInvoice(String invoiceId) {
-        return jdbc.query("SELECT * FROM billing_invoice WHERE invoice_id = ?",
+        return jdbc.query("SELECT invoice_id, tenant_id, bill_id, invoice_no, invoice_type, title, tax_no, amount, "
+                + "tax_amount, total_amount, status, applied_at, issued_at, sent_at, file_ref, remark, invoice_code, "
+                + "tax_control_no, red_flush_of, source, submitted_at, failure_reason WHERE invoice_id = ?",
                 (rs, i) -> mapInvoice(rs), invoiceId).stream().findFirst();
     }
 
     public Optional<InvoiceRow> findInvoiceByNo(String tenantId, String invoiceNo) {
         return jdbc.query("""
-                        SELECT * FROM billing_invoice WHERE tenant_id = ? AND invoice_no = ?
+                        SELECT invoice_id, tenant_id, bill_id, invoice_no, invoice_type, title, tax_no, amount,
+                               tax_amount, total_amount, status, applied_at, issued_at, sent_at, file_ref, remark,
+                               invoice_code, tax_control_no, red_flush_of, source, submitted_at,
+                               failure_reason WHERE tenant_id = ? AND invoice_no = ?
                         """, (rs, i) -> mapInvoice(rs), tenantId, invoiceNo).stream().findFirst();
     }
 
     public List<InvoiceRow> invoicesByBill(String billId) {
         return jdbc.query("""
-                SELECT * FROM billing_invoice WHERE bill_id = ? ORDER BY applied_at
+                SELECT invoice_id, tenant_id, bill_id, invoice_no, invoice_type, title, tax_no, amount, tax_amount,
+                       total_amount, status, applied_at, issued_at, sent_at, file_ref, remark, invoice_code,
+                       tax_control_no, red_flush_of, source, submitted_at,
+                       failure_reason WHERE bill_id = ? ORDER BY applied_at
                 """, (rs, i) -> mapInvoice(rs), billId);
     }
 
@@ -279,7 +300,9 @@ public class BillingDocumentRepository {
 
     public List<InvoiceRow> listInvoices(String tenantId, int offset, int limit) {
         return jdbc.query("""
-                SELECT * FROM billing_invoice WHERE tenant_id = ?
+                SELECT invoice_id, tenant_id, bill_id, invoice_no, invoice_type, title, tax_no, amount, tax_amount,
+                       total_amount, status, applied_at, issued_at, sent_at, file_ref, remark, invoice_code,
+                       tax_control_no, red_flush_of, source, submitted_at, failure_reason WHERE tenant_id = ?
                 ORDER BY applied_at DESC LIMIT ? OFFSET ?
                 """, (rs, i) -> mapInvoice(rs), tenantId, limit, offset);
     }

@@ -48,14 +48,18 @@ public class SyncConflictRepository {
 
     public List<ConflictRow> listOpen(String tenantId, int limit) {
         return jdbc.query("""
-                        SELECT * FROM sync_conflict WHERE tenant_id = ? AND status = 'OPEN'
+                        SELECT conflict_id, tenant_id, job_id, object_code, external_id, field_code, local_value,
+                               remote_value, status, resolution, resolved_by, resolved_at,
+                               created_at WHERE tenant_id = ? AND status = 'OPEN'
                          ORDER BY created_at ASC LIMIT ?
                         """, this::map, tenantId, limit);
     }
 
     public Optional<ConflictRow> find(String tenantId, String conflictId) {
         return jdbc.query("""
-                        SELECT * FROM sync_conflict WHERE tenant_id = ? AND conflict_id = ?
+                        SELECT conflict_id, tenant_id, job_id, object_code, external_id, field_code, local_value,
+                               remote_value, status, resolution, resolved_by, resolved_at,
+                               created_at WHERE tenant_id = ? AND conflict_id = ?
                         """, this::map, tenantId, conflictId).stream().findFirst();
     }
 

@@ -78,7 +78,9 @@ public class PmMeasurementService {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
         return jdbc.query("""
-                        SELECT * FROM pm_boq_item WHERE tenant_id = ? AND project_id = ?
+                        SELECT id, tenant_id, project_id, wbs_id, item_code, name, unit, contract_quantity,
+                               unit_price, amount, change_quantity, measured_quantity, status, remark, created_by,
+                               created_at, updated_at WHERE tenant_id = ? AND project_id = ?
                         ORDER BY item_code
                         """, PmConstructionRepository.BOQ_MAPPER, tenantId, projectId).stream()
                 .map(this::toBoq).toList();
@@ -741,7 +743,8 @@ public class PmMeasurementService {
 
     private WbsRow requireWbs(String tenantId, String projectId, String wbsId) {
         return jdbc.query("""
-                        SELECT * FROM pm_wbs_node
+                        SELECT id, tenant_id, project_id, parent_id, code, name, wbs_level, sort_order, weight,
+                               description, created_at, updated_at
                         WHERE tenant_id = ? AND project_id = ? AND id = ?
                         """, PmRepository.WBS_MAPPER, tenantId, projectId, wbsId).stream()
                 .findFirst()
@@ -750,7 +753,9 @@ public class PmMeasurementService {
 
     private BoqRow requireBoqRow(String tenantId, String projectId, String boqItemId) {
         return jdbc.query("""
-                        SELECT * FROM pm_boq_item
+                        SELECT id, tenant_id, project_id, wbs_id, item_code, name, unit, contract_quantity,
+                               unit_price, amount, change_quantity, measured_quantity, status, remark, created_by,
+                               created_at, updated_at
                         WHERE tenant_id = ? AND project_id = ? AND id = ?
                         """, PmConstructionRepository.BOQ_MAPPER, tenantId, projectId, boqItemId)
                 .stream().findFirst()
@@ -760,7 +765,9 @@ public class PmMeasurementService {
 
     private BoqRow lockBoqItem(String tenantId, String boqItemId) {
         return jdbc.query("""
-                        SELECT * FROM pm_boq_item WHERE tenant_id = ? AND id = ? FOR UPDATE
+                        SELECT id, tenant_id, project_id, wbs_id, item_code, name, unit, contract_quantity,
+                               unit_price, amount, change_quantity, measured_quantity, status, remark, created_by,
+                               created_at, updated_at WHERE tenant_id = ? AND id = ? FOR UPDATE
                         """, PmConstructionRepository.BOQ_MAPPER, tenantId, boqItemId).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("工程量清单不存在：" + boqItemId));

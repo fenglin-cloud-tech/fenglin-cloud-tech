@@ -48,7 +48,8 @@ public class UsageRepository {
     public void rollup(String tenantId, String meterCode, Instant periodStart, BigDecimal quantity,
                        BigDecimal includedQty, String aggregation, Instant now) {
         List<RollupRow> existing = jdbc.query("""
-                        SELECT * FROM usage_rollup
+                        SELECT tenant_id, meter_code, period_start, quantity, included_qty, overage_qty, status,
+                               closed_at, updated_at
                         WHERE tenant_id = ? AND meter_code = ? AND period_start = ?
                         """, (rs, i) -> map(rs), tenantId, meterCode, Timestamp.from(periodStart));
         BigDecimal merged = "MAX".equalsIgnoreCase(aggregation)
@@ -73,7 +74,8 @@ public class UsageRepository {
 
     public List<RollupRow> rollups(String tenantId) {
         return jdbc.query("""
-                SELECT * FROM usage_rollup WHERE tenant_id = ?
+                SELECT tenant_id, meter_code, period_start, quantity, included_qty, overage_qty, status, closed_at,
+                       updated_at WHERE tenant_id = ?
                 ORDER BY period_start DESC, meter_code
                 """, (rs, i) -> map(rs), tenantId);
     }
@@ -82,7 +84,8 @@ public class UsageRepository {
     public List<RollupRow> rollupsBetween(String tenantId, String meterCode, Instant from,
                                           Instant to) {
         return jdbc.query("""
-                SELECT * FROM usage_rollup
+                SELECT tenant_id, meter_code, period_start, quantity, included_qty, overage_qty, status, closed_at,
+                       updated_at
                 WHERE tenant_id = ? AND meter_code = ? AND period_start >= ? AND period_start < ?
                 ORDER BY period_start
                 """, (rs, i) -> map(rs), tenantId, meterCode, Timestamp.from(from),

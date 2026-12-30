@@ -94,7 +94,8 @@ public class MomMrpService {
 
     public List<MrpRun> runs(String mpsId) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_mrp_run WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, run_no, mps_id, plant_id, status, run_at, "
+                + "run_by, demand_count, planned_order_count, remark WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (mpsId != null && !mpsId.isBlank()) {
@@ -114,7 +115,8 @@ public class MomMrpService {
     }
 
     MrpRunRow requireRun(String tenantId, String runId) {
-        List<MrpRunRow> rows = jdbc.query("SELECT * FROM mom_mrp_run WHERE tenant_id = ? AND id = ?",
+        List<MrpRunRow> rows = jdbc.query("SELECT id, tenant_id, run_no, mps_id, plant_id, status, run_at, run_by, "
+                + "demand_count, planned_order_count, remark WHERE tenant_id = ? AND id = ?",
                 MomRepository.MRP_RUN_MAPPER, tenantId, runId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("MRP 运行记录不存在：" + runId);
@@ -123,12 +125,17 @@ public class MomMrpService {
     }
 
     List<MrpDemandRow> demandRows(String tenantId, String runId) {
-        return jdbc.query("SELECT * FROM mom_mrp_demand WHERE tenant_id = ? AND run_id = ?"
+        return jdbc.query("SELECT id, tenant_id, run_id, level, material_id, material_code, material_name, unit, "
+                + "gross_requirement, on_hand_qty, in_transit_qty, safety_stock, net_requirement, planned_order_qty, "
+                + "planned_start_date, planned_release_date, source_type, parent_material_code, bom_id, "
+                + "created_at WHERE tenant_id = ? AND run_id = ?"
                 + " ORDER BY level, material_code", MomRepository.MRP_DEMAND_MAPPER, tenantId, runId);
     }
 
     List<PlannedOrderRow> plannedOrderRows(String tenantId, String runId) {
-        return jdbc.query("SELECT * FROM mom_planned_order WHERE tenant_id = ? AND run_id = ?"
+        return jdbc.query("SELECT id, tenant_id, run_id, order_no, material_id, material_code, material_name, unit, "
+                + "order_type, quantity, start_date, due_date, status, source_type, source_ref, "
+                + "created_at WHERE tenant_id = ? AND run_id = ?"
                 + " ORDER BY due_date, material_code", MomRepository.PLANNED_ORDER_MAPPER, tenantId,
                 runId);
     }
@@ -434,7 +441,9 @@ public class MomMrpService {
     }
 
     private Map<String, BomRow> releasedBoms(String tenantId) {
-        List<BomRow> rows = jdbc.query("SELECT * FROM mom_bom WHERE tenant_id = ?"
+        List<BomRow> rows = jdbc.query("SELECT id, tenant_id, bom_no, material_id, material_code, material_name, "
+                + "version, status, base_qty, plant_id, effective_from, effective_to, description, created_by, "
+                + "released_by, released_at, created_at, updated_at WHERE tenant_id = ?"
                 + " AND status = 'RELEASED' ORDER BY version", MomRepository.BOM_MAPPER, tenantId);
         Map<String, BomRow> map = new HashMap<>();
         rows.forEach(row -> map.put(row.materialId(), row));

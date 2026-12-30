@@ -478,7 +478,10 @@ public class OrderService {
                 ClnSupport.now());
         String orderStatus = null;
         if (request.orderId() != null) {
-            OrderRow order = jdbc.query("SELECT * FROM cln_order WHERE tenant_id = ? AND id = ?",
+            OrderRow order = jdbc.query("SELECT id, tenant_id, order_no, visit_id, patient_id, doctor_id, "
+                    + "order_type, priority, charge_item_id, item_name, spec, unit, quantity, dosage, dosage_unit, "
+                    + "frequency, route, days, amount, status, clinical_note, executed_at, executed_by, stop_reason, "
+                    + "cancel_reason, revision, created_at, updated_at WHERE tenant_id = ? AND id = ?",
                     ClnRows::order, tenantId, request.orderId()).stream().findFirst().orElse(null);
             if (order == null) {
                 throw ClnErrors.connectorReferenceNotFound();
@@ -682,7 +685,9 @@ public class OrderService {
 
     public LisResultView lisResult(String resultId) {
         String tenantId = ClnSupport.requireTenant();
-        LisResultView view = jdbc.query("SELECT * FROM cln_lis_result WHERE tenant_id = ? AND id = ?",
+        LisResultView view = jdbc.query("SELECT id, tenant_id, order_id, visit_id, patient_id, specimen_no, "
+                + "result_no, reported_at, critical_flag, items_json, created_at, "
+                + "abnormal_count WHERE tenant_id = ? AND id = ?",
                 this::mapLisResult, tenantId, resultId).stream().findFirst()
                 .orElseThrow(ClnErrors::lisResultNotFound);
         assertResultCampus(view.visitId(), "FL210431");
@@ -822,7 +827,10 @@ public class OrderService {
     // ---------------------------------------------------------------- 公共
 
     OrderRow requireOrder(String tenantId, String orderId) {
-        return jdbc.query("SELECT * FROM cln_order WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, order_no, visit_id, patient_id, doctor_id, order_type, priority, "
+                + "charge_item_id, item_name, spec, unit, quantity, dosage, dosage_unit, frequency, route, days, "
+                + "amount, status, clinical_note, executed_at, executed_by, stop_reason, cancel_reason, revision, "
+                + "created_at, updated_at WHERE tenant_id = ? AND id = ?",
                         ClnRows::order, tenantId, orderId).stream().findFirst()
                 .orElseThrow(ClnErrors::orderNotFound);
     }
@@ -862,7 +870,9 @@ public class OrderService {
 
     private Map<String, Object> requirePrescription(String tenantId, String prescriptionId) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT * FROM cln_prescription WHERE tenant_id = ? AND id = ?
+                SELECT id, tenant_id, rx_no, visit_id, patient_id, doctor_id, order_id, status, total_amount,
+                       verified_by, verified_at, dispensed_by, dispensed_at, reject_reason, revision, created_at,
+                       updated_at WHERE tenant_id = ? AND id = ?
                 """, tenantId, prescriptionId);
         if (rows.isEmpty()) {
             throw ClnErrors.orderNotFound();
@@ -885,7 +895,8 @@ public class OrderService {
 
     private List<PrescriptionItemView> prescriptionItems(String tenantId, String prescriptionId) {
         return jdbc.query("""
-                SELECT * FROM cln_prescription_item WHERE tenant_id = ? AND prescription_id = ?
+                SELECT id, tenant_id, prescription_id, order_id, drug_id, drug_name, spec, dosage, frequency, route,
+                       days, quantity, unit, unit_price, amount WHERE tenant_id = ? AND prescription_id = ?
                 ORDER BY id
                 """, (rs, i) -> new PrescriptionItemView(rs.getString("drug_id"),
                 rs.getString("order_id"), rs.getString("drug_name"), rs.getString("spec"),

@@ -72,7 +72,10 @@ public class MomCostStandardService {
     public List<CostStandard> standards(String materialId, String plantId, String period,
                                         String status) {
         String tenantId = MomSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM mom_cost_standard WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, standard_no, material_id, material_code, "
+                + "material_name, plant_id, period_no, version, status, source, base_qty, material_cost, labor_cost, "
+                + "overhead_cost, total_cost, currency, description, created_by, released_by, released_at, "
+                + "created_at, updated_at WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (materialId != null && !materialId.isBlank()) {
@@ -357,7 +360,9 @@ public class MomCostStandardService {
     Optional<CostStandardRow> latestReleased(String tenantId, String materialId, String plantId,
                                              String period) {
         List<CostStandardRow> exact = jdbc.query("""
-                SELECT * FROM mom_cost_standard
+                SELECT id, tenant_id, standard_no, material_id, material_code, material_name, plant_id, period_no,
+                       version, status, source, base_qty, material_cost, labor_cost, overhead_cost, total_cost,
+                       currency, description, created_by, released_by, released_at, created_at, updated_at
                 WHERE tenant_id = ? AND material_id = ? AND plant_id = ? AND period_no = ?
                   AND status = 'RELEASED'
                 ORDER BY version DESC LIMIT 1
@@ -366,7 +371,9 @@ public class MomCostStandardService {
             return Optional.of(exact.get(0));
         }
         List<CostStandardRow> fallback = jdbc.query("""
-                SELECT * FROM mom_cost_standard
+                SELECT id, tenant_id, standard_no, material_id, material_code, material_name, plant_id, period_no,
+                       version, status, source, base_qty, material_cost, labor_cost, overhead_cost, total_cost,
+                       currency, description, created_by, released_by, released_at, created_at, updated_at
                 WHERE tenant_id = ? AND material_id = ? AND plant_id = ? AND period_no <= ?
                   AND status = 'RELEASED'
                 ORDER BY period_no DESC, version DESC LIMIT 1
@@ -375,7 +382,10 @@ public class MomCostStandardService {
     }
 
     CostStandardRow requireStandard(String tenantId, String standardId) {
-        List<CostStandardRow> rows = jdbc.query("SELECT * FROM mom_cost_standard"
+        List<CostStandardRow> rows = jdbc.query("SELECT id, tenant_id, standard_no, material_id, material_code, "
+                + "material_name, plant_id, period_no, version, status, source, base_qty, material_cost, labor_cost, "
+                + "overhead_cost, total_cost, currency, description, created_by, released_by, released_at, "
+                + "created_at, updated_at"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.COST_STANDARD_MAPPER,
                 tenantId, standardId);
         if (rows.isEmpty()) {
@@ -385,7 +395,9 @@ public class MomCostStandardService {
     }
 
     List<CostStandardLineRow> linesOf(String tenantId, String standardId) {
-        return jdbc.query("SELECT * FROM mom_cost_standard_line WHERE tenant_id = ?"
+        return jdbc.query("SELECT id, tenant_id, standard_id, line_no, element, cost_object, component_material_id, "
+                + "component_material_code, operation_seq, operation_code, work_center_id, quantity, rate, amount, "
+                + "unit, remark, created_at WHERE tenant_id = ?"
                         + " AND standard_id = ? ORDER BY line_no",
                 MomRepository.COST_STANDARD_LINE_MAPPER, tenantId, standardId);
     }
@@ -474,7 +486,9 @@ public class MomCostStandardService {
     private Optional<RoutingRow> effectiveRouting(String tenantId, String materialId,
                                                   String plantId, LocalDate date) {
         List<RoutingRow> rows = jdbc.query("""
-                SELECT * FROM mom_routing
+                SELECT id, tenant_id, routing_no, material_id, material_code, material_name, version, status,
+                       plant_id, effective_from, effective_to, description, created_by, released_by, released_at,
+                       created_at, updated_at
                 WHERE tenant_id = ? AND material_id = ? AND plant_id = ? AND status = 'RELEASED'
                   AND (effective_from IS NULL OR effective_from <= ?)
                   AND (effective_to IS NULL OR effective_to >= ?)
@@ -485,7 +499,9 @@ public class MomCostStandardService {
     }
 
     private List<OperationRow> operationsOf(String tenantId, String routingId) {
-        return jdbc.query("SELECT * FROM mom_routing_operation WHERE tenant_id = ?"
+        return jdbc.query("SELECT id, tenant_id, routing_id, seq_no, operation_code, name, work_center_id, "
+                + "work_center_code, work_center_name, setup_minutes, run_minutes_per_unit, queue_minutes, "
+                + "description, created_at, updated_at WHERE tenant_id = ?"
                         + " AND routing_id = ? ORDER BY seq_no", MomRepository.OPERATION_MAPPER,
                 tenantId, routingId);
     }

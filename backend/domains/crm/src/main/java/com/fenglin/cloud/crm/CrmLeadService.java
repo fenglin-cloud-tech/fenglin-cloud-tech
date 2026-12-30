@@ -92,7 +92,10 @@ public class CrmLeadService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Lead> items = jdbc.query("SELECT * FROM crm_lead" + where
+        List<Lead> items = jdbc.query("SELECT id, tenant_id, lead_no, name, contact_name, contact_phone, "
+                + "contact_email, source, status, owner_id, owner_name, industry, region, company_scale, "
+                + "estimated_amount, account_id, opportunity_id, converted_at, converted_by, invalid_reason, remark, "
+                + "created_by, created_at, updated_at" + where
                         + " ORDER BY lead_no DESC LIMIT ? OFFSET ?", CrmRepository.LEAD_MAPPER,
                 pageArgs.toArray()).stream().map(this::toLead).toList();
         return new LeadPage(items, total == null ? 0 : total, currentPage, pageSize,
@@ -323,7 +326,10 @@ public class CrmLeadService {
     // ---------------------------------------------------------------- 内部方法
 
     private LeadRow requireLead(String tenantId, String leadId) {
-        return jdbc.query("SELECT * FROM crm_lead WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, lead_no, name, contact_name, contact_phone, contact_email, source, "
+                + "status, owner_id, owner_name, industry, region, company_scale, estimated_amount, account_id, "
+                + "opportunity_id, converted_at, converted_by, invalid_reason, remark, created_by, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         CrmRepository.LEAD_MAPPER, tenantId, leadId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("线索不存在：" + leadId));
     }

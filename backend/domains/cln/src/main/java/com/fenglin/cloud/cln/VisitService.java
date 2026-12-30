@@ -580,14 +580,20 @@ public class VisitService {
     // ---------------------------------------------------------------- 公共
 
     VisitRow requireVisit(String tenantId, String visitId) {
-        return jdbc.query("SELECT * FROM cln_visit WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, visit_no, patient_id, registration_id, campus_id, department_id, "
+                + "doctor_id, parent_visit_id, visit_type, status, triage_level, started_at, finished_at, "
+                + "chief_complaint, diagnosis_summary, follow_up_days, version, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         ClnRows::visit, tenantId, visitId).stream().findFirst()
                 .orElseThrow(ClnErrors::visitNotFound);
     }
 
     VisitRow findVisitByRegistration(String tenantId, String registrationId) {
         return jdbc.query("""
-                SELECT * FROM cln_visit WHERE tenant_id = ? AND registration_id = ?
+                SELECT id, tenant_id, visit_no, patient_id, registration_id, campus_id, department_id, doctor_id,
+                       parent_visit_id, visit_type, status, triage_level, started_at, finished_at, chief_complaint,
+                       diagnosis_summary, follow_up_days, version, created_at,
+                       updated_at WHERE tenant_id = ? AND registration_id = ?
                   AND status <> 'TRANSFERRED' ORDER BY created_at DESC
                 """, ClnRows::visit, tenantId, registrationId).stream().findFirst().orElse(null);
     }
@@ -600,7 +606,9 @@ public class VisitService {
                      String doctorName) {
         String tenantId = ClnSupport.requireTenant();
         TriageView triage = jdbc.query("""
-                SELECT * FROM cln_triage_record WHERE tenant_id = ? AND visit_id = ?
+                SELECT id, tenant_id, visit_id, temperature, pulse, respiration, systolic, diastolic, height, weight,
+                       pain_score, triage_level, override_reason, note, nurse_id,
+                       recorded_at WHERE tenant_id = ? AND visit_id = ?
                 ORDER BY recorded_at DESC
                 """, this::mapTriage, tenantId, visit.id()).stream().findFirst().orElse(null);
         QueueTicketView ticket = jdbc.query("""
@@ -619,7 +627,9 @@ public class VisitService {
     }
 
     TriageView triageView(String tenantId, String triageId) {
-        return jdbc.query("SELECT * FROM cln_triage_record WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, visit_id, temperature, pulse, respiration, systolic, diastolic, "
+                + "height, weight, pain_score, triage_level, override_reason, note, nurse_id, "
+                + "recorded_at WHERE tenant_id = ? AND id = ?",
                 this::mapTriage, tenantId, triageId).stream().findFirst()
                 .orElseThrow(ClnErrors::visitNotFound);
     }
@@ -670,7 +680,9 @@ public class VisitService {
 
     private Map<String, Object> requireTicket(String tenantId, String ticketId) {
         Map<String, Object> ticket = jdbc.query(
-                "SELECT * FROM cln_queue_ticket WHERE tenant_id = ? AND id = ?",
+                "SELECT id, tenant_id, queue_date, campus_id, department_id, doctor_id, visit_id, queue_no, "
+                        + "priority, status, call_count, called_at, called_by, served_at, skip_reason, version, "
+                        + "created_at, updated_at WHERE tenant_id = ? AND id = ?",
                 rs -> rs.next() ? toTicketMap(rs) : null, tenantId, ticketId);
         if (ticket == null) {
             throw ClnErrors.visitNotFound();

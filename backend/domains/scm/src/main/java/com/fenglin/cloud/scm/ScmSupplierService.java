@@ -143,7 +143,11 @@ public class ScmSupplierService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Supplier> items = jdbc.query("SELECT * FROM scm_supplier" + where
+        List<Supplier> items = jdbc.query("SELECT id, tenant_id, code, name, category_id, category_code, "
+                + "category_name, level, status, tax_no, contact_name, contact_phone, contact_email, address, "
+                + "bank_name, bank_account, payment_terms, currency, remark, created_by, submitted_by, submitted_at, "
+                + "approved_by, approved_at, reject_reason, freeze_reason, blacklist_reason, created_at, "
+                + "updated_at" + where
                         + " ORDER BY code LIMIT ? OFFSET ?", ScmRepository.SUPPLIER_MAPPER,
                 pageArgs.toArray()).stream().map(this::toSupplier).toList();
         return new SupplierPage(items, total == null ? 0 : total, currentPage, pageSize,
@@ -533,7 +537,11 @@ public class ScmSupplierService {
     // ---------------------------------------------------------------- 内部方法
 
     SupplierRow requireSupplier(String tenantId, String supplierId) {
-        return jdbc.query("SELECT * FROM scm_supplier WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, code, name, category_id, category_code, category_name, level, "
+                + "status, tax_no, contact_name, contact_phone, contact_email, address, bank_name, bank_account, "
+                + "payment_terms, currency, remark, created_by, submitted_by, submitted_at, approved_by, "
+                + "approved_at, reject_reason, freeze_reason, blacklist_reason, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         ScmRepository.SUPPLIER_MAPPER, tenantId, supplierId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("供应商不存在：" + supplierId));
     }

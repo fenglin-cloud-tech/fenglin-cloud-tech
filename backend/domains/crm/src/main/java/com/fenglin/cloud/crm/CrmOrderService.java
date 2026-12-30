@@ -127,7 +127,11 @@ public class CrmOrderService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Order> items = jdbc.query("SELECT * FROM crm_sales_order" + where
+        List<Order> items = jdbc.query("SELECT id, tenant_id, order_no, name, source_type, quote_id, contract_id, "
+                + "account_id, account_name, order_date, currency, subtotal_amount, discount_amount, total_amount, "
+                + "status, payment_status, paid_amount, invoiced_amount, invoice_status, confirmed_at, confirmed_by, "
+                + "allocated_at, shipped_at, received_at, closed_at, cancel_reason, owner_id, owner_name, remark, "
+                + "created_by, created_at, updated_at, allocate_revision" + where
                         + " ORDER BY order_no DESC LIMIT ? OFFSET ?",
                 CrmOrderRepository.ORDER_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toOrder(row, null, null, null, null, null)).toList();
@@ -968,21 +972,29 @@ public class CrmOrderService {
     // ---------------------------------------------------------------- 内部方法
 
     OrderRow requireOrder(String tenantId, String orderId) {
-        return jdbc.query("SELECT * FROM crm_sales_order WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, order_no, name, source_type, quote_id, contract_id, account_id, "
+                + "account_name, order_date, currency, subtotal_amount, discount_amount, total_amount, status, "
+                + "payment_status, paid_amount, invoiced_amount, invoice_status, confirmed_at, confirmed_by, "
+                + "allocated_at, shipped_at, received_at, closed_at, cancel_reason, owner_id, owner_name, remark, "
+                + "created_by, created_at, updated_at, allocate_revision WHERE tenant_id = ? AND id = ?",
                         CrmOrderRepository.ORDER_MAPPER, tenantId, orderId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("销售订单不存在：" + orderId));
     }
 
     private List<OrderLineRow> orderLines(String tenantId, String orderId) {
         return jdbc.query("""
-                        SELECT * FROM crm_sales_order_line
+                        SELECT id, tenant_id, order_id, line_no, product_code, product_name, spec, unit, quantity,
+                               list_price, unit_price, amount, allocated_quantity, warehouse_id, warehouse_name,
+                               shipped_quantity, received_quantity, returned_quantity, remark, created_at
                         WHERE tenant_id = ? AND order_id = ? ORDER BY line_no
                         """, CrmOrderRepository.ORDER_LINE_MAPPER, tenantId, orderId);
     }
 
     private List<ShipmentRow> shipments(String tenantId, String orderId) {
         return jdbc.query("""
-                        SELECT * FROM crm_order_shipment
+                        SELECT id, tenant_id, shipment_no, order_id, status, warehouse_id, warehouse_name, carrier,
+                               tracking_no, shipped_at, shipped_by, received_at, received_by, receiver_name, remark,
+                               created_at, updated_at
                         WHERE tenant_id = ? AND order_id = ? ORDER BY shipment_no
                         """, CrmOrderRepository.SHIPMENT_MAPPER, tenantId, orderId);
     }
@@ -1000,7 +1012,8 @@ public class CrmOrderService {
 
     private List<ReturnRow> returns(String tenantId, String orderId) {
         return jdbc.query("""
-                        SELECT * FROM crm_order_return
+                        SELECT id, tenant_id, return_no, order_id, shipment_id, reason, status, quantity, amount,
+                               created_by, created_at, updated_at
                         WHERE tenant_id = ? AND order_id = ? ORDER BY return_no
                         """, CrmOrderRepository.RETURN_MAPPER, tenantId, orderId);
     }
@@ -1018,20 +1031,26 @@ public class CrmOrderService {
 
     private List<PaymentRow> payments(String tenantId, String orderId) {
         return jdbc.query("""
-                        SELECT * FROM crm_order_payment
+                        SELECT id, tenant_id, order_id, payment_no, amount, paid_at, method, remark, created_by,
+                               created_at, fin_receipt_id
                         WHERE tenant_id = ? AND order_id = ? ORDER BY paid_at, payment_no
                         """, CrmOrderRepository.PAYMENT_MAPPER, tenantId, orderId);
     }
 
     private List<InvoiceRow> invoices(String tenantId, String orderId) {
         return jdbc.query("""
-                        SELECT * FROM crm_order_invoice
+                        SELECT id, tenant_id, order_id, invoice_no, invoice_date, amount, status, source_system,
+                               remark, created_at, fin_invoice_id, source_event_id
                         WHERE tenant_id = ? AND order_id = ? ORDER BY invoice_no
                         """, CrmOrderRepository.INVOICE_MAPPER, tenantId, orderId);
     }
 
     private QuoteRow requireApprovedQuote(String tenantId, String quoteId) {
-        QuoteRow quote = jdbc.query("SELECT * FROM crm_quote WHERE tenant_id = ? AND id = ?",
+        QuoteRow quote = jdbc.query("SELECT id, tenant_id, quote_no, quote_version, latest, name, account_id, "
+                + "account_name, opportunity_id, opportunity_name, status, currency, subtotal_amount, discount_rate, "
+                + "discount_amount, total_amount, valid_until, owner_id, owner_name, approval_note, approved_by, "
+                + "approved_at, reject_reason, converted_contract_id, remark, created_by, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         CrmRepository.QUOTE_MAPPER, tenantId, quoteId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("报价单不存在：" + quoteId));
         if (!"APPROVED".equals(quote.status()) || !quote.latest()) {
@@ -1042,7 +1061,11 @@ public class CrmOrderService {
 
     private ContractRow requireOrderableContract(String tenantId, String contractId) {
         ContractRow contract = jdbc.query(
-                        "SELECT * FROM crm_sales_contract WHERE tenant_id = ? AND id = ?",
+                        "SELECT id, tenant_id, contract_no, name, account_id, account_name, opportunity_id, "
+                                + "quote_id, grc_contract_id, amount, currency, status, owner_id, owner_name, "
+                                + "sign_date, start_date, end_date, signed_by, signed_at, terminated_reason, remark, "
+                                + "created_by, created_at, updated_at, "
+                                + "grc_sync_status WHERE tenant_id = ? AND id = ?",
                         CrmRepository.CONTRACT_MAPPER, tenantId, contractId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("销售合同不存在：" + contractId));
         if (!List.of("SIGNED", "PERFORMING", "COMPLETED").contains(contract.status())) {
@@ -1054,7 +1077,8 @@ public class CrmOrderService {
 
     private List<PreparedLine> prepareLinesFromQuote(String tenantId, QuoteRow quote) {
         List<QuoteLineRow> quoteLines = jdbc.query("""
-                        SELECT * FROM crm_quote_line
+                        SELECT id, tenant_id, quote_id, line_no, product_code, product_name, spec, unit, quantity,
+                               list_price, unit_price, amount, remark, created_at
                         WHERE tenant_id = ? AND quote_id = ? ORDER BY line_no
                         """, CrmRepository.QUOTE_LINE_MAPPER, tenantId, quote.id());
         List<PreparedLine> prepared = new ArrayList<>();

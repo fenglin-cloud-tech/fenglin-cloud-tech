@@ -104,7 +104,10 @@ public class CrmChannelService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Dealer> items = jdbc.query("SELECT * FROM crm_channel_dealer" + where
+        List<Dealer> items = jdbc.query("SELECT id, tenant_id, dealer_no, name, short_name, level, region, "
+                + "contact_name, phone, email, tax_no, address, qualification_no, credit_limit, status, approved_by, "
+                + "approved_at, reject_reason, owner_id, owner_name, remark, created_by, created_at, "
+                + "updated_at" + where
                         + " ORDER BY dealer_no LIMIT ? OFFSET ?",
                 CrmChannelRepository.DEALER_MAPPER, pageArgs.toArray()).stream()
                 .map(this::toDealer).toList();
@@ -299,7 +302,9 @@ public class CrmChannelService {
             where.append(" AND dealer_level = ?");
             args.add(dealerLevel.trim().toUpperCase());
         }
-        return jdbc.query("SELECT * FROM crm_channel_policy" + where + " ORDER BY policy_no",
+        return jdbc.query("SELECT id, tenant_id, policy_no, name, dealer_level, product_category, discount_rate, "
+                + "min_amount, start_date, end_date, status, remark, created_by, "
+                + "created_at, updated_at" + where + " ORDER BY policy_no",
                         CrmChannelRepository.POLICY_MAPPER, args.toArray()).stream()
                 .map(row -> toPolicy(row, policyPrices(tenantId, row.id()))).toList();
     }
@@ -367,7 +372,9 @@ public class CrmChannelService {
             where.append(" AND dealer_level = ?");
             args.add(dealerLevel.trim().toUpperCase());
         }
-        return jdbc.query("SELECT * FROM crm_channel_rebate_rule" + where + " ORDER BY rule_no",
+        return jdbc.query("SELECT id, tenant_id, rule_no, name, dealer_level, basis, rebate_rate, min_amount, "
+                + "period_type, start_date, end_date, status, remark, created_by, "
+                + "created_at, updated_at" + where + " ORDER BY rule_no",
                         CrmChannelRepository.REBATE_RULE_MAPPER, args.toArray()).stream()
                 .map(this::toRebateRule).toList();
     }
@@ -442,7 +449,9 @@ public class CrmChannelService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<Settlement> items = jdbc.query("SELECT * FROM crm_channel_rebate_settlement" + where
+        List<Settlement> items = jdbc.query("SELECT id, tenant_id, settlement_no, dealer_id, dealer_name, rule_id, "
+                + "rule_name, period, period_start, period_end, order_amount, rebate_rate, rebate_amount, currency, "
+                + "status, settled_at, settled_by, remark, created_by, created_at, updated_at" + where
                         + " ORDER BY settlement_no DESC LIMIT ? OFFSET ?",
                 CrmChannelRepository.SETTLEMENT_MAPPER, pageArgs.toArray()).stream()
                 .map(this::toSettlement).toList();
@@ -589,7 +598,9 @@ public class CrmChannelService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<ChannelOrder> items = jdbc.query("SELECT * FROM crm_channel_order" + where
+        List<ChannelOrder> items = jdbc.query("SELECT id, tenant_id, channel_order_no, dealer_id, dealer_name, "
+                + "order_date, currency, total_amount, status, crm_order_id, product_summary, owner_id, owner_name, "
+                + "remark, created_by, created_at, updated_at" + where
                         + " ORDER BY channel_order_no DESC LIMIT ? OFFSET ?",
                 CrmChannelRepository.CHANNEL_ORDER_MAPPER, pageArgs.toArray()).stream()
                 .map(this::toChannelOrder).toList();
@@ -684,13 +695,17 @@ public class CrmChannelService {
         String tenantId = CrmSupport.requireTenant();
         int size = CrmSupport.size(limit);
         if (dealerId == null || dealerId.isBlank()) {
-            return jdbc.query("SELECT * FROM crm_channel_inventory_report WHERE tenant_id = ?"
+            return jdbc.query("SELECT id, tenant_id, report_no, dealer_id, dealer_name, report_date, product_code, "
+                    + "product_name, quantity_on_hand, quantity_in_transit, quantity_sold, warehouse_name, remark, "
+                    + "created_at WHERE tenant_id = ?"
                             + " ORDER BY report_date DESC, product_code LIMIT ?",
                     CrmChannelRepository.INVENTORY_MAPPER, tenantId, size).stream()
                     .map(this::toInventory).toList();
         }
         requireDealerRow(tenantId, dealerId.trim());
-        return jdbc.query("SELECT * FROM crm_channel_inventory_report WHERE tenant_id = ?"
+        return jdbc.query("SELECT id, tenant_id, report_no, dealer_id, dealer_name, report_date, product_code, "
+                + "product_name, quantity_on_hand, quantity_in_transit, quantity_sold, warehouse_name, remark, "
+                + "created_at WHERE tenant_id = ?"
                         + " AND dealer_id = ? ORDER BY report_date DESC, product_code LIMIT ?",
                 CrmChannelRepository.INVENTORY_MAPPER, tenantId, dealerId.trim(), size).stream()
                 .map(this::toInventory).toList();
@@ -760,13 +775,17 @@ public class CrmChannelService {
                 SELECT COALESCE(SUM(rebate_amount), 0) FROM crm_channel_rebate_settlement
                 WHERE tenant_id = ? AND dealer_id = ? AND status = 'DRAFT'
                 """, BigDecimal.class, tenantId, dealer.id()));
-        List<ChannelOrder> recentOrders = jdbc.query("SELECT * FROM crm_channel_order"
+        List<ChannelOrder> recentOrders = jdbc.query("SELECT id, tenant_id, channel_order_no, dealer_id, "
+                + "dealer_name, order_date, currency, total_amount, status, crm_order_id, product_summary, owner_id, "
+                + "owner_name, remark, created_by, created_at, updated_at"
                         + " WHERE tenant_id = ? AND dealer_id = ? ORDER BY order_date DESC,"
                         + " channel_order_no DESC LIMIT 5",
                 CrmChannelRepository.CHANNEL_ORDER_MAPPER, tenantId, dealer.id()).stream()
                 .map(this::toChannelOrder).toList();
         List<InventoryItem> latestInventory = jdbc.query("""
-                        SELECT * FROM crm_channel_inventory_report
+                        SELECT id, tenant_id, report_no, dealer_id, dealer_name, report_date, product_code,
+                               product_name, quantity_on_hand, quantity_in_transit, quantity_sold, warehouse_name,
+                               remark, created_at
                         WHERE tenant_id = ? AND dealer_id = ?
                           AND report_date = (SELECT MAX(report_date)
                                              FROM crm_channel_inventory_report
@@ -775,7 +794,8 @@ public class CrmChannelService {
                         """, CrmChannelRepository.INVENTORY_MAPPER, tenantId, dealer.id(), tenantId,
                 dealer.id()).stream().map(this::toInventory).toList();
         List<Policy> activePolicies = jdbc.query("""
-                        SELECT * FROM crm_channel_policy
+                        SELECT id, tenant_id, policy_no, name, dealer_level, product_category, discount_rate,
+                               min_amount, start_date, end_date, status, remark, created_by, created_at, updated_at
                         WHERE tenant_id = ? AND status = 'ACTIVE' AND dealer_level = ?
                         ORDER BY policy_no
                         """, CrmChannelRepository.POLICY_MAPPER, tenantId, dealer.level()).stream()
@@ -787,28 +807,37 @@ public class CrmChannelService {
     // ---------------------------------------------------------------- 内部查询
 
     private DealerRow requireDealerRow(String tenantId, String dealerId) {
-        return jdbc.query("SELECT * FROM crm_channel_dealer WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, dealer_no, name, short_name, level, region, contact_name, phone, "
+                + "email, tax_no, address, qualification_no, credit_limit, status, approved_by, approved_at, "
+                + "reject_reason, owner_id, owner_name, remark, created_by, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         CrmChannelRepository.DEALER_MAPPER, tenantId, dealerId).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("经销商不存在：" + dealerId));
     }
 
     private PolicyRow requirePolicyRow(String tenantId, String policyId) {
-        return jdbc.query("SELECT * FROM crm_channel_policy WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, policy_no, name, dealer_level, product_category, discount_rate, "
+                + "min_amount, start_date, end_date, status, remark, created_by, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         CrmChannelRepository.POLICY_MAPPER, tenantId, policyId).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("渠道政策不存在：" + policyId));
     }
 
     private RebateRuleRow requireRebateRuleRow(String tenantId, String ruleId) {
-        return jdbc.query("SELECT * FROM crm_channel_rebate_rule WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, rule_no, name, dealer_level, basis, rebate_rate, min_amount, "
+                + "period_type, start_date, end_date, status, remark, created_by, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                         CrmChannelRepository.REBATE_RULE_MAPPER, tenantId, ruleId).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("返利规则不存在：" + ruleId));
     }
 
     private SettlementRow requireSettlementRow(String tenantId, String settlementId) {
-        return jdbc.query("SELECT * FROM crm_channel_rebate_settlement"
+        return jdbc.query("SELECT id, tenant_id, settlement_no, dealer_id, dealer_name, rule_id, rule_name, period, "
+                + "period_start, period_end, order_amount, rebate_rate, rebate_amount, currency, status, settled_at, "
+                + "settled_by, remark, created_by, created_at, updated_at"
                         + " WHERE tenant_id = ? AND id = ?",
                 CrmChannelRepository.SETTLEMENT_MAPPER, tenantId, settlementId).stream()
                 .findFirst()
@@ -816,21 +845,26 @@ public class CrmChannelService {
     }
 
     private ChannelOrderRow requireChannelOrderRow(String tenantId, String orderId) {
-        return jdbc.query("SELECT * FROM crm_channel_order WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, channel_order_no, dealer_id, dealer_name, order_date, currency, "
+                + "total_amount, status, crm_order_id, product_summary, owner_id, owner_name, remark, created_by, "
+                + "created_at, updated_at WHERE tenant_id = ? AND id = ?",
                         CrmChannelRepository.CHANNEL_ORDER_MAPPER, tenantId, orderId).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("渠道订单不存在：" + orderId));
     }
 
     private InventoryRow requireInventoryRow(String tenantId, String id) {
-        return jdbc.query("SELECT * FROM crm_channel_inventory_report"
+        return jdbc.query("SELECT id, tenant_id, report_no, dealer_id, dealer_name, report_date, product_code, "
+                + "product_name, quantity_on_hand, quantity_in_transit, quantity_sold, warehouse_name, remark, "
+                + "created_at"
                         + " WHERE tenant_id = ? AND id = ?",
                 CrmChannelRepository.INVENTORY_MAPPER, tenantId, id).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("渠道库存上报不存在：" + id));
     }
 
     private List<PolicyPriceRow> policyPrices(String tenantId, String policyId) {
-        return jdbc.query("SELECT * FROM crm_channel_policy_price WHERE tenant_id = ?"
+        return jdbc.query("SELECT id, tenant_id, policy_id, product_code, product_name, list_price, channel_price, "
+                + "min_price, remark, created_at WHERE tenant_id = ?"
                         + " AND policy_id = ? ORDER BY product_code",
                 CrmChannelRepository.POLICY_PRICE_MAPPER, tenantId, policyId);
     }

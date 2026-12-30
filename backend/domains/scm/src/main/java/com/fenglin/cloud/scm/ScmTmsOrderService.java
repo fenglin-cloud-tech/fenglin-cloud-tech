@@ -125,7 +125,18 @@ public class ScmTmsOrderService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
-        List<TmsOrder> items = jdbc.query("SELECT * FROM scm_tms_order" + where
+        List<TmsOrder> items = jdbc.query("SELECT id, tenant_id, order_no, source_type, source_ref, "
+                + "source_unique_key, external_ref, legal_entity_id, region_id, site_id, customer_id, customer_name, "
+                + "contract_id, customer_contact_name, customer_contact_phone, origin_site_id, origin_address, "
+                + "origin_city, origin_lat, origin_lng, origin_contact, origin_phone, dest_site_id, dest_address, "
+                + "dest_city, dest_lat, dest_lng, dest_contact, dest_phone, required_pickup_at, "
+                + "required_delivery_at, is_timeout_accepted, is_temp_controlled, temp_min_c, temp_max_c, "
+                + "freight_mode, freight_rule_id, carrier_id, carrier_name, lane_id, pod_required, total_quantity, "
+                + "total_weight, total_volume, package_count, chargeable_weight, freight_estimate_amount, plan_id, "
+                + "plan_no, shipment_id, shipment_no, parent_order_id, status, submitted_at, confirmed_at, "
+                + "confirmed_by, dispatched_at, delivered_at, receiver, cancelled_at, cancel_reason, "
+                + "credit_override_by, remark, version, created_at, created_by, updated_at, updated_by, deleted_at, "
+                + "deleted_by" + where
                         + " ORDER BY created_at DESC, order_no DESC LIMIT ? OFFSET ?",
                 ScmTmsRepository.ORDER_MAPPER, pageArgs.toArray()).stream().map(this::toOrder).toList();
         return new TmsOrderPage(items, total == null ? 0 : total, currentPage, pageSize,
@@ -152,7 +163,18 @@ public class ScmTmsOrderService {
     public List<TmsOrder> searchOrders(List<String> orderNos, List<String> statuses,
                                        List<String> cities, String customerId, Integer limit) {
         String tenantId = ScmSupport.requireTenant();
-        StringBuilder sql = new StringBuilder("SELECT * FROM scm_tms_order"
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, order_no, source_type, source_ref, "
+                + "source_unique_key, external_ref, legal_entity_id, region_id, site_id, customer_id, customer_name, "
+                + "contract_id, customer_contact_name, customer_contact_phone, origin_site_id, origin_address, "
+                + "origin_city, origin_lat, origin_lng, origin_contact, origin_phone, dest_site_id, dest_address, "
+                + "dest_city, dest_lat, dest_lng, dest_contact, dest_phone, required_pickup_at, "
+                + "required_delivery_at, is_timeout_accepted, is_temp_controlled, temp_min_c, temp_max_c, "
+                + "freight_mode, freight_rule_id, carrier_id, carrier_name, lane_id, pod_required, total_quantity, "
+                + "total_weight, total_volume, package_count, chargeable_weight, freight_estimate_amount, plan_id, "
+                + "plan_no, shipment_id, shipment_no, parent_order_id, status, submitted_at, confirmed_at, "
+                + "confirmed_by, dispatched_at, delivered_at, receiver, cancelled_at, cancel_reason, "
+                + "credit_override_by, remark, version, created_at, created_by, updated_at, updated_by, deleted_at, "
+                + "deleted_by"
                 + " WHERE deleted_at IS NULL AND tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -200,7 +222,18 @@ public class ScmTmsOrderService {
         String sourceRef = ScmSupport.trimToNull(request.sourceRef());
         String sourceKey = sourceRef == null ? null : sourceType + ":" + sourceRef;
         if (sourceKey != null) {
-            List<TmsOrderRow> existing = jdbc.query("SELECT * FROM scm_tms_order"
+            List<TmsOrderRow> existing = jdbc.query("SELECT id, tenant_id, order_no, source_type, source_ref, "
+                    + "source_unique_key, external_ref, legal_entity_id, region_id, site_id, customer_id, "
+                    + "customer_name, contract_id, customer_contact_name, customer_contact_phone, origin_site_id, "
+                    + "origin_address, origin_city, origin_lat, origin_lng, origin_contact, origin_phone, "
+                    + "dest_site_id, dest_address, dest_city, dest_lat, dest_lng, dest_contact, dest_phone, "
+                    + "required_pickup_at, required_delivery_at, is_timeout_accepted, is_temp_controlled, "
+                    + "temp_min_c, temp_max_c, freight_mode, freight_rule_id, carrier_id, carrier_name, lane_id, "
+                    + "pod_required, total_quantity, total_weight, total_volume, package_count, chargeable_weight, "
+                    + "freight_estimate_amount, plan_id, plan_no, shipment_id, shipment_no, parent_order_id, status, "
+                    + "submitted_at, confirmed_at, confirmed_by, dispatched_at, delivered_at, receiver, "
+                    + "cancelled_at, cancel_reason, credit_override_by, remark, version, created_at, created_by, "
+                    + "updated_at, updated_by, deleted_at, deleted_by"
                             + " WHERE tenant_id = ? AND source_unique_key = ?", ScmTmsRepository.ORDER_MAPPER,
                     tenantId, sourceKey);
             if (!existing.isEmpty()) {
@@ -744,7 +777,18 @@ public class ScmTmsOrderService {
 
     public TmsOrderRow requireOrder(String tenantId, String orderId) {
         String resolved = ScmSupport.requireText(orderId, "运输订单");
-        return jdbc.query("SELECT * FROM scm_tms_order WHERE tenant_id = ? AND id = ?"
+        return jdbc.query("SELECT id, tenant_id, order_no, source_type, source_ref, source_unique_key, external_ref, "
+                + "legal_entity_id, region_id, site_id, customer_id, customer_name, contract_id, "
+                + "customer_contact_name, customer_contact_phone, origin_site_id, origin_address, origin_city, "
+                + "origin_lat, origin_lng, origin_contact, origin_phone, dest_site_id, dest_address, dest_city, "
+                + "dest_lat, dest_lng, dest_contact, dest_phone, required_pickup_at, required_delivery_at, "
+                + "is_timeout_accepted, is_temp_controlled, temp_min_c, temp_max_c, freight_mode, freight_rule_id, "
+                + "carrier_id, carrier_name, lane_id, pod_required, total_quantity, total_weight, total_volume, "
+                + "package_count, chargeable_weight, freight_estimate_amount, plan_id, plan_no, shipment_id, "
+                + "shipment_no, parent_order_id, status, submitted_at, confirmed_at, confirmed_by, dispatched_at, "
+                + "delivered_at, receiver, cancelled_at, cancel_reason, credit_override_by, remark, version, "
+                + "created_at, created_by, updated_at, updated_by, deleted_at, "
+                + "deleted_by WHERE tenant_id = ? AND id = ?"
                                 + " AND deleted_at IS NULL", ScmTmsRepository.ORDER_MAPPER,
                         tenantId, resolved).stream().findFirst()
                 .orElseThrow(() -> ScmTmsSupport.notFound(ScmTmsSupport.ERR_ORDER_NOT_FOUND,
@@ -752,7 +796,9 @@ public class ScmTmsOrderService {
     }
 
     public List<TmsOrderLineRow> lineRows(String tenantId, String orderId) {
-        return jdbc.query("SELECT * FROM scm_tms_order_line WHERE tenant_id = ? AND order_id = ?"
+        return jdbc.query("SELECT id, tenant_id, order_id, line_no, source_type, source_ref, material_id, "
+                + "material_code, material_name, unit, quantity, unit_weight, unit_volume, package_count, weight, "
+                + "volume, goods_note, temp_required, is_split_out, created_at WHERE tenant_id = ? AND order_id = ?"
                 + " ORDER BY line_no", ScmTmsRepository.ORDER_LINE_MAPPER, tenantId, orderId);
     }
 
@@ -905,7 +951,20 @@ public class ScmTmsOrderService {
                     Set.of(), "fl-biz-scm");
             try {
                 for (ScmTmsRepository.TmsOrderRow row : jdbc.query(
-                        "SELECT * FROM scm_tms_order WHERE tenant_id = ? AND deleted_at IS NULL",
+                        "SELECT id, tenant_id, order_no, source_type, source_ref, source_unique_key, external_ref, "
+                                + "legal_entity_id, region_id, site_id, customer_id, customer_name, contract_id, "
+                                + "customer_contact_name, customer_contact_phone, origin_site_id, origin_address, "
+                                + "origin_city, origin_lat, origin_lng, origin_contact, origin_phone, dest_site_id, "
+                                + "dest_address, dest_city, dest_lat, dest_lng, dest_contact, dest_phone, "
+                                + "required_pickup_at, required_delivery_at, is_timeout_accepted, "
+                                + "is_temp_controlled, temp_min_c, temp_max_c, freight_mode, freight_rule_id, "
+                                + "carrier_id, carrier_name, lane_id, pod_required, total_quantity, total_weight, "
+                                + "total_volume, package_count, chargeable_weight, freight_estimate_amount, plan_id, "
+                                + "plan_no, shipment_id, shipment_no, parent_order_id, status, submitted_at, "
+                                + "confirmed_at, confirmed_by, dispatched_at, delivered_at, receiver, cancelled_at, "
+                                + "cancel_reason, credit_override_by, remark, version, created_at, created_by, "
+                                + "updated_at, updated_by, deleted_at, "
+                                + "deleted_by WHERE tenant_id = ? AND deleted_at IS NULL",
                         ScmTmsRepository.ORDER_MAPPER, tenant)) {
                     indexWaybill(row);
                     count++;

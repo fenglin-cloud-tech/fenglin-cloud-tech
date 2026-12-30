@@ -66,7 +66,8 @@ public class EduMasterDataService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Campus> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_campus" + where + " ORDER BY campus_no LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, campus_no, name, city, address, contact_name, contact_phone, status, "
+                        + "created_at, updated_at" + where + " ORDER BY campus_no LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::toCampus).toList();
         return page(items, total, currentPage, pageSize);
     }
@@ -74,7 +75,8 @@ public class EduMasterDataService {
     public Campus campus(String campusId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_campus WHERE tenant_id = ? AND id = ?", tenantId, campusId);
+                "SELECT id, tenant_id, campus_no, name, city, address, contact_name, contact_phone, status, "
+                        + "created_at, updated_at WHERE tenant_id = ? AND id = ?", tenantId, campusId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }
@@ -105,7 +107,8 @@ public class EduMasterDataService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Semester> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_semester" + where
+                "SELECT id, tenant_id, term, name, school_year, start_date, end_date, status, is_current, "
+                        + "created_at, updated_at" + where
                         + " ORDER BY start_date DESC, term LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::toSemester).toList();
         return page(items, total, currentPage, pageSize);
@@ -114,7 +117,8 @@ public class EduMasterDataService {
     public Semester semester(String semesterId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_semester WHERE tenant_id = ? AND id = ?", tenantId, semesterId);
+                "SELECT id, tenant_id, term, name, school_year, start_date, end_date, status, is_current, "
+                        + "created_at, updated_at WHERE tenant_id = ? AND id = ?", tenantId, semesterId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }
@@ -144,8 +148,8 @@ public class EduMasterDataService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Grade> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_grade" + where + " ORDER BY entry_year DESC, grade_code"
-                        + " LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, grade_code, name, level, entry_year, status, created_at, updated_at"
+                        + where + " ORDER BY entry_year DESC, grade_code LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::toGrade).toList();
         return page(items, total, currentPage, pageSize);
     }
@@ -153,7 +157,8 @@ public class EduMasterDataService {
     public Grade grade(String gradeId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_grade WHERE tenant_id = ? AND id = ?", tenantId, gradeId);
+                "SELECT id, tenant_id, grade_code, name, level, entry_year, status, created_at, "
+                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, gradeId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }
@@ -190,7 +195,9 @@ public class EduMasterDataService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Course> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_course" + where + " ORDER BY course_code LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, course_code, name, credits, total_hours, theory_hours, practice_hours, "
+                        + "course_type, assessment_type, department_id, is_active, remark, version, created_by, "
+                        + "created_at, updated_at" + where + " ORDER BY course_code LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::toCourse).toList();
         return page(items, total, currentPage, pageSize);
     }
@@ -198,7 +205,9 @@ public class EduMasterDataService {
     public Course course(String courseId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_course WHERE tenant_id = ? AND id = ?", tenantId, courseId);
+                "SELECT id, tenant_id, course_code, name, credits, total_hours, theory_hours, practice_hours, "
+                        + "course_type, assessment_type, department_id, is_active, remark, version, created_by, "
+                        + "created_at, updated_at WHERE tenant_id = ? AND id = ?", tenantId, courseId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }
@@ -238,7 +247,10 @@ public class EduMasterDataService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<ClassInfo> items = EduRows.query(jdbc,
-                "SELECT * FROM edu_class" + where + " ORDER BY class_no LIMIT ? OFFSET ?",
+                "SELECT id, tenant_id, class_no, class_name, class_type, term, course_id, teaching_plan_id, "
+                        + "teacher_id, teacher_name, campus_id, department_id, major_code, grade, capacity, "
+                        + "student_count, status, publish_status, head_teacher_id, version, created_by, created_at, "
+                        + "updated_at" + where + " ORDER BY class_no LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::toClass).toList();
         return page(items, total, currentPage, pageSize);
     }
@@ -246,7 +258,10 @@ public class EduMasterDataService {
     public ClassInfo clazz(String classId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,
-                "SELECT * FROM edu_class WHERE tenant_id = ? AND id = ?", tenantId, classId);
+                "SELECT id, tenant_id, class_no, class_name, class_type, term, course_id, teaching_plan_id, "
+                        + "teacher_id, teacher_name, campus_id, department_id, major_code, grade, capacity, "
+                        + "student_count, status, publish_status, head_teacher_id, version, created_by, created_at, "
+                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, classId);
         if (row == null) {
             throw EduErrors.academicNotFound();
         }

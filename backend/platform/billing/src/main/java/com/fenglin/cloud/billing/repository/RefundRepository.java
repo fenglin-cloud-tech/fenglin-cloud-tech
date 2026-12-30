@@ -32,33 +32,43 @@ public class RefundRepository {
     }
 
     public Optional<RefundRow> find(String refundId) {
-        return jdbc.query("SELECT * FROM billing_refund WHERE refund_id = ?",
+        return jdbc.query("SELECT refund_id, tenant_id, subscription_id, adjustment_id, bill_id, refund_no, channel, "
+                + "amount, currency, status, reason, reference_no, requested_by, idempotency_key, requested_at, "
+                + "approved_at, paid_at, updated_at WHERE refund_id = ?",
                 (rs, i) -> map(rs), refundId).stream().findFirst();
     }
 
     public Optional<RefundRow> findByIdem(String subscriptionId, String idempotencyKey) {
         return jdbc.query("""
-                        SELECT * FROM billing_refund
+                        SELECT refund_id, tenant_id, subscription_id, adjustment_id, bill_id, refund_no, channel,
+                               amount, currency, status, reason, reference_no, requested_by, idempotency_key,
+                               requested_at, approved_at, paid_at, updated_at
                         WHERE subscription_id = ? AND idempotency_key = ?
                         """, (rs, i) -> map(rs), subscriptionId, idempotencyKey).stream().findFirst();
     }
 
     public Optional<RefundRow> findByAdjustment(String adjustmentId) {
         return jdbc.query("""
-                        SELECT * FROM billing_refund
+                        SELECT refund_id, tenant_id, subscription_id, adjustment_id, bill_id, refund_no, channel,
+                               amount, currency, status, reason, reference_no, requested_by, idempotency_key,
+                               requested_at, approved_at, paid_at, updated_at
                         WHERE adjustment_id = ? AND status <> 'CANCELLED'
                         ORDER BY requested_at DESC
                         """, (rs, i) -> map(rs), adjustmentId).stream().findFirst();
     }
 
     public List<RefundRow> byBill(String billId) {
-        return jdbc.query("SELECT * FROM billing_refund WHERE bill_id = ? ORDER BY requested_at DESC",
+        return jdbc.query("SELECT refund_id, tenant_id, subscription_id, adjustment_id, bill_id, refund_no, channel, "
+                + "amount, currency, status, reason, reference_no, requested_by, idempotency_key, requested_at, "
+                + "approved_at, paid_at, updated_at WHERE bill_id = ? ORDER BY requested_at DESC",
                 (rs, i) -> map(rs), billId);
     }
 
     public List<RefundRow> list(String tenantId, int offset, int limit) {
         return jdbc.query("""
-                SELECT * FROM billing_refund WHERE tenant_id = ?
+                SELECT refund_id, tenant_id, subscription_id, adjustment_id, bill_id, refund_no, channel, amount,
+                       currency, status, reason, reference_no, requested_by, idempotency_key, requested_at,
+                       approved_at, paid_at, updated_at WHERE tenant_id = ?
                 ORDER BY requested_at DESC LIMIT ? OFFSET ?
                 """, (rs, i) -> map(rs), tenantId, limit, offset);
     }

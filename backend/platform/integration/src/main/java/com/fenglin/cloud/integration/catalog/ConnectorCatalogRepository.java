@@ -35,7 +35,8 @@ public class ConnectorCatalogRepository {
         String where = where(domain, protocol, direction, args);
         args.add(limit);
         args.add(offset);
-        return jdbc.query("SELECT * FROM connector_definition " + where
+        return jdbc.query("SELECT connector_code, name, vendor, domain, protocol, direction, auth_types, version, "
+                + "certification, status, description, objects_json, object_count, created_at " + where
                         + " ORDER BY connector_code LIMIT ? OFFSET ?",
                 this::map, args.toArray());
     }
@@ -49,7 +50,9 @@ public class ConnectorCatalogRepository {
     }
 
     public Optional<ConnectorDefinition> find(String connectorCode) {
-        return jdbc.query("SELECT * FROM connector_definition WHERE connector_code = ?",
+        return jdbc.query("SELECT connector_code, name, vendor, domain, protocol, direction, auth_types, version, "
+                + "certification, status, description, objects_json, object_count, "
+                + "created_at WHERE connector_code = ?",
                 this::map, connectorCode).stream().findFirst();
     }
 

@@ -68,7 +68,10 @@ public class PmSubcontractService {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
         return jdbc.query("""
-                        SELECT * FROM pm_subcontract WHERE tenant_id = ? AND project_id = ?
+                        SELECT id, tenant_id, project_id, subcontract_no, contract_id, supplier_id, supplier_name,
+                               name, contract_amount, retention_rate, measured_amount, settled_amount, signed_on,
+                               status, remark, created_by, created_at,
+                               updated_at WHERE tenant_id = ? AND project_id = ?
                         ORDER BY subcontract_no
                         """, PmConstructionRepository.SUBCONTRACT_MAPPER, tenantId, projectId)
                 .stream().map(this::toSubcontract).toList();
@@ -148,7 +151,9 @@ public class PmSubcontractService {
         SubcontractRow subcontract = requireSubcontractRow(tenantId, subcontractId);
         projectService.requireProject(tenantId, subcontract.projectId());
         return jdbc.query("""
-                        SELECT * FROM pm_subcontract_measurement
+                        SELECT id, tenant_id, project_id, subcontract_id, measure_no, period_no, quantity, amount,
+                               retention_amount, payable_amount, status, measured_on, remark, created_by, created_at,
+                               updated_at
                         WHERE tenant_id = ? AND subcontract_id = ? ORDER BY period_no DESC
                         """, PmConstructionRepository.SUBCONTRACT_MEASUREMENT_MAPPER, tenantId,
                         subcontractId).stream().map(this::toMeasurement).toList();
@@ -233,7 +238,9 @@ public class PmSubcontractService {
         SubcontractRow subcontract = requireSubcontractRow(tenantId, subcontractId);
         projectService.requireProject(tenantId, subcontract.projectId());
         return jdbc.query("""
-                        SELECT * FROM pm_subcontract_settlement
+                        SELECT id, tenant_id, project_id, subcontract_id, settlement_no, period_no, amount,
+                               deduction_amount, retention_rate, retention_amount, payable_amount, status,
+                               confirmed_by, confirmed_at, remark, created_by, created_at, updated_at
                         WHERE tenant_id = ? AND subcontract_id = ? ORDER BY period_no DESC
                         """, PmConstructionRepository.SUBCONTRACT_SETTLEMENT_MAPPER, tenantId,
                         subcontractId).stream().map(this::toSettlement).toList();
@@ -376,7 +383,9 @@ public class PmSubcontractService {
     }
 
     private SubcontractRow requireSubcontractRow(String tenantId, String subcontractId) {
-        return jdbc.query("SELECT * FROM pm_subcontract WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, project_id, subcontract_no, contract_id, supplier_id, "
+                + "supplier_name, name, contract_amount, retention_rate, measured_amount, settled_amount, signed_on, "
+                + "status, remark, created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?",
                         PmConstructionRepository.SUBCONTRACT_MAPPER, tenantId, subcontractId)
                 .stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("分包合同不存在：" + subcontractId));
@@ -384,7 +393,9 @@ public class PmSubcontractService {
 
     private SubcontractMeasurementRow requireMeasurementRow(String tenantId, String measurementId) {
         return jdbc.query("""
-                        SELECT * FROM pm_subcontract_measurement WHERE tenant_id = ? AND id = ?
+                        SELECT id, tenant_id, project_id, subcontract_id, measure_no, period_no, quantity, amount,
+                               retention_amount, payable_amount, status, measured_on, remark, created_by, created_at,
+                               updated_at WHERE tenant_id = ? AND id = ?
                         """, PmConstructionRepository.SUBCONTRACT_MEASUREMENT_MAPPER, tenantId,
                         measurementId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("分包计量不存在：" + measurementId));
@@ -392,7 +403,10 @@ public class PmSubcontractService {
 
     private SubcontractSettlementRow requireSettlementRow(String tenantId, String settlementId) {
         return jdbc.query("""
-                        SELECT * FROM pm_subcontract_settlement WHERE tenant_id = ? AND id = ?
+                        SELECT id, tenant_id, project_id, subcontract_id, settlement_no, period_no, amount,
+                               deduction_amount, retention_rate, retention_amount, payable_amount, status,
+                               confirmed_by, confirmed_at, remark, created_by, created_at,
+                               updated_at WHERE tenant_id = ? AND id = ?
                         """, PmConstructionRepository.SUBCONTRACT_SETTLEMENT_MAPPER, tenantId,
                         settlementId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("分包结算不存在：" + settlementId));

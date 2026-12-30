@@ -38,25 +38,37 @@ public class AdjustmentRepository {
     }
 
     public Optional<AdjustmentRow> find(String adjustmentId) {
-        return jdbc.query("SELECT * FROM billing_adjustment WHERE adjustment_id = ?",
+        return jdbc.query("SELECT adjustment_id, tenant_id, subscription_id, adjustment_no, adjustment_type, reason, "
+                + "currency, credit_amount, charge_amount, tax_amount, net_amount, status, bill_id, effective_at, "
+                + "period_start, period_end, idempotency_key, created_by, created_at, "
+                + "updated_at WHERE adjustment_id = ?",
                 (rs, i) -> map(rs), adjustmentId).stream().findFirst();
     }
 
     public Optional<AdjustmentRow> findByIdem(String subscriptionId, String idempotencyKey) {
         return jdbc.query("""
-                        SELECT * FROM billing_adjustment
+                        SELECT adjustment_id, tenant_id, subscription_id, adjustment_no, adjustment_type, reason,
+                               currency, credit_amount, charge_amount, tax_amount, net_amount, status, bill_id,
+                               effective_at, period_start, period_end, idempotency_key, created_by, created_at,
+                               updated_at
                         WHERE subscription_id = ? AND idempotency_key = ?
                         """, (rs, i) -> map(rs), subscriptionId, idempotencyKey).stream().findFirst();
     }
 
     public List<AdjustmentRow> byBill(String billId) {
-        return jdbc.query("SELECT * FROM billing_adjustment WHERE bill_id = ? ORDER BY created_at",
+        return jdbc.query("SELECT adjustment_id, tenant_id, subscription_id, adjustment_no, adjustment_type, reason, "
+                + "currency, credit_amount, charge_amount, tax_amount, net_amount, status, bill_id, effective_at, "
+                + "period_start, period_end, idempotency_key, created_by, created_at, "
+                + "updated_at WHERE bill_id = ? ORDER BY created_at",
                 (rs, i) -> map(rs), billId);
     }
 
     public List<AdjustmentRow> list(String tenantId, int offset, int limit) {
         return jdbc.query("""
-                SELECT * FROM billing_adjustment WHERE tenant_id = ?
+                SELECT adjustment_id, tenant_id, subscription_id, adjustment_no, adjustment_type, reason, currency,
+                       credit_amount, charge_amount, tax_amount, net_amount, status, bill_id, effective_at,
+                       period_start, period_end, idempotency_key, created_by, created_at,
+                       updated_at WHERE tenant_id = ?
                 ORDER BY created_at DESC LIMIT ? OFFSET ?
                 """, (rs, i) -> map(rs), tenantId, limit, offset);
     }
@@ -93,7 +105,8 @@ public class AdjustmentRepository {
 
     public List<AdjustmentLineRow> lines(String adjustmentId) {
         return jdbc.query("""
-                SELECT * FROM billing_adjustment_line WHERE adjustment_id = ? ORDER BY sort_order
+                SELECT line_id, adjustment_id, line_type, description, quantity, unit_price, amount, tax_rate,
+                       tax_amount, sort_order WHERE adjustment_id = ? ORDER BY sort_order
                 """, (rs, i) -> new AdjustmentLineRow(rs.getString("line_id"),
                 rs.getString("line_type"), rs.getString("description"),
                 rs.getBigDecimal("quantity"), rs.getBigDecimal("unit_price"),

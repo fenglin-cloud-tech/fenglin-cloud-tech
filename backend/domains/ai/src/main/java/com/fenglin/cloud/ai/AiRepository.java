@@ -64,7 +64,9 @@ public class AiRepository {
     // ---------------------------------------------------------------- 预测模型
 
     public List<ModelProfile> findModelProfiles(String tenantId, String targetType) {
-        StringBuilder sql = new StringBuilder("SELECT * FROM ai_model_profile WHERE tenant_id = ?");
+        StringBuilder sql = new StringBuilder("SELECT id, tenant_id, code, name, target_type, algorithm, "
+                + "window_size, alpha, confidence_level, min_history_points, status, description, model_version, "
+                + "updated_by, created_at, updated_at WHERE tenant_id = ?");
         List<Object> params = new ArrayList<>();
         params.add(tenantId);
         if (targetType != null && !targetType.isBlank()) {
@@ -77,7 +79,9 @@ public class AiRepository {
 
     public Optional<ModelProfile> findModelProfile(String tenantId, String idOrCode) {
         return jdbc.query("""
-                        SELECT * FROM ai_model_profile
+                        SELECT id, tenant_id, code, name, target_type, algorithm, window_size, alpha,
+                               confidence_level, min_history_points, status, description, model_version, updated_by,
+                               created_at, updated_at
                         WHERE tenant_id = ? AND (id = ? OR code = ?)
                         """,
                 (rs, i) -> mapModelProfile(rs), tenantId, idOrCode, idOrCode).stream().findFirst();
@@ -86,7 +90,9 @@ public class AiRepository {
     public Optional<ModelProfile> findModelProfileByAlgorithm(String tenantId, String targetType,
                                                               String algorithm) {
         return jdbc.query("""
-                        SELECT * FROM ai_model_profile
+                        SELECT id, tenant_id, code, name, target_type, algorithm, window_size, alpha,
+                               confidence_level, min_history_points, status, description, model_version, updated_by,
+                               created_at, updated_at
                         WHERE tenant_id = ? AND target_type = ? AND algorithm = ? AND status = 'ACTIVE'
                         ORDER BY code LIMIT 1
                         """,
@@ -272,7 +278,11 @@ public class AiRepository {
     }
 
     public Optional<ForecastRun> findForecastRun(String tenantId, String runId) {
-        return jdbc.query("SELECT * FROM ai_forecast_run WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, run_no, target_type, subject_type, subject_id, subject_name, "
+                + "algorithm, model_code, horizon, period_from, period_to, history_points, backtest_points, "
+                + "confidence_level, mape, bias_rate, accuracy_rate, backtest_json, parameters_json, status, "
+                + "triggered_by, source_run_id, operator_id, operator_name, created_at, "
+                + "completed_at WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapForecastRun(rs), tenantId, runId).stream().findFirst();
     }
 
@@ -282,7 +292,10 @@ public class AiRepository {
         String where = forecastRunWhere(tenantId, targetType, subjectId, params);
         params.add(limit);
         params.add(offset);
-        return jdbc.query("SELECT * FROM ai_forecast_run" + where
+        return jdbc.query("SELECT id, tenant_id, run_no, target_type, subject_type, subject_id, subject_name, "
+                + "algorithm, model_code, horizon, period_from, period_to, history_points, backtest_points, "
+                + "confidence_level, mape, bias_rate, accuracy_rate, backtest_json, parameters_json, status, "
+                + "triggered_by, source_run_id, operator_id, operator_name, created_at, completed_at" + where
                         + " ORDER BY created_at DESC, run_no DESC LIMIT ? OFFSET ?",
                 (rs, i) -> mapForecastRun(rs), params.toArray());
     }
@@ -312,7 +325,8 @@ public class AiRepository {
 
     public List<ForecastPoint> findForecastPoints(String tenantId, String runId) {
         return jdbc.query("""
-                        SELECT * FROM ai_forecast_point WHERE tenant_id = ? AND run_id = ?
+                        SELECT id, tenant_id, run_id, period, forecast_value, lower_bound, upper_bound, actual_value,
+                               created_at WHERE tenant_id = ? AND run_id = ?
                         ORDER BY period
                         """,
                 (rs, i) -> new ForecastPoint(rs.getString("period"),
@@ -323,7 +337,11 @@ public class AiRepository {
 
     public Optional<ForecastRun> findLatestRun(String tenantId, String targetType) {
         return jdbc.query("""
-                        SELECT * FROM ai_forecast_run WHERE tenant_id = ? AND target_type = ?
+                        SELECT id, tenant_id, run_no, target_type, subject_type, subject_id, subject_name, algorithm,
+                               model_code, horizon, period_from, period_to, history_points, backtest_points,
+                               confidence_level, mape, bias_rate, accuracy_rate, backtest_json, parameters_json,
+                               status, triggered_by, source_run_id, operator_id, operator_name, created_at,
+                               completed_at WHERE tenant_id = ? AND target_type = ?
                         ORDER BY created_at DESC LIMIT 1
                         """,
                 (rs, i) -> mapForecastRun(rs), tenantId, targetType).stream().findFirst();
@@ -367,7 +385,8 @@ public class AiRepository {
 
     public Optional<RiskModelRow> findRiskModel(String tenantId, String idOrCode) {
         return jdbc.query("""
-                        SELECT * FROM ai_risk_model
+                        SELECT id, tenant_id, code, name, risk_type, weights_json, thresholds_json, status,
+                               description, model_version, updated_by, created_at, updated_at
                         WHERE tenant_id = ? AND (id = ? OR code = ?)
                         """,
                 (rs, i) -> mapRiskModel(rs), tenantId, idOrCode, idOrCode).stream().findFirst();
@@ -375,7 +394,8 @@ public class AiRepository {
 
     public Optional<RiskModelRow> findRiskModelByType(String tenantId, String riskType) {
         return jdbc.query("""
-                        SELECT * FROM ai_risk_model
+                        SELECT id, tenant_id, code, name, risk_type, weights_json, thresholds_json, status,
+                               description, model_version, updated_by, created_at, updated_at
                         WHERE tenant_id = ? AND risk_type = ? AND status = 'ACTIVE'
                         ORDER BY code LIMIT 1
                         """,
@@ -422,13 +442,20 @@ public class AiRepository {
             params.add(like);
         }
         where.append(" ORDER BY score DESC, customer_id");
-        return jdbc.query("SELECT * FROM ai_churn_score" + where,
+        return jdbc.query("SELECT id, tenant_id, customer_id, customer_name, region, level, score, activity_score, "
+                + "frequency_score, decline_score, complaint_score, order_count_recent, order_count_previous, "
+                + "amount_recent, amount_previous, complaint_count, ticket_count, last_order_period, features_json, "
+                + "model_code, evaluated_at, created_at, updated_at" + where,
                 (rs, i) -> mapChurn(rs), params.toArray());
     }
 
     public Optional<ChurnScore> findChurnScore(String tenantId, String customerId) {
         return jdbc.query("""
-                        SELECT * FROM ai_churn_score WHERE tenant_id = ? AND customer_id = ?
+                        SELECT id, tenant_id, customer_id, customer_name, region, level, score, activity_score,
+                               frequency_score, decline_score, complaint_score, order_count_recent,
+                               order_count_previous, amount_recent, amount_previous, complaint_count, ticket_count,
+                               last_order_period, features_json, model_code, evaluated_at, created_at,
+                               updated_at WHERE tenant_id = ? AND customer_id = ?
                         """,
                 (rs, i) -> mapChurn(rs), tenantId, customerId).stream().findFirst();
     }
@@ -499,7 +526,9 @@ public class AiRepository {
         }
         where.append(" ORDER BY detected_at DESC, period DESC LIMIT ?");
         params.add(limit);
-        return jdbc.query("SELECT * FROM ai_anomaly_point" + where,
+        return jdbc.query("SELECT id, tenant_id, series_type, subject_id, subject_name, period, actual_value, "
+                + "expected_value, deviation_rate, zscore, direction, severity, method, detected_at, "
+                + "created_at" + where,
                 (rs, i) -> mapAnomaly(rs), params.toArray());
     }
 
@@ -585,12 +614,14 @@ public class AiRepository {
             params.add(riskType.trim().toUpperCase());
         }
         where.append(" ORDER BY detected_at DESC, alert_no DESC");
-        return jdbc.query("SELECT * FROM ai_risk_alert" + where,
+        return jdbc.query("SELECT id, tenant_id, alert_no, risk_type, source_id, subject_id, subject_name, level, "
+                + "title, detail, status, detected_at, acked_by, acked_at, created_at" + where,
                 (rs, i) -> mapAlert(rs), params.toArray());
     }
 
     public Optional<RiskAlert> findAlert(String tenantId, String alertId) {
-        return jdbc.query("SELECT * FROM ai_risk_alert WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, alert_no, risk_type, source_id, subject_id, subject_name, level, "
+                + "title, detail, status, detected_at, acked_by, acked_at, created_at WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapAlert(rs), tenantId, alertId).stream().findFirst();
     }
 
@@ -629,12 +660,15 @@ public class AiRepository {
             params.add(docType.trim().toUpperCase());
         }
         where.append(" ORDER BY doc_type, rule_type, code");
-        return jdbc.query("SELECT * FROM ai_review_rule" + where,
+        return jdbc.query("SELECT id, tenant_id, code, name, doc_type, rule_type, severity, threshold_value, "
+                + "threshold_text, suggestion, status, description, updated_by, created_at, updated_at" + where,
                 (rs, i) -> mapRule(rs), params.toArray());
     }
 
     public Optional<ReviewRule> findRule(String tenantId, String ruleId) {
-        return jdbc.query("SELECT * FROM ai_review_rule WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, code, name, doc_type, rule_type, severity, threshold_value, "
+                + "threshold_text, suggestion, status, description, updated_by, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapRule(rs), tenantId, ruleId).stream().findFirst();
     }
 
@@ -686,13 +720,21 @@ public class AiRepository {
     }
 
     public Optional<ReviewCase> findCase(String tenantId, String caseId) {
-        return jdbc.query("SELECT * FROM ai_review_case WHERE tenant_id = ? AND id = ?",
+        return jdbc.query("SELECT id, tenant_id, case_no, doc_type, doc_id, doc_no, title, applicant_id, "
+                + "applicant_name, department, amount, currency, vendor_id, vendor_name, vendor_risk_level, "
+                + "attachment_count, tax_rate, status, risk_score, risk_level, model_code, recommendation, "
+                + "submitted_at, reviewed_at, reviewer_id, reviewer_name, decision, review_comment, created_at, "
+                + "updated_at WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapCase(rs), tenantId, caseId).stream().findFirst();
     }
 
     public Optional<ReviewCase> findCaseByDoc(String tenantId, String docType, String docId) {
         return jdbc.query("""
-                        SELECT * FROM ai_review_case
+                        SELECT id, tenant_id, case_no, doc_type, doc_id, doc_no, title, applicant_id, applicant_name,
+                               department, amount, currency, vendor_id, vendor_name, vendor_risk_level,
+                               attachment_count, tax_rate, status, risk_score, risk_level, model_code,
+                               recommendation, submitted_at, reviewed_at, reviewer_id, reviewer_name, decision,
+                               review_comment, created_at, updated_at
                         WHERE tenant_id = ? AND doc_type = ? AND doc_id = ?
                         """,
                 (rs, i) -> mapCase(rs), tenantId, docType, docId).stream().findFirst();
@@ -704,7 +746,11 @@ public class AiRepository {
         String where = caseWhere(tenantId, docType, status, riskLevel, params);
         params.add(limit);
         params.add(offset);
-        return jdbc.query("SELECT * FROM ai_review_case" + where
+        return jdbc.query("SELECT id, tenant_id, case_no, doc_type, doc_id, doc_no, title, applicant_id, "
+                + "applicant_name, department, amount, currency, vendor_id, vendor_name, vendor_risk_level, "
+                + "attachment_count, tax_rate, status, risk_score, risk_level, model_code, recommendation, "
+                + "submitted_at, reviewed_at, reviewer_id, reviewer_name, decision, review_comment, created_at, "
+                + "updated_at" + where
                         + " ORDER BY submitted_at DESC, case_no DESC LIMIT ? OFFSET ?",
                 (rs, i) -> mapCase(rs), params.toArray());
     }
@@ -747,7 +793,11 @@ public class AiRepository {
                                                        String vendorName, BigDecimal amount,
                                                        Timestamp submittedAt, String excludeCaseId) {
         return jdbc.query("""
-                        SELECT * FROM ai_review_case
+                        SELECT id, tenant_id, case_no, doc_type, doc_id, doc_no, title, applicant_id, applicant_name,
+                               department, amount, currency, vendor_id, vendor_name, vendor_risk_level,
+                               attachment_count, tax_rate, status, risk_score, risk_level, model_code,
+                               recommendation, submitted_at, reviewed_at, reviewer_id, reviewer_name, decision,
+                               review_comment, created_at, updated_at
                         WHERE tenant_id = ? AND doc_type = ? AND vendor_name = ?
                           AND amount = ? AND id <> ? AND submitted_at < ?
                           AND submitted_at >= ?
@@ -809,7 +859,8 @@ public class AiRepository {
 
     public List<ReviewFinding> findFindings(String tenantId, String caseId) {
         return jdbc.query("""
-                        SELECT * FROM ai_review_finding WHERE tenant_id = ? AND case_id = ?
+                        SELECT id, tenant_id, case_id, rule_code, finding_type, severity, message, suggestion,
+                               evidence_json, source, created_at WHERE tenant_id = ? AND case_id = ?
                         ORDER BY created_at, rule_code
                         """,
                 (rs, i) -> new ReviewFinding(rs.getString("id"), rs.getString("rule_code"),
@@ -839,14 +890,17 @@ public class AiRepository {
             params.add(like);
         }
         where.append(" ORDER BY category, code");
-        return jdbc.query("SELECT * FROM ai_assistant_catalog" + where,
+        return jdbc.query("SELECT id, tenant_id, code, name, category, source_type, source_domain, metric_code, "
+                + "caliber, unit, keywords, source_version, status, created_at, updated_at" + where,
                 (rs, i) -> mapCatalog(rs), params.toArray());
     }
 
 
     public Optional<CatalogEntry> findCatalogByCode(String tenantId, String code) {
         return jdbc.query("""
-                        SELECT * FROM ai_assistant_catalog WHERE tenant_id = ? AND code = ?
+                        SELECT id, tenant_id, code, name, category, source_type, source_domain, metric_code, caliber,
+                               unit, keywords, source_version, status, created_at,
+                               updated_at WHERE tenant_id = ? AND code = ?
                         """,
                 (rs, i) -> mapCatalog(rs), tenantId, code).stream().findFirst();
     }
