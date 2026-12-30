@@ -32,9 +32,7 @@ public class TenantRoutingProperties {
     }
 
     /**
-     * 处理相关数据，入参依次为enabled 入参。
-     *
-     * @param enabled enabled 入参
+     * 设置是否启用多租户路由。
      */
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
@@ -45,9 +43,7 @@ public class TenantRoutingProperties {
     }
 
     /**
-     * 处理缓存，入参依次为缓存。
-     *
-     * @param cacheTtlSeconds 缓存
+     * 设置路由本地缓存有效期（秒）。
      */
     public void setCacheTtlSeconds(int cacheTtlSeconds) {
         this.cacheTtlSeconds = cacheTtlSeconds;
@@ -58,9 +54,7 @@ public class TenantRoutingProperties {
     }
 
     /**
-     * 处理缓存，入参依次为缓存。
-     *
-     * @param cacheMaxEntries 缓存
+     * 设置路由本地缓存条目上限。
      */
     public void setCacheMaxEntries(int cacheMaxEntries) {
         this.cacheMaxEntries = cacheMaxEntries;
@@ -71,9 +65,7 @@ public class TenantRoutingProperties {
     }
 
     /**
-     * 处理预算，入参依次为预算。
-     *
-     * @param globalConnectionBudget 预算
+     * 设置全局连接预算。
      */
     public void setGlobalConnectionBudget(int globalConnectionBudget) {
         this.globalConnectionBudget = globalConnectionBudget;
@@ -84,9 +76,7 @@ public class TenantRoutingProperties {
     }
 
     /**
-     * 处理租户，入参依次为租户。
-     *
-     * @param l1MaxConcurrentPerTenant 租户
+     * 设置 L1 共享实例单租户最大并发连接数。
      */
     public void setL1MaxConcurrentPerTenant(int l1MaxConcurrentPerTenant) {
         this.l1MaxConcurrentPerTenant = l1MaxConcurrentPerTenant;
@@ -97,9 +87,7 @@ public class TenantRoutingProperties {
     }
 
     /**
-     * 处理租户，入参依次为租户。
-     *
-     * @param l2MaxConcurrentPerTenant 租户
+     * 设置 L2/L3 独立实例单租户最大并发连接数。
      */
     public void setL2MaxConcurrentPerTenant(int l2MaxConcurrentPerTenant) {
         this.l2MaxConcurrentPerTenant = l2MaxConcurrentPerTenant;
@@ -110,9 +98,7 @@ public class TenantRoutingProperties {
     }
 
     /**
-     * 处理相关数据，入参依次为acquireTimeout 入参。
-     *
-     * @param acquireTimeout acquireTimeout 入参
+     * 设置获取租户连接的等待超时。
      */
     public void setAcquireTimeout(Duration acquireTimeout) {
         this.acquireTimeout = acquireTimeout;
@@ -123,9 +109,7 @@ public class TenantRoutingProperties {
     }
 
     /**
-     * 处理相关数据，入参依次为l2MaxPools 入参。
-     *
-     * @param l2MaxPools l2MaxPools 入参
+     * 设置 L2/L3 连接池数量上限。
      */
     public void setL2MaxPools(int l2MaxPools) {
         this.l2MaxPools = l2MaxPools;
@@ -136,9 +120,7 @@ public class TenantRoutingProperties {
     }
 
     /**
-     * 处理相关数据，入参依次为l2IdleTimeout 入参。
-     *
-     * @param l2IdleTimeout l2IdleTimeout 入参
+     * 设置 L2/L3 连接池空闲回收时长。
      */
     public void setL2IdleTimeout(Duration l2IdleTimeout) {
         this.l2IdleTimeout = l2IdleTimeout;
@@ -149,9 +131,7 @@ public class TenantRoutingProperties {
     }
 
     /**
-     * 处理相关数据，入参依次为l2PoolMaxSize 入参。
-     *
-     * @param l2PoolMaxSize l2PoolMaxSize 入参
+     * 设置 L2/L3 单池最大连接数。
      */
     public void setL2PoolMaxSize(int l2PoolMaxSize) {
         this.l2PoolMaxSize = l2PoolMaxSize;
@@ -162,9 +142,7 @@ public class TenantRoutingProperties {
     }
 
     /**
-     * 处理相关数据，入参依次为secrets 入参。
-     *
-     * @param secrets secrets 入参
+     * 设置 DSN 密文引用到明文的解析配置。
      */
     public void setSecrets(Map<String, String> secrets) {
         this.secrets = secrets;
