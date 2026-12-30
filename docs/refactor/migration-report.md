@@ -1,7 +1,9 @@
 # 结构迁移与 Java 包名统一报告
 
 - 分支：`refactor/handbook-structure`
-- 基线：`main` 最新提交（本报告中的「基线」均指迁移前状态）
+- 迁移提交：`cd2c786`（`refactor(structure): 按手册第 1 章迁移目录并统一 Java 包名`）
+- 基线：`main` 最新提交 `4d6d44c`（本报告中的「基线」均指迁移前状态；`main` 未改动）
+- 比对链接：https://github.com/fenglin-cloud-tech/fenglin-cloud-tech/compare/main...refactor/handbook-structure
 - 依据：《丰麟云创 SaaS 全生命周期标准化开发执行手册》第 1 章、《丰麟云创 Java 开发手册》包名规则 `com.fenglin.cloud.业务模块.子模块.层级`
 - 映射依据：`docs/refactor/migration-map.md`（先于迁移产出并提交）
 - 约束遵守：只改路径、包名与引用；**未改动 HTTP 接口路径、数据库 schema 与业务逻辑**；未推送 `main`、未合并
@@ -186,7 +188,7 @@ scripts/dev/stop-local.sh
 
 ## 7. 回滚
 
-本次变更全部在 `refactor/handbook-structure` 分支，未推送 `main`、未合并。回滚方式：
+本次变更全部在 `refactor/handbook-structure` 分支，未推送 `main`、未合并。推送后远端校验：`main` 仍为 `4d6d44c`，`refs/heads/refactor/handbook-structure` 为 `cd2c786`。回滚方式：
 
 ```bash
 git checkout main          # 回到迁移前基线
