@@ -1,4 +1,4 @@
-package com.fenglin.cloud.workbench;
+package com.fenglin.cloud.workbench.dao;
 
 import java.math.BigDecimal;
 import java.sql.ResultSet;
@@ -14,8 +14,8 @@ import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-import com.fenglin.cloud.workbench.WorkbenchDtos.MessageCounts;
-import com.fenglin.cloud.workbench.WorkbenchDtos.TodoCounts;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.MessageCounts;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.TodoCounts;
 
 /**
  * 工作台数据访问：所有查询显式带 tenant_id，与 PostgreSQL RLS 形成双保险。

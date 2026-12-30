@@ -1,4 +1,4 @@
-package com.fenglin.cloud.workbench;
+package com.fenglin.cloud.workbench.service;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -22,7 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.workbench.MessageCenterRepository.MessageViewRow;
+import com.fenglin.cloud.workbench.dao.MessageCenterRepository;
+import com.fenglin.cloud.workbench.dao.MessageCenterRepository.MessageViewRow;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos;
 
 /**
  * 消息中心（设计 03 §8）：投递去重、用户维度已读/归档、订阅偏好与频控。

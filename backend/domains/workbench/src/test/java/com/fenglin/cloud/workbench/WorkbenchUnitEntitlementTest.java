@@ -10,6 +10,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.fenglin.cloud.workbench.service.WorkbenchEntitlementClient;
+
 import static com.fenglin.cloud.workbench.WorkbenchTestSupport.as;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;

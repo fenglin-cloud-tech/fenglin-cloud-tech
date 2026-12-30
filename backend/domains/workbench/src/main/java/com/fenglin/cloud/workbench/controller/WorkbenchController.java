@@ -1,4 +1,4 @@
-package com.fenglin.cloud.workbench;
+package com.fenglin.cloud.workbench.controller;
 
 import java.time.Instant;
 import java.util.List;
@@ -17,16 +17,19 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.workbench.WorkbenchDtos.ActivityFeed;
-import com.fenglin.cloud.workbench.WorkbenchDtos.App;
-import com.fenglin.cloud.workbench.WorkbenchDtos.AppCatalog;
-import com.fenglin.cloud.workbench.WorkbenchDtos.LaunchResult;
-import com.fenglin.cloud.workbench.WorkbenchDtos.MessagePage;
-import com.fenglin.cloud.workbench.WorkbenchDtos.MessageReadResult;
-import com.fenglin.cloud.workbench.WorkbenchDtos.ReadAllResult;
-import com.fenglin.cloud.workbench.WorkbenchDtos.Summary;
-import com.fenglin.cloud.workbench.WorkbenchDtos.Todo;
-import com.fenglin.cloud.workbench.WorkbenchDtos.TodoReadResult;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.ActivityFeed;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.App;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.AppCatalog;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.LaunchResult;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.MessagePage;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.MessageReadResult;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.ReadAllResult;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.Summary;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.Todo;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.TodoReadResult;
+import com.fenglin.cloud.workbench.service.MessageCenterService;
+import com.fenglin.cloud.workbench.service.TodoStateMachineService;
+import com.fenglin.cloud.workbench.service.WorkbenchService;
 
 /**
  * 统一工作台对外接口，契约见 ecosystem/contracts/openapi/workbench.yaml。

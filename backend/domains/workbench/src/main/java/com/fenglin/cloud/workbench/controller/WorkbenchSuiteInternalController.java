@@ -1,4 +1,4 @@
-package com.fenglin.cloud.workbench;
+package com.fenglin.cloud.workbench.controller;
 
 import java.util.Map;
 
@@ -13,8 +13,9 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.workbench.WorkbenchSuiteInternalService.DisableRequest;
-import com.fenglin.cloud.workbench.WorkbenchSuiteInternalService.MaterializeRequest;
+import com.fenglin.cloud.workbench.service.WorkbenchSuiteInternalService;
+import com.fenglin.cloud.workbench.service.WorkbenchSuiteInternalService.DisableRequest;
+import com.fenglin.cloud.workbench.service.WorkbenchSuiteInternalService.MaterializeRequest;
 
 /**
  * 套件安装内部接口：按套件清单物化/停用工作台应用（设计 04 §2.3.1）。

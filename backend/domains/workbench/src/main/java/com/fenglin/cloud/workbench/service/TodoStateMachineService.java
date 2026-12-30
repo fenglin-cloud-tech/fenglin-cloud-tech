@@ -1,4 +1,4 @@
-package com.fenglin.cloud.workbench;
+package com.fenglin.cloud.workbench.service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -26,7 +26,9 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.workbench.TodoProjectionRepository.TodoRow;
+import com.fenglin.cloud.workbench.dao.TodoProjectionRepository;
+import com.fenglin.cloud.workbench.dao.TodoProjectionRepository.TodoRow;
+import com.fenglin.cloud.workbench.dto.UnifiedTodoDtos;
 
 /**
  * 统一待办状态机（设计 03 §7）：

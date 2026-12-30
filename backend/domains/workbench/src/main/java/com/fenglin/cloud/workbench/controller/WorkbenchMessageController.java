@@ -1,4 +1,4 @@
-package com.fenglin.cloud.workbench;
+package com.fenglin.cloud.workbench.controller;
 
 import java.util.Map;
 
@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos;
+import com.fenglin.cloud.workbench.service.MessageCenterService;
 
 /**
  * 消息中心接口：详情（打开即已读）、归档、订阅偏好与内部投递。

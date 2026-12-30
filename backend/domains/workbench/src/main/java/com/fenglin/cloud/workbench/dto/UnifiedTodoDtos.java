@@ -1,4 +1,4 @@
-package com.fenglin.cloud.workbench;
+package com.fenglin.cloud.workbench.dto;
 
 import java.math.BigDecimal;
 import java.time.Instant;

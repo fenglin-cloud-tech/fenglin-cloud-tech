@@ -1,4 +1,4 @@
-package com.fenglin.cloud.workbench;
+package com.fenglin.cloud.workbench.service;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -25,32 +25,34 @@ import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.workbench.WorkbenchDtos.Activity;
-import com.fenglin.cloud.workbench.WorkbenchDtos.ActivityFeed;
-import com.fenglin.cloud.workbench.WorkbenchDtos.App;
-import com.fenglin.cloud.workbench.WorkbenchDtos.AppCatalog;
-import com.fenglin.cloud.workbench.WorkbenchDtos.Approver;
-import com.fenglin.cloud.workbench.WorkbenchDtos.Attachment;
-import com.fenglin.cloud.workbench.WorkbenchDtos.DetailField;
-import com.fenglin.cloud.workbench.WorkbenchDtos.LaunchResult;
-import com.fenglin.cloud.workbench.WorkbenchDtos.Message;
-import com.fenglin.cloud.workbench.WorkbenchDtos.MessageCounts;
-import com.fenglin.cloud.workbench.WorkbenchDtos.MessagePage;
-import com.fenglin.cloud.workbench.WorkbenchDtos.MessageReadResult;
-import com.fenglin.cloud.workbench.WorkbenchDtos.ReadAllResult;
-import com.fenglin.cloud.workbench.WorkbenchDtos.Resolution;
-import com.fenglin.cloud.workbench.WorkbenchDtos.SourceApp;
-import com.fenglin.cloud.workbench.WorkbenchDtos.Summary;
-import com.fenglin.cloud.workbench.WorkbenchDtos.TimelineNode;
-import com.fenglin.cloud.workbench.WorkbenchDtos.Todo;
-import com.fenglin.cloud.workbench.WorkbenchDtos.TodoCounts;
-import com.fenglin.cloud.workbench.WorkbenchDtos.TodoDetail;
-import com.fenglin.cloud.workbench.WorkbenchDtos.TodoPage;
-import com.fenglin.cloud.workbench.WorkbenchDtos.TodoReadResult;
-import com.fenglin.cloud.workbench.WorkbenchRepository.ActivityRow;
-import com.fenglin.cloud.workbench.WorkbenchRepository.AppRow;
-import com.fenglin.cloud.workbench.WorkbenchRepository.MessageRow;
-import com.fenglin.cloud.workbench.WorkbenchRepository.TodoRow;
+import com.fenglin.cloud.workbench.dao.WorkbenchRepository;
+import com.fenglin.cloud.workbench.dao.WorkbenchRepository.ActivityRow;
+import com.fenglin.cloud.workbench.dao.WorkbenchRepository.AppRow;
+import com.fenglin.cloud.workbench.dao.WorkbenchRepository.MessageRow;
+import com.fenglin.cloud.workbench.dao.WorkbenchRepository.TodoRow;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.Activity;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.ActivityFeed;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.App;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.AppCatalog;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.Approver;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.Attachment;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.DetailField;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.LaunchResult;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.Message;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.MessageCounts;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.MessagePage;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.MessageReadResult;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.ReadAllResult;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.Resolution;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.SourceApp;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.Summary;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.TimelineNode;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.Todo;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.TodoCounts;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.TodoDetail;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.TodoPage;
+import com.fenglin.cloud.workbench.dto.WorkbenchDtos.TodoReadResult;
 
 /**
  * 工作台聚合服务：统一待办、消息中心、应用中心与首页统计。
@@ -720,7 +722,7 @@ public class WorkbenchService {
     /**
      * 首页“待办处理时限”默认按提交后 48 小时计算，供事件驱动生成的待办使用。
      */
-    static Instant defaultDueAt(Instant submittedAt) {
+    public static Instant defaultDueAt(Instant submittedAt) {
         return submittedAt == null ? null : submittedAt.plus(Duration.ofHours(48));
     }
 }

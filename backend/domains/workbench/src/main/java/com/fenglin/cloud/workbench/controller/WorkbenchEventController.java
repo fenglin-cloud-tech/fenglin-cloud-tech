@@ -1,4 +1,4 @@
-package com.fenglin.cloud.workbench;
+package com.fenglin.cloud.workbench.controller;
 
 import java.util.Map;
 
@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.InternalEndpoint;
+import com.fenglin.cloud.workbench.event.WorkbenchEventConsumer;
 
 /**
  * 内部事件入口：供事件总线 HTTP 适配器投递领域事件，不通过用户端网关暴露。

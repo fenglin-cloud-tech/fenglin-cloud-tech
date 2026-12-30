@@ -1,4 +1,4 @@
-package com.fenglin.cloud.workbench;
+package com.fenglin.cloud.workbench.service;
 
 import java.net.http.HttpClient;
 import java.time.Duration;

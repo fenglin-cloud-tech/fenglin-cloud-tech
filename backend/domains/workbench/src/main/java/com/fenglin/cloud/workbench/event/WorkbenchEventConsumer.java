@@ -1,4 +1,4 @@
-package com.fenglin.cloud.workbench;
+package com.fenglin.cloud.workbench.event;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -16,9 +16,11 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.EventEnvelope;
 import com.fenglin.cloud.eventbus.IdempotentEventHandler;
-import com.fenglin.cloud.workbench.WorkbenchRepository.ActivityRow;
-import com.fenglin.cloud.workbench.WorkbenchRepository.MessageRow;
-import com.fenglin.cloud.workbench.WorkbenchRepository.TodoRow;
+import com.fenglin.cloud.workbench.dao.WorkbenchRepository;
+import com.fenglin.cloud.workbench.dao.WorkbenchRepository.ActivityRow;
+import com.fenglin.cloud.workbench.dao.WorkbenchRepository.MessageRow;
+import com.fenglin.cloud.workbench.dao.WorkbenchRepository.TodoRow;
+import com.fenglin.cloud.workbench.service.WorkbenchService;
 
 /**
  * 工作台事件消费：把费用域报销事件投影为统一待办、消息与跨应用动态。

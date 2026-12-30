@@ -1,4 +1,4 @@
-package com.fenglin.cloud.workbench;
+package com.fenglin.cloud.workbench.dao;
 
 import java.sql.Timestamp;
 import java.time.Instant;

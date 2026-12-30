@@ -1,4 +1,4 @@
-package com.fenglin.cloud.workbench;
+package com.fenglin.cloud.workbench.service;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -19,7 +19,7 @@ import org.springframework.web.client.RestClient;
 import com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor;
 import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.workbench.TodoProjectionRepository.TodoRow;
+import com.fenglin.cloud.workbench.dao.TodoProjectionRepository.TodoRow;
 
 /**
  * 完成类动作必须回调源域（POST /api/internal/{domain}/todo-actions）：
