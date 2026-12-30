@@ -1,4 +1,4 @@
-package com.fenglin.cloud.authz;
+package com.fenglin.cloud.authz.controller;
 
 import java.util.List;
 
