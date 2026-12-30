@@ -1,4 +1,4 @@
-package com.fenglin.cloud.grc;
+package com.fenglin.cloud.grc.service;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -18,10 +18,12 @@ import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.grc.GrcDtos.Reminder;
-import com.fenglin.cloud.grc.GrcDtos.ReminderScanRequest;
-import com.fenglin.cloud.grc.GrcDtos.ReminderScanResult;
-import com.fenglin.cloud.grc.GrcRepository.ReminderRow;
+import com.fenglin.cloud.grc.dao.GrcRepository;
+import com.fenglin.cloud.grc.dao.GrcRepository.ReminderRow;
+import com.fenglin.cloud.grc.dto.GrcDtos.Reminder;
+import com.fenglin.cloud.grc.dto.GrcDtos.ReminderScanRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.ReminderScanResult;
+import com.fenglin.cloud.grc.event.GrcTopics;
 
 /**
  * 到期与续签提醒：扫描临近到期的履约中合同，生成提醒并发布

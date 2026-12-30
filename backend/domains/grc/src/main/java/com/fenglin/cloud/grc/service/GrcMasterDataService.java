@@ -1,4 +1,4 @@
-package com.fenglin.cloud.grc;
+package com.fenglin.cloud.grc.service;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -14,20 +14,21 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.grc.GrcDtos.Clause;
-import com.fenglin.cloud.grc.GrcDtos.ClauseRequest;
-import com.fenglin.cloud.grc.GrcDtos.ContractType;
-import com.fenglin.cloud.grc.GrcDtos.ContractTypeRequest;
-import com.fenglin.cloud.grc.GrcDtos.Counterparty;
-import com.fenglin.cloud.grc.GrcDtos.CounterpartyRequest;
-import com.fenglin.cloud.grc.GrcDtos.MetaOptions;
-import com.fenglin.cloud.grc.GrcDtos.Option;
-import com.fenglin.cloud.grc.GrcDtos.Template;
-import com.fenglin.cloud.grc.GrcDtos.TemplateRequest;
-import com.fenglin.cloud.grc.GrcRepository.ClauseRow;
-import com.fenglin.cloud.grc.GrcRepository.ContractTypeRow;
-import com.fenglin.cloud.grc.GrcRepository.CounterpartyRow;
-import com.fenglin.cloud.grc.GrcRepository.TemplateRow;
+import com.fenglin.cloud.grc.dao.GrcRepository;
+import com.fenglin.cloud.grc.dao.GrcRepository.ClauseRow;
+import com.fenglin.cloud.grc.dao.GrcRepository.ContractTypeRow;
+import com.fenglin.cloud.grc.dao.GrcRepository.CounterpartyRow;
+import com.fenglin.cloud.grc.dao.GrcRepository.TemplateRow;
+import com.fenglin.cloud.grc.dto.GrcDtos.Clause;
+import com.fenglin.cloud.grc.dto.GrcDtos.ClauseRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.ContractType;
+import com.fenglin.cloud.grc.dto.GrcDtos.ContractTypeRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.Counterparty;
+import com.fenglin.cloud.grc.dto.GrcDtos.CounterpartyRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.MetaOptions;
+import com.fenglin.cloud.grc.dto.GrcDtos.Option;
+import com.fenglin.cloud.grc.dto.GrcDtos.Template;
+import com.fenglin.cloud.grc.dto.GrcDtos.TemplateRequest;
 
 /**
  * 合同主数据：合同类型、条款库、合同模板（含模板条款）与相对方（客户/供应商/其他）。

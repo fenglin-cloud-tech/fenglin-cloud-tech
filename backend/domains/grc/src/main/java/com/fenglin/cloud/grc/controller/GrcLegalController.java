@@ -1,4 +1,4 @@
-package com.fenglin.cloud.grc;
+package com.fenglin.cloud.grc.controller;
 
 import java.util.List;
 
@@ -15,30 +15,31 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.CaseStageRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.CloseCaseRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.ConsultationAnswerRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.CreateLegalCaseRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.IpAsset;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.IpAssetRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LawFirm;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LawFirmRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.Lawyer;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LawyerRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalCase;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalCaseDetail;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalCasePage;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalConsultation;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalConsultationRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalFee;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalFeeRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalOverview;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalRecovery;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalRecoveryRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalRisk;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalRiskRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalRiskStatusRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.UpdateLegalCaseRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.CaseStageRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.CloseCaseRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.ConsultationAnswerRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.CreateLegalCaseRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.IpAsset;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.IpAssetRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LawFirm;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LawFirmRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.Lawyer;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LawyerRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LegalCase;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LegalCaseDetail;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LegalCasePage;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LegalConsultation;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LegalConsultationRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LegalFee;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LegalFeeRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LegalOverview;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LegalRecovery;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LegalRecoveryRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LegalRisk;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LegalRiskRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.LegalRiskStatusRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.UpdateLegalCaseRequest;
+import com.fenglin.cloud.grc.service.GrcLegalService;
 
 /**
  * 丰麟云合同·法务与诉讼（FL-GRC-02）对外接口，契约见 ecosystem/contracts/openapi/grc.yaml。

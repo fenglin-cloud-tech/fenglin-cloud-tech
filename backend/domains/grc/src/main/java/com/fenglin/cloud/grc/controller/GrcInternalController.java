@@ -1,4 +1,4 @@
-package com.fenglin.cloud.grc;
+package com.fenglin.cloud.grc.controller;
 
 import java.util.Map;
 
@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.InternalEndpoint;
+import com.fenglin.cloud.grc.service.GrcInternalService;
 
 /** 合同内部接口：供 CRM（合同 SoR = GRC）与跨域生效流程调用。 */
 @Tag(name = "治理合规 · GrcInternal")

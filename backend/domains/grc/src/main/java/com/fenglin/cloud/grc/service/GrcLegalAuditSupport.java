@@ -1,4 +1,4 @@
-package com.fenglin.cloud.grc;
+package com.fenglin.cloud.grc.service;
 
 import java.util.List;
 import java.util.Set;
@@ -6,7 +6,7 @@ import java.util.Set;
 /**
  * 法务与诉讼（GRC-02）、内控与审计（GRC-03）枚举字典与中文标签。
  */
-final class GrcLegalAuditSupport {
+public final class GrcLegalAuditSupport {
 
     static final Set<String> LAW_FIRM_GRADES = Set.of("A", "B", "C");
     static final Set<String> LAW_FIRM_STATUSES = Set.of("ACTIVE", "DISABLED");
@@ -14,7 +14,7 @@ final class GrcLegalAuditSupport {
 
     static final Set<String> CASE_TYPES = Set.of("LITIGATION", "ARBITRATION", "ENFORCEMENT",
             "LABOR", "OTHER");
-    static final List<String> CASE_STAGES = List.of("FILED", "TRIAL", "JUDGMENT", "ENFORCEMENT",
+    public static final List<String> CASE_STAGES = List.of("FILED", "TRIAL", "JUDGMENT", "ENFORCEMENT",
             "CLOSED");
     static final Set<String> CASE_RESULTS = Set.of("WIN", "LOSS", "PARTIAL", "SETTLEMENT");
 

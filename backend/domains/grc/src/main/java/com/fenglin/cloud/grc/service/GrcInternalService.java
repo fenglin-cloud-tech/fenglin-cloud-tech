@@ -1,4 +1,4 @@
-package com.fenglin.cloud.grc;
+package com.fenglin.cloud.grc.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.grc.event.GrcTopics;
 
 /**
  * GRC 合同跨域内部服务（C5/C6）：

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.grc;
+package com.fenglin.cloud.grc.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -17,7 +17,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
 /**
  * 合同域通用校验与工具方法：租户上下文、金额精度、日期与时间解析、状态与枚举字典。
  */
-final class GrcSupport {
+public final class GrcSupport {
 
     static final BigDecimal ZERO = new BigDecimal("0.00");
     static final String DEFAULT_CURRENCY = "CNY";
@@ -182,7 +182,13 @@ final class GrcSupport {
         return size;
     }
 
-    static int withinDays(String value) {
+    /**
+     * 处理相关数据。
+     *
+     * @param value value 入参
+     * @return 处理结果
+     */
+    public static int withinDays(String value) {
         int days = parseInt(value, 30, "withinDays");
         if (days < 1 || days > 365) {
             throw ApiException.badRequest("withinDays 取值范围为 1-365");

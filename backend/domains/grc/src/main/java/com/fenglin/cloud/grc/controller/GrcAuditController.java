@@ -1,4 +1,4 @@
-package com.fenglin.cloud.grc;
+package com.fenglin.cloud.grc.controller;
 
 import java.util.List;
 
@@ -14,31 +14,32 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.AuditFinding;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.AuditFindingRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.AuditOverview;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.AuditPlan;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.AuditPlanRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.AuditProject;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.AuditProjectRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.AuditRisk;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.AuditRiskRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.AuditWorkpaper;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.AuditWorkpaperRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.ControlPoint;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.ControlPointRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.ControlProcess;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.ControlProcessRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.Investigation;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.InvestigationCloseRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.InvestigationRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.MisconductReport;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.MisconductReportRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.Rectification;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.RectificationRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.RectificationSubmitRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.RectificationVerifyRequest;
-import com.fenglin.cloud.grc.GrcLegalAuditDtos.WorkpaperReviewRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.AuditFinding;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.AuditFindingRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.AuditOverview;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.AuditPlan;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.AuditPlanRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.AuditProject;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.AuditProjectRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.AuditRisk;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.AuditRiskRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.AuditWorkpaper;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.AuditWorkpaperRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.ControlPoint;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.ControlPointRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.ControlProcess;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.ControlProcessRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.Investigation;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.InvestigationCloseRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.InvestigationRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.MisconductReport;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.MisconductReportRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.Rectification;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.RectificationRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.RectificationSubmitRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.RectificationVerifyRequest;
+import com.fenglin.cloud.grc.dto.GrcLegalAuditDtos.WorkpaperReviewRequest;
+import com.fenglin.cloud.grc.service.GrcAuditService;
 
 /**
  * 丰麟云合同·内控与审计（FL-GRC-03）对外接口，契约见 ecosystem/contracts/openapi/grc.yaml。

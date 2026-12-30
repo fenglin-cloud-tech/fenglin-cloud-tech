@@ -1,4 +1,4 @@
-package com.fenglin.cloud.grc;
+package com.fenglin.cloud.grc.dto;
 
 import java.math.BigDecimal;
 import java.util.List;

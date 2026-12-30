@@ -1,4 +1,4 @@
-package com.fenglin.cloud.grc;
+package com.fenglin.cloud.grc.controller;
 
 import java.util.List;
 
@@ -15,34 +15,39 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.grc.GrcDtos.ApprovalRequest;
-import com.fenglin.cloud.grc.GrcDtos.ArchiveRequest;
-import com.fenglin.cloud.grc.GrcDtos.ChangeRequest;
-import com.fenglin.cloud.grc.GrcDtos.Clause;
-import com.fenglin.cloud.grc.GrcDtos.ClauseRequest;
-import com.fenglin.cloud.grc.GrcDtos.Contract;
-import com.fenglin.cloud.grc.GrcDtos.ContractDetail;
-import com.fenglin.cloud.grc.GrcDtos.ContractPage;
-import com.fenglin.cloud.grc.GrcDtos.ContractType;
-import com.fenglin.cloud.grc.GrcDtos.ContractTypeRequest;
-import com.fenglin.cloud.grc.GrcDtos.Counterparty;
-import com.fenglin.cloud.grc.GrcDtos.CounterpartyRequest;
-import com.fenglin.cloud.grc.GrcDtos.CreateContractRequest;
-import com.fenglin.cloud.grc.GrcDtos.GrcOverview;
-import com.fenglin.cloud.grc.GrcDtos.MetaOptions;
-import com.fenglin.cloud.grc.GrcDtos.Milestone;
-import com.fenglin.cloud.grc.GrcDtos.MilestoneCompleteRequest;
-import com.fenglin.cloud.grc.GrcDtos.MilestoneRequest;
-import com.fenglin.cloud.grc.GrcDtos.Reminder;
-import com.fenglin.cloud.grc.GrcDtos.ReminderScanRequest;
-import com.fenglin.cloud.grc.GrcDtos.ReminderScanResult;
-import com.fenglin.cloud.grc.GrcDtos.RenewRequest;
-import com.fenglin.cloud.grc.GrcDtos.SignRequest;
-import com.fenglin.cloud.grc.GrcDtos.SubmitRequest;
-import com.fenglin.cloud.grc.GrcDtos.Template;
-import com.fenglin.cloud.grc.GrcDtos.TemplateRequest;
-import com.fenglin.cloud.grc.GrcDtos.TerminateRequest;
-import com.fenglin.cloud.grc.GrcDtos.UpdateContractRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.ApprovalRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.ArchiveRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.ChangeRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.Clause;
+import com.fenglin.cloud.grc.dto.GrcDtos.ClauseRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.Contract;
+import com.fenglin.cloud.grc.dto.GrcDtos.ContractDetail;
+import com.fenglin.cloud.grc.dto.GrcDtos.ContractPage;
+import com.fenglin.cloud.grc.dto.GrcDtos.ContractType;
+import com.fenglin.cloud.grc.dto.GrcDtos.ContractTypeRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.Counterparty;
+import com.fenglin.cloud.grc.dto.GrcDtos.CounterpartyRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.CreateContractRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.GrcOverview;
+import com.fenglin.cloud.grc.dto.GrcDtos.MetaOptions;
+import com.fenglin.cloud.grc.dto.GrcDtos.Milestone;
+import com.fenglin.cloud.grc.dto.GrcDtos.MilestoneCompleteRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.MilestoneRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.Reminder;
+import com.fenglin.cloud.grc.dto.GrcDtos.ReminderScanRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.ReminderScanResult;
+import com.fenglin.cloud.grc.dto.GrcDtos.RenewRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.SignRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.SubmitRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.Template;
+import com.fenglin.cloud.grc.dto.GrcDtos.TemplateRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.TerminateRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.UpdateContractRequest;
+import com.fenglin.cloud.grc.service.GrcContractService;
+import com.fenglin.cloud.grc.service.GrcMasterDataService;
+import com.fenglin.cloud.grc.service.GrcMilestoneService;
+import com.fenglin.cloud.grc.service.GrcReminderService;
+import com.fenglin.cloud.grc.service.GrcSupport;
 
 /**
  * 丰麟云合同·合同全生命周期对外接口，契约见 ecosystem/contracts/openapi/grc.yaml。

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.grc;
+package com.fenglin.cloud.grc.service;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -14,10 +14,11 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.grc.GrcDtos.Milestone;
-import com.fenglin.cloud.grc.GrcDtos.MilestoneCompleteRequest;
-import com.fenglin.cloud.grc.GrcDtos.MilestoneRequest;
-import com.fenglin.cloud.grc.GrcRepository.MilestoneRow;
+import com.fenglin.cloud.grc.dao.GrcRepository;
+import com.fenglin.cloud.grc.dao.GrcRepository.MilestoneRow;
+import com.fenglin.cloud.grc.dto.GrcDtos.Milestone;
+import com.fenglin.cloud.grc.dto.GrcDtos.MilestoneCompleteRequest;
+import com.fenglin.cloud.grc.dto.GrcDtos.MilestoneRequest;
 
 /**
  * 履约里程碑：按合同维护交付/验收/结算节点，支持完成登记与逾期识别。
