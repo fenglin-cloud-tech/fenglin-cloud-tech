@@ -1,4 +1,4 @@
-package com.fenglin.cloud.tenant;
+package com.fenglin.cloud.tenant.event;
 
 import java.util.Map;
 

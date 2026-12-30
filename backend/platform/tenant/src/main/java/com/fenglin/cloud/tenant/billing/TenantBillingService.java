@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.tenant.TenantEventPublisher;
+import com.fenglin.cloud.tenant.event.TenantEventPublisher;
 import com.fenglin.cloud.tenant.suite.SuiteCatalog;
 import com.fenglin.cloud.tenant.suite.SuiteDtos.CreateTenantRequest;
 import com.fenglin.cloud.tenant.suite.SuiteInstallService;

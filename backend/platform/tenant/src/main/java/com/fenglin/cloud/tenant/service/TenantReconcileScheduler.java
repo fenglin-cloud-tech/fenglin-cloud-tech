@@ -1,4 +1,4 @@
-package com.fenglin.cloud.tenant;
+package com.fenglin.cloud.tenant.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

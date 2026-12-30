@@ -8,23 +8,23 @@ import java.util.Map;
  * {@code menus.yaml / roles.yaml / kpis.yaml / master-data/*} 解析得到。
  */
 public record SuiteDefinition(
-        String suiteCode,
-        String suiteName,
-        String industryCode,
-        String version,
-        String description,
-        String vendor,
-        String minPlatformVersion,
-        String status,
-        String sourcePath,
-        String checksum,
-        List<Unit> units,
-        List<Menu> menus,
-        List<Role> roles,
-        List<Kpi> kpis,
-        List<MasterData> masterData,
-        List<SampleDocument> sampleDocuments,
-        List<FeatureFlag> featureFlags) {
+                              String suiteCode,
+                              String suiteName,
+                              String industryCode,
+                              String version,
+                              String description,
+                              String vendor,
+                              String minPlatformVersion,
+                              String status,
+                              String sourcePath,
+                              String checksum,
+                              List<Unit> units,
+                              List<Menu> menus,
+                              List<Role> roles,
+                              List<Kpi> kpis,
+                              List<MasterData> masterData,
+                              List<SampleDocument> sampleDocuments,
+                              List<FeatureFlag> featureFlags) {
 
     /**
      * 租户平台记录，作为租户平台域内部传递的数据载体。

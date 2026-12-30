@@ -1,4 +1,4 @@
-package com.fenglin.cloud.tenant;
+package com.fenglin.cloud.tenant.service;
 
 import java.util.Map;
 import java.util.Optional;

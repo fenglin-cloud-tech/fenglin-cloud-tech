@@ -1,4 +1,4 @@
-package com.fenglin.cloud.tenant;
+package com.fenglin.cloud.tenant.controller;
 
 import java.util.Map;
 
@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.InternalEndpoint;
+import com.fenglin.cloud.tenant.event.BillingEventConsumer;
 
 /**
  * 内部事件入口（不通过网关暴露）：订阅状态变更驱动租户停用/恢复/过期。

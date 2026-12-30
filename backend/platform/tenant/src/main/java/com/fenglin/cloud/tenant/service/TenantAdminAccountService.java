@@ -1,4 +1,4 @@
-package com.fenglin.cloud.tenant;
+package com.fenglin.cloud.tenant.service;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -7,6 +7,7 @@ import java.time.Instant;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import com.fenglin.cloud.tenant.dao.TenantAdminAccountRepository;
 import com.fenglin.cloud.tenant.suite.SuiteDtos;
 import com.fenglin.cloud.tenant.suite.SuiteErrors;
 

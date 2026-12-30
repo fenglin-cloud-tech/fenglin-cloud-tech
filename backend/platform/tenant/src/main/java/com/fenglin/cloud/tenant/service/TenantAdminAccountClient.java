@@ -1,4 +1,4 @@
-package com.fenglin.cloud.tenant;
+package com.fenglin.cloud.tenant.service;
 
 /**
  * IAM 内部账号契约（租户开通调用）：创建租户管理员并取得一次性激活令牌。

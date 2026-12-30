@@ -1,4 +1,4 @@
-package com.fenglin.cloud.tenant;
+package com.fenglin.cloud.tenant.dao;
 
 import java.sql.Timestamp;
 import java.time.Instant;

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.tenant;
+package com.fenglin.cloud.tenant.controller;
 
 import java.time.Instant;
 import java.util.List;

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.tenant;
+package com.fenglin.cloud.tenant.event;
 
 import java.time.Clock;
 import java.time.Instant;

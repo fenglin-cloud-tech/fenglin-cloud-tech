@@ -1,4 +1,4 @@
-package com.fenglin.cloud.tenant;
+package com.fenglin.cloud.tenant.service.impl;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -15,6 +15,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.tenant.service.TenantAdminAccountClient;
 
 /**
  * IAM 内部账号 HTTP 适配：POST /api/internal/iam/accounts 建号并取激活令牌；

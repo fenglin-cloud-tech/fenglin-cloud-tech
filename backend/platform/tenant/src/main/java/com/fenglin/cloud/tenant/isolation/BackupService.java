@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 
 import com.fenglin.cloud.rls.dao.TenantDataSourceRegistry;
 import com.fenglin.cloud.rls.dto.TenantRoute;
-import com.fenglin.cloud.tenant.TenantEventPublisher;
+import com.fenglin.cloud.tenant.event.TenantEventPublisher;
 import com.fenglin.cloud.tenant.isolation.IsolationRepository.BackupRow;
 import com.fenglin.cloud.tenant.isolation.IsolationRepository.RouteRow;
 import com.fenglin.cloud.tenant.isolation.IsolationRepository.TenantRow;
