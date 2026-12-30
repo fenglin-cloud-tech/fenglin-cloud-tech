@@ -3485,11 +3485,11 @@
   --grc-color-4: #f2d9c1;
   --grc-color-5: rgba(176,106,53,0.24);
   --grc-color-6: rgba(201,133,71,0.7);
-  --grc-color-7: #7fc9a9;
+  --grc-color-7: #7bb5e9;
   --grc-color-8: #16262c;
   --grc-color-9: #d9b6ad;
   --grc-color-10: rgba(176,106,53,0.14);
-  --grc-color-11: #cbe4d8;
+  --grc-color-11: #a9d0f5;
   --grc-color-12: #ecd9b4;
   --grc-color-13: #eccac2;
   --grc-color-14: #cfe0ea;
@@ -3505,8 +3505,8 @@
   --grc-color-24: #e2bcae;
   --grc-color-25: #d9b6ae;
   --grc-color-26: #8d3023;
-  --grc-color-27: #b9d9cc;
-  --grc-color-28: #c4ddd2;
+  --grc-color-27: #a9d0f5;
+  --grc-color-28: #a9d0f5;
   --grc-color-29: #e5bdb3;
 }
 
@@ -3564,4 +3564,9 @@
 }
 .grc-top :where(.grc-logo, .grc-brand-mark, .grc-brand-seal) {
   color: var(--fl-color-text-inverse);
+}
+
+/* 深色侧栏内的焦点环改用亮青，保证在深蓝底色上可见（WCAG 1.4.11 ≥3:1） */
+.grc-side :focus-visible {
+  outline-color: var(--fl-color-brand-accent);
 }

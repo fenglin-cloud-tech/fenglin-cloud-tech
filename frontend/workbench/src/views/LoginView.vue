@@ -47,7 +47,7 @@ async function submit() {
         <li>统一身份、统一待办、统一消息、统一搜索</li>
         <li>多租户原生隔离，管理端与用户端分离</li>
       </ul>
-      <div style="color: #7fa6c4; font-size: 12px;">P0 工程骨架 v0.1 · 本地开发环境</div>
+      <div style="color: var(--fl-color-text-inverse-muted); font-size: 12px;">P0 工程骨架 v0.1 · 本地开发环境</div>
     </aside>
 
     <main class="login-panel">

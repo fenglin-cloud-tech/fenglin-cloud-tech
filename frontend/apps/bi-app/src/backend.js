@@ -489,7 +489,7 @@ function kpiValueOf(values, widget) {
 function seriesOf(widget, rows) {
   return [{
     name: text(widget.title, '系列'),
-    color: '#4ee1c1',
+    color: '#00c3d9',
     values: rows.map(row => numberOr(row.value))
   }]
 }
@@ -582,7 +582,7 @@ export function toDashboardDetail(payload, refreshWidgets = []) {
       items: pieRows.map((row, index) => ({
         label: text(row[text(pieWidget?.dimension)]),
         value: numberOr(row.value),
-        color: ['#4ee1c1', '#f5b45c', '#7aa2ff', '#f0709a', '#8b9bb4'][index % 5]
+        color: ['#00c3d9', '#f5b45c', '#7aa2ff', '#f0709a', '#8b9bb4'][index % 5]
       }))
     },
     table: {

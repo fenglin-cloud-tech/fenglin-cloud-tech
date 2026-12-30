@@ -4428,10 +4428,10 @@
   --oac-color-7: #b7cbd4;
   --oac-color-8: #dbe8ee;
   --oac-color-9: rgba(207,158,75,0.7);
-  --oac-color-10: #7fc9a9;
+  --oac-color-10: #7bb5e9;
   --oac-color-11: #d9ad5e;
-  --oac-color-12: #162a24;
-  --oac-color-13: #bfdccc;
+  --oac-color-12: #002d82;
+  --oac-color-13: #a9d0f5;
   --oac-color-14: #ead6ab;
   --oac-color-15: #bcd6e0;
   --oac-color-16: #e4d1ad;
@@ -4505,4 +4505,9 @@
 }
 .oac-top :where(.oac-logo, .oac-brand-mark, .oac-brand-seal) {
   color: var(--fl-color-text-inverse);
+}
+
+/* 深色侧栏内的焦点环改用亮青，保证在深蓝底色上可见（WCAG 1.4.11 ≥3:1） */
+.oac-side :focus-visible {
+  outline-color: var(--fl-color-brand-accent);
 }

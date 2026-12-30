@@ -14,8 +14,8 @@
   --bi-ink: var(--fl-color-text);
   --bi-ink-soft: #626975;
   --bi-muted: var(--fl-color-text-muted);
-  --bi-mint: #4ee1c1;
-  --bi-mint-deep: #1fae93;
+  --bi-mint: #00c3d9;
+  --bi-mint-deep: #00a9be;
   --bi-amber: #f5b45c;
   --bi-rose: #a54d6a;
   --bi-blue: #7aa2ff;
@@ -2744,10 +2744,10 @@
   --bi-bg-soft-rgb: 11, 17, 29;
   --bi-color-1: rgba(148,163,184,0.035);
   --bi-color-2: rgba(148,163,184,0.025);
-  --bi-color-3: #9ff0df;
+  --bi-color-3: #a9d0f5;
   --bi-color-4: rgba(148,163,184,0.28);
-  --bi-color-5: #158a75;
-  --bi-color-6: #06231d;
+  --bi-color-5: #005a9e;
+  --bi-color-6: #00206b;
   --bi-color-7: rgba(10,16,28,0.86);
   --bi-color-8: rgba(148,163,184,0.06);
   --bi-color-9: rgba(148,163,184,0.07);
@@ -2820,4 +2820,9 @@
 }
 .bi-top :where(.bi-logo, .bi-brand-mark, .bi-brand-seal) {
   color: var(--fl-color-text-inverse);
+}
+
+/* 深色侧栏内的焦点环改用亮青，保证在深蓝底色上可见（WCAG 1.4.11 ≥3:1） */
+.bi-side :focus-visible {
+  outline-color: var(--fl-color-brand-accent);
 }

@@ -6,9 +6,9 @@
 
 .tms-app {
   --tms-ink: var(--fl-color-text);
-  --tms-deep: #0a1917;
-  --tms-graphite: #122824;
-  --tms-graphite-2: #183531;
+  --tms-deep: #00206b;
+  --tms-graphite: #002d82;
+  --tms-graphite-2: #002d82;
   --tms-teal: var(--fl-color-brand);
   --tms-teal-soft: var(--fl-color-brand-soft);
   --tms-signal: #8c5a16;
@@ -2366,9 +2366,9 @@ textarea.tms-input {
   --tms-color-1: #955c17;
   --tms-color-2: #23180a;
   --tms-color-3: rgba(242,246,242,0.52);
-  --tms-color-4: #4fd1a1;
+  --tms-color-4: #3d8fcf;
   --tms-color-5: #f0c98f;
-  --tms-color-6: #9fe0cd;
+  --tms-color-6: #a9d0f5;
   --tms-color-7: rgba(79,209,161,0.3);
   --tms-color-8: rgba(242,246,242,0.62);
   --tms-color-9: rgba(242,246,242,0.5);
@@ -2376,36 +2376,36 @@ textarea.tms-input {
   --tms-color-11: rgba(4,16,14,0.4);
   --tms-color-12: #6fa8c4;
   --tms-color-13: #e46b5c;
-  --tms-color-14: #8fc9b6;
+  --tms-color-14: #7bb5e9;
   --tms-color-15: rgba(242,246,242,0.58);
   --tms-color-16: rgba(242,246,242,0.42);
   --tms-color-17: rgba(242,246,242,0.35);
-  --tms-color-18: #29564c;
+  --tms-color-18: #004a85;
   --tms-color-19: #f0b45f;
   --tms-color-20: #b97622;
   --tms-color-21: #24180a;
-  --tms-color-22: #23806f;
-  --tms-color-23: #166253;
-  --tms-color-24: #2a907c;
-  --tms-color-25: #176b5b;
+  --tms-color-22: #005a9e;
+  --tms-color-23: #003c6e;
+  --tms-color-24: #005a9e;
+  --tms-color-25: #004a85;
   --tms-color-26: #d8b6b1;
   --tms-color-27: #8f3227;
   --tms-color-28: #8d5a1a;
   --tms-color-29: #f0dfc3;
   --tms-color-30: #2c6383;
   --tms-color-31: #d6e6ef;
-  --tms-color-32: #14665a;
-  --tms-color-33: #c9e5dc;
-  --tms-color-34: #1d6b4f;
-  --tms-color-35: #cfe9db;
+  --tms-color-32: #003c6e;
+  --tms-color-33: #a9d0f5;
+  --tms-color-34: #004a85;
+  --tms-color-35: #d5e9fb;
   --tms-color-36: #f1d2cd;
   --tms-color-37: #26647f;
-  --tms-color-38: #6aa99a;
-  --tms-color-39: #163b33;
+  --tms-color-38: #3d8fcf;
+  --tms-color-39: #002d82;
   --tms-color-40: #f0d2cd;
-  --tms-color-41: #cfe3da;
-  --tms-color-42: #2f5b50;
-  --tms-color-43: #143a32;
+  --tms-color-41: #a9d0f5;
+  --tms-color-42: #004a85;
+  --tms-color-43: #002d82;
   --tms-color-44: rgba(6,20,17,0.72);
   --tms-color-45: rgba(233,244,239,0.72);
   --tms-color-46: rgba(233,244,239,0.4);
@@ -2470,4 +2470,9 @@ textarea.tms-input {
 }
 .tms-top :where(.tms-logo, .tms-brand-mark, .tms-brand-seal) {
   color: var(--fl-color-text-inverse);
+}
+
+/* 深色侧栏内的焦点环改用亮青，保证在深蓝底色上可见（WCAG 1.4.11 ≥3:1） */
+.tms-side :focus-visible {
+  outline-color: var(--fl-color-brand-accent);
 }

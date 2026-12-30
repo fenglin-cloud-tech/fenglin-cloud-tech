@@ -16,7 +16,7 @@
   --ai-muted: var(--fl-color-text-muted);
   --ai-violet: #8c7bff;
   --ai-violet-deep: #5b49d6;
-  --ai-cyan: #54e6d0;
+  --ai-cyan: #00c3d9;
   --ai-amber: #f6b95f;
   --ai-rose: #a5475e;
   --ai-blue: #6ea8ff;
@@ -3143,7 +3143,7 @@
   --ai-color-3: #cfc6ff;
   --ai-color-4: rgba(148,163,184,0.26);
   --ai-color-5: #34258f;
-  --ai-color-6: #a9f4e7;
+  --ai-color-6: #a9d0f5;
   --ai-color-7: #ffc0ce;
   --ai-color-8: rgba(148,163,184,0.045);
   --ai-color-9: rgba(148,163,184,0.07);
@@ -3151,11 +3151,11 @@
   --ai-color-11: #b5d1ff;
   --ai-color-12: #ffd79b;
   --ai-color-13: #ffb3c3;
-  --ai-color-14: #a9f3cf;
+  --ai-color-14: #a9d0f5;
   --ai-color-15: #7d6cf2;
   --ai-color-16: #6a58e2;
   --ai-color-17: rgba(148,163,184,0.06);
-  --ai-color-18: #9af3e3;
+  --ai-color-18: #a9d0f5;
   --ai-color-19: rgba(148,163,184,0.8);
   --ai-color-20: rgba(148,163,184,0.13);
   --ai-color-21: rgba(148,163,184,0.72);

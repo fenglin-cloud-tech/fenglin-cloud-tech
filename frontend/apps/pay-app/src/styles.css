@@ -2,15 +2,15 @@
 @import "../../../shared/design/index.css";
 /* 丰麟云人力·薪酬与个税：松墨绿 + 黄铜的薪酬账簿视觉体系 */
 .pay-app {
-  --pay-deep: #0a241f;
-  --pay-graphite: #123a31;
-  --pay-slate: #1c4b40;
+  --pay-deep: #00206b;
+  --pay-graphite: #002d82;
+  --pay-slate: #003c6e;
   --pay-brass: #856325;
   --pay-brass-bright: #866731;
   --pay-brass-soft: #f8f0e1;
   --pay-brass-line: #e6d2ac;
   --pay-ink: var(--fl-color-text);
-  --pay-body: #2d443d;
+  --pay-body: #003c6e;
   --pay-muted: var(--fl-color-text-muted);
   --pay-line: var(--fl-color-border);
   --pay-line-soft: var(--fl-color-border);
@@ -2566,21 +2566,21 @@
 .pay-app {
   --pay-brass-bright-rgb: 207, 158, 75;
   --pay-brass-rgb: 171, 127, 48;
-  --pay-color-1: #17453a;
+  --pay-color-1: #003c6e;
   --pay-color-2: #f3dfbe;
-  --pay-color-3: #7fc9a9;
+  --pay-color-3: #7bb5e9;
   --pay-color-4: #d9b6ad;
-  --pay-color-5: #16453a;
-  --pay-color-6: #1d5547;
+  --pay-color-5: #003c6e;
+  --pay-color-6: #003c6e;
   --pay-color-7: #f3e3c6;
   --pay-color-8: #7c6846;
-  --pay-color-9: #2c5c4d;
-  --pay-color-10: #4d8170;
-  --pay-color-11: #bcdccd;
+  --pay-color-9: #004a85;
+  --pay-color-10: #0068b3;
+  --pay-color-11: #a9d0f5;
   --pay-color-12: #e5bdb3;
-  --pay-color-13: #3f7263;
+  --pay-color-13: #005a9e;
   --pay-color-14: #f0dfc2;
-  --pay-color-15: #c8e2d7;
+  --pay-color-15: #a9d0f5;
   --pay-color-16: #ecd9b4;
   --pay-color-17: #eccac2;
   --pay-color-18: #cfe0e6;
@@ -2647,4 +2647,9 @@
 }
 .pay-top :where(.pay-logo, .pay-brand-mark, .pay-brand-seal) {
   color: var(--fl-color-text-inverse);
+}
+
+/* 深色侧栏内的焦点环改用亮青，保证在深蓝底色上可见（WCAG 1.4.11 ≥3:1） */
+.pay-side :focus-visible {
+  outline-color: var(--fl-color-brand-accent);
 }

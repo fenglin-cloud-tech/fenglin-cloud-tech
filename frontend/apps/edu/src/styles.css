@@ -5,8 +5,8 @@
 
 .edu-app {
   --edu-ink: var(--fl-color-text);
-  --edu-ink-soft: #2b3a36;
-  --edu-body: #38443f;
+  --edu-ink-soft: #003c6e;
+  --edu-body: #004a85;
   --edu-muted: var(--fl-color-text-muted);
   --edu-faint: var(--fl-color-text-muted);
   --edu-paper: #f4f1e8;
@@ -14,8 +14,8 @@
   --edu-card: var(--fl-color-surface);
   --edu-line: var(--fl-color-border);
   --edu-line-soft: var(--fl-color-border);
-  --edu-pine: #1f4a40;
-  --edu-pine-deep: #14332c;
+  --edu-pine: #003c6e;
+  --edu-pine-deep: #002d82;
   --edu-pine-soft: #e3ece6;
   --edu-vermilion: #b1422c;
   --edu-vermilion-soft: #f7e6e0;
@@ -1844,9 +1844,9 @@
   --edu-vermilion-rgb: 177, 66, 44;
   --edu-card-rgb: 255, 253, 248;
   --edu-pine-rgb: 31, 74, 64;
-  --edu-color-1: #173830;
-  --edu-color-2: #122a25;
-  --edu-color-3: #0e231f;
+  --edu-color-1: #002d82;
+  --edu-color-2: #002d82;
+  --edu-color-3: #00206b;
   --edu-color-4: #8c2f20;
   --edu-color-5: rgba(255,246,230,0.5);
   --edu-color-6: rgba(232,237,231,0.55);
@@ -1856,17 +1856,17 @@
   --edu-color-10: rgba(232,237,231,0.48);
   --edu-color-11: rgba(251,247,234,0.82);
   --edu-color-12: #e7d4ae;
-  --edu-color-13: #bdd9c9;
-  --edu-color-14: #235449;
-  --edu-color-15: #173d34;
-  --edu-color-16: #2a6154;
-  --edu-color-17: #163a32;
+  --edu-color-13: #a9d0f5;
+  --edu-color-14: #003c6e;
+  --edu-color-15: #002d82;
+  --edu-color-16: #004a85;
+  --edu-color-17: #002d82;
   --edu-color-18: #c05237;
   --edu-color-19: #9a3523;
   --edu-color-20: #8d3020;
   --edu-color-21: #ca5b40;
   --edu-color-22: #d9c398;
-  --edu-color-23: #c3ddcf;
+  --edu-color-23: #a9d0f5;
   --edu-color-24: #e8d4ae;
   --edu-color-25: #efcec6;
   --edu-color-26: #c7d9e2;
@@ -1875,14 +1875,14 @@
   --edu-color-29: #c9dbe4;
   --edu-color-30: #e8d5b2;
   --edu-color-31: #edccc4;
-  --edu-color-32: #c6dfd2;
+  --edu-color-32: #a9d0f5;
   --edu-color-33: #d0855f;
   --edu-color-34: #e8b9ac;
   --edu-color-35: #f5e8ce;
   --edu-color-36: #e3cda4;
   --edu-color-37: #ded6c6;
   --edu-color-38: rgba(15,27,24,0.44);
-  --edu-color-39: #1c352e;
+  --edu-color-39: #002d82;
   --edu-color-40: #d4a562;
   --edu-color-41: #e08a76;
   --edu-color-42: #3a2420;

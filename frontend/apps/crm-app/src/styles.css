@@ -1959,7 +1959,7 @@
   --crm-color-3: #f0c9a5;
   --crm-color-4: rgba(120,200,170,0.45);
   --crm-color-5: rgba(64,150,120,0.16);
-  --crm-color-6: #a9e0c8;
+  --crm-color-6: #a9d0f5;
   --crm-color-7: #f3e7d8;
   --crm-color-8: #2b4f6e;
   --crm-color-9: #1a3047;
@@ -1968,7 +1968,7 @@
   --crm-color-12: #a94e08;
   --crm-color-13: #b91c1c;
   --crm-color-14: rgba(148,163,184,0.28);
-  --crm-color-15: #14b8a6;
+  --crm-color-15: #0068b3;
   --crm-color-16: #b45309;
   --crm-color-17: #f59e0b;
   --crm-color-18: #ef4444;
@@ -2029,4 +2029,9 @@
 }
 .crm-top :where(.crm-logo, .crm-brand-mark, .crm-brand-seal) {
   color: var(--fl-color-text-inverse);
+}
+
+/* 深色侧栏内的焦点环改用亮青，保证在深蓝底色上可见（WCAG 1.4.11 ≥3:1） */
+.crm-side :focus-visible {
+  outline-color: var(--fl-color-brand-accent);
 }

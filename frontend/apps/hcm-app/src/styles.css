@@ -3898,13 +3898,13 @@
 /* 本应用保留的品牌/强调色（保持原始色值，仅收敛为变量） */
 .hcm-app {
   --hcm-danger-rgb: 192, 57, 43;
-  --hcm-color-1: #d8f1ec;
-  --hcm-color-2: #cfe2f1;
-  --hcm-color-3: #0c8a79;
+  --hcm-color-1: #d5e9fb;
+  --hcm-color-2: #dceaf7;
+  --hcm-color-3: #004a85;
   --hcm-color-4: #f3c9c4;
   --hcm-color-5: #8f2b21;
   --hcm-color-6: #cdd8e2;
-  --hcm-color-7: #2f8f8a;
+  --hcm-color-7: #005a9e;
   --hcm-color-8: #1f4f78;
   --hcm-color-9: #9c5d00;
   --hcm-color-10: #f1ddb0;
@@ -3914,7 +3914,7 @@
   --hcm-color-14: #d8e6f2;
   --hcm-color-15: #8fa9bf;
   --hcm-color-16: #ffb020;
-  --hcm-color-17: #2bd3b6;
+  --hcm-color-17: #0068b3;
   --hcm-color-18: #ff7a6b;
   --hcm-color-19: rgba(43,211,182,0.45);
   --hcm-color-20: rgba(255,122,107,0.55);

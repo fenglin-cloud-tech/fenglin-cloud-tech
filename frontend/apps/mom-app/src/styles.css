@@ -3715,7 +3715,7 @@
   --mom-color-5: #f0c9a5;
   --mom-color-6: rgba(120,200,170,0.45);
   --mom-color-7: rgba(64,150,120,0.16);
-  --mom-color-8: #a9e0c8;
+  --mom-color-8: #a9d0f5;
   --mom-color-9: #1e4a5f;
   --mom-color-10: #245a72;
   --mom-color-11: #2b6a86;
@@ -3730,14 +3730,14 @@
   --mom-color-20: #173f53;
   --mom-color-21: #e1a05a;
   --mom-color-22: #4a2a0d;
-  --mom-color-23: #b5d6c9;
-  --mom-color-24: #93c2b1;
-  --mom-color-25: #194b3f;
-  --mom-color-26: #8fc0b2;
+  --mom-color-23: #a9d0f5;
+  --mom-color-24: #7bb5e9;
+  --mom-color-25: #003c6e;
+  --mom-color-26: #7bb5e9;
   --mom-color-27: rgba(148,163,184,0.18);
   --mom-color-28: #d97706;
   --mom-color-29: #f59e0b;
-  --mom-color-30: #14b8a6;
+  --mom-color-30: #0068b3;
   --mom-color-31: rgba(148,163,184,0.95);
   --mom-color-32: rgba(217,119,6,0.12);
   --mom-color-33: rgba(148,163,184,0.28);
@@ -3801,4 +3801,9 @@
 }
 .mom-top :where(.mom-logo, .mom-brand-mark, .mom-brand-seal) {
   color: var(--fl-color-text-inverse);
+}
+
+/* 深色侧栏内的焦点环改用亮青，保证在深蓝底色上可见（WCAG 1.4.11 ≥3:1） */
+.mom-side :focus-visible {
+  outline-color: var(--fl-color-brand-accent);
 }

@@ -65,19 +65,19 @@ const geometry = computed(() => {
 
       <template v-if="geometry">
         <path :d="geometry.path" fill="none" stroke="rgba(28, 122, 108, 0.22)" stroke-width="9" stroke-linecap="round" />
-        <path :d="geometry.path" fill="none" stroke="#1c7a6c" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="7 5" />
+        <path :d="geometry.path" fill="none" stroke="#0068b3" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="7 5" />
         <circle
           v-for="(point, index) in geometry.points"
           :key="`p-${index}`"
           :cx="point.x"
           :cy="point.y"
           r="2.6"
-          fill="#1c7a6c"
+          fill="#0068b3"
           opacity="0.55"
         />
         <g v-for="(stop, index) in geometry.stops" :key="`s-${index}`">
-          <circle :cx="stop.x" :cy="stop.y" r="8" fill="#f5f7f4" stroke="#0f2b27" stroke-width="2" />
-          <circle :cx="stop.x" :cy="stop.y" r="3" :fill="stop.type === 'PICKUP' ? '#c07a1e' : '#1c7a6c'" />
+          <circle :cx="stop.x" :cy="stop.y" r="8" fill="#f5f7f4" stroke="#002d82" stroke-width="2" />
+          <circle :cx="stop.x" :cy="stop.y" r="3" :fill="stop.type === 'PICKUP' ? '#c07a1e' : '#0068b3'" />
         </g>
         <g v-if="geometry.last">
           <circle :cx="geometry.last.x" :cy="geometry.last.y" r="15" fill="rgba(193, 60, 45, 0.12)" />

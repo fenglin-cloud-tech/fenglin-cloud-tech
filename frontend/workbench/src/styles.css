@@ -127,7 +127,8 @@ h1, h2, h3 {
 }
 
 .login-brand {
-  background: linear-gradient(150deg, var(--navy) 0%, var(--fl-color-brand-navy-soft) 100%);
+  /* 登录页品牌渐变：#002D82 → #0068B3 → #00C3D9（文字集中在左侧品牌蓝区） */
+  background: var(--fl-gradient-brand);
   color: var(--white);
   padding: var(--fl-space-11);
   display: flex;
@@ -143,14 +144,14 @@ h1, h2, h3 {
 
 .login-brand .sub {
   margin-top: var(--fl-space-3);
-  color: var(--fl-color-info-line);
+  color: var(--fl-color-text-inverse-muted);
   letter-spacing: 2px;
 }
 
 .login-brand ul {
   padding-left: var(--fl-space-4);
   line-height: 2.1;
-  color: var(--wb-color-2);
+  color: var(--fl-color-text-inverse-muted);
   font-size: var(--fl-font-md);
 }
 
@@ -1856,7 +1857,7 @@ th {
 
 /* 本应用保留的品牌/强调色（保持原始色值，仅收敛为变量） */
 :root {
-  --wb-color-1: #0c8a79;
+  --wb-color-1: #004a85;
   --wb-color-2: #cfe2f1;
   --wb-color-3: #566e7e;
   --wb-color-4: #9c5d00;
@@ -1868,15 +1869,15 @@ th {
   --wb-color-10: #d9534a;
   --wb-color-11: #e2a03f;
   --wb-color-12: #1f4f78;
-  --wb-color-13: #0b7f74;
+  --wb-color-13: #004a85;
   --wb-color-14: #b4762a;
   --wb-color-15: #8a5a1d;
   --wb-color-16: #4763a8;
   --wb-color-17: #334a80;
   --wb-color-18: #7a5aa8;
   --wb-color-19: #5b4180;
-  --wb-color-20: #2f8f8a;
-  --wb-color-21: #23706c;
+  --wb-color-20: #005a9e;
+  --wb-color-21: #004a85;
   --wb-color-22: #a8552f;
   --wb-color-23: #7d3d20;
   --wb-color-24: #3d7fa8;

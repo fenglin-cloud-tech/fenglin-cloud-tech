@@ -6,10 +6,10 @@
 
 .scm-app {
   --scm-ink: var(--fl-color-text);
-  --scm-deep: #0b1d18;
-  --scm-pine: #12362e;
-  --scm-moss: #1d5a49;
-  --scm-leaf: #2c7c63;
+  --scm-deep: #00206b;
+  --scm-pine: #002d82;
+  --scm-moss: #003c6e;
+  --scm-leaf: #005a9e;
   --scm-brass: #906024;
   --scm-brass-bright: #80602f;
   --scm-paper: #f2f5f2;
@@ -2575,21 +2575,21 @@
   --scm-color-2: #23180a;
   --scm-color-3: rgba(95,210,164,0.45);
   --scm-color-4: rgba(95,210,164,0.1);
-  --scm-color-5: #9fe8c8;
+  --scm-color-5: #a9d0f5;
   --scm-color-6: rgba(28,82,66,0.95);
   --scm-color-7: rgba(245,248,246,0.62);
   --scm-color-8: #8a5718;
-  --scm-color-9: #17483c;
-  --scm-color-10: #1c5344;
-  --scm-color-11: #266b56;
-  --scm-color-12: #17624a;
+  --scm-color-9: #003c6e;
+  --scm-color-10: #003c6e;
+  --scm-color-11: #004a85;
+  --scm-color-12: #003c6e;
   --scm-color-13: #9a3327;
   --scm-color-14: #275d75;
   --scm-color-15: #8a5a1d;
-  --scm-color-16: #1b4c3e;
+  --scm-color-16: #003c6e;
   --scm-color-17: #7d5116;
   --scm-color-18: #8d3a2f;
-  --scm-color-19: #133c32;
+  --scm-color-19: #002d82;
   --scm-color-20: rgba(244,248,245,0.66);
   --scm-color-21: rgba(244,248,245,0.78);
   --scm-color-22: rgba(244,248,245,0.6);
@@ -2655,4 +2655,9 @@
 }
 .scm-top :where(.scm-logo, .scm-brand-mark, .scm-brand-seal) {
   color: var(--fl-color-text-inverse);
+}
+
+/* 深色侧栏内的焦点环改用亮青，保证在深蓝底色上可见（WCAG 1.4.11 ≥3:1） */
+.scm-side :focus-visible {
+  outline-color: var(--fl-color-brand-accent);
 }

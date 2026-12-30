@@ -17,7 +17,7 @@ const props = defineProps({
 const emit = defineEmits(['retry', 'export'])
 
 const chartType = ref('bar')
-const PALETTE = ['#4ee1c1', '#f5b45c', '#7aa2ff', '#f0709a', '#8b9bb4']
+const PALETTE = ['#00c3d9', '#f5b45c', '#7aa2ff', '#f0709a', '#8b9bb4']
 
 const dimensions = computed(() => (props.result?.columns || []).filter(item => item.type === 'dimension'))
 const measures = computed(() => (props.result?.columns || []).filter(item => item.type === 'measure'))

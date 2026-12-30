@@ -84,7 +84,7 @@ const DASHBOARD_SEEDS = [
       subtitle: '近 8 个月 · 合并口径',
       labels: TREND_LABELS,
       series: [
-        { name: '营业收入', color: '#4ee1c1', values: series(148000000, [0.82, 0.88, 0.86, 0.94, 1, 0.97, 1.08, 1.16]) },
+        { name: '营业收入', color: '#00c3d9', values: series(148000000, [0.82, 0.88, 0.86, 0.94, 1, 0.97, 1.08, 1.16]) },
         { name: '毛利额', color: '#f5b45c', values: series(46800000, [0.85, 0.9, 0.88, 0.95, 1, 1.02, 1.1, 1.15]) }
       ]
     },
@@ -103,7 +103,7 @@ const DASHBOARD_SEEDS = [
       title: '产品收入结构',
       subtitle: '按产品线拆分',
       items: [
-        { label: '云枢 SaaS', value: 46, color: '#4ee1c1' },
+        { label: '云枢 SaaS', value: 46, color: '#00c3d9' },
         { label: '行业解决方案', value: 27, color: '#f5b45c' },
         { label: '实施与咨询', value: 16, color: '#7aa2ff' },
         { label: '运维与增值', value: 11, color: '#f0709a' }
@@ -152,7 +152,7 @@ const DASHBOARD_SEEDS = [
       subtitle: '近 8 个月 · 单位：万元',
       labels: TREND_LABELS,
       series: [
-        { name: '收入', color: '#4ee1c1', values: series(142000000, [0.86, 0.9, 0.89, 0.95, 1, 0.98, 1.06, 1.12]) },
+        { name: '收入', color: '#00c3d9', values: series(142000000, [0.86, 0.9, 0.89, 0.95, 1, 0.98, 1.06, 1.12]) },
         { name: '成本费用', color: '#f0709a', values: series(121000000, [0.88, 0.91, 0.92, 0.96, 1, 1.01, 1.05, 1.09]) },
         { name: '经营利润', color: '#f5b45c', values: series(19300000, [0.82, 0.88, 0.85, 0.93, 1, 0.97, 1.08, 1.16]) }
       ]
@@ -172,7 +172,7 @@ const DASHBOARD_SEEDS = [
       title: '费用率结构',
       subtitle: '占营业收入比例',
       items: [
-        { label: '研发费用', value: 34, color: '#4ee1c1' },
+        { label: '研发费用', value: 34, color: '#00c3d9' },
         { label: '销售费用', value: 28, color: '#f5b45c' },
         { label: '管理费用', value: 22, color: '#7aa2ff' },
         { label: '财务费用', value: 16, color: '#f0709a' }
@@ -221,7 +221,7 @@ const DASHBOARD_SEEDS = [
       subtitle: '近 8 个月',
       labels: TREND_LABELS,
       series: [
-        { name: '准时交付率', color: '#4ee1c1', values: series(92.8, [0.995, 1, 1.002, 1.006, 1.01, 1.014, 1.018, 1.022]) },
+        { name: '准时交付率', color: '#00c3d9', values: series(92.8, [0.995, 1, 1.002, 1.006, 1.01, 1.014, 1.018, 1.022]) },
         { name: '供应商评分', color: '#f5b45c', values: series(89.2, [0.99, 0.995, 1, 1.004, 1.01, 1.015, 1.02, 1.025]) }
       ]
     },
@@ -242,7 +242,7 @@ const DASHBOARD_SEEDS = [
       items: [
         { label: '供应商延期', value: 38, color: '#f0709a' },
         { label: '物流在途', value: 26, color: '#f5b45c' },
-        { label: '仓内作业', value: 21, color: '#4ee1c1' },
+        { label: '仓内作业', value: 21, color: '#00c3d9' },
         { label: '需求变更', value: 15, color: '#7aa2ff' }
       ]
     },
@@ -289,7 +289,7 @@ const DASHBOARD_SEEDS = [
       subtitle: '近 8 个月',
       labels: TREND_LABELS,
       series: [
-        { name: '在职人数', color: '#4ee1c1', values: series(2620, [0.98, 0.985, 0.99, 1, 1.005, 1.01, 1.02, 1.035]) },
+        { name: '在职人数', color: '#00c3d9', values: series(2620, [0.98, 0.985, 0.99, 1, 1.005, 1.01, 1.02, 1.035]) },
         { name: '人均营收（千元）', color: '#f5b45c', values: series(340, [0.9, 0.92, 0.95, 0.98, 1, 1.03, 1.07, 1.11]) }
       ]
     },
@@ -308,7 +308,7 @@ const DASHBOARD_SEEDS = [
       title: '人员结构',
       subtitle: '按序列拆分',
       items: [
-        { label: '研发序列', value: 41, color: '#4ee1c1' },
+        { label: '研发序列', value: 41, color: '#00c3d9' },
         { label: '交付序列', value: 25, color: '#f5b45c' },
         { label: '销售序列', value: 17, color: '#7aa2ff' },
         { label: '职能序列', value: 11, color: '#f0709a' },
@@ -358,7 +358,7 @@ const DASHBOARD_SEEDS = [
       subtitle: '近 8 个月',
       labels: TREND_LABELS,
       series: [
-        { name: '新增线索', color: '#4ee1c1', values: series(560, [0.9, 0.94, 0.92, 0.98, 1, 1.03, 1.07, 1.12]) },
+        { name: '新增线索', color: '#00c3d9', values: series(560, [0.9, 0.94, 0.92, 0.98, 1, 1.03, 1.07, 1.12]) },
         { name: '赢单数', color: '#f5b45c', values: series(86, [0.92, 0.95, 0.94, 0.98, 1, 1.02, 1.05, 1.08]) }
       ]
     },
@@ -377,7 +377,7 @@ const DASHBOARD_SEEDS = [
       title: '客户健康度',
       subtitle: '按客户数占比',
       items: [
-        { label: '健康', value: 58, color: '#4ee1c1' },
+        { label: '健康', value: 58, color: '#00c3d9' },
         { label: '关注', value: 27, color: '#f5b45c' },
         { label: '风险', value: 11, color: '#f0709a' },
         { label: '流失', value: 4, color: '#8b9bb4' }
@@ -426,7 +426,7 @@ const DASHBOARD_SEEDS = [
       subtitle: '近 8 个月 · 单位：万元',
       labels: TREND_LABELS,
       series: [
-        { name: '项目收入', color: '#4ee1c1', values: series(56000000, [0.86, 0.9, 0.93, 0.96, 1, 1.03, 1.07, 1.12]) },
+        { name: '项目收入', color: '#00c3d9', values: series(56000000, [0.86, 0.9, 0.93, 0.96, 1, 1.03, 1.07, 1.12]) },
         { name: '项目毛利', color: '#f5b45c', values: series(16800000, [0.84, 0.88, 0.9, 0.94, 1, 1.02, 1.06, 1.1]) }
       ]
     },
@@ -445,7 +445,7 @@ const DASHBOARD_SEEDS = [
       title: '项目健康度',
       subtitle: '按项目数占比',
       items: [
-        { label: '健康', value: 62, color: '#4ee1c1' },
+        { label: '健康', value: 62, color: '#00c3d9' },
         { label: '关注', value: 24, color: '#f5b45c' },
         { label: '风险', value: 11, color: '#f0709a' },
         { label: '暂停', value: 3, color: '#8b9bb4' }

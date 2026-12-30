@@ -138,6 +138,12 @@
   outline-offset: -2px;
 }
 
+/* 深色导航/页头内的焦点环改用亮青，保证在 #002D82 底色上可见（≥3:1） */
+.fl-sidebar :focus-visible,
+.fl-header :focus-visible {
+  outline-color: var(--fl-color-brand-accent);
+}
+
 /* ---------- 页头 ---------- */
 .fl-header {
   position: sticky;

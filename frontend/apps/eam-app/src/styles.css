@@ -2743,9 +2743,9 @@
   --eam-copper-rgb: 176, 106, 53;
   --eam-color-1: #1d3a40;
   --eam-color-2: #f2d9c1;
-  --eam-color-3: #7fc9a9;
+  --eam-color-3: #7bb5e9;
   --eam-color-4: #d9b6ad;
-  --eam-color-5: #cbe4d8;
+  --eam-color-5: #a9d0f5;
   --eam-color-6: #ecd9b4;
   --eam-color-7: #eccac2;
   --eam-color-8: #cfe0ea;
@@ -2755,13 +2755,13 @@
   --eam-color-12: #7d5a38;
   --eam-color-13: #e2c2ba;
   --eam-color-14: rgba(11,24,29,0.52);
-  --eam-color-15: #2f6f58;
-  --eam-color-16: #63a98c;
+  --eam-color-15: #005a9e;
+  --eam-color-16: #3d8fcf;
   --eam-color-17: #a17324;
   --eam-color-18: #d0a04f;
   --eam-color-19: #cd6a56;
   --eam-color-20: #24495c;
-  --eam-color-21: #1d5a46;
+  --eam-color-21: #003c6e;
   --eam-color-22: #7c5312;
   --eam-color-23: #7f3428;
   --eam-color-24: #8b6136;
@@ -2821,4 +2821,9 @@
 }
 .eam-top :where(.eam-logo, .eam-brand-mark, .eam-brand-seal) {
   color: var(--fl-color-text-inverse);
+}
+
+/* 深色侧栏内的焦点环改用亮青，保证在深蓝底色上可见（WCAG 1.4.11 ≥3:1） */
+.eam-side :focus-visible {
+  outline-color: var(--fl-color-brand-accent);
 }

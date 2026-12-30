@@ -56,16 +56,20 @@
   --fl-font-mono: "SFMono-Regular", "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
 
   /* ---------- 品牌色（保留丰麟云枢品牌色，不改色相） ---------- */
-  /* 品牌主色（承载白色文字，对比度 5.9:1，满足 WCAG AA） */
-  --fl-color-brand: #0a7164;
-  --fl-color-brand-strong: #085c52;
-  --fl-color-brand-deep: #064940;
-  /* 品牌亮色：仅用于装饰性色块/渐变，不承载正文 */
-  --fl-color-brand-accent: #0f9d8a;
-  --fl-color-brand-soft: #e6f6f3;
-  --fl-color-brand-line: #b7e2d9;
-  --fl-color-brand-navy: #0d2b45;
-  --fl-color-brand-navy-soft: #17456b;
+  /* 品牌主色：LOGO 定稿取色 #0068B3（白字对比 5.78:1，满足 WCAG AA） */
+  --fl-color-brand: #0068b3;
+  --fl-color-brand-strong: #005a9e;
+  --fl-color-brand-deep: #004a85;
+  /* 品牌亮青：仅用于装饰性色块/渐变/深色底图表，不承载白字 */
+  --fl-color-brand-accent: #00c3d9;
+  --fl-color-brand-soft: #e6f2fb;
+  --fl-color-brand-line: #b3d4ef;
+  /* 深色导航 / 标题 */
+  --fl-color-brand-navy: #002d82;
+  --fl-color-brand-navy-soft: #0068b3;
+  /* 品牌渐变：深蓝 → 品牌蓝 → 亮青（仅装饰，文字落在起始深色端） */
+  --fl-gradient-brand: linear-gradient(100deg, #002d82 0%, #0068b3 68%, #00c3d9 100%);
+  --fl-gradient-brand-soft: linear-gradient(135deg, #e6f2fb 0%, #ffffff 100%);
   --fl-color-brand-contrast: #ffffff;
 
   /* ---------- 中性色阶 ---------- */
@@ -114,19 +118,19 @@
   --fl-color-text-secondary: #45586a;
   --fl-color-text-muted: #5a6b7a;
   --fl-color-text-inverse: #ffffff;
-  --fl-color-text-inverse-muted: #c7d8e7;
+  --fl-color-text-inverse-muted: #dceaf7;
   --fl-color-text-disabled: #8a99a8;
-  --fl-color-link: #0a7164;
-  --fl-color-focus: #0a7164;
+  --fl-color-link: #0068b3;
+  --fl-color-focus: #0068b3;
 
   /* ---------- 色板 RGB 三元组（供 alpha 叠加：rgb(var(--fl-rgb-brand) / 0.2)） ---------- */
-  --fl-rgb-brand: 10, 113, 100;
-  --fl-rgb-brand-strong: 8, 92, 82;
-  --fl-rgb-brand-deep: 6, 73, 64;
-  --fl-rgb-brand-accent: 15, 157, 138;
-  --fl-rgb-brand-soft: 230, 246, 243;
-  --fl-rgb-brand-navy: 13, 43, 69;
-  --fl-rgb-brand-navy-soft: 23, 69, 107;
+  --fl-rgb-brand: 0, 104, 179;
+  --fl-rgb-brand-strong: 0, 90, 158;
+  --fl-rgb-brand-deep: 0, 74, 133;
+  --fl-rgb-brand-accent: 0, 195, 217;
+  --fl-rgb-brand-soft: 230, 242, 251;
+  --fl-rgb-brand-navy: 0, 45, 130;
+  --fl-rgb-brand-navy-soft: 0, 104, 179;
   --fl-rgb-neutral-0: 255, 255, 255;
   --fl-rgb-neutral-25: 251, 252, 253;
   --fl-rgb-neutral-50: 248, 250, 252;
@@ -145,7 +149,7 @@
   --fl-rgb-danger: 168, 50, 40;
   --fl-rgb-info: 31, 91, 135;
 
-  --fl-rgb-brand-line: 183, 226, 217;
+  --fl-rgb-brand-line: 179, 212, 239;
   --fl-rgb-brand-contrast: 255, 255, 255;
   --fl-rgb-success-soft: 230, 246, 243;
   --fl-rgb-success-line: 183, 226, 217;
@@ -168,10 +172,10 @@
   --fl-rgb-text-secondary: 69, 88, 106;
   --fl-rgb-text-muted: 90, 107, 122;
   --fl-rgb-text-inverse: 255, 255, 255;
-  --fl-rgb-text-inverse-muted: 199, 216, 231;
+  --fl-rgb-text-inverse-muted: 220, 234, 247;
   --fl-rgb-text-disabled: 138, 153, 168;
-  --fl-rgb-link: 10, 113, 100;
-  --fl-rgb-focus: 15, 157, 138;
+  --fl-rgb-link: 0, 104, 179;
+  --fl-rgb-focus: 0, 104, 179;
 
   /* ---------- 圆角 ---------- */
   --fl-radius-none: 0;

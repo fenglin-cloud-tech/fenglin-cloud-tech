@@ -3,7 +3,7 @@ import { computed } from 'vue'
 
 const props = defineProps({
   values: { type: Array, default: () => [] },
-  color: { type: String, default: '#4ee1c1' },
+  color: { type: String, default: '#00c3d9' },
   width: { type: Number, default: 120 },
   height: { type: Number, default: 34 }
 })
