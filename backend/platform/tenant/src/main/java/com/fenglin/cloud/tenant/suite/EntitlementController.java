@@ -16,6 +16,7 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.tenant.IamSeatClient;
@@ -79,6 +80,7 @@ public class EntitlementController {
                 view.features(), view.routes(), view.expireAt(), view.dataMode());
     }
 
+    @InternalEndpoint
     @GetMapping({"/api/v1/internal/tenant/entitlements", "/api/internal/tenant/entitlements"})
     public ApiResponse<SuiteDtos.InternalEntitlementView> internal(@RequestParam String tenantId) {
         EntitlementView view = installService.entitlementView(tenantId);
@@ -96,6 +98,7 @@ public class EntitlementController {
                 view.expireAt(), view.dataMode(), quotas));
     }
 
+    @InternalEndpoint
     @GetMapping({"/api/v1/internal/tenant/entitlement-version", "/api/internal/tenant/entitlement-version"})
     public ApiResponse<Map<String, Object>> internalVersion(@RequestParam String tenantId) {
         var tenant = tenantState.findTenant(tenantId)

@@ -75,7 +75,7 @@ public class EndpointAccessInterceptor implements HandlerInterceptor {
                 || method.getBeanType().getAnnotation(type) != null;
     }
 
-    private static void reject(HttpServletResponse response, String message) throws Exception {
+    private static void reject(HttpServletResponse response, String message) throws java.io.IOException {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setContentType("application/json;charset=UTF-8");
         MAPPER.writeValue(response.getWriter(), Map.of(

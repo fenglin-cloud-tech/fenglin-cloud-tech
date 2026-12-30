@@ -42,6 +42,9 @@ BASELINES = {
 
 ENDPOINT = re.compile(r"@(Get|Post|Put|Delete|Patch)Mapping\b")
 PERMISSION = re.compile(r"@RequirePermission\b|@RequireAnyPermission\b|@RequireAllPermissions\b")
+# 显式访问策略标记：内部端点（服务令牌）、公开端点（登录/回调）、已认证端点（任意登录用户）。
+# 三者与 @RequirePermission 一样属于「已声明访问策略」，不再计入 RBAC 盲区。
+ACCESS_MARK = re.compile(r"@InternalEndpoint\b|@PublicEndpoint\b|@AuthenticatedEndpoint\b")
 
 
 def java_files(roots, include):
@@ -57,10 +60,26 @@ def count_select_star(path):
 
 
 def count_endpoints(path):
+    """统计已声明端点中「未声明任何访问策略」的数量。
+
+    类级声明（@RequirePermission 或三类访问标记）覆盖整个控制器；否则逐端点检查其
+    前面的注解块，缺策略即计入盲区。
+    """
     text = path.read_text(encoding="utf-8", errors="ignore")
-    endpoints = len(ENDPOINT.findall(text))
-    protected = len(PERMISSION.findall(text))
-    return max(0, endpoints - protected)
+    cls = re.search(r"^public\s+(?:abstract\s+)?class\s", text, re.M)
+    head = text[:cls.start()] if cls else text
+    if PERMISSION.search(head) or ACCESS_MARK.search(head):
+        return 0
+    endpoints = list(ENDPOINT.finditer(text))
+    missing = 0
+    prev_end = 0
+    for match in endpoints:
+        # 策略注解读写在 Mapping 前后都可能出现：取「上一个端点结束 → 本端点后 300 字符」
+        window = text[prev_end:match.end() + 300]
+        if not (PERMISSION.search(window) or ACCESS_MARK.search(window)):
+            missing += 1
+        prev_end = match.end()
+    return missing
 
 
 def current_counts(name):

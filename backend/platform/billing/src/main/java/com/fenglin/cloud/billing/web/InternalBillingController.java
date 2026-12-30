@@ -21,6 +21,7 @@ import com.fenglin.cloud.billing.service.QuotaService;
 import com.fenglin.cloud.billing.service.SubscriptionService;
 import com.fenglin.cloud.billing.service.UsageService;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 
 /**
  * 内部计费接口（不经网关，仅集群内调用）：
@@ -28,6 +29,7 @@ import com.fenglin.cloud.common.api.ApiResponse;
  */
 @Tag(name = "计费 · InternalBilling")
 @RestController
+@InternalEndpoint
 @RequestMapping({"/api/v1/internal/billing", "/api/internal/billing"})
 public class InternalBillingController {
 

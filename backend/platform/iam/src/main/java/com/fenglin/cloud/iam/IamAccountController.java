@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 
 /**
  * 内部账号接口：仅由 HCM 等服务在生产网络内调用，用户端网关不暴露 /api/internal/**。
@@ -17,6 +18,7 @@ import com.fenglin.cloud.common.api.ApiResponse;
  */
 @Tag(name = "身份与权限 · IamAccount")
 @RestController
+@InternalEndpoint
 @RequestMapping({"/api/v1/internal/iam/accounts", "/api/internal/iam/accounts"})
 public class IamAccountController {
 

@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.integration.deadletter.DeadLetterRepository;
 import com.fenglin.cloud.integration.instance.InstanceRepository;
@@ -38,6 +39,7 @@ import com.fenglin.cloud.integration.sync.SyncService;
  */
 @Tag(name = "集成中台 · InternalIntegration")
 @RestController
+@InternalEndpoint
 @RequestMapping({"/api/v1/internal/integration", "/api/internal/integration"})
 public class InternalIntegrationController {
 
