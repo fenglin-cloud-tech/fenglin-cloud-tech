@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eam;
+package com.fenglin.cloud.eam.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;

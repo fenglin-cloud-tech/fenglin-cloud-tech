@@ -1,4 +1,6 @@
-package com.fenglin.cloud.eam;
+package com.fenglin.cloud.eam.service;
+
+import com.fenglin.cloud.eam.service.impl.MockEamAccessDeviceAdapter;
 
 /**
  * 门禁设备适配器：屏蔽不同厂商闸机/读卡器的协议差异。

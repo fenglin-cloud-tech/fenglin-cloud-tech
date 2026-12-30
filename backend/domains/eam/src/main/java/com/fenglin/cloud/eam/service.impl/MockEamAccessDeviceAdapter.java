@@ -1,6 +1,8 @@
-package com.fenglin.cloud.eam;
+package com.fenglin.cloud.eam.service.impl;
 
 import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.eam.service.EamAccessDeviceAdapter;
 
 /**
  * 门禁设备适配器 mock 实现：不依赖真实硬件，按设备编号约定模拟设备状态。

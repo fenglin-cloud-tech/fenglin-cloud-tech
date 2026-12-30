@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eam;
+package com.fenglin.cloud.eam.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -19,15 +19,17 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eam.EamDtos.DepreciationDetailPage;
-import com.fenglin.cloud.eam.EamDtos.DepreciationLine;
-import com.fenglin.cloud.eam.EamDtos.DepreciationPreview;
-import com.fenglin.cloud.eam.EamDtos.DepreciationRun;
-import com.fenglin.cloud.eam.EamDtos.DepreciationRunPage;
-import com.fenglin.cloud.eam.EamDtos.DepreciationRunRequest;
-import com.fenglin.cloud.eam.EamRepository.AssetRow;
-import com.fenglin.cloud.eam.EamRepository.DetailRow;
-import com.fenglin.cloud.eam.EamRepository.RunRow;
+import com.fenglin.cloud.eam.dao.EamRepository;
+import com.fenglin.cloud.eam.dao.EamRepository.AssetRow;
+import com.fenglin.cloud.eam.dao.EamRepository.DetailRow;
+import com.fenglin.cloud.eam.dao.EamRepository.RunRow;
+import com.fenglin.cloud.eam.dto.EamDtos.DepreciationDetailPage;
+import com.fenglin.cloud.eam.dto.EamDtos.DepreciationLine;
+import com.fenglin.cloud.eam.dto.EamDtos.DepreciationPreview;
+import com.fenglin.cloud.eam.dto.EamDtos.DepreciationRun;
+import com.fenglin.cloud.eam.dto.EamDtos.DepreciationRunPage;
+import com.fenglin.cloud.eam.dto.EamDtos.DepreciationRunRequest;
+import com.fenglin.cloud.eam.event.EamTopics;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 
 /**

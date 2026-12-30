@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eam;
+package com.fenglin.cloud.eam.service;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -17,22 +17,23 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eam.EamFacilityDtos.AssignRequest;
-import com.fenglin.cloud.eam.EamFacilityDtos.Building;
-import com.fenglin.cloud.eam.EamFacilityDtos.BuildingDetail;
-import com.fenglin.cloud.eam.EamFacilityDtos.BuildingRequest;
-import com.fenglin.cloud.eam.EamFacilityDtos.Floor;
-import com.fenglin.cloud.eam.EamFacilityDtos.FloorRequest;
-import com.fenglin.cloud.eam.EamFacilityDtos.Occupancy;
-import com.fenglin.cloud.eam.EamFacilityDtos.OccupancyItem;
-import com.fenglin.cloud.eam.EamFacilityDtos.Room;
-import com.fenglin.cloud.eam.EamFacilityDtos.RoomRequest;
-import com.fenglin.cloud.eam.EamFacilityDtos.Workstation;
-import com.fenglin.cloud.eam.EamFacilityDtos.WorkstationRequest;
-import com.fenglin.cloud.eam.EamFacilityRepository.BuildingRow;
-import com.fenglin.cloud.eam.EamFacilityRepository.FloorRow;
-import com.fenglin.cloud.eam.EamFacilityRepository.RoomRow;
-import com.fenglin.cloud.eam.EamFacilityRepository.WorkstationRow;
+import com.fenglin.cloud.eam.dao.EamFacilityRepository;
+import com.fenglin.cloud.eam.dao.EamFacilityRepository.BuildingRow;
+import com.fenglin.cloud.eam.dao.EamFacilityRepository.FloorRow;
+import com.fenglin.cloud.eam.dao.EamFacilityRepository.RoomRow;
+import com.fenglin.cloud.eam.dao.EamFacilityRepository.WorkstationRow;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.AssignRequest;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.Building;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.BuildingDetail;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.BuildingRequest;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.Floor;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.FloorRequest;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.Occupancy;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.OccupancyItem;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.Room;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.RoomRequest;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.Workstation;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.WorkstationRequest;
 
 /**
  * 设施与空间：楼宇、楼层、房间台账与平面层级，工位分配与占用率。

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eam;
+package com.fenglin.cloud.eam.service;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -16,20 +16,21 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eam.EamDtos.Asset;
-import com.fenglin.cloud.eam.EamDtos.CheckTaskRequest;
-import com.fenglin.cloud.eam.EamDtos.CreatePlanRequest;
-import com.fenglin.cloud.eam.EamDtos.DifferenceItem;
-import com.fenglin.cloud.eam.EamDtos.DifferenceRequest;
-import com.fenglin.cloud.eam.EamDtos.DifferenceResult;
-import com.fenglin.cloud.eam.EamDtos.InventoryPlan;
-import com.fenglin.cloud.eam.EamDtos.InventoryPlanDetail;
-import com.fenglin.cloud.eam.EamDtos.InventoryPlanPage;
-import com.fenglin.cloud.eam.EamDtos.InventoryTask;
-import com.fenglin.cloud.eam.EamRepository.AssetRow;
-import com.fenglin.cloud.eam.EamRepository.LocationRow;
-import com.fenglin.cloud.eam.EamRepository.PlanRow;
-import com.fenglin.cloud.eam.EamRepository.TaskRow;
+import com.fenglin.cloud.eam.dao.EamRepository;
+import com.fenglin.cloud.eam.dao.EamRepository.AssetRow;
+import com.fenglin.cloud.eam.dao.EamRepository.LocationRow;
+import com.fenglin.cloud.eam.dao.EamRepository.PlanRow;
+import com.fenglin.cloud.eam.dao.EamRepository.TaskRow;
+import com.fenglin.cloud.eam.dto.EamDtos.Asset;
+import com.fenglin.cloud.eam.dto.EamDtos.CheckTaskRequest;
+import com.fenglin.cloud.eam.dto.EamDtos.CreatePlanRequest;
+import com.fenglin.cloud.eam.dto.EamDtos.DifferenceItem;
+import com.fenglin.cloud.eam.dto.EamDtos.DifferenceRequest;
+import com.fenglin.cloud.eam.dto.EamDtos.DifferenceResult;
+import com.fenglin.cloud.eam.dto.EamDtos.InventoryPlan;
+import com.fenglin.cloud.eam.dto.EamDtos.InventoryPlanDetail;
+import com.fenglin.cloud.eam.dto.EamDtos.InventoryPlanPage;
+import com.fenglin.cloud.eam.dto.EamDtos.InventoryTask;
 
 /**
  * 固定资产盘点：盘点计划、盘点任务、盘盈登记、盘亏核销与差异处理。

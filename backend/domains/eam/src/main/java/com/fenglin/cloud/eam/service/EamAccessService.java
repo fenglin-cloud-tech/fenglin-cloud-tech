@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eam;
+package com.fenglin.cloud.eam.service;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -16,15 +16,16 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eam.EamAccessDeviceAdapter.DeviceCheck;
-import com.fenglin.cloud.eam.EamFacilityDtos.AccessRecord;
-import com.fenglin.cloud.eam.EamFacilityDtos.AccessRecordPage;
-import com.fenglin.cloud.eam.EamFacilityDtos.AccessRequest;
-import com.fenglin.cloud.eam.EamFacilityDtos.AccessRule;
-import com.fenglin.cloud.eam.EamFacilityDtos.AccessRuleRequest;
-import com.fenglin.cloud.eam.EamFacilityRepository.AccessRecordRow;
-import com.fenglin.cloud.eam.EamFacilityRepository.AccessRuleRow;
-import com.fenglin.cloud.eam.EamFacilityRepository.VisitorRow;
+import com.fenglin.cloud.eam.dao.EamFacilityRepository;
+import com.fenglin.cloud.eam.dao.EamFacilityRepository.AccessRecordRow;
+import com.fenglin.cloud.eam.dao.EamFacilityRepository.AccessRuleRow;
+import com.fenglin.cloud.eam.dao.EamFacilityRepository.VisitorRow;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.AccessRecord;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.AccessRecordPage;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.AccessRequest;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.AccessRule;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.AccessRuleRequest;
+import com.fenglin.cloud.eam.service.EamAccessDeviceAdapter.DeviceCheck;
 
 /**
  * 门禁权限与通行记录：按主体（员工/部门/访客）授权楼宇、楼层与时段，

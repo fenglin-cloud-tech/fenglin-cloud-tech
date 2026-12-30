@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eam;
+package com.fenglin.cloud.eam.service;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -11,8 +11,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.eam.EamDtos.IssueRequest;
-import com.fenglin.cloud.eam.EamFacilityDtos.WorkOrderRequest;
+import com.fenglin.cloud.eam.dto.EamDtos;
+import com.fenglin.cloud.eam.dto.EamDtos.IssueRequest;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos;
+import com.fenglin.cloud.eam.dto.EamFacilityDtos.WorkOrderRequest;
+import com.fenglin.cloud.eam.event.EamTopics;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 
 /**

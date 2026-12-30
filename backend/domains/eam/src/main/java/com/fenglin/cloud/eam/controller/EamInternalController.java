@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eam;
+package com.fenglin.cloud.eam.controller;
 
 import java.util.Map;
 
@@ -13,8 +13,9 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eam.EamInternalService.SourceAssetIssueRequest;
-import com.fenglin.cloud.eam.EamInternalService.SourceWorkOrderRequest;
+import com.fenglin.cloud.eam.service.EamInternalService;
+import com.fenglin.cloud.eam.service.EamInternalService.SourceAssetIssueRequest;
+import com.fenglin.cloud.eam.service.EamInternalService.SourceWorkOrderRequest;
 
 /**
  * 资产内部接口：供 OAC 把「报修」转为 EAM 工单、把「资产领用」转为 EAM 领用。

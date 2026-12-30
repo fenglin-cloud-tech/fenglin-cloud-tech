@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eam;
+package com.fenglin.cloud.eam.dto;
 
 import java.math.BigDecimal;
 import java.util.List;

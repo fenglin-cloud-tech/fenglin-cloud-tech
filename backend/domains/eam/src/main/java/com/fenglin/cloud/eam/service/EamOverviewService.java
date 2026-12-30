@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eam;
+package com.fenglin.cloud.eam.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -10,14 +10,15 @@ import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
-import com.fenglin.cloud.eam.EamDtos.Overview;
-import com.fenglin.cloud.eam.EamDtos.OverviewCategory;
-import com.fenglin.cloud.eam.EamDtos.OverviewDepartment;
-import com.fenglin.cloud.eam.EamDtos.OverviewDepreciation;
-import com.fenglin.cloud.eam.EamDtos.OverviewInventory;
-import com.fenglin.cloud.eam.EamDtos.OverviewMovement;
-import com.fenglin.cloud.eam.EamDtos.OverviewStatus;
-import com.fenglin.cloud.eam.EamDtos.OverviewTotals;
+import com.fenglin.cloud.eam.dao.EamRepository;
+import com.fenglin.cloud.eam.dto.EamDtos.Overview;
+import com.fenglin.cloud.eam.dto.EamDtos.OverviewCategory;
+import com.fenglin.cloud.eam.dto.EamDtos.OverviewDepartment;
+import com.fenglin.cloud.eam.dto.EamDtos.OverviewDepreciation;
+import com.fenglin.cloud.eam.dto.EamDtos.OverviewInventory;
+import com.fenglin.cloud.eam.dto.EamDtos.OverviewMovement;
+import com.fenglin.cloud.eam.dto.EamDtos.OverviewStatus;
+import com.fenglin.cloud.eam.dto.EamDtos.OverviewTotals;
 
 /**
  * 固定资产总览：台账规模、原值净值、当期折旧、分类与部门结构、状态分布与最近变更。
