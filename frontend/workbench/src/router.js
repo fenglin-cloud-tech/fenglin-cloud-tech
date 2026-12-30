@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { createScrollBehavior } from '../../shared/design/scroll.js'
 import { session, hasPermission, logout } from './store'
 import { onAuthError } from './api'
 import { workbench, refreshEntitlements } from './workbench-store'
@@ -65,6 +66,8 @@ const routes = [
 
 export const router = createRouter({
   history: createWebHistory(),
+  // 返回栈：浏览器前进/后退恢复原滚动位置，新页面回到顶部，仅 ?tab= 变化时保持不动
+  scrollBehavior: createScrollBehavior(),
   routes
 })
 

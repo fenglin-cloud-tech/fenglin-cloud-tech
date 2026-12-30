@@ -1,4 +1,5 @@
 <script setup>
+import { sidebar, toggleSidebar } from '../../../shared/design/sidebar.js'
 import { computed, onMounted, provide, reactive, ref, watch } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import SupplierModule from './components/SupplierModule.vue'
@@ -270,7 +271,19 @@ onMounted(loadMeta)
     </div>
 
     <div v-else class="scm-shell">
-      <aside class="scm-side" aria-label="供应链微应用导航">
+      <aside class="scm-side" aria-label="供应链微应用导航" :class="{ 'fl-side--collapsed': sidebar.collapsed }">
+        <button
+          class="fl-side__toggle"
+          type="button"
+          :aria-expanded="String(!sidebar.collapsed)"
+          :aria-label="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          :title="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          @click="toggleSidebar"
+        >
+          <span aria-hidden="true">{{ sidebar.collapsed ? '»' : '«' }}</span>
+          <span v-if="!sidebar.collapsed">收起</span>
+        </button>
+
         <div v-for="module in navGroups" :key="module.key" class="scm-nav-group">
           <button
             class="scm-nav-module"

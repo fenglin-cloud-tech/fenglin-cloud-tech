@@ -1,4 +1,5 @@
 <script setup>
+import { sidebar, toggleSidebar } from '../../../shared/design/sidebar.js'
 import { computed, onMounted, provide, reactive, ref, watch } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import ProjectModule from './components/project/ProjectModule.vue'
@@ -318,7 +319,19 @@ onMounted(() => {
     </div>
 
     <div v-else class="pm-shell">
-      <aside class="pm-side" aria-label="项目域微应用导航">
+      <aside class="pm-side" aria-label="项目域微应用导航" :class="{ 'fl-side--collapsed': sidebar.collapsed }">
+        <button
+          class="fl-side__toggle"
+          type="button"
+          :aria-expanded="String(!sidebar.collapsed)"
+          :aria-label="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          :title="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          @click="toggleSidebar"
+        >
+          <span aria-hidden="true">{{ sidebar.collapsed ? '»' : '«' }}</span>
+          <span v-if="!sidebar.collapsed">收起</span>
+        </button>
+
         <div v-for="module in navGroups" :key="module.key" class="pm-nav-group">
           <button
             class="pm-nav-module"

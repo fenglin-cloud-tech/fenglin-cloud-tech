@@ -1,4 +1,5 @@
 <script setup>
+import { sidebar, toggleSidebar } from '../../../shared/design/sidebar.js'
 import { computed, provide, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import BomListView from './components/bom/BomListView.vue'
@@ -284,7 +285,19 @@ function retryPermissions() {
     </div>
 
     <div v-else class="mom-shell">
-      <aside class="mom-side" aria-label="制造域微应用导航">
+      <aside class="mom-side" aria-label="制造域微应用导航" :class="{ 'fl-side--collapsed': sidebar.collapsed }">
+        <button
+          class="fl-side__toggle"
+          type="button"
+          :aria-expanded="String(!sidebar.collapsed)"
+          :aria-label="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          :title="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          @click="toggleSidebar"
+        >
+          <span aria-hidden="true">{{ sidebar.collapsed ? '»' : '«' }}</span>
+          <span v-if="!sidebar.collapsed">收起</span>
+        </button>
+
         <div v-for="module in navGroups" :key="module.key" class="mom-nav-group">
           <button
             class="mom-nav-module"

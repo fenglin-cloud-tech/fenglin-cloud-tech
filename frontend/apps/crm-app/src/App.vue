@@ -1,4 +1,5 @@
 <script setup>
+import { sidebar, toggleSidebar } from '../../../shared/design/sidebar.js'
 import { computed, onMounted, provide, reactive, ref, watch } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import AccountModule from './components/account/AccountModule.vue'
@@ -299,7 +300,19 @@ onMounted(loadMeta)
     </div>
 
     <div v-else class="crm-shell">
-      <aside class="crm-side" aria-label="客户域微应用导航">
+      <aside class="crm-side" aria-label="客户域微应用导航" :class="{ 'fl-side--collapsed': sidebar.collapsed }">
+        <button
+          class="fl-side__toggle"
+          type="button"
+          :aria-expanded="String(!sidebar.collapsed)"
+          :aria-label="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          :title="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          @click="toggleSidebar"
+        >
+          <span aria-hidden="true">{{ sidebar.collapsed ? '»' : '«' }}</span>
+          <span v-if="!sidebar.collapsed">收起</span>
+        </button>
+
         <div v-for="module in navGroups" :key="module.key" class="crm-nav-group">
           <button
             class="crm-nav-module"

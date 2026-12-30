@@ -1,4 +1,5 @@
 <script setup>
+import { sidebar, toggleSidebar } from '../../../shared/design/sidebar.js'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import DashboardView from './components/DashboardView.vue'
@@ -796,7 +797,19 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-else class="pay-shell">
-      <aside class="pay-side" aria-label="薪酬与个税导航">
+      <aside class="pay-side" aria-label="薪酬与个税导航" :class="{ 'fl-side--collapsed': sidebar.collapsed }">
+        <button
+          class="fl-side__toggle"
+          type="button"
+          :aria-expanded="String(!sidebar.collapsed)"
+          :aria-label="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          :title="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          @click="toggleSidebar"
+        >
+          <span aria-hidden="true">{{ sidebar.collapsed ? '»' : '«' }}</span>
+          <span v-if="!sidebar.collapsed">收起</span>
+        </button>
+
         <div v-for="group in navGroups" :key="group.key" class="pay-nav-group">
           <span class="pay-nav-label">{{ group.label }}</span>
           <button

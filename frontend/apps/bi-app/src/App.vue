@@ -1,4 +1,5 @@
 <script setup>
+import { sidebar, toggleSidebar } from '../../../shared/design/sidebar.js'
 import { computed, onMounted, provide, reactive, ref, watch } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import DashboardModule from './components/dashboard/DashboardModule.vue'
@@ -252,7 +253,19 @@ onMounted(() => {
     </div>
 
     <div v-else class="bi-shell">
-      <aside class="bi-side" aria-label="数据域导航">
+      <aside class="bi-side" aria-label="数据域导航" :class="{ 'fl-side--collapsed': sidebar.collapsed }">
+        <button
+          class="fl-side__toggle"
+          type="button"
+          :aria-expanded="String(!sidebar.collapsed)"
+          :aria-label="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          :title="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          @click="toggleSidebar"
+        >
+          <span aria-hidden="true">{{ sidebar.collapsed ? '»' : '«' }}</span>
+          <span v-if="!sidebar.collapsed">收起</span>
+        </button>
+
         <div class="bi-side-head">
           <span class="bi-side-kicker">DATA OPERATING SYSTEM</span>
           <strong>数据域工作台</strong>
