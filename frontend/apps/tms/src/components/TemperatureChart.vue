@@ -77,14 +77,14 @@ const chart = computed(() => {
           opacity="0.7"
         />
         <path :d="chart.area" fill="rgba(28, 122, 108, 0.08)" />
-        <path :d="chart.path" fill="none" stroke="#1c7a6c" stroke-width="2.2" stroke-linejoin="round" />
+        <path :d="chart.path" fill="none" stroke="#0068b3" stroke-width="2.2" stroke-linejoin="round" />
         <circle
           v-for="(point, index) in chart.coords"
           :key="index"
           :cx="point.x"
           :cy="point.y"
           :r="point.isExcursion ? 4.2 : 2.8"
-          :fill="point.isExcursion ? '#c13c2d' : '#1c7a6c'"
+          :fill="point.isExcursion ? '#c13c2d' : '#0068b3'"
         >
           <title>{{ point.eventTime }} · {{ point.value }}℃</title>
         </circle>

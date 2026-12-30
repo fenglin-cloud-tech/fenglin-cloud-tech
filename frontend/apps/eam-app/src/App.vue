@@ -1,4 +1,5 @@
 <script setup>
+import { sidebar, toggleSidebar } from '../../../shared/design/sidebar.js'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import OverviewView from './components/OverviewView.vue'
@@ -757,7 +758,19 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-else class="eam-shell">
-      <aside class="eam-side" aria-label="固定资产导航">
+      <aside class="eam-side" aria-label="固定资产导航" :class="{ 'fl-side--collapsed': sidebar.collapsed }">
+        <button
+          class="fl-side__toggle"
+          type="button"
+          :aria-expanded="String(!sidebar.collapsed)"
+          :aria-label="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          :title="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          @click="toggleSidebar"
+        >
+          <span aria-hidden="true">{{ sidebar.collapsed ? '»' : '«' }}</span>
+          <span v-if="!sidebar.collapsed">收起</span>
+        </button>
+
         <div v-for="group in navGroups" :key="group.key" class="eam-nav-group">
           <span class="eam-nav-label">{{ group.label }}</span>
           <button

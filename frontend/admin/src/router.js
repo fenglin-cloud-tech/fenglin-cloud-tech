@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { createScrollBehavior } from '../../shared/design/scroll.js'
 import { session } from './store'
 import AdminLoginView from './views/AdminLoginView.vue'
 import AdminDashboardView from './views/AdminDashboardView.vue'
@@ -20,6 +21,8 @@ import BillingProvisioningView from './views/BillingProvisioningView.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
+  // 返回栈：浏览器前进/后退恢复原滚动位置，新页面回到顶部
+  scrollBehavior: createScrollBehavior(),
   routes: [
     { path: '/', redirect: '/dashboard' },
     { path: '/login', name: 'login', component: AdminLoginView, meta: { public: true } },

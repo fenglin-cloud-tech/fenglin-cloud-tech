@@ -1,47 +1,66 @@
 // 使用带编译器的完整构建，便于以 template 字符串交付独立微应用
 import { computed, createApp, onMounted, reactive } from 'vue/dist/vue.esm-bundler.js'
+// 统一设计变量与全局组件：与其他 18 个产物共用 frontend/shared/design
+import designStyles from '../../../shared/design/index.css?inline'
 
 const STYLE_ID = 'fl-expense-app-style'
+const DESIGN_STYLE_ID = 'fl-design-system'
 let currentApp = null
 
 const STYLES = `
-.fl-exp { font-family: "PingFang SC","Microsoft YaHei",system-ui,sans-serif; color:#1c2b36; }
-.fl-exp-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
-.fl-exp-head h2 { margin:0; font-size:20px; }
-.fl-exp-tag { font-size:12px; color:#0a7164; background:#e6f6f3; padding:3px 10px; border-radius:999px; }
-.fl-exp-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:18px; }
-.fl-exp-stat { border:1px solid #e2e8ee; border-radius:10px; padding:12px 14px; background:#fff; }
-.fl-exp-stat span { display:block; color:#6b7c8c; font-size:12px; }
-.fl-exp-stat strong { font-size:20px; }
-.fl-exp-org { border:1px solid #dceeea; background:#f7fcfa; border-radius:12px; padding:14px 16px; margin-bottom:18px; }
-.fl-exp-org-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; }
-.fl-exp-org-head strong { font-size:14px; }
-.fl-exp-org-head span { font-size:12px; color:#0a7164; }
-.fl-exp-org-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 16px; }
-.fl-exp-org-item span { display:block; color:#6b7c8c; font-size:12px; margin-bottom:3px; }
-.fl-exp-org-item b { font-weight:600; font-size:13px; }
-.fl-exp-blocked { border:1px solid #f3c2bc; background:#fdf2f0; color:#a83228; border-radius:10px; padding:11px 14px; font-size:13px; margin-bottom:16px; }
-.fl-exp-form { display:flex; gap:10px; align-items:end; margin-bottom:18px; flex-wrap:wrap; }
-.fl-exp-field { display:flex; flex-direction:column; gap:5px; font-size:12px; color:#6b7c8c; }
-.fl-exp-field input, .fl-exp-field select { border:1px solid #e2e8ee; border-radius:8px; padding:8px 10px; font-size:14px; outline:none; }
-.fl-exp-field input:focus, .fl-exp-field select:focus { border-color:#0f9d8a; }
-.fl-exp-btn { background:#0f9d8a; color:#fff; border:none; border-radius:8px; padding:9px 16px; cursor:pointer; font-size:14px; }
+.fl-exp { font-family: var(--fl-font-sans); color: var(--fl-color-text); font-size: var(--fl-font-sm); background: var(--fl-color-canvas); min-height: 100vh; min-height: 100dvh; }
+.fl-exp-head { display:flex; justify-content:space-between; align-items:center; gap: var(--fl-space-3); margin-bottom: var(--fl-space-4); flex-wrap: wrap; }
+.fl-exp-head h2 { margin:0; font-size: var(--fl-font-2xl); }
+.fl-exp-tag { font-size: var(--fl-font-xs); color: var(--fl-color-brand-strong); background: var(--fl-color-brand-soft); padding: 3px var(--fl-space-2); border-radius: var(--fl-radius-pill); }
+.fl-exp-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap: var(--fl-space-3); margin-bottom: var(--fl-space-4); }
+.fl-exp-stat { border:1px solid var(--fl-color-border); border-radius: var(--fl-radius-xl); padding: var(--fl-space-3) var(--fl-space-4); background: var(--fl-color-surface); }
+.fl-exp-stat span { display:block; color: var(--fl-color-text-muted); font-size: var(--fl-font-xs); }
+.fl-exp-stat strong { font-size: var(--fl-font-2xl); }
+.fl-exp-org { border:1px solid var(--fl-color-brand-line); background: var(--fl-color-brand-soft); border-radius: var(--fl-radius-xl); padding: var(--fl-space-4); margin-bottom: var(--fl-space-4); }
+.fl-exp-org-head { display:flex; justify-content:space-between; align-items:center; gap: var(--fl-space-3); margin-bottom: var(--fl-space-2); flex-wrap: wrap; }
+.fl-exp-org-head strong { font-size: var(--fl-font-md); }
+.fl-exp-org-head span { font-size: var(--fl-font-xs); color: var(--fl-color-brand-strong); }
+.fl-exp-org-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap: var(--fl-space-2) var(--fl-space-4); }
+.fl-exp-org-item span { display:block; color: var(--fl-color-text-muted); font-size: var(--fl-font-xs); margin-bottom: 3px; }
+.fl-exp-org-item b { font-weight: var(--fl-font-weight-semibold); font-size: var(--fl-font-sm); }
+.fl-exp-blocked { border:1px solid var(--fl-color-danger-line); background: var(--fl-color-danger-soft); color: var(--fl-color-danger); border-radius: var(--fl-radius-lg); padding: var(--fl-space-3) var(--fl-space-4); font-size: var(--fl-font-sm); margin-bottom: var(--fl-space-4); }
+.fl-exp-form { display:flex; gap: var(--fl-space-3); align-items:end; margin-bottom: var(--fl-space-4); flex-wrap:wrap; }
+.fl-exp-field { display:flex; flex-direction:column; gap: var(--fl-space-1); font-size: var(--fl-font-xs); color: var(--fl-color-text-secondary); }
+.fl-exp-field input, .fl-exp-field select { border:1px solid var(--fl-color-border); border-radius: var(--fl-radius-lg); padding: var(--fl-space-2) var(--fl-space-3); font-size: var(--fl-font-input); min-height: var(--fl-touch-target); outline:none; }
+.fl-exp-field input:focus, .fl-exp-field select:focus { border-color: var(--fl-color-brand); box-shadow: var(--fl-shadow-focus); }
+.fl-exp-btn { background: var(--fl-color-brand); color: var(--fl-color-brand-contrast); border:none; border-radius: var(--fl-radius-lg); padding: var(--fl-space-2) var(--fl-space-4); min-height: var(--fl-touch-target); cursor:pointer; font-size: var(--fl-font-md); }
 .fl-exp-btn:disabled { opacity:.6; cursor:not-allowed; }
-.fl-exp table { width:100%; border-collapse:collapse; font-size:13px; }
-.fl-exp th, .fl-exp td { text-align:left; padding:9px 10px; border-bottom:1px solid #e2e8ee; }
-.fl-exp th { color:#6b7c8c; font-weight:500; background:#f8fafc; }
-.fl-exp .status { font-size:12px; padding:2px 8px; border-radius:999px; background:#eef2f6; color:#4a5b6a; }
-.fl-exp .status.PENDING { background:#fff4e5; color:#a66300; }
-.fl-exp .status.APPROVED { background:#e6f6f3; color:#0a7164; }
-.fl-exp .status.REJECTED { background:#fdecea; color:#a83228; }
-.fl-exp .err { color:#c0392b; font-size:13px; margin-top:10px; }
-.fl-exp .ok { color:#0a7164; font-size:13px; margin-top:10px; }
-.fl-exp-pager { display:flex; justify-content:flex-end; align-items:center; gap:10px; margin-top:12px; font-size:13px; color:#6b7c8c; }
-.fl-exp-pager button { border:1px solid #e2e8ee; background:#fff; border-radius:8px; padding:5px 12px; cursor:pointer; font-size:13px; }
+.fl-exp-table-wrap { overflow-x:auto; max-width:100%; border:1px solid var(--fl-color-border); border-radius: var(--fl-radius-xl); background: var(--fl-color-surface); }
+.fl-exp table { width:100%; border-collapse:collapse; font-size: var(--fl-font-sm); }
+.fl-exp th, .fl-exp td { text-align:left; padding: var(--fl-space-2) var(--fl-space-3); border-bottom:1px solid var(--fl-color-border-subtle); }
+.fl-exp th { color: var(--fl-color-text-secondary); font-weight: var(--fl-font-weight-medium); background: var(--fl-color-surface-subtle); white-space: nowrap; }
+.fl-exp .status { font-size: var(--fl-font-xs); padding:2px var(--fl-space-2); border-radius: var(--fl-radius-pill); background: var(--fl-color-neutral-100); color: var(--fl-color-text-secondary); }
+.fl-exp .status.PENDING { background: var(--fl-color-warning-soft); color: var(--fl-color-warning); }
+.fl-exp .status.APPROVED { background: var(--fl-color-success-soft); color: var(--fl-color-success); }
+.fl-exp .status.REJECTED { background: var(--fl-color-danger-soft); color: var(--fl-color-danger); }
+.fl-exp .err { color: var(--fl-color-danger); font-size: var(--fl-font-sm); margin-top: var(--fl-space-2); }
+.fl-exp .ok { color: var(--fl-color-success); font-size: var(--fl-font-sm); margin-top: var(--fl-space-2); }
+.fl-exp-empty { text-align:center; color: var(--fl-color-text-muted); padding: var(--fl-space-6) var(--fl-space-4); }
+.fl-exp-pager { display:flex; justify-content:flex-end; align-items:center; gap: var(--fl-space-2); margin-top: var(--fl-space-3); font-size: var(--fl-font-sm); color: var(--fl-color-text-secondary); flex-wrap: wrap; }
+.fl-exp-pager button { border:1px solid var(--fl-color-border); background: var(--fl-color-surface); border-radius: var(--fl-radius-lg); padding: var(--fl-space-1) var(--fl-space-3); min-height: var(--fl-touch-target); cursor:pointer; font-size: var(--fl-font-sm); }
 .fl-exp-pager button:disabled { opacity:.5; cursor:not-allowed; }
+@media (max-width: 767px) {
+  .fl-exp-stats { grid-template-columns: 1fr; }
+  .fl-exp-org-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .fl-exp { padding-bottom: calc(var(--fl-space-6) + var(--fl-safe-bottom)); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .fl-exp-org-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+}
 `
 
 function injectStyle() {
+  if (!document.getElementById(DESIGN_STYLE_ID)) {
+    const design = document.createElement('style')
+    design.id = DESIGN_STYLE_ID
+    design.textContent = designStyles
+    document.head.appendChild(design)
+  }
   if (document.getElementById(STYLE_ID)) {
     return
   }
@@ -256,7 +275,7 @@ export function mount(el, props) {
         </div>
         <div class="err" v-if="state.error">{{ state.error }}</div>
         <div class="ok" v-if="state.message">{{ state.message }}</div>
-        <div style="margin-top:14px;">
+        <div class="fl-exp-table-wrap" style="margin-top:16px;">
           <table>
             <thead>
               <tr><th>单号</th><th>申请人</th><th>类型</th><th>金额</th><th>状态</th></tr>
@@ -270,7 +289,7 @@ export function mount(el, props) {
                 <td><span class="status" :class="r.status">{{ statusText[r.status] || r.status }}</span></td>
               </tr>
               <tr v-if="!state.reports.length">
-                <td colspan="5" style="text-align:center;color:#6b7c8c;padding:24px;">
+                <td colspan="5" class="fl-exp-empty">
                   {{ state.loading ? '加载中…' : '当前租户暂无报销单' }}
                 </td>
               </tr>

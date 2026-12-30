@@ -1,0 +1,244 @@
+/* =============================================================================
+ * 丰麟云枢 · 统一设计变量（Design Tokens）
+ * 依据《丰麟云创 SaaS 全生命周期标准化开发执行手册》前端设计要求：
+ *   - 间距：8px 栅格（允许 4px 半格）
+ *   - 字号：11/12/13/14/15/16/18/20/24/30/36 层级
+ *   - 色板：品牌色 + 中性色 + 语义色，正文对比度满足 WCAG AA（≥4.5:1）
+ *   - 圆角、阴影、断点、z-index 统一收敛
+ * 所有前端产物（工作台 / 管理端 / 17 个微应用）共用本文件，禁止在业务样式中
+ * 直接书写颜色、字号、间距字面量。
+ * ========================================================================== */
+
+:root {
+  /* ---------- 间距：8px 栅格（4px 半格） ---------- */
+  --fl-space-0: 0;
+  --fl-space-0-5: 2px;
+  --fl-space-1: 4px;
+  --fl-space-2: 8px;
+  --fl-space-3: 12px;
+  --fl-space-4: 16px;
+  --fl-space-5: 20px;
+  --fl-space-6: 24px;
+  --fl-space-7: 32px;
+  --fl-space-8: 40px;
+  --fl-space-9: 48px;
+  --fl-space-10: 56px;
+  --fl-space-11: 64px;
+  --fl-space-12: 80px;
+  --fl-space-13: 96px;
+
+  /* ---------- 字号层级 ---------- */
+  --fl-font-2xs: 11px;
+  --fl-font-xs: 12px;
+  --fl-font-sm: 13px;
+  --fl-font-md: 14px;
+  --fl-font-base: 15px;
+  --fl-font-lg: 16px;
+  --fl-font-xl: 18px;
+  --fl-font-2xl: 20px;
+  --fl-font-3xl: 24px;
+  --fl-font-4xl: 30px;
+  --fl-font-5xl: 36px;
+  /* 硬指标：输入框字号不小于 16px，避免移动端聚焦缩放 */
+  --fl-font-input: 16px;
+
+  --fl-font-weight-regular: 400;
+  --fl-font-weight-medium: 500;
+  --fl-font-weight-semibold: 600;
+  --fl-font-weight-bold: 700;
+
+  --fl-line-height-tight: 1.25;
+  --fl-line-height-normal: 1.5;
+  --fl-line-height-relaxed: 1.7;
+
+  --fl-font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --fl-font-display: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --fl-font-mono: "SFMono-Regular", "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+
+  /* ---------- 品牌色（保留丰麟云枢品牌色，不改色相） ---------- */
+  /* 品牌主色：LOGO 定稿取色 #0068B3（白字对比 5.78:1，满足 WCAG AA） */
+  --fl-color-brand: #0068b3;
+  --fl-color-brand-strong: #005a9e;
+  --fl-color-brand-deep: #004a85;
+  /* 品牌亮青：仅用于装饰性色块/渐变/深色底图表，不承载白字 */
+  --fl-color-brand-accent: #00c3d9;
+  --fl-color-brand-soft: #e6f2fb;
+  --fl-color-brand-line: #b3d4ef;
+  /* 深色导航 / 标题 */
+  --fl-color-brand-navy: #002d82;
+  --fl-color-brand-navy-soft: #0068b3;
+  /* 品牌渐变：深蓝 → 品牌蓝 → 亮青（仅装饰，文字落在起始深色端） */
+  --fl-gradient-brand: linear-gradient(100deg, #002d82 0%, #0068b3 68%, #00c3d9 100%);
+  --fl-gradient-brand-soft: linear-gradient(135deg, #e6f2fb 0%, #ffffff 100%);
+  --fl-color-brand-contrast: #ffffff;
+
+  /* ---------- 中性色阶 ---------- */
+  --fl-color-neutral-0: #ffffff;
+  --fl-color-neutral-25: #fbfcfd;
+  --fl-color-neutral-50: #f8fafc;
+  --fl-color-neutral-100: #f1f5f9;
+  --fl-color-neutral-200: #e2e8ee;
+  --fl-color-neutral-300: #cfd8e2;
+  --fl-color-neutral-400: #9aa9b8;
+  --fl-color-neutral-500: #7b8b9a;
+  --fl-color-neutral-600: #5a6b7a;
+  --fl-color-neutral-700: #45586a;
+  --fl-color-neutral-800: #2e3d4a;
+  --fl-color-neutral-900: #1c2b36;
+  --fl-color-neutral-950: #0d1a24;
+
+  /* ---------- 语义色（文字色均满足 WCAG AA：≥4.5:1） ---------- */
+  --fl-color-success: #0a7164;
+  --fl-color-success-soft: #e6f6f3;
+  --fl-color-success-line: #b7e2d9;
+  --fl-color-warning: #92400e;
+  --fl-color-warning-soft: #fef3c7;
+  --fl-color-warning-line: #f7c987;
+  --fl-color-danger: #a83228;
+  --fl-color-danger-soft: #fdecea;
+  --fl-color-danger-line: #f3c2bc;
+  --fl-color-info: #1f5b87;
+  --fl-color-info-soft: #eaf2f9;
+  --fl-color-info-line: #a9c7de;
+
+  /* ---------- 表面与文字 ---------- */
+  --fl-color-canvas: #f4f7fa;
+  --fl-color-canvas-subtle: #f8fafc;
+  --fl-color-surface: #ffffff;
+  --fl-color-surface-subtle: #f8fafc;
+  --fl-color-surface-hover: #f1f6f9;
+  --fl-color-surface-inverse: #0d2b45;
+  --fl-color-overlay: rgba(8, 26, 33, 0.46);
+
+  --fl-color-border: #e2e8ee;
+  --fl-color-border-subtle: #edf2f6;
+  --fl-color-border-strong: #cfd8e2;
+
+  --fl-color-text: #1c2b36;
+  --fl-color-text-secondary: #45586a;
+  --fl-color-text-muted: #5a6b7a;
+  --fl-color-text-inverse: #ffffff;
+  --fl-color-text-inverse-muted: #dceaf7;
+  --fl-color-text-disabled: #8a99a8;
+  --fl-color-link: #0068b3;
+  --fl-color-focus: #0068b3;
+
+  /* ---------- 色板 RGB 三元组（供 alpha 叠加：rgb(var(--fl-rgb-brand) / 0.2)） ---------- */
+  --fl-rgb-brand: 0, 104, 179;
+  --fl-rgb-brand-strong: 0, 90, 158;
+  --fl-rgb-brand-deep: 0, 74, 133;
+  --fl-rgb-brand-accent: 0, 195, 217;
+  --fl-rgb-brand-soft: 230, 242, 251;
+  --fl-rgb-brand-navy: 0, 45, 130;
+  --fl-rgb-brand-navy-soft: 0, 104, 179;
+  --fl-rgb-neutral-0: 255, 255, 255;
+  --fl-rgb-neutral-25: 251, 252, 253;
+  --fl-rgb-neutral-50: 248, 250, 252;
+  --fl-rgb-neutral-100: 241, 245, 249;
+  --fl-rgb-neutral-200: 226, 232, 238;
+  --fl-rgb-neutral-300: 207, 216, 226;
+  --fl-rgb-neutral-400: 154, 169, 184;
+  --fl-rgb-neutral-500: 123, 139, 154;
+  --fl-rgb-neutral-600: 90, 107, 122;
+  --fl-rgb-neutral-700: 69, 88, 106;
+  --fl-rgb-neutral-800: 46, 61, 74;
+  --fl-rgb-neutral-900: 28, 43, 54;
+  --fl-rgb-neutral-950: 13, 26, 36;
+  --fl-rgb-success: 10, 113, 100;
+  --fl-rgb-warning: 146, 64, 14;
+  --fl-rgb-danger: 168, 50, 40;
+  --fl-rgb-info: 31, 91, 135;
+
+  --fl-rgb-brand-line: 179, 212, 239;
+  --fl-rgb-brand-contrast: 255, 255, 255;
+  --fl-rgb-success-soft: 230, 246, 243;
+  --fl-rgb-success-line: 183, 226, 217;
+  --fl-rgb-warning-soft: 254, 243, 199;
+  --fl-rgb-warning-line: 247, 201, 135;
+  --fl-rgb-danger-soft: 253, 236, 234;
+  --fl-rgb-danger-line: 243, 194, 188;
+  --fl-rgb-info-soft: 234, 242, 249;
+  --fl-rgb-info-line: 169, 199, 222;
+  --fl-rgb-canvas: 244, 247, 250;
+  --fl-rgb-canvas-subtle: 248, 250, 252;
+  --fl-rgb-surface: 255, 255, 255;
+  --fl-rgb-surface-subtle: 248, 250, 252;
+  --fl-rgb-surface-hover: 241, 246, 249;
+  --fl-rgb-surface-inverse: 13, 43, 69;
+  --fl-rgb-border: 226, 232, 238;
+  --fl-rgb-border-subtle: 237, 242, 246;
+  --fl-rgb-border-strong: 207, 216, 226;
+  --fl-rgb-text: 28, 43, 54;
+  --fl-rgb-text-secondary: 69, 88, 106;
+  --fl-rgb-text-muted: 90, 107, 122;
+  --fl-rgb-text-inverse: 255, 255, 255;
+  --fl-rgb-text-inverse-muted: 220, 234, 247;
+  --fl-rgb-text-disabled: 138, 153, 168;
+  --fl-rgb-link: 0, 104, 179;
+  --fl-rgb-focus: 0, 104, 179;
+
+  /* ---------- 圆角 ---------- */
+  --fl-radius-none: 0;
+  --fl-radius-xs: 2px;
+  --fl-radius-sm: 4px;
+  --fl-radius-md: 6px;
+  --fl-radius-lg: 8px;
+  --fl-radius-xl: 12px;
+  --fl-radius-2xl: 16px;
+  --fl-radius-3xl: 20px;
+  --fl-radius-pill: 999px;
+
+  /* ---------- 阴影 ---------- */
+  --fl-shadow-none: none;
+  --fl-shadow-sm: 0 1px 2px rgba(16, 31, 40, 0.05);
+  --fl-shadow-md: 0 1px 2px rgba(16, 31, 40, 0.04), 0 8px 20px rgba(16, 31, 40, 0.06);
+  --fl-shadow-lg: 0 2px 6px rgba(16, 31, 40, 0.04), 0 14px 34px rgba(16, 31, 40, 0.08);
+  --fl-shadow-xl: 0 18px 50px rgba(8, 26, 33, 0.18);
+  --fl-shadow-focus: 0 0 0 3px rgba(15, 157, 138, 0.28);
+  --fl-shadow-inset: inset 0 1px 2px rgba(16, 31, 40, 0.06);
+
+  /* ---------- z-index 分层 ---------- */
+  --fl-z-base: 0;
+  --fl-z-raised: 10;
+  --fl-z-sticky: 100;
+  --fl-z-header: 200;
+  --fl-z-sidebar: 300;
+  --fl-z-dropdown: 400;
+  --fl-z-overlay: 500;
+  --fl-z-modal: 600;
+  --fl-z-toast: 700;
+  --fl-z-tooltip: 800;
+
+  /* ---------- 断点（媒体查询无法引用变量，此处供 JS 与文档统一取值） ---------- */
+  --fl-bp-wide: 1440px;
+  --fl-bp-desktop: 1024px;
+  --fl-bp-tablet: 768px;
+
+  /* ---------- 布局尺寸 ---------- */
+  --fl-header-height: 56px;
+  --fl-sidebar-width: 232px;
+  --fl-sidebar-width-collapsed: 64px;
+  --fl-content-max: 1440px;
+  --fl-content-narrow: 860px;
+  --fl-page-gutter: 24px;
+  --fl-page-gutter-sm: 16px;
+  --fl-control-height: 44px;
+  --fl-control-height-sm: 36px;
+  --fl-touch-target: 44px;
+  --fl-focus-ring-width: 2px;
+  --fl-modal-width: 560px;
+  --fl-modal-width-wide: 860px;
+
+  /* ---------- 移动端安全区 ---------- */
+  --fl-safe-top: env(safe-area-inset-top, 0px);
+  --fl-safe-right: env(safe-area-inset-right, 0px);
+  --fl-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --fl-safe-left: env(safe-area-inset-left, 0px);
+
+  /* ---------- 动效 ---------- */
+  --fl-duration-fast: 120ms;
+  --fl-duration-base: 180ms;
+  --fl-duration-slow: 280ms;
+  --fl-easing-standard: cubic-bezier(0.2, 0, 0.2, 1);
+  --fl-easing-decelerate: cubic-bezier(0, 0, 0.2, 1);
+}

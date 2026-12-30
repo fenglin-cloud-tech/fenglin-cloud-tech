@@ -1,4 +1,5 @@
 <script setup>
+import { sidebar, toggleSidebar } from '../../../shared/design/sidebar.js'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import HomeView from './components/HomeView.vue'
@@ -1181,7 +1182,19 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-else class="oac-shell">
-      <aside class="oac-side" aria-label="协同办公导航">
+      <aside class="oac-side" aria-label="协同办公导航" :class="{ 'fl-side--collapsed': sidebar.collapsed }">
+        <button
+          class="fl-side__toggle"
+          type="button"
+          :aria-expanded="String(!sidebar.collapsed)"
+          :aria-label="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          :title="sidebar.collapsed ? '展开侧栏' : '折叠侧栏'"
+          @click="toggleSidebar"
+        >
+          <span aria-hidden="true">{{ sidebar.collapsed ? '»' : '«' }}</span>
+          <span v-if="!sidebar.collapsed">收起</span>
+        </button>
+
         <div v-for="group in navGroups" :key="group.key" class="oac-nav-group">
           <span class="oac-nav-label">{{ group.label }}</span>
           <button

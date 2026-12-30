@@ -478,7 +478,7 @@ onMounted(load)
 .hero-metric span { display: block; font-size: 11px; color: #a9c3d6; margin-bottom: 4px; }
 .hero-metric strong { font-size: 15px; color: #fff; }
 .seat-meter { height: 5px; background: rgba(255, 255, 255, 0.22); border-radius: 999px; overflow: hidden; margin-top: 7px; }
-.seat-meter i { display: block; height: 100%; background: #39d3bc; border-radius: 999px; }
+.seat-meter i { display: block; height: 100%; background: #0068b3; border-radius: 999px; }
 .billing-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
 .billing-kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 0; }
 .billing-kv div { border-bottom: 1px dashed var(--line); padding-bottom: 8px; }
@@ -493,9 +493,9 @@ onMounted(load)
 .unit-summary summary { cursor: pointer; color: var(--teal); font-size: 12px; }
 .billing-units { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
 .billing-units span {
-  background: #eefaf7;
-  border: 1px solid #bfe3dc;
-  color: #0a7164;
+  background: #E6F2FB;
+  border: 1px solid #B3D4EF;
+  color: #005A9E;
   border-radius: 5px;
   padding: 2px 6px;
   font-size: 11px;
