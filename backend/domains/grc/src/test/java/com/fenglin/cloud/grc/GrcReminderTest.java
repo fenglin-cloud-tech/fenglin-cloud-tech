@@ -41,6 +41,7 @@ class GrcReminderTest {
 
     @Test
     void expiringContractsGenerateIdempotentReminders() throws Exception {
+        GrcTestSupport.alignExpiringContractDates(jdbc);
         JsonNode expiring = read(get("/api/grc/contracts?expiringInDays=30"), null);
         assertEquals(3, expiring.path("total").asInt(), "3 份合同将在 30 天内到期");
         for (JsonNode item : expiring.path("items")) {

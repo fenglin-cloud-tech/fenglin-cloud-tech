@@ -22,6 +22,9 @@ final class CrmTestSupport {
             + "crm:omni:split,crm:omni:fulfill,crm:inventory:read,crm:inventory:write,"
             + "crm:inventory:reconcile";
 
+    /** 未显式指定交易时刻时的固定基准时间，仅用于不校验营业日期归属的用例。 */
+    private static final String DEFAULT_POS_INSTANT = "2026-12-20T10:00:00Z";
+
     private CrmTestSupport() {
     }
 
@@ -380,23 +383,35 @@ final class CrmTestSupport {
 
     static String posPayment(String paymentNo, String method, double amount,
                              String transactionNo) {
+        return posPayment(paymentNo, method, amount, transactionNo, DEFAULT_POS_INSTANT);
+    }
+
+    static String posPayment(String paymentNo, String method, double amount, String transactionNo,
+                             String paidAt) {
         return """
                 {"paymentNo":"%s","method":"%s","amount":%s,"transactionNo":%s,
-                 "paidAt":"2026-12-20T10:00:00Z","remark":"集成测试支付"}
-                """.formatted(paymentNo, method, amount, nullable(transactionNo));
+                 "paidAt":"%s","remark":"集成测试支付"}
+                """.formatted(paymentNo, method, amount, nullable(transactionNo), paidAt);
     }
 
     static String posOrderBody(String clientOrderNo, String storeId, String registerId,
                                String shiftId, boolean offline, String linesJson,
                                String paymentsJson) {
+        return posOrderBody(clientOrderNo, storeId, registerId, shiftId, offline, linesJson,
+                paymentsJson, DEFAULT_POS_INSTANT);
+    }
+
+    static String posOrderBody(String clientOrderNo, String storeId, String registerId,
+                               String shiftId, boolean offline, String linesJson,
+                               String paymentsJson, String occurredAt) {
         return """
                 {"clientOrderNo":%s,"storeId":"%s","registerId":"%s","shiftId":"%s",
                  "memberId":"member_demo_001","memberName":"测试会员","salesChannel":"STORE",
-                 "offline":%s,"occurredAt":"2026-12-20T10:00:00Z","discountAmount":0,
+                 "offline":%s,"occurredAt":"%s","discountAmount":0,
                  "autoPricing":true,"remark":"集成测试 POS 订单",
                  "lines":[%s],"payments":%s}
                 """.formatted(nullable(clientOrderNo), storeId, registerId, shiftId, offline,
-                linesJson, paymentsJson == null ? "[]" : paymentsJson);
+                occurredAt, linesJson, paymentsJson == null ? "[]" : paymentsJson);
     }
 
     static String checkoutBody(String paymentsJson) {

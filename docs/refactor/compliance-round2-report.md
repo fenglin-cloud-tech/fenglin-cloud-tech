@@ -85,7 +85,8 @@
 ## 9. 测试与构建结果
 
 - `mvn -o -DskipTests compile`（Checkstyle 开启）：**BUILD SUCCESS**。
-- `mvn -o verify`（`-Dmaven.test.failure.ignore=true` 仅用于收集全量结果）：**BUILD SUCCESS**，`Tests run: 983, Failures: 4, Errors: 0, Skipped: 0`；4 个失败全部为既有日期敏感用例（§11），本轮未新增失败。
+- `mvn -o verify`（**不加** `-Dmaven.test.failure.ignore=true`）：**BUILD SUCCESS**，`Tests run: 983, Failures: 0, Errors: 0, Skipped: 0`。
+- `python3 scripts/ci/check-test-failures.py`：`PASS：没有失败的测试用例（登记表为空）`；`config/compliance/known-test-failures.txt` 已清空为纯说明文件，门禁机制保留。
 - 前端 19 个产物 build：**本沙箱未执行**——工作区无 `node_modules`，离线环境无法安装依赖；按约定转由前端任务在合并后验证，本报告不提供该结论，避免伪造。
 - 分层重构：见 §7，本轮不并入。
 
@@ -119,12 +120,15 @@
 
 未修改任何测试断言、未使用 `@Disabled`/`skipTests`、未改 `pom.xml`、未改数据库 schema（仅 11.1 的测试内 `SELECT *` 同步改写为显式列名，断言不变）。
 
-### 11.3 保留的 4 个日期敏感失败用例（未伪装通过）
+### 11.3 日期敏感用例改造（4 个，已全部消除）
 
-1. `EamSmokeFlowTest#purchaseDepreciationDisposalAndVoucherEvent`
-2. `GrcReminderTest#expiringContractsGenerateIdempotentReminders`
-3. `GrcEventIdempotencyTest#lifecycleTransitionsPublishSingleEventEach`
-4. `CrmRetailShiftDaycloseTest#shiftCloseAndDaycloseAggregateCash`
+原 4 个用例依赖「当前日期附近」的业务时间窗，系统日期推进后越界。本轮改为与系统日期无关，**未跳过、未放宽断言、未登记白名单**：
 
-四个用例的种子与请求日期固定为 2026-12-20～12-31，而系统日期已到 2026-12-30，导致「待提醒/已过期」判定与排序计数不符；属数据时间窗问题，不在本轮整改范围，保持失败并记录。
+| 用例 | 手段 | 关键改动 |
+| --- | --- | --- |
+| `EamSmokeFlowTest#purchaseDepreciationDisposalAndVoucherEvent` | 按 now 推算 | 计提期间取 `YearMonth.from(now)`、次期间 `plusMonths(1)`、报废日期取 `now`、新资产购置日取 `now.minusMonths(1)`；断言逻辑不变 |
+| `GrcReminderTest#expiringContractsGenerateIdempotentReminders` | 按 now 重排种子 | 新增 `GrcTestSupport.alignExpiringContractDates`，把 `ctr_demo_005/006/007` 到期日重排为 `now+10/+20/+5` 天，并同步两条里程碑到期日，保留「3 份合同 + 2 条里程碑提醒」语义 |
+| `GrcEventIdempotencyTest#lifecycleTransitionsPublishSingleEventEach` | 同上（复用辅助方法） | 事件去重断言仍为 3 条续签事件 |
+| `CrmRetailShiftDaycloseTest#shiftCloseAndDaycloseAggregateCash` | 按 now 推算 | 营业日、订单 `occurredAt`、支付 `paidAt` 取 `now`；`CrmTestSupport` 的 `posOrderBody`/`posPayment` 增加带时间参数的重载，原签名委托默认值，其余用例行为不变 |
 
+结果：`mvn -o verify` → `Tests run: 983, Failures: 0, Errors: 0, Skipped: 0`；`check-test-failures.py` 判定 PASS。

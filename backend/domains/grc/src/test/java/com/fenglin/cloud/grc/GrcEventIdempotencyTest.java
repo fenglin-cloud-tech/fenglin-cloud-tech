@@ -40,6 +40,7 @@ class GrcEventIdempotencyTest {
 
     @Test
     void lifecycleTransitionsPublishSingleEventEach() throws Exception {
+        GrcTestSupport.alignExpiringContractDates(jdbc);
         JsonNode created = read(post("/api/grc/contracts"), """
                 {"name":"事件幂等测试合同","typeId":"typ_purchase",
                  "counterpartyId":"cp_demo_supplier_a","amount":750000,
