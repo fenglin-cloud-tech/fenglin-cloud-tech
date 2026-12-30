@@ -9,6 +9,8 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.fenglin.cloud.hcm.event.TrainingTopics;
+
 import static com.fenglin.cloud.hcm.HcmTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
