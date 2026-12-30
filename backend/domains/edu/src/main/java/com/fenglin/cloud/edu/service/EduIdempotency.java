@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.service;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -18,7 +18,7 @@ import com.fenglin.cloud.common.api.ApiException;
  * 同键不同请求返回 409；首次响应快照与业务同库保存，便于跨实例回放。
  */
 @Component
-class EduIdempotency {
+public class EduIdempotency {
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper objectMapper;
@@ -28,7 +28,17 @@ class EduIdempotency {
         this.objectMapper = objectMapper;
     }
 
-    <T> T execute(String scope, String key, Object request, Class<T> responseType,
+    /**
+     * 处理相关数据。
+     *
+     * @param scope scope 入参
+     * @param key key 入参
+     * @param request request 入参
+     * @param responseType responseType 入参
+     * @param action action 入参
+     * @return 处理结果
+     */
+    public <T> T execute(String scope, String key, Object request, Class<T> responseType,
                   Supplier<T> action) {
         String tenantId = EduSupport.requireTenant();
         String requestHash = EduCrypto.sha256Hex(request == null ? "" : toJson(request));

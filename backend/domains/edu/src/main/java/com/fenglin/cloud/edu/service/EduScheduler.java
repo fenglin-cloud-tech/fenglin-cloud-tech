@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.service;
 
 import java.util.List;
 import java.util.Set;

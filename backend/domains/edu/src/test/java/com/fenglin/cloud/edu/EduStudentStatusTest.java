@@ -13,6 +13,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import com.fenglin.cloud.edu.service.StudentService;
+
 import static com.fenglin.cloud.edu.EduTestSupport.as;
 import static com.fenglin.cloud.edu.EduTestSupport.asAll;
 import static com.fenglin.cloud.edu.EduTestSupport.errorCode;

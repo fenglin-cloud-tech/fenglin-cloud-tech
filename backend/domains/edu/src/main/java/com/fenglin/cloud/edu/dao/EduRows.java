@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.dao;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -13,16 +13,22 @@ import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 
+import com.fenglin.cloud.edu.service.EduSupport;
+
 /**
  * 行访问辅助：统一用小写列名 Map 承载查询结果，避免每张表重复写 Row 记录。
  * 迁移脚本列名全小写，H2（DATABASE_TO_LOWER）与 PostgreSQL 行为一致。
  */
-final class EduRows {
+public final class EduRows {
 
     private EduRows() {
     }
 
-    static RowMapper<Map<String, Object>> mapper() {
+    /**
+     * 处理相关数据。
+     * @return 处理结果
+     */
+    public static RowMapper<Map<String, Object>> mapper() {
         return (rs, index) -> {
             ResultSetMetaData meta = rs.getMetaData();
             Map<String, Object> row = new LinkedHashMap<>();
@@ -33,12 +39,19 @@ final class EduRows {
         };
     }
 
-    static String str(Map<String, Object> row, String column) {
+    public static String str(Map<String, Object> row, String column) {
         Object value = row.get(column);
         return value == null ? null : String.valueOf(value);
     }
 
-    static Integer intOf(Map<String, Object> row, String column) {
+    /**
+     * 处理相关数据。
+     *
+     * @param row row 入参
+     * @param column column 入参
+     * @return 处理结果
+     */
+    public static Integer intOf(Map<String, Object> row, String column) {
         Object value = row.get(column);
         if (value == null) {
             return null;
@@ -47,17 +60,24 @@ final class EduRows {
                 : Integer.parseInt(String.valueOf(value));
     }
 
-    static int intOr(Map<String, Object> row, String column, int fallback) {
+    public static int intOr(Map<String, Object> row, String column, int fallback) {
         Integer value = intOf(row, column);
         return value == null ? fallback : value;
     }
 
-    static long longOf(Map<String, Object> row, String column) {
+    public static long longOf(Map<String, Object> row, String column) {
         Object value = row.get(column);
         return value instanceof Number number ? number.longValue() : 0L;
     }
 
-    static BigDecimal dec(Map<String, Object> row, String column) {
+    /**
+     * 处理相关数据。
+     *
+     * @param row row 入参
+     * @param column column 入参
+     * @return 处理结果
+     */
+    public static BigDecimal dec(Map<String, Object> row, String column) {
         Object value = row.get(column);
         if (value == null) {
             return BigDecimal.ZERO;
@@ -66,7 +86,14 @@ final class EduRows {
                 : new BigDecimal(String.valueOf(value));
     }
 
-    static Timestamp ts(Map<String, Object> row, String column) {
+    /**
+     * 处理相关数据。
+     *
+     * @param row row 入参
+     * @param column column 入参
+     * @return 处理结果
+     */
+    public static Timestamp ts(Map<String, Object> row, String column) {
         Object value = row.get(column);
         if (value instanceof Timestamp timestamp) {
             return timestamp;
@@ -77,11 +104,18 @@ final class EduRows {
         return null;
     }
 
-    static String iso(Map<String, Object> row, String column) {
+    public static String iso(Map<String, Object> row, String column) {
         return EduSupport.iso(ts(row, column));
     }
 
-    static LocalDate date(Map<String, Object> row, String column) {
+    /**
+     * 处理相关数据。
+     *
+     * @param row row 入参
+     * @param column column 入参
+     * @return 处理结果
+     */
+    public static LocalDate date(Map<String, Object> row, String column) {
         Object value = row.get(column);
         if (value instanceof LocalDate localDate) {
             return localDate;
@@ -93,11 +127,18 @@ final class EduRows {
         return text == null || text.isBlank() ? null : LocalDate.parse(text);
     }
 
-    static String isoDate(Map<String, Object> row, String column) {
+    public static String isoDate(Map<String, Object> row, String column) {
         return EduSupport.isoDate(date(row, column));
     }
 
-    static boolean bool(Map<String, Object> row, String column) {
+    /**
+     * 处理相关数据。
+     *
+     * @param row row 入参
+     * @param column column 入参
+     * @return 处理结果
+     */
+    public static boolean bool(Map<String, Object> row, String column) {
         Object value = row.get(column);
         if (value instanceof Boolean flag) {
             return flag;
@@ -108,17 +149,17 @@ final class EduRows {
         return value != null && Boolean.parseBoolean(String.valueOf(value));
     }
 
-    static Boolean boolOrNull(Map<String, Object> row, String column) {
+    public static Boolean boolOrNull(Map<String, Object> row, String column) {
         Object value = row.get(column);
         return value == null ? null : bool(row, column);
     }
 
-    static List<Map<String, Object>> query(JdbcTemplate jdbc,
+    public static List<Map<String, Object>> query(JdbcTemplate jdbc,
                                            String sql, Object... args) {
         return jdbc.query(sql, mapper(), args);
     }
 
-    static Map<String, Object> one(JdbcTemplate jdbc,
+    public static Map<String, Object> one(JdbcTemplate jdbc,
                                    String sql, Object... args) {
         List<Map<String, Object>> rows = query(jdbc, sql, args);
         return rows.isEmpty() ? null : rows.get(0);

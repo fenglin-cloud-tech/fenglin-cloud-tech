@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -23,19 +23,21 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.edu.AcademicDtos.ApproveRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ClassMemberRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ClassRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ClassUpdateRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ConflictCheckRequest;
-import com.fenglin.cloud.edu.AcademicDtos.CourseRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ExamRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ScheduleAdjustRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ScheduleBatchRequest;
-import com.fenglin.cloud.edu.AcademicDtos.SchedulePublishRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ScheduleRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ScheduleSubstituteRequest;
-import com.fenglin.cloud.edu.AcademicDtos.TeachingPlanRequest;
+import com.fenglin.cloud.edu.dao.EduRows;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ApproveRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ClassMemberRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ClassRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ClassUpdateRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ConflictCheckRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.CourseRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ExamRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ScheduleAdjustRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ScheduleBatchRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.SchedulePublishRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ScheduleRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ScheduleSubstituteRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.TeachingPlanRequest;
+import com.fenglin.cloud.edu.event.EduTopics;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.eventbus.SearchIndexEvents;
 

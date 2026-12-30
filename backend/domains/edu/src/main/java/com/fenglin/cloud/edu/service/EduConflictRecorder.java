@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.service;
 
 import java.sql.Timestamp;
 import java.time.Instant;

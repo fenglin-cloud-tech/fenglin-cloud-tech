@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.controller;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -24,14 +24,18 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.edu.StudentDtos.ApprovalRequest;
-import com.fenglin.cloud.edu.StudentDtos.GraduationRequest;
-import com.fenglin.cloud.edu.StudentDtos.StatusChangeRequest;
-import com.fenglin.cloud.edu.StudentDtos.StudentImportRequest;
-import com.fenglin.cloud.edu.StudentDtos.StudentRequest;
-import com.fenglin.cloud.edu.StudentDtos.StudentUpdateRequest;
-import com.fenglin.cloud.edu.StudentDtos.TermRegisterBatchRequest;
-import com.fenglin.cloud.edu.StudentDtos.TermRegisterRequest;
+import com.fenglin.cloud.edu.dto.StudentDtos.ApprovalRequest;
+import com.fenglin.cloud.edu.dto.StudentDtos.GraduationRequest;
+import com.fenglin.cloud.edu.dto.StudentDtos.StatusChangeRequest;
+import com.fenglin.cloud.edu.dto.StudentDtos.StudentImportRequest;
+import com.fenglin.cloud.edu.dto.StudentDtos.StudentRequest;
+import com.fenglin.cloud.edu.dto.StudentDtos.StudentUpdateRequest;
+import com.fenglin.cloud.edu.dto.StudentDtos.TermRegisterBatchRequest;
+import com.fenglin.cloud.edu.dto.StudentDtos.TermRegisterRequest;
+import com.fenglin.cloud.edu.service.EduErrors;
+import com.fenglin.cloud.edu.service.EduIdempotency;
+import com.fenglin.cloud.edu.service.EduSupport;
+import com.fenglin.cloud.edu.service.StudentService;
 
 /**
  * 学籍与异动接口（EDU-V02）：/api/edu/students/**。

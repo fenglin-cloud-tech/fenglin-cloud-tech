@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.controller;
 
 import java.util.Map;
 
@@ -17,19 +17,24 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.PublicEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.edu.TuitionDtos.BatchDeductRequest;
-import com.fenglin.cloud.edu.TuitionDtos.BillBatchRequest;
-import com.fenglin.cloud.edu.TuitionDtos.BillRequest;
-import com.fenglin.cloud.edu.TuitionDtos.FeeItemRequest;
-import com.fenglin.cloud.edu.TuitionDtos.InvoiceRequest;
-import com.fenglin.cloud.edu.TuitionDtos.PaymentNotifyRequest;
-import com.fenglin.cloud.edu.TuitionDtos.PaymentRequest;
-import com.fenglin.cloud.edu.TuitionDtos.ReceiptRequest;
-import com.fenglin.cloud.edu.TuitionDtos.ReductionRequest;
-import com.fenglin.cloud.edu.TuitionDtos.RefundApproveRequest;
-import com.fenglin.cloud.edu.TuitionDtos.RefundPaidRequest;
-import com.fenglin.cloud.edu.TuitionDtos.RefundQuoteRequest;
-import com.fenglin.cloud.edu.TuitionDtos.RefundRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos;
+import com.fenglin.cloud.edu.dto.TuitionDtos.BatchDeductRequest;
+import com.fenglin.cloud.edu.dto.TuitionDtos.BillBatchRequest;
+import com.fenglin.cloud.edu.dto.TuitionDtos.BillRequest;
+import com.fenglin.cloud.edu.dto.TuitionDtos.FeeItemRequest;
+import com.fenglin.cloud.edu.dto.TuitionDtos.InvoiceRequest;
+import com.fenglin.cloud.edu.dto.TuitionDtos.PaymentNotifyRequest;
+import com.fenglin.cloud.edu.dto.TuitionDtos.PaymentRequest;
+import com.fenglin.cloud.edu.dto.TuitionDtos.ReceiptRequest;
+import com.fenglin.cloud.edu.dto.TuitionDtos.ReductionRequest;
+import com.fenglin.cloud.edu.dto.TuitionDtos.RefundApproveRequest;
+import com.fenglin.cloud.edu.dto.TuitionDtos.RefundPaidRequest;
+import com.fenglin.cloud.edu.dto.TuitionDtos.RefundQuoteRequest;
+import com.fenglin.cloud.edu.dto.TuitionDtos.RefundRequest;
+import com.fenglin.cloud.edu.service.EduErrors;
+import com.fenglin.cloud.edu.service.EduIdempotency;
+import com.fenglin.cloud.edu.service.EduSupport;
+import com.fenglin.cloud.edu.service.TuitionService;
 
 /**
  * 教育收费与退费接口（FIN-V02）：/api/fin/education/**。

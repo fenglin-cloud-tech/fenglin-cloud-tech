@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -28,9 +28,9 @@ import com.fenglin.cloud.common.tenant.TenantContext;
 /**
  * 教育域通用口径：枚举、金额精度、学期编码、周次展开、数据范围（校区）与脱敏。
  */
-final class EduSupport {
+public final class EduSupport {
 
-    static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
+    public static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
 
     static final String TERM_REGEX = "\\d{4}-\\d{4}-[12]";
     static final Pattern TERM_PATTERN = Pattern.compile(TERM_REGEX);
@@ -114,7 +114,11 @@ final class EduSupport {
     private EduSupport() {
     }
 
-    static String requireTenant() {
+    /**
+     * 校验并返回相关数据。
+     * @return 处理结果
+     */
+    public static String requireTenant() {
         String tenantId = TenantContext.tenantId();
         if (tenantId == null || tenantId.isBlank()) {
             throw new IllegalStateException("tenant context missing");
@@ -122,7 +126,7 @@ final class EduSupport {
         return tenantId;
     }
 
-    static String operatorId() {
+    public static String operatorId() {
         String userId = TenantContext.userId();
         return userId == null || userId.isBlank() ? "system" : userId;
     }
@@ -263,13 +267,13 @@ final class EduSupport {
         return trimmed;
     }
 
-    static String schoolYearOfTerm(String term) {
+    public static String schoolYearOfTerm(String term) {
         String[] parts = term.split("-");
         return parts[0] + "-" + parts[1];
     }
 
     /** 业务日期归属学期：8 月-次年 1 月为第 1 学期，2-7 月为第 2 学期。 */
-    static String termOf(LocalDate date) {
+    public static String termOf(LocalDate date) {
         int year = date.getYear();
         int month = date.getMonthValue();
         if (month >= 8) {
@@ -327,11 +331,11 @@ final class EduSupport {
         return Timestamp.from(Instant.now());
     }
 
-    static String iso(Timestamp timestamp) {
+    public static String iso(Timestamp timestamp) {
         return timestamp == null ? null : timestamp.toInstant().toString();
     }
 
-    static String isoDate(LocalDate date) {
+    public static String isoDate(LocalDate date) {
         return date == null ? null : date.toString();
     }
 
@@ -410,7 +414,13 @@ final class EduSupport {
         return builder.append(']').toString();
     }
 
-    static String idempotencyKey(String headerValue) {
+    /**
+     * 处理相关数据。
+     *
+     * @param headerValue headerValue 入参
+     * @return 处理结果
+     */
+    public static String idempotencyKey(String headerValue) {
         String trimmed = trimToNull(headerValue);
         if (trimmed == null) {
             throw ApiException.badRequest("缺少 Idempotency-Key 幂等键");

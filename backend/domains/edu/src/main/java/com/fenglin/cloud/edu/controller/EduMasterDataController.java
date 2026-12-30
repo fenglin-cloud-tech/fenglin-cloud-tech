@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.controller;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,12 +9,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.edu.EduMasterDtos.Campus;
-import com.fenglin.cloud.edu.EduMasterDtos.ClassInfo;
-import com.fenglin.cloud.edu.EduMasterDtos.Course;
-import com.fenglin.cloud.edu.EduMasterDtos.Grade;
-import com.fenglin.cloud.edu.EduMasterDtos.Page;
-import com.fenglin.cloud.edu.EduMasterDtos.Semester;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.Campus;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.ClassInfo;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.Course;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.Grade;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.Page;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.Semester;
+import com.fenglin.cloud.edu.service.EduMasterDataService;
 
 /**
  * 教育主数据只读接口：校区、学期、年级、课程、班级的列表与详情。

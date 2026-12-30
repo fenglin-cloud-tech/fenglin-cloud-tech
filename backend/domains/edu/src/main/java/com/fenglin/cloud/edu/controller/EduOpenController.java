@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.controller;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -16,7 +16,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.edu.AdmissionDtos.ApplicationRequest;
+import com.fenglin.cloud.edu.dao.EduRows;
+import com.fenglin.cloud.edu.dto.AdmissionDtos.ApplicationRequest;
+import com.fenglin.cloud.edu.service.AcademicService;
+import com.fenglin.cloud.edu.service.AdmissionService;
+import com.fenglin.cloud.edu.service.EduErrors;
+import com.fenglin.cloud.edu.service.EduSupport;
+import com.fenglin.cloud.edu.service.StudentService;
+import com.fenglin.cloud.edu.service.TuitionService;
 
 /**
  * 教育域开放 API（/open/v1/edu/**）：合作渠道报名、学籍状态自助查询、课表与账单自助查询。

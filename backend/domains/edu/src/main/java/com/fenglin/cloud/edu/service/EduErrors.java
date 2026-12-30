@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.service;
 
 import org.springframework.http.HttpStatus;
 
@@ -8,7 +8,7 @@ import com.fenglin.cloud.common.api.ApiException;
  * 教育域错误码：类别位 1 参数、2 状态、3 并发、4 权限、5 不存在、6 前置、7 依赖、8 容量。
  * 码值与 docs/vertical-prd/02-education 各模块 §错误码 表一致，禁止自行扩展语义。
  */
-final class EduErrors {
+public final class EduErrors {
 
     private EduErrors() {
     }
@@ -19,7 +19,7 @@ final class EduErrors {
 
     // ---------------------------------------------------------------- 招生与录取（EDU-V03，FL22 01-09）
 
-    static ApiException admissionParam(String message) {
+    public static ApiException admissionParam(String message) {
         return of("FL220101", message, HttpStatus.BAD_REQUEST);
     }
 
@@ -77,7 +77,7 @@ final class EduErrors {
 
     // ---------------------------------------------------------------- 学籍与异动（EDU-V02，FL22 11-19）
 
-    static ApiException studentParam(String message) {
+    public static ApiException studentParam(String message) {
         return of("FL220111", message, HttpStatus.BAD_REQUEST);
     }
 
@@ -109,7 +109,7 @@ final class EduErrors {
         return of("FL220411", "无权访问该院系/校区学籍数据", HttpStatus.FORBIDDEN);
     }
 
-    static ApiException studentNotFound() {
+    public static ApiException studentNotFound() {
         return of("FL220511", "学生、异动单或毕业单不存在", HttpStatus.NOT_FOUND);
     }
 
@@ -127,7 +127,7 @@ final class EduErrors {
 
     // ---------------------------------------------------------------- 教务排课与考务（EDU-V01，FL22 21-29）
 
-    static ApiException academicParam(String message) {
+    public static ApiException academicParam(String message) {
         return of("FL220121", message, HttpStatus.BAD_REQUEST);
     }
 
@@ -177,7 +177,7 @@ final class EduErrors {
 
     // ---------------------------------------------------------------- 教育收费与退费（FIN-V02，FL24 21-29）
 
-    static ApiException finParam(String message) {
+    public static ApiException finParam(String message) {
         return of("FL240121", message, HttpStatus.BAD_REQUEST);
     }
 

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.service;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -9,14 +9,15 @@ import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
-import com.fenglin.cloud.edu.EduMasterDtos.Campus;
-import com.fenglin.cloud.edu.EduMasterDtos.ClassInfo;
-import com.fenglin.cloud.edu.EduMasterDtos.Course;
-import com.fenglin.cloud.edu.EduMasterDtos.Grade;
-import com.fenglin.cloud.edu.EduMasterDtos.MetaOption;
-import com.fenglin.cloud.edu.EduMasterDtos.MetaOptions;
-import com.fenglin.cloud.edu.EduMasterDtos.Page;
-import com.fenglin.cloud.edu.EduMasterDtos.Semester;
+import com.fenglin.cloud.edu.dao.EduRows;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.Campus;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.ClassInfo;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.Course;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.Grade;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.MetaOption;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.MetaOptions;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.Page;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.Semester;
 
 /**
  * 教育主数据查询（只读）：校区、学期、年级、课程、班级的列表与详情。

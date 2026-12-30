@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.controller;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -7,7 +7,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.edu.EduMasterDtos.MetaOptions;
+import com.fenglin.cloud.edu.dto.EduMasterDtos.MetaOptions;
+import com.fenglin.cloud.edu.service.EduMasterDataService;
 
 /**
  * 教育主数据字典聚合：前端表单一次取齐校区、院系、专业、年级、学期。

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.event;
 
 import java.math.BigDecimal;
 import java.util.Map;
@@ -10,6 +10,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.edu.dao.EduRows;
+import com.fenglin.cloud.edu.dto.AdmissionDtos;
+import com.fenglin.cloud.edu.service.AdmissionService;
 import com.fenglin.cloud.eventbus.EventEnvelope;
 import com.fenglin.cloud.eventbus.IdempotentEventHandler;
 

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.dto;
 
 import java.math.BigDecimal;
 import java.util.List;

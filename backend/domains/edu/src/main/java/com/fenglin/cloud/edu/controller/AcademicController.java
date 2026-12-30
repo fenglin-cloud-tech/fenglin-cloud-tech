@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.controller;
 
 import java.util.Map;
 
@@ -18,19 +18,22 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.edu.AcademicDtos.ApproveRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ClassMemberRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ClassRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ClassUpdateRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ConflictCheckRequest;
-import com.fenglin.cloud.edu.AcademicDtos.CourseRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ExamRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ScheduleAdjustRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ScheduleBatchRequest;
-import com.fenglin.cloud.edu.AcademicDtos.SchedulePublishRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ScheduleRequest;
-import com.fenglin.cloud.edu.AcademicDtos.ScheduleSubstituteRequest;
-import com.fenglin.cloud.edu.AcademicDtos.TeachingPlanRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ApproveRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ClassMemberRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ClassRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ClassUpdateRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ConflictCheckRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.CourseRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ExamRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ScheduleAdjustRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ScheduleBatchRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.SchedulePublishRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ScheduleRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.ScheduleSubstituteRequest;
+import com.fenglin.cloud.edu.dto.AcademicDtos.TeachingPlanRequest;
+import com.fenglin.cloud.edu.service.AcademicService;
+import com.fenglin.cloud.edu.service.EduErrors;
 
 /**
  * 教务排课与考务接口（EDU-V01）：/api/edu/academic/**。

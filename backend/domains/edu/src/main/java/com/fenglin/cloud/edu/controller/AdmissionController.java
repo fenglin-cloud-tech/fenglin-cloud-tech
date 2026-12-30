@@ -1,4 +1,4 @@
-package com.fenglin.cloud.edu;
+package com.fenglin.cloud.edu.controller;
 
 import java.util.Map;
 
@@ -16,16 +16,20 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.edu.AdmissionDtos.AdmissionExamRequest;
-import com.fenglin.cloud.edu.AdmissionDtos.ApplicationRequest;
-import com.fenglin.cloud.edu.AdmissionDtos.CancelRequest;
-import com.fenglin.cloud.edu.AdmissionDtos.DeferRequest;
-import com.fenglin.cloud.edu.AdmissionDtos.EnrollmentRequest;
-import com.fenglin.cloud.edu.AdmissionDtos.ExamResultRequest;
-import com.fenglin.cloud.edu.AdmissionDtos.OfferBatchRequest;
-import com.fenglin.cloud.edu.AdmissionDtos.OfferConfirmRequest;
-import com.fenglin.cloud.edu.AdmissionDtos.PlanRequest;
-import com.fenglin.cloud.edu.AdmissionDtos.ReviewRequest;
+import com.fenglin.cloud.edu.dto.AdmissionDtos.AdmissionExamRequest;
+import com.fenglin.cloud.edu.dto.AdmissionDtos.ApplicationRequest;
+import com.fenglin.cloud.edu.dto.AdmissionDtos.CancelRequest;
+import com.fenglin.cloud.edu.dto.AdmissionDtos.DeferRequest;
+import com.fenglin.cloud.edu.dto.AdmissionDtos.EnrollmentRequest;
+import com.fenglin.cloud.edu.dto.AdmissionDtos.ExamResultRequest;
+import com.fenglin.cloud.edu.dto.AdmissionDtos.OfferBatchRequest;
+import com.fenglin.cloud.edu.dto.AdmissionDtos.OfferConfirmRequest;
+import com.fenglin.cloud.edu.dto.AdmissionDtos.PlanRequest;
+import com.fenglin.cloud.edu.dto.AdmissionDtos.ReviewRequest;
+import com.fenglin.cloud.edu.service.AdmissionService;
+import com.fenglin.cloud.edu.service.EduErrors;
+import com.fenglin.cloud.edu.service.EduIdempotency;
+import com.fenglin.cloud.edu.service.EduSupport;
 
 /**
  * 招生与录取接口（EDU-V03）：路径与契约 /api/edu/admissions/** 一致。
