@@ -1,0 +1,174 @@
+/* =============================================================================
+ * 丰麟云枢 · 统一响应式断点层
+ * 四档断点（全前端产物一致）：
+ *   ≥1440px        宽屏桌面
+ *   1024–1439px    标准桌面
+ *   768–1023px     平板
+ *   <768px         移动端（安全区 + 单列堆叠）
+ * 媒体查询无法引用 CSS 变量，此处写字面量断点值，其余尺寸全部取自 tokens。
+ * ========================================================================== */
+
+/* ---------- ≥1440px：宽屏桌面 ---------- */
+@media (min-width: 1440px) {
+  .fl-page {
+    padding-inline: var(--fl-space-7);
+  }
+
+  .fl-grid--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .fl-content-wide {
+    max-width: none;
+  }
+}
+
+/* ---------- 1024–1439px：标准桌面 ---------- */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .fl-page {
+    padding-inline: var(--fl-page-gutter);
+  }
+
+  .fl-grid--4 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---------- 768–1023px：平板 ---------- */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .fl-page {
+    padding: var(--fl-space-5) var(--fl-page-gutter-sm) var(--fl-space-9);
+  }
+
+  .fl-grid--3,
+  .fl-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 平板起侧栏改为抽屉式，不再占用横向空间 */
+  .fl-shell,
+  .fl-shell[data-sidebar="collapsed"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fl-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--fl-sidebar-width);
+    transform: translateX(-100%);
+    transition: transform var(--fl-duration-base) var(--fl-easing-standard);
+  }
+
+  .fl-sidebar.is-open,
+  .fl-shell[data-sidebar-open="true"] .fl-sidebar {
+    transform: translateX(0);
+    box-shadow: var(--fl-shadow-xl);
+  }
+
+  .fl-modal__panel {
+    max-width: min(var(--fl-modal-width-wide), 92vw);
+  }
+}
+
+/* ---------- <768px：移动端 ---------- */
+@media (max-width: 767px) {
+  .fl-page {
+    padding: var(--fl-space-4) var(--fl-page-gutter-sm) calc(var(--fl-space-9) + var(--fl-safe-bottom));
+  }
+
+  .fl-page__head,
+  .fl-page-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--fl-space-3);
+  }
+
+  .fl-page__title {
+    font-size: var(--fl-font-xl);
+  }
+
+  .fl-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--fl-space-2);
+  }
+
+  .fl-toolbar__group {
+    width: 100%;
+  }
+
+  .fl-grid--2,
+  .fl-grid--3,
+  .fl-grid--4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 侧栏：全屏抽屉 + 安全区 */
+  .fl-shell,
+  .fl-shell[data-sidebar="collapsed"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fl-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: var(--fl-z-overlay);
+    width: min(var(--fl-sidebar-width), 86vw);
+    height: 100vh;
+    height: 100dvh;
+    padding-top: calc(var(--fl-space-4) + var(--fl-safe-top));
+    padding-bottom: calc(var(--fl-space-4) + var(--fl-safe-bottom));
+    transform: translateX(-100%);
+    transition: transform var(--fl-duration-base) var(--fl-easing-standard);
+  }
+
+  .fl-sidebar.is-open,
+  .fl-shell[data-sidebar-open="true"] .fl-sidebar {
+    transform: translateX(0);
+    box-shadow: var(--fl-shadow-xl);
+  }
+
+  /* 表格：容器横向滚动，页面不横向溢出 */
+  .fl-table-wrap {
+    border-radius: var(--fl-radius-lg);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .fl-table {
+    min-width: 640px;
+  }
+
+  .fl-table th,
+  .fl-table td {
+    padding: var(--fl-space-2);
+  }
+
+  /* 弹窗：贴满可视区，底部让出安全区 */
+  .fl-modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .fl-modal__panel {
+    max-width: none;
+    max-height: calc(100vh - var(--fl-safe-top));
+    max-height: calc(100dvh - var(--fl-safe-top));
+    border-radius: var(--fl-radius-2xl) var(--fl-radius-2xl) 0 0;
+  }
+
+  .fl-modal__foot {
+    padding-bottom: calc(var(--fl-space-3) + var(--fl-safe-bottom));
+  }
+
+  .fl-pagination {
+    justify-content: space-between;
+  }
+
+  .fl-empty {
+    padding: var(--fl-space-7) var(--fl-space-3);
+  }
+
+  .fl-btn {
+    min-height: var(--fl-touch-target);
+  }
+}
