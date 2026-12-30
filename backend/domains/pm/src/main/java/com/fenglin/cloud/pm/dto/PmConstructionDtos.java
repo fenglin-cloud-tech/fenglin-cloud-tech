@@ -1,4 +1,4 @@
-package com.fenglin.cloud.pm;
+package com.fenglin.cloud.pm.dto;
 
 import java.math.BigDecimal;
 import java.util.List;

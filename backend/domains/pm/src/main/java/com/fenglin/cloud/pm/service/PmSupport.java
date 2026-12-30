@@ -1,4 +1,4 @@
-package com.fenglin.cloud.pm;
+package com.fenglin.cloud.pm.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -18,7 +18,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
 /**
  * 项目域通用工具：租户上下文、ID 与单号生成、金额/工时/费率/比例精度、日期解析与状态标签。
  */
-final class PmSupport {
+public final class PmSupport {
 
     static final String CURRENCY = "CNY";
     static final BigDecimal ZERO_AMOUNT = new BigDecimal("0.00");
@@ -66,7 +66,7 @@ final class PmSupport {
         return name == null || name.isBlank() ? operatorId() : name;
     }
 
-    static String id(String prefix) {
+    public static String id(String prefix) {
         return prefix + "_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
     }
 
@@ -180,7 +180,14 @@ final class PmSupport {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    static String requireText(String value, String field) {
+    /**
+     * 校验并返回相关数据。
+     *
+     * @param value value 入参
+     * @param field field 入参
+     * @return 处理结果
+     */
+    public static String requireText(String value, String field) {
         String trimmed = trimToNull(value);
         if (trimmed == null) {
             throw ApiException.badRequest(field + "不能为空");

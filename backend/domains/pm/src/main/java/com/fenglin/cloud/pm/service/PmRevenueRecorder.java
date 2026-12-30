@@ -1,4 +1,4 @@
-package com.fenglin.cloud.pm;
+package com.fenglin.cloud.pm.service;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -11,8 +11,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.pm.PmRepository.ProjectRow;
-import com.fenglin.cloud.pm.PmRepository.RevenueRow;
+import com.fenglin.cloud.pm.dao.PmRepository;
+import com.fenglin.cloud.pm.dao.PmRepository.ProjectRow;
+import com.fenglin.cloud.pm.dao.PmRepository.RevenueRow;
+import com.fenglin.cloud.pm.event.PmTopics;
 
 /**
  * 收入确认写入器：里程碑达成的自动确认与完工百分比的手工确认共用，

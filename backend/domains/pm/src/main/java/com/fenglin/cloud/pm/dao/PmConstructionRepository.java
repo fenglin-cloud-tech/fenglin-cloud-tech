@@ -1,4 +1,4 @@
-package com.fenglin.cloud.pm;
+package com.fenglin.cloud.pm.dao;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -13,19 +13,25 @@ import org.springframework.jdbc.core.RowMapper;
  * 施工进度计量行模型与结果集映射：字段与 V5__construction_progress.sql 一一对应。
  * 业务 SQL 保留在各自服务中，此处只维护跨服务复用的行记录与映射器。
  */
-final class PmConstructionRepository {
+public final class PmConstructionRepository {
 
     private PmConstructionRepository() {
     }
 
-    record BoqRow(String id, String projectId, String wbsId, String itemCode, String name,
+    /**
+     * BoqRow 行模型。
+     */
+    public record BoqRow(String id, String projectId, String wbsId, String itemCode, String name,
                   String unit, BigDecimal contractQuantity, BigDecimal unitPrice, BigDecimal amount,
                   BigDecimal changeQuantity, BigDecimal measuredQuantity, String status,
                   String remark, String createdBy, Timestamp createdAt,
                   Timestamp updatedAt) {
     }
 
-    record WbsProgressRow(String id, String projectId, String wbsId, String wbsCode,
+    /**
+     * WbsProgressRow 行模型。
+     */
+    public record WbsProgressRow(String id, String projectId, String wbsId, String wbsCode,
                           String wbsName, String period, BigDecimal reportedPercent,
                           BigDecimal cumulativePercent, String description, String status,
                           String reporterId, String reporterName, String approver,
@@ -34,7 +40,10 @@ final class PmConstructionRepository {
                           Timestamp updatedAt) {
     }
 
-    record VisualProgressRow(String id, String projectId, String period, String milestoneId,
+    /**
+     * VisualProgressRow 行模型。
+     */
+    public record VisualProgressRow(String id, String projectId, String period, String milestoneId,
                              String nodeName, BigDecimal plannedPercent, BigDecimal actualPercent,
                              String description, String status, String reporterId,
                              String reporterName, String confirmedBy,
@@ -42,7 +51,10 @@ final class PmConstructionRepository {
                              Timestamp updatedAt) {
     }
 
-    record ChangeOrderRow(String id, String projectId, String changeNo, String changeType,
+    /**
+     * ChangeOrderRow 行模型。
+     */
+    public record ChangeOrderRow(String id, String projectId, String changeNo, String changeType,
                           String title, String reason, String boqItemId, String boqItemName,
                           BigDecimal quantityDelta, BigDecimal amount,
                           BigDecimal measuredQuantity, String status, String requesterId,
@@ -51,7 +63,10 @@ final class PmConstructionRepository {
                           Timestamp createdAt, Timestamp updatedAt) {
     }
 
-    record MeasurementSheetRow(String id, String projectId, String projectNo, String contractId,
+    /**
+     * MeasurementSheetRow 行模型。
+     */
+    public record MeasurementSheetRow(String id, String projectId, String projectNo, String contractId,
                                String sheetNo, String period, LocalDate measurementDate,
                                BigDecimal boqAmount, BigDecimal changeAmount,
                                BigDecimal grossAmount, BigDecimal retentionRate,
@@ -62,14 +77,20 @@ final class PmConstructionRepository {
                                Timestamp createdAt, Timestamp updatedAt) {
     }
 
-    record MeasurementLineRow(String id, String sheetId, String projectId, String boqItemId,
+    /**
+     * MeasurementLineRow 行模型。
+     */
+    public record MeasurementLineRow(String id, String sheetId, String projectId, String boqItemId,
                               String boqItemCode, String boqItemName, String changeOrderId,
                               String sourceType, String lineKey, BigDecimal currentQuantity,
                               BigDecimal cumulativeQuantity, BigDecimal unitPrice,
                               BigDecimal amount, String remark) {
     }
 
-    record SubcontractRow(String id, String projectId, String subcontractNo, String contractId,
+    /**
+     * SubcontractRow 行模型。
+     */
+    public record SubcontractRow(String id, String projectId, String subcontractNo, String contractId,
                           String supplierId, String supplierName, String name,
                           BigDecimal contractAmount, BigDecimal retentionRate,
                           BigDecimal measuredAmount, BigDecimal settledAmount, LocalDate signedOn,
@@ -77,7 +98,10 @@ final class PmConstructionRepository {
                           Timestamp createdAt, Timestamp updatedAt) {
     }
 
-    record SubcontractMeasurementRow(String id, String projectId, String subcontractId,
+    /**
+     * SubcontractMeasurementRow 行模型。
+     */
+    public record SubcontractMeasurementRow(String id, String projectId, String subcontractId,
                                      String measureNo, String period, BigDecimal quantity,
                                      BigDecimal amount, BigDecimal retentionAmount,
                                      BigDecimal payableAmount, String status, LocalDate measuredOn,
@@ -86,7 +110,10 @@ final class PmConstructionRepository {
                                      Timestamp updatedAt) {
     }
 
-    record SubcontractSettlementRow(String id, String projectId, String subcontractId,
+    /**
+     * SubcontractSettlementRow 行模型。
+     */
+    public record SubcontractSettlementRow(String id, String projectId, String subcontractId,
                                     String settlementNo, String period, BigDecimal amount,
                                     BigDecimal deductionAmount, BigDecimal retentionRate,
                                     BigDecimal retentionAmount, BigDecimal payableAmount,
@@ -96,7 +123,7 @@ final class PmConstructionRepository {
                                     Timestamp updatedAt) {
     }
 
-    static final RowMapper<BoqRow> BOQ_MAPPER = (rs, i) -> new BoqRow(
+    public static final RowMapper<BoqRow> BOQ_MAPPER = (rs, i) -> new BoqRow(
             rs.getString("id"), rs.getString("project_id"), rs.getString("wbs_id"),
             rs.getString("item_code"), rs.getString("name"), rs.getString("unit"),
             rs.getBigDecimal("contract_quantity"), rs.getBigDecimal("unit_price"),
@@ -105,7 +132,7 @@ final class PmConstructionRepository {
             rs.getString("created_by"), rs.getTimestamp("created_at"),
             rs.getTimestamp("updated_at"));
 
-    static final RowMapper<WbsProgressRow> WBS_PROGRESS_MAPPER = (rs, i) -> new WbsProgressRow(
+    public static final RowMapper<WbsProgressRow> WBS_PROGRESS_MAPPER = (rs, i) -> new WbsProgressRow(
             rs.getString("id"), rs.getString("project_id"), rs.getString("wbs_id"),
             rs.getString("wbs_code"), rs.getString("wbs_name"), rs.getString("period_no"),
             rs.getBigDecimal("reported_percent"), rs.getBigDecimal("cumulative_percent"),
@@ -115,7 +142,7 @@ final class PmConstructionRepository {
             rs.getString("reject_reason"), rs.getTimestamp("created_at"),
             rs.getTimestamp("updated_at"));
 
-    static final RowMapper<VisualProgressRow> VISUAL_PROGRESS_MAPPER = (rs, i) ->
+    public static final RowMapper<VisualProgressRow> VISUAL_PROGRESS_MAPPER = (rs, i) ->
             new VisualProgressRow(rs.getString("id"), rs.getString("project_id"),
                     rs.getString("period_no"), rs.getString("milestone_id"),
                     rs.getString("node_name"), rs.getBigDecimal("planned_percent"),
@@ -125,7 +152,7 @@ final class PmConstructionRepository {
                     rs.getTimestamp("confirmed_at"), rs.getTimestamp("created_at"),
                     rs.getTimestamp("updated_at"));
 
-    static final RowMapper<ChangeOrderRow> CHANGE_ORDER_MAPPER = (rs, i) -> new ChangeOrderRow(
+    public static final RowMapper<ChangeOrderRow> CHANGE_ORDER_MAPPER = (rs, i) -> new ChangeOrderRow(
             rs.getString("id"), rs.getString("project_id"), rs.getString("change_no"),
             rs.getString("change_type"), rs.getString("title"), rs.getString("reason"),
             rs.getString("boq_item_id"), rs.getString("boq_item_name"),
@@ -136,7 +163,7 @@ final class PmConstructionRepository {
             rs.getString("decision_note"), rs.getTimestamp("created_at"),
             rs.getTimestamp("updated_at"));
 
-    static final RowMapper<MeasurementSheetRow> MEASUREMENT_SHEET_MAPPER = (rs, i) ->
+    public static final RowMapper<MeasurementSheetRow> MEASUREMENT_SHEET_MAPPER = (rs, i) ->
             new MeasurementSheetRow(rs.getString("id"), rs.getString("project_id"),
                     rs.getString("project_no"), rs.getString("contract_id"),
                     rs.getString("sheet_no"), rs.getString("period_no"),
@@ -150,7 +177,7 @@ final class PmConstructionRepository {
                     rs.getString("created_by"), rs.getTimestamp("created_at"),
                     rs.getTimestamp("updated_at"));
 
-    static final RowMapper<MeasurementLineRow> MEASUREMENT_LINE_MAPPER = (rs, i) ->
+    public static final RowMapper<MeasurementLineRow> MEASUREMENT_LINE_MAPPER = (rs, i) ->
             new MeasurementLineRow(rs.getString("id"), rs.getString("sheet_id"),
                     rs.getString("project_id"), rs.getString("boq_item_id"),
                     rs.getString("boq_item_code"), rs.getString("boq_item_name"),
@@ -159,7 +186,7 @@ final class PmConstructionRepository {
                     rs.getBigDecimal("cumulative_quantity"), rs.getBigDecimal("unit_price"),
                     rs.getBigDecimal("amount"), rs.getString("remark"));
 
-    static final RowMapper<SubcontractRow> SUBCONTRACT_MAPPER = (rs, i) -> new SubcontractRow(
+    public static final RowMapper<SubcontractRow> SUBCONTRACT_MAPPER = (rs, i) -> new SubcontractRow(
             rs.getString("id"), rs.getString("project_id"), rs.getString("subcontract_no"),
             rs.getString("contract_id"), rs.getString("supplier_id"),
             rs.getString("supplier_name"), rs.getString("name"),
@@ -169,7 +196,7 @@ final class PmConstructionRepository {
             rs.getString("created_by"), rs.getTimestamp("created_at"),
             rs.getTimestamp("updated_at"));
 
-    static final RowMapper<SubcontractMeasurementRow> SUBCONTRACT_MEASUREMENT_MAPPER = (rs, i) ->
+    public static final RowMapper<SubcontractMeasurementRow> SUBCONTRACT_MEASUREMENT_MAPPER = (rs, i) ->
             new SubcontractMeasurementRow(rs.getString("id"), rs.getString("project_id"),
                     rs.getString("subcontract_id"), rs.getString("measure_no"),
                     rs.getString("period_no"), rs.getBigDecimal("quantity"),
@@ -179,7 +206,7 @@ final class PmConstructionRepository {
                     rs.getString("created_by"), rs.getTimestamp("created_at"),
                     rs.getTimestamp("updated_at"));
 
-    static final RowMapper<SubcontractSettlementRow> SUBCONTRACT_SETTLEMENT_MAPPER = (rs, i) ->
+    public static final RowMapper<SubcontractSettlementRow> SUBCONTRACT_SETTLEMENT_MAPPER = (rs, i) ->
             new SubcontractSettlementRow(rs.getString("id"), rs.getString("project_id"),
                     rs.getString("subcontract_id"), rs.getString("settlement_no"),
                     rs.getString("period_no"), rs.getBigDecimal("amount"),

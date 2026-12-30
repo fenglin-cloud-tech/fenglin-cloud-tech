@@ -1,4 +1,4 @@
-package com.fenglin.cloud.pm;
+package com.fenglin.cloud.pm.service;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -18,20 +18,22 @@ import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.pm.PmDtos.Budget;
-import com.fenglin.cloud.pm.PmDtos.CostEntry;
-import com.fenglin.cloud.pm.PmDtos.CostRequest;
-import com.fenglin.cloud.pm.PmDtos.InvoiceIssuedRequest;
-import com.fenglin.cloud.pm.PmDtos.InvoicePlan;
-import com.fenglin.cloud.pm.PmDtos.InvoicePlanRequest;
-import com.fenglin.cloud.pm.PmDtos.ProfitLoss;
-import com.fenglin.cloud.pm.PmDtos.Revenue;
-import com.fenglin.cloud.pm.PmDtos.RevenueRequest;
-import com.fenglin.cloud.pm.PmRepository.CostRow;
-import com.fenglin.cloud.pm.PmRepository.InvoiceRow;
-import com.fenglin.cloud.pm.PmRepository.MilestoneRow;
-import com.fenglin.cloud.pm.PmRepository.ProjectRow;
-import com.fenglin.cloud.pm.PmRepository.RevenueRow;
+import com.fenglin.cloud.pm.dao.PmRepository;
+import com.fenglin.cloud.pm.dao.PmRepository.CostRow;
+import com.fenglin.cloud.pm.dao.PmRepository.InvoiceRow;
+import com.fenglin.cloud.pm.dao.PmRepository.MilestoneRow;
+import com.fenglin.cloud.pm.dao.PmRepository.ProjectRow;
+import com.fenglin.cloud.pm.dao.PmRepository.RevenueRow;
+import com.fenglin.cloud.pm.dto.PmDtos.Budget;
+import com.fenglin.cloud.pm.dto.PmDtos.CostEntry;
+import com.fenglin.cloud.pm.dto.PmDtos.CostRequest;
+import com.fenglin.cloud.pm.dto.PmDtos.InvoiceIssuedRequest;
+import com.fenglin.cloud.pm.dto.PmDtos.InvoicePlan;
+import com.fenglin.cloud.pm.dto.PmDtos.InvoicePlanRequest;
+import com.fenglin.cloud.pm.dto.PmDtos.ProfitLoss;
+import com.fenglin.cloud.pm.dto.PmDtos.Revenue;
+import com.fenglin.cloud.pm.dto.PmDtos.RevenueRequest;
+import com.fenglin.cloud.pm.event.PmTopics;
 
 /**
  * 成本与收入：费用/采购成本录入、按里程碑或完工百分比确认收入、开票计划与项目损益。

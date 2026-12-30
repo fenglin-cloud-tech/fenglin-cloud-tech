@@ -1,4 +1,4 @@
-package com.fenglin.cloud.pm;
+package com.fenglin.cloud.pm.service;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -15,19 +15,20 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.pm.PmDtos.ActionRequest;
-import com.fenglin.cloud.pm.PmDtos.Change;
-import com.fenglin.cloud.pm.PmDtos.ChangeRequestInput;
-import com.fenglin.cloud.pm.PmDtos.Issue;
-import com.fenglin.cloud.pm.PmDtos.IssueRequest;
-import com.fenglin.cloud.pm.PmDtos.IssueStatusRequest;
-import com.fenglin.cloud.pm.PmDtos.Task;
-import com.fenglin.cloud.pm.PmDtos.TaskRequest;
-import com.fenglin.cloud.pm.PmDtos.TaskStatusRequest;
-import com.fenglin.cloud.pm.PmRepository.ChangeRow;
-import com.fenglin.cloud.pm.PmRepository.IssueRow;
-import com.fenglin.cloud.pm.PmRepository.ProjectRow;
-import com.fenglin.cloud.pm.PmRepository.TaskRow;
+import com.fenglin.cloud.pm.dao.PmRepository;
+import com.fenglin.cloud.pm.dao.PmRepository.ChangeRow;
+import com.fenglin.cloud.pm.dao.PmRepository.IssueRow;
+import com.fenglin.cloud.pm.dao.PmRepository.ProjectRow;
+import com.fenglin.cloud.pm.dao.PmRepository.TaskRow;
+import com.fenglin.cloud.pm.dto.PmDtos.ActionRequest;
+import com.fenglin.cloud.pm.dto.PmDtos.Change;
+import com.fenglin.cloud.pm.dto.PmDtos.ChangeRequestInput;
+import com.fenglin.cloud.pm.dto.PmDtos.Issue;
+import com.fenglin.cloud.pm.dto.PmDtos.IssueRequest;
+import com.fenglin.cloud.pm.dto.PmDtos.IssueStatusRequest;
+import com.fenglin.cloud.pm.dto.PmDtos.Task;
+import com.fenglin.cloud.pm.dto.PmDtos.TaskRequest;
+import com.fenglin.cloud.pm.dto.PmDtos.TaskStatusRequest;
 
 /**
  * 执行与工时（执行部分）：任务状态与进度、问题/风险登记与处理、变更请求提交与审批。
