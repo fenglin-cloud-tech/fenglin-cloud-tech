@@ -30,6 +30,9 @@ import com.fenglin.cloud.integration.support.Json;
 @RequestMapping({
         "/api/v1/admin/connectors/instances/{instanceId}/mappings/{objectCode}",
         "/api/admin/connectors/instances/{instanceId}/mappings/{objectCode}"})
+/**
+ * 集成平台接口层：映射相关端点的入参校验与统一返回体封装。
+ */
 @RequirePermission({"admin.connector.write"})
 public class MappingController {
 

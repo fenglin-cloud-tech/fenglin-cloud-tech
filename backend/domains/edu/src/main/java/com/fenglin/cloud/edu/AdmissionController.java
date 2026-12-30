@@ -65,6 +65,13 @@ public class AdmissionController {
                 page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/plans/{planId}")
     @RequirePermission("edu:admission:read")
     public ApiResponse<Object> plan(@PathVariable String planId) {
@@ -125,6 +132,13 @@ public class AdmissionController {
                 page, size));
     }
 
+    /**
+     * 处理应用入口，入参依次为应用入口。
+     *
+     * @param applicationId 应用入口
+     *
+     * @return 应用入口
+     */
     @GetMapping("/applications/{applicationId}")
     @RequirePermission("edu:admission:read")
     public ApiResponse<Object> application(@PathVariable String applicationId) {

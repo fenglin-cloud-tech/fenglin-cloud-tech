@@ -47,6 +47,11 @@ public class IsolationMigrationWorker {
         }
     }
 
+    /**
+     * 提交相关数据，入参依次为migrationId 入参。
+     *
+     * @param migrationId migrationId 入参
+     */
     public void submit(String migrationId) {
         if (executor == null) {
             serviceProvider.getObject().execute(migrationId);

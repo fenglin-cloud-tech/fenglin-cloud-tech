@@ -28,6 +28,13 @@ public class IamInternalController {
     @GetMapping({
             "/api/v1/internal/iam/tenants/{tenantId}/seat-usage",
             "/api/internal/iam/tenants/{tenantId}/seat-usage"})
+    /**
+     * 处理席位用量，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 席位用量
+     */
     public ApiResponse<Map<String, Object>> seatUsage(@PathVariable String tenantId) {
         SeatQuotaService.SeatUsage usage = seatQuotaService.usage(tenantId);
         Map<String, Object> data = new LinkedHashMap<>();

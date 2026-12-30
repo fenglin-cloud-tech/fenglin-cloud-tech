@@ -49,6 +49,13 @@ public class ClnEmrController {
                 EmrDocumentView.class, () -> emrService.create(request)));
     }
 
+    /**
+     * 处理明细，入参依次为文档。
+     *
+     * @param documentId 文档
+     *
+     * @return 明细
+     */
     @GetMapping("/documents/{documentId}")
     @RequirePermission("cln:emr:read")
     public ApiResponse<EmrDocumentView> detail(@PathVariable String documentId) {

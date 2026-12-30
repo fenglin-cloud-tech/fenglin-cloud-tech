@@ -17,17 +17,26 @@ public final class ScmReplenishmentDtos {
 
     // ---------------------------------------------------------------- 需求历史与预测
 
+    /**
+     * 供应链记录，作为供应链域内部传递的数据载体。
+     */
     public record DemandHistory(String id, String materialId, String materialCode,
                                 String materialName, String unit, String warehouseId,
                                 String warehouseName, String periodNo, BigDecimal demandQty,
                                 String sourceType, String updatedAt) {
     }
 
+    /**
+     * 预测请求体，字段与契约 schema 一一对应。
+     */
     public record ForecastRunRequest(String periodNo, @NotBlank String warehouseId, String method,
                                      Integer windowPeriods, BigDecimal smoothingAlpha,
                                      String remark) {
     }
 
+    /**
+     * 预测记录，作为供应链域内部传递的数据载体。
+     */
     public record ForecastLine(String id, int lineNo, String materialId, String materialCode,
                                String materialName, String unit, String warehouseId,
                                BigDecimal historyAvg, BigDecimal forecastQty, BigDecimal actualQty,
@@ -35,6 +44,9 @@ public final class ScmReplenishmentDtos {
                                BigDecimal biasRate, String recalculatedAt) {
     }
 
+    /**
+     * 预测记录，作为供应链域内部传递的数据载体。
+     */
     public record DemandForecast(String id, String forecastNo, String periodNo, String warehouseId,
                                  String warehouseName, String scope, String method,
                                  String methodLabel, int windowPeriods, BigDecimal smoothingAlpha,
@@ -45,15 +57,24 @@ public final class ScmReplenishmentDtos {
                                  String updatedAt) {
     }
 
+    /**
+     * 预测明细记录，作为供应链域内部传递的数据载体。
+     */
     public record DemandForecastDetail(DemandForecast forecast, List<ForecastLine> lines) {
     }
 
+    /**
+     * 预测分页记录，作为供应链域内部传递的数据载体。
+     */
     public record DemandForecastPage(List<DemandForecast> items, int total, int page, int size,
                                      Map<String, Integer> statusCounts) {
     }
 
     // ---------------------------------------------------------------- 安全库存与服务水平
 
+    /**
+     * 策略记录，作为供应链域内部传递的数据载体。
+     */
     public record SafetyStockPolicy(String id, String materialId, String materialCode,
                                     String materialName, String unit, String warehouseId,
                                     String warehouseName, BigDecimal serviceLevel,
@@ -64,6 +85,9 @@ public final class ScmReplenishmentDtos {
                                     String createdAt, String updatedAt) {
     }
 
+    /**
+     * 策略请求体，字段与契约 schema 一一对应。
+     */
     public record SafetyStockPolicyRequest(String materialId, @NotBlank String warehouseId,
                                            BigDecimal serviceLevel, BigDecimal leadTimeDays,
                                            String status) {
@@ -71,6 +95,9 @@ public final class ScmReplenishmentDtos {
 
     // ---------------------------------------------------------------- 补货策略
 
+    /**
+     * 补货策略记录，作为供应链域内部传递的数据载体。
+     */
     public record ReplenishmentPolicy(String id, String policyNo, String materialId,
                                       String materialCode, String materialName, String unit,
                                       String warehouseId, String warehouseName, String policyType,
@@ -81,6 +108,9 @@ public final class ScmReplenishmentDtos {
                                       String createdAt, String updatedAt) {
     }
 
+    /**
+     * 补货策略请求体，字段与契约 schema 一一对应。
+     */
     public record ReplenishmentPolicyRequest(String materialId, @NotBlank String warehouseId,
                                              String policyType, BigDecimal minQty,
                                              BigDecimal maxQty, BigDecimal reorderPoint,
@@ -91,9 +121,15 @@ public final class ScmReplenishmentDtos {
 
     // ---------------------------------------------------------------- 补货与调拨建议
 
+    /**
+     * 补货请求体，字段与契约 schema 一一对应。
+     */
     public record ReplenishmentRunRequest(String periodNo, String warehouseId) {
     }
 
+    /**
+     * 补货记录，作为供应链域内部传递的数据载体。
+     */
     public record ReplenishmentSuggestion(String id, String suggestionNo, String periodNo,
                                           String suggestionType, String suggestionTypeLabel,
                                           String materialId, String materialCode,
@@ -109,6 +145,9 @@ public final class ScmReplenishmentDtos {
                                           String createdAt, String updatedAt) {
     }
 
+    /**
+     * 补货记录，作为供应链域内部传递的数据载体。
+     */
     public record ReplenishmentRunResult(String periodNo, int suggestionCount, int createdCount,
                                          int updatedCount, int skippedCount, int eventCount,
                                          List<ReplenishmentSuggestion> items) {
@@ -116,9 +155,15 @@ public final class ScmReplenishmentDtos {
 
     // ---------------------------------------------------------------- 缺料与齐套预警
 
+    /**
+     * 供应链请求体，字段与契约 schema 一一对应。
+     */
     public record ShortageScanRequest(String periodNo, String warehouseId) {
     }
 
+    /**
+     * 供应链记录，作为供应链域内部传递的数据载体。
+     */
     public record ShortageAlert(String id, String alertNo, String alertType,
                                 String alertTypeLabel, String materialId, String materialCode,
                                 String materialName, String unit, String warehouseId,
@@ -129,6 +174,9 @@ public final class ScmReplenishmentDtos {
                                 String detectedAt, String closedAt) {
     }
 
+    /**
+     * 供应链记录，作为供应链域内部传递的数据载体。
+     */
     public record ShortageScanResult(String periodNo, int alertCount, int createdCount,
                                      int updatedCount, int resolvedCount,
                                      List<ShortageAlert> items) {

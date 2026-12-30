@@ -41,11 +41,12 @@ class VerticalSuitePermissionSeedTest {
 
     @Test
     void registersAllVerticalPermissionCodes() {
-        // 14 个垂直单元在权限目录中登记 107 个权限码（医疗 63、教育 16、物流 28）
+        // 14 个垂直单元在权限目录中登记 108 个权限码（医疗 63、教育 17、物流 28）；
+        // 教育 +1 来自 V136__rbac_endpoint_permissions.sql 补齐的 edu.tuition.read
         Integer total = jdbc.queryForObject(
                 "SELECT COUNT(DISTINCT permission) FROM role_permission WHERE " + VERTICAL_SCOPE,
                 Integer.class);
-        assertThat(total).isEqualTo(107);
+        assertThat(total).isEqualTo(108);
 
         // 平台兜底角色持有全部垂直权限，供套件导入期 FL110107 校验对标平台目录
         Integer platform = jdbc.queryForObject(

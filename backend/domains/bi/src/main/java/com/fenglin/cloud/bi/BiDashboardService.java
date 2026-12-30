@@ -96,6 +96,15 @@ public class BiDashboardService {
         this.refreshCacheTtlMillis = Math.max(0L, cacheSeconds) * 1000L;
     }
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Dashboard> dashboards(String keyword, String status) {
         String tenantId = BiSupport.requireTenant();
         return repository.findDashboards(tenantId, keyword, status).stream()
@@ -103,11 +112,25 @@ public class BiDashboardService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为dashboardId 入参。
+     *
+     * @param dashboardId dashboardId 入参
+     *
+     * @return 相关数据
+     */
     public Dashboard dashboard(String dashboardId) {
         String tenantId = BiSupport.requireTenant();
         return withWidgets(tenantId, requireDashboard(tenantId, dashboardId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Dashboard create(DashboardRequest request) {
         String tenantId = BiSupport.requireTenant();
@@ -142,6 +165,15 @@ public class BiDashboardService {
         return withWidgets(tenantId, requireDashboard(tenantId, dashboard.id()));
     }
 
+    /**
+     * 更新相关数据，入参依次为dashboardId 入参、请求体。
+     *
+     * @param dashboardId dashboardId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Dashboard update(String dashboardId, DashboardRequest request) {
         String tenantId = BiSupport.requireTenant();
@@ -186,6 +218,13 @@ public class BiDashboardService {
         return withWidgets(tenantId, requireDashboard(tenantId, existing.id()));
     }
 
+    /**
+     * 发布相关数据，入参依次为dashboardId 入参。
+     *
+     * @param dashboardId dashboardId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Dashboard publish(String dashboardId) {
         String tenantId = BiSupport.requireTenant();
@@ -330,6 +369,13 @@ public class BiDashboardService {
         return new DashboardRefresh(dashboard.id(), refreshedAt.toString(), values);
     }
 
+    /**
+     * 处理相关数据，入参依次为dashboardId 入参。
+     *
+     * @param dashboardId dashboardId 入参
+     *
+     * @return 相关数据
+     */
     public List<DashboardVersion> versions(String dashboardId) {
         String tenantId = BiSupport.requireTenant();
         Dashboard dashboard = requireDashboard(tenantId, dashboardId);

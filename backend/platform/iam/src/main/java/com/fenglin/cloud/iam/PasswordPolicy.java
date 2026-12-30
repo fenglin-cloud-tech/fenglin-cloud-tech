@@ -20,6 +20,13 @@ public final class PasswordPolicy {
     private PasswordPolicy() {
     }
 
+    /**
+     * 校验相关数据，入参依次为username 入参、password 入参。
+     *
+     * @param username username 入参
+     *
+     * @param password password 入参
+     */
     public static void validate(String username, String password) {
         if (password == null || password.length() < MIN_LENGTH) {
             throw ApiException.badRequest("口令长度不得少于 " + MIN_LENGTH + " 位");

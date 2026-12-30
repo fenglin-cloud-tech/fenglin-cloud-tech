@@ -20,6 +20,13 @@ public class TenantRateLimiter {
         this.refillPerSecond = Math.max(0.0001, refillPerSecond);
     }
 
+    /**
+     * 处理相关数据，入参依次为幂等键。
+     *
+     * @param key 幂等键
+     *
+     * @return 相关数据
+     */
     public Decision tryAcquire(String key) {
         return tryAcquire(key, capacity);
     }
@@ -58,6 +65,9 @@ public class TenantRateLimiter {
         return buckets.size();
     }
 
+    /**
+     * 处理相关数据。
+     */
     public void reset() {
         buckets.clear();
     }
@@ -76,6 +86,9 @@ public class TenantRateLimiter {
         }
     }
 
+    /**
+     * 网关记录，作为网关域内部传递的数据载体。
+     */
     public record Decision(boolean allowed, long retryAfterSeconds) {
     }
 }

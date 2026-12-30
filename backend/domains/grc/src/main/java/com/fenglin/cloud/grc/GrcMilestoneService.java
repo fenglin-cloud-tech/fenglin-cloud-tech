@@ -33,6 +33,13 @@ public class GrcMilestoneService {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 处理相关数据，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 相关数据
+     */
     public List<Milestone> milestones(String contractId) {
         String tenantId = GrcSupport.requireTenant();
         requireContract(tenantId, contractId);
@@ -47,6 +54,15 @@ public class GrcMilestoneService {
                 .toList();
     }
 
+    /**
+     * 新增相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Milestone add(String contractId, MilestoneRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -75,6 +91,17 @@ public class GrcMilestoneService {
         return toMilestone(requireMilestone(tenantId, contractId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为合同、milestoneId 入参、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param milestoneId milestoneId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Milestone update(String contractId, String milestoneId, MilestoneRequest request) {
         String tenantId = GrcSupport.requireTenant();

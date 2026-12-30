@@ -63,12 +63,26 @@ public class AttController {
 
     // ---------------------------------------------------------------- 打卡
 
+    /**
+     * 处理相关数据，入参依次为员工标识。
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/today")
     @RequirePermission({"att:read"})
     public ApiResponse<Today> today(@RequestParam(required = false) String employeeId) {
         return ApiResponse.ok(attendanceService.today(employeeId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/clock")
     @RequirePermission({"att:clock"})
     public ApiResponse<ClockResult> clock(@Valid @RequestBody ClockRequest request) {
@@ -98,6 +112,13 @@ public class AttController {
         return ApiResponse.ok(scheduleService.shifts());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/shifts")
     @RequirePermission({"att:schedule:write"})
     public ApiResponse<Shift> createShift(@Valid @RequestBody ShiftRequest request) {
@@ -120,6 +141,13 @@ public class AttController {
         return ApiResponse.ok(scheduleService.schedules(employeeId, departmentId, from, to));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/schedules")
     @RequirePermission({"att:schedule:write"})
     public ApiResponse<List<Schedule>> createSchedules(@Valid @RequestBody ScheduleRequest request) {
@@ -138,6 +166,13 @@ public class AttController {
         return ApiResponse.ok(leaveService.leaves(status, employeeId, from, to));
     }
 
+    /**
+     * 提交相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/leaves")
     @RequirePermission({"att:clock"})
     public ApiResponse<LeaveRequestView> applyLeave(@Valid @RequestBody ApplyLeaveRequest request) {
@@ -175,6 +210,13 @@ public class AttController {
         return ApiResponse.ok(leaveService.overtimes(status, employeeId, from, to));
     }
 
+    /**
+     * 提交相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/overtimes")
     @RequirePermission({"att:clock"})
     public ApiResponse<OvertimeView> applyOvertime(@Valid @RequestBody ApplyOvertimeRequest request) {
@@ -245,6 +287,13 @@ public class AttController {
                 request == null ? null : request.comment()));
     }
 
+    /**
+     * 处理相关数据，入参依次为业务日期。
+     *
+     * @param date 业务日期
+     *
+     * @return 相关数据
+     */
     @GetMapping("/team")
     @RequirePermission({"att:read"})
     public ApiResponse<Team> team(@RequestParam(required = false) String date) {
@@ -253,6 +302,13 @@ public class AttController {
 
     // ---------------------------------------------------------------- 元数据
 
+    /**
+     * 处理元数据，入参依次为年度。
+     *
+     * @param year 年度
+     *
+     * @return 元数据
+     */
     @GetMapping("/meta")
     @RequirePermission({"att:read"})
     public ApiResponse<AttMeta> meta(@RequestParam(required = false) String year) {

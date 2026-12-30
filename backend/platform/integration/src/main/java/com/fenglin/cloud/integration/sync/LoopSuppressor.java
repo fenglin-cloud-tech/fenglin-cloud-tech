@@ -52,6 +52,9 @@ public class LoopSuppressor {
                 Timestamp.from(now.plus(Duration.ofMinutes(window))));
     }
 
+    /**
+     * 清除相关数据。
+     */
     public void purgeExpired() {
         jdbc.update("DELETE FROM loop_suppression WHERE expires_at < ?",
                 Timestamp.from(Instant.now().minus(Duration.ofDays(1))));

@@ -10,15 +10,27 @@ public final class IamDtos {
     private IamDtos() {
     }
 
+    /**
+     * 身份与权限请求体，字段与契约 schema 一一对应。
+     */
     public record LoginRequest(String username, String password, String clientId) {
     }
 
+    /**
+     * 租户请求体，字段与契约 schema 一一对应。
+     */
     public record SwitchTenantRequest(String tenantId) {
     }
 
+    /**
+     * 身份与权限视图对象，仅承载对外展示字段。
+     */
     public record UserView(String id, String username, String displayName) {
     }
 
+    /**
+     * 租户视图对象，仅承载对外展示字段。
+     */
     public record TenantView(String tenantId, String tenantName, List<String> roles) {
     }
 
@@ -31,6 +43,9 @@ public final class IamDtos {
                                 boolean passwordChangeRequired, String passwordChangeToken) {
     }
 
+    /**
+     * 令牌视图对象，仅承载对外展示字段。
+     */
     public record TokenStatusResponse(boolean active, int tokenVersion,
                                       boolean passwordChangeRequired, String reason) {
     }
@@ -42,21 +57,36 @@ public final class IamDtos {
     public record TokenEpochResponse(long epoch) {
     }
 
+    /**
+     * 身份与权限请求体，字段与契约 schema 一一对应。
+     */
     public record ActivateRequest(String activationToken, String newPassword) {
     }
 
+    /**
+     * 身份与权限请求体，字段与契约 schema 一一对应。
+     */
     public record ChangePasswordRequest(String passwordChangeToken, String oldPassword,
                                         String newPassword) {
     }
 
+    /**
+     * 租户视图对象，仅承载对外展示字段。
+     */
     public record SwitchTenantResponse(String token, long expiresIn, String tenantId,
                                        List<String> roles, List<String> permissions) {
     }
 
+    /**
+     * 身份与权限视图对象，仅承载对外展示字段。
+     */
     public record MeResponse(UserView user, String tenantId, String clientId,
                              List<String> roles, List<String> permissions) {
     }
 
+    /**
+     * 项目记录，作为身份与权限域内部传递的数据载体。
+     */
     public record UserListItem(String id, String username, String displayName,
                                String status, List<String> roles) {
     }
@@ -67,15 +97,27 @@ public final class IamDtos {
     public record ApproverCandidate(String userId, String displayName, String role) {
     }
 
+    /**
+     * 多因子认证请求体，字段与契约 schema 一一对应。
+     */
     public record MfaEnrollRequest(String mfaToken) {
     }
 
+    /**
+     * 多因子认证编码请求体，字段与契约 schema 一一对应。
+     */
     public record MfaCodeRequest(String mfaToken, String code) {
     }
 
+    /**
+     * 多因子认证请求体，字段与契约 schema 一一对应。
+     */
     public record MfaDisableRequest(String code) {
     }
 
+    /**
+     * 多因子认证视图对象，仅承载对外展示字段。
+     */
     public record MfaEnrollResponse(String secret, String otpauthUri, List<String> recoveryCodes) {
     }
 }

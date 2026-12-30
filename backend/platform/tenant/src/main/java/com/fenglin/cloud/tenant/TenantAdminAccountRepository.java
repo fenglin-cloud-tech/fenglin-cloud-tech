@@ -19,11 +19,21 @@ public class TenantAdminAccountRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record Row(String tenantId, String userId, String username, String employeeId,
                       String status, String activationLink, Instant activationExpiresAt,
                       String provisioningId, Instant createdAt, Instant updatedAt) {
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public Optional<Row> find(String tenantId) {
         return jdbc.query("SELECT tenant_id, user_id, username, employee_id, status, activation_link, "
                 + "activation_expires_at, provisioning_id, created_at, updated_at WHERE tenant_id = ?",
@@ -37,6 +47,11 @@ public class TenantAdminAccountRepository {
                         rs.getTimestamp("updated_at").toInstant()), tenantId).stream().findFirst();
     }
 
+    /**
+     * 保存相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void upsert(Row row) {
         int updated = jdbc.update("""
                 UPDATE tenant_admin_account SET user_id = ?, username = ?, employee_id = ?,

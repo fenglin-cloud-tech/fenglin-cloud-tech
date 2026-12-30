@@ -104,6 +104,19 @@ public class ScmPurchaseService {
 
     // ---------------------------------------------------------------- 请购单
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态、页码、每页条数。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public RequisitionPage requisitions(String keyword, String status, String page, String size) {
         String tenantId = ScmSupport.requireTenant();
         int currentPage = ScmSupport.page(page);
@@ -136,11 +149,25 @@ public class ScmPurchaseService {
                 requisitionStatusCounts(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为requisitionId 入参。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @return 相关数据
+     */
     public Requisition requisition(String requisitionId) {
         String tenantId = ScmSupport.requireTenant();
         return toRequisition(requireRequisition(tenantId, requisitionId), true);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Requisition createRequisition(RequisitionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -180,6 +207,15 @@ public class ScmPurchaseService {
         return toRequisition(requireRequisition(tenantId, id), true);
     }
 
+    /**
+     * 更新相关数据，入参依次为requisitionId 入参、请求体。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Requisition updateRequisition(String requisitionId, RequisitionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -228,6 +264,15 @@ public class ScmPurchaseService {
         return toRequisition(requireRequisition(tenantId, requisitionId), true);
     }
 
+    /**
+     * 提交相关数据，入参依次为requisitionId 入参、请求体。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Requisition submitRequisition(String requisitionId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -250,6 +295,15 @@ public class ScmPurchaseService {
         return toRequisition(requireRequisition(tenantId, requisitionId), true);
     }
 
+    /**
+     * 审批通过相关数据，入参依次为requisitionId 入参、请求体。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Requisition approveRequisition(String requisitionId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -272,6 +326,15 @@ public class ScmPurchaseService {
         return toRequisition(requireRequisition(tenantId, requisitionId), true);
     }
 
+    /**
+     * 驳回相关数据，入参依次为requisitionId 入参、请求体。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Requisition rejectRequisition(String requisitionId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -294,6 +357,15 @@ public class ScmPurchaseService {
         return toRequisition(requireRequisition(tenantId, requisitionId), true);
     }
 
+    /**
+     * 关闭相关数据，入参依次为requisitionId 入参、请求体。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Requisition closeRequisition(String requisitionId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -312,6 +384,19 @@ public class ScmPurchaseService {
 
     // ---------------------------------------------------------------- 询价比价
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态、页码、每页条数。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public RfqPage rfqs(String keyword, String status, String page, String size) {
         String tenantId = ScmSupport.requireTenant();
         int currentPage = ScmSupport.page(page);
@@ -354,6 +439,13 @@ public class ScmPurchaseService {
                 rfqStatusCounts(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为rfqId 入参。
+     *
+     * @param rfqId rfqId 入参
+     *
+     * @return 相关数据
+     */
     public RfqDetail rfq(String rfqId) {
         String tenantId = ScmSupport.requireTenant();
         RfqRow row = requireRfq(tenantId, rfqId);
@@ -364,6 +456,13 @@ public class ScmPurchaseService {
         return new RfqDetail(toRfq(row, quotes.size()), quotes);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Rfq createRfq(RfqRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -390,6 +489,15 @@ public class ScmPurchaseService {
         return toRfq(requireRfq(tenantId, id), 0);
     }
 
+    /**
+     * 新增报价，入参依次为rfqId 入参、请求体。
+     *
+     * @param rfqId rfqId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 报价
+     */
     @Transactional
     public Quote addQuote(String rfqId, QuoteRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -566,11 +674,25 @@ public class ScmPurchaseService {
                 orderStatusCounts(tenantId));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     public PurchaseOrder order(String orderId) {
         String tenantId = ScmSupport.requireTenant();
         return toOrder(requireOrder(tenantId, orderId), true);
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public PurchaseOrder createOrder(PurchaseOrderRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -618,6 +740,15 @@ public class ScmPurchaseService {
         return toOrder(requireOrder(tenantId, id), true);
     }
 
+    /**
+     * 提交订单，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public PurchaseOrder submitOrder(String orderId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -703,6 +834,15 @@ public class ScmPurchaseService {
         return toOrder(approved, true);
     }
 
+    /**
+     * 取消订单，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public PurchaseOrder cancelOrder(String orderId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -750,6 +890,19 @@ public class ScmPurchaseService {
 
     // ---------------------------------------------------------------- 收货与退货
 
+    /**
+     * 处理相关数据，入参依次为订单标识、类型、页码、每页条数。
+     *
+     * @param orderId 订单标识
+     *
+     * @param type 类型
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public ReceiptPage receipts(String orderId, String type, String page, String size) {
         String tenantId = ScmSupport.requireTenant();
         int currentPage = ScmSupport.page(page);
@@ -778,11 +931,27 @@ public class ScmPurchaseService {
         return new ReceiptPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为receiptId 入参。
+     *
+     * @param receiptId receiptId 入参
+     *
+     * @return 相关数据
+     */
     public GoodsReceipt receipt(String receiptId) {
         String tenantId = ScmSupport.requireTenant();
         return toReceipt(requireReceipt(tenantId, receiptId), true);
     }
 
+    /**
+     * 创建相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public GoodsReceipt createReceipt(String orderId, ReceiptRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -955,6 +1124,15 @@ public class ScmPurchaseService {
 
     // ---------------------------------------------------------------- 价格库
 
+    /**
+     * 处理相关数据，入参依次为materialId 入参、编码。
+     *
+     * @param materialId materialId 入参
+     *
+     * @param materialCode 编码
+     *
+     * @return 相关数据
+     */
     public List<PriceRecord> prices(String materialId, String materialCode) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");

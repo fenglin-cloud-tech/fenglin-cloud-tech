@@ -37,6 +37,9 @@ public class EduScheduler {
 
     @Scheduled(initialDelayString = "${fl.edu.scheduler.offer-initial-delay-ms:60000}",
             fixedDelayString = "${fl.edu.scheduler.offer-expire-ms:900000}")
+    /**
+     * 处理相关数据。
+     */
     public void expireOffers() {
         for (String tenantId : tenants("edu_offer")) {
             inTenant(tenantId, () -> {
@@ -50,6 +53,9 @@ public class EduScheduler {
 
     @Scheduled(initialDelayString = "${fl.edu.scheduler.status-initial-delay-ms:90000}",
             fixedDelayString = "${fl.edu.scheduler.status-effective-ms:3600000}")
+    /**
+     * 提交相关数据。
+     */
     public void applyStatusChanges() {
         for (String tenantId : tenants("edu_status_change")) {
             inTenant(tenantId, () -> {
@@ -63,6 +69,9 @@ public class EduScheduler {
 
     @Scheduled(initialDelayString = "${fl.edu.scheduler.overdue-initial-delay-ms:120000}",
             fixedDelayString = "${fl.edu.scheduler.overdue-ms:86400000}")
+    /**
+     * 处理相关数据。
+     */
     public void markOverdueBills() {
         for (String tenantId : tenants("fin_edu_bill")) {
             inTenant(tenantId, () -> {

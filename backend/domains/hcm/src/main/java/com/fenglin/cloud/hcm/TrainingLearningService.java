@@ -89,6 +89,13 @@ public class TrainingLearningService {
                 currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Enrollment enroll(EnrollmentRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -125,11 +132,29 @@ public class TrainingLearningService {
                 repository.findEnrollment(tenantId, row.id()).orElseThrow());
     }
 
+    /**
+     * 审批通过入学，入参依次为入学、请求体。
+     *
+     * @param enrollmentId 入学
+     *
+     * @param request 请求体
+     *
+     * @return 入学
+     */
     @Transactional
     public Enrollment approveEnrollment(String enrollmentId, EnrollmentApprovalRequest request) {
         return decideEnrollment(enrollmentId, request, "APPROVED");
     }
 
+    /**
+     * 驳回入学，入参依次为入学、请求体。
+     *
+     * @param enrollmentId 入学
+     *
+     * @param request 请求体
+     *
+     * @return 入学
+     */
     @Transactional
     public Enrollment rejectEnrollment(String enrollmentId, EnrollmentApprovalRequest request) {
         return decideEnrollment(enrollmentId, request, "REJECTED");
@@ -165,6 +190,13 @@ public class TrainingLearningService {
 
     // ---------------------------------------------------------------- 签到与学时
 
+    /**
+     * 处理相关数据，入参依次为sessionId 入参。
+     *
+     * @param sessionId sessionId 入参
+     *
+     * @return 相关数据
+     */
     public List<Attendance> attendances(String sessionId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = access.manageScope(tenantId);
@@ -173,6 +205,15 @@ public class TrainingLearningService {
                 .map(TrainingMapper::attendance).toList();
     }
 
+    /**
+     * 校验相关数据，入参依次为sessionId 入参、请求体。
+     *
+     * @param sessionId sessionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Attendance checkIn(String sessionId, AttendanceRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -261,6 +302,15 @@ public class TrainingLearningService {
 
     // ---------------------------------------------------------------- 考试与题库
 
+    /**
+     * 处理相关数据，入参依次为课程标识、状态。
+     *
+     * @param courseId 课程标识
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Exam> exams(String courseId, String status) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = access.catalogScope(tenantId);
@@ -274,6 +324,13 @@ public class TrainingLearningService {
                 .map(TrainingMapper::exam).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Exam createExam(ExamRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -313,6 +370,15 @@ public class TrainingLearningService {
         return TrainingMapper.exam(repository.findExam(tenantId, row.id()).orElseThrow());
     }
 
+    /**
+     * 新增相关数据，入参依次为examId 入参、请求体。
+     *
+     * @param examId examId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Question addQuestion(String examId, QuestionRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -364,6 +430,13 @@ public class TrainingLearningService {
         return TrainingMapper.question(question);
     }
 
+    /**
+     * 发布相关数据，入参依次为examId 入参。
+     *
+     * @param examId examId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Exam publishExam(String examId) {
         String tenantId = HcmSupport.requireTenant();
@@ -382,6 +455,15 @@ public class TrainingLearningService {
         return TrainingMapper.exam(repository.findExam(tenantId, examId).orElseThrow());
     }
 
+    /**
+     * 处理相关数据，入参依次为examId 入参、员工标识。
+     *
+     * @param examId examId 入参
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     public List<ExamAttempt> attempts(String examId, String employeeId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = access.catalogScope(tenantId);
@@ -390,6 +472,15 @@ public class TrainingLearningService {
                 .map(TrainingMapper::attempt).toList();
     }
 
+    /**
+     * 提交相关数据，入参依次为examId 入参、请求体。
+     *
+     * @param examId examId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ExamAttempt submitAttempt(String examId, AttemptRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -460,6 +551,15 @@ public class TrainingLearningService {
                 currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为days 入参、员工标识。
+     *
+     * @param days days 入参
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     public List<Certificate> expiringCertificates(String days, String employeeId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = access.catalogScope(tenantId);
@@ -471,6 +571,13 @@ public class TrainingLearningService {
                 .map(TrainingMapper::certificate).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Certificate issueCertificate(CertificateRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -574,6 +681,17 @@ public class TrainingLearningService {
                 currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为员工标识、起始时间、截止时间。
+     *
+     * @param employeeId 员工标识
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 相关数据
+     */
     public HoursSummary hours(String employeeId, String from, String to) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = access.catalogScope(tenantId);
@@ -598,6 +716,11 @@ public class TrainingLearningService {
                 toDate == null ? null : toDate.toString());
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public ComplianceReport compliance() {
         String tenantId = HcmSupport.requireTenant();
         access.manageScope(tenantId);
@@ -620,6 +743,11 @@ public class TrainingLearningService {
         return new ComplianceReport(items, overall, items.size());
     }
 
+    /**
+     * 处理元数据。
+     *
+     * @return 元数据
+     */
     public TrainingMeta meta() {
         String tenantId = HcmSupport.requireTenant();
         access.catalogScope(tenantId);

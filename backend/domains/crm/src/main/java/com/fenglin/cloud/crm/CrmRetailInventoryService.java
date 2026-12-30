@@ -48,6 +48,15 @@ public class CrmRetailInventoryService {
 
     // ---------------------------------------------------------------- 库存查询与维护
 
+    /**
+     * 处理相关数据，入参依次为存储、编码。
+     *
+     * @param storeId 存储
+     *
+     * @param skuCode 编码
+     *
+     * @return 相关数据
+     */
     public List<Stock> stocks(String storeId, String skuCode) {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, store_id, store_name, sku_code, sku_name, "
@@ -68,6 +77,15 @@ public class CrmRetailInventoryService {
                 .map(this::toStock).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为存储、编码。
+     *
+     * @param storeId 存储
+     *
+     * @param skuCode 编码
+     *
+     * @return 相关数据
+     */
     public Stock stock(String storeId, String skuCode) {
         String tenantId = CrmSupport.requireTenant();
         return toStock(requireStock(tenantId, storeId, skuCode));
@@ -199,6 +217,17 @@ public class CrmRetailInventoryService {
         }
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、存储、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param storeId 存储
+     *
+     * @param skuCode 编码
+     *
+     * @return 相关数据
+     */
     public Optional<StockRow> findStock(String tenantId, String storeId, String skuCode) {
         return jdbc.query("""
                 SELECT id, tenant_id, store_id, store_name, sku_code, sku_name, on_hand_quantity, reserved_quantity,
@@ -261,6 +290,13 @@ public class CrmRetailInventoryService {
 
     // ---------------------------------------------------------------- 渠道库存对账
 
+    /**
+     * 处理相关数据，入参依次为存储。
+     *
+     * @param storeId 存储
+     *
+     * @return 相关数据
+     */
     public List<Recon> recons(String storeId) {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder sql = new StringBuilder(
@@ -278,12 +314,26 @@ public class CrmRetailInventoryService {
                 .map(row -> toRecon(row, List.of())).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为reconId 入参。
+     *
+     * @param reconId reconId 入参
+     *
+     * @return 相关数据
+     */
     public Recon recon(String reconId) {
         String tenantId = CrmSupport.requireTenant();
         ReconRow row = requireRecon(tenantId, reconId);
         return toRecon(row, reconLines(tenantId, reconId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Recon reconcile(ReconRequest request) {
         String tenantId = CrmSupport.requireTenant();

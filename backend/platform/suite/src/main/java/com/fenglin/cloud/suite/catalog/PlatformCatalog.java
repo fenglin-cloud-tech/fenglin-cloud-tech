@@ -39,6 +39,13 @@ public class PlatformCatalog {
         this.roles = Set.copyOf(roleSet);
     }
 
+    /**
+     * 判断相关数据，入参依次为编码。
+     *
+     * @param unitCode 编码
+     *
+     * @return 相关数据
+     */
     public boolean hasUnit(String unitCode) {
         return unitCode != null && units.contains(unitCode.trim());
     }
@@ -48,6 +55,13 @@ public class PlatformCatalog {
         return permissionCode != null && permissions.contains(permissionCode.trim());
     }
 
+    /**
+     * 判断相关数据，入参依次为编码。
+     *
+     * @param roleCode 编码
+     *
+     * @return 相关数据
+     */
     public boolean hasRole(String roleCode) {
         return roleCode != null && roles.contains(roleCode.trim().toUpperCase(Locale.ROOT));
     }

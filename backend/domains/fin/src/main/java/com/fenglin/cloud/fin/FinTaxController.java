@@ -50,6 +50,13 @@ public class FinTaxController {
         return ApiResponse.ok(taxService.rates());
     }
 
+    /**
+     * 创建速率，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 速率
+     */
     @PostMapping("/rates")
     @RequirePermission({"fin:tax:write"})
     public ApiResponse<TaxRate> createRate(@Valid @RequestBody CreateTaxRateRequest request) {
@@ -67,12 +74,26 @@ public class FinTaxController {
         return ApiResponse.ok(taxService.invoices(direction, period, status, keyword, page, size));
     }
 
+    /**
+     * 处理发票，入参依次为发票。
+     *
+     * @param invoiceId 发票
+     *
+     * @return 发票
+     */
     @GetMapping("/invoices/{invoiceId}")
     @RequirePermission({"fin:tax:read"})
     public ApiResponse<TaxInvoice> invoice(@PathVariable String invoiceId) {
         return ApiResponse.ok(taxService.invoice(invoiceId));
     }
 
+    /**
+     * 创建发票，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @PostMapping("/invoices")
     @RequirePermission({"fin:tax:write"})
     public ApiResponse<TaxInvoice> createInvoice(@Valid @RequestBody CreateTaxInvoiceRequest request) {
@@ -94,12 +115,26 @@ public class FinTaxController {
         return ApiResponse.ok(taxService.summaries(period, status));
     }
 
+    /**
+     * 处理相关数据，入参依次为summaryId 入参。
+     *
+     * @param summaryId summaryId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/summaries/{summaryId}")
     @RequirePermission({"fin:tax:read"})
     public ApiResponse<TaxSummary> summary(@PathVariable String summaryId) {
         return ApiResponse.ok(taxService.summary(summaryId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/summaries")
     @RequirePermission({"fin:tax:write"})
     public ApiResponse<TaxSummary> generate(@Valid @RequestBody GenerateTaxSummaryRequest request) {
@@ -123,12 +158,26 @@ public class FinTaxController {
         return ApiResponse.ok(taxService.payments(summaryId, period, status, page, size));
     }
 
+    /**
+     * 处理支付，入参依次为支付。
+     *
+     * @param paymentId 支付
+     *
+     * @return 支付
+     */
     @GetMapping("/payments/{paymentId}")
     @RequirePermission({"fin:tax:read"})
     public ApiResponse<TaxPayment> payment(@PathVariable String paymentId) {
         return ApiResponse.ok(taxService.payment(paymentId));
     }
 
+    /**
+     * 创建支付，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 支付
+     */
     @PostMapping("/payments")
     @RequirePermission({"fin:tax:write"})
     public ApiResponse<TaxPayment> createPayment(@Valid @RequestBody CreateTaxPaymentRequest request) {

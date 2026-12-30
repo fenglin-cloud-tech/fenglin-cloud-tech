@@ -5,6 +5,9 @@ package com.fenglin.cloud.integration.adapter;
  */
 public class AdapterException extends RuntimeException {
 
+    /**
+     * 集成平台枚举，限定字段取值集合。
+     */
     public enum FailureType {
         /** 连接超时、5xx、429、连接池耗尽：可重试。 */
         TRANSIENT,

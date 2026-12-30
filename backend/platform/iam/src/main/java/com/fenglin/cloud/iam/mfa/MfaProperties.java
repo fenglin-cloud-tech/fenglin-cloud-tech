@@ -21,6 +21,11 @@ public class MfaProperties {
         return enabled;
     }
 
+    /**
+     * 处理相关数据，入参依次为enabled 入参。
+     *
+     * @param enabled enabled 入参
+     */
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
     }
@@ -29,6 +34,11 @@ public class MfaProperties {
         return requiredForAdmin;
     }
 
+    /**
+     * 处理管理端，入参依次为管理端。
+     *
+     * @param requiredForAdmin 管理端
+     */
     public void setRequiredForAdmin(boolean requiredForAdmin) {
         this.requiredForAdmin = requiredForAdmin;
     }
@@ -37,6 +47,11 @@ public class MfaProperties {
         return requiredForPlatformRoles;
     }
 
+    /**
+     * 处理平台，入参依次为平台。
+     *
+     * @param requiredForPlatformRoles 平台
+     */
     public void setRequiredForPlatformRoles(boolean requiredForPlatformRoles) {
         this.requiredForPlatformRoles = requiredForPlatformRoles;
     }
@@ -45,6 +60,11 @@ public class MfaProperties {
         return issuer;
     }
 
+    /**
+     * 处理相关数据，入参依次为issuer 入参。
+     *
+     * @param issuer issuer 入参
+     */
     public void setIssuer(String issuer) {
         this.issuer = issuer;
     }
@@ -53,6 +73,11 @@ public class MfaProperties {
         return challengeTtlSeconds;
     }
 
+    /**
+     * 处理相关数据，入参依次为challengeTtlSeconds 入参。
+     *
+     * @param challengeTtlSeconds challengeTtlSeconds 入参
+     */
     public void setChallengeTtlSeconds(long challengeTtlSeconds) {
         this.challengeTtlSeconds = challengeTtlSeconds;
     }
@@ -61,6 +86,11 @@ public class MfaProperties {
         return window;
     }
 
+    /**
+     * 处理相关数据，入参依次为window 入参。
+     *
+     * @param window window 入参
+     */
     public void setWindow(int window) {
         this.window = window;
     }

@@ -71,17 +71,33 @@ public class InternalIntegrationController {
         this.clock = clock;
     }
 
+    /**
+     * 内部请求体，字段与契约 schema 一一对应。
+     */
     public record InternalRunRequest(String jobId, String mode, Instant windowStart,
                                      Instant windowEnd) {
     }
 
+    /**
+     * 集成平台请求体，字段与契约 schema 一一对应。
+     */
     public record OutboundRequest(String instanceId, String objectCode, String externalId,
                                   Integer version, Map<String, Object> payload) {
     }
 
+    /**
+     * 集成平台请求体，字段与契约 schema 一一对应。
+     */
     public record ResolveRequest(String resolution) {
     }
 
+    /**
+     * 处理相关数据，入参依次为实例。
+     *
+     * @param instanceId 实例
+     *
+     * @return 相关数据
+     */
     @GetMapping("/instances/{instanceId}/summary")
     public ApiResponse<Map<String, Object>> summary(@PathVariable String instanceId) {
         String tenantId = TenantContext.requireTenantId();
@@ -121,6 +137,13 @@ public class InternalIntegrationController {
         return ApiResponse.ok(summary);
     }
 
+    /**
+     * 执行相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/sync/run")
     public ApiResponse<RunView> run(@Valid @RequestBody InternalRunRequest request) {
         if (request == null || request.jobId() == null) {
@@ -131,6 +154,13 @@ public class InternalIntegrationController {
                         request.windowStart(), request.windowEnd())));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/outbound-records")
     public ApiResponse<Map<String, Object>> outbound(@Valid @RequestBody OutboundRequest request) {
         String tenantId = TenantContext.requireTenantId();
@@ -147,6 +177,11 @@ public class InternalIntegrationController {
         return ApiResponse.ok(Map.of("outboundId", outboundId, "status", "PENDING"));
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     @GetMapping("/conflicts")
     public ApiResponse<Map<String, Object>> conflicts() {
         String tenantId = TenantContext.requireTenantId();

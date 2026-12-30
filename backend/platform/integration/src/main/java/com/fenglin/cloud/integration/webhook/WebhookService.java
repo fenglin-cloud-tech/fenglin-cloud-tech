@@ -62,6 +62,15 @@ public class WebhookService {
         this.clock = clock;
     }
 
+    /**
+     * 创建相关数据，入参依次为实例、请求体。
+     *
+     * @param instanceId 实例
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SubscriptionView create(String instanceId, SubscriptionRequest request) {
         String tenantId = TenantContext.requireTenantId();
@@ -117,6 +126,13 @@ public class WebhookService {
         return view(row, plaintextSecret);
     }
 
+    /**
+     * 查询列表相关数据，入参依次为实例。
+     *
+     * @param instanceId 实例
+     *
+     * @return 相关数据
+     */
     public List<SubscriptionView> list(String instanceId) {
         String tenantId = TenantContext.requireTenantId();
         return repository.listSubscriptions(tenantId, instanceId).stream()
@@ -134,6 +150,13 @@ public class WebhookService {
                         repository.countDeliveries(tenantId, subscriptionId, status)));
     }
 
+    /**
+     * 处理相关数据，入参依次为deliveryId 入参。
+     *
+     * @param deliveryId deliveryId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public DeliveryView replayDelivery(String deliveryId) {
         String tenantId = TenantContext.requireTenantId();
@@ -183,18 +206,41 @@ public class WebhookService {
         return created;
     }
 
+    /**
+     * 处理视图，入参依次为row 入参、密钥。
+     *
+     * @param row row 入参
+     *
+     * @param plaintextSecret 密钥
+     *
+     * @return 视图
+     */
     public SubscriptionView view(WebhookRepository.SubscriptionRow row, String plaintextSecret) {
         return new SubscriptionView(row.subscriptionId(), row.instanceId(), row.objectCode(),
                 row.events(), row.url(), row.status(), row.secretLast4(), plaintextSecret,
                 row.createdAt());
     }
 
+    /**
+     * 处理视图，入参依次为row 入参。
+     *
+     * @param row row 入参
+     *
+     * @return 视图
+     */
     public DeliveryView deliveryView(WebhookRepository.DeliveryRow row) {
         return new DeliveryView(row.deliveryId(), row.subscriptionId(), row.eventId(),
                 row.status(), row.attempts(), row.nextAttemptAt(), row.lastHttpStatus(),
                 row.lastError(), row.createdAt());
     }
 
+    /**
+     * 处理相关数据，入参依次为事件载荷。
+     *
+     * @param payload 事件载荷
+     *
+     * @return 相关数据
+     */
     public String payloadHash(String payload) {
         return Hashing.sha256(payload);
     }

@@ -27,16 +27,41 @@ public class TotpService {
         this.window = Math.max(0, window);
     }
 
+    /**
+     * 处理密钥。
+     *
+     * @return 密钥
+     */
     public String generateSecret() {
         byte[] bytes = new byte[SECRET_BYTES];
         random.nextBytes(bytes);
         return base32Encode(bytes);
     }
 
+    /**
+     * 处理编码，入参依次为密钥、epochSecond 入参。
+     *
+     * @param secret 密钥
+     *
+     * @param epochSecond epochSecond 入参
+     *
+     * @return 编码
+     */
     public String code(String secret, long epochSecond) {
         return codeForCounter(secret, epochSecond / STEP_SECONDS);
     }
 
+    /**
+     * 核验相关数据，入参依次为密钥、编码、epochSecond 入参。
+     *
+     * @param secret 密钥
+     *
+     * @param code 编码
+     *
+     * @param epochSecond epochSecond 入参
+     *
+     * @return 相关数据
+     */
     public boolean verify(String secret, String code, long epochSecond) {
         if (secret == null || code == null || code.isBlank()) {
             return false;
@@ -52,6 +77,17 @@ public class TotpService {
         return false;
     }
 
+    /**
+     * 处理相关数据，入参依次为issuer 入参、账号、密钥。
+     *
+     * @param issuer issuer 入参
+     *
+     * @param account 账号
+     *
+     * @param secret 密钥
+     *
+     * @return 相关数据
+     */
     public String otpauthUri(String issuer, String account, String secret) {
         String label = urlEncode(issuer + ":" + account);
         return "otpauth://totp/" + label

@@ -33,6 +33,9 @@ import com.fenglin.cloud.tenant.suite.SuiteDtos.UpgradeRequest;
 @RequestMapping({
         "/api/v1/admin/tenants/{tenantId}/suite-installations",
         "/api/admin/tenants/{tenantId}/suite-installations"})
+/**
+ * 租户平台接口层：套件安装相关端点的入参校验与统一返回体封装。
+ */
 public class SuiteInstallController {
 
     private final SuiteInstallService service;

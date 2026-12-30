@@ -70,6 +70,11 @@ public class OacMeetingService {
 
     // ---------------------------------------------------------------- 会议室
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<MeetingRoom> rooms() {
         String tenantId = OacSupport.requireTenant();
         return jdbc.query("SELECT id, code, name, location, capacity, equipment, status"
@@ -79,6 +84,13 @@ public class OacMeetingService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public MeetingRoom createRoom(MeetingRoomRequest request) {
         String tenantId = OacSupport.requireTenant();
         String id = OacSupport.id("room");
@@ -141,11 +153,25 @@ public class OacMeetingService {
         return new MeetingPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理明细，入参依次为meetingId 入参。
+     *
+     * @param meetingId meetingId 入参
+     *
+     * @return 明细
+     */
     public Meeting detail(String meetingId) {
         String tenantId = OacSupport.requireTenant();
         return meeting(tenantId, require(tenantId, meetingId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Meeting create(MeetingRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -178,6 +204,15 @@ public class OacMeetingService {
         return meeting(tenantId, require(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为meetingId 入参、请求体。
+     *
+     * @param meetingId meetingId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Meeting update(String meetingId, MeetingRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -223,6 +258,13 @@ public class OacMeetingService {
         return meeting(tenantId, require(tenantId, meetingId));
     }
 
+    /**
+     * 取消相关数据，入参依次为meetingId 入参。
+     *
+     * @param meetingId meetingId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Meeting cancel(String meetingId) {
         String tenantId = OacSupport.requireTenant();
@@ -241,6 +283,13 @@ public class OacMeetingService {
 
     // ---------------------------------------------------------------- 纪要
 
+    /**
+     * 处理相关数据，入参依次为meetingId 入参。
+     *
+     * @param meetingId meetingId 入参
+     *
+     * @return 相关数据
+     */
     public Minutes minutes(String meetingId) {
         String tenantId = OacSupport.requireTenant();
         require(tenantId, meetingId);
@@ -251,6 +300,15 @@ public class OacMeetingService {
         return minutesDto(row);
     }
 
+    /**
+     * 保存相关数据，入参依次为meetingId 入参、请求体。
+     *
+     * @param meetingId meetingId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Minutes saveMinutes(String meetingId, MinutesRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -280,6 +338,13 @@ public class OacMeetingService {
 
     // ---------------------------------------------------------------- 提醒
 
+    /**
+     * 处理相关数据，入参依次为withinMinutes 入参。
+     *
+     * @param withinMinutes withinMinutes 入参
+     *
+     * @return 相关数据
+     */
     public List<Meeting> reminders(int withinMinutes) {
         String tenantId = OacSupport.requireTenant();
         int window = withinMinutes < 0 || withinMinutes > 10080 ? 1440 : withinMinutes;

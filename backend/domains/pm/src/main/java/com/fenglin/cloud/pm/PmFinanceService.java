@@ -58,6 +58,15 @@ public class PmFinanceService {
 
     // ---------------------------------------------------------------- 成本归集
 
+    /**
+     * 处理相关数据，入参依次为项目标识、成本。
+     *
+     * @param projectId 项目标识
+     *
+     * @param costType 成本
+     *
+     * @return 相关数据
+     */
     public List<CostEntry> costs(String projectId, String costType) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -76,6 +85,15 @@ public class PmFinanceService {
                 args.toArray()).stream().map(this::toCost).toList();
     }
 
+    /**
+     * 创建成本，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 成本
+     */
     @Transactional
     public CostEntry createCost(String projectId, CostRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -145,6 +163,13 @@ public class PmFinanceService {
 
     // ---------------------------------------------------------------- 收入确认
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public List<Revenue> revenues(String projectId) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -156,6 +181,15 @@ public class PmFinanceService {
                 .map(this::toRevenue).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Revenue recognizeRevenue(String projectId, RevenueRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -229,6 +263,13 @@ public class PmFinanceService {
 
     // ---------------------------------------------------------------- 开票计划
 
+    /**
+     * 处理发票，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 发票
+     */
     public List<InvoicePlan> invoicePlans(String projectId) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -241,6 +282,15 @@ public class PmFinanceService {
                 .map(this::toInvoice).toList();
     }
 
+    /**
+     * 创建发票，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @Transactional
     public InvoicePlan createInvoicePlan(String projectId, InvoicePlanRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -280,6 +330,15 @@ public class PmFinanceService {
                 .orElseThrow(() -> new IllegalStateException("开票计划写入失败：" + id)));
     }
 
+    /**
+     * 处理发票，入参依次为planId 入参、请求体。
+     *
+     * @param planId planId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @Transactional
     public InvoicePlan markInvoiceIssued(String planId, InvoiceIssuedRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -316,6 +375,13 @@ public class PmFinanceService {
 
     // ---------------------------------------------------------------- 项目损益
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public ProfitLoss profitLoss(String projectId) {
         String tenantId = PmSupport.requireTenant();
         ProjectRow project = projectService.requireProject(tenantId, projectId);

@@ -67,6 +67,13 @@ public class TodoStateMachineService {
 
     // ---------------------------------------------------------------- 来源投影
 
+    /**
+     * 保存相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public UnifiedTodoDtos.TodoView upsert(UnifiedTodoDtos.Upsert request) {
         String tenantId = requireTenant();
@@ -312,6 +319,13 @@ public class TodoStateMachineService {
                 new UnifiedTodoDtos.PageInfo(page, size, total));
     }
 
+    /**
+     * 处理明细，入参依次为待办。
+     *
+     * @param todoId 待办
+     *
+     * @return 明细
+     */
     public UnifiedTodoDtos.TodoDetail detail(String todoId) {
         String tenantId = requireTenant();
         TodoRow row = repository.findById(tenantId, todoId)
@@ -327,6 +341,11 @@ public class TodoStateMachineService {
                 repository.history(tenantId, todoId, 30));
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public UnifiedTodoDtos.TodoStats stats() {
         String tenantId = requireTenant();
         int[] values = repository.stats(tenantId, TenantContext.userId(), TenantContext.roles(),
@@ -336,6 +355,13 @@ public class TodoStateMachineService {
                         currentOrgPath()));
     }
 
+    /**
+     * 处理相关数据，入参依次为主键集合。
+     *
+     * @param ids 主键集合
+     *
+     * @return 相关数据
+     */
     public UnifiedTodoDtos.ReadResult markRead(List<String> ids) {
         String tenantId = requireTenant();
         if (ids != null && ids.size() > 500) {

@@ -35,23 +35,59 @@ public class TodoProjectionRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、待办。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param todoId 待办
+     *
+     * @return 相关数据
+     */
     public Optional<TodoRow> findById(String tenantId, String todoId) {
         return jdbc.query("SELECT " + COLUMNS + " FROM wb_todo WHERE tenant_id = ? AND id = ?",
                 mapper(), tenantId, todoId).stream().findFirst();
     }
 
+    /**
+     * 锁定相关数据，入参依次为租户标识、待办。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param todoId 待办
+     *
+     * @return 相关数据
+     */
     public Optional<TodoRow> lockById(String tenantId, String todoId) {
         return jdbc.query("SELECT " + COLUMNS + " FROM wb_todo WHERE tenant_id = ? AND id = ?"
                         + " FOR UPDATE",
                 mapper(), tenantId, todoId).stream().findFirst();
     }
 
+    /**
+     * 查询来源，入参依次为租户标识、来源应用、来源密钥。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param sourceAppId 来源应用
+     *
+     * @param sourceKey 来源密钥
+     *
+     * @return 来源
+     */
     public Optional<TodoRow> findBySource(String tenantId, String sourceAppId, String sourceKey) {
         return jdbc.query("SELECT " + COLUMNS + " FROM wb_todo"
                         + " WHERE tenant_id = ? AND source_app_id = ? AND source_key = ?",
                 mapper(), tenantId, sourceAppId, sourceKey).stream().findFirst();
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     *
+     * @return 相关数据
+     */
     public int insert(TodoRow row) {
         return jdbc.update("""
                         INSERT INTO wb_todo (id, tenant_id, type, title, status, priority, unread,
@@ -161,6 +197,19 @@ public class TodoProjectionRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、用户标识、roles 入参、组织。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param userId 用户标识
+     *
+     * @param roles roles 入参
+     *
+     * @param orgPath 组织
+     *
+     * @return 相关数据
+     */
     public int[] stats(String tenantId, String userId, Set<String> roles, String orgPath) {
         List<Object> params = new ArrayList<>();
         StringBuilder sql = new StringBuilder("""
@@ -205,6 +254,19 @@ public class TodoProjectionRepository {
                 clip(comment, 500), Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、待办、action 入参、since 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param todoId 待办
+     *
+     * @param action action 入参
+     *
+     * @param since since 入参
+     *
+     * @return 相关数据
+     */
     public int countActions(String tenantId, String todoId, String action, Instant since) {
         Integer count = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM wb_todo_action_log
@@ -213,6 +275,17 @@ public class TodoProjectionRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、待办、limit 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param todoId 待办
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<UnifiedTodoDtos.HistoryItem> history(String tenantId, String todoId, int limit) {
         return jdbc.query("""
                         SELECT action, operator, comment, created_at FROM wb_todo_action_log
@@ -338,6 +411,9 @@ public class TodoProjectionRepository {
         return value == null || value.length() <= max ? value : value.substring(0, max);
     }
 
+    /**
+     * 待办记录，作为统一工作台域内部传递的数据载体。
+     */
     public record TodoRow(String id, String tenantId, String type, String title, String status,
                           String priority, boolean unread, String sourceAppId,
                           String sourceAppName, String applicant, BigDecimal amount,

@@ -114,6 +114,13 @@ public class InsuranceService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 创建目录，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 目录
+     */
     @Transactional
     public InsuranceCatalogView createCatalog(InsuranceCatalogRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -151,6 +158,15 @@ public class InsuranceService {
         return toCatalogView(mapCatalogById(tenantId, catalogId));
     }
 
+    /**
+     * 映射项目，入参依次为项目、请求体。
+     *
+     * @param itemId 项目
+     *
+     * @param request 请求体
+     *
+     * @return 项目
+     */
     @Transactional
     public InsuranceCatalogView mapItem(String itemId, InsuranceMappingRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -183,6 +199,15 @@ public class InsuranceService {
 
     // ---------------------------------------------------------------- 试算
 
+    /**
+     * 处理相关数据，入参依次为chargeId 入参、请求体。
+     *
+     * @param chargeId chargeId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public ChargePreview previewCharge(String chargeId, ChargePreviewRequest request) {
         String tenantId = ClnSupport.requireTenant();
         ChargeRow charge = chargeService.require(tenantId, chargeId);
@@ -198,6 +223,13 @@ public class InsuranceService {
                 RoundingMode.HALF_UP), lines);
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public SettlementPreviewView previewSettlement(SettlementPreviewRequest request) {
         String tenantId = ClnSupport.requireTenant();
         ChargeRow charge = requireCharge(tenantId, request == null ? null : request.chargeId(),
@@ -253,6 +285,13 @@ public class InsuranceService {
 
     // ---------------------------------------------------------------- 结算单
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SettlementView createSettlement(SettlementCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -304,6 +343,13 @@ public class InsuranceService {
         return toView(require(tenantId, settlementId));
     }
 
+    /**
+     * 确认相关数据，入参依次为settlementId 入参。
+     *
+     * @param settlementId settlementId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SettlementView confirm(String settlementId) {
         String tenantId = ClnSupport.requireTenant();
@@ -431,6 +477,13 @@ public class InsuranceService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为settlementId 入参。
+     *
+     * @param settlementId settlementId 入参
+     *
+     * @return 相关数据
+     */
     public SettlementView settlement(String settlementId) {
         String tenantId = ClnSupport.requireTenant();
         return toView(require(tenantId, settlementId));
@@ -438,6 +491,13 @@ public class InsuranceService {
 
     // ---------------------------------------------------------------- 申报
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ClaimView createClaim(ClaimCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -505,6 +565,13 @@ public class InsuranceService {
         return claimView(tenantId, claimId);
     }
 
+    /**
+     * 提交相关数据，入参依次为claimId 入参。
+     *
+     * @param claimId claimId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ClaimView submitClaim(String claimId) {
         String tenantId = ClnSupport.requireTenant();
@@ -563,10 +630,28 @@ public class InsuranceService {
         return claimView(tenantId, claimId);
     }
 
+    /**
+     * 处理相关数据，入参依次为claimId 入参。
+     *
+     * @param claimId claimId 入参
+     *
+     * @return 相关数据
+     */
     public ClaimView claim(String claimId) {
         return claimView(ClnSupport.requireTenant(), claimId);
     }
 
+    /**
+     * 处理相关数据，入参依次为状态、页码、每页条数。
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> claims(String status, String page, String size) {
         String tenantId = ClnSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -598,6 +683,13 @@ public class InsuranceService {
 
     // ---------------------------------------------------------------- 回款与对账
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReceiptView createReceipt(ReceiptCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -655,6 +747,19 @@ public class InsuranceService {
                 unallocated, "RECEIVED");
     }
 
+    /**
+     * 处理相关数据，入参依次为claimId 入参、状态、页码、每页条数。
+     *
+     * @param claimId claimId 入参
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public ReconDiffPage reconDiffs(String claimId, String status, String page, String size) {
         String tenantId = ClnSupport.requireTenant();
         int currentPage = ClnSupport.page(page);
@@ -684,6 +789,15 @@ public class InsuranceService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 解析相关数据，入参依次为diffId 入参、请求体。
+     *
+     * @param diffId diffId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReconDiffView resolveDiff(String diffId, ReconDiffResolveRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -718,6 +832,15 @@ public class InsuranceService {
 
     // ---------------------------------------------------------------- DRG
 
+    /**
+     * 处理相关数据，入参依次为visitId 入参、编码。
+     *
+     * @param visitId visitId 入参
+     *
+     * @param regionCode 编码
+     *
+     * @return 相关数据
+     */
     public DrgSimulationView drgSimulate(String visitId, String regionCode) {
         String tenantId = ClnSupport.requireTenant();
         BigDecimal feeForService = jdbc.queryForObject("""

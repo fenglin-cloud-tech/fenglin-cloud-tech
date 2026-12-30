@@ -55,6 +55,13 @@ public class TenantAdminAccountService {
                         result.activationExpiresAt(), "TENANT_ADMIN")));
     }
 
+    /**
+     * 处理视图，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 视图
+     */
     public SuiteDtos.AdminAccountView view(String tenantId) {
         return view(repository.find(tenantId)
                 .orElseThrow(() -> SuiteErrors.notFound("租户尚未开通管理员账号：" + tenantId)));

@@ -50,6 +50,13 @@ public class FinPeriodService {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 查询列表相关数据，入参依次为年度。
+     *
+     * @param year 年度
+     *
+     * @return 相关数据
+     */
     public List<Period> list(Integer year) {
         String tenantId = FinSupport.requireTenant();
         Map<String, PeriodStats> stats = periodStats(tenantId);
@@ -58,15 +65,40 @@ public class FinPeriodService {
                 .toList();
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、年度。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param year 年度
+     *
+     * @return 相关数据
+     */
     public List<Period> list(String tenantId, Integer year) {
         return calendar.list(tenantId, year).stream().map(this::toPeriod).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为periodId 入参。
+     *
+     * @param periodId periodId 入参
+     *
+     * @return 相关数据
+     */
     public Period period(String periodId) {
         String tenantId = FinSupport.requireTenant();
         return toPeriod(calendar.requireById(tenantId, periodId));
     }
 
+    /**
+     * 关闭相关数据，入参依次为periodId 入参、请求体。
+     *
+     * @param periodId periodId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PeriodCloseResult close(String periodId, PeriodCloseRequest request) {
         String tenantId = FinSupport.requireTenant();

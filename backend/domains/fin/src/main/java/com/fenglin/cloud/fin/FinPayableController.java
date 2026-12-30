@@ -53,12 +53,26 @@ public class FinPayableController {
                 to, page, size));
     }
 
+    /**
+     * 处理发票，入参依次为发票。
+     *
+     * @param invoiceId 发票
+     *
+     * @return 发票
+     */
     @GetMapping("/invoices/{invoiceId}")
     @RequirePermission({"fin:ap:read"})
     public ApiResponse<ApInvoice> invoice(@PathVariable String invoiceId) {
         return ApiResponse.ok(payableService.invoice(invoiceId));
     }
 
+    /**
+     * 创建发票，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @PostMapping("/invoices")
     @RequirePermission({"fin:ap:write"})
     public ApiResponse<ApInvoice> createInvoice(@Valid @RequestBody CreateApInvoiceRequest request) {
@@ -99,12 +113,26 @@ public class FinPayableController {
         return ApiResponse.ok(payableService.payments(supplierId, status, keyword, page, size));
     }
 
+    /**
+     * 处理支付，入参依次为支付。
+     *
+     * @param paymentId 支付
+     *
+     * @return 支付
+     */
     @GetMapping("/payments/{paymentId}")
     @RequirePermission({"fin:ap:read"})
     public ApiResponse<ApPayment> payment(@PathVariable String paymentId) {
         return ApiResponse.ok(payableService.payment(paymentId));
     }
 
+    /**
+     * 创建支付，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 支付
+     */
     @PostMapping("/payments")
     @RequirePermission({"fin:ap:payment"})
     public ApiResponse<ApPayment> createPayment(@Valid @RequestBody CreateApPaymentRequest request) {

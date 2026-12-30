@@ -18,6 +18,11 @@ public class WebhookCircuitBreaker {
     private final Map<String, Deque<Sample>> windows = new ConcurrentHashMap<>();
     private final Map<String, Integer> consecutive = new ConcurrentHashMap<>();
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     */
     public void recordSuccess(String subscriptionId) {
         consecutive.put(subscriptionId, 0);
         window(subscriptionId).addLast(new Sample(Instant.now(), true));
@@ -42,10 +47,22 @@ public class WebhookCircuitBreaker {
         return total >= 5 && success * 100.0 / total < 50.0;
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 相关数据
+     */
     public int consecutiveFailures(String subscriptionId) {
         return consecutive.getOrDefault(subscriptionId, 0);
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     */
     public void reset(String subscriptionId) {
         consecutive.remove(subscriptionId);
         windows.remove(subscriptionId);

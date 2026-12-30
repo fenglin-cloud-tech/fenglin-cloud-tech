@@ -92,6 +92,13 @@ public class ScmTmsController {
                 deliveryFrom, deliveryTo, page, size));
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @PostMapping("/tms/orders")
     @RequirePermission({"scm:tms:order:write"})
     public ApiResponse<TmsOrderDetail> createOrder(@Valid @RequestBody TmsOrderRequest request) {
@@ -116,6 +123,13 @@ public class ScmTmsController {
                 limit));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @GetMapping("/tms/orders/{orderId}")
     @RequirePermission({"scm:tms:order:read"})
     public ApiResponse<TmsOrderDetail> order(@PathVariable String orderId) {
@@ -163,6 +177,13 @@ public class ScmTmsController {
         return ApiResponse.ok(orderService.split(orderId, request));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @PostMapping("/tms/orders/{orderId}/resync")
     @RequirePermission({"scm:tms:order:write"})
     public ApiResponse<TmsOrderDetail> resyncOrder(@PathVariable String orderId) {
@@ -185,12 +206,26 @@ public class ScmTmsController {
                 status, page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/tms/dispatches")
     @RequirePermission({"scm:tms:dispatch:write"})
     public ApiResponse<TmsDispatchDetail> createDispatch(@Valid @RequestBody TmsDispatchRequest request) {
         return ApiResponse.ok(dispatchService.createDispatch(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为dispatchId 入参。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/tms/dispatches/{dispatchId}")
     @RequirePermission({"scm:tms:dispatch:read"})
     public ApiResponse<TmsDispatchDetail> dispatch(@PathVariable String dispatchId) {
@@ -246,6 +281,13 @@ public class ScmTmsController {
                 request == null ? null : request.version()));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/tms/dispatch/routes/optimize")
     @RequirePermission({"scm:tms:dispatch:write"})
     public ApiResponse<TmsOptimizeResult> optimize(@Valid @RequestBody TmsOptimizeRequest request) {
@@ -260,6 +302,13 @@ public class ScmTmsController {
         return ApiResponse.ok(dispatchService.vehicles(keyword, siteId, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/tms/vehicles")
     @RequirePermission({"scm:tms:vehicle:write"})
     public ApiResponse<TmsVehicle> createVehicle(@Valid @RequestBody TmsVehicleRequest request) {
@@ -281,6 +330,13 @@ public class ScmTmsController {
         return ApiResponse.ok(dispatchService.shifts(driverId, shiftDate));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/tms/driver-shifts")
     @RequirePermission({"scm:tms:shift:write"})
     public ApiResponse<TmsDriverShift> createShift(@Valid @RequestBody TmsDriverShiftRequest request) {
@@ -298,24 +354,52 @@ public class ScmTmsController {
 
     // ---------------------------------------------------------------- 轨迹、围栏、温控
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/tms/telemetry")
     @RequirePermission({"scm:tms:telemetry:write"})
     public ApiResponse<TmsTelemetryResult> telemetry(@Valid @RequestBody TmsTelemetryRequest request) {
         return ApiResponse.ok(trackingService.ingest(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为shipmentId 入参。
+     *
+     * @param shipmentId shipmentId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/tms/shipments/{shipmentId}/track")
     @RequirePermission({"scm:tms:track:read"})
     public ApiResponse<TmsTrackResponse> track(@PathVariable String shipmentId) {
         return ApiResponse.ok(trackingService.track(shipmentId));
     }
 
+    /**
+     * 处理相关数据，入参依次为shipmentId 入参。
+     *
+     * @param shipmentId shipmentId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/tms/shipments/{shipmentId}/temperatures")
     @RequirePermission({"scm:tms:track:read"})
     public ApiResponse<TmsTemperatureResponse> temperatures(@PathVariable String shipmentId) {
         return ApiResponse.ok(trackingService.temperatures(shipmentId));
     }
 
+    /**
+     * 导出相关数据，入参依次为shipmentId 入参。
+     *
+     * @param shipmentId shipmentId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/tms/shipments/{shipmentId}/temperatures/export")
     @RequirePermission({"scm:tms:track:read"})
     public ResponseEntity<byte[]> exportTemperatures(@PathVariable String shipmentId) {
@@ -335,6 +419,13 @@ public class ScmTmsController {
         return ApiResponse.ok(trackingService.geofences(siteId, purpose, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/tms/geofences")
     @RequirePermission({"scm:tms:geofence:write"})
     public ApiResponse<TmsGeofence> createGeofence(@Valid @RequestBody TmsGeofenceRequest request) {

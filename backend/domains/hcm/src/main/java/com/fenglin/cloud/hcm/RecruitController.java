@@ -64,12 +64,26 @@ public class RecruitController {
         return ApiResponse.ok(recruitService.requisitions(status, departmentId, keyword, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为requisitionId 入参。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/requisitions/{requisitionId}")
     @RequirePermission({"hcm:recruit:read"})
     public ApiResponse<Requisition> requisition(@PathVariable String requisitionId) {
         return ApiResponse.ok(recruitService.requisition(requisitionId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/requisitions")
     @RequirePermission({"hcm:recruit:write"})
     public ApiResponse<Requisition> createRequisition(@Valid @RequestBody RequisitionRequest request) {
@@ -104,12 +118,26 @@ public class RecruitController {
         return ApiResponse.ok(recruitService.candidates(requisitionId, stage, keyword, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为candidateId 入参。
+     *
+     * @param candidateId candidateId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/candidates/{candidateId}")
     @RequirePermission({"hcm:recruit:read"})
     public ApiResponse<CandidateDetail> candidate(@PathVariable String candidateId) {
         return ApiResponse.ok(recruitService.candidate(candidateId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/candidates")
     @RequirePermission({"hcm:recruit:write"})
     public ApiResponse<CandidateDetail> createCandidate(@Valid @RequestBody CandidateRequest request) {
@@ -126,6 +154,13 @@ public class RecruitController {
 
     // ---------------------------------------------------------------- 面试
 
+    /**
+     * 处理相关数据，入参依次为candidateId 入参。
+     *
+     * @param candidateId candidateId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/candidates/{candidateId}/interviews")
     @RequirePermission({"hcm:recruit:read"})
     public ApiResponse<List<Interview>> interviews(@PathVariable String candidateId) {
@@ -156,6 +191,13 @@ public class RecruitController {
         return ApiResponse.ok(offerService.offers(status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为offerId 入参。
+     *
+     * @param offerId offerId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/offers/{offerId}")
     @RequirePermission({"hcm:recruit:read"})
     public ApiResponse<Offer> offer(@PathVariable String offerId) {

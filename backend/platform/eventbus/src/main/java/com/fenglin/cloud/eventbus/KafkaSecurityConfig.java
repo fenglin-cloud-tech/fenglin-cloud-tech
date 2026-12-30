@@ -27,6 +27,13 @@ public final class KafkaSecurityConfig {
     private KafkaSecurityConfig() {
     }
 
+    /**
+     * 由入参还原相关数据，入参依次为environment 入参。
+     *
+     * @param environment environment 入参
+     *
+     * @return 相关数据
+     */
     public static Map<String, String> fromEnvironment(Environment environment) {
         Map<String, String> props = new LinkedHashMap<>();
         put(props, "security.protocol", environment.getProperty("FL_KAFKA_SECURITY_PROTOCOL"));

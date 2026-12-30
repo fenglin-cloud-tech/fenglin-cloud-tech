@@ -75,16 +75,37 @@ public class InternalBillingController {
                 () -> subscriptions.changeItem(subscriptionId, request)));
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 相关数据
+     */
     @PostMapping("/subscriptions/{subscriptionId}/activate")
     public ApiResponse<BillingDtos.SubscriptionView> activate(@PathVariable String subscriptionId) {
         return ApiResponse.ok(subscriptions.activate(subscriptionId, "内部开通转正"));
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/tenants/{tenantId}/subscription")
     public ApiResponse<BillingDtos.PlanSnapshot> snapshot(@PathVariable String tenantId) {
         return ApiResponse.ok(subscriptions.snapshot(tenantId));
     }
 
+    /**
+     * 处理席位，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 席位
+     */
     @GetMapping("/tenants/{tenantId}/seat-quota")
     public ApiResponse<Map<String, Object>> seatQuota(@PathVariable String tenantId) {
         BillingDtos.PlanSnapshot snapshot = subscriptions.snapshot(tenantId);
@@ -110,11 +131,25 @@ public class InternalBillingController {
         return ApiResponse.ok(usage.report(request));
     }
 
+    /**
+     * 处理用量，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 用量
+     */
     @GetMapping("/tenants/{tenantId}/usage")
     public ApiResponse<List<BillingDtos.UsageView>> usage(@PathVariable String tenantId) {
         return ApiResponse.ok(usage.list(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/tenants/{tenantId}/quotas")
     public ApiResponse<BillingDtos.QuotaView> quotas(@PathVariable String tenantId) {
         return ApiResponse.ok(quotas.view(tenantId));

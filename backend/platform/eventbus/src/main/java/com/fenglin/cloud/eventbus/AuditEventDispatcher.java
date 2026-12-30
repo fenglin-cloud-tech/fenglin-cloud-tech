@@ -49,6 +49,11 @@ public class AuditEventDispatcher {
         return factory;
     }
 
+    /**
+     * 处理相关数据，入参依次为消息。
+     *
+     * @param message 消息
+     */
     public void deliver(OutboxMessage message) {
         String body;
         try {

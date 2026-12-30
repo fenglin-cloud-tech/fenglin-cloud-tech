@@ -36,6 +36,9 @@ public final class ScmMasterDataDtos {
                              String effectiveFrom, String updatedAt) {
     }
 
+    /**
+     * 供应链分页记录，作为供应链域内部传递的数据载体。
+     */
     public record ScmProductPage(List<ScmProduct> items, int total, int page, int size,
                                  int pages) {
     }

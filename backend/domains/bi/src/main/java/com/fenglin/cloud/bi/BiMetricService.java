@@ -86,11 +86,25 @@ public class BiMetricService {
         return new MetricPage(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为metricId 入参。
+     *
+     * @param metricId metricId 入参
+     *
+     * @return 相关数据
+     */
     public Metric metric(String metricId) {
         String tenantId = BiSupport.requireTenant();
         return detailOf(tenantId, requireMetric(tenantId, metricId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Metric createMetric(MetricRequest request) {
         String tenantId = BiSupport.requireTenant();
@@ -130,6 +144,15 @@ public class BiMetricService {
         return detailOf(tenantId, requireMetric(tenantId, metric.id()));
     }
 
+    /**
+     * 更新相关数据，入参依次为metricId 入参、请求体。
+     *
+     * @param metricId metricId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Metric updateMetric(String metricId, MetricRequest request) {
         String tenantId = BiSupport.requireTenant();
@@ -184,6 +207,13 @@ public class BiMetricService {
         return detailOf(tenantId, requireMetric(tenantId, updated.id()));
     }
 
+    /**
+     * 处理相关数据，入参依次为metricId 入参。
+     *
+     * @param metricId metricId 入参
+     *
+     * @return 相关数据
+     */
     public List<MetricVersion> metricVersions(String metricId) {
         String tenantId = BiSupport.requireTenant();
         Metric metric = requireMetric(tenantId, metricId);
@@ -192,6 +222,15 @@ public class BiMetricService {
 
     // ---------------------------------------------------------------- 血缘
 
+    /**
+     * 新增相关数据，入参依次为metricId 入参、请求体。
+     *
+     * @param metricId metricId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Lineage addLineage(String metricId, LineageRequest request) {
         String tenantId = BiSupport.requireTenant();
@@ -238,6 +277,13 @@ public class BiMetricService {
         return lineage;
     }
 
+    /**
+     * 处理相关数据，入参依次为metricId 入参。
+     *
+     * @param metricId metricId 入参
+     *
+     * @return 相关数据
+     */
     public LineageGraph lineageGraph(String metricId) {
         String tenantId = BiSupport.requireTenant();
         Metric metric = requireMetric(tenantId, metricId);
@@ -255,11 +301,29 @@ public class BiMetricService {
 
     // ---------------------------------------------------------------- 数据资产
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、领域、assetType 入参。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param domain 领域
+     *
+     * @param assetType assetType 入参
+     *
+     * @return 相关数据
+     */
     public List<Asset> assets(String keyword, String domain, String assetType) {
         String tenantId = BiSupport.requireTenant();
         return repository.findAssets(tenantId, keyword, domain, assetType);
     }
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参。
+     *
+     * @param assetId assetId 入参
+     *
+     * @return 相关数据
+     */
     public Asset asset(String assetId) {
         String tenantId = BiSupport.requireTenant();
         return repository.findAsset(tenantId, assetId)
@@ -267,6 +331,15 @@ public class BiMetricService {
                 .orElseThrow(() -> ApiException.notFound("数据资产不存在：" + assetId));
     }
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参、状态。
+     *
+     * @param assetId assetId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<QualityRule> qualityRules(String assetId, String status) {
         String tenantId = BiSupport.requireTenant();
         String resolvedAssetId = null;
@@ -276,6 +349,13 @@ public class BiMetricService {
         return repository.findQualityRules(tenantId, resolvedAssetId, status);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public QualityRule createQualityRule(QualityRuleRequest request) {
         String tenantId = BiSupport.requireTenant();
@@ -316,6 +396,13 @@ public class BiMetricService {
         return repository.findQualityRule(tenantId, rule.id()).orElse(rule);
     }
 
+    /**
+     * 校验相关数据，入参依次为ruleId 入参。
+     *
+     * @param ruleId ruleId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public QualityCheck checkQualityRule(String ruleId) {
         String tenantId = BiSupport.requireTenant();
@@ -368,6 +455,15 @@ public class BiMetricService {
         return check;
     }
 
+    /**
+     * 处理相关数据，入参依次为ruleId 入参、limit 入参。
+     *
+     * @param ruleId ruleId 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<QualityCheck> qualityChecks(String ruleId, Integer limit) {
         String tenantId = BiSupport.requireTenant();
         QualityRule rule = repository.findQualityRule(tenantId, ruleId)
@@ -379,11 +475,27 @@ public class BiMetricService {
 
     // ---------------------------------------------------------------- 术语表
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、领域。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param domain 领域
+     *
+     * @return 相关数据
+     */
     public List<GlossaryTerm> glossary(String keyword, String domain) {
         String tenantId = BiSupport.requireTenant();
         return repository.findGlossary(tenantId, keyword, domain);
     }
 
+    /**
+     * 处理相关数据，入参依次为termId 入参。
+     *
+     * @param termId termId 入参
+     *
+     * @return 相关数据
+     */
     public GlossaryTerm glossaryTerm(String termId) {
         String tenantId = BiSupport.requireTenant();
         return repository.findGlossaryTerm(tenantId, termId)
@@ -391,6 +503,13 @@ public class BiMetricService {
                 .orElseThrow(() -> ApiException.notFound("业务术语不存在：" + termId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public GlossaryTerm createGlossaryTerm(GlossaryRequest request) {
         String tenantId = BiSupport.requireTenant();

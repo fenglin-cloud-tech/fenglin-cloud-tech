@@ -32,6 +32,13 @@ public class SearchRepository {
 
     // ---------------------------------------------------------------- 对象注册表
 
+    /**
+     * 查询索引，入参依次为objectType 入参。
+     *
+     * @param objectType objectType 入参
+     *
+     * @return 索引
+     */
     public Optional<SearchIndexDef> findIndexDef(String objectType) {
         return jdbc.query("""
                         SELECT object_type, index_family, app_id, unit_code, filterable_fields,
@@ -47,18 +54,47 @@ public class SearchRepository {
 
     // ---------------------------------------------------------------- 文档
 
+    /**
+     * 查询文档，入参依次为租户标识、docId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param docId docId 入参
+     *
+     * @return 文档
+     */
     public Optional<SearchDocumentRecord> findDocument(String tenantId, String docId) {
         return jdbc.query("SELECT " + DOC_COLUMNS + " FROM search_document"
                         + " WHERE tenant_id = ? AND doc_id = ?",
                 docMapper(), tenantId, docId).stream().findFirst();
     }
 
+    /**
+     * 查询文档，入参依次为租户标识、docId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param docId docId 入参
+     *
+     * @return 文档
+     */
     public Optional<SearchDocumentRecord> findDocumentForUpdate(String tenantId, String docId) {
         return jdbc.query("SELECT " + DOC_COLUMNS + " FROM search_document"
                         + " WHERE tenant_id = ? AND doc_id = ? FOR UPDATE",
                 docMapper(), tenantId, docId).stream().findFirst();
     }
 
+    /**
+     * 写入文档，入参依次为doc 入参、tokens 入参、pinyin 入参。
+     *
+     * @param doc doc 入参
+     *
+     * @param tokens tokens 入参
+     *
+     * @param pinyin pinyin 入参
+     *
+     * @return 文档
+     */
     public int insertDocument(SearchDocumentRecord doc, String tokens, String pinyin) {
         return jdbc.update("""
                         INSERT INTO search_document (tenant_id, doc_id, doc_type, index_family,
@@ -80,6 +116,17 @@ public class SearchRepository {
                 Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 更新文档，入参依次为doc 入参、tokens 入参、pinyin 入参。
+     *
+     * @param doc doc 入参
+     *
+     * @param tokens tokens 入参
+     *
+     * @param pinyin pinyin 入参
+     *
+     * @return 文档
+     */
     public int updateDocument(SearchDocumentRecord doc, String tokens, String pinyin) {
         return jdbc.update("""
                         UPDATE search_document SET doc_type = ?, index_family = ?, app_id = ?,
@@ -112,6 +159,17 @@ public class SearchRepository {
                 tenantId, docId);
     }
 
+    /**
+     * 更新相关数据，入参依次为租户标识、docId 入参、tokens 入参、pinyin 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param docId docId 入参
+     *
+     * @param tokens tokens 入参
+     *
+     * @param pinyin pinyin 入参
+     */
     public void updateTokens(String tenantId, String docId, String tokens, String pinyin) {
         jdbc.update("""
                 UPDATE search_document SET title_tokens = ?, title_pinyin = ?, indexed_at = ?
@@ -119,6 +177,17 @@ public class SearchRepository {
                 """, tokens, pinyin, Timestamp.from(Instant.now()), tenantId, docId);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、类型、limit 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param type 类型
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<SearchDocumentRecord> scanDocuments(String tenantId, String type, int limit) {
         List<Object> params = new ArrayList<>();
         StringBuilder sql = new StringBuilder("SELECT " + DOC_COLUMNS + " FROM search_document"
@@ -133,6 +202,15 @@ public class SearchRepository {
         return jdbc.query(sql.toString(), docMapper(), params.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、类型。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param type 类型
+     *
+     * @return 相关数据
+     */
     public long countDocuments(String tenantId, String type) {
         List<Object> params = new ArrayList<>();
         StringBuilder sql = new StringBuilder(
@@ -160,6 +238,13 @@ public class SearchRepository {
                 Timestamp.from(createdAt));
     }
 
+    /**
+     * 处理任务，入参依次为任务、startedAt 入参。
+     *
+     * @param taskId 任务
+     *
+     * @param startedAt startedAt 入参
+     */
     public void markTaskRunning(String taskId, Instant startedAt) {
         jdbc.update("UPDATE search_index_task SET status = 'RUNNING', started_at = ?"
                 + " WHERE task_id = ?", Timestamp.from(startedAt), taskId);
@@ -173,6 +258,13 @@ public class SearchRepository {
                 """, status, progressJson, clip(errorMessage, 1000), Timestamp.from(finishedAt), taskId);
     }
 
+    /**
+     * 查询任务，入参依次为任务。
+     *
+     * @param taskId 任务
+     *
+     * @return 任务
+     */
     public Optional<TaskRow> findTask(String taskId) {
         return jdbc.query("""
                         SELECT task_id, tenant_id, mode, status, types, target_alias, progress_json,
@@ -181,6 +273,13 @@ public class SearchRepository {
                         """, taskMapper(), taskId).stream().findFirst();
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public int countRunningTasks(String tenantId) {
         List<Object> params = new ArrayList<>();
         StringBuilder sql = new StringBuilder(
@@ -218,6 +317,13 @@ public class SearchRepository {
 
     // ---------------------------------------------------------------- 联想热词
 
+    /**
+     * 处理相关数据，入参依次为租户标识、term 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param term term 入参
+     */
     public void recordTerm(String tenantId, String term) {
         Timestamp now = Timestamp.from(Instant.now());
         int updated = jdbc.update("""
@@ -241,12 +347,32 @@ public class SearchRepository {
 
     // ---------------------------------------------------------------- 幂等
 
+    /**
+     * 查询相关数据，入参依次为租户标识、幂等键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param key 幂等键
+     *
+     * @return 相关数据
+     */
     public Optional<String> findIdempotent(String tenantId, String key) {
         return jdbc.query("SELECT response FROM search_idempotency"
                                 + " WHERE tenant_id = ? AND idem_key = ?",
                 (rs, i) -> rs.getString("response"), tenantId, key).stream().findFirst();
     }
 
+    /**
+     * 保存相关数据，入参依次为租户标识、幂等键、scope 入参、响应体。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param key 幂等键
+     *
+     * @param scope scope 入参
+     *
+     * @param response 响应体
+     */
     public void saveIdempotent(String tenantId, String key, String scope, String response) {
         try {
             jdbc.update("""
@@ -323,12 +449,18 @@ public class SearchRepository {
         return value.length() <= max ? value : value.substring(0, max);
     }
 
+    /**
+     * 任务记录，作为统一搜索域内部传递的数据载体。
+     */
     public record TaskRow(String taskId, String tenantId, String mode, String status,
                           String types, String targetAlias, String progressJson,
                           Instant startedAt, Instant finishedAt, String errorMessage,
                           Instant createdAt) {
     }
 
+    /**
+     * 统一搜索记录，作为统一搜索域内部传递的数据载体。
+     */
     public record AliasRow(String aliasName, String physicalIndex, int versionNo) {
     }
 }

@@ -111,6 +111,17 @@ public class ScmTmsDispatchService {
 
     // ---------------------------------------------------------------- 车辆
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、siteId 入参、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param siteId siteId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<TmsVehicle> vehicles(String keyword, String siteId, String status) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, vehicle_no, asset_id, vehicle_type, "
@@ -139,6 +150,13 @@ public class ScmTmsDispatchService {
                 .map(this::toVehicle).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsVehicle createVehicle(TmsVehicleRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -181,6 +199,17 @@ public class ScmTmsDispatchService {
         return toVehicle(requireVehicle(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为vehicleId 入参、请求体、版本号。
+     *
+     * @param vehicleId vehicleId 入参
+     *
+     * @param request 请求体
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsVehicle updateVehicle(String vehicleId, TmsVehicleRequest request, Integer version) {
         String tenantId = ScmSupport.requireTenant();
@@ -221,6 +250,15 @@ public class ScmTmsDispatchService {
 
     // ---------------------------------------------------------------- 司机班次
 
+    /**
+     * 处理相关数据，入参依次为driverId 入参、shiftDate 入参。
+     *
+     * @param driverId driverId 入参
+     *
+     * @param shiftDate shiftDate 入参
+     *
+     * @return 相关数据
+     */
     public List<TmsDriverShift> shifts(String driverId, String shiftDate) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, driver_id, driver_name, shift_date, start_at, "
@@ -243,6 +281,13 @@ public class ScmTmsDispatchService {
                 .map(this::toShift).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsDriverShift createShift(TmsDriverShiftRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -302,6 +347,15 @@ public class ScmTmsDispatchService {
         return toShift(requireShift(tenantId, id));
     }
 
+    /**
+     * 关闭相关数据，入参依次为shiftId 入参、版本号。
+     *
+     * @param shiftId shiftId 入参
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsDriverShift closeShift(String shiftId, Integer version) {
         String tenantId = ScmSupport.requireTenant();
@@ -379,6 +433,13 @@ public class ScmTmsDispatchService {
         return new TmsDispatchPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理明细，入参依次为dispatchId 入参。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @return 明细
+     */
     public TmsDispatchDetail detail(String dispatchId) {
         String tenantId = ScmSupport.requireTenant();
         TmsDispatchRow row = requireDispatch(tenantId, dispatchId);
@@ -387,6 +448,13 @@ public class ScmTmsDispatchService {
         return buildDetail(tenantId, row);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsDispatchDetail createDispatch(TmsDispatchRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -540,6 +608,13 @@ public class ScmTmsDispatchService {
 
     // ---------------------------------------------------------------- 候选
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public TmsOptimizeResult optimize(TmsOptimizeRequest request) {
         String tenantId = ScmSupport.requireTenant();
         List<String> orderIds = ScmSupport.emptyIfNull(request.orderIds());
@@ -667,6 +742,15 @@ public class ScmTmsDispatchService {
 
     // ---------------------------------------------------------------- 派车 / 改派
 
+    /**
+     * 处理相关数据，入参依次为dispatchId 入参、请求体。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsDispatchDetail assign(String dispatchId, TmsAssignRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -766,6 +850,15 @@ public class ScmTmsDispatchService {
         return buildDetail(tenantId, assigned);
     }
 
+    /**
+     * 处理相关数据，入参依次为dispatchId 入参、请求体。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsDispatchDetail reassign(String dispatchId, TmsReassignRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -844,6 +937,15 @@ public class ScmTmsDispatchService {
 
     // ---------------------------------------------------------------- 出车 / 完结 / 更正 / 取消
 
+    /**
+     * 启动相关数据，入参依次为dispatchId 入参、请求体。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsDispatchDetail start(String dispatchId, TmsStartRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -900,6 +1002,15 @@ public class ScmTmsDispatchService {
         return buildDetail(tenantId, requireDispatch(tenantId, dispatchId));
     }
 
+    /**
+     * 处理相关数据，入参依次为dispatchId 入参、请求体。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsDispatchDetail complete(String dispatchId, TmsCompleteRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -966,6 +1077,15 @@ public class ScmTmsDispatchService {
         return buildDetail(tenantId, requireDispatch(tenantId, dispatchId));
     }
 
+    /**
+     * 处理相关数据，入参依次为dispatchId 入参、请求体。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsDispatchDetail adjust(String dispatchId, TmsAdjustRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -995,6 +1115,17 @@ public class ScmTmsDispatchService {
         return buildDetail(tenantId, requireDispatch(tenantId, dispatchId));
     }
 
+    /**
+     * 取消相关数据，入参依次为dispatchId 入参、变更原因、版本号。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @param reason 变更原因
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsDispatch cancel(String dispatchId, String reason, Integer version) {
         String tenantId = ScmSupport.requireTenant();

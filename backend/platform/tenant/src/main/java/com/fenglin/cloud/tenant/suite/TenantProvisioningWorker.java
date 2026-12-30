@@ -28,6 +28,11 @@ public class TenantProvisioningWorker {
         this.sync = "SYNC".equalsIgnoreCase(mode);
     }
 
+    /**
+     * 提交相关数据，入参依次为开通。
+     *
+     * @param provisioningId 开通
+     */
     public void submit(String provisioningId) {
         if (sync) {
             service.execute(provisioningId);

@@ -51,12 +51,26 @@ public class FinBudgetController {
                 size));
     }
 
+    /**
+     * 处理预算，入参依次为预算。
+     *
+     * @param budgetId 预算
+     *
+     * @return 预算
+     */
     @GetMapping("/budgets/{budgetId}")
     @RequirePermission({"fin:budget:read"})
     public ApiResponse<Budget> budget(@PathVariable String budgetId) {
         return ApiResponse.ok(budgetService.budget(budgetId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/budgets")
     @RequirePermission({"fin:budget:write"})
     public ApiResponse<Budget> create(@Valid @RequestBody CreateBudgetRequest request) {
@@ -98,6 +112,13 @@ public class FinBudgetController {
         return ApiResponse.ok(budgetService.recordExecution(budgetId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为预算。
+     *
+     * @param budgetId 预算
+     *
+     * @return 相关数据
+     */
     @GetMapping("/budgets/{budgetId}/variance")
     @RequirePermission({"fin:budget:read"})
     public ApiResponse<VarianceReport> variance(@PathVariable String budgetId) {
@@ -112,6 +133,13 @@ public class FinBudgetController {
         return ApiResponse.ok(budgetService.alerts(budgetId, level, status));
     }
 
+    /**
+     * 校验相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/check")
     @RequirePermission({"fin:budget:read"})
     public ApiResponse<BudgetCheckResult> check(@Valid @RequestBody BudgetCheckRequest request) {

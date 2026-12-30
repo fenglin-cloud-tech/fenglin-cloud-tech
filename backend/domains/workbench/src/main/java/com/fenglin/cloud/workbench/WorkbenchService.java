@@ -133,6 +133,11 @@ public class WorkbenchService {
 
     // ---------------------------------------------------------------- 首页
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public Summary summary() {
         String tenantId = requireTenant();
         WorkbenchRepository.DataVersion version = repository.dataVersion(tenantId);
@@ -184,6 +189,13 @@ public class WorkbenchService {
     private record Versioned<T>(WorkbenchRepository.DataVersion version, long expiresAt, T value) {
     }
 
+    /**
+     * 处理相关数据，入参依次为limit 入参。
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public ActivityFeed activities(String limit) {
         String tenantId = requireTenant();
         int size = parseInt(limit, 6);
@@ -230,10 +242,24 @@ public class WorkbenchService {
                 new WorkbenchDtos.PageInfo(currentPage, pageSize, total), pageSize, counts);
     }
 
+    /**
+     * 处理待办，入参依次为待办。
+     *
+     * @param todoId 待办
+     *
+     * @return 待办
+     */
     public Todo todo(String todoId) {
         return toTodo(requireTodo(requireTenant(), todoId));
     }
 
+    /**
+     * 处理待办，入参依次为待办。
+     *
+     * @param todoId 待办
+     *
+     * @return 待办
+     */
     public TodoReadResult readTodo(String todoId) {
         String tenantId = requireTenant();
         requireTodo(tenantId, todoId);
@@ -241,11 +267,29 @@ public class WorkbenchService {
         return new TodoReadResult(todoId, false, repository.countUnreadTodos(tenantId));
     }
 
+    /**
+     * 审批通过待办，入参依次为待办、说明。
+     *
+     * @param todoId 待办
+     *
+     * @param comment 说明
+     *
+     * @return 待办
+     */
     @Transactional
     public Todo approveTodo(String todoId, String comment) {
         return resolveTodo(todoId, "APPROVED", comment == null ? "" : comment.trim(), true);
     }
 
+    /**
+     * 驳回待办，入参依次为待办、变更原因。
+     *
+     * @param todoId 待办
+     *
+     * @param reason 变更原因
+     *
+     * @return 待办
+     */
     @Transactional
     public Todo rejectTodo(String todoId, String reason) {
         if (reason == null || reason.isBlank()) {
@@ -347,6 +391,13 @@ public class WorkbenchService {
                 pageSize, counts, counts.unread());
     }
 
+    /**
+     * 处理消息，入参依次为消息。
+     *
+     * @param messageId 消息
+     *
+     * @return 消息
+     */
     public MessageReadResult readMessage(String messageId) {
         String tenantId = requireTenant();
         repository.findMessage(tenantId, messageId)
@@ -356,6 +407,13 @@ public class WorkbenchService {
                 repository.countUnreadMessages(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为分类。
+     *
+     * @param category 分类
+     *
+     * @return 相关数据
+     */
     public ReadAllResult readAllMessages(String category) {
         String tenantId = requireTenant();
         String resolvedCategory = validate(category, MESSAGE_CATEGORIES, "category", "ALL");
@@ -370,6 +428,13 @@ public class WorkbenchService {
 
     // ---------------------------------------------------------------- 应用
 
+    /**
+     * 处理相关数据，入参依次为检索关键字。
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public AppCatalog apps(String keyword) {
         String tenantId = requireTenant();
         Optional<List<String>> units = entitlementClient.units(tenantId);
@@ -393,6 +458,13 @@ public class WorkbenchService {
                 subscribed.size(), available.size());
     }
 
+    /**
+     * 处理相关数据，入参依次为应用。
+     *
+     * @param appId 应用
+     *
+     * @return 相关数据
+     */
     public App subscribe(String appId) {
         String tenantId = requireTenant();
         AppRow app = requireApp(tenantId, appId);
@@ -417,6 +489,13 @@ public class WorkbenchService {
         return toApp(requireApp(tenantId, appId));
     }
 
+    /**
+     * 处理相关数据，入参依次为应用。
+     *
+     * @param appId 应用
+     *
+     * @return 相关数据
+     */
     public LaunchResult launch(String appId) {
         String tenantId = requireTenant();
         AppRow app = requireApp(tenantId, appId);

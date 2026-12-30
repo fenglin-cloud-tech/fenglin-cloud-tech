@@ -144,11 +144,29 @@ public class FinVoucherService {
                 statusCounts(tenantId, periodNo));
     }
 
+    /**
+     * 处理明细，入参依次为voucherId 入参。
+     *
+     * @param voucherId voucherId 入参
+     *
+     * @return 明细
+     */
     public Voucher detail(String voucherId) {
         String tenantId = FinSupport.requireTenant();
         return toVoucher(requireRow(tenantId, voucherId));
     }
 
+    /**
+     * 查询来源，入参依次为租户标识、来源、来源。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param source 来源
+     *
+     * @param sourceRef 来源
+     *
+     * @return 来源
+     */
     public Optional<Voucher> findBySource(String tenantId, String source, String sourceRef) {
         return jdbc.query("SELECT " + VOUCHER_COLUMNS
                                 + " FROM fin_voucher WHERE tenant_id = ? AND source = ? AND source_ref = ?",
@@ -158,6 +176,13 @@ public class FinVoucherService {
 
     // ---------------------------------------------------------------- 录入与修改
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Voucher create(CreateVoucherRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -177,6 +202,15 @@ public class FinVoucherService {
         return detail(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为voucherId 入参、请求体。
+     *
+     * @param voucherId voucherId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Voucher update(String voucherId, UpdateVoucherRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -216,6 +250,13 @@ public class FinVoucherService {
 
     // ---------------------------------------------------------------- 流程
 
+    /**
+     * 提交相关数据，入参依次为voucherId 入参。
+     *
+     * @param voucherId voucherId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Voucher submit(String voucherId) {
         String tenantId = FinSupport.requireTenant();
@@ -235,6 +276,15 @@ public class FinVoucherService {
         return detail(voucherId);
     }
 
+    /**
+     * 处理审阅，入参依次为voucherId 入参、请求体。
+     *
+     * @param voucherId voucherId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 审阅
+     */
     @Transactional
     public Voucher review(String voucherId, ActionRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -258,6 +308,15 @@ public class FinVoucherService {
         return detail(voucherId);
     }
 
+    /**
+     * 处理相关数据，入参依次为voucherId 入参、请求体。
+     *
+     * @param voucherId voucherId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Voucher post(String voucherId, ActionRequest request) {
         String tenantId = FinSupport.requireTenant();

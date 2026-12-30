@@ -41,6 +41,11 @@ public class IsolationProperties {
         return l1MaxTenantsPerCluster;
     }
 
+    /**
+     * 处理相关数据，入参依次为l1MaxTenantsPerCluster 入参。
+     *
+     * @param l1MaxTenantsPerCluster l1MaxTenantsPerCluster 入参
+     */
     public void setL1MaxTenantsPerCluster(int l1MaxTenantsPerCluster) {
         this.l1MaxTenantsPerCluster = l1MaxTenantsPerCluster;
     }
@@ -49,6 +54,11 @@ public class IsolationProperties {
         return l1ClusterCode;
     }
 
+    /**
+     * 处理编码，入参依次为编码。
+     *
+     * @param l1ClusterCode 编码
+     */
     public void setL1ClusterCode(String l1ClusterCode) {
         this.l1ClusterCode = l1ClusterCode;
     }
@@ -57,6 +67,11 @@ public class IsolationProperties {
         return l1DatabaseName;
     }
 
+    /**
+     * 处理相关数据，入参依次为l1DatabaseName 入参。
+     *
+     * @param l1DatabaseName l1DatabaseName 入参
+     */
     public void setL1DatabaseName(String l1DatabaseName) {
         this.l1DatabaseName = l1DatabaseName;
     }
@@ -65,6 +80,11 @@ public class IsolationProperties {
         return l1DefaultPoolSize;
     }
 
+    /**
+     * 处理相关数据，入参依次为l1DefaultPoolSize 入参。
+     *
+     * @param l1DefaultPoolSize l1DefaultPoolSize 入参
+     */
     public void setL1DefaultPoolSize(int l1DefaultPoolSize) {
         this.l1DefaultPoolSize = l1DefaultPoolSize;
     }
@@ -73,6 +93,11 @@ public class IsolationProperties {
         return l0DefaultPoolSize;
     }
 
+    /**
+     * 处理相关数据，入参依次为l0DefaultPoolSize 入参。
+     *
+     * @param l0DefaultPoolSize l0DefaultPoolSize 入参
+     */
     public void setL0DefaultPoolSize(int l0DefaultPoolSize) {
         this.l0DefaultPoolSize = l0DefaultPoolSize;
     }
@@ -81,6 +106,11 @@ public class IsolationProperties {
         return l2DefaultPoolSize;
     }
 
+    /**
+     * 处理相关数据，入参依次为l2DefaultPoolSize 入参。
+     *
+     * @param l2DefaultPoolSize l2DefaultPoolSize 入参
+     */
     public void setL2DefaultPoolSize(int l2DefaultPoolSize) {
         this.l2DefaultPoolSize = l2DefaultPoolSize;
     }
@@ -89,6 +119,11 @@ public class IsolationProperties {
         return dataRegion;
     }
 
+    /**
+     * 处理数据，入参依次为数据。
+     *
+     * @param dataRegion 数据
+     */
     public void setDataRegion(String dataRegion) {
         this.dataRegion = dataRegion;
     }
@@ -97,6 +132,11 @@ public class IsolationProperties {
         return rollbackObservationHours;
     }
 
+    /**
+     * 处理相关数据，入参依次为rollbackObservationHours 入参。
+     *
+     * @param rollbackObservationHours rollbackObservationHours 入参
+     */
     public void setRollbackObservationHours(int rollbackObservationHours) {
         this.rollbackObservationHours = rollbackObservationHours;
     }
@@ -105,6 +145,11 @@ public class IsolationProperties {
         return confirmTokenMinutes;
     }
 
+    /**
+     * 处理令牌，入参依次为令牌。
+     *
+     * @param confirmTokenMinutes 令牌
+     */
     public void setConfirmTokenMinutes(int confirmTokenMinutes) {
         this.confirmTokenMinutes = confirmTokenMinutes;
     }
@@ -113,6 +158,11 @@ public class IsolationProperties {
         return migrationMode;
     }
 
+    /**
+     * 处理相关数据，入参依次为migrationMode 入参。
+     *
+     * @param migrationMode migrationMode 入参
+     */
     public void setMigrationMode(String migrationMode) {
         this.migrationMode = migrationMode;
     }
@@ -121,6 +171,11 @@ public class IsolationProperties {
         return workerCore;
     }
 
+    /**
+     * 处理相关数据，入参依次为workerCore 入参。
+     *
+     * @param workerCore workerCore 入参
+     */
     public void setWorkerCore(int workerCore) {
         this.workerCore = workerCore;
     }
@@ -129,6 +184,11 @@ public class IsolationProperties {
         return workerMax;
     }
 
+    /**
+     * 处理相关数据，入参依次为workerMax 入参。
+     *
+     * @param workerMax workerMax 入参
+     */
     public void setWorkerMax(int workerMax) {
         this.workerMax = workerMax;
     }
@@ -137,6 +197,11 @@ public class IsolationProperties {
         return workerQueue;
     }
 
+    /**
+     * 处理相关数据，入参依次为workerQueue 入参。
+     *
+     * @param workerQueue workerQueue 入参
+     */
     public void setWorkerQueue(int workerQueue) {
         this.workerQueue = workerQueue;
     }
@@ -145,6 +210,11 @@ public class IsolationProperties {
         return maxDowntimeSeconds;
     }
 
+    /**
+     * 处理相关数据，入参依次为maxDowntimeSeconds 入参。
+     *
+     * @param maxDowntimeSeconds maxDowntimeSeconds 入参
+     */
     public void setMaxDowntimeSeconds(int maxDowntimeSeconds) {
         this.maxDowntimeSeconds = maxDowntimeSeconds;
     }
@@ -153,6 +223,11 @@ public class IsolationProperties {
         return backupRetentionDays;
     }
 
+    /**
+     * 处理相关数据，入参依次为backupRetentionDays 入参。
+     *
+     * @param backupRetentionDays backupRetentionDays 入参
+     */
     public void setBackupRetentionDays(int backupRetentionDays) {
         this.backupRetentionDays = backupRetentionDays;
     }
@@ -161,6 +236,11 @@ public class IsolationProperties {
         return l2Secrets;
     }
 
+    /**
+     * 处理相关数据，入参依次为l2Secrets 入参。
+     *
+     * @param l2Secrets l2Secrets 入参
+     */
     public void setL2Secrets(Map<String, String> l2Secrets) {
         this.l2Secrets = l2Secrets;
     }

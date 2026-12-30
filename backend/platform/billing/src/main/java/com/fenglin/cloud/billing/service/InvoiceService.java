@@ -46,6 +46,15 @@ public class InvoiceService {
         this.clock = clock;
     }
 
+    /**
+     * 提交相关数据，入参依次为billId 入参、请求体。
+     *
+     * @param billId billId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.InvoiceView apply(String billId, BillingDtos.InvoiceApplyRequest request) {
         BillRow bill = documents.findBill(billId)
@@ -184,6 +193,13 @@ public class InvoiceService {
         return view(red);
     }
 
+    /**
+     * 处理发票，入参依次为发票。
+     *
+     * @param invoiceId 发票
+     *
+     * @return 发票
+     */
     @Transactional
     public BillingDtos.InvoiceView voidInvoice(String invoiceId) {
         InvoiceRow invoice = documents.findInvoice(invoiceId)
@@ -198,12 +214,30 @@ public class InvoiceService {
         return view(documents.findInvoice(invoiceId).orElseThrow());
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     public List<BillingDtos.InvoiceView> byBill(String billId) {
         documents.findBill(billId)
                 .orElseThrow(() -> BillingErrors.notFound("账单不存在：" + billId));
         return documents.invoicesByBill(billId).stream().map(InvoiceService::view).toList();
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、页码、每页条数。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public BillingDtos.PageResult<BillingDtos.InvoiceView> list(String tenantId, int page, int size) {
         int safePage = Math.max(1, page);
         int safeSize = Math.min(Math.max(1, size), 100);

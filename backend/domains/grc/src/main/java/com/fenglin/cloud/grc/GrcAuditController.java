@@ -74,6 +74,13 @@ public class GrcAuditController {
         return ApiResponse.ok(auditService.risks(category, level, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/risk-matrix")
     @RequirePermission({"grc:audit:write"})
     public ApiResponse<AuditRisk> createRisk(@Valid @RequestBody AuditRiskRequest request) {
@@ -89,6 +96,13 @@ public class GrcAuditController {
         return ApiResponse.ok(auditService.processes(domain, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/processes")
     @RequirePermission({"grc:audit:write"})
     public ApiResponse<ControlProcess> createProcess(@Valid @RequestBody ControlProcessRequest request) {
@@ -111,12 +125,26 @@ public class GrcAuditController {
         return ApiResponse.ok(auditService.plans(status, year));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/plans")
     @RequirePermission({"grc:audit:write"})
     public ApiResponse<AuditPlan> createPlan(@Valid @RequestBody AuditPlanRequest request) {
         return ApiResponse.ok(auditService.createPlan(request));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/plans/{planId}/approve")
     @RequirePermission({"grc:audit:execute"})
     public ApiResponse<AuditPlan> approvePlan(@PathVariable String planId) {
@@ -132,18 +160,39 @@ public class GrcAuditController {
         return ApiResponse.ok(auditService.projects(planId, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/projects")
     @RequirePermission({"grc:audit:write"})
     public ApiResponse<AuditProject> createProject(@Valid @RequestBody AuditProjectRequest request) {
         return ApiResponse.ok(auditService.createProject(request));
     }
 
+    /**
+     * 启动相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @PostMapping("/projects/{projectId}/start")
     @RequirePermission({"grc:audit:execute"})
     public ApiResponse<AuditProject> startProject(@PathVariable String projectId) {
         return ApiResponse.ok(auditService.startProject(projectId));
     }
 
+    /**
+     * 关闭相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @PostMapping("/projects/{projectId}/close")
     @RequirePermission({"grc:audit:execute"})
     public ApiResponse<AuditProject> closeProject(@PathVariable String projectId) {
@@ -152,6 +201,13 @@ public class GrcAuditController {
 
     // ---------------------------------------------------------------- 审计底稿
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}/workpapers")
     @RequirePermission({"grc:audit:read"})
     public ApiResponse<List<AuditWorkpaper>> workpapers(@PathVariable String projectId) {
@@ -165,6 +221,13 @@ public class GrcAuditController {
         return ApiResponse.ok(auditService.createWorkpaper(projectId, request));
     }
 
+    /**
+     * 提交相关数据，入参依次为workpaperId 入参。
+     *
+     * @param workpaperId workpaperId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/workpapers/{workpaperId}/submit")
     @RequirePermission({"grc:audit:execute"})
     public ApiResponse<AuditWorkpaper> submitWorkpaper(@PathVariable String workpaperId) {
@@ -189,12 +252,26 @@ public class GrcAuditController {
         return ApiResponse.ok(auditService.findings(projectId, severity, status));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/findings")
     @RequirePermission({"grc:audit:execute"})
     public ApiResponse<AuditFinding> raiseFinding(@Valid @RequestBody AuditFindingRequest request) {
         return ApiResponse.ok(auditService.raiseFinding(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为findingId 入参。
+     *
+     * @param findingId findingId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/findings/{findingId}/rectifications")
     @RequirePermission({"grc:audit:read"})
     public ApiResponse<List<Rectification>> rectifications(@PathVariable String findingId) {
@@ -233,6 +310,13 @@ public class GrcAuditController {
         return ApiResponse.ok(auditService.reports(status, category));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/reports")
     @RequirePermission({"grc:audit:write"})
     public ApiResponse<MisconductReport> createReport(@Valid @RequestBody MisconductReportRequest request) {

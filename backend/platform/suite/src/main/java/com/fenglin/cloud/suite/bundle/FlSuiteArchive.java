@@ -59,10 +59,22 @@ public final class FlSuiteArchive {
     public record Archive(Map<String, byte[]> files, JsonNode manifest, String manifestText,
                           String signatureText, Map<String, String> declaredChecksums) {
 
+        /**
+         * 处理文件，入参依次为path 入参。
+         *
+         * @param path path 入参
+         *
+         * @return 文件
+         */
         public byte[] file(String path) {
             return files.get(path);
         }
 
+        /**
+         * 处理相关数据。
+         *
+         * @return 相关数据
+         */
         public List<String> payloadPaths() {
             return files.keySet().stream()
                     .filter(path -> !METADATA.contains(path))
@@ -297,6 +309,13 @@ public final class FlSuiteArchive {
         return FORBIDDEN_EXTENSIONS;
     }
 
+    /**
+     * 拆分相关数据，入参依次为text 入参。
+     *
+     * @param text text 入参
+     *
+     * @return 相关数据
+     */
     public static List<String> splitLines(String text) {
         List<String> lines = new ArrayList<>();
         for (String line : text.split("\\R")) {
@@ -307,6 +326,13 @@ public final class FlSuiteArchive {
         return lines;
     }
 
+    /**
+     * 处理相关数据，入参依次为名称。
+     *
+     * @param name 名称
+     *
+     * @return 相关数据
+     */
     public static String extensionOf(String name) {
         int dot = name.lastIndexOf('.');
         return dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);

@@ -58,6 +58,13 @@ public class AuditController {
         this.anchorService = anchorService;
     }
 
+    /**
+     * 处理采集，入参依次为事件。
+     *
+     * @param event 事件
+     *
+     * @return 采集
+     */
     @InternalEndpoint
     @PostMapping({"/api/v1/audit/events", "/api/audit/events"})
     public ApiResponse<Map<String, String>> ingest(@Valid @RequestBody AuditEvent event) {
@@ -67,6 +74,13 @@ public class AuditController {
                 : ApiResponse.ok(Map.of("id", outcome.id()));
     }
 
+    /**
+     * 查询列表相关数据，入参依次为limit 入参。
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping({"/api/v1/audit/events", "/api/audit/events"})
     @RequirePermission({"audit.read", "admin.audit.read"})
     public ApiResponse<List<AuditRow>> list(@RequestParam(defaultValue = "50") int limit) {
@@ -215,6 +229,11 @@ public class AuditController {
         return ApiResponse.ok(reports);
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     @GetMapping({"/api/v1/audit/summary", "/api/audit/summary"})
     @RequirePermission({"audit.read", "admin.audit.read"})
     public ApiResponse<Summary> summary() {
@@ -289,11 +308,17 @@ public class AuditController {
                 ts == null ? null : ts.toInstant().toString());
     }
 
+    /**
+     * 审计记录，作为审计域内部传递的数据载体。
+     */
     public record AuditRow(String id, String tenantId, String actorName, String clientId,
                            String action, String objectType, String objectId, String result,
                            String detail, String requestId, String ip, String occurredAt) {
     }
 
+    /**
+     * 审计记录，作为审计域内部传递的数据载体。
+     */
     public record Summary(long total, long failures) {
     }
 }

@@ -23,6 +23,9 @@ public class RefundRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 计费记录，作为计费域内部传递的数据载体。
+     */
     public record RefundRow(String refundId, String tenantId, String subscriptionId,
                             String adjustmentId, String billId, String refundNo, String channel,
                             BigDecimal amount, String currency, String status, String reason,
@@ -31,6 +34,13 @@ public class RefundRepository {
                             Instant updatedAt) {
     }
 
+    /**
+     * 查询相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<RefundRow> find(String refundId) {
         return jdbc.query("SELECT refund_id, tenant_id, subscription_id, adjustment_id, bill_id, refund_no, channel, "
                 + "amount, currency, status, reason, reference_no, requested_by, idempotency_key, requested_at, "
@@ -38,6 +48,15 @@ public class RefundRepository {
                 (rs, i) -> map(rs), refundId).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为订阅、幂等密钥。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @param idempotencyKey 幂等密钥
+     *
+     * @return 相关数据
+     */
     public Optional<RefundRow> findByIdem(String subscriptionId, String idempotencyKey) {
         return jdbc.query("""
                         SELECT refund_id, tenant_id, subscription_id, adjustment_id, bill_id, refund_no, channel,
@@ -47,6 +66,13 @@ public class RefundRepository {
                         """, (rs, i) -> map(rs), subscriptionId, idempotencyKey).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为adjustmentId 入参。
+     *
+     * @param adjustmentId adjustmentId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<RefundRow> findByAdjustment(String adjustmentId) {
         return jdbc.query("""
                         SELECT refund_id, tenant_id, subscription_id, adjustment_id, bill_id, refund_no, channel,
@@ -57,6 +83,13 @@ public class RefundRepository {
                         """, (rs, i) -> map(rs), adjustmentId).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     public List<RefundRow> byBill(String billId) {
         return jdbc.query("SELECT refund_id, tenant_id, subscription_id, adjustment_id, bill_id, refund_no, channel, "
                 + "amount, currency, status, reason, reference_no, requested_by, idempotency_key, requested_at, "
@@ -64,6 +97,17 @@ public class RefundRepository {
                 (rs, i) -> map(rs), billId);
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、offset 入参、limit 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param offset offset 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<RefundRow> list(String tenantId, int offset, int limit) {
         return jdbc.query("""
                 SELECT refund_id, tenant_id, subscription_id, adjustment_id, bill_id, refund_no, channel, amount,
@@ -73,12 +117,26 @@ public class RefundRepository {
                 """, (rs, i) -> map(rs), tenantId, limit, offset);
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public long count(String tenantId) {
         Long value = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM billing_refund WHERE tenant_id = ?", Long.class, tenantId);
         return value == null ? 0 : value;
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     public BigDecimal refundedAmountByBill(String billId) {
         BigDecimal sum = jdbc.queryForObject("""
                 SELECT COALESCE(SUM(amount), 0) FROM billing_refund
@@ -87,6 +145,11 @@ public class RefundRepository {
         return sum == null ? BigDecimal.ZERO : sum;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insert(RefundRow row) {
         jdbc.update("""
                 INSERT INTO billing_refund (refund_id, tenant_id, subscription_id, adjustment_id,
@@ -100,6 +163,15 @@ public class RefundRepository {
                 ts(row.updatedAt()));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为refundId 入参、now 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @param now now 入参
+     *
+     * @return 相关数据
+     */
     public int approve(String refundId, Instant now) {
         return jdbc.update("""
                 UPDATE billing_refund SET status = 'APPROVED', approved_at = ?, updated_at = ?
@@ -107,6 +179,17 @@ public class RefundRepository {
                 """, ts(now), ts(now), refundId);
     }
 
+    /**
+     * 驳回相关数据，入参依次为refundId 入参、变更原因、now 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @param reason 变更原因
+     *
+     * @param now now 入参
+     *
+     * @return 相关数据
+     */
     public int reject(String refundId, String reason, Instant now) {
         return jdbc.update("""
                 UPDATE billing_refund SET status = 'REJECTED', reason = COALESCE(?, reason),
@@ -115,6 +198,15 @@ public class RefundRepository {
                 """, reason, ts(now), refundId);
     }
 
+    /**
+     * 取消相关数据，入参依次为refundId 入参、now 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @param now now 入参
+     *
+     * @return 相关数据
+     */
     public int cancel(String refundId, Instant now) {
         return jdbc.update("""
                 UPDATE billing_refund SET status = 'CANCELLED', updated_at = ?
@@ -122,6 +214,17 @@ public class RefundRepository {
                 """, ts(now), refundId);
     }
 
+    /**
+     * 处理薪酬，入参依次为refundId 入参、referenceNo 入参、paidAt 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @param referenceNo referenceNo 入参
+     *
+     * @param paidAt paidAt 入参
+     *
+     * @return 薪酬
+     */
     public int pay(String refundId, String referenceNo, Instant paidAt) {
         return jdbc.update("""
                 UPDATE billing_refund SET status = 'PAID', reference_no = ?, paid_at = ?,

@@ -44,6 +44,13 @@ public class IsolationProfileService {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * 处理档案，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 档案
+     */
     public IsolationProfileView profile(String tenantId) {
         TenantRow tenant = repository.findTenant(tenantId)
                 .orElseThrow(() -> IsolationErrors.routeNotFound("租户不存在：" + tenantId));
@@ -85,6 +92,19 @@ public class IsolationProfileService {
                 route == null ? Instant.now().toString() : route.updatedAt().toString());
     }
 
+    /**
+     * 查询列表相关数据，入参依次为level 入参、编码、页码、每页条数。
+     *
+     * @param level level 入参
+     *
+     * @param clusterCode 编码
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public PagedRoutes listRoutes(String level, String clusterCode, int page, int size) {
         Integer numericLevel = level == null || level.isBlank() ? null
                 : IsolationCapacityService.parseLevel(level);
@@ -97,6 +117,15 @@ public class IsolationProfileService {
                 new PageInfo(safePage, safeSize, total));
     }
 
+    /**
+     * 解析路由，入参依次为租户标识、databaseName 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param databaseName databaseName 入参
+     *
+     * @return 路由
+     */
     public DbRouteView resolveRoute(String tenantId, String databaseName) {
         if (tenantId == null || tenantId.isBlank()) {
             throw IsolationErrors.routeNotFound("缺少租户标识（X-FL-Tenant）");
@@ -110,6 +139,13 @@ public class IsolationProfileService {
                 IsolationErrors.routeNotFound("租户路由不存在：" + tenantId));
     }
 
+    /**
+     * 处理路由视图，入参依次为路由。
+     *
+     * @param route 路由
+     *
+     * @return 路由视图
+     */
     public DbRouteView routeView(RouteRow route) {
         return new DbRouteView(route.routeId(), route.tenantId(),
                 IsolationCapacityService.levelName(route.level()), route.clusterCode(),
@@ -118,6 +154,13 @@ public class IsolationProfileService {
                 route.updatedAt().toString());
     }
 
+    /**
+     * 处理视图，入参依次为row 入参。
+     *
+     * @param row row 入参
+     *
+     * @return 视图
+     */
     public MigrationView migrationView(MigrationRow row) {
         return new MigrationView(row.migrationId(), row.tenantId(),
                 IsolationCapacityService.levelName(row.fromLevel()),
@@ -127,11 +170,31 @@ public class IsolationProfileService {
                 row.rollbackDeadline() == null ? null : row.rollbackDeadline().toString());
     }
 
+    /**
+     * 处理相关数据，入参依次为行、页码、每页条数、total 入参。
+     *
+     * @param rows 行
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @param total total 入参
+     *
+     * @return 相关数据
+     */
     public MigrationList migrationList(List<MigrationRow> rows, int page, int size, long total) {
         return new MigrationList(rows.stream().map(this::migrationView).toList(),
                 new PageInfo(page, size, total));
     }
 
+    /**
+     * 处理明细，入参依次为row 入参。
+     *
+     * @param row row 入参
+     *
+     * @return 明细
+     */
     public MigrationDetailView migrationDetail(MigrationRow row) {
         List<StepView> steps = repository.findSteps(row.migrationId()).stream()
                 .map(step -> new StepView(step.stepCode(), step.status(),

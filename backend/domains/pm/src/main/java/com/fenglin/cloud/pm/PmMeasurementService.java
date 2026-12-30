@@ -74,6 +74,13 @@ public class PmMeasurementService {
 
     // ---------------------------------------------------------------- 工程量清单
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public List<BoqItem> boqItems(String projectId) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -86,6 +93,15 @@ public class PmMeasurementService {
                 .map(this::toBoq).toList();
     }
 
+    /**
+     * 创建项目，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 项目
+     */
     @Transactional
     public BoqItem createBoqItem(String projectId, BoqItemRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -138,6 +154,15 @@ public class PmMeasurementService {
 
     // ---------------------------------------------------------------- 变更签证
 
+    /**
+     * 处理相关数据，入参依次为项目标识、状态。
+     *
+     * @param projectId 项目标识
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<ChangeOrder> changeOrders(String projectId, String status) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -160,6 +185,15 @@ public class PmMeasurementService {
                 .map(this::toChangeOrder).toList();
     }
 
+    /**
+     * 创建订单，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public ChangeOrder createChangeOrder(String projectId, ChangeOrderRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -195,6 +229,13 @@ public class PmMeasurementService {
         return toChangeOrder(requireChangeOrderRow(tenantId, id));
     }
 
+    /**
+     * 提交订单，入参依次为changeId 入参。
+     *
+     * @param changeId changeId 入参
+     *
+     * @return 订单
+     */
     @Transactional
     public ChangeOrder submitChangeOrder(String changeId) {
         String tenantId = PmSupport.requireTenant();
@@ -260,6 +301,17 @@ public class PmMeasurementService {
 
     // ---------------------------------------------------------------- 月度计量
 
+    /**
+     * 处理相关数据，入参依次为项目标识、期间、状态。
+     *
+     * @param projectId 项目标识
+     *
+     * @param period 期间
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<MeasurementSheet> measurementSheets(String projectId, String period, String status) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -284,6 +336,13 @@ public class PmMeasurementService {
                 .map(row -> toMeasurement(row, lines(tenantId, row.id()))).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为sheetId 入参。
+     *
+     * @param sheetId sheetId 入参
+     *
+     * @return 相关数据
+     */
     public MeasurementSheet measurementSheet(String sheetId) {
         String tenantId = PmSupport.requireTenant();
         MeasurementSheetRow row = requireSheetRow(tenantId, sheetId);
@@ -291,6 +350,13 @@ public class PmMeasurementService {
         return toMeasurement(row, lines(tenantId, sheetId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MeasurementSheet createMeasurementSheet(MeasurementSheetRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -425,6 +491,13 @@ public class PmMeasurementService {
         return toMeasurement(row, lines(tenantId, row.id()));
     }
 
+    /**
+     * 提交相关数据，入参依次为sheetId 入参。
+     *
+     * @param sheetId sheetId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MeasurementSheet submitMeasurementSheet(String sheetId) {
         String tenantId = PmSupport.requireTenant();
@@ -524,6 +597,15 @@ public class PmMeasurementService {
         return toMeasurement(approved, lines(tenantId, sheetId));
     }
 
+    /**
+     * 驳回相关数据，入参依次为sheetId 入参、请求体。
+     *
+     * @param sheetId sheetId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MeasurementSheet rejectMeasurementSheet(String sheetId, ActionRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -551,6 +633,13 @@ public class PmMeasurementService {
 
     // ---------------------------------------------------------------- 产值汇总
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public OutputValue outputValue(String projectId) {
         String tenantId = PmSupport.requireTenant();
         ProjectRow project = projectService.requireProject(tenantId, projectId);

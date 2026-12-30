@@ -92,6 +92,13 @@ public class MomMrpService {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为mpsId 入参。
+     *
+     * @param mpsId mpsId 入参
+     *
+     * @return 相关数据
+     */
     public List<MrpRun> runs(String mpsId) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, run_no, mps_id, plant_id, status, run_at, "
@@ -108,6 +115,13 @@ public class MomMrpService {
                 .toList();
     }
 
+    /**
+     * 执行明细，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 明细
+     */
     public MrpRunDetail runDetail(String runId) {
         String tenantId = MomSupport.requireTenant();
         MrpRunRow run = requireRun(tenantId, runId);

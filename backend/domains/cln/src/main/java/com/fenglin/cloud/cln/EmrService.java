@@ -49,6 +49,13 @@ public class EmrService {
 
     // ---------------------------------------------------------------- 创建与保存
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EmrDocumentView create(EmrCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -79,6 +86,15 @@ public class EmrService {
         return toView(require(tenantId, documentId));
     }
 
+    /**
+     * 更新相关数据，入参依次为文档、请求体。
+     *
+     * @param documentId 文档
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EmrDocumentView update(String documentId, EmrUpdateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -113,6 +129,13 @@ public class EmrService {
         return toView(require(tenantId, documentId));
     }
 
+    /**
+     * 处理明细，入参依次为文档。
+     *
+     * @param documentId 文档
+     *
+     * @return 明细
+     */
     public EmrDocumentView detail(String documentId) {
         String tenantId = ClnSupport.requireTenant();
         DocRow doc = require(tenantId, documentId);
@@ -123,6 +146,15 @@ public class EmrService {
 
     // ---------------------------------------------------------------- 签名与修订
 
+    /**
+     * 处理相关数据，入参依次为文档、请求体。
+     *
+     * @param documentId 文档
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EmrDocumentView sign(String documentId, EmrSignRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -174,6 +206,15 @@ public class EmrService {
         return toView(require(tenantId, documentId));
     }
 
+    /**
+     * 处理相关数据，入参依次为文档、请求体。
+     *
+     * @param documentId 文档
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EmrDocumentView amend(String documentId, EmrAmendRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -219,6 +260,13 @@ public class EmrService {
         return toView(require(tenantId, newDocumentId));
     }
 
+    /**
+     * 处理相关数据，入参依次为departmentId 入参。
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @return 相关数据
+     */
     public List<EmrTemplateView> templates(String departmentId) {
         String tenantId = ClnSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ? AND status = 'ACTIVE'");

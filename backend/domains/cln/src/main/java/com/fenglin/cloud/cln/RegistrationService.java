@@ -78,6 +78,13 @@ public class RegistrationService {
 
     // ---------------------------------------------------------------- 挂号
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public RegistrationView create(RegistrationCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -217,6 +224,13 @@ public class RegistrationService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 处理明细，入参依次为registrationId 入参。
+     *
+     * @param registrationId registrationId 入参
+     *
+     * @return 明细
+     */
     public RegistrationView detail(String registrationId) {
         String tenantId = ClnSupport.requireTenant();
         List<RegistrationView> rows = jdbc.query(VIEW_SELECT + " WHERE r.tenant_id = ? AND r.id = ?",
@@ -231,6 +245,15 @@ public class RegistrationService {
 
     // ---------------------------------------------------------------- 退号
 
+    /**
+     * 取消相关数据，入参依次为registrationId 入参、请求体。
+     *
+     * @param registrationId registrationId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public RegistrationCancelResult cancel(String registrationId, RegistrationCancelRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -292,6 +315,15 @@ public class RegistrationService {
 
     // ---------------------------------------------------------------- 改约
 
+    /**
+     * 处理相关数据，入参依次为registrationId 入参、请求体。
+     *
+     * @param registrationId registrationId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public RegistrationView reassign(String registrationId, RegistrationReassignRequest request) {
         String tenantId = ClnSupport.requireTenant();

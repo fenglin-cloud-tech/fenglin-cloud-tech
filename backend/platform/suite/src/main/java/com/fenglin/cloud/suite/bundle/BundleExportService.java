@@ -64,6 +64,9 @@ public class BundleExportService {
         this.executor = executor;
     }
 
+    /**
+     * 套件记录，作为套件域内部传递的数据载体。
+     */
     public record ExportRow(String exportId, String suiteCode, String version, String tenantId,
                             String mode, boolean includeMasterData, boolean includeSamples,
                             boolean sign, String status, String artifactPath, String sha256,
@@ -116,6 +119,11 @@ public class BundleExportService {
         return find(exportId).map(this::view).orElseThrow();
     }
 
+    /**
+     * 执行相关数据，入参依次为exportId 入参。
+     *
+     * @param exportId exportId 入参
+     */
     public void execute(String exportId) {
         ExportRow row = find(exportId)
                 .orElseThrow(() -> new IllegalStateException("导出任务不存在：" + exportId));
@@ -171,6 +179,13 @@ public class BundleExportService {
         }
     }
 
+    /**
+     * 下载相关数据，入参依次为exportId 入参。
+     *
+     * @param exportId exportId 入参
+     *
+     * @return 相关数据
+     */
     public byte[] download(String exportId) {
         ExportRow row = find(exportId)
                 .orElseThrow(() -> ApiException.notFound("导出任务不存在：" + exportId));
@@ -186,6 +201,13 @@ public class BundleExportService {
         return storage.read(Path.of(row.artifactPath()));
     }
 
+    /**
+     * 查询相关数据，入参依次为exportId 入参。
+     *
+     * @param exportId exportId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<ExportRow> find(String exportId) {
         return jdbc.query("""
                         SELECT export_id, suite_code, version, tenant_id, mode,

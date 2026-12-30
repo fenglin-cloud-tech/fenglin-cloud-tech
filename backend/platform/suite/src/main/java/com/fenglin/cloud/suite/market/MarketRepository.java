@@ -24,18 +24,29 @@ public class MarketRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 套件记录，作为套件域内部传递的数据载体。
+     */
     public record EntryRow(String entryId, String suiteCode, String version, String title,
                            String industryCode, String pricing, String priceBookCode,
                            boolean certified, String visibility, String status, int installCount,
                            Double rating, Instant listedAt, Instant createdAt, Instant updatedAt) {
     }
 
+    /**
+     * 审阅记录，作为套件域内部传递的数据载体。
+     */
     public record ReviewRow(String reviewId, String entryId, String suiteCode, String version,
                             String stage, String status, String reviewerId, String reviewerName,
                             String checklistJson, String comment, Instant createdAt,
                             Instant decidedAt) {
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertEntry(EntryRow row) {
         jdbc.update("""
                 INSERT INTO suite_market_entry (entry_id, suite_code, version, title, industry_code,
@@ -49,6 +60,13 @@ public class MarketRepository {
                 timestamp(row.updatedAt()));
     }
 
+    /**
+     * 查询相关数据，入参依次为entryId 入参。
+     *
+     * @param entryId entryId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<EntryRow> findEntry(String entryId) {
         return jdbc.query("""
                         SELECT entry_id, suite_code, version, title, industry_code, pricing,
@@ -58,6 +76,15 @@ public class MarketRepository {
                         """, entryMapper(), entryId).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为套件编码、版本号。
+     *
+     * @param suiteCode 套件编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public Optional<EntryRow> findEntry(String suiteCode, String version) {
         return jdbc.query("""
                         SELECT entry_id, suite_code, version, title, industry_code, pricing,
@@ -67,6 +94,15 @@ public class MarketRepository {
                         """, entryMapper(), suiteCode, version).stream().findFirst();
     }
 
+    /**
+     * 查询列表相关数据，入参依次为编码、pricing 入参。
+     *
+     * @param industryCode 编码
+     *
+     * @param pricing pricing 入参
+     *
+     * @return 相关数据
+     */
     public List<EntryRow> listEntries(String industryCode, String pricing) {
         StringBuilder sql = new StringBuilder("""
                 SELECT entry_id, suite_code, version, title, industry_code, pricing,
@@ -99,6 +135,11 @@ public class MarketRepository {
 
     // ---------------------------------------------------------------- 评审
 
+    /**
+     * 写入审阅，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertReview(ReviewRow row) {
         jdbc.update("""
                 INSERT INTO suite_review (review_id, entry_id, suite_code, version, stage, status,
@@ -117,6 +158,13 @@ public class MarketRepository {
                 """, status, checklistJson, comment, timestamp(decidedAt), reviewId);
     }
 
+    /**
+     * 查询审阅，入参依次为审阅。
+     *
+     * @param reviewId 审阅
+     *
+     * @return 审阅
+     */
     public Optional<ReviewRow> findReview(String reviewId) {
         return jdbc.query("""
                         SELECT review_id, entry_id, suite_code, version, stage, status,
@@ -126,6 +174,13 @@ public class MarketRepository {
                         """, reviewMapper(), reviewId).stream().findFirst();
     }
 
+    /**
+     * 查询列表相关数据，入参依次为entryId 入参。
+     *
+     * @param entryId entryId 入参
+     *
+     * @return 相关数据
+     */
     public List<ReviewRow> listReviews(String entryId) {
         return jdbc.query("""
                 SELECT review_id, entry_id, suite_code, version, stage, status, reviewer_id,
@@ -134,6 +189,15 @@ public class MarketRepository {
                 """, reviewMapper(), entryId);
     }
 
+    /**
+     * 判断相关数据，入参依次为entryId 入参、stage 入参。
+     *
+     * @param entryId entryId 入参
+     *
+     * @param stage stage 入参
+     *
+     * @return 相关数据
+     */
     public boolean hasApprovedStage(String entryId, String stage) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM suite_review

@@ -50,6 +50,17 @@ public class PmExecutionService {
 
     // ---------------------------------------------------------------- 任务
 
+    /**
+     * 处理相关数据，入参依次为项目标识、状态、assigneeId 入参。
+     *
+     * @param projectId 项目标识
+     *
+     * @param status 状态
+     *
+     * @param assigneeId assigneeId 入参
+     *
+     * @return 相关数据
+     */
     public List<Task> tasks(String projectId, String status, String assigneeId) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -73,6 +84,15 @@ public class PmExecutionService {
                 .map(this::toTask).toList();
     }
 
+    /**
+     * 创建任务，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 任务
+     */
     @Transactional
     public Task createTask(String projectId, TaskRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -115,6 +135,15 @@ public class PmExecutionService {
         return toTask(requireTask(tenantId, id));
     }
 
+    /**
+     * 更新任务，入参依次为任务、请求体。
+     *
+     * @param taskId 任务
+     *
+     * @param request 请求体
+     *
+     * @return 任务
+     */
     @Transactional
     public Task updateTask(String taskId, TaskRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -217,6 +246,17 @@ public class PmExecutionService {
 
     // ---------------------------------------------------------------- 问题与风险
 
+    /**
+     * 处理相关数据，入参依次为项目标识、状态、项目。
+     *
+     * @param projectId 项目标识
+     *
+     * @param status 状态
+     *
+     * @param itemType 项目
+     *
+     * @return 相关数据
+     */
     public List<Issue> issues(String projectId, String status, String itemType) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -239,6 +279,15 @@ public class PmExecutionService {
                 .map(this::toIssue).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Issue createIssue(String projectId, IssueRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -276,6 +325,15 @@ public class PmExecutionService {
         return toIssue(requireIssue(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为issueId 入参、请求体。
+     *
+     * @param issueId issueId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Issue updateIssueStatus(String issueId, IssueStatusRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -302,6 +360,15 @@ public class PmExecutionService {
 
     // ---------------------------------------------------------------- 变更请求
 
+    /**
+     * 处理相关数据，入参依次为项目标识、状态。
+     *
+     * @param projectId 项目标识
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Change> changes(String projectId, String status) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -321,6 +388,15 @@ public class PmExecutionService {
                 .map(this::toChange).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Change createChange(String projectId, ChangeRequestInput request) {
         String tenantId = PmSupport.requireTenant();
@@ -348,6 +424,15 @@ public class PmExecutionService {
         return toChange(requireChange(tenantId, id));
     }
 
+    /**
+     * 提交相关数据，入参依次为changeId 入参、请求体。
+     *
+     * @param changeId changeId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Change submitChange(String changeId, ActionRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -367,6 +452,17 @@ public class PmExecutionService {
         return toChange(requireChange(tenantId, changeId));
     }
 
+    /**
+     * 处理相关数据，入参依次为changeId 入参、approve 入参、请求体。
+     *
+     * @param changeId changeId 入参
+     *
+     * @param approve approve 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Change decideChange(String changeId, boolean approve, ActionRequest request) {
         String tenantId = PmSupport.requireTenant();

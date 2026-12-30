@@ -23,6 +23,9 @@ public class InstanceRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 实例记录，作为集成平台域内部传递的数据载体。
+     */
     public record InstanceRow(String instanceId, String tenantId, String connectorCode,
                               String name, String endpoint, String authType,
                               String credentialCipher, String credentialFp,
@@ -34,6 +37,11 @@ public class InstanceRepository {
                               Instant createdAt, Instant updatedAt) {
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insert(InstanceRow row) {
         jdbc.update("""
                         INSERT INTO connector_instance (instance_id, tenant_id, connector_code, name,
@@ -62,6 +70,17 @@ public class InstanceRepository {
                 Timestamp.from(now), tenantId, instanceId);
     }
 
+    /**
+     * 更新相关数据，入参依次为租户标识、实例、状态、now 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param instanceId 实例
+     *
+     * @param status 状态
+     *
+     * @param now now 入参
+     */
     public void updateStatus(String tenantId, String instanceId, String status, Instant now) {
         jdbc.update("""
                         UPDATE connector_instance SET status = ?, updated_at = ?
@@ -97,6 +116,15 @@ public class InstanceRepository {
                 Timestamp.from(rotatedAt), Timestamp.from(rotatedAt), tenantId, instanceId);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、实例。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param instanceId 实例
+     *
+     * @return 相关数据
+     */
     public Optional<InstanceRow> find(String tenantId, String instanceId) {
         return jdbc.query("""
                         SELECT instance_id, tenant_id, connector_code, name, endpoint, auth_type, credential_cipher,
@@ -132,6 +160,17 @@ public class InstanceRepository {
                 + " ORDER BY created_at DESC LIMIT ? OFFSET ?", this::map, args.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、状态、连接器编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param status 状态
+     *
+     * @param connectorCode 连接器编码
+     *
+     * @return 相关数据
+     */
     public long count(String tenantId, String status, String connectorCode) {
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -141,6 +180,13 @@ public class InstanceRepository {
         return total == null ? 0 : total;
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public long countActive(String tenantId) {
         Long total = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM connector_instance
@@ -149,6 +195,13 @@ public class InstanceRepository {
         return total == null ? 0 : total;
     }
 
+    /**
+     * 查询列表相关数据，入参依次为limit 入参。
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<InstanceRow> listForHealthCheck(int limit) {
         return jdbc.query("""
                         SELECT instance_id, tenant_id, connector_code, name, endpoint, auth_type, credential_cipher,

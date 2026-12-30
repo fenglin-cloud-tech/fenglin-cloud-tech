@@ -46,12 +46,26 @@ public class TenantProvisioningController {
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(ApiResponse.ok(accepted));
     }
 
+    /**
+     * 处理开通，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 开通
+     */
     @GetMapping("/{tenantId}/provisioning")
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<ProvisioningView> provisioning(@PathVariable String tenantId) {
         return ApiResponse.ok(service.view(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @PostMapping("/{tenantId}/provisioning/retry")
     @RequirePermission({"admin.tenant.write"})
     public ResponseEntity<ApiResponse<ProvisioningView>> retry(@PathVariable String tenantId) {

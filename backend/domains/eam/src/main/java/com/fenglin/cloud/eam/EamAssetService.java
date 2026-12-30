@@ -78,6 +78,15 @@ public class EamAssetService {
 
     // ---------------------------------------------------------------- 分类
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Category> categories(String keyword, String status) {
         String tenantId = EamSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -106,6 +115,13 @@ public class EamAssetService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Category createCategory(CategoryRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -137,6 +153,15 @@ public class EamAssetService {
         return requireCategoryView(tenantId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为categoryId 入参、请求体。
+     *
+     * @param categoryId categoryId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Category updateCategory(String categoryId, CategoryRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -184,6 +209,13 @@ public class EamAssetService {
 
     // ---------------------------------------------------------------- 地点与来源
 
+    /**
+     * 处理相关数据，入参依次为检索关键字。
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<Location> locations(String keyword) {
         String tenantId = EamSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -207,6 +239,13 @@ public class EamAssetService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Location createLocation(LocationRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -231,6 +270,15 @@ public class EamAssetService {
         return requireLocationView(tenantId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为locationId 入参、请求体。
+     *
+     * @param locationId locationId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Location updateLocation(String locationId, LocationRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -259,6 +307,11 @@ public class EamAssetService {
         return requireLocationView(tenantId, locationId);
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<AssetSource> sources() {
         String tenantId = EamSupport.requireTenant();
         return jdbc.query("""
@@ -317,12 +370,26 @@ public class EamAssetService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为assetId 入参。
+     *
+     * @param assetId assetId 入参
+     *
+     * @return 明细
+     */
     public AssetDetail detail(String assetId) {
         String tenantId = EamSupport.requireTenant();
         AssetRow row = requireAsset(tenantId, assetId);
         return new AssetDetail(toAsset(row, true), timeline(assetId));
     }
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参。
+     *
+     * @param assetId assetId 入参
+     *
+     * @return 相关数据
+     */
     public List<TimelineEvent> timeline(String assetId) {
         String tenantId = EamSupport.requireTenant();
         requireAsset(tenantId, assetId);
@@ -339,6 +406,13 @@ public class EamAssetService {
 
     // ---------------------------------------------------------------- 购置入账
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Asset create(CreateAssetRequest request) {
         return createAsset(request, "PURCHASE", "购置入账，形成固定资产卡片");
@@ -458,6 +532,15 @@ public class EamAssetService {
         return toAsset(requireAsset(tenantId, id), true);
     }
 
+    /**
+     * 更新相关数据，入参依次为assetId 入参、请求体。
+     *
+     * @param assetId assetId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Asset update(String assetId, UpdateAssetRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -532,6 +615,15 @@ public class EamAssetService {
 
     // ---------------------------------------------------------------- 生命周期
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参、请求体。
+     *
+     * @param assetId assetId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Asset issue(String assetId, IssueRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -575,6 +667,15 @@ public class EamAssetService {
         return toAsset(requireAsset(tenantId, assetId), true);
     }
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参、请求体。
+     *
+     * @param assetId assetId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Asset returnAsset(String assetId, ReturnRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -606,6 +707,15 @@ public class EamAssetService {
         return toAsset(requireAsset(tenantId, assetId), true);
     }
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参、请求体。
+     *
+     * @param assetId assetId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Asset transfer(String assetId, TransferRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -653,6 +763,15 @@ public class EamAssetService {
         return toAsset(requireAsset(tenantId, assetId), true);
     }
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参、请求体。
+     *
+     * @param assetId assetId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Asset borrow(String assetId, BorrowRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -676,6 +795,15 @@ public class EamAssetService {
         return toAsset(requireAsset(tenantId, assetId), true);
     }
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参、请求体。
+     *
+     * @param assetId assetId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Asset giveBack(String assetId, GiveBackRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -695,6 +823,15 @@ public class EamAssetService {
         return toAsset(requireAsset(tenantId, assetId), true);
     }
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参、请求体。
+     *
+     * @param assetId assetId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Asset repair(String assetId, RepairRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -733,6 +870,15 @@ public class EamAssetService {
         return toAsset(requireAsset(tenantId, assetId), true);
     }
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参、请求体。
+     *
+     * @param assetId assetId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Asset dispose(String assetId, DisposeRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -765,6 +911,13 @@ public class EamAssetService {
 
     // ---------------------------------------------------------------- 附属设备
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参。
+     *
+     * @param assetId assetId 入参
+     *
+     * @return 相关数据
+     */
     public List<Accessory> accessories(String assetId) {
         String tenantId = EamSupport.requireTenant();
         requireAsset(tenantId, assetId);
@@ -777,6 +930,15 @@ public class EamAssetService {
                 .toList();
     }
 
+    /**
+     * 新增相关数据，入参依次为assetId 入参、请求体。
+     *
+     * @param assetId assetId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Accessory addAccessory(String assetId, AccessoryRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -789,6 +951,17 @@ public class EamAssetService {
         return requireAccessoryView(tenantId, assetId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为assetId 入参、accessoryId 入参、请求体。
+     *
+     * @param assetId assetId 入参
+     *
+     * @param accessoryId accessoryId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Accessory updateAccessory(String assetId, String accessoryId, AccessoryRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -812,6 +985,13 @@ public class EamAssetService {
         return requireAccessoryView(tenantId, assetId, accessoryId);
     }
 
+    /**
+     * 删除相关数据，入参依次为assetId 入参、accessoryId 入参。
+     *
+     * @param assetId assetId 入参
+     *
+     * @param accessoryId accessoryId 入参
+     */
     @Transactional
     public void deleteAccessory(String assetId, String accessoryId) {
         String tenantId = EamSupport.requireTenant();
@@ -824,6 +1004,11 @@ public class EamAssetService {
 
     // ---------------------------------------------------------------- 元数据
 
+    /**
+     * 处理元数据。
+     *
+     * @return 元数据
+     */
     public MetaOptions metaOptions() {
         String tenantId = EamSupport.requireTenant();
         List<NamedRef> categories = jdbc.query("""

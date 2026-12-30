@@ -110,12 +110,26 @@ public class ScmController {
                 size));
     }
 
+    /**
+     * 处理供应商，入参依次为供应商标识。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @return 供应商
+     */
     @GetMapping("/suppliers/{supplierId}")
     @RequirePermission({"scm:supplier:read"})
     public ApiResponse<SupplierDetail> supplier(@PathVariable String supplierId) {
         return ApiResponse.ok(supplierService.detail(supplierId));
     }
 
+    /**
+     * 创建供应商，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 供应商
+     */
     @PostMapping("/suppliers")
     @RequirePermission({"scm:supplier:write"})
     public ApiResponse<Supplier> createSupplier(@Valid @RequestBody SupplierRequest request) {
@@ -178,6 +192,13 @@ public class ScmController {
         return ApiResponse.ok(supplierService.reinstate(supplierId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为供应商标识。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/suppliers/{supplierId}/qualifications")
     @RequirePermission({"scm:supplier:read"})
     public ApiResponse<List<Qualification>> qualifications(@PathVariable String supplierId) {
@@ -191,6 +212,13 @@ public class ScmController {
         return ApiResponse.ok(supplierService.addQualification(supplierId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为供应商标识。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/suppliers/{supplierId}/evaluations")
     @RequirePermission({"scm:supplier:read"})
     public ApiResponse<List<Evaluation>> evaluations(@PathVariable String supplierId) {
@@ -215,12 +243,26 @@ public class ScmController {
         return ApiResponse.ok(purchaseService.requisitions(keyword, status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为requisitionId 入参。
+     *
+     * @param requisitionId requisitionId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/requisitions/{requisitionId}")
     @RequirePermission({"scm:purchase:read"})
     public ApiResponse<Requisition> requisition(@PathVariable String requisitionId) {
         return ApiResponse.ok(purchaseService.requisition(requisitionId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/requisitions")
     @RequirePermission({"scm:purchase:write"})
     public ApiResponse<Requisition> createRequisition(@Valid @RequestBody RequisitionRequest request) {
@@ -271,12 +313,26 @@ public class ScmController {
         return ApiResponse.ok(purchaseService.rfqs(keyword, status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为rfqId 入参。
+     *
+     * @param rfqId rfqId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/rfqs/{rfqId}")
     @RequirePermission({"scm:purchase:read"})
     public ApiResponse<RfqDetail> rfq(@PathVariable String rfqId) {
         return ApiResponse.ok(purchaseService.rfq(rfqId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/rfqs")
     @RequirePermission({"scm:purchase:write"})
     public ApiResponse<Rfq> createRfq(@Valid @RequestBody RfqRequest request) {
@@ -307,12 +363,26 @@ public class ScmController {
         return ApiResponse.ok(purchaseService.orders(keyword, status, supplierId, page, size));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @GetMapping("/orders/{orderId}")
     @RequirePermission({"scm:purchase:read"})
     public ApiResponse<PurchaseOrder> order(@PathVariable String orderId) {
         return ApiResponse.ok(purchaseService.order(orderId));
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @PostMapping("/orders")
     @RequirePermission({"scm:purchase:write"})
     public ApiResponse<PurchaseOrder> createOrder(@Valid @RequestBody PurchaseOrderRequest request) {
@@ -349,6 +419,13 @@ public class ScmController {
         return ApiResponse.ok(purchaseService.receipts(orderId, type, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为receiptId 入参。
+     *
+     * @param receiptId receiptId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/receipts/{receiptId}")
     @RequirePermission({"scm:purchase:read"})
     public ApiResponse<GoodsReceipt> receipt(@PathVariable String receiptId) {
@@ -362,6 +439,13 @@ public class ScmController {
         return ApiResponse.ok(purchaseService.createReceipt(orderId, request));
     }
 
+    /**
+     * 确认相关数据，入参依次为receiptId 入参。
+     *
+     * @param receiptId receiptId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/receipts/{receiptId}/confirm")
     @RequirePermission({"scm:purchase:approve"})
     public ApiResponse<GoodsReceipt> confirmReceipt(@PathVariable String receiptId) {
@@ -384,6 +468,13 @@ public class ScmController {
         return ApiResponse.ok(inventoryService.warehouses(keyword, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/warehouses")
     @RequirePermission({"scm:inventory:write"})
     public ApiResponse<Warehouse> createWarehouse(@Valid @RequestBody WarehouseRequest request) {
@@ -397,6 +488,13 @@ public class ScmController {
         return ApiResponse.ok(inventoryService.updateWarehouse(warehouseId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为仓库标识。
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/warehouses/{warehouseId}/locations")
     @RequirePermission({"scm:inventory:read"})
     public ApiResponse<List<Location>> locations(@PathVariable String warehouseId) {
@@ -426,6 +524,13 @@ public class ScmController {
         return ApiResponse.ok(inventoryService.materials(keyword, category, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/materials")
     @RequirePermission({"scm:inventory:write"})
     public ApiResponse<Material> createMaterial(@Valid @RequestBody MaterialRequest request) {
@@ -458,18 +563,39 @@ public class ScmController {
         return ApiResponse.ok(inventoryService.movements(warehouseId, materialId, limit));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/stocks/issue")
     @RequirePermission({"scm:inventory:write"})
     public ApiResponse<StockMovement> issue(@Valid @RequestBody IssueRequest request) {
         return ApiResponse.ok(inventoryService.issue(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/stocks/transfer")
     @RequirePermission({"scm:inventory:write"})
     public ApiResponse<List<StockMovement>> transfer(@Valid @RequestBody TransferRequest request) {
         return ApiResponse.ok(inventoryService.transfer(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/stocks/reserve")
     @RequirePermission({"scm:inventory:write"})
     public ApiResponse<Reservation> reserve(@Valid @RequestBody ReserveRequest request) {
@@ -500,18 +626,39 @@ public class ScmController {
         return ApiResponse.ok(inventoryService.stocktakes(status, keyword, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为stocktakeId 入参。
+     *
+     * @param stocktakeId stocktakeId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/stocktakes/{stocktakeId}")
     @RequirePermission({"scm:inventory:read"})
     public ApiResponse<Stocktake> stocktake(@PathVariable String stocktakeId) {
         return ApiResponse.ok(inventoryService.stocktake(stocktakeId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/stocktakes")
     @RequirePermission({"scm:inventory:write"})
     public ApiResponse<Stocktake> createStocktake(@Valid @RequestBody StocktakeRequest request) {
         return ApiResponse.ok(inventoryService.createStocktake(request));
     }
 
+    /**
+     * 启动相关数据，入参依次为stocktakeId 入参。
+     *
+     * @param stocktakeId stocktakeId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/stocktakes/{stocktakeId}/start")
     @RequirePermission({"scm:inventory:write"})
     public ApiResponse<Stocktake> startStocktake(@PathVariable String stocktakeId) {
@@ -526,18 +673,39 @@ public class ScmController {
         return ApiResponse.ok(inventoryService.countLine(stocktakeId, lineId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为stocktakeId 入参。
+     *
+     * @param stocktakeId stocktakeId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/stocktakes/{stocktakeId}/complete")
     @RequirePermission({"scm:inventory:write"})
     public ApiResponse<Stocktake> completeStocktake(@PathVariable String stocktakeId) {
         return ApiResponse.ok(inventoryService.completeStocktake(stocktakeId));
     }
 
+    /**
+     * 处理相关数据，入参依次为stocktakeId 入参。
+     *
+     * @param stocktakeId stocktakeId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/stocktakes/{stocktakeId}/adjust")
     @RequirePermission({"scm:inventory:adjust"})
     public ApiResponse<Stocktake> adjustStocktake(@PathVariable String stocktakeId) {
         return ApiResponse.ok(inventoryService.adjustStocktake(stocktakeId));
     }
 
+    /**
+     * 处理相关数据，入参依次为状态。
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     @GetMapping("/alerts")
     @RequirePermission({"scm:inventory:read"})
     public ApiResponse<List<StockAlert>> alerts(@RequestParam(required = false) String status) {

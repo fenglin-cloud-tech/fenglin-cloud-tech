@@ -109,6 +109,13 @@ public class ChargeService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 创建项目，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 项目
+     */
     @Transactional
     public MedicalItemView createItem(MedicalItemRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -147,6 +154,15 @@ public class ChargeService {
         return toItemView(mapItemById(tenantId, itemId));
     }
 
+    /**
+     * 更新项目，入参依次为项目、请求体。
+     *
+     * @param itemId 项目
+     *
+     * @param request 请求体
+     *
+     * @return 项目
+     */
     @Transactional
     public MedicalItemView updateItem(String itemId, MedicalItemRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -175,6 +191,15 @@ public class ChargeService {
         return toItemView(mapItemById(tenantId, itemId));
     }
 
+    /**
+     * 新增相关数据，入参依次为项目、请求体。
+     *
+     * @param itemId 项目
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MedicalItemPriceView addPrice(String itemId, MedicalItemPriceRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -276,6 +301,13 @@ public class ChargeService {
         return refundAmount;
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ChargeView createCharge(ChargeCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -425,6 +457,13 @@ public class ChargeService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 处理明细，入参依次为chargeId 入参。
+     *
+     * @param chargeId chargeId 入参
+     *
+     * @return 明细
+     */
     public ChargeView detail(String chargeId) {
         String tenantId = ClnSupport.requireTenant();
         ChargeRow row = require(tenantId, chargeId);
@@ -434,6 +473,15 @@ public class ChargeService {
 
     // ---------------------------------------------------------------- 收款
 
+    /**
+     * 处理薪酬，入参依次为chargeId 入参、请求体。
+     *
+     * @param chargeId chargeId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 薪酬
+     */
     @Transactional
     public ChargePayResult pay(String chargeId, ChargePayRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -524,6 +572,15 @@ public class ChargeService {
                 ClnSupport.iso(updatedRow.paidAt()));
     }
 
+    /**
+     * 取消相关数据，入参依次为chargeId 入参、请求体。
+     *
+     * @param chargeId chargeId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ChargeView cancel(String chargeId, ChargeCancelRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -548,6 +605,15 @@ public class ChargeService {
 
     // ---------------------------------------------------------------- 退费
 
+    /**
+     * 创建相关数据，入参依次为chargeId 入参、请求体。
+     *
+     * @param chargeId chargeId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public RefundView createRefund(String chargeId, RefundCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -590,6 +656,15 @@ public class ChargeService {
                 autoApprove ? ClnSupport.iso(now) : null, ClnSupport.iso(now));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为refundId 入参、请求体。
+     *
+     * @param refundId refundId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public RefundView approveRefund(String refundId, RefundApproveRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -685,6 +760,13 @@ public class ChargeService {
                 pageSize <= 0 ? 0 : (totalValue + pageSize - 1) / pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     public RefundView refund(String refundId) {
         String tenantId = ClnSupport.requireTenant();
         RefundView view = refundView(tenantId, refundId);
@@ -719,6 +801,15 @@ public class ChargeService {
 
     // ---------------------------------------------------------------- 票据与日结
 
+    /**
+     * 处理发票，入参依次为chargeId 入参、请求体。
+     *
+     * @param chargeId chargeId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @Transactional
     public InvoiceResult issueInvoice(String chargeId, InvoiceRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -735,6 +826,13 @@ public class ChargeService {
         return new InvoiceResult(chargeId, "ISSUED", invoiceNo);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public DayCloseView createDayClose(DayCloseRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -795,6 +893,13 @@ public class ChargeService {
         return dayCloseView(id);
     }
 
+    /**
+     * 处理相关数据，入参依次为dayCloseId 入参。
+     *
+     * @param dayCloseId dayCloseId 入参
+     *
+     * @return 相关数据
+     */
     public DayCloseView dayClose(String dayCloseId) {
         return dayCloseView(dayCloseId);
     }

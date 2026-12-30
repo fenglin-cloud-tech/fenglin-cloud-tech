@@ -52,6 +52,17 @@ public class MomRoutingService {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、materialId 入参、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param materialId materialId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Routing> routings(String keyword, String materialId, String status) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, routing_no, material_id, material_code, "
@@ -81,6 +92,13 @@ public class MomRoutingService {
                 .toList();
     }
 
+    /**
+     * 处理路由，入参依次为路由。
+     *
+     * @param routingId 路由
+     *
+     * @return 路由
+     */
     public Routing routing(String routingId) {
         String tenantId = MomSupport.requireTenant();
         return toRouting(tenantId, requireRouting(tenantId, routingId));
@@ -126,6 +144,13 @@ public class MomRoutingService {
         return rows.stream().findFirst();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Routing create(RoutingRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -155,6 +180,15 @@ public class MomRoutingService {
         return routing(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为路由、请求体。
+     *
+     * @param routingId 路由
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Routing update(String routingId, RoutingRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -174,6 +208,13 @@ public class MomRoutingService {
         return routing(routingId);
     }
 
+    /**
+     * 处理相关数据，入参依次为路由。
+     *
+     * @param routingId 路由
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Routing release(String routingId) {
         String tenantId = MomSupport.requireTenant();

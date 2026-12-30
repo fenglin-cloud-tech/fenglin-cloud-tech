@@ -127,6 +127,13 @@ public class SuiteBundleController {
         return ApiResponse.ok(task);
     }
 
+    /**
+     * 导入任务，入参依次为导入。
+     *
+     * @param importId 导入
+     *
+     * @return 任务
+     */
     @GetMapping("/imports/{importId}")
     @RequirePermission({"admin.suite.read"})
     public ApiResponse<ImportTaskView> importTask(@PathVariable String importId) {
@@ -205,6 +212,13 @@ public class SuiteBundleController {
         return ApiResponse.ok(exportService.export(suiteCode, version, request, idempotencyKey));
     }
 
+    /**
+     * 下载相关数据，入参依次为exportId 入参。
+     *
+     * @param exportId exportId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/exports/{exportId}/download")
     @RequirePermission({"admin.suite.read"})
     public ResponseEntity<byte[]> download(@PathVariable String exportId) {

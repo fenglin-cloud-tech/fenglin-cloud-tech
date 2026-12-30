@@ -107,12 +107,26 @@ public class AdminBillingController {
         return ApiResponse.ok(plans.publish(planCode, version));
     }
 
+    /**
+     * 处理租户订阅，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 租户订阅
+     */
     @GetMapping("/tenants/{tenantId}/subscription")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.SubscriptionView> tenantSubscription(@PathVariable String tenantId) {
         return ApiResponse.ok(subscriptions.current(tenantId));
     }
 
+    /**
+     * 处理订阅，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 订阅
+     */
     @GetMapping("/subscriptions/{subscriptionId}")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.SubscriptionView> subscription(@PathVariable String subscriptionId) {
@@ -164,6 +178,13 @@ public class AdminBillingController {
         return ApiResponse.ok(subscriptions.changeItem(subscriptionId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 相关数据
+     */
     @PostMapping("/subscriptions/{subscriptionId}/renew")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> renew(@PathVariable String subscriptionId) {
@@ -178,6 +199,13 @@ public class AdminBillingController {
                 request == null ? null : request.reason()));
     }
 
+    /**
+     * 处理相关数据，入参依次为订阅。
+     *
+     * @param subscriptionId 订阅
+     *
+     * @return 相关数据
+     */
     @PostMapping("/subscriptions/{subscriptionId}/resume")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.SubscriptionView> resume(@PathVariable String subscriptionId) {
@@ -202,12 +230,26 @@ public class AdminBillingController {
         return ApiResponse.ok(bills.list(tenantId, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/bills/{billId}")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.BillView> bill(@PathVariable String billId) {
         return ApiResponse.ok(bills.get(billId));
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/bills/{billId}/issue")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.BillView> issueBill(@PathVariable String billId) {
@@ -232,6 +274,13 @@ public class AdminBillingController {
                 () -> payments.register(billId, request, key)));
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/bills/{billId}/payments")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<List<BillingDtos.PaymentView>> payments(@PathVariable String billId) {
@@ -249,6 +298,13 @@ public class AdminBillingController {
         return ApiResponse.ok(paymentGateway.createOrder(billId, request, idempotencyKey));
     }
 
+    /**
+     * 处理支付订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 支付订单
+     */
     @GetMapping("/payment-orders/{orderId}")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.PaymentOrderView> paymentOrder(@PathVariable String orderId) {
@@ -264,6 +320,13 @@ public class AdminBillingController {
         return ApiResponse.ok(paymentGateway.list(tenantId, page, size));
     }
 
+    /**
+     * 处理薪酬，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 薪酬
+     */
     @PostMapping("/payment-orders/{orderId}/sandbox-pay")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.PaymentCallbackResult> sandboxPay(@PathVariable String orderId) {
@@ -299,6 +362,13 @@ public class AdminBillingController {
                 BillingDtos.InvoiceView.class, () -> invoices.apply(billId, request)));
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/bills/{billId}/invoices")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<List<BillingDtos.InvoiceView>> billInvoices(@PathVariable String billId) {
@@ -312,6 +382,13 @@ public class AdminBillingController {
         return ApiResponse.ok(invoices.issue(invoiceId, request));
     }
 
+    /**
+     * 处理发票，入参依次为发票。
+     *
+     * @param invoiceId 发票
+     *
+     * @return 发票
+     */
     @PostMapping("/invoices/{invoiceId}/void")
     @RequirePermission({"admin.billing.invoice"})
     public ApiResponse<BillingDtos.InvoiceView> voidInvoice(@PathVariable String invoiceId) {
@@ -361,6 +438,13 @@ public class AdminBillingController {
                 () -> prorations.create(subscriptionId, request, idempotencyKey)));
     }
 
+    /**
+     * 处理相关数据，入参依次为adjustmentId 入参。
+     *
+     * @param adjustmentId adjustmentId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/adjustments/{adjustmentId}")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.AdjustmentView> adjustment(@PathVariable String adjustmentId) {
@@ -420,6 +504,13 @@ public class AdminBillingController {
                         request.referenceNo(), resolved))));
     }
 
+    /**
+     * 处理相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/refunds/{refundId}")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.RefundView> refund(@PathVariable String refundId) {
@@ -435,12 +526,26 @@ public class AdminBillingController {
         return ApiResponse.ok(refunds.list(tenantId, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/bills/{billId}/refunds")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<List<BillingDtos.RefundView>> billRefunds(@PathVariable String billId) {
         return ApiResponse.ok(refunds.byBill(billId));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/refunds/{refundId}/approve")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.RefundView> approveRefund(@PathVariable String refundId) {
@@ -462,12 +567,26 @@ public class AdminBillingController {
         return ApiResponse.ok(refunds.pay(refundId, request));
     }
 
+    /**
+     * 取消相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/refunds/{refundId}/cancel")
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.RefundView> cancelRefund(@PathVariable String refundId) {
         return ApiResponse.ok(refunds.cancel(refundId));
     }
 
+    /**
+     * 处理用量，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 用量
+     */
     @GetMapping("/tenants/{tenantId}/usage")
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<List<BillingDtos.UsageView>> usage(@PathVariable String tenantId) {

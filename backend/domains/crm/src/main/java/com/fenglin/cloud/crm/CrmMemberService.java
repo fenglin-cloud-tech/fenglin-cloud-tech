@@ -99,16 +99,35 @@ public class CrmMemberService {
                 levelCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为memberId 入参。
+     *
+     * @param memberId memberId 入参
+     *
+     * @return 明细
+     */
     public Member detail(String memberId) {
         String tenantId = CrmSupport.requireTenant();
         return toMember(tenantId, requireMember(tenantId, memberId));
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<MemberLevel> levels() {
         String tenantId = CrmSupport.requireTenant();
         return levels(tenantId).stream().map(this::toLevel).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Member create(MemberRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -144,6 +163,15 @@ public class CrmMemberService {
         return detail(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为memberId 入参、请求体。
+     *
+     * @param memberId memberId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Member update(String memberId, MemberRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -179,6 +207,15 @@ public class CrmMemberService {
 
     // ---------------------------------------------------------------- 积分与等级
 
+    /**
+     * 处理相关数据，入参依次为memberId 入参、请求体。
+     *
+     * @param memberId memberId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Member adjustPoints(String memberId, PointsRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -235,6 +272,15 @@ public class CrmMemberService {
         return detail(memberId);
     }
 
+    /**
+     * 处理相关数据，入参依次为memberId 入参、请求体。
+     *
+     * @param memberId memberId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Member changeLevel(String memberId, LevelRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -259,6 +305,15 @@ public class CrmMemberService {
         return detail(memberId);
     }
 
+    /**
+     * 处理相关数据，入参依次为memberId 入参、limit 入参。
+     *
+     * @param memberId memberId 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<PointsLedgerEntry> pointsLedger(String memberId, String limit) {
         String tenantId = CrmSupport.requireTenant();
         requireMember(tenantId, memberId);
@@ -310,6 +365,13 @@ public class CrmMemberService {
         return new CouponPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Coupon issueCoupon(CouponRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -358,6 +420,13 @@ public class CrmMemberService {
         return toCoupon(requireCoupon(tenantId, id));
     }
 
+    /**
+     * 处理相关数据，入参依次为couponId 入参。
+     *
+     * @param couponId couponId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Coupon redeemCoupon(String couponId) {
         String tenantId = CrmSupport.requireTenant();

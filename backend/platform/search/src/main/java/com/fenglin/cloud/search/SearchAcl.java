@@ -13,6 +13,9 @@ public record SearchAcl(String tenantId, String userId, Set<String> units, Set<S
                         Set<String> roles, Scope dataScope, String orgId, String orgPath,
                         List<String> orgPaths, Set<String> docGrants, boolean platformAdmin) {
 
+    /**
+     * 统一搜索枚举，限定字段取值集合。
+     */
     public enum Scope {
         NONE, SELF, ORG, ORG_SUB, SPECIFIED, ALL
     }
@@ -25,6 +28,15 @@ public record SearchAcl(String tenantId, String userId, Set<String> units, Set<S
         docGrants = docGrants == null ? Set.of() : Set.copyOf(docGrants);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、用户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param userId 用户标识
+     *
+     * @return 相关数据
+     */
     public static SearchAcl empty(String tenantId, String userId) {
         return new SearchAcl(tenantId, userId, Set.of(), Set.of(), Set.of(), Scope.NONE,
                 null, null, List.of(), Set.of(), false);

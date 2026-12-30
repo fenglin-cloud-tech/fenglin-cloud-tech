@@ -33,6 +33,13 @@ public class WorkbenchEntitlementClient {
         this.restClient = RestClient.builder().baseUrl(resolved).requestFactory(factory).build();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @SuppressWarnings("unchecked")
     public Optional<List<String>> units(String tenantId) {
         try {

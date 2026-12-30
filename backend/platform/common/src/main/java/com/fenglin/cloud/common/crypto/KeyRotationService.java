@@ -25,6 +25,17 @@ public class KeyRotationService {
         return provider;
     }
 
+    /**
+     * 处理相关数据，入参依次为变更原因、actorId 入参、actorName 入参。
+     *
+     * @param reason 变更原因
+     *
+     * @param actorId actorId 入参
+     *
+     * @param actorName actorName 入参
+     *
+     * @return 相关数据
+     */
     public KmsKeyRef rotate(String reason, String actorId, String actorName) {
         KmsKeyRef previous = provider.activeKey();
         KmsKeyRef rotated = provider.rotate(reason);

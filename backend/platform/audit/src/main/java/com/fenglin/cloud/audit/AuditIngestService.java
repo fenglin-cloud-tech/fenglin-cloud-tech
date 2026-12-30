@@ -47,6 +47,13 @@ public class AuditIngestService {
         this.hashAlgorithm = AuditDigest.normalize(hashAlgorithm);
     }
 
+    /**
+     * 处理采集，入参依次为事件。
+     *
+     * @param event 事件
+     *
+     * @return 采集
+     */
     @Transactional
     public IngestOutcome ingest(AuditEvent event) {
         String id = event.id() == null || event.id().isBlank()
@@ -155,6 +162,9 @@ public class AuditIngestService {
         return cached;
     }
 
+    /**
+     * 采集记录，作为审计域内部传递的数据载体。
+     */
     public record IngestOutcome(String id, boolean duplicate) {
     }
 

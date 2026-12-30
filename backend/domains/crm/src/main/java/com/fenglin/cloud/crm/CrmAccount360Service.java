@@ -51,6 +51,13 @@ public class CrmAccount360Service {
         this.contractService = contractService;
     }
 
+    /**
+     * 处理视图，入参依次为账号。
+     *
+     * @param accountId 账号
+     *
+     * @return 视图
+     */
     public Account360 view(String accountId) {
         String tenantId = CrmSupport.requireTenant();
         AccountRow account = accountService.requireAccount(tenantId, accountId);

@@ -44,6 +44,13 @@ public class WebhookController {
         this.json = json;
     }
 
+    /**
+     * 查询列表相关数据，入参依次为实例。
+     *
+     * @param instanceId 实例
+     *
+     * @return 相关数据
+     */
     @GetMapping("/instances/{instanceId}/webhooks")
     @RequirePermission({"admin.connector.read"})
     public ApiResponse<Map<String, Object>> list(@PathVariable String instanceId) {

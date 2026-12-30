@@ -24,6 +24,13 @@ public class HcmScopeResolver {
         this.repository = repository;
     }
 
+    /**
+     * 解析相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public HcmScope resolve(String tenantId) {
         Map<String, String> paths = departmentPaths(tenantId);
         Set<String> roles = TenantContext.roles();
@@ -45,6 +52,13 @@ public class HcmScopeResolver {
                 self.departmentId() == null ? null : paths.get(self.departmentId()), paths);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public Map<String, String> departmentPaths(String tenantId) {
         Map<String, String> paths = new LinkedHashMap<>();
         repository.findDepartments(tenantId).forEach(department ->

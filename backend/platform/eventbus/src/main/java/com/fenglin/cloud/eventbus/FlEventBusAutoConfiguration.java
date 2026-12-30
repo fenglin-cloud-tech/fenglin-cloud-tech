@@ -105,6 +105,13 @@ public class FlEventBusAutoConfiguration {
         return new DomainEventPublisher(outboxStore, properties.getRelay().getSource());
     }
 
+    /**
+     * 处理事件存储，入参依次为jdbcTemplate 入参。
+     *
+     * @param jdbcTemplate jdbcTemplate 入参
+     *
+     * @return 事件存储
+     */
     @Bean
     @ConditionalOnMissingBean
     public ProcessedEventStore processedEventStore(JdbcTemplate jdbcTemplate) {

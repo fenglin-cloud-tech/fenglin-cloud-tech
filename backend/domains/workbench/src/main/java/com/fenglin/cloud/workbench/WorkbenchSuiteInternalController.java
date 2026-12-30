@@ -44,19 +44,35 @@ public class WorkbenchSuiteInternalController {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 应用项目记录，作为统一工作台域内部传递的数据载体。
+     */
     public record AppItem(String appId, String name, String brand, String domain,
                           String description, String entryPath, String unitCode,
                           boolean required, int sortOrder) {
     }
 
+    /**
+     * 统一工作台请求体，字段与契约 schema 一一对应。
+     */
     public record MaterializeRequest(String tenantId, String suiteCode, String version,
                                      List<AppItem> apps) {
     }
 
+    /**
+     * 统一工作台请求体，字段与契约 schema 一一对应。
+     */
     public record DisableRequest(String tenantId, String suiteCode, List<String> appIds,
                                  String reason) {
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/materialize")
     @Transactional
     public ApiResponse<Map<String, Object>> materialize(@Valid @RequestBody MaterializeRequest request) {
@@ -157,6 +173,13 @@ public class WorkbenchSuiteInternalController {
         return ApiResponse.ok(result);
     }
 
+    /**
+     * 停用相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/disable")
     @Transactional
     public ApiResponse<Map<String, Object>> disable(@Valid @RequestBody DisableRequest request) {

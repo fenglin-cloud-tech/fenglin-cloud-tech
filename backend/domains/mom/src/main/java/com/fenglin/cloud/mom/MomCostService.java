@@ -73,6 +73,15 @@ public class MomCostService {
 
     // ---------------------------------------------------------------- 实际成本归集
 
+    /**
+     * 处理相关数据，入参依次为订单标识、期间。
+     *
+     * @param orderId 订单标识
+     *
+     * @param period 期间
+     *
+     * @return 相关数据
+     */
     public List<CostCollection> collections(String orderId, String period) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, collect_no, order_id, order_no, material_id, "
@@ -94,6 +103,13 @@ public class MomCostService {
                 .stream().map(MomCostService::toCollection).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CostCollection collect(CostCollectRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -159,6 +175,13 @@ public class MomCostService {
 
     // ---------------------------------------------------------------- 成本结算
 
+    /**
+     * 处理相关数据，入参依次为期间。
+     *
+     * @param period 期间
+     *
+     * @return 相关数据
+     */
     public List<CostRun> runs(String period) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, run_no, period_no, plant_id, status, "
@@ -175,11 +198,25 @@ public class MomCostService {
                 .map(row -> toRun(tenantId, row)).toList();
     }
 
+    /**
+     * 执行相关数据，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 相关数据
+     */
     public CostRun run(String runId) {
         String tenantId = MomSupport.requireTenant();
         return toRun(tenantId, requireRun(tenantId, runId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CostRun settle(CostRunRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -432,6 +469,15 @@ public class MomCostService {
 
     // ---------------------------------------------------------------- 查询
 
+    /**
+     * 处理相关数据，入参依次为订单标识、期间。
+     *
+     * @param orderId 订单标识
+     *
+     * @param period 期间
+     *
+     * @return 相关数据
+     */
     public CostVarianceReport varianceReport(String orderId, String period) {
         String tenantId = MomSupport.requireTenant();
         OrderRow order = workOrders.requireOrder(tenantId, orderId);
@@ -464,6 +510,17 @@ public class MomCostService {
                 row.actualTotal(), row.standardTotal(), row.varianceTotal(), variances);
     }
 
+    /**
+     * 处理相关数据，入参依次为期间、plantId 入参、订单标识。
+     *
+     * @param period 期间
+     *
+     * @param plantId plantId 入参
+     *
+     * @param orderId 订单标识
+     *
+     * @return 相关数据
+     */
     public List<WipBalance> wipBalances(String period, String plantId, String orderId) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, order_id, order_no, material_id, material_code, "

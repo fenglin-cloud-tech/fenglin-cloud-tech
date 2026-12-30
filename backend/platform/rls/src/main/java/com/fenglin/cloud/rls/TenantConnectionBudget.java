@@ -40,6 +40,13 @@ public class TenantConnectionBudget {
         this.acquireTimeout = acquireTimeout == null ? Duration.ofSeconds(2) : acquireTimeout;
     }
 
+    /**
+     * 处理相关数据，入参依次为路由。
+     *
+     * @param route 路由
+     *
+     * @return 相关数据
+     */
     public Permit acquire(TenantRoute route) throws SQLException {
         String key = route == null ? "platform" : route.routeId();
         int limit = route == null ? 4
@@ -77,11 +84,21 @@ public class TenantConnectionBudget {
         return globalMax;
     }
 
+    /**
+     * 处理相关数据，入参依次为路由。
+     *
+     * @param routeId 路由
+     *
+     * @return 相关数据
+     */
     public int availableFor(String routeId) {
         Semaphore semaphore = perRoute.get(routeId);
         return semaphore == null ? -1 : semaphore.availablePermits();
     }
 
+    /**
+     * 行级安全域Permit组件。
+     */
     public static final class Permit implements AutoCloseable {
 
         private final Semaphore tenantSemaphore;

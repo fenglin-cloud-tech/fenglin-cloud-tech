@@ -166,6 +166,13 @@ public class FinMedicalController {
         return ApiResponse.ok(chargeService.list(visitId, patientId, status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为chargeId 入参。
+     *
+     * @param chargeId chargeId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/charges/{chargeId}")
     @RequirePermission("fin:medical:charge:read")
     public ApiResponse<ChargeView> charge(@PathVariable String chargeId) {
@@ -233,6 +240,13 @@ public class FinMedicalController {
                 page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/refunds/{refundId}")
     @RequirePermission("fin:medical:read")
     public ApiResponse<RefundView> refund(@PathVariable String refundId) {
@@ -270,6 +284,13 @@ public class FinMedicalController {
         return ApiResponse.ok(chargeService.listDayCloses(closeDate, cashierId, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为dayCloseId 入参。
+     *
+     * @param dayCloseId dayCloseId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/day-closes/{dayCloseId}")
     @RequirePermission("fin:medical:dayclose:read")
     public ApiResponse<DayCloseView> dayClose(@PathVariable String dayCloseId) {
@@ -333,6 +354,13 @@ public class FinMedicalController {
         return ApiResponse.ok(insuranceService.settlements(patientId, visitId, status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为settlementId 入参。
+     *
+     * @param settlementId settlementId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/insurance/settlements/{settlementId}")
     @RequirePermission("fin:medical:settlement:read")
     public ApiResponse<SettlementView> settlement(@PathVariable String settlementId) {
@@ -391,6 +419,13 @@ public class FinMedicalController {
         return ApiResponse.ok(insuranceService.claims(status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为claimId 入参。
+     *
+     * @param claimId claimId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/insurance/claims/{claimId}")
     @RequirePermission("fin:medical:claim:read")
     public ApiResponse<ClaimView> claim(@PathVariable String claimId) {

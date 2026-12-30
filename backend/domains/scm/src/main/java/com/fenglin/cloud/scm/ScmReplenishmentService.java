@@ -91,6 +91,17 @@ public class ScmReplenishmentService {
 
     // ---------------------------------------------------------------- 需求历史
 
+    /**
+     * 处理相关数据，入参依次为materialId 入参、仓库标识、periodNo 入参。
+     *
+     * @param materialId materialId 入参
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @return 相关数据
+     */
     public List<DemandHistory> history(String materialId, String warehouseId, String periodNo) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, material_id, material_code, material_name, "
@@ -164,6 +175,13 @@ public class ScmReplenishmentService {
                 counts);
     }
 
+    /**
+     * 处理预测明细，入参依次为预测。
+     *
+     * @param forecastId 预测
+     *
+     * @return 预测明细
+     */
     public DemandForecastDetail forecastDetail(String forecastId) {
         String tenantId = ScmSupport.requireTenant();
         ForecastRow row = requireForecast(tenantId, forecastId);
@@ -293,6 +311,13 @@ public class ScmReplenishmentService {
                 forecastLines(tenantId, forecastId));
     }
 
+    /**
+     * 确认预测，入参依次为预测。
+     *
+     * @param forecastId 预测
+     *
+     * @return 预测
+     */
     @Transactional
     public DemandForecast confirmForecast(String forecastId) {
         String tenantId = ScmSupport.requireTenant();
@@ -312,6 +337,15 @@ public class ScmReplenishmentService {
 
     // ---------------------------------------------------------------- 安全库存与服务水平
 
+    /**
+     * 处理相关数据，入参依次为materialId 入参、仓库标识。
+     *
+     * @param materialId materialId 入参
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @return 相关数据
+     */
     public List<SafetyStockPolicy> safetyStocks(String materialId, String warehouseId) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, material_id, material_code, material_name, "
@@ -392,6 +426,13 @@ public class ScmReplenishmentService {
         return toSafetyStock(requireSafetyStock(tenantId, id));
     }
 
+    /**
+     * 处理相关数据，入参依次为策略。
+     *
+     * @param policyId 策略
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SafetyStockPolicy recalculateSafetyStock(String policyId) {
         String tenantId = ScmSupport.requireTenant();
@@ -412,6 +453,17 @@ public class ScmReplenishmentService {
 
     // ---------------------------------------------------------------- 补货策略
 
+    /**
+     * 处理相关数据，入参依次为仓库标识、状态、类型。
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @param status 状态
+     *
+     * @param type 类型
+     *
+     * @return 相关数据
+     */
     public List<ReplenishmentPolicy> policies(String warehouseId, String status, String type) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, policy_no, material_id, material_code, "
@@ -437,6 +489,13 @@ public class ScmReplenishmentService {
                 .stream().map(this::toPolicy).toList();
     }
 
+    /**
+     * 创建策略，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 策略
+     */
     @Transactional
     public ReplenishmentPolicy createPolicy(ReplenishmentPolicyRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -485,6 +544,15 @@ public class ScmReplenishmentService {
         return toPolicy(requirePolicy(tenantId, id));
     }
 
+    /**
+     * 更新策略，入参依次为策略、请求体。
+     *
+     * @param policyId 策略
+     *
+     * @param request 请求体
+     *
+     * @return 策略
+     */
     @Transactional
     public ReplenishmentPolicy updatePolicy(String policyId, ReplenishmentPolicyRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -611,16 +679,37 @@ public class ScmReplenishmentService {
                 counter.skipped, counter.events, items);
     }
 
+    /**
+     * 处理相关数据，入参依次为suggestionId 入参。
+     *
+     * @param suggestionId suggestionId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReplenishmentSuggestion acceptSuggestion(String suggestionId) {
         return changeSuggestionStatus(suggestionId, Set.of("OPEN"), "ACCEPTED");
     }
 
+    /**
+     * 驳回相关数据，入参依次为suggestionId 入参。
+     *
+     * @param suggestionId suggestionId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReplenishmentSuggestion rejectSuggestion(String suggestionId) {
         return changeSuggestionStatus(suggestionId, Set.of("OPEN", "ACCEPTED"), "REJECTED");
     }
 
+    /**
+     * 执行相关数据，入参依次为suggestionId 入参。
+     *
+     * @param suggestionId suggestionId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReplenishmentSuggestion executeSuggestion(String suggestionId) {
         return changeSuggestionStatus(suggestionId, Set.of("ACCEPTED"), "EXECUTED");
@@ -644,6 +733,17 @@ public class ScmReplenishmentService {
 
     // ---------------------------------------------------------------- 缺料与齐套预警
 
+    /**
+     * 处理相关数据，入参依次为状态、类型、仓库标识。
+     *
+     * @param status 状态
+     *
+     * @param type 类型
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @return 相关数据
+     */
     public List<ShortageAlert> shortageAlerts(String status, String type, String warehouseId) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, alert_no, alert_type, material_id, "
@@ -763,6 +863,13 @@ public class ScmReplenishmentService {
                 counter.resolved, items);
     }
 
+    /**
+     * 关闭相关数据，入参依次为alertId 入参。
+     *
+     * @param alertId alertId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ShortageAlert closeShortageAlert(String alertId) {
         String tenantId = ScmSupport.requireTenant();

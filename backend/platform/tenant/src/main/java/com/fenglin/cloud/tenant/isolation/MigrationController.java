@@ -53,6 +53,13 @@ public class MigrationController {
         return ApiResponse.ok(migrationService.list(tenantId, status, page, size));
     }
 
+    /**
+     * 处理明细，入参依次为migrationId 入参。
+     *
+     * @param migrationId migrationId 入参
+     *
+     * @return 明细
+     */
     @GetMapping({"/api/v1/admin/isolation/migrations/{migrationId}", "/api/admin/isolation/migrations/{migrationId}"})
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<MigrationDetailView> detail(@PathVariable String migrationId) {

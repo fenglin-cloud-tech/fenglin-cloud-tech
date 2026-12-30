@@ -21,6 +21,19 @@ public class TenantOperationLockRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、operation 入参、owner 入参、ttl 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param operation operation 入参
+     *
+     * @param owner owner 入参
+     *
+     * @param ttl ttl 入参
+     *
+     * @return 相关数据
+     */
     public boolean acquire(String tenantId, String operation, String owner, Duration ttl) {
         Instant now = Instant.now();
         jdbc.update("DELETE FROM tenant_operation_lock WHERE tenant_id = ? AND expires_at < ?",
@@ -39,11 +52,25 @@ public class TenantOperationLockRepository {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、owner 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param owner owner 入参
+     */
     public void release(String tenantId, String owner) {
         jdbc.update("DELETE FROM tenant_operation_lock WHERE tenant_id = ? AND owner = ?",
                 tenantId, owner);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public Optional<String> holder(String tenantId) {
         return jdbc.query("SELECT operation FROM tenant_operation_lock WHERE tenant_id = ?",
                 (rs, i) -> rs.getString("operation"), tenantId).stream().findFirst();

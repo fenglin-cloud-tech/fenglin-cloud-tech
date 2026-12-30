@@ -34,6 +34,13 @@ public class GrcInternalService {
         this.eventPublisher = eventPublisher;
     }
 
+    /**
+     * 创建客户，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 客户
+     */
     @Transactional
     public Map<String, Object> createFromCrm(Map<String, Object> request) {
         String tenantId = GrcSupport.requireTenant();
@@ -91,6 +98,13 @@ public class GrcInternalService {
                 "currency", currency(request.get("currency")), "duplicated", false);
     }
 
+    /**
+     * 提交相关数据，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> submit(String contractId) {
         String tenantId = GrcSupport.requireTenant();
@@ -104,6 +118,15 @@ public class GrcInternalService {
         return view(tenantId, contractId);
     }
 
+    /**
+     * 处理相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> sign(String contractId, Map<String, Object> request) {
         String tenantId = GrcSupport.requireTenant();
@@ -176,6 +199,15 @@ public class GrcInternalService {
         return view(tenantId, contractId);
     }
 
+    /**
+     * 处理相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> terminate(String contractId, Map<String, Object> request) {
         String tenantId = GrcSupport.requireTenant();

@@ -47,18 +47,39 @@ public class FinVoucherController {
                 page, size));
     }
 
+    /**
+     * 处理明细，入参依次为voucherId 入参。
+     *
+     * @param voucherId voucherId 入参
+     *
+     * @return 明细
+     */
     @GetMapping("/{voucherId}")
     @RequirePermission({"fin:read"})
     public ApiResponse<Voucher> detail(@PathVariable String voucherId) {
         return ApiResponse.ok(voucherService.detail(voucherId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping
     @RequirePermission({"fin:voucher:write"})
     public ApiResponse<Voucher> create(@Valid @RequestBody CreateVoucherRequest request) {
         return ApiResponse.ok(voucherService.create(request));
     }
 
+    /**
+     * 更新相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PutMapping
     @RequirePermission({"fin:voucher:write"})
     public ApiResponse<Voucher> update(@Valid @RequestBody UpdateVoucherRequest request) {
@@ -75,6 +96,13 @@ public class FinVoucherController {
         return ApiResponse.ok(voucherService.update(voucherId, request));
     }
 
+    /**
+     * 提交相关数据，入参依次为voucherId 入参。
+     *
+     * @param voucherId voucherId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/{voucherId}/submit")
     @RequirePermission({"fin:voucher:write"})
     public ApiResponse<Voucher> submit(@PathVariable String voucherId) {

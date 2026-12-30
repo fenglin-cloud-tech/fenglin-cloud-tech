@@ -68,6 +68,15 @@ public class ExpenseEventConsumer {
         this.budgetAccountCode = budgetAccountCode;
     }
 
+    /**
+     * 处理采集，入参依次为请求体、topic 入参。
+     *
+     * @param body 请求体
+     *
+     * @param topic topic 入参
+     *
+     * @return 采集
+     */
     @Transactional
     public Map<String, Object> ingest(String body, String topic) {
         EventEnvelope envelope;

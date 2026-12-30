@@ -53,6 +53,11 @@ public class EntitlementController {
         this.billingClient = billingClient;
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     @GetMapping({"/api/v1/tenants/current/entitlements", "/api/tenants/current/entitlements"})
     @RequirePermission({"workbench:read"})
     public ApiResponse<EntitlementView> current() {
@@ -63,6 +68,13 @@ public class EntitlementController {
         return ApiResponse.ok(withSeatUsage(installService.entitlementView(tenantId)));
     }
 
+    /**
+     * 处理管理端视图，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 管理端视图
+     */
     @GetMapping({"/api/v1/admin/tenants/{tenantId}/entitlements", "/api/admin/tenants/{tenantId}/entitlements"})
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<EntitlementView> adminView(@PathVariable String tenantId) {
@@ -80,6 +92,13 @@ public class EntitlementController {
                 view.features(), view.routes(), view.expireAt(), view.dataMode());
     }
 
+    /**
+     * 处理内部，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 内部
+     */
     @InternalEndpoint
     @GetMapping({"/api/v1/internal/tenant/entitlements", "/api/internal/tenant/entitlements"})
     public ApiResponse<SuiteDtos.InternalEntitlementView> internal(@RequestParam String tenantId) {
@@ -98,6 +117,13 @@ public class EntitlementController {
                 view.expireAt(), view.dataMode(), quotas));
     }
 
+    /**
+     * 处理内部，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 内部
+     */
     @InternalEndpoint
     @GetMapping({"/api/v1/internal/tenant/entitlement-version", "/api/internal/tenant/entitlement-version"})
     public ApiResponse<Map<String, Object>> internalVersion(@RequestParam String tenantId) {

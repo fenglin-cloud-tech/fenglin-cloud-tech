@@ -54,12 +54,26 @@ public class FinConsolidationController {
         return ApiResponse.ok(consolidationService.entities());
     }
 
+    /**
+     * 处理相关数据，入参依次为entityId 入参。
+     *
+     * @param entityId entityId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/entities/{entityId}")
     @RequirePermission({"fin:consolidation:read"})
     public ApiResponse<GroupEntity> entity(@PathVariable String entityId) {
         return ApiResponse.ok(consolidationService.entity(entityId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/entities")
     @RequirePermission({"fin:consolidation:write"})
     public ApiResponse<GroupEntity> createEntity(@Valid @RequestBody GroupEntityRequest request) {
@@ -111,12 +125,26 @@ public class FinConsolidationController {
         return ApiResponse.ok(consolidationService.createInternalTransaction(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为periodNo 入参。
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/internal-transactions/reconcile")
     @RequirePermission({"fin:consolidation:write"})
     public ApiResponse<ReconciliationReport> reconcile(@RequestParam String periodNo) {
         return ApiResponse.ok(consolidationService.reconcile(periodNo));
     }
 
+    /**
+     * 处理相关数据，入参依次为periodNo 入参。
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/internal-transactions/reconciliation")
     @RequirePermission({"fin:consolidation:read"})
     public ApiResponse<ReconciliationReport> reconciliation(@RequestParam String periodNo) {
@@ -132,6 +160,13 @@ public class FinConsolidationController {
         return ApiResponse.ok(consolidationService.runs(periodNo, status));
     }
 
+    /**
+     * 执行相关数据，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/runs/{runId}")
     @RequirePermission({"fin:consolidation:read"})
     public ApiResponse<ConsolidationRun> run(@PathVariable String runId) {

@@ -33,6 +33,13 @@ public class IsolationController {
         this.migrationService = migrationService;
     }
 
+    /**
+     * 获取相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @GetMapping({"/api/v1/admin/tenants/{tenantId}/isolation", "/api/admin/tenants/{tenantId}/isolation"})
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<IsolationProfileView> get(@PathVariable String tenantId) {

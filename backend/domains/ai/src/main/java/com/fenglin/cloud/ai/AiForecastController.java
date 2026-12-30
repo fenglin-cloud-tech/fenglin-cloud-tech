@@ -37,12 +37,26 @@ public class AiForecastController {
         this.forecastService = forecastService;
     }
 
+    /**
+     * 处理相关数据，入参依次为targetType 入参。
+     *
+     * @param targetType targetType 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/models")
     @RequirePermission({"ai:forecast:read"})
     public ApiResponse<List<ModelProfile>> models(@RequestParam(required = false) String targetType) {
         return ApiResponse.ok(forecastService.models(targetType));
     }
 
+    /**
+     * 处理模型，入参依次为模型。
+     *
+     * @param modelId 模型
+     *
+     * @return 模型
+     */
     @GetMapping("/models/{modelId}")
     @RequirePermission({"ai:forecast:read"})
     public ApiResponse<ModelProfile> model(@PathVariable String modelId) {
@@ -65,24 +79,52 @@ public class AiForecastController {
         return ApiResponse.ok(forecastService.runs(targetType, subjectId, page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/runs")
     @RequirePermission({"ai:forecast:run"})
     public ApiResponse<ForecastRunDetail> createRun(@Valid @RequestBody ForecastRunRequest request) {
         return ApiResponse.ok(forecastService.createRun(request));
     }
 
+    /**
+     * 执行相关数据，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/runs/{runId}")
     @RequirePermission({"ai:forecast:read"})
     public ApiResponse<ForecastRunDetail> run(@PathVariable String runId) {
         return ApiResponse.ok(forecastService.run(runId));
     }
 
+    /**
+     * 处理相关数据，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/runs/{runId}/accuracy")
     @RequirePermission({"ai:forecast:read"})
     public ApiResponse<ForecastAccuracy> accuracy(@PathVariable String runId) {
         return ApiResponse.ok(forecastService.accuracy(runId));
     }
 
+    /**
+     * 处理相关数据，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/runs/{runId}/rerun")
     @RequirePermission({"ai:forecast:run"})
     public ApiResponse<ForecastRunDetail> rerun(@PathVariable String runId) {

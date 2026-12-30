@@ -83,6 +83,13 @@ public class ScmTmsTrackingService {
 
     // ---------------------------------------------------------------- 遥测入站
 
+    /**
+     * 处理采集，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 采集
+     */
     @Transactional
     public TmsTelemetryResult ingest(TmsTelemetryRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -214,6 +221,13 @@ public class ScmTmsTrackingService {
 
     // ---------------------------------------------------------------- 轨迹查询
 
+    /**
+     * 处理相关数据，入参依次为shipmentId 入参。
+     *
+     * @param shipmentId shipmentId 入参
+     *
+     * @return 相关数据
+     */
     public TmsTrackResponse track(String shipmentId) {
         String tenantId = ScmSupport.requireTenant();
         ShipmentDetail detail = shipmentDetail(tenantId, shipmentId);
@@ -253,6 +267,13 @@ public class ScmTmsTrackingService {
                 truncated ? "/api/scm/tms/shipments/" + shipmentId + "/track?detail=true" : null);
     }
 
+    /**
+     * 处理相关数据，入参依次为shipmentId 入参。
+     *
+     * @param shipmentId shipmentId 入参
+     *
+     * @return 相关数据
+     */
     public TmsTemperatureResponse temperatures(String shipmentId) {
         String tenantId = ScmSupport.requireTenant();
         ShipmentDetail detail = shipmentDetail(tenantId, shipmentId);
@@ -326,6 +347,17 @@ public class ScmTmsTrackingService {
 
     // ---------------------------------------------------------------- 围栏
 
+    /**
+     * 处理相关数据，入参依次为siteId 入参、purpose 入参、状态。
+     *
+     * @param siteId siteId 入参
+     *
+     * @param purpose purpose 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<TmsGeofence> geofences(String siteId, String purpose, String status) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, code, name, site_id, fence_type, purpose, "
@@ -352,6 +384,13 @@ public class ScmTmsTrackingService {
                 .map(this::toGeofence).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsGeofence createGeofence(TmsGeofenceRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -434,6 +473,15 @@ public class ScmTmsTrackingService {
         return toGeofence(requireGeofence(tenantId, geofenceId));
     }
 
+    /**
+     * 停用相关数据，入参依次为geofenceId 入参、版本号。
+     *
+     * @param geofenceId geofenceId 入参
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsGeofence disableGeofence(String geofenceId, Integer version) {
         String tenantId = ScmSupport.requireTenant();
@@ -489,6 +537,15 @@ public class ScmTmsTrackingService {
         return new TmsAlertPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为alertId 入参、备注。
+     *
+     * @param alertId alertId 入参
+     *
+     * @param remark 备注
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsAlert ackAlert(String alertId, String remark) {
         String tenantId = ScmSupport.requireTenant();
@@ -507,6 +564,15 @@ public class ScmTmsTrackingService {
         return toAlert(requireAlert(tenantId, alertId));
     }
 
+    /**
+     * 关闭相关数据，入参依次为alertId 入参、备注。
+     *
+     * @param alertId alertId 入参
+     *
+     * @param remark 备注
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsAlert closeAlert(String alertId, String remark) {
         String tenantId = ScmSupport.requireTenant();
@@ -533,6 +599,17 @@ public class ScmTmsTrackingService {
         return toAlert(requireAlert(tenantId, alertId));
     }
 
+    /**
+     * 处理相关数据，入参依次为alertId 入参、备注、claimAmount 入参。
+     *
+     * @param alertId alertId 入参
+     *
+     * @param remark 备注
+     *
+     * @param claimAmount claimAmount 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsAlert escalateAlert(String alertId, String remark, BigDecimal claimAmount) {
         String tenantId = ScmSupport.requireTenant();

@@ -59,6 +59,15 @@ public class MessageCenterRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、用户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param userId 用户标识
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> counts(String tenantId, String userId) {
         int total = count(tenantId, userId, null, null, null, null, null, null);
         int unread = count(tenantId, userId, null, null, null, true, null, null);
@@ -77,6 +86,17 @@ public class MessageCenterRepository {
         return result;
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、消息、用户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param messageId 消息
+     *
+     * @param userId 用户标识
+     *
+     * @return 相关数据
+     */
     public Optional<MessageViewRow> find(String tenantId, String messageId, String userId) {
         return jdbc.query("""
                         SELECT m.id, m.category, m.title, m.body, m.level, m.link, m.created_at,
@@ -106,6 +126,17 @@ public class MessageCenterRepository {
                 tenantId, messageId).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、消息、用户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param messageId 消息
+     *
+     * @param userId 用户标识
+     *
+     * @return 相关数据
+     */
     public boolean markRead(String tenantId, String messageId, String userId) {
         Timestamp now = Timestamp.from(Instant.now());
         int recipients = jdbc.update("""
@@ -137,6 +168,17 @@ public class MessageCenterRepository {
         return Boolean.TRUE.equals(exists);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、用户标识、分类。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param userId 用户标识
+     *
+     * @param category 分类
+     *
+     * @return 相关数据
+     */
     public int readAll(String tenantId, String userId, String category) {
         Timestamp now = Timestamp.from(Instant.now());
         boolean filtered = category != null && !category.isBlank() && !"ALL".equals(category);
@@ -166,6 +208,19 @@ public class MessageCenterRepository {
         return recipients + legacy;
     }
 
+    /**
+     * 归档相关数据，入参依次为租户标识、消息、用户标识、archived 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param messageId 消息
+     *
+     * @param userId 用户标识
+     *
+     * @param archived archived 入参
+     *
+     * @return 相关数据
+     */
     public boolean archive(String tenantId, String messageId, String userId, boolean archived) {
         if (ensureRecipient(tenantId, messageId, userId) == 0) {
             return false;
@@ -203,12 +258,30 @@ public class MessageCenterRepository {
         return 1;
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、用户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param userId 用户标识
+     *
+     * @return 相关数据
+     */
     public Optional<String> findPreference(String tenantId, String userId) {
         return jdbc.query("SELECT prefs_json FROM wb_message_preference"
                         + " WHERE tenant_id = ? AND user_id = ?",
                 (rs, i) -> rs.getString("prefs_json"), tenantId, userId).stream().findFirst();
     }
 
+    /**
+     * 保存相关数据，入参依次为租户标识、用户标识、JSON。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param userId 用户标识
+     *
+     * @param json JSON
+     */
     public void savePreference(String tenantId, String userId, String json) {
         Timestamp now = Timestamp.from(Instant.now());
         int updated = jdbc.update("UPDATE wb_message_preference SET prefs_json = ?, updated_at = ?"
@@ -226,6 +299,13 @@ public class MessageCenterRepository {
         }
     }
 
+    /**
+     * 查询相关数据，入参依次为编码。
+     *
+     * @param templateCode 编码
+     *
+     * @return 相关数据
+     */
     public Optional<TemplateRow> findTemplate(String templateCode) {
         return jdbc.query("""
                         SELECT template_code, category, title_tpl, body_tpl, channels, level,
@@ -238,6 +318,17 @@ public class MessageCenterRepository {
                 templateCode).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、密钥、since 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param dedupeKey 密钥
+     *
+     * @param since since 入参
+     *
+     * @return 相关数据
+     */
     public Optional<String> findDedupe(String tenantId, String dedupeKey, Instant since) {
         return jdbc.query("""
                         SELECT id FROM wb_message
@@ -284,6 +375,17 @@ public class MessageCenterRepository {
                         """, id, tenantId, messageId, userId, channel, status, now, now);
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、用户标识、since 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param userId 用户标识
+     *
+     * @param since since 入参
+     *
+     * @return 相关数据
+     */
     public int countRecentMessages(String tenantId, String userId, Instant since) {
         Integer count = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM wb_message m
@@ -354,6 +456,9 @@ public class MessageCenterRepository {
     private record Query(String sql, List<Object> params) {
     }
 
+    /**
+     * 消息记录，作为统一工作台域内部传递的数据载体。
+     */
     public record MessageViewRow(String id, String category, String title, String body,
                                  String level, String link, Instant createdAt, boolean recipient,
                                  boolean legacyRead, Instant readAt, boolean archived) {
@@ -363,6 +468,9 @@ public class MessageCenterRepository {
         }
     }
 
+    /**
+     * 统一工作台记录，作为统一工作台域内部传递的数据载体。
+     */
     public record TemplateRow(String templateCode, String category, String titleTemplate,
                               String bodyTemplate, String channels, String level,
                               String variables) {

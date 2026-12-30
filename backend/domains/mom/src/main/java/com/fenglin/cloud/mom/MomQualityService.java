@@ -72,6 +72,15 @@ public class MomQualityService {
 
     // ---------------------------------------------------------------- 抽样方案
 
+    /**
+     * 处理相关数据，入参依次为inspectionType 入参、状态。
+     *
+     * @param inspectionType inspectionType 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<SamplingPlan> samplingPlans(String inspectionType, String status) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plan_no, name, inspection_type, lot_size_min, "
@@ -92,6 +101,13 @@ public class MomQualityService {
                 .stream().map(MomQualityService::toPlan).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SamplingPlan createSamplingPlan(SamplingPlanRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -157,11 +173,25 @@ public class MomQualityService {
                 .map(row -> toInspection(tenantId, row)).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为inspectionId 入参。
+     *
+     * @param inspectionId inspectionId 入参
+     *
+     * @return 相关数据
+     */
     public Inspection inspection(String inspectionId) {
         String tenantId = MomSupport.requireTenant();
         return toInspection(tenantId, requireInspection(tenantId, inspectionId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Inspection createInspection(InspectionRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -244,6 +274,15 @@ public class MomQualityService {
 
     // ---------------------------------------------------------------- NCR / 8D
 
+    /**
+     * 处理相关数据，入参依次为状态、订单标识。
+     *
+     * @param status 状态
+     *
+     * @param orderId 订单标识
+     *
+     * @return 相关数据
+     */
     public List<Ncr> ncrs(String status, String orderId) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, ncr_no, inspection_id, inspection_no, order_id, "
@@ -265,6 +304,13 @@ public class MomQualityService {
                 .map(MomQualityService::toNcr).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ncr createNcr(NcrRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -317,6 +363,15 @@ public class MomQualityService {
         return toNcr(requireNcr(tenantId, id));
     }
 
+    /**
+     * 处理相关数据，入参依次为ncrId 入参、请求体。
+     *
+     * @param ncrId ncrId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ncr disposeNcr(String ncrId, NcrActionRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -338,6 +393,13 @@ public class MomQualityService {
         return toNcr(requireNcr(tenantId, ncrId));
     }
 
+    /**
+     * 关闭相关数据，入参依次为ncrId 入参。
+     *
+     * @param ncrId ncrId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ncr closeNcr(String ncrId) {
         String tenantId = MomSupport.requireTenant();
@@ -352,6 +414,15 @@ public class MomQualityService {
         return toNcr(requireNcr(tenantId, ncrId));
     }
 
+    /**
+     * 处理相关数据，入参依次为ncrId 入参、状态。
+     *
+     * @param ncrId ncrId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<EightDReport> eightDReports(String ncrId, String status) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, report_no, ncr_id, ncr_no, title, team_leader, "
@@ -372,6 +443,13 @@ public class MomQualityService {
                 .map(MomQualityService::toEightD).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EightDReport createEightD(EightDRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -399,6 +477,13 @@ public class MomQualityService {
         return toEightD(requireEightD(tenantId, id));
     }
 
+    /**
+     * 关闭相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EightDReport closeEightD(String reportId) {
         String tenantId = MomSupport.requireTenant();
@@ -444,6 +529,15 @@ public class MomQualityService {
                 .map(MomQualityService::toTrace).toList();
     }
 
+    /**
+     * 处理样本，入参依次为项目、chartType 入参。
+     *
+     * @param itemName 项目
+     *
+     * @param chartType chartType 入参
+     *
+     * @return 样本
+     */
     public List<SpcSample> spcSamples(String itemName, String chartType) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, chart_type, item_name, material_code, batch_no, "

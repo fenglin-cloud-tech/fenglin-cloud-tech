@@ -28,6 +28,13 @@ public class PmInternalController {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}")
     public ApiResponse<Map<String, Object>> project(@PathVariable String projectId) {
         String tenantId = TenantContext.requireTenantId();

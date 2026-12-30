@@ -26,24 +26,41 @@ public class PlanRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 计费记录，作为计费域内部传递的数据载体。
+     */
     public record PlanRow(String planCode, String productCode, String planName, String edition,
                           String status, int latestVersion, String description) {
     }
 
+    /**
+     * 计费记录，作为计费域内部传递的数据载体。
+     */
     public record VersionRow(String planCode, int version, String billingCycle, String currency,
                              BigDecimal basePrice, int minSeats, int maxSeats, String quotaJson,
                              String entitlementJson, Instant effectiveFrom, Instant effectiveTo,
                              String status, String checksum, Instant publishedAt) {
     }
 
+    /**
+     * 计费记录，作为计费域内部传递的数据载体。
+     */
     public record MeterRow(String meterCode, BigDecimal includedQty, BigDecimal overagePrice,
                            String aggregation, String resetPeriod, String enforcement,
                            String tiersJson) {
     }
 
+    /**
+     * 计费记录，作为计费域内部传递的数据载体。
+     */
     public record UnitRow(String unitCode, boolean included, BigDecimal addonPrice, Integer defaultSeats) {
     }
 
+    /**
+     * 查询列表相关数据。
+     *
+     * @return 相关数据
+     */
     public List<PlanRow> listPlans() {
         return jdbc.query("""
                 SELECT plan_code, product_code, plan_name, edition, status, latest_version, description
@@ -51,6 +68,13 @@ public class PlanRepository {
                 """, (rs, i) -> mapPlan(rs));
     }
 
+    /**
+     * 查询相关数据，入参依次为编码。
+     *
+     * @param planCode 编码
+     *
+     * @return 相关数据
+     */
     public Optional<PlanRow> findPlan(String planCode) {
         return jdbc.query("""
                         SELECT plan_code, product_code, plan_name, edition, status, latest_version, description
@@ -58,6 +82,13 @@ public class PlanRepository {
                         """, (rs, i) -> mapPlan(rs), planCode).stream().findFirst();
     }
 
+    /**
+     * 查询列表相关数据，入参依次为编码。
+     *
+     * @param planCode 编码
+     *
+     * @return 相关数据
+     */
     public List<VersionRow> listVersions(String planCode) {
         return jdbc.query("""
                 SELECT plan_code, version, billing_cycle, currency, base_price, min_seats, max_seats,
@@ -66,6 +97,15 @@ public class PlanRepository {
                 """, (rs, i) -> mapVersion(rs), planCode);
     }
 
+    /**
+     * 查询相关数据，入参依次为编码、版本号。
+     *
+     * @param planCode 编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public Optional<VersionRow> findVersion(String planCode, int version) {
         return jdbc.query("""
                         SELECT plan_code, version, billing_cycle, currency, base_price, min_seats, max_seats,
@@ -75,10 +115,28 @@ public class PlanRepository {
                         """, (rs, i) -> mapVersion(rs), planCode, version).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为编码、版本号。
+     *
+     * @param planCode 编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public Optional<VersionRow> findPublishedVersion(String planCode, int version) {
         return findVersion(planCode, version).filter(v -> "PUBLISHED".equals(v.status()));
     }
 
+    /**
+     * 处理相关数据，入参依次为编码、版本号。
+     *
+     * @param planCode 编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public List<MeterRow> meters(String planCode, int version) {
         return jdbc.query("""
                 SELECT meter_code, included_qty, overage_price, aggregation, reset_period, enforcement,
@@ -90,6 +148,15 @@ public class PlanRepository {
                 rs.getString("enforcement"), rs.getString("tiers_json")), planCode, version);
     }
 
+    /**
+     * 处理相关数据，入参依次为编码、版本号。
+     *
+     * @param planCode 编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public List<UnitRow> units(String planCode, int version) {
         return jdbc.query("""
                 SELECT unit_code, included, addon_price, default_seats
@@ -99,6 +166,17 @@ public class PlanRepository {
                 planCode, version);
     }
 
+    /**
+     * 查询相关数据，入参依次为编码、版本号、编码。
+     *
+     * @param planCode 编码
+     *
+     * @param version 版本号
+     *
+     * @param unitCode 编码
+     *
+     * @return 相关数据
+     */
     public Optional<UnitRow> findUnit(String planCode, int version, String unitCode) {
         return jdbc.query("""
                         SELECT unit_code, included, addon_price, default_seats
@@ -108,6 +186,15 @@ public class PlanRepository {
                 planCode, version, unitCode).stream().findFirst();
     }
 
+    /**
+     * 处理权益，入参依次为编码、版本号。
+     *
+     * @param planCode 编码
+     *
+     * @param version 版本号
+     *
+     * @return 权益
+     */
     public List<String> entitlementKeys(String planCode, int version) {
         return jdbc.queryForList("""
                 SELECT entitlement_key FROM plan_entitlement
@@ -115,6 +202,15 @@ public class PlanRepository {
                 """, String.class, planCode, version);
     }
 
+    /**
+     * 处理相关数据，入参依次为编码、版本号。
+     *
+     * @param planCode 编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public List<String[]> entitlements(String planCode, int version) {
         return jdbc.query("""
                         SELECT entitlement_key, value_json FROM plan_entitlement
@@ -143,6 +239,13 @@ public class PlanRepository {
                 """, planCode, version, quotaKey, value, unit);
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参、now 入参。
+     *
+     * @param row row 入参
+     *
+     * @param now now 入参
+     */
     public void insertPlan(PlanRow row, Instant now) {
         jdbc.update("""
                 INSERT INTO plan (plan_code, product_code, plan_name, edition, status,
@@ -152,6 +255,13 @@ public class PlanRepository {
                 row.latestVersion(), row.description(), Timestamp.from(now), Timestamp.from(now));
     }
 
+    /**
+     * 处理相关数据，入参依次为编码。
+     *
+     * @param planCode 编码
+     *
+     * @return 相关数据
+     */
     public int nextVersion(String planCode) {
         Integer max = jdbc.queryForObject(
                 "SELECT COALESCE(MAX(version), 0) FROM plan_version WHERE plan_code = ?",
@@ -198,6 +308,15 @@ public class PlanRepository {
         }
     }
 
+    /**
+     * 发布相关数据，入参依次为编码、版本号、now 入参。
+     *
+     * @param planCode 编码
+     *
+     * @param version 版本号
+     *
+     * @param now now 入参
+     */
     public void publish(String planCode, int version, Instant now) {
         jdbc.update("""
                 UPDATE plan_version SET status = 'PUBLISHED', published_at = ?

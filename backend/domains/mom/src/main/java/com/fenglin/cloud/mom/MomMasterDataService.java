@@ -86,10 +86,24 @@ public class MomMasterDataService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为materialId 入参。
+     *
+     * @param materialId materialId 入参
+     *
+     * @return 相关数据
+     */
     public Material material(String materialId) {
         return toMaterial(requireMaterial(MomSupport.requireTenant(), materialId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Material createMaterial(MaterialRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -125,6 +139,15 @@ public class MomMasterDataService {
         return material(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为materialId 入参、请求体。
+     *
+     * @param materialId materialId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Material updateMaterial(String materialId, MaterialRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -193,6 +216,15 @@ public class MomMasterDataService {
 
     // ---------------------------------------------------------------- 工厂 / 车间
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Plant> plants(String keyword, String status) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, code, name, address, manager, status, "
@@ -215,6 +247,13 @@ public class MomMasterDataService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Plant createPlant(PlantRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -246,6 +285,15 @@ public class MomMasterDataService {
         return rows.get(0);
     }
 
+    /**
+     * 处理相关数据，入参依次为plantId 入参、检索关键字。
+     *
+     * @param plantId plantId 入参
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<Workshop> workshops(String plantId, String keyword) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plant_id, plant_code, code, name, manager, "
@@ -268,6 +316,13 @@ public class MomMasterDataService {
                 .toList();
     }
 
+    /**
+     * 创建车间，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 车间
+     */
     @Transactional
     public Workshop createWorkshop(WorkshopRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -303,6 +358,17 @@ public class MomMasterDataService {
 
     // ---------------------------------------------------------------- 工作中心与日历
 
+    /**
+     * 处理相关数据，入参依次为车间、plantId 入参、检索关键字。
+     *
+     * @param workshopId 车间
+     *
+     * @param plantId plantId 入参
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<WorkCenter> workCenters(String workshopId, String plantId, String keyword) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plant_id, workshop_id, workshop_code, code, "
@@ -329,6 +395,13 @@ public class MomMasterDataService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public WorkCenter createWorkCenter(WorkCenterRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -368,6 +441,17 @@ public class MomMasterDataService {
         return rows.get(0);
     }
 
+    /**
+     * 处理日历，入参依次为workCenterId 入参、起始时间、截止时间。
+     *
+     * @param workCenterId workCenterId 入参
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 日历
+     */
     public List<CalendarDay> calendar(String workCenterId, String from, String to) {
         String tenantId = MomSupport.requireTenant();
         requireWorkCenter(tenantId, workCenterId);
@@ -382,6 +466,15 @@ public class MomMasterDataService {
                 Date.valueOf(toDate)).stream().map(MomMasterDataService::toCalendarDay).toList();
     }
 
+    /**
+     * 保存日历，入参依次为workCenterId 入参、请求体。
+     *
+     * @param workCenterId workCenterId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 日历
+     */
     @Transactional
     public CalendarDay upsertCalendarDay(String workCenterId, CalendarDayRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -424,6 +517,15 @@ public class MomMasterDataService {
 
     // ---------------------------------------------------------------- 库存/在途快照
 
+    /**
+     * 处理库存，入参依次为plantId 入参、materialId 入参。
+     *
+     * @param plantId plantId 入参
+     *
+     * @param materialId materialId 入参
+     *
+     * @return 库存
+     */
     public List<Inventory> inventory(String plantId, String materialId) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, material_id, material_code, plant_id, "

@@ -52,6 +52,13 @@ public class BackupController {
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(ApiResponse.ok(view(backup)));
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/tenants/{tenantId}/backups")
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<List<BackupView>> list(@PathVariable String tenantId) {

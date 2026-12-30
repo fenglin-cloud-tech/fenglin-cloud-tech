@@ -89,6 +89,13 @@ public class PayPayslipService {
         return employeeId == null ? "" : employeeId;
     }
 
+    /**
+     * 处理相关数据，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PayslipIssueResult issue(String batchId) {
         String tenantId = PaySupport.requireTenant();
@@ -169,6 +176,13 @@ public class PayPayslipService {
         return new PayslipPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理明细，入参依次为payslipId 入参。
+     *
+     * @param payslipId payslipId 入参
+     *
+     * @return 明细
+     */
     public Payslip detail(String payslipId) {
         String tenantId = PaySupport.requireTenant();
         Payslip payslip = jdbc.query("SELECT " + PAYSLIP_COLUMNS + " " + PAYSLIP_FROM
@@ -182,6 +196,13 @@ public class PayPayslipService {
         return payslip;
     }
 
+    /**
+     * 处理银行文件，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 银行文件
+     */
     @Transactional
     public BankFile bankFile(String batchId) {
         String tenantId = PaySupport.requireTenant();

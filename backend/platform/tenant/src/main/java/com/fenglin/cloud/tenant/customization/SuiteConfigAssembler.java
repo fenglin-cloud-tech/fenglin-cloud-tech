@@ -27,13 +27,22 @@ public class SuiteConfigAssembler {
     private static final List<String> APPLY_ORDER = List.of("FIELD", "MENU", "FLOW", "REPORT",
             "DICTIONARY", "FLAG");
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record PublishedOverride(String customizationId, String objectType, int version,
                                     Map<String, Object> payload) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record AppliedOverride(String customizationId, String objectType, int version) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record Assembled(Map<String, Object> config, String configHash,
                             List<AppliedOverride> applied) {
     }

@@ -78,6 +78,13 @@ public class PatientService {
 
     // ---------------------------------------------------------------- 建档
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PatientView create(PatientCreateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -217,6 +224,13 @@ public class PatientService {
                 pages(totalValue, pageSize));
     }
 
+    /**
+     * 处理明细，入参依次为patientId 入参。
+     *
+     * @param patientId patientId 入参
+     *
+     * @return 明细
+     */
     public PatientView detail(String patientId) {
         String tenantId = ClnSupport.requireTenant();
         PatientRow row = require(tenantId, patientId);
@@ -224,6 +238,13 @@ public class PatientService {
         return toView(row);
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public PatientMatchResponse match(PatientMatchRequest request) {
         String tenantId = ClnSupport.requireTenant();
         String idType = ClnSupport.optionalEnumValue(request.idType(), ClnSupport.ID_TYPES, "证件类型");
@@ -299,6 +320,15 @@ public class PatientService {
 
     // ---------------------------------------------------------------- 更新
 
+    /**
+     * 更新相关数据，入参依次为patientId 入参、请求体。
+     *
+     * @param patientId patientId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PatientView update(String patientId, PatientUpdateRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -359,6 +389,15 @@ public class PatientService {
 
     // ---------------------------------------------------------------- 合并 / 拆分
 
+    /**
+     * 合并相关数据，入参依次为来源、请求体。
+     *
+     * @param sourcePatientId 来源
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PatientMergeResult merge(String sourcePatientId, PatientMergeRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -442,6 +481,15 @@ public class PatientService {
                 new Affected(visits, orders, charges), Instant.now().toString());
     }
 
+    /**
+     * 拆分相关数据，入参依次为patientId 入参、请求体。
+     *
+     * @param patientId patientId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PatientMergeResult split(String patientId, PatientSplitRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -513,6 +561,15 @@ public class PatientService {
 
     // ---------------------------------------------------------------- 标识与时间线
 
+    /**
+     * 新增相关数据，入参依次为patientId 入参、请求体。
+     *
+     * @param patientId patientId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PatientIdentifierView addIdentifier(String patientId, PatientIdentifierRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -548,6 +605,17 @@ public class PatientService {
                 "MANUAL");
     }
 
+    /**
+     * 处理相关数据，入参依次为patientId 入参、页码、每页条数。
+     *
+     * @param patientId patientId 入参
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public List<TimelineEntry> timeline(String patientId, String page, String size) {
         String tenantId = ClnSupport.requireTenant();
         PatientRow patient = require(tenantId, patientId);

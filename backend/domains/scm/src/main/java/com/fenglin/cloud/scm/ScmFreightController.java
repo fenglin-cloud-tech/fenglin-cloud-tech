@@ -56,12 +56,26 @@ public class ScmFreightController {
         return ApiResponse.ok(freightService.rules(direction, partyId, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/rules")
     @RequirePermission({"scm:freight:rule:write"})
     public ApiResponse<FreightRuleDetail> createRule(@Valid @RequestBody FreightRuleRequest request) {
         return ApiResponse.ok(freightService.createRule(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为ruleId 入参。
+     *
+     * @param ruleId ruleId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/rules/{ruleId}")
     @RequirePermission({"scm:freight:rule:read"})
     public ApiResponse<FreightRuleDetail> rule(@PathVariable String ruleId) {
@@ -90,6 +104,13 @@ public class ScmFreightController {
         return ApiResponse.ok(freightService.replaceSurcharges(ruleId, surcharges));
     }
 
+    /**
+     * 发布相关数据，入参依次为ruleId 入参。
+     *
+     * @param ruleId ruleId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/rules/{ruleId}/publish")
     @RequirePermission({"scm:freight:rule:publish"})
     public ApiResponse<FreightRuleDetail> publish(@PathVariable String ruleId) {
@@ -106,12 +127,26 @@ public class ScmFreightController {
 
     // ---------------------------------------------------------------- 计费
 
+    /**
+     * 计算相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/calculate")
     @RequirePermission({"scm:freight:calc:write"})
     public ApiResponse<FreightCalcDetail> calculate(@Valid @RequestBody FreightCalcRequest request) {
         return ApiResponse.ok(freightService.calculate(request));
     }
 
+    /**
+     * 处理批次，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 批次
+     */
     @PostMapping("/batch")
     @RequirePermission({"scm:freight:calc:write"})
     public ApiResponse<Map<String, Object>> batch(@Valid @RequestBody Map<String, Object> request) {
@@ -136,12 +171,26 @@ public class ScmFreightController {
         return ApiResponse.ok(freightService.calcs(billFrom, billTo, partyId, status, page, size));
     }
 
+    /**
+     * 计算相关数据，入参依次为calcId 入参。
+     *
+     * @param calcId calcId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/calcs/{calcId}")
     @RequirePermission({"scm:freight:calc:read"})
     public ApiResponse<FreightCalcDetail> calc(@PathVariable String calcId) {
         return ApiResponse.ok(freightService.calcDetail(calcId));
     }
 
+    /**
+     * 确认相关数据，入参依次为calcId 入参。
+     *
+     * @param calcId calcId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/calcs/{calcId}/confirm")
     @RequirePermission({"scm:freight:calc:confirm"})
     public ApiResponse<FreightCalcDetail> confirmCalc(@PathVariable String calcId) {
@@ -178,12 +227,26 @@ public class ScmFreightController {
         return ApiResponse.ok(freightService.recons(direction, partyId, status, page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/reconciliations")
     @RequirePermission({"scm:freight:recon:write"})
     public ApiResponse<FreightReconDetail> createRecon(@Valid @RequestBody FreightReconRequest request) {
         return ApiResponse.ok(freightService.createRecon(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为reconId 入参。
+     *
+     * @param reconId reconId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/reconciliations/{reconId}")
     @RequirePermission({"scm:freight:recon:read"})
     public ApiResponse<FreightReconDetail> recon(@PathVariable String reconId) {

@@ -87,12 +87,26 @@ public class PmTimesheetService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为timesheetId 入参。
+     *
+     * @param timesheetId timesheetId 入参
+     *
+     * @return 明细
+     */
     public Timesheet detail(String timesheetId) {
         String tenantId = PmSupport.requireTenant();
         TimesheetRow row = requireTimesheet(tenantId, timesheetId);
         return toTimesheet(row, entries(tenantId, timesheetId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Timesheet create(TimesheetRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -167,6 +181,13 @@ public class PmTimesheetService {
         return detail(id);
     }
 
+    /**
+     * 提交相关数据，入参依次为timesheetId 入参。
+     *
+     * @param timesheetId timesheetId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Timesheet submit(String timesheetId) {
         String tenantId = PmSupport.requireTenant();
@@ -227,6 +248,15 @@ public class PmTimesheetService {
         return detail(timesheetId);
     }
 
+    /**
+     * 驳回相关数据，入参依次为timesheetId 入参、请求体。
+     *
+     * @param timesheetId timesheetId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Timesheet reject(String timesheetId, ActionRequest request) {
         String tenantId = PmSupport.requireTenant();

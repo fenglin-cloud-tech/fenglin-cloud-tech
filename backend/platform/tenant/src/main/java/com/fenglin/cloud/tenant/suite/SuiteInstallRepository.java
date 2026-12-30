@@ -51,6 +51,9 @@ public class SuiteInstallRepository {
             provisioning_id, started_at, finished_at, created_by, created_at, updated_at
             """;
 
+    /**
+     * 安装记录，作为租户平台域内部传递的数据载体。
+     */
     public record InstallRow(String installId, String tenantId, String suiteCode,
                              String suiteVersion, String status, String operation, String mode,
                              boolean sampleData,
@@ -83,12 +86,28 @@ public class SuiteInstallRepository {
         return row;
     }
 
+    /**
+     * 查询安装，入参依次为安装。
+     *
+     * @param installId 安装
+     *
+     * @return 安装
+     */
     public Optional<InstallRow> findInstall(String installId) {
         return jdbc.query("SELECT " + INSTALL_COLUMNS
                         + " FROM tenant_suite_install WHERE install_id = ?",
                 installMapper(), installId).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、套件编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param suiteCode 套件编码
+     *
+     * @return 相关数据
+     */
     public List<InstallRow> findInstalls(String tenantId, String suiteCode) {
         List<Object> params = new ArrayList<>();
         StringBuilder sql = new StringBuilder("SELECT " + INSTALL_COLUMNS
@@ -113,6 +132,15 @@ public class SuiteInstallRepository {
                 .stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、套件编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param suiteCode 套件编码
+     *
+     * @return 相关数据
+     */
     public Optional<InstallRow> findActive(String tenantId, String suiteCode) {
         return jdbc.query("SELECT " + INSTALL_COLUMNS + """
                          FROM tenant_suite_install
@@ -123,6 +151,15 @@ public class SuiteInstallRepository {
                 installMapper(), tenantId, suiteCode).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、套件编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param suiteCode 套件编码
+     *
+     * @return 相关数据
+     */
     public Optional<InstallRow> findInstalled(String tenantId, String suiteCode) {
         return jdbc.query("SELECT " + INSTALL_COLUMNS + """
                          FROM tenant_suite_install
@@ -145,6 +182,13 @@ public class SuiteInstallRepository {
                 Timestamp.from(Instant.now()), installId);
     }
 
+    /**
+     * 更新安装，入参依次为安装、套件。
+     *
+     * @param installId 安装
+     *
+     * @param suiteVersion 套件
+     */
     public void updateInstallVersion(String installId, String suiteVersion) {
         jdbc.update("""
                         UPDATE tenant_suite_install SET suite_version = ?, revision = revision + 1,
@@ -153,6 +197,15 @@ public class SuiteInstallRepository {
                 suiteVersion, Timestamp.from(Instant.now()), installId);
     }
 
+    /**
+     * 更新相关数据，入参依次为安装、operation 入参、JSON。
+     *
+     * @param installId 安装
+     *
+     * @param operation operation 入参
+     *
+     * @param optionsJson JSON
+     */
     public void updateOperation(String installId, String operation, String optionsJson) {
         jdbc.update("""
                         UPDATE tenant_suite_install SET operation = ?, options_json = ?,
@@ -168,11 +221,21 @@ public class SuiteInstallRepository {
             install_id, step_code, status, attempts, payload_json, error, started_at, finished_at
             """;
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record StepRow(String installId, String stepCode, String status, int attempts,
                           String payloadJson, String error, Instant startedAt,
                           Instant finishedAt) {
     }
 
+    /**
+     * 写入相关数据，入参依次为安装、stepCodes 入参。
+     *
+     * @param installId 安装
+     *
+     * @param stepCodes stepCodes 入参
+     */
     public void insertSteps(String installId, List<String> stepCodes) {
         for (String stepCode : stepCodes) {
             Integer exists = jdbc.queryForObject("""
@@ -197,6 +260,13 @@ public class SuiteInstallRepository {
         }
     }
 
+    /**
+     * 查询相关数据，入参依次为安装。
+     *
+     * @param installId 安装
+     *
+     * @return 相关数据
+     */
     public List<StepRow> findSteps(String installId) {
         return jdbc.query("SELECT " + STEP_COLUMNS + """
                          FROM tenant_suite_install_step
@@ -240,6 +310,11 @@ public class SuiteInstallRepository {
                 Timestamp.from(Instant.now()), installId, stepCode);
     }
 
+    /**
+     * 处理相关数据，入参依次为安装。
+     *
+     * @param installId 安装
+     */
     public void resetStepsAfterFailure(String installId) {
         jdbc.update("""
                         UPDATE tenant_suite_install_step SET status = 'PENDING', error = NULL
@@ -247,6 +322,11 @@ public class SuiteInstallRepository {
                         """, installId);
     }
 
+    /**
+     * 处理相关数据，入参依次为安装。
+     *
+     * @param installId 安装
+     */
     public void resetAllSteps(String installId) {
         jdbc.update("""
                         UPDATE tenant_suite_install_step
@@ -283,6 +363,15 @@ public class SuiteInstallRepository {
         }
     }
 
+    /**
+     * 停用相关数据，入参依次为租户标识、编码、套件编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param unitCode 编码
+     *
+     * @param suiteCode 套件编码
+     */
     public void disableUnit(String tenantId, String unitCode, String suiteCode) {
         jdbc.update("""
                         UPDATE tenant_unit_subscription SET status = 'DISABLED', effective_at = ?
@@ -292,6 +381,17 @@ public class SuiteInstallRepository {
                 Timestamp.from(Instant.now()), tenantId, unitCode, suiteCode);
     }
 
+    /**
+     * 停用套件，入参依次为租户标识、套件编码、updatedBy 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param suiteCode 套件编码
+     *
+     * @param updatedBy updatedBy 入参
+     *
+     * @return 套件
+     */
     public int disableSuiteUnits(String tenantId, String suiteCode, String updatedBy) {        return jdbc.update("""
                         UPDATE tenant_unit_subscription
                            SET status = 'DISABLED', effective_at = ?, updated_by = ?
@@ -301,6 +401,13 @@ public class SuiteInstallRepository {
                 Timestamp.from(Instant.now()), updatedBy, tenantId, suiteCode);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public List<String> activeUnitCodes(String tenantId) {
         return jdbc.query("""
                         SELECT DISTINCT unit_code FROM tenant_unit_subscription
@@ -310,6 +417,15 @@ public class SuiteInstallRepository {
                 (rs, i) -> rs.getString("unit_code"), tenantId);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、套件编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param suiteCode 套件编码
+     *
+     * @return 相关数据
+     */
     public List<String> activeUnitCodes(String tenantId, String suiteCode) {
         return jdbc.query("""
                         SELECT DISTINCT unit_code FROM tenant_unit_subscription
@@ -347,6 +463,17 @@ public class SuiteInstallRepository {
         }
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、安装、bootstrapType 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param installId 安装
+     *
+     * @param bootstrapType bootstrapType 入参
+     *
+     * @return 相关数据
+     */
     public int countBootstrap(String tenantId, String installId, String bootstrapType) {
         Integer count = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM tenant_suite_bootstrap
@@ -355,6 +482,15 @@ public class SuiteInstallRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、bootstrapType 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param bootstrapType bootstrapType 入参
+     *
+     * @return 相关数据
+     */
     public List<Map<String, Object>> listBootstrap(String tenantId, String bootstrapType) {
         List<Map<String, Object>> result = new ArrayList<>();
         jdbc.query("""

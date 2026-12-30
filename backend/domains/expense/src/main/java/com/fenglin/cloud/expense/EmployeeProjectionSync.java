@@ -31,6 +31,9 @@ public class EmployeeProjectionSync {
         this.rlsEnabled = rlsEnabled;
     }
 
+    /**
+     * 响应相关数据。
+     */
     @EventListener(ApplicationReadyEvent.class)
     public void onReady() {
         if (!enabled || !client.configured()) {

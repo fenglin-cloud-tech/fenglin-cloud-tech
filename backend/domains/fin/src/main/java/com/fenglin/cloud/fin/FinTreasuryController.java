@@ -65,12 +65,26 @@ public class FinTreasuryController {
         return ApiResponse.ok(treasuryService.accounts(type, status, keyword));
     }
 
+    /**
+     * 处理账号，入参依次为账号。
+     *
+     * @param accountId 账号
+     *
+     * @return 账号
+     */
     @GetMapping("/accounts/{accountId}")
     @RequirePermission({"fin:treasury:read"})
     public ApiResponse<BankAccount> account(@PathVariable String accountId) {
         return ApiResponse.ok(treasuryService.account(accountId));
     }
 
+    /**
+     * 创建账号，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 账号
+     */
     @PostMapping("/accounts")
     @RequirePermission({"fin:treasury:write"})
     public ApiResponse<BankAccount> createAccount(@Valid @RequestBody BankAccountCreate request) {
@@ -96,12 +110,26 @@ public class FinTreasuryController {
         return ApiResponse.ok(treasuryService.plans(periodType, periodNo, status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/plans/{planId}")
     @RequirePermission({"fin:treasury:read"})
     public ApiResponse<FundPlan> plan(@PathVariable String planId) {
         return ApiResponse.ok(treasuryService.plan(planId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/plans")
     @RequirePermission({"fin:treasury:write"})
     public ApiResponse<FundPlan> createPlan(@Valid @RequestBody FundPlanCreate request) {
@@ -149,6 +177,13 @@ public class FinTreasuryController {
         return ApiResponse.ok(treasuryService.payments(direction, status, planId, page, size));
     }
 
+    /**
+     * 处理支付，入参依次为instructionId 入参。
+     *
+     * @param instructionId instructionId 入参
+     *
+     * @return 支付
+     */
     @GetMapping("/payments/{instructionId}")
     @RequirePermission({"fin:treasury:read"})
     public ApiResponse<PaymentInstruction> payment(@PathVariable String instructionId) {
@@ -196,18 +231,39 @@ public class FinTreasuryController {
         return ApiResponse.ok(treasuryService.pools());
     }
 
+    /**
+     * 处理相关数据，入参依次为poolId 入参。
+     *
+     * @param poolId poolId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/pools/{poolId}")
     @RequirePermission({"fin:treasury:read"})
     public ApiResponse<CashPool> pool(@PathVariable String poolId) {
         return ApiResponse.ok(treasuryService.pool(poolId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/pools")
     @RequirePermission({"fin:treasury:write"})
     public ApiResponse<CashPool> createPool(@Valid @RequestBody CashPoolCreate request) {
         return ApiResponse.ok(treasuryService.createPool(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为poolId 入参。
+     *
+     * @param poolId poolId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/pools/{poolId}/sweep")
     @RequirePermission({"fin:treasury:execute"})
     public ApiResponse<CashSweepResult> sweep(@PathVariable String poolId) {
@@ -224,6 +280,13 @@ public class FinTreasuryController {
         return ApiResponse.ok(treasuryService.bills(direction, status, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/bills")
     @RequirePermission({"fin:treasury:write"})
     public ApiResponse<Bill> createBill(@Valid @RequestBody BillCreate request) {

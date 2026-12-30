@@ -31,18 +31,39 @@ public class WorkbenchMessageController {
         this.messageService = messageService;
     }
 
+    /**
+     * 处理明细，入参依次为消息。
+     *
+     * @param messageId 消息
+     *
+     * @return 明细
+     */
     @GetMapping("/{messageId}")
     @RequirePermission({"workbench:read"})
     public ApiResponse<WorkbenchDtos.Message> detail(@PathVariable String messageId) {
         return ApiResponse.ok(messageService.detail(messageId));
     }
 
+    /**
+     * 归档相关数据，入参依次为消息。
+     *
+     * @param messageId 消息
+     *
+     * @return 相关数据
+     */
     @PostMapping("/{messageId}/archive")
     @RequirePermission({"workbench:read"})
     public ApiResponse<WorkbenchDtos.Message> archive(@PathVariable String messageId) {
         return ApiResponse.ok(messageService.archive(messageId, true));
     }
 
+    /**
+     * 处理相关数据，入参依次为消息。
+     *
+     * @param messageId 消息
+     *
+     * @return 相关数据
+     */
     @DeleteMapping("/{messageId}/archive")
     @RequirePermission({"workbench:read"})
     public ApiResponse<WorkbenchDtos.Message> unarchive(@PathVariable String messageId) {

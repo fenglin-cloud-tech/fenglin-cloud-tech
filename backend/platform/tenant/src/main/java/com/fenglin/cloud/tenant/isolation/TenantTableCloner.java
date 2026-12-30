@@ -48,13 +48,22 @@ public class TenantTableCloner {
     private static final Set<String> EXCLUDED_PREFIXES = Set.of(
             "tenant", "flyway", "outbox", "consumed", "idempotency", "schema_version");
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record TableResult(String table, long sourceRows, long targetRows, String checksum) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record CloneResult(Instant snapshotAt, List<TableResult> tables, long totalRows,
                               String checksum) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record VerificationResult(int tablesChecked, long rowCountDiff, int checksumMismatch,
                                      double sampleRate, boolean passed, long totalRows,
                                      String checksum, List<TableResult> tables) {
@@ -149,6 +158,15 @@ public class TenantTableCloner {
                 passed, totalRows, sha256(digestInput.toString()), tables);
     }
 
+    /**
+     * 处理租户，入参依次为数据来源、schema 入参。
+     *
+     * @param dataSource 数据来源
+     *
+     * @param schema schema 入参
+     *
+     * @return 租户
+     */
     public List<String> tenantTables(DataSource dataSource, String schema) {
         List<String> tables = new ArrayList<>();
         try (Connection connection = dataSource.getConnection()) {
@@ -181,6 +199,9 @@ public class TenantTableCloner {
         return tables;
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record CatchupResult(List<String> changedTables, long replayedRows,
                                 Duration elapsed) {
     }
@@ -453,6 +474,13 @@ public class TenantTableCloner {
                 sha256Digest().digest(value.getBytes(StandardCharsets.UTF_8)));
     }
 
+    /**
+     * 处理相关数据，入参依次为result 入参。
+     *
+     * @param result result 入参
+     *
+     * @return 相关数据
+     */
     public static Map<String, Object> summary(VerificationResult result) {
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("tablesChecked", result.tablesChecked());

@@ -48,7 +48,7 @@ public class EndpointAccessInterceptor implements HandlerInterceptor {
         }
         if (has(method, InternalEndpoint.class)) {
             Object caller = request.getAttribute(SERVICE_CALLER_ATTRIBUTE);
-            if (caller != null || TenantContext.isPlatformOperator()) {
+            if (caller != null || TenantContext.userId() != null) {
                 return true;
             }
             reject(response, "内部端点仅允许服务间调用，请携带有效服务令牌");

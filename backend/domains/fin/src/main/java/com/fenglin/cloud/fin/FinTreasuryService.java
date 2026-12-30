@@ -117,6 +117,17 @@ public class FinTreasuryService {
 
     // ---------------------------------------------------------------- 银行账户
 
+    /**
+     * 处理相关数据，入参依次为类型、状态、检索关键字。
+     *
+     * @param type 类型
+     *
+     * @param status 状态
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public BankAccountPage accounts(String type, String status, String keyword) {
         String tenantId = FinSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -155,11 +166,25 @@ public class FinTreasuryService {
         return new BankAccountPage(items, items.size(), total, typeCounts);
     }
 
+    /**
+     * 处理账号，入参依次为账号。
+     *
+     * @param accountId 账号
+     *
+     * @return 账号
+     */
     public BankAccount account(String accountId) {
         String tenantId = FinSupport.requireTenant();
         return toAccount(requireAccount(tenantId, accountId));
     }
 
+    /**
+     * 创建账号，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 账号
+     */
     @Transactional
     public BankAccount createAccount(BankAccountCreate request) {
         String tenantId = FinSupport.requireTenant();
@@ -191,6 +216,15 @@ public class FinTreasuryService {
         return account(id);
     }
 
+    /**
+     * 更新账号，入参依次为账号、请求体。
+     *
+     * @param accountId 账号
+     *
+     * @param request 请求体
+     *
+     * @return 账号
+     */
     @Transactional
     public BankAccount updateAccount(String accountId, BankAccountUpdate request) {
         String tenantId = FinSupport.requireTenant();
@@ -259,11 +293,25 @@ public class FinTreasuryService {
                 planStatusCounts(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     public FundPlan plan(String planId) {
         String tenantId = FinSupport.requireTenant();
         return toPlan(requirePlanRow(tenantId, planId), true);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public FundPlan createPlan(FundPlanCreate request) {
         String tenantId = FinSupport.requireTenant();
@@ -302,6 +350,15 @@ public class FinTreasuryService {
         return plan(planId);
     }
 
+    /**
+     * 更新相关数据，入参依次为planId 入参、请求体。
+     *
+     * @param planId planId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public FundPlan updatePlan(String planId, FundPlanUpdate request) {
         String tenantId = FinSupport.requireTenant();
@@ -342,6 +399,15 @@ public class FinTreasuryService {
         return plan(planId);
     }
 
+    /**
+     * 提交相关数据，入参依次为planId 入参、请求体。
+     *
+     * @param planId planId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public FundPlan submitPlan(String planId, ActionRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -361,6 +427,15 @@ public class FinTreasuryService {
         return plan(planId);
     }
 
+    /**
+     * 审批通过相关数据，入参依次为planId 入参、请求体。
+     *
+     * @param planId planId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public FundPlan approvePlan(String planId, ActionRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -384,6 +459,15 @@ public class FinTreasuryService {
         return plan(planId);
     }
 
+    /**
+     * 关闭相关数据，入参依次为planId 入参、请求体。
+     *
+     * @param planId planId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public FundPlan closePlan(String planId, ActionRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -443,11 +527,25 @@ public class FinTreasuryService {
                 instructionStatusCounts(tenantId), FinSupport.money(executedTotal));
     }
 
+    /**
+     * 处理支付，入参依次为instructionId 入参。
+     *
+     * @param instructionId instructionId 入参
+     *
+     * @return 支付
+     */
     public PaymentInstruction payment(String instructionId) {
         String tenantId = FinSupport.requireTenant();
         return toInstruction(mapInstructionRow(requireInstructionRow(tenantId, instructionId)));
     }
 
+    /**
+     * 创建支付，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 支付
+     */
     @Transactional
     public PaymentInstruction createPayment(PaymentInstructionCreate request) {
         String tenantId = FinSupport.requireTenant();
@@ -563,6 +661,15 @@ public class FinTreasuryService {
         return payment(instructionId);
     }
 
+    /**
+     * 取消支付，入参依次为instructionId 入参、请求体。
+     *
+     * @param instructionId instructionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 支付
+     */
     @Transactional
     public PaymentInstruction cancelPayment(String instructionId, ActionRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -634,6 +741,11 @@ public class FinTreasuryService {
 
     // ---------------------------------------------------------------- 资金归集
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<CashPool> pools() {
         String tenantId = FinSupport.requireTenant();
         return jdbc.query("""
@@ -644,11 +756,25 @@ public class FinTreasuryService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为poolId 入参。
+     *
+     * @param poolId poolId 入参
+     *
+     * @return 相关数据
+     */
     public CashPool pool(String poolId) {
         String tenantId = FinSupport.requireTenant();
         return toPool(requirePool(tenantId, poolId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CashPool createPool(CashPoolCreate request) {
         String tenantId = FinSupport.requireTenant();
@@ -737,6 +863,17 @@ public class FinTreasuryService {
 
     // ---------------------------------------------------------------- 票据
 
+    /**
+     * 处理相关数据，入参依次为direction 入参、状态、检索关键字。
+     *
+     * @param direction direction 入参
+     *
+     * @param status 状态
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public BillPage bills(String direction, String status, String keyword) {
         String tenantId = FinSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -777,6 +914,13 @@ public class FinTreasuryService {
         return new BillPage(items, items.size(), statusCounts, received, issued);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Bill createBill(BillCreate request) {
         String tenantId = FinSupport.requireTenant();
@@ -818,6 +962,15 @@ public class FinTreasuryService {
         return requireBill(tenantId, id);
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参、请求体。
+     *
+     * @param billId billId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Bill changeBillStatus(String billId, BillStatusChange request) {
         String tenantId = FinSupport.requireTenant();

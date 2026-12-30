@@ -80,6 +80,11 @@ public class MfaController {
                 authService.completeMfaLogin(request.mfaToken(), request.code(), ip(http)));
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     @AuthenticatedEndpoint
     @GetMapping({"/api/v1/auth/mfa/status", "/api/auth/mfa/status"})
     public ApiResponse<Map<String, Object>> status() {
@@ -103,6 +108,11 @@ public class MfaController {
         return ApiResponse.ok(Map.of("status", "DISABLED", "mfaEnabled", false));
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     @AuthenticatedEndpoint
     @GetMapping({"/api/v1/auth/mfa/recovery-codes", "/api/auth/mfa/recovery-codes"})
     public ApiResponse<List<String>> recoveryCodesHint() {

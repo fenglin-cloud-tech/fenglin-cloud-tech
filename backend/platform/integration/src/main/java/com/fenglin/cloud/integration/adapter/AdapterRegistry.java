@@ -18,10 +18,24 @@ public class AdapterRegistry {
         this.adapters = adapters;
     }
 
+    /**
+     * 查询相关数据，入参依次为protocol 入参。
+     *
+     * @param protocol protocol 入参
+     *
+     * @return 相关数据
+     */
     public Optional<ConnectorAdapter> find(String protocol) {
         return adapters.stream().filter(adapter -> adapter.supports(protocol)).findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为protocol 入参。
+     *
+     * @param protocol protocol 入参
+     *
+     * @return 相关数据
+     */
     public ConnectorAdapter require(String protocol) {
         return find(protocol).orElseThrow(() -> new AdapterException(
                 AdapterException.FailureType.PERMANENT, "协议适配器未启用：" + protocol));

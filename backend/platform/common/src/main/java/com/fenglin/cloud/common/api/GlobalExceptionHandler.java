@@ -110,6 +110,13 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class,
             MissingRequestHeaderException.class, MissingServletRequestParameterException.class})
+    /**
+     * 处理请求体，入参依次为ex 入参。
+     *
+     * @param ex ex 入参
+     *
+     * @return 请求体
+     */
     public ResponseEntity<ApiResponse<Void>> handleMalformedRequest(Exception ex) {
         return ResponseEntity.badRequest()
                 .body(ApiResponse.fail(PARAM_INVALID_CODE, "请求参数或请求体格式非法"));

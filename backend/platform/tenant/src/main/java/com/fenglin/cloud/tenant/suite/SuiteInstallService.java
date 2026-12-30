@@ -175,6 +175,11 @@ public class SuiteInstallService {
                 }).orElse(null);
     }
 
+    /**
+     * 执行安装，入参依次为安装。
+     *
+     * @param installId 安装
+     */
     public void executeInstall(String installId) {
         SuiteInstallRepository.InstallRow install = installRepository.findInstall(installId)
                 .orElse(null);
@@ -386,6 +391,15 @@ public class SuiteInstallService {
 
     // ================================================================ 重试
 
+    /**
+     * 处理相关数据，入参依次为租户标识、安装。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param installId 安装
+     *
+     * @return 相关数据
+     */
     public InstallView retry(String tenantId, String installId) {
         SuiteInstallRepository.InstallRow install = requireInstall(tenantId, installId);
         if (!SuiteInstallRepository.FAILED.equals(install.status())) {
@@ -478,6 +492,11 @@ public class SuiteInstallService {
         return view(requireInstall(tenantId, installId));
     }
 
+    /**
+     * 执行相关数据，入参依次为安装。
+     *
+     * @param installId 安装
+     */
     public void executeUpgrade(String installId) {
         SuiteInstallRepository.InstallRow install = installRepository.findInstall(installId)
                 .orElse(null);
@@ -688,6 +707,11 @@ public class SuiteInstallService {
         return view(requireInstall(tenantId, installId));
     }
 
+    /**
+     * 执行相关数据，入参依次为安装。
+     *
+     * @param installId 安装
+     */
     public void executeUninstall(String installId) {
         SuiteInstallRepository.InstallRow install = installRepository.findInstall(installId)
                 .orElse(null);
@@ -848,6 +872,13 @@ public class SuiteInstallService {
         return version;
     }
 
+    /**
+     * 处理权益视图，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 权益视图
+     */
     public EntitlementView entitlementView(String tenantId) {
         TenantStateRepository.TenantRow tenant = tenantState.findTenant(tenantId)
                 .orElseThrow(() -> SuiteErrors.notFound("租户不存在：" + tenantId));
@@ -895,15 +926,40 @@ public class SuiteInstallService {
 
     // ================================================================ 查询
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、套件编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param suiteCode 套件编码
+     *
+     * @return 相关数据
+     */
     public List<InstallView> listInstalls(String tenantId, String suiteCode) {
         return installRepository.findInstalls(tenantId, suiteCode).stream()
                 .map(this::view).toList();
     }
 
+    /**
+     * 获取安装，入参依次为租户标识、安装。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param installId 安装
+     *
+     * @return 安装
+     */
     public InstallView getInstall(String tenantId, String installId) {
         return view(requireInstall(tenantId, installId));
     }
 
+    /**
+     * 处理视图，入参依次为安装。
+     *
+     * @param install 安装
+     *
+     * @return 视图
+     */
     public InstallView view(SuiteInstallRepository.InstallRow install) {
         List<StepView> steps = installRepository.findSteps(install.installId()).stream()
                 .map(step -> new StepView(step.stepCode(), step.status(), step.attempts(),

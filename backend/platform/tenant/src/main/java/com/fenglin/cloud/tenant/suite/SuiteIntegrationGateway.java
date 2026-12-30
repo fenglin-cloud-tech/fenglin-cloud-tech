@@ -20,6 +20,13 @@ public interface SuiteIntegrationGateway {
     }
 
     record IntegrationResult(boolean executed, String summary, Map<String, Object> payload) {
+        /**
+         * 处理相关数据，入参依次为变更原因。
+         *
+         * @param reason 变更原因
+         *
+         * @return 相关数据
+         */
         public static IntegrationResult skipped(String reason) {
             return new IntegrationResult(false, reason, Map.of("skipped", true, "reason", reason));
         }

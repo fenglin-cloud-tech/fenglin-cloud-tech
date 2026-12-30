@@ -51,12 +51,26 @@ public class CrmOrderController {
                 page, size));
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @PostMapping("/orders")
     @RequirePermission({"crm:order:write"})
     public ApiResponse<Order> createOrder(@Valid @RequestBody OrderRequest request) {
         return ApiResponse.ok(orderService.create(request));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @GetMapping("/orders/{orderId}")
     @RequirePermission({"crm:order:read"})
     public ApiResponse<Order> order(@PathVariable String orderId) {
@@ -70,6 +84,13 @@ public class CrmOrderController {
         return ApiResponse.ok(orderService.update(orderId, request));
     }
 
+    /**
+     * 确认订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @PostMapping("/orders/{orderId}/confirm")
     @RequirePermission({"crm:order:confirm"})
     public ApiResponse<Order> confirmOrder(@PathVariable String orderId) {
@@ -97,6 +118,13 @@ public class CrmOrderController {
         return ApiResponse.ok(orderService.receive(orderId, request));
     }
 
+    /**
+     * 关闭订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @PostMapping("/orders/{orderId}/close")
     @RequirePermission({"crm:order:write"})
     public ApiResponse<Order> closeOrder(@PathVariable String orderId) {

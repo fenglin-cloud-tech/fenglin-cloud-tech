@@ -139,6 +139,13 @@ public class CrmOrderService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 明细
+     */
     public Order detail(String orderId) {
         String tenantId = CrmSupport.requireTenant();
         OrderRow row = requireOrder(tenantId, orderId);
@@ -149,6 +156,13 @@ public class CrmOrderService {
 
     // ---------------------------------------------------------------- 建档与修改
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Order create(OrderRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -223,6 +237,15 @@ public class CrmOrderService {
         return detail(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Order update(String orderId, OrderRequest request) {
         String tenantId = CrmSupport.requireTenant();

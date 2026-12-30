@@ -60,6 +60,13 @@ public class PmConstructionController {
 
     // ---------------------------------------------------------------- 工程量清单
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}/boq-items")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<List<BoqItem>> boqItems(@PathVariable String projectId) {
@@ -90,6 +97,13 @@ public class PmConstructionController {
         return ApiResponse.ok(progressService.createWbsReport(projectId, request));
     }
 
+    /**
+     * 提交相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/wbs-progress/{reportId}/submit")
     @RequirePermission({"pm:task:write"})
     public ApiResponse<WbsProgress> submitWbsProgress(@PathVariable String reportId) {
@@ -126,6 +140,13 @@ public class PmConstructionController {
         return ApiResponse.ok(progressService.createVisualProgress(projectId, request));
     }
 
+    /**
+     * 确认相关数据，入参依次为progressId 入参。
+     *
+     * @param progressId progressId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/visual-progress/{progressId}/confirm")
     @RequirePermission({"pm:task:write"})
     public ApiResponse<VisualProgress> confirmVisualProgress(@PathVariable String progressId) {
@@ -149,6 +170,13 @@ public class PmConstructionController {
         return ApiResponse.ok(measurementService.createChangeOrder(projectId, request));
     }
 
+    /**
+     * 提交订单，入参依次为changeId 入参。
+     *
+     * @param changeId changeId 入参
+     *
+     * @return 订单
+     */
     @PostMapping("/change-orders/{changeId}/submit")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<ChangeOrder> submitChangeOrder(@PathVariable String changeId) {
@@ -188,12 +216,26 @@ public class PmConstructionController {
         return ApiResponse.ok(measurementService.createMeasurementSheet(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为sheetId 入参。
+     *
+     * @param sheetId sheetId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/measurement/sheets/{sheetId}")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<MeasurementSheet> measurementSheet(@PathVariable String sheetId) {
         return ApiResponse.ok(measurementService.measurementSheet(sheetId));
     }
 
+    /**
+     * 提交相关数据，入参依次为sheetId 入参。
+     *
+     * @param sheetId sheetId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/measurement/sheets/{sheetId}/submit")
     @RequirePermission({"pm:revenue:write"})
     public ApiResponse<MeasurementSheet> submitMeasurementSheet(@PathVariable String sheetId) {
@@ -215,6 +257,13 @@ public class PmConstructionController {
         return ApiResponse.ok(measurementService.rejectMeasurementSheet(sheetId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}/output-value")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<OutputValue> outputValue(@PathVariable String projectId) {
@@ -223,6 +272,13 @@ public class PmConstructionController {
 
     // ---------------------------------------------------------------- 分包合同、计量与结算
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}/subcontracts")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<List<Subcontract>> subcontracts(@PathVariable String projectId) {

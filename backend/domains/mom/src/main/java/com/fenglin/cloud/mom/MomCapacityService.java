@@ -71,6 +71,15 @@ public class MomCapacityService {
 
     // ---------------------------------------------------------------- 产能负荷
 
+    /**
+     * 处理相关数据，入参依次为runId 入参、plantId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @param plantId plantId 入参
+     *
+     * @return 相关数据
+     */
     public List<CapacityLoad> loads(String runId, String plantId) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plant_id, work_center_id, work_center_code, "
@@ -170,6 +179,15 @@ public class MomCapacityService {
 
     // ---------------------------------------------------------------- APS 排程
 
+    /**
+     * 处理相关数据，入参依次为runId 入参、排班。
+     *
+     * @param runId runId 入参
+     *
+     * @param scheduleNo 排班
+     *
+     * @return 相关数据
+     */
     public List<Schedule> schedules(String runId, String scheduleNo) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, schedule_no, plant_id, order_id, order_no, "

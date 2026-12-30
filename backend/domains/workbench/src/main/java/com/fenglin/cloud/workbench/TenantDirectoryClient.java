@@ -47,6 +47,13 @@ public class TenantDirectoryClient {
         }
     }
 
+    /**
+     * 处理租户，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 租户
+     */
     public String tenantName(String tenantId) {
         if (tenantId == null || tenantId.isBlank()) {
             return "";

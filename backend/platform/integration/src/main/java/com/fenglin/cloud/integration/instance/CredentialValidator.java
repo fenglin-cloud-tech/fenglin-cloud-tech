@@ -19,6 +19,13 @@ public final class CredentialValidator {
     private CredentialValidator() {
     }
 
+    /**
+     * 校验相关数据，入参依次为认证、凭据。
+     *
+     * @param authType 认证
+     *
+     * @param credential 凭据
+     */
     public static void validate(AuthType authType, Map<String, Object> credential) {
         Map<String, Object> values = credential == null ? Map.of() : credential;
         values.keySet().stream()

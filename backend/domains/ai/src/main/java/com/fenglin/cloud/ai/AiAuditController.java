@@ -38,6 +38,13 @@ public class AiAuditController {
         this.auditService = auditService;
     }
 
+    /**
+     * 处理相关数据，入参依次为docType 入参。
+     *
+     * @param docType docType 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/rules")
     @RequirePermission({"ai:audit:read"})
     public ApiResponse<List<ReviewRule>> rules(@RequestParam(required = false) String docType) {
@@ -61,12 +68,26 @@ public class AiAuditController {
         return ApiResponse.ok(auditService.cases(docType, status, riskLevel, page, size));
     }
 
+    /**
+     * 提交相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/cases")
     @RequirePermission({"ai:audit:read"})
     public ApiResponse<ReviewCaseDetail> submit(@Valid @RequestBody ReviewCaseRequest request) {
         return ApiResponse.ok(auditService.submit(request));
     }
 
+    /**
+     * 处理审阅，入参依次为caseId 入参。
+     *
+     * @param caseId caseId 入参
+     *
+     * @return 审阅
+     */
     @GetMapping("/cases/{caseId}")
     @RequirePermission({"ai:audit:read"})
     public ApiResponse<ReviewCaseDetail> reviewCase(@PathVariable String caseId) {

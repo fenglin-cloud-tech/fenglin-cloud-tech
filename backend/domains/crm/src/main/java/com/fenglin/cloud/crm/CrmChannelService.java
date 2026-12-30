@@ -115,11 +115,25 @@ public class CrmChannelService {
                 dealerStatusCounts(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为dealerId 入参。
+     *
+     * @param dealerId dealerId 入参
+     *
+     * @return 相关数据
+     */
     public Dealer dealer(String dealerId) {
         String tenantId = CrmSupport.requireTenant();
         return toDealer(requireDealerRow(tenantId, dealerId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Dealer createDealer(DealerRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -161,6 +175,15 @@ public class CrmChannelService {
         return toDealer(requireDealerRow(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为dealerId 入参、请求体。
+     *
+     * @param dealerId dealerId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Dealer updateDealer(String dealerId, DealerRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -283,6 +306,17 @@ public class CrmChannelService {
 
     // ---------------------------------------------------------------- 渠道政策与价格
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态、dealerLevel 入参。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @param dealerLevel dealerLevel 入参
+     *
+     * @return 相关数据
+     */
     public List<Policy> policies(String keyword, String status, String dealerLevel) {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -309,12 +343,26 @@ public class CrmChannelService {
                 .map(row -> toPolicy(row, policyPrices(tenantId, row.id()))).toList();
     }
 
+    /**
+     * 处理策略，入参依次为策略。
+     *
+     * @param policyId 策略
+     *
+     * @return 策略
+     */
     public Policy policy(String policyId) {
         String tenantId = CrmSupport.requireTenant();
         PolicyRow row = requirePolicyRow(tenantId, policyId);
         return toPolicy(row, policyPrices(tenantId, policyId));
     }
 
+    /**
+     * 创建策略，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 策略
+     */
     @Transactional
     public Policy createPolicy(PolicyRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -359,6 +407,15 @@ public class CrmChannelService {
 
     // ---------------------------------------------------------------- 返利规则
 
+    /**
+     * 处理相关数据，入参依次为状态、dealerLevel 入参。
+     *
+     * @param status 状态
+     *
+     * @param dealerLevel dealerLevel 入参
+     *
+     * @return 相关数据
+     */
     public List<RebateRule> rebateRules(String status, String dealerLevel) {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -379,6 +436,13 @@ public class CrmChannelService {
                 .map(this::toRebateRule).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public RebateRule createRebateRule(RebateRuleRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -464,6 +528,13 @@ public class CrmChannelService {
         return result;
     }
 
+    /**
+     * 处理相关数据，入参依次为settlementId 入参。
+     *
+     * @param settlementId settlementId 入参
+     *
+     * @return 相关数据
+     */
     public Settlement settlement(String settlementId) {
         String tenantId = CrmSupport.requireTenant();
         return toSettlement(requireSettlementRow(tenantId, settlementId));
@@ -613,11 +684,25 @@ public class CrmChannelService {
         return result;
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     public ChannelOrder order(String orderId) {
         String tenantId = CrmSupport.requireTenant();
         return toChannelOrder(requireChannelOrderRow(tenantId, orderId));
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public ChannelOrder createOrder(ChannelOrderRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -691,6 +776,15 @@ public class CrmChannelService {
 
     // ---------------------------------------------------------------- 渠道库存上报
 
+    /**
+     * 处理库存，入参依次为dealerId 入参、limit 入参。
+     *
+     * @param dealerId dealerId 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 库存
+     */
     public List<InventoryItem> inventoryReports(String dealerId, String limit) {
         String tenantId = CrmSupport.requireTenant();
         int size = CrmSupport.size(limit);
@@ -711,6 +805,13 @@ public class CrmChannelService {
                 .map(this::toInventory).toList();
     }
 
+    /**
+     * 处理库存，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 库存
+     */
     @Transactional
     public List<InventoryItem> reportInventory(InventoryReportRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -755,6 +856,13 @@ public class CrmChannelService {
 
     // ---------------------------------------------------------------- 渠道门户视图
 
+    /**
+     * 处理相关数据，入参依次为dealerId 入参。
+     *
+     * @param dealerId dealerId 入参
+     *
+     * @return 相关数据
+     */
     public PortalView portal(String dealerId) {
         String tenantId = CrmSupport.requireTenant();
         DealerRow dealer = requireDealerRow(tenantId,

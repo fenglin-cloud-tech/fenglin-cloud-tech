@@ -116,6 +116,13 @@ public class ClnRegistrationController {
                 size));
     }
 
+    /**
+     * 处理相关数据，入参依次为registrationId 入参。
+     *
+     * @param registrationId registrationId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/registrations/{registrationId}")
     @RequirePermission({"cln:registration:read", "cln:registration:self"})
     public ApiResponse<RegistrationView> registration(@PathVariable String registrationId) {

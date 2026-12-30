@@ -79,6 +79,15 @@ public class ScmInventoryService {
 
     // ---------------------------------------------------------------- 仓库与库位
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Warehouse> warehouses(String keyword, String status) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -108,6 +117,13 @@ public class ScmInventoryService {
                 .map(this::toWarehouse).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Warehouse createWarehouse(WarehouseRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -130,6 +146,15 @@ public class ScmInventoryService {
         return requireWarehouseView(tenantId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为仓库标识、请求体。
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Warehouse updateWarehouse(String warehouseId, WarehouseRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -151,6 +176,13 @@ public class ScmInventoryService {
         return requireWarehouseView(tenantId, warehouseId);
     }
 
+    /**
+     * 处理相关数据，入参依次为仓库标识。
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @return 相关数据
+     */
     public List<Location> locations(String warehouseId) {
         String tenantId = ScmSupport.requireTenant();
         requireWarehouseRow(tenantId, warehouseId);
@@ -160,6 +192,15 @@ public class ScmInventoryService {
                 .stream().map(this::toLocation).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为仓库标识、请求体。
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Location createLocation(String warehouseId, LocationRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -185,6 +226,17 @@ public class ScmInventoryService {
                 .orElseThrow(() -> ApiException.notFound("库位不存在：" + id)));
     }
 
+    /**
+     * 更新相关数据，入参依次为仓库标识、locationId 入参、请求体。
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @param locationId locationId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Location updateLocation(String warehouseId, String locationId, LocationRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -207,6 +259,17 @@ public class ScmInventoryService {
 
     // ---------------------------------------------------------------- 物料
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、分类、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param category 分类
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Material> materials(String keyword, String category, String status) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -243,6 +306,13 @@ public class ScmInventoryService {
                 .map(this::toMaterial).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Material createMaterial(MaterialRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -274,6 +344,15 @@ public class ScmInventoryService {
         return toMaterial(created);
     }
 
+    /**
+     * 更新相关数据，入参依次为materialId 入参、请求体。
+     *
+     * @param materialId materialId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Material updateMaterial(String materialId, MaterialRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -362,6 +441,17 @@ public class ScmInventoryService {
         return new StockPage(items, totalRows, currentPage, pageSize, pages);
     }
 
+    /**
+     * 处理相关数据，入参依次为仓库标识、materialId 入参、limit 入参。
+     *
+     * @param warehouseId 仓库标识
+     *
+     * @param materialId materialId 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<StockMovement> movements(String warehouseId, String materialId, String limit) {
         String tenantId = ScmSupport.requireTenant();
         int size = Math.min(Math.max(ScmSupport.size(limit == null ? null : limit), 1), 200);
@@ -394,6 +484,13 @@ public class ScmInventoryService {
 
     // ---------------------------------------------------------------- 出库 / 调拨 / 预留
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public StockMovement issue(IssueRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -413,6 +510,13 @@ public class ScmInventoryService {
         return latestMovement(tenantId, "ISSUE", material.id());
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public List<StockMovement> transfer(TransferRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -440,6 +544,13 @@ public class ScmInventoryService {
         return result;
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Reservation reserve(ReserveRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -467,6 +578,15 @@ public class ScmInventoryService {
         return requireReservationView(tenantId, id);
     }
 
+    /**
+     * 处理相关数据，入参依次为reservationId 入参、请求体。
+     *
+     * @param reservationId reservationId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Reservation releaseReservation(String reservationId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -731,6 +851,15 @@ public class ScmInventoryService {
         return payload;
     }
 
+    /**
+     * 处理相关数据，入参依次为materialId 入参、状态。
+     *
+     * @param materialId materialId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Reservation> reservations(String materialId, String status) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, material_id, material_code, material_name, "
@@ -753,6 +882,19 @@ public class ScmInventoryService {
 
     // ---------------------------------------------------------------- 盘点
 
+    /**
+     * 处理相关数据，入参依次为状态、检索关键字、页码、每页条数。
+     *
+     * @param status 状态
+     *
+     * @param keyword 检索关键字
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public StocktakePage stocktakes(String status, String keyword, String page, String size) {
         String tenantId = ScmSupport.requireTenant();
         int currentPage = ScmSupport.page(page);
@@ -784,11 +926,25 @@ public class ScmInventoryService {
                 stocktakeStatusCounts(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为stocktakeId 入参。
+     *
+     * @param stocktakeId stocktakeId 入参
+     *
+     * @return 相关数据
+     */
     public Stocktake stocktake(String stocktakeId) {
         String tenantId = ScmSupport.requireTenant();
         return toStocktake(requireStocktake(tenantId, stocktakeId), true);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Stocktake createStocktake(StocktakeRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -837,6 +993,13 @@ public class ScmInventoryService {
         return toStocktake(requireStocktake(tenantId, id), true);
     }
 
+    /**
+     * 启动相关数据，入参依次为stocktakeId 入参。
+     *
+     * @param stocktakeId stocktakeId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Stocktake startStocktake(String stocktakeId) {
         String tenantId = ScmSupport.requireTenant();
@@ -857,6 +1020,17 @@ public class ScmInventoryService {
         return toStocktake(requireStocktake(tenantId, stocktakeId), true);
     }
 
+    /**
+     * 统计相关数据，入参依次为stocktakeId 入参、lineId 入参、请求体。
+     *
+     * @param stocktakeId stocktakeId 入参
+     *
+     * @param lineId lineId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Stocktake countLine(String stocktakeId, String lineId, CountRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -887,6 +1061,13 @@ public class ScmInventoryService {
         return toStocktake(requireStocktake(tenantId, stocktakeId), true);
     }
 
+    /**
+     * 处理相关数据，入参依次为stocktakeId 入参。
+     *
+     * @param stocktakeId stocktakeId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Stocktake completeStocktake(String stocktakeId) {
         String tenantId = ScmSupport.requireTenant();
@@ -956,6 +1137,13 @@ public class ScmInventoryService {
 
     // ---------------------------------------------------------------- 安全库存预警
 
+    /**
+     * 处理相关数据，入参依次为状态。
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<StockAlert> alerts(String status) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, material_id, material_code, material_name, "

@@ -67,6 +67,11 @@ public class CrmRetailOmniService {
 
     // ---------------------------------------------------------------- 渠道
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<Channel> channels() {
         String tenantId = CrmSupport.requireTenant();
         return jdbc.query("""
@@ -76,6 +81,13 @@ public class CrmRetailOmniService {
                 .map(this::toChannel).toList();
     }
 
+    /**
+     * 创建渠道，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 渠道
+     */
     @Transactional
     public Channel createChannel(ChannelRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -108,6 +120,15 @@ public class CrmRetailOmniService {
 
     // ---------------------------------------------------------------- 订单查询与接入
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<OmniOrder> orders(String keyword, String status) {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, omni_no, external_order_no, channel_id, "
@@ -133,11 +154,25 @@ public class CrmRetailOmniService {
                 .stream().map(row -> detail(tenantId, row)).toList();
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     public OmniOrder order(String orderId) {
         String tenantId = CrmSupport.requireTenant();
         return detail(tenantId, requireOrder(tenantId, orderId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OmniOrder accept(OmniOrderRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -238,6 +273,15 @@ public class CrmRetailOmniService {
 
     // ---------------------------------------------------------------- 路由与拆单
 
+    /**
+     * 处理路由，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 路由
+     */
     @Transactional
     public OmniOrder route(String orderId, OmniRouteRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -278,6 +322,15 @@ public class CrmRetailOmniService {
         return detail(tenantId, requireOrder(tenantId, order.id()));
     }
 
+    /**
+     * 拆分相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OmniOrder split(String orderId, OmniSplitRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -352,6 +405,15 @@ public class CrmRetailOmniService {
 
     // ---------------------------------------------------------------- 履约与自提
 
+    /**
+     * 处理相关数据，入参依次为fulfillmentId 入参、请求体。
+     *
+     * @param fulfillmentId fulfillmentId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OmniOrder ship(String fulfillmentId, FulfillRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -382,6 +444,13 @@ public class CrmRetailOmniService {
         return detail(tenantId, requireOrder(tenantId, fulfillment.orderId()));
     }
 
+    /**
+     * 处理相关数据，入参依次为fulfillmentId 入参。
+     *
+     * @param fulfillmentId fulfillmentId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OmniOrder readyPickup(String fulfillmentId) {
         String tenantId = CrmSupport.requireTenant();
@@ -403,6 +472,13 @@ public class CrmRetailOmniService {
         return detail(tenantId, requireOrder(tenantId, fulfillment.orderId()));
     }
 
+    /**
+     * 核验相关数据，入参依次为编码。
+     *
+     * @param pickupCode 编码
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OmniOrder verifyPickup(String pickupCode) {
         String tenantId = CrmSupport.requireTenant();

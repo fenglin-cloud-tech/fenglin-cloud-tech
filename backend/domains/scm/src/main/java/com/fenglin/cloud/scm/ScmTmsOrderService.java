@@ -143,6 +143,13 @@ public class ScmTmsOrderService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 明细
+     */
     public TmsOrderDetail detail(String orderId) {
         String tenantId = ScmSupport.requireTenant();
         TmsOrderRow row = requireOrder(tenantId, orderId);
@@ -208,6 +215,13 @@ public class ScmTmsOrderService {
 
     // ---------------------------------------------------------------- 建单与提交
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsOrderDetail create(TmsOrderRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -370,6 +384,17 @@ public class ScmTmsOrderService {
         return detail(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为订单标识、请求体、版本号。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsOrderDetail update(String orderId, TmsOrderRequest request, Integer version) {
         String tenantId = ScmSupport.requireTenant();
@@ -441,6 +466,15 @@ public class ScmTmsOrderService {
         return detail(orderId);
     }
 
+    /**
+     * 提交相关数据，入参依次为订单标识、版本号。
+     *
+     * @param orderId 订单标识
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsOrderDetail submit(String orderId, Integer version) {
         String tenantId = ScmSupport.requireTenant();
@@ -474,6 +508,15 @@ public class ScmTmsOrderService {
 
     // ---------------------------------------------------------------- 确认与取消
 
+    /**
+     * 确认相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsOrderDetail confirm(String orderId, TmsConfirmRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -540,6 +583,19 @@ public class ScmTmsOrderService {
         return detail(orderId);
     }
 
+    /**
+     * 取消相关数据，入参依次为订单标识、变更原因、cancelPlan 入参、版本号。
+     *
+     * @param orderId 订单标识
+     *
+     * @param reason 变更原因
+     *
+     * @param cancelPlan cancelPlan 入参
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsOrderDetail cancel(String orderId, String reason, Boolean cancelPlan, Integer version) {
         String tenantId = ScmSupport.requireTenant();
@@ -589,6 +645,15 @@ public class ScmTmsOrderService {
 
     // ---------------------------------------------------------------- 拆单与镜像
 
+    /**
+     * 拆分相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TmsOrderDetail split(String orderId, TmsSplitRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -775,6 +840,15 @@ public class ScmTmsOrderService {
         }
     }
 
+    /**
+     * 处理订单，入参依次为租户标识、订单标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     public TmsOrderRow requireOrder(String tenantId, String orderId) {
         String resolved = ScmSupport.requireText(orderId, "运输订单");
         return jdbc.query("SELECT id, tenant_id, order_no, source_type, source_ref, source_unique_key, external_ref, "
@@ -795,6 +869,15 @@ public class ScmTmsOrderService {
                         "运输订单不存在：" + orderId));
     }
 
+    /**
+     * 处理行，入参依次为租户标识、订单标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param orderId 订单标识
+     *
+     * @return 行
+     */
     public List<TmsOrderLineRow> lineRows(String tenantId, String orderId) {
         return jdbc.query("SELECT id, tenant_id, order_id, line_no, source_type, source_ref, material_id, "
                 + "material_code, material_name, unit, quantity, unit_weight, unit_volume, package_count, weight, "

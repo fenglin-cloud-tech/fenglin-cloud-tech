@@ -55,6 +55,13 @@ public class EduOpenController {
         return ApiResponse.ok(result);
     }
 
+    /**
+     * 处理学生，入参依次为学生标识。
+     *
+     * @param studentId 学生标识
+     *
+     * @return 学生
+     */
     @GetMapping("/students/{studentId}/status")
     @RequirePermission("edu.student.read")
     public ApiResponse<Object> studentStatus(@PathVariable String studentId) {

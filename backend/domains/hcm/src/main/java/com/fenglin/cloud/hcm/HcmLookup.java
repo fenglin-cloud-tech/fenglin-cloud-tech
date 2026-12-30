@@ -19,6 +19,13 @@ public class HcmLookup {
         this.repository = repository;
     }
 
+    /**
+     * 载入相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public Snapshot load(String tenantId) {
         return load(tenantId, null);
     }
@@ -40,6 +47,9 @@ public class HcmLookup {
         return new Snapshot(tenantId, departments, positions, legalEntities, employees);
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record Snapshot(String tenantId,
                            Map<String, HcmRepository.DepartmentRow> departments,
                            Map<String, HcmRepository.PositionRow> positions,

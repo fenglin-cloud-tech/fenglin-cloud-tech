@@ -17,6 +17,9 @@ import com.fenglin.cloud.common.api.ApiException;
 @Component
 @ConditionalOnProperty(name = "fl.fin.travel.supplier-adapter", havingValue = "mock",
         matchIfMissing = true)
+/**
+ * 财务域模拟差旅供应商适配器组件。
+ */
 public class MockTravelSupplierAdapter implements TravelSupplierAdapter {
 
     private record Agreement(String supplierCode, String supplierName, BigDecimal price) {

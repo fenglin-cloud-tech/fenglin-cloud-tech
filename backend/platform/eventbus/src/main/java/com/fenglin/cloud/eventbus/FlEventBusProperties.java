@@ -36,6 +36,11 @@ public class FlEventBusProperties {
         return enabled;
     }
 
+    /**
+     * 处理相关数据，入参依次为enabled 入参。
+     *
+     * @param enabled enabled 入参
+     */
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
     }
@@ -44,6 +49,11 @@ public class FlEventBusProperties {
         return transport;
     }
 
+    /**
+     * 处理传输，入参依次为传输。
+     *
+     * @param transport 传输
+     */
     public void setTransport(String transport) {
         this.transport = transport;
     }
@@ -52,6 +62,11 @@ public class FlEventBusProperties {
         return inlineFlush;
     }
 
+    /**
+     * 处理相关数据，入参依次为inlineFlush 入参。
+     *
+     * @param inlineFlush inlineFlush 入参
+     */
     public void setInlineFlush(boolean inlineFlush) {
         this.inlineFlush = inlineFlush;
     }
@@ -72,6 +87,9 @@ public class FlEventBusProperties {
         return consumer;
     }
 
+    /**
+     * 事件总线调度：按既定节奏投递或重试。
+     */
     public static class Relay {
         /**
          * 单次抢占批量：写压测 200 VU ≈ 1,400 rps（审计 + 领域事件 ≈ 2 条/请求 ⇒ ≈2,900 条/s），
@@ -102,6 +120,11 @@ public class FlEventBusProperties {
             return batchSize;
         }
 
+        /**
+         * 处理批次，入参依次为批次。
+         *
+         * @param batchSize 批次
+         */
         public void setBatchSize(int batchSize) {
             this.batchSize = batchSize;
         }
@@ -110,6 +133,11 @@ public class FlEventBusProperties {
             return workers;
         }
 
+        /**
+         * 处理相关数据，入参依次为workers 入参。
+         *
+         * @param workers workers 入参
+         */
         public void setWorkers(int workers) {
             this.workers = workers;
         }
@@ -118,6 +146,11 @@ public class FlEventBusProperties {
             return pollInterval;
         }
 
+        /**
+         * 处理相关数据，入参依次为pollInterval 入参。
+         *
+         * @param pollInterval pollInterval 入参
+         */
         public void setPollInterval(long pollInterval) {
             this.pollInterval = pollInterval;
         }
@@ -126,6 +159,11 @@ public class FlEventBusProperties {
             return initialDelay;
         }
 
+        /**
+         * 处理相关数据，入参依次为initialDelay 入参。
+         *
+         * @param initialDelay initialDelay 入参
+         */
         public void setInitialDelay(long initialDelay) {
             this.initialDelay = initialDelay;
         }
@@ -134,6 +172,11 @@ public class FlEventBusProperties {
             return recoverInterval;
         }
 
+        /**
+         * 处理相关数据，入参依次为recoverInterval 入参。
+         *
+         * @param recoverInterval recoverInterval 入参
+         */
         public void setRecoverInterval(long recoverInterval) {
             this.recoverInterval = recoverInterval;
         }
@@ -142,6 +185,11 @@ public class FlEventBusProperties {
             return maxAttempts;
         }
 
+        /**
+         * 处理相关数据，入参依次为maxAttempts 入参。
+         *
+         * @param maxAttempts maxAttempts 入参
+         */
         public void setMaxAttempts(int maxAttempts) {
             this.maxAttempts = maxAttempts;
         }
@@ -150,6 +198,11 @@ public class FlEventBusProperties {
             return backoffMillis;
         }
 
+        /**
+         * 处理相关数据，入参依次为backoffMillis 入参。
+         *
+         * @param backoffMillis backoffMillis 入参
+         */
         public void setBackoffMillis(long backoffMillis) {
             this.backoffMillis = backoffMillis;
         }
@@ -158,6 +211,11 @@ public class FlEventBusProperties {
             return staleMillis;
         }
 
+        /**
+         * 处理相关数据，入参依次为staleMillis 入参。
+         *
+         * @param staleMillis staleMillis 入参
+         */
         public void setStaleMillis(long staleMillis) {
             this.staleMillis = staleMillis;
         }
@@ -166,11 +224,19 @@ public class FlEventBusProperties {
             return source;
         }
 
+        /**
+         * 处理来源，入参依次为来源。
+         *
+         * @param source 来源
+         */
         public void setSource(String source) {
             this.source = source;
         }
     }
 
+    /**
+     * 事件总线域Kafka组件。
+     */
     public static class Kafka {
         private String bootstrapServers = "localhost:9092";
         private String clientId = "fl-eventbus";
@@ -180,6 +246,11 @@ public class FlEventBusProperties {
             return bootstrapServers;
         }
 
+        /**
+         * 处理相关数据，入参依次为bootstrapServers 入参。
+         *
+         * @param bootstrapServers bootstrapServers 入参
+         */
         public void setBootstrapServers(String bootstrapServers) {
             this.bootstrapServers = bootstrapServers;
         }
@@ -188,6 +259,11 @@ public class FlEventBusProperties {
             return clientId;
         }
 
+        /**
+         * 处理客户端，入参依次为客户端。
+         *
+         * @param clientId 客户端
+         */
         public void setClientId(String clientId) {
             this.clientId = clientId;
         }
@@ -196,6 +272,11 @@ public class FlEventBusProperties {
             return timeoutMillis;
         }
 
+        /**
+         * 处理相关数据，入参依次为timeoutMillis 入参。
+         *
+         * @param timeoutMillis timeoutMillis 入参
+         */
         public void setTimeoutMillis(long timeoutMillis) {
             this.timeoutMillis = timeoutMillis;
         }
@@ -212,6 +293,11 @@ public class FlEventBusProperties {
             return subscribers;
         }
 
+        /**
+         * 处理相关数据，入参依次为subscribers 入参。
+         *
+         * @param subscribers subscribers 入参
+         */
         public void setSubscribers(List<String> subscribers) {
             this.subscribers = subscribers == null ? new ArrayList<>() : subscribers;
         }
@@ -220,11 +306,19 @@ public class FlEventBusProperties {
             return timeoutMillis;
         }
 
+        /**
+         * 处理相关数据，入参依次为timeoutMillis 入参。
+         *
+         * @param timeoutMillis timeoutMillis 入参
+         */
         public void setTimeoutMillis(long timeoutMillis) {
             this.timeoutMillis = timeoutMillis;
         }
     }
 
+    /**
+     * 事件总线事件消费者：按 eventId 幂等处理事件。
+     */
     public static class Consumer {
         private int maxAttempts = 3;
         private long backoffMillis = 100;
@@ -233,6 +327,11 @@ public class FlEventBusProperties {
             return maxAttempts;
         }
 
+        /**
+         * 处理相关数据，入参依次为maxAttempts 入参。
+         *
+         * @param maxAttempts maxAttempts 入参
+         */
         public void setMaxAttempts(int maxAttempts) {
             this.maxAttempts = maxAttempts;
         }
@@ -241,6 +340,11 @@ public class FlEventBusProperties {
             return backoffMillis;
         }
 
+        /**
+         * 处理相关数据，入参依次为backoffMillis 入参。
+         *
+         * @param backoffMillis backoffMillis 入参
+         */
         public void setBackoffMillis(long backoffMillis) {
             this.backoffMillis = backoffMillis;
         }

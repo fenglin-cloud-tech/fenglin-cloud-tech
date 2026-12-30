@@ -126,6 +126,13 @@ public class CrmContractService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 明细
+     */
     public Contract detail(String contractId) {
         String tenantId = CrmSupport.requireTenant();
         ContractRow row = requireContract(tenantId, contractId);
@@ -134,6 +141,13 @@ public class CrmContractService {
 
     // ---------------------------------------------------------------- 建档
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract create(ContractRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -222,6 +236,15 @@ public class CrmContractService {
                 installments(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract update(String contractId, ContractRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -308,6 +331,13 @@ public class CrmContractService {
 
     // ---------------------------------------------------------------- 状态机
 
+    /**
+     * 提交相关数据，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract submit(String contractId) {
         String tenantId = CrmSupport.requireTenant();
@@ -365,16 +395,39 @@ public class CrmContractService {
         return toContract(signed, terms(tenantId, contractId), installments(tenantId, contractId));
     }
 
+    /**
+     * 处理相关数据，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract perform(String contractId) {
         return transit(contractId, "SIGNED", "PERFORMING", "开始履约", "CRM_CONTRACT_PERFORM");
     }
 
+    /**
+     * 处理相关数据，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract complete(String contractId) {
         return transit(contractId, "PERFORMING", "COMPLETED", "完成履约", "CRM_CONTRACT_COMPLETE");
     }
 
+    /**
+     * 处理相关数据，入参依次为合同、请求体。
+     *
+     * @param contractId 合同
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contract terminate(String contractId, CrmActionRequest request) {
         String tenantId = CrmSupport.requireTenant();

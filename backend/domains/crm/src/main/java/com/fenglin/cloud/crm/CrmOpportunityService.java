@@ -99,6 +99,13 @@ public class CrmOpportunityService {
                 stageCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为opportunityId 入参。
+     *
+     * @param opportunityId opportunityId 入参
+     *
+     * @return 明细
+     */
     public Opportunity detail(String opportunityId) {
         String tenantId = CrmSupport.requireTenant();
         return toOpportunity(requireOpportunity(tenantId, opportunityId));
@@ -146,6 +153,13 @@ public class CrmOpportunityService {
 
     // ---------------------------------------------------------------- 建档与维护
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Opportunity create(OpportunityRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -187,6 +201,15 @@ public class CrmOpportunityService {
         return toOpportunity(requireOpportunity(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为opportunityId 入参、请求体。
+     *
+     * @param opportunityId opportunityId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Opportunity update(String opportunityId, OpportunityRequest request) {
         String tenantId = CrmSupport.requireTenant();

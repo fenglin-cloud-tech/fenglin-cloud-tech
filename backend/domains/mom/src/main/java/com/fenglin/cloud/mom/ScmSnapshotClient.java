@@ -59,6 +59,11 @@ public class ScmSnapshotClient {
         }
     }
 
+    /**
+     * 同步相关数据。
+     *
+     * @return 相关数据
+     */
     public InventorySyncResult sync() {
         String tenantId = MomSupport.requireTenant();
         if (restClient == null) {

@@ -84,6 +84,13 @@ public class PayController {
         return ApiResponse.ok(masterDataService.salaryItems(keyword, status));
     }
 
+    /**
+     * 创建薪资项目，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 薪资项目
+     */
     @PostMapping("/salary-items")
     @RequirePermission({"pay:salary:write"})
     public ApiResponse<SalaryItem> createSalaryItem(@Valid @RequestBody SalaryItemRequest request) {
@@ -109,12 +116,26 @@ public class PayController {
         return ApiResponse.ok(profileService.profiles(keyword, departmentId, status, page, size));
     }
 
+    /**
+     * 处理档案，入参依次为档案。
+     *
+     * @param profileId 档案
+     *
+     * @return 档案
+     */
     @GetMapping("/profiles/{profileId}")
     @RequirePermission({"pay:read"})
     public ApiResponse<SalaryProfile> profile(@PathVariable String profileId) {
         return ApiResponse.ok(profileService.profile(profileId));
     }
 
+    /**
+     * 创建档案，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 档案
+     */
     @PostMapping("/profiles")
     @RequirePermission({"pay:salary:write"})
     public ApiResponse<SalaryProfile> createProfile(@Valid @RequestBody SalaryProfileRequest request) {
@@ -138,6 +159,13 @@ public class PayController {
         return ApiResponse.ok(masterDataService.socialConfigs(city, status));
     }
 
+    /**
+     * 创建配置，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 配置
+     */
     @PostMapping("/social-configs")
     @RequirePermission({"pay:salary:write"})
     public ApiResponse<SocialConfig> createSocialConfig(@Valid @RequestBody SocialConfigRequest request) {
@@ -186,24 +214,52 @@ public class PayController {
         return ApiResponse.ok(payrollService.batches(period, status, page, size));
     }
 
+    /**
+     * 处理批次，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 批次
+     */
     @GetMapping("/payroll/batches/{batchId}")
     @RequirePermission({"pay:read"})
     public ApiResponse<PayrollBatchDetail> batch(@PathVariable String batchId) {
         return ApiResponse.ok(payrollService.detail(batchId));
     }
 
+    /**
+     * 处理相关数据，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 相关数据
+     */
     @GetMapping("/payroll/batches/{batchId}/items")
     @RequirePermission({"pay:read"})
     public ApiResponse<List<PayrollItem>> items(@PathVariable String batchId) {
         return ApiResponse.ok(payrollService.items(batchId));
     }
 
+    /**
+     * 创建批次，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 批次
+     */
     @PostMapping("/payroll/batches")
     @RequirePermission({"pay:payroll:run"})
     public ApiResponse<PayrollBatch> createBatch(@Valid @RequestBody PayrollBatchRequest request) {
         return ApiResponse.ok(payrollService.create(request));
     }
 
+    /**
+     * 计算相关数据，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 相关数据
+     */
     @PostMapping("/payroll/batches/{batchId}/calculate")
     @RequirePermission({"pay:payroll:run"})
     public ApiResponse<PayrollBatch> calculate(@PathVariable String batchId) {
@@ -231,12 +287,26 @@ public class PayController {
         return ApiResponse.ok(payrollService.lock(batchId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 相关数据
+     */
     @PostMapping("/payroll/batches/{batchId}/payslips")
     @RequirePermission({"pay:payroll:run"})
     public ApiResponse<PayslipIssueResult> issuePayslips(@PathVariable String batchId) {
         return ApiResponse.ok(payslipService.issue(batchId));
     }
 
+    /**
+     * 处理银行文件，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 银行文件
+     */
     @GetMapping("/payroll/batches/{batchId}/bank-file")
     @RequirePermission({"pay:payroll:run"})
     public ApiResponse<BankFile> bankFile(@PathVariable String batchId) {
@@ -255,6 +325,13 @@ public class PayController {
         return ApiResponse.ok(payslipService.list(period, batchId, employeeId, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为payslipId 入参。
+     *
+     * @param payslipId payslipId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/payslips/{payslipId}")
     @RequirePermission({"pay:payslip:read"})
     public ApiResponse<Payslip> payslip(@PathVariable String payslipId) {

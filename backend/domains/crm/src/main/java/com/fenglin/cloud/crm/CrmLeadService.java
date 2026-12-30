@@ -102,6 +102,13 @@ public class CrmLeadService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为leadId 入参。
+     *
+     * @param leadId leadId 入参
+     *
+     * @return 明细
+     */
     public Lead detail(String leadId) {
         String tenantId = CrmSupport.requireTenant();
         return toLead(requireLead(tenantId, leadId));
@@ -109,6 +116,13 @@ public class CrmLeadService {
 
     // ---------------------------------------------------------------- 建档与维护
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Lead create(LeadRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -148,6 +162,15 @@ public class CrmLeadService {
         return toLead(requireLead(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为leadId 入参、请求体。
+     *
+     * @param leadId leadId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Lead update(String leadId, LeadRequest request) {
         String tenantId = CrmSupport.requireTenant();

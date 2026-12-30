@@ -83,6 +83,13 @@ public class StudentController {
         return ApiResponse.ok(studentService.statistics(term, campusId));
     }
 
+    /**
+     * 处理明细，入参依次为学生标识。
+     *
+     * @param studentId 学生标识
+     *
+     * @return 明细
+     */
     @GetMapping("/{studentId}")
     @RequirePermission("edu:student:read")
     public ApiResponse<Object> detail(@PathVariable String studentId) {
@@ -100,6 +107,13 @@ public class StudentController {
                 Map.class, () -> studentService.update(studentId, request, parseVersion(ifMatch))));
     }
 
+    /**
+     * 处理相关数据，入参依次为学生标识。
+     *
+     * @param studentId 学生标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/{studentId}/status")
     @RequirePermission("edu:student:read")
     public ApiResponse<Object> status(@PathVariable String studentId) {

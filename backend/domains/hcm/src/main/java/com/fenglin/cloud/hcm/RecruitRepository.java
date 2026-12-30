@@ -104,12 +104,30 @@ public class RecruitRepository {
         return where.toString();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<RequisitionRow> findRequisition(String tenantId, String id) {
         return jdbc.query("SELECT " + REQUISITION_COLUMNS
                                 + " FROM rec_requisition WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> mapRequisition(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、requisitionNo 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param requisitionNo requisitionNo 入参
+     *
+     * @return 相关数据
+     */
     public boolean requisitionNoExists(String tenantId, String requisitionNo) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM rec_requisition WHERE tenant_id = ? AND requisition_no = ?
@@ -117,6 +135,11 @@ public class RecruitRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertRequisition(RequisitionRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -153,6 +176,15 @@ public class RecruitRepository {
                 Timestamp.from(Instant.now()), tenantId, id, fromStatus);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public int incrementFilledCount(String tenantId, String id) {
         return jdbc.update("""
                 UPDATE rec_requisition SET filled_count = filled_count + 1, updated_at = ?
@@ -217,12 +249,26 @@ public class RecruitRepository {
         return where.toString();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<CandidateRow> findCandidate(String tenantId, String id) {
         return jdbc.query("SELECT " + CANDIDATE_COLUMNS
                                 + " FROM rec_candidate WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> mapCandidate(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertCandidate(CandidateRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -247,6 +293,17 @@ public class RecruitRepository {
                 """, toStage, rejectReason, Timestamp.from(Instant.now()), tenantId, id, fromStage);
     }
 
+    /**
+     * 更新员工，入参依次为租户标识、主键、员工标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 员工
+     */
     public int updateCandidateEmployee(String tenantId, String id, String employeeId) {
         return jdbc.update("""
                 UPDATE rec_candidate SET employee_id = ?, stage = 'HIRED', updated_at = ?
@@ -256,6 +313,15 @@ public class RecruitRepository {
 
     // ---------------------------------------------------------------- 面试
 
+    /**
+     * 查询相关数据，入参依次为租户标识、candidateId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param candidateId candidateId 入参
+     *
+     * @return 相关数据
+     */
     public List<InterviewRow> findInterviews(String tenantId, String candidateId) {
         return jdbc.query("SELECT " + INTERVIEW_COLUMNS
                         + " FROM rec_interview WHERE tenant_id = ? AND candidate_id = ?"
@@ -263,12 +329,30 @@ public class RecruitRepository {
                 (rs, i) -> mapInterview(rs), tenantId, candidateId);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<InterviewRow> findInterview(String tenantId, String id) {
         return jdbc.query("SELECT " + INTERVIEW_COLUMNS
                                 + " FROM rec_interview WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> mapInterview(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、candidateId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param candidateId candidateId 入参
+     *
+     * @return 相关数据
+     */
     public int nextRoundNo(String tenantId, String candidateId) {
         Integer max = jdbc.queryForObject("""
                 SELECT COALESCE(MAX(round_no), 0) FROM rec_interview
@@ -277,6 +361,11 @@ public class RecruitRepository {
         return (max == null ? 0 : max) + 1;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertInterview(InterviewRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -290,6 +379,19 @@ public class RecruitRepository {
                 row.mode(), row.status(), row.feedback(), row.score(), now, now);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、主键、feedback 入参、score 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @param feedback feedback 入参
+     *
+     * @param score score 入参
+     *
+     * @return 相关数据
+     */
     public int completeInterview(String tenantId, String id, String feedback, Integer score) {
         return jdbc.update("""
                 UPDATE rec_interview SET feedback = ?, score = ?, status = 'DONE', updated_at = ?
@@ -299,6 +401,15 @@ public class RecruitRepository {
 
     // ---------------------------------------------------------------- Offer
 
+    /**
+     * 查询相关数据，入参依次为租户标识、candidateId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param candidateId candidateId 入参
+     *
+     * @return 相关数据
+     */
     public List<OfferRow> findOffersByCandidate(String tenantId, String candidateId) {
         return jdbc.query("SELECT " + OFFER_COLUMNS
                         + " FROM rec_offer WHERE tenant_id = ? AND candidate_id = ?"
@@ -323,6 +434,19 @@ public class RecruitRepository {
         return jdbc.query(sql.toString(), (rs, i) -> mapOffer(rs), params.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、scopeLevel 入参、scopePath 入参、状态。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param scopeLevel scopeLevel 入参
+     *
+     * @param scopePath scopePath 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public int countOffers(String tenantId, String scopeLevel, String scopePath, String status) {
         List<Object> params = new ArrayList<>();
         StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM rec_offer o WHERE o.tenant_id = ?");
@@ -348,12 +472,30 @@ public class RecruitRepository {
         }
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<OfferRow> findOffer(String tenantId, String id) {
         return jdbc.query("SELECT " + OFFER_COLUMNS
                                 + " FROM rec_offer WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> mapOffer(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 判断相关数据，入参依次为租户标识、candidateId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param candidateId candidateId 入参
+     *
+     * @return 相关数据
+     */
     public boolean hasActiveOffer(String tenantId, String candidateId) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM rec_offer
@@ -363,6 +505,11 @@ public class RecruitRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertOffer(OfferRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -471,6 +618,9 @@ public class RecruitRepository {
 
     // ---------------------------------------------------------------- 行记录
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record RequisitionRow(String id, String tenantId, String requisitionNo, String title,
                                  String departmentId, String positionId, int headcount,
                                  int filledCount, String employmentType, String status,
@@ -478,6 +628,9 @@ public class RecruitRepository {
                                  LocalDateTime closedAt, String createdBy, Instant createdAt) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record CandidateRow(String id, String tenantId, String requisitionId, String name,
                                String mobile, String email, String source, String stage,
                                String currentCompany, BigDecimal expectedSalary,
@@ -487,12 +640,18 @@ public class RecruitRepository {
                                Instant createdAt) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record InterviewRow(String id, String tenantId, String candidateId, int roundNo,
                                String roundName, String interviewerEmployeeId,
                                LocalDateTime scheduledAt, int durationMinutes, String mode,
                                String status, String feedback, Integer score, Instant createdAt) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record OfferRow(String id, String tenantId, String candidateId, String requisitionId,
                            BigDecimal baseSalary, BigDecimal bonus, String currency, String status,
                            String approverEmployeeId, LocalDateTime approvedAt, String approvalComment,

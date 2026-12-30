@@ -102,6 +102,11 @@ public class SuiteCatalogController {
         return ApiResponse.ok(detail(definition));
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     @PostMapping("/reload")
     @RequirePermission({"admin.suite.write"})
     public ApiResponse<ReloadResult> reload() {

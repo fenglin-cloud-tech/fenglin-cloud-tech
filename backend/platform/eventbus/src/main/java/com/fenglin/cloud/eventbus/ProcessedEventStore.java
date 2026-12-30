@@ -16,6 +16,15 @@ public class ProcessedEventStore {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 判断是否存在相关数据，入参依次为消费者、事件。
+     *
+     * @param consumer 消费者
+     *
+     * @param eventId 事件
+     *
+     * @return 相关数据
+     */
     public boolean exists(String consumer, String eventId) {
         Long count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM consumed_event WHERE consumer = ? AND event_id = ?

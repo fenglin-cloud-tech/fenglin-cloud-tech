@@ -74,6 +74,9 @@ public class IamTokenStatusClient implements TokenStatusClient {
     /** 吊销纪元轮询：任何账号版本变化都会让它增大，从而主动失效本地缓存。 */
     @Scheduled(fixedDelayString = "${fl.gateway.token-status.epoch-poll-ms:500}",
             initialDelayString = "${fl.gateway.token-status.epoch-poll-ms:500}")
+    /**
+     * 刷新相关数据。
+     */
     public void refreshEpoch() {
         Long epoch = fetchEpoch();
         if (epoch == null) {

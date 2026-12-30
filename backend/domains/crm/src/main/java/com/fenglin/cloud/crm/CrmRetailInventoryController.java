@@ -40,36 +40,80 @@ public class CrmRetailInventoryController {
         return ApiResponse.ok(inventoryService.stocks(storeId, skuCode));
     }
 
+    /**
+     * 保存相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping
     @RequirePermission({"crm:inventory:write"})
     public ApiResponse<Stock> upsert(@Valid @RequestBody StockRequest request) {
         return ApiResponse.ok(inventoryService.upsert(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为存储、编码。
+     *
+     * @param storeId 存储
+     *
+     * @param skuCode 编码
+     *
+     * @return 相关数据
+     */
     @GetMapping("/{storeId}/{skuCode}")
     @RequirePermission({"crm:inventory:read"})
     public ApiResponse<Stock> stock(@PathVariable String storeId, @PathVariable String skuCode) {
         return ApiResponse.ok(inventoryService.stock(storeId, skuCode));
     }
 
+    /**
+     * 处理相关数据，入参依次为存储。
+     *
+     * @param storeId 存储
+     *
+     * @return 相关数据
+     */
     @GetMapping("/reconciliations")
     @RequirePermission({"crm:inventory:read"})
     public ApiResponse<List<Recon>> recons(@RequestParam(required = false) String storeId) {
         return ApiResponse.ok(inventoryService.recons(storeId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/reconcile")
     @RequirePermission({"crm:inventory:reconcile"})
     public ApiResponse<Recon> reconcile(@Valid @RequestBody ReconRequest request) {
         return ApiResponse.ok(inventoryService.reconcile(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为reconId 入参。
+     *
+     * @param reconId reconId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/reconciliations/{reconId}")
     @RequirePermission({"crm:inventory:read"})
     public ApiResponse<Recon> recon(@PathVariable String reconId) {
         return ApiResponse.ok(inventoryService.recon(reconId));
     }
 
+    /**
+     * 确认相关数据，入参依次为reconId 入参。
+     *
+     * @param reconId reconId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/reconciliations/{reconId}/confirm")
     @RequirePermission({"crm:inventory:reconcile"})
     public ApiResponse<Recon> confirm(@PathVariable String reconId) {

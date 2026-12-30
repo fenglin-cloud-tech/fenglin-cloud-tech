@@ -92,6 +92,9 @@ public class SuiteInternalController {
         }
     }
 
+    /**
+     * 投影同步请求体，字段与契约 schema 一一对应。
+     */
     public record ProjectionSyncRequest(String suiteCode, String version, JsonNode manifest,
                                         JsonNode configSchema, String checksum,
                                         String signatureKeyId, String status, String replacement) {

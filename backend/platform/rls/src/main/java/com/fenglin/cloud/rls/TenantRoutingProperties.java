@@ -29,6 +29,11 @@ public class TenantRoutingProperties {
         return enabled;
     }
 
+    /**
+     * 处理相关数据，入参依次为enabled 入参。
+     *
+     * @param enabled enabled 入参
+     */
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
     }
@@ -37,6 +42,11 @@ public class TenantRoutingProperties {
         return cacheTtlSeconds;
     }
 
+    /**
+     * 处理缓存，入参依次为缓存。
+     *
+     * @param cacheTtlSeconds 缓存
+     */
     public void setCacheTtlSeconds(int cacheTtlSeconds) {
         this.cacheTtlSeconds = cacheTtlSeconds;
     }
@@ -45,6 +55,11 @@ public class TenantRoutingProperties {
         return cacheMaxEntries;
     }
 
+    /**
+     * 处理缓存，入参依次为缓存。
+     *
+     * @param cacheMaxEntries 缓存
+     */
     public void setCacheMaxEntries(int cacheMaxEntries) {
         this.cacheMaxEntries = cacheMaxEntries;
     }
@@ -53,6 +68,11 @@ public class TenantRoutingProperties {
         return globalConnectionBudget;
     }
 
+    /**
+     * 处理预算，入参依次为预算。
+     *
+     * @param globalConnectionBudget 预算
+     */
     public void setGlobalConnectionBudget(int globalConnectionBudget) {
         this.globalConnectionBudget = globalConnectionBudget;
     }
@@ -61,6 +81,11 @@ public class TenantRoutingProperties {
         return l1MaxConcurrentPerTenant;
     }
 
+    /**
+     * 处理租户，入参依次为租户。
+     *
+     * @param l1MaxConcurrentPerTenant 租户
+     */
     public void setL1MaxConcurrentPerTenant(int l1MaxConcurrentPerTenant) {
         this.l1MaxConcurrentPerTenant = l1MaxConcurrentPerTenant;
     }
@@ -69,6 +94,11 @@ public class TenantRoutingProperties {
         return l2MaxConcurrentPerTenant;
     }
 
+    /**
+     * 处理租户，入参依次为租户。
+     *
+     * @param l2MaxConcurrentPerTenant 租户
+     */
     public void setL2MaxConcurrentPerTenant(int l2MaxConcurrentPerTenant) {
         this.l2MaxConcurrentPerTenant = l2MaxConcurrentPerTenant;
     }
@@ -77,6 +107,11 @@ public class TenantRoutingProperties {
         return acquireTimeout;
     }
 
+    /**
+     * 处理相关数据，入参依次为acquireTimeout 入参。
+     *
+     * @param acquireTimeout acquireTimeout 入参
+     */
     public void setAcquireTimeout(Duration acquireTimeout) {
         this.acquireTimeout = acquireTimeout;
     }
@@ -85,6 +120,11 @@ public class TenantRoutingProperties {
         return l2MaxPools;
     }
 
+    /**
+     * 处理相关数据，入参依次为l2MaxPools 入参。
+     *
+     * @param l2MaxPools l2MaxPools 入参
+     */
     public void setL2MaxPools(int l2MaxPools) {
         this.l2MaxPools = l2MaxPools;
     }
@@ -93,6 +133,11 @@ public class TenantRoutingProperties {
         return l2IdleTimeout;
     }
 
+    /**
+     * 处理相关数据，入参依次为l2IdleTimeout 入参。
+     *
+     * @param l2IdleTimeout l2IdleTimeout 入参
+     */
     public void setL2IdleTimeout(Duration l2IdleTimeout) {
         this.l2IdleTimeout = l2IdleTimeout;
     }
@@ -101,6 +146,11 @@ public class TenantRoutingProperties {
         return l2PoolMaxSize;
     }
 
+    /**
+     * 处理相关数据，入参依次为l2PoolMaxSize 入参。
+     *
+     * @param l2PoolMaxSize l2PoolMaxSize 入参
+     */
     public void setL2PoolMaxSize(int l2PoolMaxSize) {
         this.l2PoolMaxSize = l2PoolMaxSize;
     }
@@ -109,6 +159,11 @@ public class TenantRoutingProperties {
         return secrets;
     }
 
+    /**
+     * 处理相关数据，入参依次为secrets 入参。
+     *
+     * @param secrets secrets 入参
+     */
     public void setSecrets(Map<String, String> secrets) {
         this.secrets = secrets;
     }

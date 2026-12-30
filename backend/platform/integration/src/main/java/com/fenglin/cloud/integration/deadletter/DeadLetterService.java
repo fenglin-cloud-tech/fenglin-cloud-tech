@@ -60,6 +60,13 @@ public class DeadLetterService {
         return row.deadLetterId();
     }
 
+    /**
+     * 处理相关数据，入参依次为死信信件。
+     *
+     * @param deadLetterId 死信信件
+     *
+     * @return 相关数据
+     */
     @Transactional
     public DeadLetterRepository.DeadLetterRow replay(String deadLetterId) {
         String tenantId = TenantContext.requireTenantId();
@@ -87,6 +94,15 @@ public class DeadLetterService {
         return repository.find(tenantId, deadLetterId).orElseThrow();
     }
 
+    /**
+     * 处理相关数据，入参依次为死信信件、变更原因。
+     *
+     * @param deadLetterId 死信信件
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public DeadLetterRepository.DeadLetterRow discard(String deadLetterId, String reason) {
         String tenantId = TenantContext.requireTenantId();

@@ -27,16 +27,37 @@ public class GrcInternalController {
         this.internalService = internalService;
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/contracts")
     public ApiResponse<Map<String, Object>> create(@Valid @RequestBody Map<String, Object> request) {
         return ApiResponse.ok(internalService.createFromCrm(request));
     }
 
+    /**
+     * 获取相关数据，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 相关数据
+     */
     @GetMapping("/contracts/{contractId}")
     public ApiResponse<Map<String, Object>> get(@PathVariable String contractId) {
         return ApiResponse.ok(internalService.submit(contractId));
     }
 
+    /**
+     * 提交相关数据，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 相关数据
+     */
     @PostMapping("/contracts/{contractId}/submit")
     public ApiResponse<Map<String, Object>> submit(@PathVariable String contractId) {
         return ApiResponse.ok(internalService.submit(contractId));
@@ -49,6 +70,13 @@ public class GrcInternalController {
         return ApiResponse.ok(internalService.sign(contractId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 相关数据
+     */
     @PostMapping("/contracts/{contractId}/effective")
     public ApiResponse<Map<String, Object>> effective(@PathVariable String contractId) {
         return ApiResponse.ok(internalService.effective(contractId));

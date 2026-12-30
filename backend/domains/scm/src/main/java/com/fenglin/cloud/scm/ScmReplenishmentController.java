@@ -69,12 +69,26 @@ public class ScmReplenishmentController {
                 size));
     }
 
+    /**
+     * 处理预测，入参依次为预测。
+     *
+     * @param forecastId 预测
+     *
+     * @return 预测
+     */
     @GetMapping("/demand-forecasts/{forecastId}")
     @RequirePermission({"scm:replenish:read"})
     public ApiResponse<DemandForecastDetail> forecast(@PathVariable String forecastId) {
         return ApiResponse.ok(replenishmentService.forecastDetail(forecastId));
     }
 
+    /**
+     * 执行预测，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 预测
+     */
     @PostMapping("/demand-forecasts/run")
     @RequirePermission({"scm:replenish:run"})
     public ApiResponse<DemandForecastDetail> runForecast(@Valid @RequestBody ForecastRunRequest request) {
@@ -213,6 +227,13 @@ public class ScmReplenishmentController {
         return ApiResponse.ok(replenishmentService.scanShortage(request));
     }
 
+    /**
+     * 关闭相关数据，入参依次为alertId 入参。
+     *
+     * @param alertId alertId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/shortage-alerts/{alertId}/close")
     @RequirePermission({"scm:replenish:write"})
     public ApiResponse<ShortageAlert> closeShortageAlert(@PathVariable String alertId) {

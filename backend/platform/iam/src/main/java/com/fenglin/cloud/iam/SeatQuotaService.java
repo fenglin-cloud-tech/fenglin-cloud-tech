@@ -30,10 +30,20 @@ public class SeatQuotaService {
         this.properties = properties;
     }
 
+    /**
+     * 席位用量记录，作为身份与权限域内部传递的数据载体。
+     */
     public record SeatUsage(int activeSeats, int seatQuota, int entitlementVersion,
                             String planCode, String subscriptionStatus, boolean fallback) {
     }
 
+    /**
+     * 处理用量，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 用量
+     */
     public SeatUsage usage(String tenantId) {
         int activeSeats = repository.countSeats(tenantId);
         Optional<TenantEntitlementClient.Snapshot> snapshot = entitlementClient.snapshot(tenantId);
@@ -46,6 +56,11 @@ public class SeatQuotaService {
                 value.subscriptionStatus(), false);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     */
     public void enforce(String tenantId) {
         if (!properties.isSeatEnforcement()) {
             return;

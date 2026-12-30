@@ -89,12 +89,26 @@ public class PmController {
         return ApiResponse.ok(projectService.projects(keyword, status, managerId, page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/projects")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<Project> createProject(@Valid @RequestBody ProjectRequest request) {
         return ApiResponse.ok(projectService.create(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<Project> project(@PathVariable String projectId) {
@@ -108,6 +122,13 @@ public class PmController {
         return ApiResponse.ok(projectService.update(projectId, request));
     }
 
+    /**
+     * 提交相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @PostMapping("/projects/{projectId}/submit")
     @RequirePermission({"pm:project:write"})
     public ApiResponse<Project> submitProject(@PathVariable String projectId) {
@@ -128,6 +149,13 @@ public class PmController {
         return ApiResponse.ok(projectService.reject(projectId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}/charter")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<Charter> charter(@PathVariable String projectId) {
@@ -141,6 +169,13 @@ public class PmController {
         return ApiResponse.ok(projectService.saveCharter(projectId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}/wbs")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<List<WbsNode>> wbs(@PathVariable String projectId) {
@@ -154,6 +189,13 @@ public class PmController {
         return ApiResponse.ok(projectService.createWbs(projectId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}/milestones")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<List<Milestone>> milestones(@PathVariable String projectId) {
@@ -176,6 +218,13 @@ public class PmController {
         return ApiResponse.ok(projectService.reachMilestone(projectId, milestoneId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}/dependencies")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<List<Dependency>> dependencies(@PathVariable String projectId) {
@@ -189,6 +238,13 @@ public class PmController {
         return ApiResponse.ok(projectService.createDependency(projectId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}/baselines")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<List<Baseline>> baselines(@PathVariable String projectId) {
@@ -210,6 +266,13 @@ public class PmController {
         return ApiResponse.ok(projectService.approveBaseline(baselineId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}/resources")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<List<ResourcePlan>> resources(@PathVariable String projectId) {
@@ -223,6 +286,13 @@ public class PmController {
         return ApiResponse.ok(projectService.createResource(projectId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}/budgets")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<List<Budget>> budgets(@PathVariable String projectId) {
@@ -277,18 +347,39 @@ public class PmController {
         return ApiResponse.ok(timesheetService.timesheets(projectId, status, userId, page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/timesheets")
     @RequirePermission({"pm:timesheet:write"})
     public ApiResponse<Timesheet> createTimesheet(@Valid @RequestBody TimesheetRequest request) {
         return ApiResponse.ok(timesheetService.create(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为timesheetId 入参。
+     *
+     * @param timesheetId timesheetId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/timesheets/{timesheetId}")
     @RequirePermission({"pm:timesheet:read"})
     public ApiResponse<Timesheet> timesheet(@PathVariable String timesheetId) {
         return ApiResponse.ok(timesheetService.detail(timesheetId));
     }
 
+    /**
+     * 提交相关数据，入参依次为timesheetId 入参。
+     *
+     * @param timesheetId timesheetId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/timesheets/{timesheetId}/submit")
     @RequirePermission({"pm:timesheet:write"})
     public ApiResponse<Timesheet> submitTimesheet(@PathVariable String timesheetId) {
@@ -383,6 +474,13 @@ public class PmController {
         return ApiResponse.ok(financeService.createCost(projectId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}/revenues")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<List<Revenue>> revenues(@PathVariable String projectId) {
@@ -396,6 +494,13 @@ public class PmController {
         return ApiResponse.ok(financeService.recognizeRevenue(projectId, request));
     }
 
+    /**
+     * 处理发票，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 发票
+     */
     @GetMapping("/projects/{projectId}/invoice-plans")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<List<InvoicePlan>> invoicePlans(@PathVariable String projectId) {
@@ -417,6 +522,13 @@ public class PmController {
         return ApiResponse.ok(financeService.markInvoiceIssued(planId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/projects/{projectId}/profit-loss")
     @RequirePermission({"pm:project:read"})
     public ApiResponse<ProfitLoss> profitLoss(@PathVariable String projectId) {

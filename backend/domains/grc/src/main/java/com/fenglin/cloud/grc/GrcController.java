@@ -90,12 +90,26 @@ public class GrcController {
         return ApiResponse.ok(contractService.overview());
     }
 
+    /**
+     * 处理合同，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 合同
+     */
     @GetMapping("/contracts/{contractId}")
     @RequirePermission({"grc:read"})
     public ApiResponse<ContractDetail> contract(@PathVariable String contractId) {
         return ApiResponse.ok(contractService.detail(contractId));
     }
 
+    /**
+     * 创建合同，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 合同
+     */
     @PostMapping("/contracts")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Contract> createContract(@Valid @RequestBody CreateContractRequest request) {
@@ -132,6 +146,13 @@ public class GrcController {
         return ApiResponse.ok(contractService.sign(contractId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 相关数据
+     */
     @PostMapping("/contracts/{contractId}/perform")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Contract> perform(@PathVariable String contractId) {
@@ -168,6 +189,13 @@ public class GrcController {
 
     // ---------------------------------------------------------------- 履约里程碑
 
+    /**
+     * 处理相关数据，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 相关数据
+     */
     @GetMapping("/contracts/{contractId}/milestones")
     @RequirePermission({"grc:read"})
     public ApiResponse<List<Milestone>> milestones(@PathVariable String contractId) {
@@ -216,6 +244,13 @@ public class GrcController {
         return ApiResponse.ok(reminderService.scan(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为reminderId 入参。
+     *
+     * @param reminderId reminderId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/reminders/{reminderId}/read")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Reminder> readReminder(@PathVariable String reminderId) {
@@ -231,6 +266,13 @@ public class GrcController {
         return ApiResponse.ok(masterDataService.types(keyword, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/types")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<ContractType> createType(@Valid @RequestBody ContractTypeRequest request) {
@@ -254,6 +296,13 @@ public class GrcController {
         return ApiResponse.ok(masterDataService.clauses(keyword, category, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/clauses")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Clause> createClause(@Valid @RequestBody ClauseRequest request) {
@@ -277,12 +326,26 @@ public class GrcController {
         return ApiResponse.ok(masterDataService.templates(keyword, typeId, status));
     }
 
+    /**
+     * 处理相关数据，入参依次为templateId 入参。
+     *
+     * @param templateId templateId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/templates/{templateId}")
     @RequirePermission({"grc:read"})
     public ApiResponse<Template> template(@PathVariable String templateId) {
         return ApiResponse.ok(masterDataService.template(templateId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/templates")
     @RequirePermission({"grc:contract:write"})
     public ApiResponse<Template> createTemplate(@Valid @RequestBody TemplateRequest request) {

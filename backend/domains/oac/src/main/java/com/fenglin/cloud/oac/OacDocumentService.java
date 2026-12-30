@@ -64,6 +64,11 @@ public class OacDocumentService {
 
     // ---------------------------------------------------------------- 文件夹
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<Folder> folders() {
         String tenantId = OacSupport.requireTenant();
         return jdbc.query("""
@@ -81,6 +86,13 @@ public class OacDocumentService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public Folder createFolder(FolderRequest request) {
         String tenantId = OacSupport.requireTenant();
         String name = OacSupport.requireText(request.name(), "文件夹名称", 128);
@@ -114,11 +126,29 @@ public class OacDocumentService {
         return query(folderId, visibility, keyword, page, size);
     }
 
+    /**
+     * 检索相关数据，入参依次为检索关键字、页码、每页条数。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public DocumentPage search(String keyword, String page, String size) {
         String resolved = OacSupport.requireText(keyword, "搜索关键字");
         return query(null, null, resolved, page, size);
     }
 
+    /**
+     * 处理明细，入参依次为文档。
+     *
+     * @param documentId 文档
+     *
+     * @return 明细
+     */
     public DocumentDetail detail(String documentId) {
         String tenantId = OacSupport.requireTenant();
         DocumentRow row = require(tenantId, documentId);
@@ -134,6 +164,13 @@ public class OacDocumentService {
                 attachments);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public DocumentDetail create(DocumentRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -159,6 +196,15 @@ public class OacDocumentService {
         return detail(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为文档、请求体。
+     *
+     * @param documentId 文档
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public DocumentDetail update(String documentId, DocumentRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -196,6 +242,13 @@ public class OacDocumentService {
         return detail(documentId);
     }
 
+    /**
+     * 处理相关数据，入参依次为文档。
+     *
+     * @param documentId 文档
+     *
+     * @return 相关数据
+     */
     public List<DocumentVersion> versions(String documentId) {
         String tenantId = OacSupport.requireTenant();
         requireReadable(require(tenantId, documentId));
@@ -211,6 +264,15 @@ public class OacDocumentService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为文档、versionNo 入参。
+     *
+     * @param documentId 文档
+     *
+     * @param versionNo versionNo 入参
+     *
+     * @return 相关数据
+     */
     public DocumentVersion version(String documentId, int versionNo) {
         String tenantId = OacSupport.requireTenant();
         requireReadable(require(tenantId, documentId));

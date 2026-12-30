@@ -52,6 +52,15 @@ public class AuthService {
         this.subscriptionGuard = subscriptionGuard;
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体、ip 入参。
+     *
+     * @param request 请求体
+     *
+     * @param ip ip 入参
+     *
+     * @return 相关数据
+     */
     public IamDtos.LoginResponse login(IamDtos.LoginRequest request, String ip) {
         String clientId = (request.clientId() == null || request.clientId().isBlank())
                 ? "fl-work" : request.clientId();
@@ -244,6 +253,15 @@ public class AuthService {
         return new IamDtos.TokenEpochResponse(repository.tokenEpoch());
     }
 
+    /**
+     * 处理租户，入参依次为租户标识、ip 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param ip ip 入参
+     *
+     * @return 租户
+     */
     public IamDtos.SwitchTenantResponse switchTenant(String tenantId, String ip) {
         String userId = TenantContext.userId();
         if (userId == null) {
@@ -271,6 +289,11 @@ public class AuthService {
                 membership.roles(), List.copyOf(permissions));
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public IamDtos.MeResponse me() {
         if (TenantContext.userId() == null) {
             throw ApiException.unauthorized("登录态缺失");
@@ -281,6 +304,11 @@ public class AuthService {
                 List.copyOf(TenantContext.roles()), List.copyOf(TenantContext.permissions()));
     }
 
+    /**
+     * 处理租户。
+     *
+     * @return 租户
+     */
     public List<IamDtos.UserListItem> usersOfCurrentTenant() {
         String tenantId = TenantContext.tenantId();
         if (tenantId == null || tenantId.isBlank()) {

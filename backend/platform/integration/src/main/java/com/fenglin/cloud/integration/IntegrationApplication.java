@@ -19,6 +19,11 @@ import com.fenglin.cloud.common.config.EnableFlCommon;
 @EnableConfigurationProperties(IntegrationProperties.class)
 public class IntegrationApplication {
 
+    /**
+     * 处理相关数据，入参依次为args 入参。
+     *
+     * @param args args 入参
+     */
     public static void main(String[] args) {
         SpringApplication.run(IntegrationApplication.class, args);
     }

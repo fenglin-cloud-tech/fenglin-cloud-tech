@@ -24,6 +24,9 @@ public class PaymentChannelRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 订单记录，作为计费域内部传递的数据载体。
+     */
     public record OrderRow(String orderId, String tenantId, String billId, String channel,
                            String mode, BigDecimal amount, String currency, String status,
                            String payUrl, String prepayRef, String instruction,
@@ -31,18 +34,31 @@ public class PaymentChannelRepository {
                            Instant createdAt, Instant updatedAt) {
     }
 
+    /**
+     * 计费记录，作为计费域内部传递的数据载体。
+     */
     public record CallbackRow(String callbackId, String channel, String channelCallbackId,
                               String orderId, String tenantId, boolean verified, boolean processed,
                               BigDecimal amount, String transactionId, String result,
                               String payload, Instant createdAt) {
     }
 
+    /**
+     * 计费记录，作为计费域内部传递的数据载体。
+     */
     public record ReconciliationRow(String reconciliationId, String channel, String billDate,
                                     int statementCount, int matchedCount, int onlyLocalCount,
                                     int onlyChannelCount, int mismatchCount, String status,
                                     String detailJson, Instant createdAt) {
     }
 
+    /**
+     * 查询相关数据，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 相关数据
+     */
     public Optional<OrderRow> find(String orderId) {
         return jdbc.query("SELECT order_id, tenant_id, bill_id, channel, mode, amount, currency, status, pay_url, "
                 + "prepay_ref, instruction, idempotency_key, expire_at, created_by, created_at, "
@@ -50,6 +66,15 @@ public class PaymentChannelRepository {
                 (rs, i) -> mapOrder(rs), orderId).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为billId 入参、幂等密钥。
+     *
+     * @param billId billId 入参
+     *
+     * @param idempotencyKey 幂等密钥
+     *
+     * @return 相关数据
+     */
     public Optional<OrderRow> findByIdem(String billId, String idempotencyKey) {
         return jdbc.query("""
                         SELECT order_id, tenant_id, bill_id, channel, mode, amount, currency, status, pay_url,
@@ -58,6 +83,17 @@ public class PaymentChannelRepository {
                         """, (rs, i) -> mapOrder(rs), billId, idempotencyKey).stream().findFirst();
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、offset 入参、limit 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param offset offset 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<OrderRow> list(String tenantId, int offset, int limit) {
         return jdbc.query("""
                 SELECT order_id, tenant_id, bill_id, channel, mode, amount, currency, status, pay_url, prepay_ref,
@@ -66,6 +102,17 @@ public class PaymentChannelRepository {
                 """, (rs, i) -> mapOrder(rs), tenantId, limit, offset);
     }
 
+    /**
+     * 处理相关数据，入参依次为渠道、起始时间、截止时间。
+     *
+     * @param channel 渠道
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 相关数据
+     */
     public List<OrderRow> paid(String channel, Instant from, Instant to) {
         return jdbc.query("""
                 SELECT order_id, tenant_id, bill_id, channel, mode, amount, currency, status, pay_url, prepay_ref,
@@ -75,6 +122,11 @@ public class PaymentChannelRepository {
                 """, (rs, i) -> mapOrder(rs), channel, Timestamp.from(from), Timestamp.from(to));
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insert(OrderRow row) {
         jdbc.update("""
                 INSERT INTO payment_order (order_id, tenant_id, bill_id, channel, mode, amount,
@@ -88,6 +140,17 @@ public class PaymentChannelRepository {
                 Timestamp.from(row.createdAt()), Timestamp.from(row.updatedAt()));
     }
 
+    /**
+     * 更新相关数据，入参依次为订单标识、状态、prepayRef 入参、now 入参。
+     *
+     * @param orderId 订单标识
+     *
+     * @param status 状态
+     *
+     * @param prepayRef prepayRef 入参
+     *
+     * @param now now 入参
+     */
     public void updateStatus(String orderId, String status, String prepayRef, Instant now) {
         jdbc.update("""
                 UPDATE payment_order SET status = ?, prepay_ref = COALESCE(?, prepay_ref),
@@ -95,6 +158,13 @@ public class PaymentChannelRepository {
                 """, status, prepayRef, Timestamp.from(now), orderId);
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     *
+     * @return 相关数据
+     */
     public boolean insertCallback(CallbackRow row) {
         try {
             jdbc.update("""
@@ -112,6 +182,15 @@ public class PaymentChannelRepository {
         }
     }
 
+    /**
+     * 查询相关数据，入参依次为渠道、渠道。
+     *
+     * @param channel 渠道
+     *
+     * @param channelCallbackId 渠道
+     *
+     * @return 相关数据
+     */
     public Optional<CallbackRow> findCallback(String channel, String channelCallbackId) {
         return jdbc.query("""
                         SELECT callback_id, channel, channel_callback_id, order_id, tenant_id, verified, processed,
@@ -128,6 +207,11 @@ public class PaymentChannelRepository {
                 """, processed, result, channel, channelCallbackId);
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertReconciliation(ReconciliationRow row) {
         jdbc.update("""
                 INSERT INTO payment_reconciliation (reconciliation_id, channel, bill_date,
@@ -140,6 +224,15 @@ public class PaymentChannelRepository {
                 Timestamp.from(row.createdAt()));
     }
 
+    /**
+     * 查询相关数据，入参依次为渠道、billDate 入参。
+     *
+     * @param channel 渠道
+     *
+     * @param billDate billDate 入参
+     *
+     * @return 相关数据
+     */
     public Optional<ReconciliationRow> findReconciliation(String channel, String billDate) {
         return jdbc.query("""
                         SELECT reconciliation_id, channel, bill_date, statement_count, matched_count,

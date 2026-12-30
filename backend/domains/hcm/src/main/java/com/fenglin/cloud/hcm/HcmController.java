@@ -91,18 +91,39 @@ public class HcmController {
         return ApiResponse.ok(orgService.updateDepartment(departmentId, request));
     }
 
+    /**
+     * 停用相关数据，入参依次为departmentId 入参。
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @return 相关数据
+     */
     @DeleteMapping("/departments/{departmentId}")
     @RequirePermission({"hcm:org:write"})
     public ApiResponse<Department> disableDepartment(@PathVariable String departmentId) {
         return ApiResponse.ok(orgService.disableDepartment(departmentId));
     }
 
+    /**
+     * 处理相关数据，入参依次为检索关键字。
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     @GetMapping("/positions")
     @RequirePermission({"hcm:read"})
     public ApiResponse<List<Position>> positions(@RequestParam(required = false) String keyword) {
         return ApiResponse.ok(orgService.positions(keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/positions")
     @RequirePermission({"hcm:org:write"})
     public ApiResponse<Position> createPosition(@Valid @RequestBody CreatePositionRequest request) {
@@ -116,6 +137,13 @@ public class HcmController {
         return ApiResponse.ok(orgService.updatePosition(positionId, request));
     }
 
+    /**
+     * 停用相关数据，入参依次为positionId 入参。
+     *
+     * @param positionId positionId 入参
+     *
+     * @return 相关数据
+     */
     @DeleteMapping("/positions/{positionId}")
     @RequirePermission({"hcm:org:write"})
     public ApiResponse<Position> disablePosition(@PathVariable String positionId) {
@@ -129,6 +157,13 @@ public class HcmController {
         return ApiResponse.ok(orgService.headcounts(departmentId));
     }
 
+    /**
+     * 保存相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PutMapping("/headcount")
     @RequirePermission({"hcm:org:write"})
     public ApiResponse<Headcount> upsertHeadcount(@Valid @RequestBody HeadcountRequest request) {
@@ -148,12 +183,26 @@ public class HcmController {
         return ApiResponse.ok(employeeService.employees(keyword, departmentId, status, page, size));
     }
 
+    /**
+     * 处理员工，入参依次为员工标识。
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 员工
+     */
     @GetMapping("/employees/{employeeId}")
     @RequirePermission({"hcm:read"})
     public ApiResponse<EmployeeDetail> employee(@PathVariable String employeeId) {
         return ApiResponse.ok(employeeService.detail(employeeId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/employees")
     @RequirePermission({"hcm:employee:write"})
     public ApiResponse<EmployeeDetail> onboard(@Valid @RequestBody OnboardRequest request) {
@@ -182,12 +231,26 @@ public class HcmController {
         return ApiResponse.ok(employeeService.offboard(employeeId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为员工标识。
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/employees/{employeeId}/timeline")
     @RequirePermission({"hcm:read"})
     public ApiResponse<Timeline> timeline(@PathVariable String employeeId) {
         return ApiResponse.ok(employeeService.timeline(employeeId));
     }
 
+    /**
+     * 处理相关数据，入参依次为员工标识。
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/employees/{employeeId}/contracts")
     @RequirePermission({"hcm:read"})
     public ApiResponse<List<Contract>> contracts(@PathVariable String employeeId) {

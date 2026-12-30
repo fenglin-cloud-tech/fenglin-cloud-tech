@@ -45,6 +45,13 @@ public class AiRiskController {
         return ApiResponse.ok(riskService.churnScores(level, keyword));
     }
 
+    /**
+     * 处理相关数据，入参依次为客户标识。
+     *
+     * @param customerId 客户标识
+     *
+     * @return 相关数据
+     */
     @GetMapping("/churn/{customerId}")
     @RequirePermission({"ai:risk:read"})
     public ApiResponse<ChurnScore> churnScore(@PathVariable String customerId) {
@@ -80,6 +87,13 @@ public class AiRiskController {
         return ApiResponse.ok(riskService.alerts(status, riskType));
     }
 
+    /**
+     * 处理相关数据，入参依次为alertId 入参。
+     *
+     * @param alertId alertId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/alerts/{alertId}/ack")
     @RequirePermission({"ai:risk:read"})
     public ApiResponse<RiskAlert> ack(@PathVariable String alertId) {

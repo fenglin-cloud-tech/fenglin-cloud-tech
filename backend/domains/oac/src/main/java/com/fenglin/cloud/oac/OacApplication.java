@@ -12,6 +12,11 @@ import com.fenglin.cloud.common.config.EnableFlCommon;
 @EnableFlCommon
 public class OacApplication {
 
+    /**
+     * 处理相关数据，入参依次为args 入参。
+     *
+     * @param args args 入参
+     */
     public static void main(String[] args) {
         SpringApplication.run(OacApplication.class, args);
     }

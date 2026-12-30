@@ -84,6 +84,11 @@ public class ExpenseController {
         return ApiResponse.ok(employeeService.view());
     }
 
+    /**
+     * 处理元数据。
+     *
+     * @return 元数据
+     */
     @AuthenticatedEndpoint
     @GetMapping({"/api/v1/expense/meta", "/api/expense/meta"})
     public ApiResponse<Map<String, String>> meta() {
@@ -184,6 +189,13 @@ public class ExpenseController {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
+    /**
+     * 提交相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping({"/api/v1/expense/reports", "/api/expense/reports"})
     @RequirePermission({"expense.report.submit"})
     public ApiResponse<ReportView> submit(@Valid @RequestBody SubmitRequest request) {
@@ -301,6 +313,11 @@ public class ExpenseController {
         return value != null && !value.isBlank();
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     @GetMapping({"/api/v1/expense/summary", "/api/expense/summary"})
     @RequirePermission({"expense.report.read"})
     public ApiResponse<Summary> summary() {
@@ -325,6 +342,9 @@ public class ExpenseController {
         return tenantId;
     }
 
+    /**
+     * 费用报销视图对象，仅承载对外展示字段。
+     */
     public record ReportView(String id, String reportNo, String applicant, BigDecimal amount,
                              String currency, String category, String status, String submittedAt) {
     }
@@ -333,12 +353,18 @@ public class ExpenseController {
     public record ReportPage(List<ReportView> items, long total, int page, int size, int pages) {
     }
 
+    /**
+     * 费用报销请求体，字段与契约 schema 一一对应。
+     */
     public record SubmitRequest(BigDecimal amount, String currency, String category, String remark,
                                 String projectId, String employeeId, String departmentId,
                                 String departmentName, String costCenter, String managerId,
                                 String managerName, String approverId) {
     }
 
+    /**
+     * 费用报销记录，作为费用报销域内部传递的数据载体。
+     */
     public record Summary(long count, long pending, BigDecimal totalAmount) {
     }
 }

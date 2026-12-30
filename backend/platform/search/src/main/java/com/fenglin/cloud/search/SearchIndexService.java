@@ -26,6 +26,15 @@ public class SearchIndexService {
         this.repository = repository;
     }
 
+    /**
+     * 保存相关数据，入参依次为doc 入参、partial 入参。
+     *
+     * @param doc doc 入参
+     *
+     * @param partial partial 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Outcome upsert(SearchDocumentRecord doc, boolean partial) {
         SearchIndexDef def = repository.findIndexDef(doc.type())
@@ -66,6 +75,19 @@ public class SearchIndexService {
         return new Outcome(true, resolved.version(), false);
     }
 
+    /**
+     * 删除相关数据，入参依次为租户标识、docId 入参、类型、版本号。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param docId docId 入参
+     *
+     * @param type 类型
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Outcome delete(String tenantId, String docId, String type, long version) {
         SearchDocumentRecord existing = repository.findDocumentForUpdate(tenantId, docId)
@@ -83,6 +105,15 @@ public class SearchIndexService {
         return new Outcome(true, tombstoneVersion, false);
     }
 
+    /**
+     * 刷新相关数据，入参依次为租户标识、docId 入参、doc 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param docId docId 入参
+     *
+     * @param doc doc 入参
+     */
     public void refreshTokens(String tenantId, String docId, SearchDocumentRecord doc) {
         repository.updateTokens(tenantId, docId, tokens(doc), SearchText.latinTokens(doc.title()));
     }
@@ -135,6 +166,9 @@ public class SearchIndexService {
         return value == null ? "" : value;
     }
 
+    /**
+     * 统一搜索记录，作为统一搜索域内部传递的数据载体。
+     */
     public record Outcome(boolean indexed, long version, boolean stale) {
     }
 }

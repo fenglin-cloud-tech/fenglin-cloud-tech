@@ -41,16 +41,37 @@ public class FinInternalController {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 处理发票订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 发票订单
+     */
     @PostMapping("/ar/invoices/from-order")
     public ApiResponse<ArInvoice> invoiceFromOrder(@Valid @RequestBody OrderInvoiceRequest request) {
         return ApiResponse.ok(crossDomainService.invoiceFromOrder(request));
     }
 
+    /**
+     * 处理订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @PostMapping("/ar/receipts/from-order")
     public ApiResponse<ArReceipt> receiptFromOrder(@Valid @RequestBody OrderReceiptRequest request) {
         return ApiResponse.ok(crossDomainService.receiptFromOrder(request));
     }
 
+    /**
+     * 处理预算，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 预算
+     */
     @PostMapping("/budget/commit")
     public ApiResponse<BudgetCommitResult> commitBudget(@Valid @RequestBody BudgetCommitRequest request) {
         return ApiResponse.ok(crossDomainService.commitBudget(request));

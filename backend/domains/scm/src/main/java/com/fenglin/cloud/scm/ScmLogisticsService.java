@@ -120,6 +120,15 @@ public class ScmLogisticsService {
 
     // ---------------------------------------------------------------- 承运商与线路
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Carrier> carriers(String keyword, String status) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -146,6 +155,13 @@ public class ScmLogisticsService {
                 .stream().map(this::toCarrier).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Carrier createCarrier(CarrierRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -175,6 +191,15 @@ public class ScmLogisticsService {
         return carrier(tenantId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为carrierId 入参、请求体。
+     *
+     * @param carrierId carrierId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Carrier updateCarrier(String carrierId, CarrierRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -201,6 +226,13 @@ public class ScmLogisticsService {
         return carrier(tenantId, carrierId);
     }
 
+    /**
+     * 处理相关数据，入参依次为carrierId 入参。
+     *
+     * @param carrierId carrierId 入参
+     *
+     * @return 相关数据
+     */
     public List<CarrierLane> lanes(String carrierId) {
         String tenantId = ScmSupport.requireTenant();
         requireCarrier(tenantId, carrierId);
@@ -221,6 +253,15 @@ public class ScmLogisticsService {
                 .map(this::toLane).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为carrierId 入参、请求体。
+     *
+     * @param carrierId carrierId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CarrierLane createLane(String carrierId, CarrierLaneRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -302,6 +343,13 @@ public class ScmLogisticsService {
                 statusCounts(tenantId, "scm_transport_plan", PLAN_STATUSES));
     }
 
+    /**
+     * 处理明细，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 明细
+     */
     public TransportPlanDetail planDetail(String planId) {
         String tenantId = ScmSupport.requireTenant();
         PlanRow row = requirePlan(tenantId, planId);
@@ -456,6 +504,15 @@ public class ScmLogisticsService {
         return toShipment(requireShipment(tenantId, shipmentId));
     }
 
+    /**
+     * 取消相关数据，入参依次为planId 入参、变更原因。
+     *
+     * @param planId planId 入参
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TransportPlan cancelPlan(String planId, String reason) {
         String tenantId = ScmSupport.requireTenant();
@@ -515,6 +572,13 @@ public class ScmLogisticsService {
                 statusCounts(tenantId, "scm_shipment", SHIPMENT_STATUSES));
     }
 
+    /**
+     * 处理明细，入参依次为shipmentId 入参。
+     *
+     * @param shipmentId shipmentId 入参
+     *
+     * @return 明细
+     */
     public ShipmentDetail shipmentDetail(String shipmentId) {
         String tenantId = ScmSupport.requireTenant();
         ShipmentRow row = requireShipment(tenantId, shipmentId);
@@ -522,6 +586,15 @@ public class ScmLogisticsService {
                 tracks(tenantId, shipmentId), exceptions(null, shipmentId, null));
     }
 
+    /**
+     * 新增相关数据，入参依次为shipmentId 入参、请求体。
+     *
+     * @param shipmentId shipmentId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ShipmentTrack addTrack(String shipmentId, ShipmentTrackRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -540,6 +613,15 @@ public class ScmLogisticsService {
                 .findFirst().orElseThrow(() -> ApiException.notFound("轨迹节点不存在"));
     }
 
+    /**
+     * 处理相关数据，入参依次为shipmentId 入参、请求体。
+     *
+     * @param shipmentId shipmentId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Shipment depart(String shipmentId, ShipmentDepartRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -653,6 +735,17 @@ public class ScmLogisticsService {
 
     // ---------------------------------------------------------------- 运费结算与对账
 
+    /**
+     * 处理相关数据，入参依次为状态、carrierId 入参、periodNo 入参。
+     *
+     * @param status 状态
+     *
+     * @param carrierId carrierId 入参
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @return 相关数据
+     */
     public List<FreightSettlement> settlements(String status, String carrierId, String periodNo) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, settlement_no, carrier_id, carrier_name, "
@@ -679,6 +772,13 @@ public class ScmLogisticsService {
                 .stream().map(this::toSettlement).toList();
     }
 
+    /**
+     * 处理明细，入参依次为settlementId 入参。
+     *
+     * @param settlementId settlementId 入参
+     *
+     * @return 明细
+     */
     public FreightSettlementDetail settlementDetail(String settlementId) {
         String tenantId = ScmSupport.requireTenant();
         SettlementRow row = requireSettlement(tenantId, settlementId);
@@ -850,6 +950,17 @@ public class ScmLogisticsService {
 
     // ---------------------------------------------------------------- 运输异常与赔付
 
+    /**
+     * 处理相关数据，入参依次为状态、shipmentId 入参、类型。
+     *
+     * @param status 状态
+     *
+     * @param shipmentId shipmentId 入参
+     *
+     * @param type 类型
+     *
+     * @return 相关数据
+     */
     public List<TransportException> exceptions(String status, String shipmentId, String type) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT e.*, (SELECT s.carrier_name FROM scm_shipment s"
@@ -874,6 +985,13 @@ public class ScmLogisticsService {
                 .stream().map(this::toException).toList();
     }
 
+    /**
+     * 处理异常，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 异常
+     */
     @Transactional
     public TransportException raiseException(TransportExceptionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -933,6 +1051,13 @@ public class ScmLogisticsService {
         return toException(requireException(tenantId, exceptionId));
     }
 
+    /**
+     * 关闭异常，入参依次为异常。
+     *
+     * @param exceptionId 异常
+     *
+     * @return 异常
+     */
     @Transactional
     public TransportException closeException(String exceptionId) {
         String tenantId = ScmSupport.requireTenant();

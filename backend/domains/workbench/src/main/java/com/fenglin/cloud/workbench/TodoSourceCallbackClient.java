@@ -55,6 +55,19 @@ public class TodoSourceCallbackClient {
         this.timeoutMillis = Math.max(500, timeoutMillis);
     }
 
+    /**
+     * 处理相关数据，入参依次为待办、action 入参、说明、resolution 入参。
+     *
+     * @param todo 待办
+     *
+     * @param action action 入参
+     *
+     * @param comment 说明
+     *
+     * @param resolution resolution 入参
+     *
+     * @return 相关数据
+     */
     public Result complete(TodoRow todo, String action, String comment, Map<String, Object> resolution) {
         if ("stub".equals(mode)) {
             return stubFail
@@ -114,6 +127,9 @@ public class TodoSourceCallbackClient {
         return value;
     }
 
+    /**
+     * 统一工作台记录，作为统一工作台域内部传递的数据载体。
+     */
     public record Result(boolean ok, String status, long businessVersion, String message) {
     }
 }

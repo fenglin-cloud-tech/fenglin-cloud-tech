@@ -54,6 +54,11 @@ public class ScmCustomerDirectory {
                 .requestInterceptor(new ServiceAuthInterceptor(tokenService)).build();
     }
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<TmsCustomer> customers() {
         String tenantId = ScmSupport.requireTenant();
         Map<String, TmsCustomer> merged = new LinkedHashMap<>();

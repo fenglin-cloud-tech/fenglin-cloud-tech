@@ -100,12 +100,26 @@ public class EamFacilityController {
         return ApiResponse.ok(spaceService.buildings(keyword, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/buildings")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<Building> createBuilding(@Valid @RequestBody BuildingRequest request) {
         return ApiResponse.ok(spaceService.createBuilding(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为buildingId 入参。
+     *
+     * @param buildingId buildingId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/buildings/{buildingId}")
     @RequirePermission({"eam:facility:read"})
     public ApiResponse<BuildingDetail> building(@PathVariable String buildingId) {
@@ -119,6 +133,13 @@ public class EamFacilityController {
         return ApiResponse.ok(spaceService.floors(buildingId, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/floors")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<Floor> createFloor(@Valid @RequestBody FloorRequest request) {
@@ -134,6 +155,13 @@ public class EamFacilityController {
         return ApiResponse.ok(spaceService.rooms(buildingId, floorId, roomType, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/rooms")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<Room> createRoom(@Valid @RequestBody RoomRequest request) {
@@ -152,6 +180,13 @@ public class EamFacilityController {
         return ApiResponse.ok(spaceService.workstations(buildingId, floorId, status, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/workstations")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<Workstation> createWorkstation(@Valid @RequestBody WorkstationRequest request) {
@@ -165,12 +200,26 @@ public class EamFacilityController {
         return ApiResponse.ok(spaceService.assign(workstationId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为workstationId 入参。
+     *
+     * @param workstationId workstationId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/workstations/{workstationId}/release")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<Workstation> release(@PathVariable String workstationId) {
         return ApiResponse.ok(spaceService.release(workstationId));
     }
 
+    /**
+     * 处理相关数据，入参依次为buildingId 入参。
+     *
+     * @param buildingId buildingId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/occupancy")
     @RequirePermission({"eam:facility:read"})
     public ApiResponse<Occupancy> occupancy(@RequestParam(required = false) String buildingId) {
@@ -188,6 +237,13 @@ public class EamFacilityController {
         return ApiResponse.ok(bookingService.meetingRooms(keyword, buildingId, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/meeting-rooms")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<MeetingRoom> createMeetingRoom(@Valid @RequestBody MeetingRoomRequest request) {
@@ -204,12 +260,26 @@ public class EamFacilityController {
         return ApiResponse.ok(bookingService.bookings(roomId, date, status, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为bookingId 入参。
+     *
+     * @param bookingId bookingId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/bookings/{bookingId}")
     @RequirePermission({"eam:facility:read"})
     public ApiResponse<Booking> booking(@PathVariable String bookingId) {
         return ApiResponse.ok(bookingService.bookingDetail(bookingId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/bookings")
     @RequirePermission({"eam:facility:book"})
     public ApiResponse<Booking> book(@Valid @RequestBody BookingRequest request) {
@@ -234,6 +304,13 @@ public class EamFacilityController {
         return ApiResponse.ok(accessService.rules(subjectId, buildingId, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/access-rules")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<AccessRule> createAccessRule(@Valid @RequestBody AccessRuleRequest request) {
@@ -251,6 +328,13 @@ public class EamFacilityController {
         return ApiResponse.ok(accessService.records(subjectId, buildingId, result, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/access-records")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<AccessRecord> simulateAccess(@Valid @RequestBody AccessRequest request) {
@@ -269,18 +353,39 @@ public class EamFacilityController {
         return ApiResponse.ok(visitorService.visitors(keyword, status, date, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为visitorId 入参。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/visitors/{visitorId}")
     @RequirePermission({"eam:visitor:read"})
     public ApiResponse<Visitor> visitor(@PathVariable String visitorId) {
         return ApiResponse.ok(visitorService.visitor(visitorId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/visitors")
     @RequirePermission({"eam:visitor:write"})
     public ApiResponse<Visitor> createVisitor(@Valid @RequestBody VisitorRequest request) {
         return ApiResponse.ok(visitorService.create(request));
     }
 
+    /**
+     * 登记相关数据，入参依次为visitorId 入参。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/visitors/{visitorId}/register")
     @RequirePermission({"eam:visitor:write"})
     public ApiResponse<Visitor> registerVisitor(@PathVariable String visitorId) {
@@ -294,6 +399,13 @@ public class EamFacilityController {
         return ApiResponse.ok(visitorService.checkIn(visitorId, request));
     }
 
+    /**
+     * 校验相关数据，入参依次为visitorId 入参。
+     *
+     * @param visitorId visitorId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/visitors/{visitorId}/check-out")
     @RequirePermission({"eam:visitor:write"})
     public ApiResponse<Visitor> checkOutVisitor(@PathVariable String visitorId) {
@@ -318,6 +430,13 @@ public class EamFacilityController {
         return ApiResponse.ok(energyService.meters(keyword, meterType, buildingId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/energy-meters")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<EnergyMeter> createEnergyMeter(@Valid @RequestBody EnergyMeterRequest request) {
@@ -367,12 +486,26 @@ public class EamFacilityController {
                 page, size));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @GetMapping("/work-orders/{orderId}")
     @RequirePermission({"eam:facility:read"})
     public ApiResponse<WorkOrder> workOrder(@PathVariable String orderId) {
         return ApiResponse.ok(workOrderService.order(orderId));
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @PostMapping("/work-orders")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<WorkOrder> createWorkOrder(@Valid @RequestBody WorkOrderRequest request) {
@@ -387,6 +520,13 @@ public class EamFacilityController {
         return ApiResponse.ok(workOrderService.accept(orderId, request));
     }
 
+    /**
+     * 启动订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @PostMapping("/work-orders/{orderId}/start")
     @RequirePermission({"eam:facility:write"})
     public ApiResponse<WorkOrder> startWorkOrder(@PathVariable String orderId) {
@@ -418,12 +558,24 @@ public class EamFacilityController {
 
     // ---------------------------------------------------------------- 总览与元数据
 
+    /**
+     * 处理相关数据，入参依次为期间。
+     *
+     * @param period 期间
+     *
+     * @return 相关数据
+     */
     @GetMapping("/overview")
     @RequirePermission({"eam:facility:read"})
     public ApiResponse<FacilityOverview> overview(@RequestParam(required = false) String period) {
         return ApiResponse.ok(overviewService.overview(period));
     }
 
+    /**
+     * 处理元数据。
+     *
+     * @return 元数据
+     */
     @GetMapping("/meta")
     @RequirePermission({"eam:facility:read"})
     public ApiResponse<FacilityMeta> meta() {

@@ -34,6 +34,13 @@ public class SuiteUploadService {
         this.properties = properties;
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public UploadView create(UploadRequest request) {
         if (request == null || request.fileName() == null
                 || !FILE_NAME.matcher(request.fileName()).matches()) {
@@ -58,6 +65,13 @@ public class SuiteUploadService {
         return new UploadView(uploadId, uploadUrl, expiresAt.toString());
     }
 
+    /**
+     * 处理存储，入参依次为uploadId 入参、content 入参。
+     *
+     * @param uploadId uploadId 入参
+     *
+     * @param content content 入参
+     */
     public void store(String uploadId, byte[] content) {
         SuiteArtifactRepository.UploadRow upload = repository.findUpload(uploadId)
                 .orElseThrow(() -> ApiException.notFound(

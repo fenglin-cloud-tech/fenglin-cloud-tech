@@ -15,6 +15,13 @@ public class InstanceRateLimiter {
 
     private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
 
+    /**
+     * 处理相关数据，入参依次为实例、permitsPerSecond 入参。
+     *
+     * @param instanceId 实例
+     *
+     * @param permitsPerSecond permitsPerSecond 入参
+     */
     public void acquire(String instanceId, int permitsPerSecond) {
         if (permitsPerSecond <= 0) {
             return;

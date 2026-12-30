@@ -40,24 +40,52 @@ public class CrmRetailPromotionController {
         return ApiResponse.ok(promotionService.promotions(status, storeId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/promotions")
     @RequirePermission({"crm:promo:write"})
     public ApiResponse<Promotion> create(@Valid @RequestBody PromotionRequest request) {
         return ApiResponse.ok(promotionService.create(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为promotionId 入参。
+     *
+     * @param promotionId promotionId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/promotions/{promotionId}")
     @RequirePermission({"crm:promo:read"})
     public ApiResponse<Promotion> promotion(@PathVariable String promotionId) {
         return ApiResponse.ok(promotionService.promotion(promotionId));
     }
 
+    /**
+     * 发布相关数据，入参依次为promotionId 入参。
+     *
+     * @param promotionId promotionId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/promotions/{promotionId}/publish")
     @RequirePermission({"crm:promo:write"})
     public ApiResponse<Promotion> publish(@PathVariable String promotionId) {
         return ApiResponse.ok(promotionService.publish(promotionId));
     }
 
+    /**
+     * 计算相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/pricing/calculate")
     @RequirePermission({"crm:promo:read"})
     public ApiResponse<PriceCalcResult> calculate(@Valid @RequestBody PriceCalcRequest request) {

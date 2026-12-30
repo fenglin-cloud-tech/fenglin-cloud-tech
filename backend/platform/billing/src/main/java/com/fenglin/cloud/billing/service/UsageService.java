@@ -39,6 +39,13 @@ public class UsageService {
         this.clock = clock;
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.UsageResponse report(BillingDtos.UsageReportRequest request) {
         if (request == null || request.tenantId() == null || request.meterCode() == null) {
@@ -96,6 +103,13 @@ public class UsageService {
         return new BillingDtos.UsageResponse(accepted, duplicated, rejected);
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public List<BillingDtos.UsageView> list(String tenantId) {
         return usage.rollups(tenantId).stream()
                 .map(row -> new BillingDtos.UsageView(row.meterCode(), BillingDtos.qty(row.quantity()),
@@ -104,6 +118,15 @@ public class UsageService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param meterCode 编码
+     *
+     * @return 相关数据
+     */
     public BigDecimal latest(String tenantId, String meterCode) {
         return usage.latestQuantity(tenantId, meterCode);
     }

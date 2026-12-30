@@ -81,6 +81,11 @@ public class OacArchiveService {
         this.audit = audit;
     }
 
+    /**
+     * 处理元数据。
+     *
+     * @return 元数据
+     */
     public ArchiveMetaOptions metaOptions() {
         return new ArchiveMetaOptions(
                 options(OacSupport.ARCHIVE_LEVELS, OacSupport::archiveLevelLabel),
@@ -91,6 +96,11 @@ public class OacArchiveService {
 
     // ---------------------------------------------------------------- 分类
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<ArchiveCategory> categories() {
         String tenantId = OacSupport.requireTenant();
         return jdbc.query("SELECT id, code, name, retention_years, sort_order"
@@ -101,6 +111,13 @@ public class OacArchiveService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ArchiveCategory createCategory(ArchiveCategoryRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -167,11 +184,29 @@ public class OacArchiveService {
         return new ArchivePage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 检索相关数据，入参依次为检索关键字、页码、每页条数。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public ArchivePage search(String keyword, String page, String size) {
         String resolved = OacSupport.requireText(keyword, "搜索关键字");
         return list(null, null, null, null, resolved, page, size);
     }
 
+    /**
+     * 处理明细，入参依次为recordId 入参。
+     *
+     * @param recordId recordId 入参
+     *
+     * @return 明细
+     */
     @Transactional
     public ArchiveRecordDetail detail(String recordId) {
         ArchiveRecordRow row = require(OacSupport.requireTenant(), recordId);
@@ -179,6 +214,13 @@ public class OacArchiveService {
         return toDetail(row);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ArchiveRecordDetail create(ArchiveRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -218,6 +260,15 @@ public class OacArchiveService {
         return detail(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为recordId 入参、请求体。
+     *
+     * @param recordId recordId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ArchiveRecordDetail update(String recordId, ArchiveRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -275,6 +326,13 @@ public class OacArchiveService {
         return detail(recordId);
     }
 
+    /**
+     * 归档相关数据，入参依次为recordId 入参。
+     *
+     * @param recordId recordId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ArchiveRecordDetail archive(String recordId) {
         String tenantId = OacSupport.requireTenant();
@@ -302,6 +360,15 @@ public class OacArchiveService {
         return detail(recordId);
     }
 
+    /**
+     * 处理相关数据，入参依次为recordId 入参、请求体。
+     *
+     * @param recordId recordId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ArchiveRecordDetail renewRetention(String recordId, RetentionRenewRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -330,6 +397,13 @@ public class OacArchiveService {
         return detail(recordId);
     }
 
+    /**
+     * 处理相关数据，入参依次为withinDays 入参。
+     *
+     * @param withinDays withinDays 入参
+     *
+     * @return 相关数据
+     */
     public List<RetentionReminder> retentionReminders(int withinDays) {
         if (withinDays < 1 || withinDays > 3650) {
             throw ApiException.badRequest("withinDays 取值范围为 1-3650");
@@ -353,6 +427,13 @@ public class OacArchiveService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为recordId 入参。
+     *
+     * @param recordId recordId 入参
+     *
+     * @return 相关数据
+     */
     public List<ArchiveVersion> versions(String recordId) {
         String tenantId = OacSupport.requireTenant();
         require(tenantId, recordId);
@@ -368,6 +449,13 @@ public class OacArchiveService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为recordId 入参。
+     *
+     * @param recordId recordId 入参
+     *
+     * @return 相关数据
+     */
     public List<AccessLog> accessLogs(String recordId) {
         String tenantId = OacSupport.requireTenant();
         require(tenantId, recordId);
@@ -423,6 +511,13 @@ public class OacArchiveService {
         return new BorrowPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理请求体，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 请求体
+     */
     @Transactional
     public Borrow requestBorrow(BorrowRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -455,6 +550,13 @@ public class OacArchiveService {
         return requireBorrow(tenantId, id);
     }
 
+    /**
+     * 审批通过相关数据，入参依次为borrowId 入参。
+     *
+     * @param borrowId borrowId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Borrow approveBorrow(String borrowId) {
         String tenantId = OacSupport.requireTenant();
@@ -480,6 +582,15 @@ public class OacArchiveService {
         return requireBorrow(tenantId, borrowId);
     }
 
+    /**
+     * 驳回相关数据，入参依次为borrowId 入参、请求体。
+     *
+     * @param borrowId borrowId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Borrow rejectBorrow(String borrowId, BorrowRejectRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -503,6 +614,13 @@ public class OacArchiveService {
         return requireBorrow(tenantId, borrowId);
     }
 
+    /**
+     * 处理相关数据，入参依次为borrowId 入参。
+     *
+     * @param borrowId borrowId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Borrow returnBorrow(String borrowId) {
         String tenantId = OacSupport.requireTenant();

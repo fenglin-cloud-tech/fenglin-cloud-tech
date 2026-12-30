@@ -53,18 +53,39 @@ public class CrmPosController {
         return ApiResponse.ok(posService.stores(keyword, status));
     }
 
+    /**
+     * 创建存储，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 存储
+     */
     @PostMapping("/retail/stores")
     @RequirePermission({"crm:retail:write"})
     public ApiResponse<Store> createStore(@Valid @RequestBody StoreRequest request) {
         return ApiResponse.ok(posService.createStore(request));
     }
 
+    /**
+     * 处理存储，入参依次为存储。
+     *
+     * @param storeId 存储
+     *
+     * @return 存储
+     */
     @GetMapping("/retail/stores/{storeId}")
     @RequirePermission({"crm:retail:read"})
     public ApiResponse<Store> store(@PathVariable String storeId) {
         return ApiResponse.ok(posService.store(storeId));
     }
 
+    /**
+     * 处理相关数据，入参依次为存储。
+     *
+     * @param storeId 存储
+     *
+     * @return 相关数据
+     */
     @GetMapping("/retail/stores/{storeId}/registers")
     @RequirePermission({"crm:retail:read"})
     public ApiResponse<List<Register>> registers(@PathVariable String storeId) {
@@ -87,18 +108,39 @@ public class CrmPosController {
         return ApiResponse.ok(posService.shifts(storeId, status));
     }
 
+    /**
+     * 开启相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/retail/shifts")
     @RequirePermission({"crm:retail:write"})
     public ApiResponse<Shift> openShift(@Valid @RequestBody ShiftRequest request) {
         return ApiResponse.ok(posService.openShift(request));
     }
 
+    /**
+     * 关闭相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/pos/shifts/close")
     @RequirePermission({"crm:pos:shift"})
     public ApiResponse<Shift> closeShift(@Valid @RequestBody ShiftCloseRequest request) {
         return ApiResponse.ok(posService.closeShift(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/pos/dayclose")
     @RequirePermission({"crm:pos:dayclose"})
     public ApiResponse<Dayclose> dayclose(@Valid @RequestBody DaycloseRequest request) {
@@ -117,12 +159,26 @@ public class CrmPosController {
         return ApiResponse.ok(posService.orders(keyword, status, storeId, page, size));
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @PostMapping("/pos/orders")
     @RequirePermission({"crm:pos:write"})
     public ApiResponse<PosOrder> createOrder(@Valid @RequestBody PosOrderRequest request) {
         return ApiResponse.ok(posService.createOrder(request));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @GetMapping("/pos/orders/{orderId}")
     @RequirePermission({"crm:pos:read"})
     public ApiResponse<PosOrder> order(@PathVariable String orderId) {

@@ -46,6 +46,11 @@ public class BillingProperties {
             return sandbox;
         }
 
+        /**
+         * 处理相关数据，入参依次为sandbox 入参。
+         *
+         * @param sandbox sandbox 入参
+         */
         public void setSandbox(boolean sandbox) {
             this.sandbox = sandbox;
         }
@@ -54,6 +59,11 @@ public class BillingProperties {
             return callbackWindowSeconds;
         }
 
+        /**
+         * 处理相关数据，入参依次为callbackWindowSeconds 入参。
+         *
+         * @param callbackWindowSeconds callbackWindowSeconds 入参
+         */
         public void setCallbackWindowSeconds(int callbackWindowSeconds) {
             this.callbackWindowSeconds = callbackWindowSeconds;
         }
@@ -62,6 +72,11 @@ public class BillingProperties {
             return offlineInstruction;
         }
 
+        /**
+         * 处理相关数据，入参依次为offlineInstruction 入参。
+         *
+         * @param offlineInstruction offlineInstruction 入参
+         */
         public void setOfflineInstruction(String offlineInstruction) {
             this.offlineInstruction = offlineInstruction;
         }
@@ -70,11 +85,19 @@ public class BillingProperties {
             return channels;
         }
 
+        /**
+         * 处理相关数据，入参依次为channels 入参。
+         *
+         * @param channels channels 入参
+         */
         public void setChannels(Map<String, Channel> channels) {
             this.channels = channels;
         }
     }
 
+    /**
+     * 计费域渠道组件。
+     */
     public static class Channel {
         private boolean enabled;
         private String appId;
@@ -88,6 +111,11 @@ public class BillingProperties {
             return enabled;
         }
 
+        /**
+         * 处理相关数据，入参依次为enabled 入参。
+         *
+         * @param enabled enabled 入参
+         */
         public void setEnabled(boolean enabled) {
             this.enabled = enabled;
         }
@@ -96,6 +124,11 @@ public class BillingProperties {
             return appId;
         }
 
+        /**
+         * 处理应用，入参依次为应用。
+         *
+         * @param appId 应用
+         */
         public void setAppId(String appId) {
             this.appId = appId;
         }
@@ -104,6 +137,11 @@ public class BillingProperties {
             return merchantId;
         }
 
+        /**
+         * 处理相关数据，入参依次为merchantId 入参。
+         *
+         * @param merchantId merchantId 入参
+         */
         public void setMerchantId(String merchantId) {
             this.merchantId = merchantId;
         }
@@ -112,6 +150,11 @@ public class BillingProperties {
             return signKey;
         }
 
+        /**
+         * 处理密钥，入参依次为密钥。
+         *
+         * @param signKey 密钥
+         */
         public void setSignKey(String signKey) {
             this.signKey = signKey;
         }
@@ -120,6 +163,11 @@ public class BillingProperties {
             return publicKey;
         }
 
+        /**
+         * 处理密钥，入参依次为密钥。
+         *
+         * @param publicKey 密钥
+         */
         public void setPublicKey(String publicKey) {
             this.publicKey = publicKey;
         }
@@ -128,6 +176,11 @@ public class BillingProperties {
             return gatewayUrl;
         }
 
+        /**
+         * 处理网关，入参依次为网关。
+         *
+         * @param gatewayUrl 网关
+         */
         public void setGatewayUrl(String gatewayUrl) {
             this.gatewayUrl = gatewayUrl;
         }
@@ -136,6 +189,11 @@ public class BillingProperties {
             return notifyUrl;
         }
 
+        /**
+         * 处理相关数据，入参依次为notifyUrl 入参。
+         *
+         * @param notifyUrl notifyUrl 入参
+         */
         public void setNotifyUrl(String notifyUrl) {
             this.notifyUrl = notifyUrl;
         }
@@ -153,6 +211,11 @@ public class BillingProperties {
             return provider;
         }
 
+        /**
+         * 处理提供者，入参依次为提供者。
+         *
+         * @param provider 提供者
+         */
         public void setProvider(String provider) {
             this.provider = provider;
         }
@@ -161,6 +224,11 @@ public class BillingProperties {
             return baseUrl;
         }
 
+        /**
+         * 处理相关数据，入参依次为baseUrl 入参。
+         *
+         * @param baseUrl baseUrl 入参
+         */
         public void setBaseUrl(String baseUrl) {
             this.baseUrl = baseUrl;
         }
@@ -169,6 +237,11 @@ public class BillingProperties {
             return appId;
         }
 
+        /**
+         * 处理应用，入参依次为应用。
+         *
+         * @param appId 应用
+         */
         public void setAppId(String appId) {
             this.appId = appId;
         }
@@ -177,6 +250,11 @@ public class BillingProperties {
             return secret;
         }
 
+        /**
+         * 处理密钥，入参依次为密钥。
+         *
+         * @param secret 密钥
+         */
         public void setSecret(String secret) {
             this.secret = secret;
         }
@@ -185,6 +263,11 @@ public class BillingProperties {
             return sellerTaxNo;
         }
 
+        /**
+         * 处理个税，入参依次为个税。
+         *
+         * @param sellerTaxNo 个税
+         */
         public void setSellerTaxNo(String sellerTaxNo) {
             this.sellerTaxNo = sellerTaxNo;
         }
@@ -198,6 +281,11 @@ public class BillingProperties {
         return mode;
     }
 
+    /**
+     * 处理相关数据，入参依次为mode 入参。
+     *
+     * @param mode mode 入参
+     */
     public void setMode(String mode) {
         this.mode = mode;
     }
@@ -206,6 +294,11 @@ public class BillingProperties {
         return currency;
     }
 
+    /**
+     * 处理相关数据，入参依次为currency 入参。
+     *
+     * @param currency currency 入参
+     */
     public void setCurrency(String currency) {
         this.currency = currency;
     }
@@ -214,6 +307,11 @@ public class BillingProperties {
         return taxRate;
     }
 
+    /**
+     * 处理个税速率，入参依次为个税速率。
+     *
+     * @param taxRate 个税速率
+     */
     public void setTaxRate(BigDecimal taxRate) {
         this.taxRate = taxRate;
     }
@@ -222,6 +320,11 @@ public class BillingProperties {
         return trialDays;
     }
 
+    /**
+     * 处理相关数据，入参依次为trialDays 入参。
+     *
+     * @param trialDays trialDays 入参
+     */
     public void setTrialDays(int trialDays) {
         this.trialDays = trialDays;
     }
@@ -230,6 +333,11 @@ public class BillingProperties {
         return graceDays;
     }
 
+    /**
+     * 处理相关数据，入参依次为graceDays 入参。
+     *
+     * @param graceDays graceDays 入参
+     */
     public void setGraceDays(int graceDays) {
         this.graceDays = graceDays;
     }
@@ -238,6 +346,11 @@ public class BillingProperties {
         return suspendDays;
     }
 
+    /**
+     * 处理相关数据，入参依次为suspendDays 入参。
+     *
+     * @param suspendDays suspendDays 入参
+     */
     public void setSuspendDays(int suspendDays) {
         this.suspendDays = suspendDays;
     }
@@ -246,6 +359,11 @@ public class BillingProperties {
         return seatEnforcement;
     }
 
+    /**
+     * 处理席位，入参依次为席位。
+     *
+     * @param seatEnforcement 席位
+     */
     public void setSeatEnforcement(boolean seatEnforcement) {
         this.seatEnforcement = seatEnforcement;
     }
@@ -254,6 +372,11 @@ public class BillingProperties {
         return usageEnforcement;
     }
 
+    /**
+     * 处理用量，入参依次为用量。
+     *
+     * @param usageEnforcement 用量
+     */
     public void setUsageEnforcement(boolean usageEnforcement) {
         this.usageEnforcement = usageEnforcement;
     }
@@ -262,6 +385,11 @@ public class BillingProperties {
         return autoInvoice;
     }
 
+    /**
+     * 处理发票，入参依次为发票。
+     *
+     * @param autoInvoice 发票
+     */
     public void setAutoInvoice(boolean autoInvoice) {
         this.autoInvoice = autoInvoice;
     }
@@ -270,6 +398,11 @@ public class BillingProperties {
         return billFirstPeriodOnActivate;
     }
 
+    /**
+     * 处理相关数据，入参依次为billFirstPeriodOnActivate 入参。
+     *
+     * @param billFirstPeriodOnActivate billFirstPeriodOnActivate 入参
+     */
     public void setBillFirstPeriodOnActivate(boolean billFirstPeriodOnActivate) {
         this.billFirstPeriodOnActivate = billFirstPeriodOnActivate;
     }
@@ -278,6 +411,11 @@ public class BillingProperties {
         return schedulerEnabled;
     }
 
+    /**
+     * 处理调度器，入参依次为调度器。
+     *
+     * @param schedulerEnabled 调度器
+     */
     public void setSchedulerEnabled(boolean schedulerEnabled) {
         this.schedulerEnabled = schedulerEnabled;
     }
@@ -286,6 +424,11 @@ public class BillingProperties {
         return billRunCron;
     }
 
+    /**
+     * 处理相关数据，入参依次为billRunCron 入参。
+     *
+     * @param billRunCron billRunCron 入参
+     */
     public void setBillRunCron(String billRunCron) {
         this.billRunCron = billRunCron;
     }
@@ -294,6 +437,11 @@ public class BillingProperties {
         return renewalScanCron;
     }
 
+    /**
+     * 处理相关数据，入参依次为renewalScanCron 入参。
+     *
+     * @param renewalScanCron renewalScanCron 入参
+     */
     public void setRenewalScanCron(String renewalScanCron) {
         this.renewalScanCron = renewalScanCron;
     }
@@ -302,6 +450,11 @@ public class BillingProperties {
         return delinquencyScanCron;
     }
 
+    /**
+     * 处理相关数据，入参依次为delinquencyScanCron 入参。
+     *
+     * @param delinquencyScanCron delinquencyScanCron 入参
+     */
     public void setDelinquencyScanCron(String delinquencyScanCron) {
         this.delinquencyScanCron = delinquencyScanCron;
     }
@@ -310,6 +463,11 @@ public class BillingProperties {
         return usageSnapshotCron;
     }
 
+    /**
+     * 处理用量，入参依次为用量。
+     *
+     * @param usageSnapshotCron 用量
+     */
     public void setUsageSnapshotCron(String usageSnapshotCron) {
         this.usageSnapshotCron = usageSnapshotCron;
     }
@@ -318,6 +476,11 @@ public class BillingProperties {
         return iamUri;
     }
 
+    /**
+     * 处理身份，入参依次为身份。
+     *
+     * @param iamUri 身份
+     */
     public void setIamUri(String iamUri) {
         this.iamUri = iamUri;
     }
@@ -326,6 +489,11 @@ public class BillingProperties {
         return prorationEnabled;
     }
 
+    /**
+     * 处理相关数据，入参依次为prorationEnabled 入参。
+     *
+     * @param prorationEnabled prorationEnabled 入参
+     */
     public void setProrationEnabled(boolean prorationEnabled) {
         this.prorationEnabled = prorationEnabled;
     }
@@ -334,6 +502,11 @@ public class BillingProperties {
         return quotaEnforcement;
     }
 
+    /**
+     * 处理相关数据，入参依次为quotaEnforcement 入参。
+     *
+     * @param quotaEnforcement quotaEnforcement 入参
+     */
     public void setQuotaEnforcement(boolean quotaEnforcement) {
         this.quotaEnforcement = quotaEnforcement;
     }
@@ -342,6 +515,11 @@ public class BillingProperties {
         return payment;
     }
 
+    /**
+     * 处理支付，入参依次为支付。
+     *
+     * @param payment 支付
+     */
     public void setPayment(Payment payment) {
         this.payment = payment;
     }
@@ -350,6 +528,11 @@ public class BillingProperties {
         return tax;
     }
 
+    /**
+     * 处理个税，入参依次为个税。
+     *
+     * @param tax 个税
+     */
     public void setTax(Tax tax) {
         this.tax = tax;
     }

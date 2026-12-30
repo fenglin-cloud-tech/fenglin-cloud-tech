@@ -69,6 +69,13 @@ public class AttAttendanceService {
 
     // ---------------------------------------------------------------- 今日与打卡
 
+    /**
+     * 处理相关数据，入参依次为员工标识。
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     public Today today(String employeeId) {
         String tenantId = AttSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -101,6 +108,13 @@ public class AttAttendanceService {
                         leave.startDate().toString(), leave.endDate().toString(), leave.days()));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ClockResult clock(ClockRequest request) {
         String tenantId = AttSupport.requireTenant();
@@ -224,6 +238,17 @@ public class AttAttendanceService {
 
     // ---------------------------------------------------------------- 记录与日历
 
+    /**
+     * 处理相关数据，入参依次为员工标识、起始时间、截止时间。
+     *
+     * @param employeeId 员工标识
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 相关数据
+     */
     public RecordPage records(String employeeId, String from, String to) {
         String tenantId = AttSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -244,6 +269,15 @@ public class AttAttendanceService {
         return new RecordPage(items, items.size());
     }
 
+    /**
+     * 处理日历，入参依次为业务期间、员工标识。
+     *
+     * @param month 业务期间
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 日历
+     */
     public Calendar calendar(String month, String employeeId) {
         String tenantId = AttSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -328,6 +362,19 @@ public class AttAttendanceService {
 
     // ---------------------------------------------------------------- 异常申诉
 
+    /**
+     * 处理相关数据，入参依次为状态、员工标识、起始时间、截止时间。
+     *
+     * @param status 状态
+     *
+     * @param employeeId 员工标识
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 相关数据
+     */
     public List<ExceptionView> exceptions(String status, String employeeId, String from, String to) {
         String tenantId = AttSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);
@@ -351,6 +398,15 @@ public class AttAttendanceService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为主键、请求体。
+     *
+     * @param id 主键
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ExceptionView appeal(String id, AppealRequest request) {
         String tenantId = AttSupport.requireTenant();
@@ -372,6 +428,15 @@ public class AttAttendanceService {
                 hcmRepository.findAllEmployeeNames(tenantId));
     }
 
+    /**
+     * 解析相关数据，入参依次为主键、请求体。
+     *
+     * @param id 主键
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ExceptionView resolve(String id, ResolveRequest request) {
         String tenantId = AttSupport.requireTenant();
@@ -408,6 +473,13 @@ public class AttAttendanceService {
 
     // ---------------------------------------------------------------- 团队看板
 
+    /**
+     * 处理相关数据，入参依次为业务日期。
+     *
+     * @param date 业务日期
+     *
+     * @return 相关数据
+     */
     public Team team(String date) {
         String tenantId = AttSupport.requireTenant();
         HcmScope scope = scopeResolver.resolve(tenantId);

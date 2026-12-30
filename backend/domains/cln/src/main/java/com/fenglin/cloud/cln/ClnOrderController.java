@@ -117,6 +117,13 @@ public class ClnOrderController {
                 () -> orderService.cancel(orderId, request == null ? null : request.reason())));
     }
 
+    /**
+     * 处理相关数据，入参依次为prescriptionId 入参。
+     *
+     * @param prescriptionId prescriptionId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/prescriptions/{prescriptionId}")
     @RequirePermission("cln:prescription:read")
     public ApiResponse<PrescriptionView> prescription(@PathVariable String prescriptionId) {
@@ -172,6 +179,13 @@ public class ClnOrderController {
                 page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为resultId 入参。
+     *
+     * @param resultId resultId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/lis/results/{resultId}")
     @RequirePermission("cln:lis:read")
     public ApiResponse<LisResultView> lisResult(@PathVariable String resultId) {
@@ -189,6 +203,13 @@ public class ClnOrderController {
         return ApiResponse.ok(orderService.pacsReports(patientId, visitId, from, to, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/pacs/reports/{reportId}")
     @RequirePermission("cln:pacs:read")
     public ApiResponse<PacsReportView> pacsReport(@PathVariable String reportId) {

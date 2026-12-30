@@ -12,6 +12,15 @@ public final class PathReader {
     private PathReader() {
     }
 
+    /**
+     * 处理相关数据，入参依次为来源、path 入参。
+     *
+     * @param source 来源
+     *
+     * @param path path 入参
+     *
+     * @return 相关数据
+     */
     public static Object read(Map<String, Object> source, String path) {
         if (source == null || path == null || path.isBlank()) {
             return null;

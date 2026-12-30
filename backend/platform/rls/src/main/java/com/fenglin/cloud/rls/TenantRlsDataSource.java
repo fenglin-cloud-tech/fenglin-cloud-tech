@@ -52,6 +52,11 @@ public class TenantRlsDataSource extends DelegatingDataSource {
         }
     }
 
+    /**
+     * 提交相关数据，入参依次为connection 入参。
+     *
+     * @param connection connection 入参
+     */
     public void applySessionContext(Connection connection) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(SET_CONTEXT_SQL)) {
             statement.setString(1, nullToEmpty(TenantContext.tenantId()));

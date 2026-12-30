@@ -84,12 +84,26 @@ public class CrmController {
         return ApiResponse.ok(accountService.accounts(keyword, level, status, industry, page, size));
     }
 
+    /**
+     * 创建账号，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 账号
+     */
     @PostMapping("/accounts")
     @RequirePermission({"crm:account:write"})
     public ApiResponse<Account> createAccount(@Valid @RequestBody AccountRequest request) {
         return ApiResponse.ok(accountService.create(request));
     }
 
+    /**
+     * 处理账号，入参依次为账号。
+     *
+     * @param accountId 账号
+     *
+     * @return 账号
+     */
     @GetMapping("/accounts/{accountId}")
     @RequirePermission({"crm:account:read"})
     public ApiResponse<Account> account(@PathVariable String accountId) {
@@ -103,12 +117,26 @@ public class CrmController {
         return ApiResponse.ok(accountService.update(accountId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为账号。
+     *
+     * @param accountId 账号
+     *
+     * @return 相关数据
+     */
     @GetMapping("/accounts/{accountId}/360")
     @RequirePermission({"crm:account:read"})
     public ApiResponse<Account360> account360(@PathVariable String accountId) {
         return ApiResponse.ok(account360Service.view(accountId));
     }
 
+    /**
+     * 处理相关数据，入参依次为账号。
+     *
+     * @param accountId 账号
+     *
+     * @return 相关数据
+     */
     @GetMapping("/accounts/{accountId}/contacts")
     @RequirePermission({"crm:account:read"})
     public ApiResponse<List<Contact>> contacts(@PathVariable String accountId) {
@@ -157,12 +185,26 @@ public class CrmController {
         return ApiResponse.ok(leadService.leads(keyword, status, source, ownerId, page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/leads")
     @RequirePermission({"crm:lead:write"})
     public ApiResponse<Lead> createLead(@Valid @RequestBody LeadRequest request) {
         return ApiResponse.ok(leadService.create(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为leadId 入参。
+     *
+     * @param leadId leadId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/leads/{leadId}")
     @RequirePermission({"crm:lead:read"})
     public ApiResponse<Lead> lead(@PathVariable String leadId) {
@@ -176,6 +218,13 @@ public class CrmController {
         return ApiResponse.ok(leadService.update(leadId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为leadId 入参。
+     *
+     * @param leadId leadId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/leads/{leadId}/qualify")
     @RequirePermission({"crm:lead:write"})
     public ApiResponse<Lead> qualifyLead(@PathVariable String leadId) {
@@ -211,18 +260,39 @@ public class CrmController {
                 page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为ownerId 入参。
+     *
+     * @param ownerId ownerId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/opportunities/pipeline")
     @RequirePermission({"crm:opportunity:read"})
     public ApiResponse<Pipeline> pipeline(@RequestParam(required = false) String ownerId) {
         return ApiResponse.ok(opportunityService.pipeline(ownerId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/opportunities")
     @RequirePermission({"crm:opportunity:write"})
     public ApiResponse<Opportunity> createOpportunity(@Valid @RequestBody OpportunityRequest request) {
         return ApiResponse.ok(opportunityService.create(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为opportunityId 入参。
+     *
+     * @param opportunityId opportunityId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/opportunities/{opportunityId}")
     @RequirePermission({"crm:opportunity:read"})
     public ApiResponse<Opportunity> opportunity(@PathVariable String opportunityId) {
@@ -271,24 +341,52 @@ public class CrmController {
                 page, size));
     }
 
+    /**
+     * 创建报价，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 报价
+     */
     @PostMapping("/quotes")
     @RequirePermission({"crm:quote:write"})
     public ApiResponse<Quote> createQuote(@Valid @RequestBody QuoteRequest request) {
         return ApiResponse.ok(quoteService.create(request));
     }
 
+    /**
+     * 处理报价，入参依次为报价。
+     *
+     * @param quoteId 报价
+     *
+     * @return 报价
+     */
     @GetMapping("/quotes/{quoteId}")
     @RequirePermission({"crm:quote:read"})
     public ApiResponse<Quote> quote(@PathVariable String quoteId) {
         return ApiResponse.ok(quoteService.detail(quoteId));
     }
 
+    /**
+     * 处理报价，入参依次为报价。
+     *
+     * @param quoteId 报价
+     *
+     * @return 报价
+     */
     @PostMapping("/quotes/{quoteId}/versions")
     @RequirePermission({"crm:quote:write"})
     public ApiResponse<Quote> newQuoteVersion(@PathVariable String quoteId) {
         return ApiResponse.ok(quoteService.newVersion(quoteId));
     }
 
+    /**
+     * 提交报价，入参依次为报价。
+     *
+     * @param quoteId 报价
+     *
+     * @return 报价
+     */
     @PostMapping("/quotes/{quoteId}/submit")
     @RequirePermission({"crm:quote:write"})
     public ApiResponse<Quote> submitQuote(@PathVariable String quoteId) {
@@ -328,12 +426,26 @@ public class CrmController {
         return ApiResponse.ok(contractService.contracts(keyword, status, accountId, page, size));
     }
 
+    /**
+     * 创建合同，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 合同
+     */
     @PostMapping("/contracts")
     @RequirePermission({"crm:contract:write"})
     public ApiResponse<Contract> createContract(@Valid @RequestBody ContractRequest request) {
         return ApiResponse.ok(contractService.create(request));
     }
 
+    /**
+     * 处理合同，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 合同
+     */
     @GetMapping("/contracts/{contractId}")
     @RequirePermission({"crm:contract:read"})
     public ApiResponse<Contract> contract(@PathVariable String contractId) {
@@ -347,6 +459,13 @@ public class CrmController {
         return ApiResponse.ok(contractService.update(contractId, request));
     }
 
+    /**
+     * 提交合同，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 合同
+     */
     @PostMapping("/contracts/{contractId}/submit")
     @RequirePermission({"crm:contract:write"})
     public ApiResponse<Contract> submitContract(@PathVariable String contractId) {
@@ -360,12 +479,26 @@ public class CrmController {
         return ApiResponse.ok(contractService.sign(contractId, request));
     }
 
+    /**
+     * 处理合同，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 合同
+     */
     @PostMapping("/contracts/{contractId}/perform")
     @RequirePermission({"crm:contract:write"})
     public ApiResponse<Contract> performContract(@PathVariable String contractId) {
         return ApiResponse.ok(contractService.perform(contractId));
     }
 
+    /**
+     * 处理合同，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 合同
+     */
     @PostMapping("/contracts/{contractId}/complete")
     @RequirePermission({"crm:contract:write"})
     public ApiResponse<Contract> completeContract(@PathVariable String contractId) {

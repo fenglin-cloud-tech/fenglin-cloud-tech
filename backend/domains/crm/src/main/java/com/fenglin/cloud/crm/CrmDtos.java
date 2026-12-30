@@ -23,14 +23,23 @@ public final class CrmDtos {
     public record StageRequest(String stage, String comment) {
     }
 
+    /**
+     * 客户关系请求体，字段与契约 schema 一一对应。
+     */
     public record WinRequest(String winReason, String competitor) {
     }
 
+    /**
+     * 客户关系请求体，字段与契约 schema 一一对应。
+     */
     public record LoseRequest(String lossReason, String competitor) {
     }
 
     // ---------------------------------------------------------------- 客户主数据与 360
 
+    /**
+     * 账号记录，作为客户关系域内部传递的数据载体。
+     */
     public record Account(String id, String code, String name, String shortName, String industry,
                           String scale, String scaleLabel, String region, String level,
                           String levelLabel, String status, String statusLabel, String ownerId,
@@ -41,6 +50,9 @@ public final class CrmDtos {
                           String createdBy, String createdAt, String updatedAt) {
     }
 
+    /**
+     * 账号请求体，字段与契约 schema 一一对应。
+     */
     public record AccountRequest(String code, @NotBlank String name, String shortName, String industry,
                                  String scale, String region, String level, String status,
                                  String ownerId, String ownerName, String parentAccountId,
@@ -50,25 +62,40 @@ public final class CrmDtos {
                                  String remark) {
     }
 
+    /**
+     * 账号分页记录，作为客户关系域内部传递的数据载体。
+     */
     public record AccountPage(List<Account> items, int total, int page, int size,
                               Map<String, Integer> statusCounts) {
     }
 
+    /**
+     * 客户关系记录，作为客户关系域内部传递的数据载体。
+     */
     public record Contact(String id, String accountId, String name, String title, String department,
                           String phone, String mobile, String email, String wechat, boolean primary,
                           String status, String remark, String createdAt, String updatedAt) {
     }
 
+    /**
+     * 客户关系请求体，字段与契约 schema 一一对应。
+     */
     public record ContactRequest(@NotBlank String name, String title, String department, String phone,
                                  String mobile, String email, String wechat, Boolean primary,
                                  String status, String remark) {
     }
 
+    /**
+     * 客户关系记录，作为客户关系域内部传递的数据载体。
+     */
     public record Activity(String id, String accountId, String contactId, String contactName,
                            String opportunityId, String type, String typeLabel, String subject,
                            String content, String occurredAt, String operator, String createdAt) {
     }
 
+    /**
+     * 客户关系请求体，字段与契约 schema 一一对应。
+     */
     public record ActivityRequest(String contactId, String opportunityId, String type,
                                   @NotBlank String subject, String content, String occurredAt) {
     }
@@ -85,6 +112,9 @@ public final class CrmDtos {
                                 String syncedAt) {
     }
 
+    /**
+     * 客户关系记录，作为客户关系域内部传递的数据载体。
+     */
     public record Account360Stats(int opportunityCount, int openOpportunityCount,
                                   BigDecimal openOpportunityAmount,
                                   BigDecimal wonOpportunityAmount, int quoteCount,
@@ -92,6 +122,9 @@ public final class CrmDtos {
                                   BigDecimal signedContractAmount) {
     }
 
+    /**
+     * 客户关系记录，作为客户关系域内部传递的数据载体。
+     */
     public record Account360(Account account, List<Contact> contacts, List<Activity> timeline,
                              Account360Stats stats, List<Opportunity> opportunities,
                              List<Quote> quotes, List<Contract> contracts,
@@ -100,6 +133,9 @@ public final class CrmDtos {
 
     // ---------------------------------------------------------------- 线索与商机
 
+    /**
+     * 客户关系记录，作为客户关系域内部传递的数据载体。
+     */
     public record Lead(String id, String leadNo, String name, String contactName,
                        String contactPhone, String contactEmail, String source,
                        String sourceLabel, String status, String statusLabel, String ownerId,
@@ -109,16 +145,25 @@ public final class CrmDtos {
                        String invalidReason, String remark, String createdAt, String updatedAt) {
     }
 
+    /**
+     * 客户关系请求体，字段与契约 schema 一一对应。
+     */
     public record LeadRequest(@NotBlank String name, String contactName, String contactPhone,
                               String contactEmail, String source, String ownerId, String ownerName,
                               String industry, String region, String scale,
                               BigDecimal estimatedAmount, String remark) {
     }
 
+    /**
+     * 分页记录，作为客户关系域内部传递的数据载体。
+     */
     public record LeadPage(List<Lead> items, int total, int page, int size,
                            Map<String, Integer> statusCounts) {
     }
 
+    /**
+     * 客户关系请求体，字段与契约 schema 一一对应。
+     */
     public record ConvertRequest(String accountId, String accountName, String opportunityName,
                                  BigDecimal amount, String ownerId, String ownerName,
                                  String remark) {
@@ -129,6 +174,9 @@ public final class CrmDtos {
                              Opportunity opportunity) {
     }
 
+    /**
+     * 客户关系记录，作为客户关系域内部传递的数据载体。
+     */
     public record Opportunity(String id, String opportunityNo, String name, String accountId,
                               String accountName, String leadId, String stage, String stageLabel,
                               BigDecimal amount, int probability, BigDecimal forecastAmount,
@@ -138,41 +186,65 @@ public final class CrmDtos {
                               String updatedAt) {
     }
 
+    /**
+     * 客户关系请求体，字段与契约 schema 一一对应。
+     */
     public record OpportunityRequest(@NotBlank String name, String accountId, String leadId,
                                      BigDecimal amount, Integer probability,
                                      String expectedCloseDate, String ownerId, String ownerName,
                                      String competitor, String remark) {
     }
 
+    /**
+     * 分页记录，作为客户关系域内部传递的数据载体。
+     */
     public record OpportunityPage(List<Opportunity> items, int total, int page, int size,
                                   Map<String, Integer> stageCounts) {
     }
 
+    /**
+     * 客户关系记录，作为客户关系域内部传递的数据载体。
+     */
     public record PipelineStage(String stage, String stageLabel, int count, BigDecimal amount,
                                 BigDecimal forecastAmount) {
     }
 
+    /**
+     * 客户关系记录，作为客户关系域内部传递的数据载体。
+     */
     public record Pipeline(BigDecimal totalAmount, BigDecimal totalForecast, int openCount,
                            List<PipelineStage> stages) {
     }
 
     // ---------------------------------------------------------------- 报价与销售合同
 
+    /**
+     * 报价记录，作为客户关系域内部传递的数据载体。
+     */
     public record QuoteLineInput(String productCode, String productName, String spec, String unit,
                                  BigDecimal quantity, BigDecimal listPrice, BigDecimal unitPrice,
                                  String remark) {
     }
 
+    /**
+     * 报价记录，作为客户关系域内部传递的数据载体。
+     */
     public record QuoteLine(String id, int lineNo, String productCode, String productName,
                             String spec, String unit, BigDecimal quantity, BigDecimal listPrice,
                             BigDecimal unitPrice, BigDecimal amount, String remark) {
     }
 
+    /**
+     * 报价请求体，字段与契约 schema 一一对应。
+     */
     public record QuoteRequest(String quoteNo, String name, String accountId, String opportunityId,
                                String validUntil, BigDecimal discountRate, String ownerId,
                                String ownerName, String remark, List<QuoteLineInput> lines) {
     }
 
+    /**
+     * 报价记录，作为客户关系域内部传递的数据载体。
+     */
     public record Quote(String id, String quoteNo, int version, boolean latest, String name,
                         String accountId, String accountName, String opportunityId,
                         String opportunityName, String status, String statusLabel, String currency,
@@ -183,16 +255,28 @@ public final class CrmDtos {
                         String remark, List<QuoteLine> lines, String createdAt, String updatedAt) {
     }
 
+    /**
+     * 报价分页记录，作为客户关系域内部传递的数据载体。
+     */
     public record QuotePage(List<Quote> items, int total, int page, int size,
                             Map<String, Integer> statusCounts) {
     }
 
+    /**
+     * 客户关系记录，作为客户关系域内部传递的数据载体。
+     */
     public record TermInput(String title, String content) {
     }
 
+    /**
+     * 客户关系记录，作为客户关系域内部传递的数据载体。
+     */
     public record InstallmentInput(String name, BigDecimal amount, String dueDate) {
     }
 
+    /**
+     * 合同请求体，字段与契约 schema 一一对应。
+     */
     public record ContractRequest(String name, String accountId, String opportunityId,
                                   String quoteId, String grcContractId, BigDecimal amount,
                                   String currency, String signDate, String startDate, String endDate,
@@ -200,13 +284,22 @@ public final class CrmDtos {
                                   List<TermInput> terms, List<InstallmentInput> installments) {
     }
 
+    /**
+     * 客户关系记录，作为客户关系域内部传递的数据载体。
+     */
     public record Term(String id, int termNo, String title, String content) {
     }
 
+    /**
+     * 客户关系记录，作为客户关系域内部传递的数据载体。
+     */
     public record Installment(String id, int seqNo, String name, BigDecimal amount,
                               String dueDate, String status, String paidAt, String remark) {
     }
 
+    /**
+     * 合同记录，作为客户关系域内部传递的数据载体。
+     */
     public record Contract(String id, String contractNo, String name, String accountId,
                            String accountName, String opportunityId, String quoteId,
                            String grcContractId, BigDecimal amount, String currency, String status,
@@ -216,6 +309,9 @@ public final class CrmDtos {
                            List<Installment> installments, String createdAt, String updatedAt) {
     }
 
+    /**
+     * 合同分页记录，作为客户关系域内部传递的数据载体。
+     */
     public record ContractPage(List<Contract> items, int total, int page, int size,
                                Map<String, Integer> statusCounts) {
     }

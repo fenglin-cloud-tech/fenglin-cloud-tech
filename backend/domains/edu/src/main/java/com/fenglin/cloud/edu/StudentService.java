@@ -86,6 +86,13 @@ public class StudentService {
         return doCreate(tenantId, request);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> create(StudentRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -270,6 +277,13 @@ public class StudentService {
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 获取相关数据，入参依次为学生标识。
+     *
+     * @param studentId 学生标识
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> get(String studentId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = requireStudent(tenantId, studentId);
@@ -386,6 +400,13 @@ public class StudentService {
                 tenantId, studentId, term));
     }
 
+    /**
+     * 登记批次，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 批次
+     */
     public Map<String, Object> registerTermBatch(TermRegisterBatchRequest request) {
         String tenantId = EduSupport.requireTenant();
         if (request == null || request.term() == null || request.term().isBlank()) {
@@ -619,6 +640,17 @@ public class StudentService {
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 审批通过相关数据，入参依次为changeId 入参、decision 入参、说明。
+     *
+     * @param changeId changeId 入参
+     *
+     * @param decision decision 入参
+     *
+     * @param comment 说明
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> approveStatusChange(String changeId, String decision, String comment) {
         String tenantId = EduSupport.requireTenant();
@@ -657,6 +689,15 @@ public class StudentService {
         return statusChangeView(requireStatusChange(tenantId, changeId), 2);
     }
 
+    /**
+     * 取消相关数据，入参依次为changeId 入参、变更原因。
+     *
+     * @param changeId changeId 入参
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> cancelStatusChange(String changeId, String reason) {
         String tenantId = EduSupport.requireTenant();
@@ -769,6 +810,15 @@ public class StudentService {
 
     // ---------------------------------------------------------------- 毕业
 
+    /**
+     * 创建相关数据，入参依次为学生标识、请求体。
+     *
+     * @param studentId 学生标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> createGraduation(String studentId, GraduationRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -856,6 +906,13 @@ public class StudentService {
         return graduationView(requireGraduation(tenantId, graduationId), student);
     }
 
+    /**
+     * 处理相关数据，入参依次为graduationId 入参。
+     *
+     * @param graduationId graduationId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> issueGraduation(String graduationId) {
         String tenantId = EduSupport.requireTenant();
@@ -907,6 +964,13 @@ public class StudentService {
         return approveGraduation(EduRows.str(row, "id"), decision, comment);
     }
 
+    /**
+     * 处理学生，入参依次为学生标识。
+     *
+     * @param studentId 学生标识
+     *
+     * @return 学生
+     */
     @Transactional
     public Map<String, Object> issueGraduationByStudent(String studentId) {
         String tenantId = EduSupport.requireTenant();
@@ -929,6 +993,15 @@ public class StudentService {
 
     // ---------------------------------------------------------------- 统计与开放接口
 
+    /**
+     * 处理相关数据，入参依次为term 入参、campusId 入参。
+     *
+     * @param term term 入参
+     *
+     * @param campusId campusId 入参
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> statistics(String term, String campusId) {
         String tenantId = EduSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -958,6 +1031,13 @@ public class StudentService {
         return result;
     }
 
+    /**
+     * 开启相关数据，入参依次为学生。
+     *
+     * @param studentNoOrId 学生
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> openStatus(String studentNoOrId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> student = EduRows.one(jdbc, """
@@ -992,6 +1072,13 @@ public class StudentService {
 
     // ---------------------------------------------------------------- 批量导入
 
+    /**
+     * 导入相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> importStudents(StudentImportRequest request) {
         String tenantId = EduSupport.requireTenant();
         if (request == null) {
@@ -1084,6 +1171,15 @@ public class StudentService {
                 """, feeStatus, EduSupport.now(), tenantId, studentId);
     }
 
+    /**
+     * 查询学生，入参依次为租户标识、学生。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param studentNo 学生
+     *
+     * @return 学生
+     */
     public Map<String, Object> findByStudentNo(String tenantId, String studentNo) {
         return EduRows.one(jdbc, "SELECT id, tenant_id, student_no, name, gender, birth_date, id_card_encrypted, "
                 + "id_card_hash, phone_encrypted, phone_hash, guardian_name_encrypted, guardian_phone_encrypted, "

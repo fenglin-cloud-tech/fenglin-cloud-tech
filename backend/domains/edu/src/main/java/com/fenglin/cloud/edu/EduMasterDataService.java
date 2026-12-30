@@ -40,6 +40,19 @@ public class EduMasterDataService {
 
     // ---------------------------------------------------------------- 校区
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态、页码、每页条数。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public Page<Campus> campuses(String keyword, String status, String page, String size) {
         String tenantId = EduSupport.requireTenant();
         int currentPage = EduSupport.page(page);
@@ -72,6 +85,13 @@ public class EduMasterDataService {
         return page(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为campusId 入参。
+     *
+     * @param campusId campusId 入参
+     *
+     * @return 相关数据
+     */
     public Campus campus(String campusId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,
@@ -86,6 +106,19 @@ public class EduMasterDataService {
 
     // ---------------------------------------------------------------- 学期
 
+    /**
+     * 处理相关数据，入参依次为schoolYear 入参、状态、页码、每页条数。
+     *
+     * @param schoolYear schoolYear 入参
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public Page<Semester> semesters(String schoolYear, String status, String page, String size) {
         String tenantId = EduSupport.requireTenant();
         int currentPage = EduSupport.page(page);
@@ -114,6 +147,13 @@ public class EduMasterDataService {
         return page(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为semesterId 入参。
+     *
+     * @param semesterId semesterId 入参
+     *
+     * @return 相关数据
+     */
     public Semester semester(String semesterId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,
@@ -127,6 +167,19 @@ public class EduMasterDataService {
 
     // ---------------------------------------------------------------- 年级
 
+    /**
+     * 处理相关数据，入参依次为level 入参、状态、页码、每页条数。
+     *
+     * @param level level 入参
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public Page<Grade> grades(String level, String status, String page, String size) {
         String tenantId = EduSupport.requireTenant();
         int currentPage = EduSupport.page(page);
@@ -154,6 +207,13 @@ public class EduMasterDataService {
         return page(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为gradeId 入参。
+     *
+     * @param gradeId gradeId 入参
+     *
+     * @return 相关数据
+     */
     public Grade grade(String gradeId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,
@@ -202,6 +262,13 @@ public class EduMasterDataService {
         return page(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为课程标识。
+     *
+     * @param courseId 课程标识
+     *
+     * @return 相关数据
+     */
     public Course course(String courseId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,
@@ -255,6 +322,13 @@ public class EduMasterDataService {
         return page(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为classId 入参。
+     *
+     * @param classId classId 入参
+     *
+     * @return 相关数据
+     */
     public ClassInfo clazz(String classId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc,

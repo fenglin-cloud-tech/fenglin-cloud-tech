@@ -104,6 +104,13 @@ public class CrmQuoteService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为报价。
+     *
+     * @param quoteId 报价
+     *
+     * @return 明细
+     */
     public Quote detail(String quoteId) {
         String tenantId = CrmSupport.requireTenant();
         QuoteRow row = requireQuote(tenantId, quoteId);
@@ -112,6 +119,13 @@ public class CrmQuoteService {
 
     // ---------------------------------------------------------------- 建档
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Quote create(QuoteRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -262,6 +276,15 @@ public class CrmQuoteService {
         return toQuote(requireQuote(tenantId, quoteId), lines(tenantId, quoteId));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为报价、请求体。
+     *
+     * @param quoteId 报价
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Quote approve(String quoteId, CrmActionRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -290,6 +313,15 @@ public class CrmQuoteService {
         return toQuote(approved, lines(tenantId, quoteId));
     }
 
+    /**
+     * 驳回相关数据，入参依次为报价、请求体。
+     *
+     * @param quoteId 报价
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Quote reject(String quoteId, CrmActionRequest request) {
         String tenantId = CrmSupport.requireTenant();

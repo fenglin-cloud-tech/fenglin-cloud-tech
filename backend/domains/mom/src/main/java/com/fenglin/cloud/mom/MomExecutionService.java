@@ -72,6 +72,15 @@ public class MomExecutionService {
 
     // ---------------------------------------------------------------- 班组 / 工位
 
+    /**
+     * 处理相关数据，入参依次为plantId 入参、检索关键字。
+     *
+     * @param plantId plantId 入参
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<Team> teams(String plantId, String keyword) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plant_id, workshop_id, code, name, leader, "
@@ -94,6 +103,13 @@ public class MomExecutionService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Team createTeam(TeamRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -118,6 +134,17 @@ public class MomExecutionService {
         return toTeam(requireTeam(tenantId, id));
     }
 
+    /**
+     * 处理相关数据，入参依次为workCenterId 入参、teamId 入参、检索关键字。
+     *
+     * @param workCenterId workCenterId 入参
+     *
+     * @param teamId teamId 入参
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<Workstation> workstations(String workCenterId, String teamId, String keyword) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plant_id, workshop_id, work_center_id, team_id, "
@@ -144,6 +171,13 @@ public class MomExecutionService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Workstation createWorkstation(WorkstationRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -208,6 +242,13 @@ public class MomExecutionService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Dispatch dispatch(DispatchRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -268,6 +309,13 @@ public class MomExecutionService {
         return toDispatch(requireDispatch(tenantId, id));
     }
 
+    /**
+     * 启动相关数据，入参依次为dispatchId 入参。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Dispatch startDispatch(String dispatchId) {
         String tenantId = MomSupport.requireTenant();
@@ -283,6 +331,13 @@ public class MomExecutionService {
         return toDispatch(requireDispatch(tenantId, dispatchId));
     }
 
+    /**
+     * 处理相关数据，入参依次为dispatchId 入参。
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Dispatch completeDispatch(String dispatchId) {
         String tenantId = MomSupport.requireTenant();
@@ -303,6 +358,15 @@ public class MomExecutionService {
 
     // ---------------------------------------------------------------- 报工 / 条码 / WIP
 
+    /**
+     * 处理相关数据，入参依次为订单标识、dispatchId 入参。
+     *
+     * @param orderId 订单标识
+     *
+     * @param dispatchId dispatchId 入参
+     *
+     * @return 相关数据
+     */
     public List<ProductionReport> reports(String orderId, String dispatchId) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, report_no, dispatch_id, order_id, order_no, "
@@ -400,6 +464,15 @@ public class MomExecutionService {
         return toReport(requireReport(tenantId, id));
     }
 
+    /**
+     * 处理相关数据，入参依次为订单标识、barcodeType 入参。
+     *
+     * @param orderId 订单标识
+     *
+     * @param barcodeType barcodeType 入参
+     *
+     * @return 相关数据
+     */
     public List<Barcode> barcodes(String orderId, String barcodeType) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, barcode, barcode_type, order_id, order_no, "
@@ -421,6 +494,13 @@ public class MomExecutionService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Barcode createBarcode(BarcodeRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -459,6 +539,13 @@ public class MomExecutionService {
         return toBarcode(requireBarcode(tenantId, id));
     }
 
+    /**
+     * 处理相关数据，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 相关数据
+     */
     public List<Wip> wip(String orderId) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, order_id, order_no, operation_seq, "
@@ -478,6 +565,15 @@ public class MomExecutionService {
 
     // ---------------------------------------------------------------- 安灯
 
+    /**
+     * 处理相关数据，入参依次为状态、订单标识。
+     *
+     * @param status 状态
+     *
+     * @param orderId 订单标识
+     *
+     * @return 相关数据
+     */
     public List<AndonCall> andonCalls(String status, String orderId) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, call_no, order_id, order_no, dispatch_id, "
@@ -499,6 +595,13 @@ public class MomExecutionService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AndonCall createAndonCall(AndonCallRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -533,6 +636,13 @@ public class MomExecutionService {
         return toAndon(requireAndon(tenantId, id));
     }
 
+    /**
+     * 处理相关数据，入参依次为callId 入参。
+     *
+     * @param callId callId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AndonCall respondAndon(String callId) {
         String tenantId = MomSupport.requireTenant();
@@ -548,6 +658,15 @@ public class MomExecutionService {
         return toAndon(requireAndon(tenantId, callId));
     }
 
+    /**
+     * 解析相关数据，入参依次为callId 入参、请求体。
+     *
+     * @param callId callId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AndonCall resolveAndon(String callId, MomDtos.MomActionRequest request) {
         String tenantId = MomSupport.requireTenant();

@@ -21,6 +21,11 @@ import com.fenglin.cloud.common.tenant.TenantContext;
 @AuthenticatedEndpoint
 public class AuthzController {
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     @GetMapping({"/api/v1/authz/permissions", "/api/authz/permissions"})
     public ApiResponse<PermissionView> permissions() {
         return ApiResponse.ok(new PermissionView(
@@ -30,6 +35,13 @@ public class AuthzController {
                 List.copyOf(TenantContext.permissions())));
     }
 
+    /**
+     * 校验相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping({"/api/v1/authz/check", "/api/authz/check"})
     public ApiResponse<CheckResult> check(@Valid @RequestBody CheckRequest request) {
         boolean allowed = TenantContext.isPlatformAdmin()
@@ -38,13 +50,22 @@ public class AuthzController {
                 TenantContext.tenantId(), allowed ? "GRANTED" : "DENIED"));
     }
 
+    /**
+     * 权限视图对象，仅承载对外展示字段。
+     */
     public record PermissionView(String tenantId, String userId,
                                  List<String> roles, List<String> permissions) {
     }
 
+    /**
+     * 授权请求体，字段与契约 schema 一一对应。
+     */
     public record CheckRequest(String permission) {
     }
 
+    /**
+     * 授权记录，作为授权域内部传递的数据载体。
+     */
     public record CheckResult(String permission, boolean allowed, String tenantId, String reason) {
     }
 }

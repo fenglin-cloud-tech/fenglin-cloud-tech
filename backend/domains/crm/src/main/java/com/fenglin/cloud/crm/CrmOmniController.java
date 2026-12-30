@@ -43,6 +43,13 @@ public class CrmOmniController {
         return ApiResponse.ok(omniService.channels());
     }
 
+    /**
+     * 创建渠道，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 渠道
+     */
     @PostMapping("/channels")
     @RequirePermission({"crm:omni:write"})
     public ApiResponse<Channel> createChannel(@Valid @RequestBody ChannelRequest request) {
@@ -56,12 +63,26 @@ public class CrmOmniController {
         return ApiResponse.ok(omniService.orders(keyword, status));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/orders")
     @RequirePermission({"crm:omni:write"})
     public ApiResponse<OmniOrder> accept(@Valid @RequestBody OmniOrderRequest request) {
         return ApiResponse.ok(omniService.accept(request));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     @GetMapping("/orders/{orderId}")
     @RequirePermission({"crm:omni:read"})
     public ApiResponse<OmniOrder> order(@PathVariable String orderId) {
@@ -89,12 +110,26 @@ public class CrmOmniController {
         return ApiResponse.ok(omniService.ship(fulfillmentId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为fulfillmentId 入参。
+     *
+     * @param fulfillmentId fulfillmentId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/fulfillments/{fulfillmentId}/ready-pickup")
     @RequirePermission({"crm:omni:fulfill"})
     public ApiResponse<OmniOrder> readyPickup(@PathVariable String fulfillmentId) {
         return ApiResponse.ok(omniService.readyPickup(fulfillmentId));
     }
 
+    /**
+     * 核验相关数据，入参依次为编码。
+     *
+     * @param pickupCode 编码
+     *
+     * @return 相关数据
+     */
     @PostMapping("/pickup/{pickupCode}/verify")
     @RequirePermission({"crm:omni:fulfill"})
     public ApiResponse<OmniOrder> verifyPickup(@PathVariable String pickupCode) {

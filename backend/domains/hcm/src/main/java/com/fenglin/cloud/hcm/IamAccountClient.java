@@ -68,12 +68,32 @@ public class IamAccountClient {
                 data.path("username").asText(null), data.path("status").asText(null));
     }
 
+    /**
+     * 停用相关数据，入参依次为租户标识、用户标识、变更原因。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param userId 用户标识
+     *
+     * @param reason 变更原因
+     */
     public void disable(String tenantId, String userId, String reason) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("reason", reason);
         post("/api/internal/iam/accounts/" + userId + "/disable", tenantId, body, "停用 IAM 账号");
     }
 
+    /**
+     * 更新组织，入参依次为租户标识、用户标识、departmentId 入参、positionId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param userId 用户标识
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @param positionId positionId 入参
+     */
     public void updateOrg(String tenantId, String userId, String departmentId, String positionId) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("departmentId", departmentId);

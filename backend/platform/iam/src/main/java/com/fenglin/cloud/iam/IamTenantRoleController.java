@@ -47,13 +47,22 @@ public class IamTenantRoleController {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 项目记录，作为身份与权限域内部传递的数据载体。
+     */
     public record RoleItem(String roleCode, String roleName, String roleType,
                            List<String> permissions, Map<String, Object> dataScope) {
     }
 
+    /**
+     * 身份与权限请求体，字段与契约 schema 一一对应。
+     */
     public record ApplyRolesRequest(String suiteCode, String version, List<RoleItem> roles) {
     }
 
+    /**
+     * 身份与权限请求体，字段与契约 schema 一一对应。
+     */
     public record DisableRolesRequest(String suiteCode) {
     }
 

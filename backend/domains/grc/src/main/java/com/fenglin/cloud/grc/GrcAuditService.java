@@ -102,6 +102,11 @@ public class GrcAuditService {
 
     // ---------------------------------------------------------------- 看板
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public AuditOverview overview() {
         String tenantId = GrcSupport.requireTenant();
         int planCount = count("SELECT COUNT(*) FROM grc_audit_plan WHERE tenant_id = ?", tenantId);
@@ -145,6 +150,17 @@ public class GrcAuditService {
 
     // ---------------------------------------------------------------- 风险矩阵
 
+    /**
+     * 处理相关数据，入参依次为分类、level 入参、状态。
+     *
+     * @param category 分类
+     *
+     * @param level level 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<AuditRisk> risks(String category, String level, String status) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -173,6 +189,13 @@ public class GrcAuditService {
                 args.toArray());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AuditRisk createRisk(AuditRiskRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -209,6 +232,15 @@ public class GrcAuditService {
 
     // ---------------------------------------------------------------- 内控流程与关键控制点
 
+    /**
+     * 处理相关数据，入参依次为领域、检索关键字。
+     *
+     * @param domain 领域
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<ControlProcess> processes(String domain, String keyword) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -240,6 +272,13 @@ public class GrcAuditService {
                         controlPoints(tenantId, rs.getString("id"))), args.toArray());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ControlProcess createProcess(ControlProcessRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -268,6 +307,15 @@ public class GrcAuditService {
         return requireProcess(tenantId, id);
     }
 
+    /**
+     * 新增相关数据，入参依次为processId 入参、请求体。
+     *
+     * @param processId processId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ControlPoint addControlPoint(String processId, ControlPointRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -303,6 +351,15 @@ public class GrcAuditService {
 
     // ---------------------------------------------------------------- 审计计划
 
+    /**
+     * 处理相关数据，入参依次为状态、年度。
+     *
+     * @param status 状态
+     *
+     * @param year 年度
+     *
+     * @return 相关数据
+     */
     public List<AuditPlan> plans(String status, String year) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -334,6 +391,13 @@ public class GrcAuditService {
                 args.toArray());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AuditPlan createPlan(AuditPlanRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -367,6 +431,13 @@ public class GrcAuditService {
         return requirePlan(tenantId, id);
     }
 
+    /**
+     * 审批通过相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AuditPlan approvePlan(String planId) {
         String tenantId = GrcSupport.requireTenant();
@@ -386,6 +457,15 @@ public class GrcAuditService {
 
     // ---------------------------------------------------------------- 审计项目
 
+    /**
+     * 处理相关数据，入参依次为planId 入参、状态。
+     *
+     * @param planId planId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<AuditProject> projects(String planId, String status) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE p.tenant_id = ?");
@@ -404,6 +484,13 @@ public class GrcAuditService {
                 this::mapProject, args.toArray());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AuditProject createProject(AuditProjectRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -440,6 +527,13 @@ public class GrcAuditService {
         return requireProject(tenantId, id);
     }
 
+    /**
+     * 启动相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AuditProject startProject(String projectId) {
         String tenantId = GrcSupport.requireTenant();
@@ -461,6 +555,13 @@ public class GrcAuditService {
         return requireProject(tenantId, projectId);
     }
 
+    /**
+     * 关闭相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AuditProject closeProject(String projectId) {
         String tenantId = GrcSupport.requireTenant();
@@ -492,6 +593,13 @@ public class GrcAuditService {
 
     // ---------------------------------------------------------------- 审计底稿
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public List<AuditWorkpaper> workpapers(String projectId) {
         String tenantId = GrcSupport.requireTenant();
         requireProject(tenantId, projectId);
@@ -504,6 +612,15 @@ public class GrcAuditService {
                         """, this::mapWorkpaper, tenantId, projectId);
     }
 
+    /**
+     * 创建相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AuditWorkpaper createWorkpaper(String projectId, AuditWorkpaperRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -534,6 +651,13 @@ public class GrcAuditService {
         return requireWorkpaper(tenantId, id);
     }
 
+    /**
+     * 提交相关数据，入参依次为workpaperId 入参。
+     *
+     * @param workpaperId workpaperId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AuditWorkpaper submitWorkpaper(String workpaperId) {
         String tenantId = GrcSupport.requireTenant();
@@ -552,6 +676,15 @@ public class GrcAuditService {
         return requireWorkpaper(tenantId, workpaperId);
     }
 
+    /**
+     * 处理审阅，入参依次为workpaperId 入参、请求体。
+     *
+     * @param workpaperId workpaperId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 审阅
+     */
     @Transactional
     public AuditWorkpaper reviewWorkpaper(String workpaperId, WorkpaperReviewRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -576,6 +709,17 @@ public class GrcAuditService {
 
     // ---------------------------------------------------------------- 问题与整改
 
+    /**
+     * 处理相关数据，入参依次为项目标识、severity 入参、状态。
+     *
+     * @param projectId 项目标识
+     *
+     * @param severity severity 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<AuditFinding> findings(String projectId, String severity, String status) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -599,6 +743,13 @@ public class GrcAuditService {
                 this::mapFinding, args.toArray());
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AuditFinding raiseFinding(AuditFindingRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -637,6 +788,13 @@ public class GrcAuditService {
         return finding;
     }
 
+    /**
+     * 处理相关数据，入参依次为findingId 入参。
+     *
+     * @param findingId findingId 入参
+     *
+     * @return 相关数据
+     */
     public List<Rectification> rectifications(String findingId) {
         String tenantId = GrcSupport.requireTenant();
         requireFinding(tenantId, findingId);
@@ -648,6 +806,15 @@ public class GrcAuditService {
                         """, this::mapRectification, tenantId, findingId);
     }
 
+    /**
+     * 创建相关数据，入参依次为findingId 入参、请求体。
+     *
+     * @param findingId findingId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Rectification createRectification(String findingId, RectificationRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -744,6 +911,15 @@ public class GrcAuditService {
 
     // ---------------------------------------------------------------- 举报与调查
 
+    /**
+     * 处理相关数据，入参依次为状态、分类。
+     *
+     * @param status 状态
+     *
+     * @param category 分类
+     *
+     * @return 相关数据
+     */
     public List<MisconductReport> reports(String status, String category) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -769,6 +945,13 @@ public class GrcAuditService {
                         """ + where + " ORDER BY r.report_no DESC", this::mapReport, args.toArray());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MisconductReport createReport(MisconductReportRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -801,6 +984,15 @@ public class GrcAuditService {
         return requireReport(tenantId, id);
     }
 
+    /**
+     * 启动相关数据，入参依次为reportId 入参、请求体。
+     *
+     * @param reportId reportId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Investigation startInvestigation(String reportId, InvestigationRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -836,6 +1028,13 @@ public class GrcAuditService {
         return requireInvestigation(tenantId, id);
     }
 
+    /**
+     * 处理相关数据，入参依次为状态。
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Investigation> investigations(String status) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE i.tenant_id = ?");

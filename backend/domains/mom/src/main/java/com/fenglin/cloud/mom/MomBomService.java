@@ -60,6 +60,17 @@ public class MomBomService {
 
     // ---------------------------------------------------------------- 查询
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、materialId 入参、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param materialId materialId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Bom> boms(String keyword, String materialId, String status) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, bom_no, material_id, material_code, "
@@ -89,10 +100,24 @@ public class MomBomService {
                 .toList();
     }
 
+    /**
+     * 处理物料清单，入参依次为物料清单。
+     *
+     * @param bomId 物料清单
+     *
+     * @return 物料清单
+     */
     public Bom bom(String bomId) {
         return toBom(requireBom(MomSupport.requireTenant(), bomId), true);
     }
 
+    /**
+     * 处理相关数据，入参依次为物料清单。
+     *
+     * @param bomId 物料清单
+     *
+     * @return 相关数据
+     */
     public List<BomLine> lines(String bomId) {
         String tenantId = MomSupport.requireTenant();
         requireBom(tenantId, bomId);
@@ -157,6 +182,13 @@ public class MomBomService {
 
     // ---------------------------------------------------------------- 维护
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Bom create(BomRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -188,6 +220,15 @@ public class MomBomService {
         return bom(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为物料清单、请求体。
+     *
+     * @param bomId 物料清单
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Bom update(String bomId, BomRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -239,6 +280,13 @@ public class MomBomService {
         return bom(bomId);
     }
 
+    /**
+     * 处理相关数据，入参依次为物料清单。
+     *
+     * @param bomId 物料清单
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Bom obsolete(String bomId) {
         String tenantId = MomSupport.requireTenant();
@@ -254,6 +302,15 @@ public class MomBomService {
 
     // ---------------------------------------------------------------- 多级展开
 
+    /**
+     * 处理相关数据，入参依次为物料清单、maxLevel 入参。
+     *
+     * @param bomId 物料清单
+     *
+     * @param maxLevel maxLevel 入参
+     *
+     * @return 相关数据
+     */
     public BomTree tree(String bomId, Integer maxLevel) {
         String tenantId = MomSupport.requireTenant();
         BomRow root = requireBom(tenantId, bomId);

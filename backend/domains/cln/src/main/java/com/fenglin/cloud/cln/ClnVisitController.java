@@ -104,6 +104,13 @@ public class ClnVisitController {
                 () -> visitService.start(request)));
     }
 
+    /**
+     * 处理相关数据，入参依次为visitId 入参。
+     *
+     * @param visitId visitId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/visits/{visitId}")
     @RequirePermission("cln:visit:read")
     public ApiResponse<VisitView> visit(@PathVariable String visitId) {

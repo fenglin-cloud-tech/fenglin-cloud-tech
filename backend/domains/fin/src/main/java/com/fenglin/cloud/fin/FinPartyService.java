@@ -59,6 +59,21 @@ public class FinPartyService {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 查询列表相关数据，入参依次为类型、检索关键字、状态、页码、每页条数。
+     *
+     * @param type 类型
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public PartnerPage list(String type, String keyword, String status, String page, String size) {
         String tenantId = FinSupport.requireTenant();
         int currentPage = FinSupport.page(page);
@@ -93,10 +108,24 @@ public class FinPartyService {
         return new PartnerPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理明细，入参依次为partnerId 入参。
+     *
+     * @param partnerId partnerId 入参
+     *
+     * @return 明细
+     */
     public Partner detail(String partnerId) {
         return toDto(requireAny(FinSupport.requireTenant(), partnerId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Partner create(CreatePartnerRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -130,6 +159,15 @@ public class FinPartyService {
         return detail(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为partnerId 入参、请求体。
+     *
+     * @param partnerId partnerId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Partner update(String partnerId, UpdatePartnerRequest request) {
         String tenantId = FinSupport.requireTenant();

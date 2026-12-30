@@ -48,12 +48,18 @@ public class EamInternalController {
         this.eventPublisher = eventPublisher;
     }
 
+    /**
+     * 来源订单请求体，字段与契约 schema 一一对应。
+     */
     public record SourceWorkOrderRequest(String sourceType, String sourceRef, String orderType,
                                          String title, String description, String locationText,
                                          String priority, String reporterId, String reporterName,
                                          String remark) {
     }
 
+    /**
+     * 来源请求体，字段与契约 schema 一一对应。
+     */
     public record SourceAssetIssueRequest(String sourceType, String sourceRef, String departmentId,
                                           String departmentName, String custodianId,
                                           String custodianName, String date, String remark) {
@@ -97,6 +103,13 @@ public class EamInternalController {
                 "status", workOrder.status(), "duplicated", false));
     }
 
+    /**
+     * 关闭订单，入参依次为订单。
+     *
+     * @param workOrderId 订单
+     *
+     * @return 订单
+     */
     @PostMapping("/work-orders/{workOrderId}/close")
     @Transactional
     public ApiResponse<Map<String, Object>> closeWorkOrder(@PathVariable String workOrderId) {

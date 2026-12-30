@@ -64,6 +64,13 @@ public class PmSubcontractService {
 
     // ---------------------------------------------------------------- 分包合同
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public List<Subcontract> subcontracts(String projectId) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
@@ -77,6 +84,15 @@ public class PmSubcontractService {
                 .stream().map(this::toSubcontract).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Subcontract createSubcontract(String projectId, SubcontractRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -146,6 +162,13 @@ public class PmSubcontractService {
 
     // ---------------------------------------------------------------- 分包计量
 
+    /**
+     * 处理相关数据，入参依次为subcontractId 入参。
+     *
+     * @param subcontractId subcontractId 入参
+     *
+     * @return 相关数据
+     */
     public List<SubcontractMeasurement> measurements(String subcontractId) {
         String tenantId = PmSupport.requireTenant();
         SubcontractRow subcontract = requireSubcontractRow(tenantId, subcontractId);
@@ -202,6 +225,13 @@ public class PmSubcontractService {
         return toMeasurement(requireMeasurementRow(tenantId, id));
     }
 
+    /**
+     * 确认相关数据，入参依次为measurementId 入参。
+     *
+     * @param measurementId measurementId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SubcontractMeasurement confirmMeasurement(String measurementId) {
         String tenantId = PmSupport.requireTenant();
@@ -233,6 +263,13 @@ public class PmSubcontractService {
 
     // ---------------------------------------------------------------- 分包结算
 
+    /**
+     * 处理相关数据，入参依次为subcontractId 入参。
+     *
+     * @param subcontractId subcontractId 入参
+     *
+     * @return 相关数据
+     */
     public List<SubcontractSettlement> settlements(String subcontractId) {
         String tenantId = PmSupport.requireTenant();
         SubcontractRow subcontract = requireSubcontractRow(tenantId, subcontractId);
@@ -308,6 +345,13 @@ public class PmSubcontractService {
         return toSettlement(requireSettlementRow(tenantId, id));
     }
 
+    /**
+     * 确认相关数据，入参依次为settlementId 入参。
+     *
+     * @param settlementId settlementId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SubcontractSettlement confirmSettlement(String settlementId) {
         String tenantId = PmSupport.requireTenant();

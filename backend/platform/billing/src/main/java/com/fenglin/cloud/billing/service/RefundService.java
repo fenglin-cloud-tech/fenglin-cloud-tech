@@ -127,6 +127,13 @@ public class RefundService {
         return view(row);
     }
 
+    /**
+     * 审批通过相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.RefundView approve(String refundId) {
         RefundRow refund = require(refundId);
@@ -142,6 +149,15 @@ public class RefundService {
         return view(updated);
     }
 
+    /**
+     * 驳回相关数据，入参依次为refundId 入参、变更原因。
+     *
+     * @param refundId refundId 入参
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.RefundView reject(String refundId, String reason) {
         RefundRow refund = require(refundId);
@@ -157,6 +173,15 @@ public class RefundService {
         return view(updated);
     }
 
+    /**
+     * 处理薪酬，入参依次为refundId 入参、请求体。
+     *
+     * @param refundId refundId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 薪酬
+     */
     @Transactional
     public BillingDtos.RefundView pay(String refundId, BillingDtos.RefundSettleRequest request) {
         RefundRow refund = require(refundId);
@@ -181,6 +206,13 @@ public class RefundService {
         return view(updated);
     }
 
+    /**
+     * 取消相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public BillingDtos.RefundView cancel(String refundId) {
         RefundRow refund = require(refundId);
@@ -196,15 +228,40 @@ public class RefundService {
         return view(updated);
     }
 
+    /**
+     * 获取相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     public BillingDtos.RefundView get(String refundId) {
         return view(require(refundId));
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     public List<BillingDtos.RefundView> byBill(String billId) {
         documents.findBill(billId).orElseThrow(() -> BillingErrors.notFound("账单不存在：" + billId));
         return refunds.byBill(billId).stream().map(RefundService::view).toList();
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、页码、每页条数。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public BillingDtos.PageResult<BillingDtos.RefundView> list(String tenantId, int page, int size) {
         int safePage = Math.max(1, page);
         int safeSize = Math.min(Math.max(1, size), 100);

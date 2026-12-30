@@ -25,6 +25,13 @@ public class BillingJson {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * 处理相关数据，入参依次为JSON。
+     *
+     * @param json JSON
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> readMap(String json) {
         if (json == null || json.isBlank()) {
             return Map.of();
@@ -37,12 +44,26 @@ public class BillingJson {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为JSON。
+     *
+     * @param json JSON
+     *
+     * @return 相关数据
+     */
     public Map<String, String> readStringMap(String json) {
         Map<String, String> result = new LinkedHashMap<>();
         readMap(json).forEach((key, value) -> result.put(key, value == null ? null : String.valueOf(value)));
         return result;
     }
 
+    /**
+     * 处理相关数据，入参依次为JSON。
+     *
+     * @param json JSON
+     *
+     * @return 相关数据
+     */
     public List<Map<String, Object>> readList(String json) {
         if (json == null || json.isBlank()) {
             return List.of();
@@ -57,6 +78,13 @@ public class BillingJson {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public String write(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
@@ -65,6 +93,15 @@ public class BillingJson {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为JSON、类型。
+     *
+     * @param json JSON
+     *
+     * @param type 类型
+     *
+     * @return 相关数据
+     */
     public <T> T read(String json, Class<T> type) {
         try {
             return objectMapper.readValue(json, type);
@@ -73,6 +110,13 @@ public class BillingJson {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public String sha256(String value) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

@@ -61,6 +61,15 @@ public class ScmSupplierService {
 
     // ---------------------------------------------------------------- 分类
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<SupplierCategory> categories(String keyword, String status) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -87,6 +96,13 @@ public class ScmSupplierService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SupplierCategory createCategory(SupplierCategoryRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -154,6 +170,13 @@ public class ScmSupplierService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为供应商标识。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @return 明细
+     */
     public SupplierDetail detail(String supplierId) {
         String tenantId = ScmSupport.requireTenant();
         SupplierRow row = requireSupplier(tenantId, supplierId);
@@ -163,6 +186,13 @@ public class ScmSupplierService {
 
     // ---------------------------------------------------------------- 供应商主数据
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Supplier create(SupplierRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -203,6 +233,15 @@ public class ScmSupplierService {
         return toSupplier(created);
     }
 
+    /**
+     * 更新相关数据，入参依次为供应商标识、请求体。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Supplier update(String supplierId, SupplierRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -265,6 +304,15 @@ public class ScmSupplierService {
 
     // ---------------------------------------------------------------- 准入与状态机
 
+    /**
+     * 提交相关数据，入参依次为供应商标识、请求体。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Supplier submit(String supplierId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -326,6 +374,15 @@ public class ScmSupplierService {
         return toSupplier(approved);
     }
 
+    /**
+     * 驳回相关数据，入参依次为供应商标识、请求体。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Supplier reject(String supplierId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -347,6 +404,15 @@ public class ScmSupplierService {
         return toSupplier(requireSupplier(tenantId, supplierId));
     }
 
+    /**
+     * 处理相关数据，入参依次为供应商标识、请求体。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Supplier freeze(String supplierId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -368,6 +434,15 @@ public class ScmSupplierService {
         return toSupplier(requireSupplier(tenantId, supplierId));
     }
 
+    /**
+     * 处理相关数据，入参依次为供应商标识、请求体。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Supplier unfreeze(String supplierId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -388,6 +463,15 @@ public class ScmSupplierService {
         return toSupplier(requireSupplier(tenantId, supplierId));
     }
 
+    /**
+     * 处理相关数据，入参依次为供应商标识、请求体。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Supplier blacklist(String supplierId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -409,6 +493,15 @@ public class ScmSupplierService {
         return toSupplier(requireSupplier(tenantId, supplierId));
     }
 
+    /**
+     * 处理相关数据，入参依次为供应商标识、请求体。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Supplier reinstate(String supplierId, ScmActionRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -432,6 +525,13 @@ public class ScmSupplierService {
 
     // ---------------------------------------------------------------- 资质附件元数据
 
+    /**
+     * 处理相关数据，入参依次为供应商标识。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @return 相关数据
+     */
     public List<Qualification> qualifications(String supplierId) {
         String tenantId = ScmSupport.requireTenant();
         requireSupplier(tenantId, supplierId);
@@ -444,6 +544,15 @@ public class ScmSupplierService {
                 .map(this::toQualification).toList();
     }
 
+    /**
+     * 新增相关数据，入参依次为供应商标识、请求体。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Qualification addQualification(String supplierId, QualificationRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -475,6 +584,13 @@ public class ScmSupplierService {
 
     // ---------------------------------------------------------------- 绩效评估
 
+    /**
+     * 处理相关数据，入参依次为供应商标识。
+     *
+     * @param supplierId 供应商标识
+     *
+     * @return 相关数据
+     */
     public List<Evaluation> evaluations(String supplierId) {
         String tenantId = ScmSupport.requireTenant();
         requireSupplier(tenantId, supplierId);

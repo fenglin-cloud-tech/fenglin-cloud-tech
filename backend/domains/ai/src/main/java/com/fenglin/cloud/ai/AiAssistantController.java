@@ -42,6 +42,13 @@ public class AiAssistantController {
         return ApiResponse.ok(assistantService.catalog(category, keyword));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/questions")
     @RequirePermission({"ai:assistant:ask"})
     public ApiResponse<AssistantAnswer> ask(@Valid @RequestBody AskRequest request) {
@@ -55,6 +62,13 @@ public class AiAssistantController {
         return ApiResponse.ok(assistantService.questions(page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为questionId 入参。
+     *
+     * @param questionId questionId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/questions/{questionId}")
     @RequirePermission({"ai:assistant:ask"})
     public ApiResponse<AssistantAnswer> question(@PathVariable String questionId) {

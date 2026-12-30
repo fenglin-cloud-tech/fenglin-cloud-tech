@@ -76,6 +76,13 @@ public class AdmissionService {
 
     // ---------------------------------------------------------------- 招生计划
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> createPlan(PlanRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -169,6 +176,13 @@ public class AdmissionService {
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 获取相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> getPlan(String planId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> plan = requirePlan(tenantId, planId);
@@ -176,6 +190,17 @@ public class AdmissionService {
         return planView(plan);
     }
 
+    /**
+     * 更新相关数据，入参依次为planId 入参、请求体、ifMatchVersion 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @param request 请求体
+     *
+     * @param ifMatchVersion ifMatchVersion 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> updatePlan(String planId, PlanRequest request, Integer ifMatchVersion) {
         String tenantId = EduSupport.requireTenant();
@@ -245,6 +270,13 @@ public class AdmissionService {
         return planView(requirePlan(tenantId, planId));
     }
 
+    /**
+     * 发布相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> publishPlan(String planId) {
         String tenantId = EduSupport.requireTenant();
@@ -263,6 +295,13 @@ public class AdmissionService {
         return counters(requirePlan(tenantId, planId));
     }
 
+    /**
+     * 关闭相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> closePlan(String planId) {
         String tenantId = EduSupport.requireTenant();
@@ -283,6 +322,13 @@ public class AdmissionService {
 
     // ---------------------------------------------------------------- 报名
 
+    /**
+     * 创建应用入口，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 应用入口
+     */
     @Transactional
     public Map<String, Object> createApplication(ApplicationRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -446,6 +492,13 @@ public class AdmissionService {
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 获取应用入口，入参依次为应用入口。
+     *
+     * @param applicationId 应用入口
+     *
+     * @return 应用入口
+     */
     public Map<String, Object> getApplication(String applicationId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = requireApplication(tenantId, applicationId);
@@ -468,6 +521,15 @@ public class AdmissionService {
         return view;
     }
 
+    /**
+     * 处理审阅，入参依次为应用入口、请求体。
+     *
+     * @param applicationId 应用入口
+     *
+     * @param request 请求体
+     *
+     * @return 审阅
+     */
     @Transactional
     public Map<String, Object> review(String applicationId, ReviewRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -523,6 +585,15 @@ public class AdmissionService {
         return view;
     }
 
+    /**
+     * 取消应用入口，入参依次为应用入口、请求体。
+     *
+     * @param applicationId 应用入口
+     *
+     * @param request 请求体
+     *
+     * @return 应用入口
+     */
     @Transactional
     public Map<String, Object> cancelApplication(String applicationId, CancelRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -547,6 +618,15 @@ public class AdmissionService {
         return applicationView(requireApplication(tenantId, applicationId));
     }
 
+    /**
+     * 处理相关数据，入参依次为应用入口、请求体。
+     *
+     * @param applicationId 应用入口
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> recordExamResult(String applicationId, ExamResultRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -597,6 +677,13 @@ public class AdmissionService {
 
     // ---------------------------------------------------------------- 考试场次
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> createExam(AdmissionExamRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -633,6 +720,13 @@ public class AdmissionService {
         return examView(requireExam(tenantId, examId));
     }
 
+    /**
+     * 发布相关数据，入参依次为examId 入参。
+     *
+     * @param examId examId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> publishExam(String examId) {
         String tenantId = EduSupport.requireTenant();
@@ -653,6 +747,19 @@ public class AdmissionService {
 
     // ---------------------------------------------------------------- 录取
 
+    /**
+     * 查询列表相关数据，入参依次为planId 入参、状态、页码、每页条数。
+     *
+     * @param planId planId 入参
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> listOffers(String planId, String status, String page, String size) {
         String tenantId = EduSupport.requireTenant();
         int currentPage = EduSupport.page(page);
@@ -684,6 +791,13 @@ public class AdmissionService {
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> createOffers(OfferBatchRequest request) {
         String tenantId = EduSupport.requireTenant();
         if (request == null || request.applicationIds() == null || request.applicationIds().isEmpty()) {
@@ -725,6 +839,15 @@ public class AdmissionService {
         return result;
     }
 
+    /**
+     * 确认相关数据，入参依次为offerId 入参、请求体。
+     *
+     * @param offerId offerId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> confirmOffer(String offerId, OfferConfirmRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -828,6 +951,15 @@ public class AdmissionService {
         return offerView(requireOffer(tenantId, offerId));
     }
 
+    /**
+     * 处理相关数据，入参依次为offerId 入参、请求体。
+     *
+     * @param offerId offerId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> declineOffer(String offerId, CancelRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -845,6 +977,15 @@ public class AdmissionService {
         return offerView(requireOffer(tenantId, offerId));
     }
 
+    /**
+     * 撤销相关数据，入参依次为offerId 入参、请求体。
+     *
+     * @param offerId offerId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> revokeOffer(String offerId, CancelRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -913,6 +1054,13 @@ public class AdmissionService {
 
     // ---------------------------------------------------------------- 报到
 
+    /**
+     * 创建入学，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 入学
+     */
     @Transactional
     public Map<String, Object> createEnrollment(EnrollmentRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -1044,6 +1192,15 @@ public class AdmissionService {
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理入学，入参依次为入学、请求体。
+     *
+     * @param enrollmentId 入学
+     *
+     * @param request 请求体
+     *
+     * @return 入学
+     */
     @Transactional
     public Map<String, Object> deferEnrollment(String enrollmentId, DeferRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -1083,6 +1240,15 @@ public class AdmissionService {
 
     // ---------------------------------------------------------------- 漏斗
 
+    /**
+     * 处理相关数据，入参依次为planId 入参、schoolYear 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @param schoolYear schoolYear 入参
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> funnel(String planId, String schoolYear) {
         String tenantId = EduSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE a.tenant_id = ?");
@@ -1196,6 +1362,15 @@ public class AdmissionService {
                 """, billId, EduSupport.now(), tenantId, offerId);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、billId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> findOfferByBill(String tenantId, String billId) {
         return EduRows.one(jdbc, "SELECT id, tenant_id, offer_no, application_id, plan_id, campus_id, department_id, "
                 + "major_code, level, accept_deadline, deposit_amount, bill_id, payment_id, paid_amount, "

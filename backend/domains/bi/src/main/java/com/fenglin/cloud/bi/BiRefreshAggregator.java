@@ -50,6 +50,9 @@ public class BiRefreshAggregator {
         this.postgres = detectPostgres(dataSource);
     }
 
+    /**
+     * 经营分析记录，作为经营分析域内部传递的数据载体。
+     */
     public record Aggregate(Object total, List<Map<String, Object>> rows) {
     }
 

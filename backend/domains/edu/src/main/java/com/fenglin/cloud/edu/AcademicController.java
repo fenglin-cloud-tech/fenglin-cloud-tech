@@ -49,6 +49,13 @@ public class AcademicController {
 
     // ---------------------------------------------------------------- 课程库
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/courses")
     @RequirePermission("edu:academic:write")
     public ApiResponse<Object> createCourse(@Valid @RequestBody CourseRequest request) {
@@ -77,6 +84,13 @@ public class AcademicController {
 
     // ---------------------------------------------------------------- 教学计划
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/teaching-plans")
     @RequirePermission("edu:academic:write")
     public ApiResponse<Object> createTeachingPlan(@Valid @RequestBody TeachingPlanRequest request) {
@@ -105,6 +119,13 @@ public class AcademicController {
 
     // ---------------------------------------------------------------- 班级
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/classes")
     @RequirePermission("edu:academic:write")
     public ApiResponse<Object> createClass(@Valid @RequestBody ClassRequest request) {
@@ -142,18 +163,39 @@ public class AcademicController {
 
     // ---------------------------------------------------------------- 排课
 
+    /**
+     * 创建排班，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 排班
+     */
     @PostMapping("/schedules")
     @RequirePermission("edu:academic:schedule")
     public ResponseEntity<ApiResponse<Object>> createSchedule(@Valid @RequestBody ScheduleRequest request) {
         return respond(academicService.createSchedule(request));
     }
 
+    /**
+     * 处理批次排班，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 批次排班
+     */
     @PostMapping("/schedules/batch")
     @RequirePermission("edu:academic:schedule")
     public ResponseEntity<ApiResponse<Object>> batchSchedule(@Valid @RequestBody ScheduleBatchRequest request) {
         return respond(academicService.batchSchedule(request));
     }
 
+    /**
+     * 校验相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/schedules/conflicts/check")
     @RequirePermission("edu:academic:read")
     public ApiResponse<Object> checkConflicts(@Valid @RequestBody ConflictCheckRequest request) {
@@ -190,6 +232,13 @@ public class AcademicController {
         return respond(academicService.publishSchedules(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/schedules/unpublish")
     @RequirePermission("edu:academic:schedule")
     public ApiResponse<Object> unpublishSchedules(@Valid @RequestBody SchedulePublishRequest request) {
@@ -223,6 +272,13 @@ public class AcademicController {
 
     // ---------------------------------------------------------------- 考务
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/exams")
     @RequirePermission("edu:academic:exam")
     public ApiResponse<Object> createExam(@Valid @RequestBody ExamRequest request) {
@@ -240,6 +296,13 @@ public class AcademicController {
         return ApiResponse.ok(academicService.listExams(term, classId, dateFrom, dateTo, page, size));
     }
 
+    /**
+     * 发布相关数据，入参依次为examId 入参。
+     *
+     * @param examId examId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/exams/{examId}/publish")
     @RequirePermission("edu:academic:exam")
     public ApiResponse<Object> publishExam(@PathVariable String examId) {
@@ -255,6 +318,13 @@ public class AcademicController {
                 request == null ? null : request.reason()));
     }
 
+    /**
+     * 处理相关数据，入参依次为examId 入参。
+     *
+     * @param examId examId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/exams/{examId}/finish")
     @RequirePermission("edu:academic:exam")
     public ApiResponse<Object> finishExam(@PathVariable String examId) {

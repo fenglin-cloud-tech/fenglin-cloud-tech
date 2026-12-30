@@ -24,6 +24,17 @@ public class OacAttachmentService {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、bizType 入参、bizId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param bizType bizType 入参
+     *
+     * @param bizId bizId 入参
+     *
+     * @return 相关数据
+     */
     public List<Attachment> list(String tenantId, String bizType, String bizId) {
         return jdbc.query("""
                         SELECT id, biz_type, biz_id, file_name, file_url, file_size, content_type,
@@ -36,12 +47,28 @@ public class OacAttachmentService {
                 .toList();
     }
 
+    /**
+     * 查询列表相关数据，入参依次为bizType 入参、bizId 入参。
+     *
+     * @param bizType bizType 入参
+     *
+     * @param bizId bizId 入参
+     *
+     * @return 相关数据
+     */
     public List<Attachment> list(String bizType, String bizId) {
         return list(OacSupport.requireTenant(),
                 OacSupport.enumValue(bizType, OacSupport.ATTACHMENT_BIZ_TYPES, "bizType", null),
                 OacSupport.requireText(bizId, "bizId"));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public Attachment create(AttachmentRequest request) {
         String tenantId = OacSupport.requireTenant();
         String bizType = OacSupport.enumValue(request.bizType(), OacSupport.ATTACHMENT_BIZ_TYPES,

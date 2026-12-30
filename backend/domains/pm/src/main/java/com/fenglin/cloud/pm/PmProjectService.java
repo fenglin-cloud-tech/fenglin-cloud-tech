@@ -114,11 +114,25 @@ public class PmProjectService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 明细
+     */
     public Project detail(String projectId) {
         String tenantId = PmSupport.requireTenant();
         return toProject(requireProject(tenantId, projectId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Project create(ProjectRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -164,6 +178,15 @@ public class PmProjectService {
         return toProject(requireProject(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Project update(String projectId, ProjectRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -211,6 +234,13 @@ public class PmProjectService {
         return toProject(requireProject(tenantId, projectId));
     }
 
+    /**
+     * 提交相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Project submit(String projectId) {
         String tenantId = PmSupport.requireTenant();
@@ -230,6 +260,15 @@ public class PmProjectService {
         return toProject(requireProject(tenantId, projectId));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Project approve(String projectId, ActionRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -255,6 +294,15 @@ public class PmProjectService {
         return toProject(approved);
     }
 
+    /**
+     * 驳回相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Project reject(String projectId, ActionRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -278,6 +326,13 @@ public class PmProjectService {
 
     // ---------------------------------------------------------------- 项目章程
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public Charter charter(String projectId) {
         String tenantId = PmSupport.requireTenant();
         requireProject(tenantId, projectId);
@@ -289,6 +344,15 @@ public class PmProjectService {
                 .orElseThrow(() -> ApiException.notFound("项目章程尚未创建：" + projectId));
     }
 
+    /**
+     * 保存相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Charter saveCharter(String projectId, CharterRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -347,6 +411,13 @@ public class PmProjectService {
 
     // ---------------------------------------------------------------- WBS
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public List<WbsNode> wbs(String projectId) {
         String tenantId = PmSupport.requireTenant();
         requireProject(tenantId, projectId);
@@ -358,6 +429,15 @@ public class PmProjectService {
                 .map(this::toWbs).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public WbsNode createWbs(String projectId, WbsRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -404,6 +484,13 @@ public class PmProjectService {
 
     // ---------------------------------------------------------------- 里程碑与依赖
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public List<Milestone> milestones(String projectId) {
         String tenantId = PmSupport.requireTenant();
         requireProject(tenantId, projectId);
@@ -416,6 +503,15 @@ public class PmProjectService {
                 .map(this::toMilestone).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Milestone createMilestone(String projectId, MilestoneRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -492,6 +588,13 @@ public class PmProjectService {
         return toMilestone(reached);
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public List<Dependency> dependencies(String projectId) {
         String tenantId = PmSupport.requireTenant();
         requireProject(tenantId, projectId);
@@ -512,6 +615,15 @@ public class PmProjectService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Dependency createDependency(String projectId, DependencyRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -553,6 +665,13 @@ public class PmProjectService {
 
     // ---------------------------------------------------------------- 基线、资源与预算
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public List<Baseline> baselines(String projectId) {
         String tenantId = PmSupport.requireTenant();
         requireProject(tenantId, projectId);
@@ -629,6 +748,15 @@ public class PmProjectService {
         return toBaseline(row, baselineItems(tenantId, baselineId));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为baselineId 入参、请求体。
+     *
+     * @param baselineId baselineId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Baseline approveBaseline(String baselineId, ActionRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -660,6 +788,13 @@ public class PmProjectService {
         return toBaseline(approved, baselineItems(tenantId, baselineId));
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public List<ResourcePlan> resources(String projectId) {
         String tenantId = PmSupport.requireTenant();
         requireProject(tenantId, projectId);
@@ -672,6 +807,15 @@ public class PmProjectService {
                 .map(this::toResource).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ResourcePlan createResource(String projectId, ResourcePlanRequest request) {
         String tenantId = PmSupport.requireTenant();
@@ -704,6 +848,13 @@ public class PmProjectService {
                 .orElseThrow(() -> new IllegalStateException("资源计划写入失败：" + id)));
     }
 
+    /**
+     * 处理相关数据，入参依次为项目标识。
+     *
+     * @param projectId 项目标识
+     *
+     * @return 相关数据
+     */
     public List<Budget> budgets(String projectId) {
         String tenantId = PmSupport.requireTenant();
         requireProject(tenantId, projectId);
@@ -715,6 +866,15 @@ public class PmProjectService {
                 .map(this::toBudget).toList();
     }
 
+    /**
+     * 创建预算，入参依次为项目标识、请求体。
+     *
+     * @param projectId 项目标识
+     *
+     * @param request 请求体
+     *
+     * @return 预算
+     */
     @Transactional
     public Budget createBudget(String projectId, BudgetRequest request) {
         String tenantId = PmSupport.requireTenant();

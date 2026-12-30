@@ -98,12 +98,26 @@ public class OacArchiveController {
         return ApiResponse.ok(archiveService.retentionReminders(withinDays));
     }
 
+    /**
+     * 归档相关数据，入参依次为recordId 入参。
+     *
+     * @param recordId recordId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/archives/{recordId}")
     @RequirePermission({"oac:archive:read"})
     public ApiResponse<ArchiveRecordDetail> archive(@PathVariable String recordId) {
         return ApiResponse.ok(archiveService.detail(recordId));
     }
 
+    /**
+     * 创建档案，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 档案
+     */
     @PostMapping("/archives")
     @RequirePermission({"oac:archive:write"})
     public ApiResponse<ArchiveRecordDetail> createArchive(@Valid @RequestBody ArchiveRequest request) {
@@ -117,6 +131,13 @@ public class OacArchiveController {
         return ApiResponse.ok(archiveService.update(recordId, request));
     }
 
+    /**
+     * 归档相关数据，入参依次为recordId 入参。
+     *
+     * @param recordId recordId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/archives/{recordId}/archive")
     @RequirePermission({"oac:archive:write"})
     public ApiResponse<ArchiveRecordDetail> archiveRecord(@PathVariable String recordId) {
@@ -132,12 +153,26 @@ public class OacArchiveController {
                 request == null ? new RetentionRenewRequest(1, null) : request));
     }
 
+    /**
+     * 处理相关数据，入参依次为recordId 入参。
+     *
+     * @param recordId recordId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/archives/{recordId}/versions")
     @RequirePermission({"oac:archive:read"})
     public ApiResponse<List<ArchiveVersion>> versions(@PathVariable String recordId) {
         return ApiResponse.ok(archiveService.versions(recordId));
     }
 
+    /**
+     * 处理相关数据，入参依次为recordId 入参。
+     *
+     * @param recordId recordId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/archives/{recordId}/access-logs")
     @RequirePermission({"oac:archive:read"})
     public ApiResponse<List<AccessLog>> accessLogs(@PathVariable String recordId) {
@@ -156,12 +191,26 @@ public class OacArchiveController {
         return ApiResponse.ok(archiveService.borrows(status, recordId, borrowerId, page, size));
     }
 
+    /**
+     * 处理请求体，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 请求体
+     */
     @PostMapping("/archive-borrows")
     @RequirePermission({"oac:archive:borrow"})
     public ApiResponse<Borrow> requestBorrow(@Valid @RequestBody BorrowRequest request) {
         return ApiResponse.ok(archiveService.requestBorrow(request));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为borrowId 入参。
+     *
+     * @param borrowId borrowId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/archive-borrows/{borrowId}/approve")
     @RequirePermission({"oac:archive:borrow"})
     public ApiResponse<Borrow> approveBorrow(@PathVariable String borrowId) {
@@ -176,6 +225,13 @@ public class OacArchiveController {
         return ApiResponse.ok(archiveService.rejectBorrow(borrowId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为borrowId 入参。
+     *
+     * @param borrowId borrowId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/archive-borrows/{borrowId}/return")
     @RequirePermission({"oac:archive:borrow"})
     public ApiResponse<Borrow> returnBorrow(@PathVariable String borrowId) {

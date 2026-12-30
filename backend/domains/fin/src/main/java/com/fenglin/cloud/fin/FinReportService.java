@@ -81,6 +81,15 @@ public class FinReportService {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为periodId 入参、periodNo 入参。
+     *
+     * @param periodId periodId 入参
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @return 相关数据
+     */
     public BalanceSheet balanceSheet(String periodId, String periodNo) {
         String tenantId = FinSupport.requireTenant();
         FinCalendar.PeriodRow period = calendar.periodOf(tenantId, periodId, periodNo);
@@ -139,6 +148,15 @@ public class FinReportService {
                 totalLiabilitiesAndEquity, balanced);
     }
 
+    /**
+     * 处理相关数据，入参依次为periodId 入参、periodNo 入参。
+     *
+     * @param periodId periodId 入参
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @return 相关数据
+     */
     public ProfitLoss profitLoss(String periodId, String periodNo) {
         String tenantId = FinSupport.requireTenant();
         FinCalendar.PeriodRow period = calendar.periodOf(tenantId, periodId, periodNo);
@@ -194,6 +212,15 @@ public class FinReportService {
                 yearCost, yearExpense, FinSupport.money(yearProfit));
     }
 
+    /**
+     * 处理相关数据，入参依次为periodId 入参、periodNo 入参。
+     *
+     * @param periodId periodId 入参
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @return 相关数据
+     */
     public CashFlow cashFlow(String periodId, String periodNo) {
         String tenantId = FinSupport.requireTenant();
         FinCalendar.PeriodRow period = calendar.periodOf(tenantId, periodId, periodNo);
@@ -282,6 +309,17 @@ public class FinReportService {
                 reconciled);
     }
 
+    /**
+     * 处理相关数据，入参依次为periodId 入参、periodNo 入参、账号。
+     *
+     * @param periodId periodId 入参
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @param accountId 账号
+     *
+     * @return 相关数据
+     */
     public Ledger ledger(String periodId, String periodNo, String accountId) {
         String tenantId = FinSupport.requireTenant();
         FinCalendar.PeriodRow period = calendar.periodOf(tenantId, periodId, periodNo);

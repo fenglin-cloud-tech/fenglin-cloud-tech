@@ -30,6 +30,15 @@ public record SearchFilters(List<String> status, String ownerId, List<String> ta
     public static final SearchFilters EMPTY =
             new SearchFilters(List.of(), null, List.of(), null, null, null, null, null, null, null);
 
+    /**
+     * 解析相关数据，入参依次为mapper 入参、JSON。
+     *
+     * @param mapper mapper 入参
+     *
+     * @param json JSON
+     *
+     * @return 相关数据
+     */
     public static SearchFilters parse(ObjectMapper mapper, String json) {
         if (json == null || json.isBlank()) {
             return EMPTY;

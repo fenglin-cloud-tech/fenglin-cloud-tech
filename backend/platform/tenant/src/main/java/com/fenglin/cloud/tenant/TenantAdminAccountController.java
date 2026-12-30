@@ -25,12 +25,26 @@ public class TenantAdminAccountController {
         this.service = service;
     }
 
+    /**
+     * 处理视图，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 视图
+     */
     @GetMapping
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<SuiteDtos.AdminAccountView> view(@PathVariable String tenantId) {
         return ApiResponse.ok(service.view(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @PostMapping("/activation-link")
     @RequirePermission({"admin.tenant.write"})
     public ApiResponse<SuiteDtos.AdminAccountView> reissue(@PathVariable String tenantId) {

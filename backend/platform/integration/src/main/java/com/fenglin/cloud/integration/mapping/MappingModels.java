@@ -15,6 +15,9 @@ public final class MappingModels {
     private MappingModels() {
     }
 
+    /**
+     * 集成平台记录，作为集成平台域内部传递的数据载体。
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Transform(String fn, Map<String, Object> args) {
         public Transform {
@@ -22,6 +25,9 @@ public final class MappingModels {
         }
     }
 
+    /**
+     * 映射记录，作为集成平台域内部传递的数据载体。
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record MappingRule(String source, String target, List<Transform> transforms,
                               boolean required, boolean pii, String onError) {
@@ -31,10 +37,16 @@ public final class MappingModels {
         }
     }
 
+    /**
+     * 集成平台记录，作为集成平台域内部传递的数据载体。
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record PostCondition(String expression, String message) {
     }
 
+    /**
+     * 幂等密钥记录，作为集成平台域内部传递的数据载体。
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record IdempotencyKey(List<String> fields) {
         public IdempotencyKey {
@@ -42,6 +54,9 @@ public final class MappingModels {
         }
     }
 
+    /**
+     * 映射文档记录，作为集成平台域内部传递的数据载体。
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record MappingDocument(String objectCode, String direction, int version, String mode,
                                   IdempotencyKey idempotencyKey, List<MappingRule> rules,
@@ -54,22 +69,41 @@ public final class MappingModels {
             postConditions = postConditions == null ? List.of() : List.copyOf(postConditions);
         }
 
+        /**
+         * 处理相关数据，入参依次为newVersion 入参。
+         *
+         * @param newVersion newVersion 入参
+         *
+         * @return 相关数据
+         */
         public MappingDocument withVersion(int newVersion) {
             return new MappingDocument(objectCode, direction, newVersion, mode, idempotencyKey,
                     rules, defaults, postConditions);
         }
     }
 
+    /**
+     * 错误记录，作为集成平台域内部传递的数据载体。
+     */
     public record ValidationError(String sourcePath, String targetField, String reason) {
     }
 
+    /**
+     * 集成平台记录，作为集成平台域内部传递的数据载体。
+     */
     public record ValidationResult(boolean passed, List<ValidationError> errors,
                                    List<String> warnings) {
     }
 
+    /**
+     * 映射错误记录，作为集成平台域内部传递的数据载体。
+     */
     public record MappingError(String sourcePath, String targetField, String reason) {
     }
 
+    /**
+     * 映射记录，作为集成平台域内部传递的数据载体。
+     */
     public record MappingResult(Map<String, Object> target, List<MappingError> errors,
                                 List<String> warnings) {
     }

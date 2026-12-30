@@ -47,6 +47,15 @@ public class GrcMasterDataService {
 
     // ---------------------------------------------------------------- 合同类型
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<ContractType> types(String keyword, String status) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -71,6 +80,13 @@ public class GrcMasterDataService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ContractType createType(ContractTypeRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -98,6 +114,15 @@ public class GrcMasterDataService {
         return toType(requireType(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为typeId 入参、请求体。
+     *
+     * @param typeId typeId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ContractType updateType(String typeId, ContractTypeRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -136,6 +161,17 @@ public class GrcMasterDataService {
 
     // ---------------------------------------------------------------- 条款库
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、分类、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param category 分类
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Clause> clauses(String keyword, String category, String status) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -164,6 +200,13 @@ public class GrcMasterDataService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Clause createClause(ClauseRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -191,6 +234,15 @@ public class GrcMasterDataService {
         return toClause(requireClause(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为clauseId 入参、请求体。
+     *
+     * @param clauseId clauseId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Clause updateClause(String clauseId, ClauseRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -226,6 +278,17 @@ public class GrcMasterDataService {
 
     // ---------------------------------------------------------------- 合同模板
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、typeId 入参、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param typeId typeId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Template> templates(String keyword, String typeId, String status) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -254,12 +317,26 @@ public class GrcMasterDataService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为templateId 入参。
+     *
+     * @param templateId templateId 入参
+     *
+     * @return 相关数据
+     */
     public Template template(String templateId) {
         String tenantId = GrcSupport.requireTenant();
         TemplateRow row = requireTemplate(tenantId, templateId);
         return toTemplate(row, templateClauses(tenantId, templateId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Template createTemplate(TemplateRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -289,6 +366,15 @@ public class GrcMasterDataService {
         return template(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为templateId 入参、请求体。
+     *
+     * @param templateId templateId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Template updateTemplate(String templateId, TemplateRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -331,6 +417,17 @@ public class GrcMasterDataService {
 
     // ---------------------------------------------------------------- 相对方
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、类型、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param type 类型
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Counterparty> counterparties(String keyword, String type, String status) {
         String tenantId = GrcSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -363,6 +460,13 @@ public class GrcMasterDataService {
                 .toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Counterparty createCounterparty(CounterpartyRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -391,6 +495,15 @@ public class GrcMasterDataService {
         return toCounterparty(requireCounterparty(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为counterpartyId 入参、请求体。
+     *
+     * @param counterpartyId counterpartyId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Counterparty updateCounterparty(String counterpartyId, CounterpartyRequest request) {
         String tenantId = GrcSupport.requireTenant();
@@ -432,6 +545,11 @@ public class GrcMasterDataService {
 
     // ---------------------------------------------------------------- 元数据
 
+    /**
+     * 处理元数据。
+     *
+     * @return 元数据
+     */
     public MetaOptions metaOptions() {
         return new MetaOptions(types(null, "ACTIVE"), counterparties(null, null, "ACTIVE"),
                 List.of(new Option("DRAFT", "起草中"), new Option("PENDING_APPROVAL", "审批中"),

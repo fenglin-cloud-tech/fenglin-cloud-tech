@@ -62,6 +62,15 @@ public class AiAssistantService {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 处理目录，入参依次为分类、检索关键字。
+     *
+     * @param category 分类
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 目录
+     */
     public List<CatalogEntry> catalog(String category, String keyword) {
         String tenantId = AiSupport.requireTenant();
         String resolved = AiSupport.optionalEnumValue(category, AiSupport.CATALOG_CATEGORIES,
@@ -69,6 +78,15 @@ public class AiAssistantService {
         return repository.findCatalog(tenantId, resolved, keyword);
     }
 
+    /**
+     * 处理相关数据，入参依次为页码、每页条数。
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public QuestionPage questions(String page, String size) {
         String tenantId = AiSupport.requireTenant();
         int pageNo = AiSupport.page(page);
@@ -77,12 +95,26 @@ public class AiAssistantService {
                 (pageNo - 1) * pageSize), repository.countAnswers(tenantId), pageNo, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为questionId 入参。
+     *
+     * @param questionId questionId 入参
+     *
+     * @return 相关数据
+     */
     public AssistantAnswer question(String questionId) {
         String tenantId = AiSupport.requireTenant();
         return repository.findAnswerByQuestion(tenantId, questionId)
                 .orElseThrow(() -> ApiException.notFound("问答记录不存在：" + questionId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AssistantAnswer ask(AskRequest request) {
         String tenantId = AiSupport.requireTenant();

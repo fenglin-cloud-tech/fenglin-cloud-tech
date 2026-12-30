@@ -64,6 +64,11 @@ public class CrmCampaignService {
 
     // ---------------------------------------------------------------- 客群分群
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<Segment> segments() {
         String tenantId = CrmSupport.requireTenant();
         return jdbc.query("SELECT id, tenant_id, segment_no, name, criteria, member_count, status, created_by, "
@@ -72,6 +77,13 @@ public class CrmCampaignService {
                 .stream().map(this::toSegment).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Segment createSegment(SegmentRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -102,6 +114,19 @@ public class CrmCampaignService {
 
     // ---------------------------------------------------------------- 活动
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态、页码、每页条数。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public CampaignPage campaigns(String keyword, String status, String page, String size) {
         String tenantId = CrmSupport.requireTenant();
         int currentPage = CrmSupport.page(page);
@@ -134,11 +159,25 @@ public class CrmCampaignService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为campaignId 入参。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @return 明细
+     */
     public Campaign detail(String campaignId) {
         String tenantId = CrmSupport.requireTenant();
         return toCampaign(tenantId, requireCampaign(tenantId, campaignId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Campaign create(CampaignRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -216,6 +255,13 @@ public class CrmCampaignService {
         return detail(campaignId);
     }
 
+    /**
+     * 处理相关数据，入参依次为campaignId 入参。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @return 相关数据
+     */
     public List<CampaignMember> campaignMembers(String campaignId) {
         String tenantId = CrmSupport.requireTenant();
         requireCampaign(tenantId, campaignId);
@@ -227,6 +273,15 @@ public class CrmCampaignService {
                 .stream().map(this::toCampaignMember).toList();
     }
 
+    /**
+     * 新增相关数据，入参依次为campaignId 入参、请求体。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CampaignMember addMember(String campaignId, CampaignMemberRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -262,6 +317,15 @@ public class CrmCampaignService {
 
     // ---------------------------------------------------------------- ROI 与营销事件
 
+    /**
+     * 处理相关数据，入参依次为campaignId 入参、请求体。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CampaignMetric recordMetric(String campaignId, MetricRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -296,6 +360,13 @@ public class CrmCampaignService {
                 .orElseThrow(() -> ApiException.notFound("ROI 指标不存在：" + id));
     }
 
+    /**
+     * 处理相关数据，入参依次为campaignId 入参。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @return 相关数据
+     */
     public CampaignRoi roi(String campaignId) {
         String tenantId = CrmSupport.requireTenant();
         CampaignRow campaign = requireCampaign(tenantId, campaignId);
@@ -323,6 +394,17 @@ public class CrmCampaignService {
                 rows.stream().map(this::toMetric).toList());
     }
 
+    /**
+     * 处理营销，入参依次为campaignId 入参、memberId 入参、limit 入参。
+     *
+     * @param campaignId campaignId 入参
+     *
+     * @param memberId memberId 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 营销
+     */
     public List<MarketingEvent> marketingEvents(String campaignId, String memberId, String limit) {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -345,6 +427,13 @@ public class CrmCampaignService {
                 .map(this::toMarketingEvent).toList();
     }
 
+    /**
+     * 处理营销事件，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 营销事件
+     */
     @Transactional
     public MarketingEvent recordMarketingEvent(MarketingEventRequest request) {
         String tenantId = CrmSupport.requireTenant();

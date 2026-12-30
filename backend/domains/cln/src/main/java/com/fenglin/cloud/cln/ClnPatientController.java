@@ -70,12 +70,26 @@ public class ClnPatientController {
                 idType));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/match")
     @RequirePermission("cln:patient:read")
     public ApiResponse<PatientMatchResponse> match(@Valid @RequestBody PatientMatchRequest request) {
         return ApiResponse.ok(patientService.match(request));
     }
 
+    /**
+     * 处理明细，入参依次为patientId 入参。
+     *
+     * @param patientId patientId 入参
+     *
+     * @return 明细
+     */
     @GetMapping("/{patientId}")
     @RequirePermission("cln:patient:read")
     public ApiResponse<PatientView> detail(@PathVariable String patientId) {

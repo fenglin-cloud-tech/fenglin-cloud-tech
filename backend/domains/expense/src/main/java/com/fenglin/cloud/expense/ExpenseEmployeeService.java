@@ -36,6 +36,11 @@ public class ExpenseEmployeeService {
         this.amountThreshold = amountThreshold == null ? BigDecimal.ZERO : amountThreshold;
     }
 
+    /**
+     * 处理视图。
+     *
+     * @return 视图
+     */
     public EmployeeOrgView view() {
         String tenantId = requireTenant();
         String userId = TenantContext.userId();
@@ -143,12 +148,21 @@ public class ExpenseEmployeeService {
         return tenantId;
     }
 
+    /**
+     * 费用报销记录，作为费用报销域内部传递的数据载体。
+     */
     public record Approver(String approverId, String approverName, String approverSource) {
     }
 
+    /**
+     * 员工记录，作为费用报销域内部传递的数据载体。
+     */
     public record SubmissionEmployee(Projection employee, Approver approver) {
     }
 
+    /**
+     * 员工组织视图对象，仅承载对外展示字段。
+     */
     public record EmployeeOrgView(String employeeId, String employeeNo, String name,
                                   String departmentId, String departmentName, String costCenter,
                                   String managerId, String managerName, String status,

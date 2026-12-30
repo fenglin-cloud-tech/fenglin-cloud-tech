@@ -55,6 +55,17 @@ public class EamEnergyService {
 
     // ---------------------------------------------------------------- 表计
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、meterType 入参、buildingId 入参。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param meterType meterType 入参
+     *
+     * @param buildingId buildingId 入参
+     *
+     * @return 相关数据
+     */
     public List<EnergyMeter> meters(String keyword, String meterType, String buildingId) {
         String tenantId = EamSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -86,6 +97,13 @@ public class EamEnergyService {
                 .stream().map(this::toMeter).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EnergyMeter createMeter(EnergyMeterRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -126,6 +144,15 @@ public class EamEnergyService {
 
     // ---------------------------------------------------------------- 抄表
 
+    /**
+     * 处理相关数据，入参依次为meterId 入参、期间。
+     *
+     * @param meterId meterId 入参
+     *
+     * @param period 期间
+     *
+     * @return 相关数据
+     */
     public List<EnergyReading> readings(String meterId, String period) {
         String tenantId = EamSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -148,6 +175,13 @@ public class EamEnergyService {
                 .stream().map(this::toReading).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EnergyReading read(EnergyReadingRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -221,6 +255,13 @@ public class EamEnergyService {
         return EamFacilitySupport.decimal(estimated, 2);
     }
 
+    /**
+     * 处理相关数据，入参依次为期间。
+     *
+     * @param period 期间
+     *
+     * @return 相关数据
+     */
     public List<EnergyAllocation> allocations(String period) {
         String tenantId = EamSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -239,6 +280,13 @@ public class EamEnergyService {
                 args.toArray()).stream().map(this::toAllocation).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public EnergyAllocationResult allocate(EnergyAllocationRequest request) {
         String tenantId = EamSupport.requireTenant();

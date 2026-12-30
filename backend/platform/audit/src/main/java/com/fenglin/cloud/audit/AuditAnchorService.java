@@ -91,6 +91,13 @@ public class AuditAnchorService {
         return created;
     }
 
+    /**
+     * 处理相关数据，入参依次为scope 入参。
+     *
+     * @param scope scope 入参
+     *
+     * @return 相关数据
+     */
     public List<AnchorRow> anchors(String scope) {
         if (scope == null || scope.isBlank()) {
             return jdbc.query("""
@@ -219,11 +226,17 @@ public class AuditAnchorService {
                         : rs.getTimestamp("created_at").toInstant().toString());
     }
 
+    /**
+     * 审计记录，作为审计域内部传递的数据载体。
+     */
     public record AnchorRow(String id, String scope, long fromSeq, long toSeq, String lastHash,
                             String anchorDate, String algorithm, String signature, String keyId,
                             String createdAt) {
     }
 
+    /**
+     * 审计记录，作为审计域内部传递的数据载体。
+     */
     public record RangeReport(String scope, long fromSeq, long toSeq, boolean chainValid,
                               boolean anchorMatched, String reason, String chainTipHash,
                               String anchorId) {

@@ -55,6 +55,17 @@ public class RecruitOfferService {
 
     // ---------------------------------------------------------------- Offer 查询
 
+    /**
+     * 处理相关数据，入参依次为状态、页码、每页条数。
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public OfferPage offers(String status, String page, String size) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = recruitService.requireRecruitScope(tenantId);
@@ -72,6 +83,13 @@ public class RecruitOfferService {
         return new OfferPage(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为offerId 入参。
+     *
+     * @param offerId offerId 入参
+     *
+     * @return 相关数据
+     */
     public Offer offer(String offerId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = recruitService.requireRecruitScope(tenantId);
@@ -81,6 +99,15 @@ public class RecruitOfferService {
 
     // ---------------------------------------------------------------- Offer 流程
 
+    /**
+     * 创建相关数据，入参依次为candidateId 入参、请求体。
+     *
+     * @param candidateId candidateId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CandidateDetail createOffer(String candidateId, OfferRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -118,6 +145,15 @@ public class RecruitOfferService {
         return recruitService.candidate(candidateId);
     }
 
+    /**
+     * 审批通过相关数据，入参依次为offerId 入参、请求体。
+     *
+     * @param offerId offerId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Offer approve(String offerId, OfferApprovalRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -134,6 +170,15 @@ public class RecruitOfferService {
         return offer(offerId);
     }
 
+    /**
+     * 驳回相关数据，入参依次为offerId 入参、请求体。
+     *
+     * @param offerId offerId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Offer reject(String offerId, OfferApprovalRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -152,6 +197,15 @@ public class RecruitOfferService {
         return offer(offerId);
     }
 
+    /**
+     * 处理相关数据，入参依次为offerId 入参、请求体。
+     *
+     * @param offerId offerId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Offer accept(String offerId, OfferAcceptRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -171,6 +225,15 @@ public class RecruitOfferService {
         return offer(offerId);
     }
 
+    /**
+     * 处理相关数据，入参依次为offerId 入参、请求体。
+     *
+     * @param offerId offerId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Offer decline(String offerId, OfferDeclineRequest request) {
         String tenantId = HcmSupport.requireTenant();

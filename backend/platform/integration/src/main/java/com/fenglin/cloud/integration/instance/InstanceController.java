@@ -82,6 +82,13 @@ public class InstanceController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(view));
     }
 
+    /**
+     * 获取相关数据，入参依次为实例。
+     *
+     * @param instanceId 实例
+     *
+     * @return 相关数据
+     */
     @GetMapping("/{instanceId}")
     @RequirePermission({"admin.connector.read"})
     public ApiResponse<InstanceView> get(@PathVariable String instanceId) {

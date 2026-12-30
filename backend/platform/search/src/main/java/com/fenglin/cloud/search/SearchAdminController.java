@@ -49,10 +49,16 @@ public class SearchAdminController {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * 索引任务请求体，字段与契约 schema 一一对应。
+     */
     public record IndexTaskRequest(String mode, String tenantId, List<String> types,
                                    String fromDate) {
     }
 
+    /**
+     * 文档请求体，字段与契约 schema 一一对应。
+     */
     public record DocumentRequest(String tenantId, String type, String docId, @NotBlank String title,
                                   String summary, String body, List<String> keywords, String appId,
                                   String appName, String unitCode, String permissionCode,
@@ -87,6 +93,13 @@ public class SearchAdminController {
         return ResponseEntity.accepted().body(ApiResponse.ok(task));
     }
 
+    /**
+     * 获取任务，入参依次为任务。
+     *
+     * @param taskId 任务
+     *
+     * @return 任务
+     */
     @GetMapping({"/api/v1/admin/search/index-tasks/{taskId}", "/api/admin/search/index-tasks/{taskId}"})
     @RequirePermission({"search:index:admin"})
     public ApiResponse<SearchDtos.IndexTask> getTask(@PathVariable String taskId) {

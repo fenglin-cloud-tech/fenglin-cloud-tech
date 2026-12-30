@@ -85,10 +85,24 @@ public class OacAdminExpenseService {
                 OacAdminSupport.statusCounts(jdbc, "oac_admin_expense", tenantId));
     }
 
+    /**
+     * 处理报销，入参依次为报销。
+     *
+     * @param expenseId 报销
+     *
+     * @return 报销
+     */
     public AdminExpense expense(String expenseId) {
         return toExpense(requireExpense(OacSupport.requireTenant(), expenseId));
     }
 
+    /**
+     * 创建报销，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 报销
+     */
     @Transactional
     public AdminExpense createExpense(AdminExpenseRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -119,6 +133,13 @@ public class OacAdminExpenseService {
         return expense(id);
     }
 
+    /**
+     * 提交报销，入参依次为报销。
+     *
+     * @param expenseId 报销
+     *
+     * @return 报销
+     */
     @Transactional
     public AdminExpense submitExpense(String expenseId) {
         String tenantId = OacSupport.requireTenant();
@@ -139,6 +160,13 @@ public class OacAdminExpenseService {
         return expense(expenseId);
     }
 
+    /**
+     * 审批通过报销，入参依次为报销。
+     *
+     * @param expenseId 报销
+     *
+     * @return 报销
+     */
     @Transactional
     public AdminExpense approveExpense(String expenseId) {
         String tenantId = OacSupport.requireTenant();
@@ -166,6 +194,15 @@ public class OacAdminExpenseService {
         return toExpense(approved);
     }
 
+    /**
+     * 驳回报销，入参依次为报销、请求体。
+     *
+     * @param expenseId 报销
+     *
+     * @param request 请求体
+     *
+     * @return 报销
+     */
     @Transactional
     public AdminExpense rejectExpense(String expenseId, RejectRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -192,6 +229,15 @@ public class OacAdminExpenseService {
 
     // ---------------------------------------------------------------- 报销归集
 
+    /**
+     * 处理相关数据，入参依次为期间、状态。
+     *
+     * @param period 期间
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<AdminExpenseClaim> claims(String period, String status) {
         String tenantId = OacSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -211,12 +257,26 @@ public class OacAdminExpenseService {
                 .map(row -> toClaim(row, true)).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为claimId 入参。
+     *
+     * @param claimId claimId 入参
+     *
+     * @return 相关数据
+     */
     public AdminExpenseClaim claim(String claimId) {
         return claims(null, null).stream().filter(claim -> claim.id().equals(claimId))
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("报销批次不存在：" + claimId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AdminExpenseClaim createClaim(ClaimCreateRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -258,6 +318,15 @@ public class OacAdminExpenseService {
         return claim(id);
     }
 
+    /**
+     * 提交相关数据，入参依次为claimId 入参、请求体。
+     *
+     * @param claimId claimId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AdminExpenseClaim submitClaim(String claimId, ClaimSubmitRequest request) {
         String tenantId = OacSupport.requireTenant();

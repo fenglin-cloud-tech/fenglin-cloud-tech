@@ -32,6 +32,17 @@ public class TenantOverrideClient {
         this.properties = properties;
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、套件编码、版本号。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param suiteCode 套件编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> overrides(String tenantId, String suiteCode, String version) {
         String baseUrl = properties.getTenantBaseUrl();
         if (baseUrl == null || baseUrl.isBlank()) {

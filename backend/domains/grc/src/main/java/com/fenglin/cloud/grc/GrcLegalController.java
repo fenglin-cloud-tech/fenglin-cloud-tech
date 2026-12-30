@@ -74,12 +74,26 @@ public class GrcLegalController {
         return ApiResponse.ok(legalService.cases(keyword, caseType, stage, ownerId, page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/cases")
     @RequirePermission({"grc:legal:write"})
     public ApiResponse<LegalCase> createCase(@Valid @RequestBody CreateLegalCaseRequest request) {
         return ApiResponse.ok(legalService.createCase(request));
     }
 
+    /**
+     * 处理明细，入参依次为caseId 入参。
+     *
+     * @param caseId caseId 入参
+     *
+     * @return 明细
+     */
     @GetMapping("/cases/{caseId}")
     @RequirePermission({"grc:legal:read"})
     public ApiResponse<LegalCaseDetail> caseDetail(@PathVariable String caseId) {
@@ -130,6 +144,13 @@ public class GrcLegalController {
         return ApiResponse.ok(legalService.lawFirms(keyword, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/law-firms")
     @RequirePermission({"grc:legal:write"})
     public ApiResponse<LawFirm> createLawFirm(@Valid @RequestBody LawFirmRequest request) {
@@ -144,6 +165,13 @@ public class GrcLegalController {
         return ApiResponse.ok(legalService.lawyers(keyword, firmId, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/lawyers")
     @RequirePermission({"grc:legal:write"})
     public ApiResponse<Lawyer> createLawyer(@Valid @RequestBody LawyerRequest request) {
@@ -193,6 +221,13 @@ public class GrcLegalController {
         return ApiResponse.ok(legalService.ipAssets(ipType, status, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/ip-assets")
     @RequirePermission({"grc:legal:write"})
     public ApiResponse<IpAsset> createIpAsset(@Valid @RequestBody IpAssetRequest request) {
@@ -216,6 +251,13 @@ public class GrcLegalController {
         return ApiResponse.ok(legalService.risks(status, level, keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/risks")
     @RequirePermission({"grc:legal:write"})
     public ApiResponse<LegalRisk> createRisk(@Valid @RequestBody LegalRiskRequest request) {

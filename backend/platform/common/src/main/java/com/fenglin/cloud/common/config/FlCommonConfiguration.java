@@ -27,6 +27,13 @@ import com.fenglin.cloud.common.tenant.TenantContextTaskDecorator;
 @EnableConfigurationProperties(ServiceAuthProperties.class)
 public class FlCommonConfiguration {
 
+    /**
+     * 处理服务令牌，入参依次为配置项。
+     *
+     * @param properties 配置项
+     *
+     * @return 服务令牌
+     */
     @Bean
     @ConditionalOnMissingBean
     public ServiceTokenService serviceTokenService(ServiceAuthProperties properties) {
@@ -46,6 +53,11 @@ public class FlCommonConfiguration {
         return registration;
     }
 
+    /**
+     * 处理租户过滤器。
+     *
+     * @return 租户过滤器
+     */
     @Bean
     public FilterRegistrationBean<TenantContextFilter> tenantContextFilter() {
         FilterRegistrationBean<TenantContextFilter> registration =

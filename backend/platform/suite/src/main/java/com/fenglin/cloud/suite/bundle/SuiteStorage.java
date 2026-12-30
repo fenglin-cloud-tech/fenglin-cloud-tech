@@ -25,10 +25,24 @@ public class SuiteStorage {
         this.properties = properties;
     }
 
+    /**
+     * 上传相关数据，入参依次为uploadId 入参。
+     *
+     * @param uploadId uploadId 入参
+     *
+     * @return 相关数据
+     */
     public Path uploadPath(String uploadId) {
         return root().resolve("uploads").resolve(uploadId + ".flsuite");
     }
 
+    /**
+     * 导出相关数据，入参依次为exportId 入参。
+     *
+     * @param exportId exportId 入参
+     *
+     * @return 相关数据
+     */
     public Path exportPath(String exportId) {
         return root().resolve("exports").resolve(exportId + ".flsuite");
     }
@@ -37,14 +51,39 @@ public class SuiteStorage {
         return "application/octet-stream";
     }
 
+    /**
+     * 处理相关数据，入参依次为uploadId 入参、content 入参。
+     *
+     * @param uploadId uploadId 入参
+     *
+     * @param content content 入参
+     *
+     * @return 相关数据
+     */
     public Path writeUpload(String uploadId, byte[] content) {
         return write(uploadPath(uploadId), content);
     }
 
+    /**
+     * 处理相关数据，入参依次为exportId 入参、content 入参。
+     *
+     * @param exportId exportId 入参
+     *
+     * @param content content 入参
+     *
+     * @return 相关数据
+     */
     public Path writeExport(String exportId, byte[] content) {
         return write(exportPath(exportId), content);
     }
 
+    /**
+     * 处理相关数据，入参依次为path 入参。
+     *
+     * @param path path 入参
+     *
+     * @return 相关数据
+     */
     public byte[] read(Path path) {
         try {
             return Files.readAllBytes(path);
@@ -54,6 +93,13 @@ public class SuiteStorage {
         }
     }
 
+    /**
+     * 解析相关数据，入参依次为relative 入参。
+     *
+     * @param relative relative 入参
+     *
+     * @return 相关数据
+     */
     public Path resolve(String relative) {
         Path root = root().normalize();
         Path path = root.resolve(relative).normalize();

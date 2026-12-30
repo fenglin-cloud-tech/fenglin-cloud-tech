@@ -25,6 +25,13 @@ public final class SearchText {
     private SearchText() {
     }
 
+    /**
+     * 归一化相关数据，入参依次为text 入参。
+     *
+     * @param text text 入参
+     *
+     * @return 相关数据
+     */
     public static String normalize(String text) {
         if (text == null) {
             return "";
@@ -32,6 +39,13 @@ public final class SearchText {
         return text.replace('\u00a0', ' ').trim().toLowerCase(Locale.ROOT);
     }
 
+    /**
+     * 处理相关数据，入参依次为text 入参。
+     *
+     * @param text text 入参
+     *
+     * @return 相关数据
+     */
     public static String plain(String text) {
         return text == null ? "" : HTML_TAG.matcher(text).replaceAll(" ");
     }
@@ -74,6 +88,13 @@ public final class SearchText {
         return builder.toString();
     }
 
+    /**
+     * 查询相关数据，入参依次为查询。
+     *
+     * @param query 查询
+     *
+     * @return 相关数据
+     */
     public static List<String> queryTerms(String query) {
         List<String> terms = new ArrayList<>();
         if (query == null) {
@@ -102,6 +123,13 @@ public final class SearchText {
         return String.join(" ", out);
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static String escapeLike(String value) {
         if (value == null) {
             return "";
@@ -109,6 +137,13 @@ public final class SearchText {
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static String escapeHtml(String value) {
         if (value == null) {
             return "";

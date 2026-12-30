@@ -17,6 +17,9 @@ import java.util.Optional;
  */
 public final class SuiteUnits {
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record Unit(String unitCode, String unitName, List<String> appIds,
                        String domain, String entryPath) {
     }
@@ -130,10 +133,24 @@ public final class SuiteUnits {
         UNITS.put(unitCode, new Unit(unitCode, unitName, List.of(appIds), domain, entryPath));
     }
 
+    /**
+     * 处理相关数据，入参依次为编码。
+     *
+     * @param unitCode 编码
+     *
+     * @return 相关数据
+     */
     public static boolean contains(String unitCode) {
         return unitCode != null && UNITS.containsKey(unitCode);
     }
 
+    /**
+     * 查询应用，入参依次为应用。
+     *
+     * @param appId 应用
+     *
+     * @return 应用
+     */
     public static Optional<Unit> findByAppId(String appId) {
         if (appId == null || appId.isBlank()) {
             return Optional.empty();
@@ -143,6 +160,13 @@ public final class SuiteUnits {
                 .findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为编码。
+     *
+     * @param unitCode 编码
+     *
+     * @return 相关数据
+     */
     public static Optional<Unit> find(String unitCode) {
         return Optional.ofNullable(unitCode == null ? null : UNITS.get(unitCode));
     }

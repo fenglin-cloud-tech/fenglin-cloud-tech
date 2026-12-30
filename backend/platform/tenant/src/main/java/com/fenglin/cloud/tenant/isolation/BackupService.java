@@ -64,10 +64,24 @@ public class BackupService {
         this.clock = clock;
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record RestoreResult(BackupRow backup, VerificationResult verification,
                                 String targetSchema, Integer routeVersion) {
     }
 
+    /**
+     * 创建相关数据，入参依次为租户标识、路由、kind 入参。
+     *
+     * @param tenant 租户标识
+     *
+     * @param route 路由
+     *
+     * @param kind kind 入参
+     *
+     * @return 相关数据
+     */
     public BackupRow createBackup(TenantRow tenant, RouteRow route, String kind) {
         DataSource dataSource = dataSourceFor(route);
         String sourceSchema = route.schemaName() == null || route.schemaName().isBlank()
@@ -143,10 +157,24 @@ public class BackupService {
         return new RestoreResult(backup, verification, restoreSchema, routeVersion);
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public List<BackupRow> list(String tenantId) {
         return repository.listBackups(tenantId, 0, 100);
     }
 
+    /**
+     * 处理数据来源，入参依次为路由。
+     *
+     * @param route 路由
+     *
+     * @return 数据来源
+     */
     public DataSource dataSourceFor(RouteRow route) {
         if (route.level() < TenantRoute.LEVEL_L2) {
             return sharedDataSource;

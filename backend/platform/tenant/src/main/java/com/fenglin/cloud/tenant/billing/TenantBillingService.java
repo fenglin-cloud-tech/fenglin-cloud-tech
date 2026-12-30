@@ -113,6 +113,13 @@ public class TenantBillingService {
         return version;
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public int recompute(String tenantId) {
         return recompute(tenantId, null);
     }

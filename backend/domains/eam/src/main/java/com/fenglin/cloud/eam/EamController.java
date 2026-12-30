@@ -78,6 +78,13 @@ public class EamController {
 
     // ---------------------------------------------------------------- 总览
 
+    /**
+     * 处理相关数据，入参依次为期间。
+     *
+     * @param period 期间
+     *
+     * @return 相关数据
+     */
     @GetMapping("/overview")
     @RequirePermission({"eam:read"})
     public ApiResponse<Overview> overview(@RequestParam(required = false) String period) {
@@ -93,6 +100,13 @@ public class EamController {
         return ApiResponse.ok(assetService.categories(keyword, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/categories")
     @RequirePermission({"eam:asset:write"})
     public ApiResponse<Category> createCategory(@Valid @RequestBody CategoryRequest request) {
@@ -106,12 +120,26 @@ public class EamController {
         return ApiResponse.ok(assetService.updateCategory(categoryId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为检索关键字。
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     @GetMapping("/locations")
     @RequirePermission({"eam:read"})
     public ApiResponse<List<Location>> locations(@RequestParam(required = false) String keyword) {
         return ApiResponse.ok(assetService.locations(keyword));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/locations")
     @RequirePermission({"eam:asset:write"})
     public ApiResponse<Location> createLocation(@Valid @RequestBody LocationRequest request) {
@@ -146,12 +174,26 @@ public class EamController {
                 locationId, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参。
+     *
+     * @param assetId assetId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/assets/{assetId}")
     @RequirePermission({"eam:read"})
     public ApiResponse<AssetDetail> asset(@PathVariable String assetId) {
         return ApiResponse.ok(assetService.detail(assetId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/assets")
     @RequirePermission({"eam:asset:write"})
     public ApiResponse<Asset> createAsset(@Valid @RequestBody CreateAssetRequest request) {
@@ -165,6 +207,13 @@ public class EamController {
         return ApiResponse.ok(assetService.update(assetId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参。
+     *
+     * @param assetId assetId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/assets/{assetId}/timeline")
     @RequirePermission({"eam:read"})
     public ApiResponse<List<TimelineEvent>> timeline(@PathVariable String assetId) {
@@ -227,6 +276,13 @@ public class EamController {
 
     // ---------------------------------------------------------------- 附属设备
 
+    /**
+     * 处理相关数据，入参依次为assetId 入参。
+     *
+     * @param assetId assetId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/assets/{assetId}/accessories")
     @RequirePermission({"eam:read"})
     public ApiResponse<List<Accessory>> accessories(@PathVariable String assetId) {
@@ -258,12 +314,26 @@ public class EamController {
 
     // ---------------------------------------------------------------- 折旧
 
+    /**
+     * 处理相关数据，入参依次为期间。
+     *
+     * @param period 期间
+     *
+     * @return 相关数据
+     */
     @GetMapping("/depreciation/preview")
     @RequirePermission({"eam:read"})
     public ApiResponse<DepreciationPreview> preview(@RequestParam String period) {
         return ApiResponse.ok(depreciationService.preview(period));
     }
 
+    /**
+     * 执行相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/depreciation/runs")
     @RequirePermission({"eam:depreciation:run"})
     public ApiResponse<DepreciationRun> run(@Valid @RequestBody DepreciationRunRequest request) {
@@ -278,6 +348,13 @@ public class EamController {
         return ApiResponse.ok(depreciationService.runs(period, page, size));
     }
 
+    /**
+     * 执行明细，入参依次为runId 入参。
+     *
+     * @param runId runId 入参
+     *
+     * @return 明细
+     */
     @GetMapping("/depreciation/runs/{runId}")
     @RequirePermission({"eam:read"})
     public ApiResponse<DepreciationRun> runDetail(@PathVariable String runId) {
@@ -305,30 +382,65 @@ public class EamController {
         return ApiResponse.ok(inventoryService.plans(status, keyword, page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/inventory/plans")
     @RequirePermission({"eam:inventory:write"})
     public ApiResponse<InventoryPlanDetail> createPlan(@Valid @RequestBody CreatePlanRequest request) {
         return ApiResponse.ok(inventoryService.createPlan(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/inventory/plans/{planId}")
     @RequirePermission({"eam:read"})
     public ApiResponse<InventoryPlanDetail> plan(@PathVariable String planId) {
         return ApiResponse.ok(inventoryService.detail(planId));
     }
 
+    /**
+     * 处理相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/inventory/plans/{planId}/tasks")
     @RequirePermission({"eam:read"})
     public ApiResponse<List<InventoryTask>> planTasks(@PathVariable String planId) {
         return ApiResponse.ok(inventoryService.detail(planId).tasks());
     }
 
+    /**
+     * 启动相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/inventory/plans/{planId}/start")
     @RequirePermission({"eam:inventory:write"})
     public ApiResponse<InventoryPlanDetail> startPlan(@PathVariable String planId) {
         return ApiResponse.ok(inventoryService.start(planId));
     }
 
+    /**
+     * 关闭相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/inventory/plans/{planId}/close")
     @RequirePermission({"eam:inventory:write"})
     public ApiResponse<InventoryPlanDetail> closePlan(@PathVariable String planId) {

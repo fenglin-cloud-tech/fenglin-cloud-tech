@@ -71,6 +71,13 @@ public class VisitService {
 
     // ---------------------------------------------------------------- 签到
 
+    /**
+     * 校验相关数据，入参依次为registrationId 入参。
+     *
+     * @param registrationId registrationId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CheckInResult checkIn(String registrationId) {
         String tenantId = ClnSupport.requireTenant();
@@ -116,6 +123,15 @@ public class VisitService {
 
     // ---------------------------------------------------------------- 队列
 
+    /**
+     * 处理相关数据，入参依次为departmentId 入参、queueDate 入参。
+     *
+     * @param departmentId departmentId 入参
+     *
+     * @param queueDate queueDate 入参
+     *
+     * @return 相关数据
+     */
     public QueueView queues(String departmentId, String queueDate) {
         String tenantId = ClnSupport.requireTenant();
         String department = ClnSupport.requireText(departmentId, "科室");
@@ -137,6 +153,13 @@ public class VisitService {
         return new QueueView(department, date.toString(), called, waiting, waiting.size() * 5);
     }
 
+    /**
+     * 处理相关数据，入参依次为工单。
+     *
+     * @param ticketId 工单
+     *
+     * @return 相关数据
+     */
     @Transactional
     public QueueTicketView call(String ticketId) {
         String tenantId = ClnSupport.requireTenant();
@@ -166,6 +189,15 @@ public class VisitService {
         return ticketView(tenantId, ticketId);
     }
 
+    /**
+     * 处理相关数据，入参依次为工单、请求体。
+     *
+     * @param ticketId 工单
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public QueueTicketView skip(String ticketId, QueueSkipRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -200,6 +232,13 @@ public class VisitService {
         return ticketView(tenantId, ticketId);
     }
 
+    /**
+     * 处理相关数据，入参依次为工单。
+     *
+     * @param ticketId 工单
+     *
+     * @return 相关数据
+     */
     @Transactional
     public QueueTicketView complete(String ticketId) {
         String tenantId = ClnSupport.requireTenant();
@@ -220,6 +259,13 @@ public class VisitService {
 
     // ---------------------------------------------------------------- 接诊
 
+    /**
+     * 启动相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public VisitView start(VisitStartRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -289,6 +335,13 @@ public class VisitService {
         return toView(requireVisit(tenantId, visit.id()));
     }
 
+    /**
+     * 处理明细，入参依次为visitId 入参。
+     *
+     * @param visitId visitId 入参
+     *
+     * @return 明细
+     */
     public VisitView detail(String visitId) {
         String tenantId = ClnSupport.requireTenant();
         List<VisitWithNames> rows = jdbc.query("SELECT v.*, p.name AS patient_name,"
@@ -412,6 +465,15 @@ public class VisitService {
 
     // ---------------------------------------------------------------- 分诊
 
+    /**
+     * 处理相关数据，入参依次为visitId 入参、请求体。
+     *
+     * @param visitId visitId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TriageView triage(String visitId, TriageRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -462,6 +524,15 @@ public class VisitService {
 
     // ---------------------------------------------------------------- 结束与转诊
 
+    /**
+     * 处理相关数据，入参依次为visitId 入参、请求体。
+     *
+     * @param visitId visitId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public VisitFinishResult finish(String visitId, VisitFinishRequest request) {
         String tenantId = ClnSupport.requireTenant();
@@ -528,6 +599,15 @@ public class VisitService {
                         charge.totalAmount().signum() > 0 ? "GENERATED" : "PENDING"));
     }
 
+    /**
+     * 处理相关数据，入参依次为visitId 入参、请求体。
+     *
+     * @param visitId visitId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public VisitView transfer(String visitId, VisitTransferRequest request) {
         String tenantId = ClnSupport.requireTenant();

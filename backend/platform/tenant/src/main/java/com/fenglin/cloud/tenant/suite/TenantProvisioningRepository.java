@@ -41,6 +41,9 @@ public class TenantProvisioningRepository {
             created_by
             """;
 
+    /**
+     * 开通记录，作为租户平台域内部传递的数据载体。
+     */
     public record ProvisioningRow(String provisioningId, String tenantId, String tenantCode,
                                   String status, String currentStep, String idempotencyKey,
                                   String requestHash, String requestJson, String suiteCodes,
@@ -48,6 +51,9 @@ public class TenantProvisioningRepository {
                                   Instant finishedAt, String createdBy) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record StepRow(String provisioningId, String stepCode, String status, int attempts,
                           String payloadJson, String error, Instant startedAt,
                           Instant finishedAt) {
@@ -79,12 +85,28 @@ public class TenantProvisioningRepository {
         return row;
     }
 
+    /**
+     * 查询相关数据，入参依次为开通。
+     *
+     * @param provisioningId 开通
+     *
+     * @return 相关数据
+     */
     public Optional<ProvisioningRow> find(String provisioningId) {
         return jdbc.query("SELECT " + COLUMNS
                         + " FROM tenant_provisioning WHERE provisioning_id = ?",
                 mapper(), provisioningId).stream().findFirst();
     }
 
+    /**
+     * 查询幂等，入参依次为租户标识、幂等键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param key 幂等键
+     *
+     * @return 幂等
+     */
     public Optional<ProvisioningRow> findByIdempotency(String tenantId, String key) {
         return jdbc.query("SELECT " + COLUMNS + """
                          FROM tenant_provisioning
@@ -92,6 +114,13 @@ public class TenantProvisioningRepository {
                         """, mapper(), tenantId, key).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public Optional<ProvisioningRow> findLatest(String tenantId) {
         return jdbc.query("SELECT " + COLUMNS + """
                          FROM tenant_provisioning WHERE tenant_id = ?
@@ -99,6 +128,13 @@ public class TenantProvisioningRepository {
                         """, mapper(), tenantId).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为开通。
+     *
+     * @param provisioningId 开通
+     *
+     * @return 相关数据
+     */
     public List<StepRow> steps(String provisioningId) {
         return jdbc.query("""
                         SELECT provisioning_id, step_code, status, attempts, payload_json, error,
@@ -118,6 +154,15 @@ public class TenantProvisioningRepository {
                         instant(rs, "finished_at")), provisioningId);
     }
 
+    /**
+     * 处理相关数据，入参依次为开通、编码。
+     *
+     * @param provisioningId 开通
+     *
+     * @param stepCode 编码
+     *
+     * @return 相关数据
+     */
     public boolean claimStep(String provisioningId, String stepCode) {
         return jdbc.update("""
                         UPDATE tenant_provisioning_step
@@ -140,6 +185,11 @@ public class TenantProvisioningRepository {
                 provisioningId, stepCode);
     }
 
+    /**
+     * 处理相关数据，入参依次为开通。
+     *
+     * @param provisioningId 开通
+     */
     public void resetFailedSteps(String provisioningId) {
         jdbc.update("""
                         UPDATE tenant_provisioning_step SET status = 'PENDING', error = NULL

@@ -30,6 +30,13 @@ public class ForecastEngine {
         return List.copyOf(algorithms.keySet());
     }
 
+    /**
+     * 处理相关数据，入参依次为编码。
+     *
+     * @param code 编码
+     *
+     * @return 相关数据
+     */
     public ForecastAlgorithm algorithm(String code) {
         ForecastAlgorithm algorithm = algorithms.get(code);
         if (algorithm == null) {

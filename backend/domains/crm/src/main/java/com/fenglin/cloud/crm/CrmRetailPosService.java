@@ -87,6 +87,15 @@ public class CrmRetailPosService {
 
     // ---------------------------------------------------------------- 门店与收银台
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Store> stores(String keyword, String status) {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, store_no, name, region, address, contact_name, "
@@ -108,11 +117,25 @@ public class CrmRetailPosService {
                 .map(row -> toStore(tenantId, row)).toList();
     }
 
+    /**
+     * 处理存储，入参依次为存储。
+     *
+     * @param storeId 存储
+     *
+     * @return 存储
+     */
     public Store store(String storeId) {
         String tenantId = CrmSupport.requireTenant();
         return toStore(tenantId, requireStore(tenantId, storeId));
     }
 
+    /**
+     * 创建存储，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 存储
+     */
     @Transactional
     public Store createStore(StoreRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -146,6 +169,13 @@ public class CrmRetailPosService {
         return store(storeId);
     }
 
+    /**
+     * 处理相关数据，入参依次为存储。
+     *
+     * @param storeId 存储
+     *
+     * @return 相关数据
+     */
     public List<Register> registers(String storeId) {
         String tenantId = CrmSupport.requireTenant();
         requireStore(tenantId, storeId);
@@ -157,6 +187,15 @@ public class CrmRetailPosService {
                 .map(this::toRegister).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为存储、请求体。
+     *
+     * @param storeId 存储
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Register createRegister(String storeId, RegisterRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -194,6 +233,15 @@ public class CrmRetailPosService {
 
     // ---------------------------------------------------------------- 班次与交班
 
+    /**
+     * 处理相关数据，入参依次为存储、状态。
+     *
+     * @param storeId 存储
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Shift> shifts(String storeId, String status) {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, shift_no, store_id, store_name, register_id, "
@@ -215,6 +263,13 @@ public class CrmRetailPosService {
                 .map(this::toShift).toList();
     }
 
+    /**
+     * 开启相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Shift openShift(ShiftRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -257,6 +312,13 @@ public class CrmRetailPosService {
         return toShift(requireShift(tenantId, shiftId));
     }
 
+    /**
+     * 关闭相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Shift closeShift(ShiftCloseRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -289,6 +351,13 @@ public class CrmRetailPosService {
         return toShift(requireShift(tenantId, shift.id()));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Dayclose dayclose(DaycloseRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -430,11 +499,25 @@ public class CrmRetailPosService {
                                 "CANCELLED"), tenantId));
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     public PosOrder order(String orderId) {
         String tenantId = CrmSupport.requireTenant();
         return detail(tenantId, requireOrder(tenantId, orderId));
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public PosOrder createOrder(PosOrderRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -556,6 +639,15 @@ public class CrmRetailPosService {
         return detail(tenantId, finalRow);
     }
 
+    /**
+     * 处理相关数据，入参依次为订单标识、payments 入参。
+     *
+     * @param orderId 订单标识
+     *
+     * @param payments payments 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PosOrder checkout(String orderId, List<PosPaymentInput> payments) {
         String tenantId = CrmSupport.requireTenant();
@@ -699,6 +791,15 @@ public class CrmRetailPosService {
 
     // ---------------------------------------------------------------- 退款冲正
 
+    /**
+     * 处理相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PosOrder refund(String orderId, PosRefundRequest request) {
         String tenantId = CrmSupport.requireTenant();

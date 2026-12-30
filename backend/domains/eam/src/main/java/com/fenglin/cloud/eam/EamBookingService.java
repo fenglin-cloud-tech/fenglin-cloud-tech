@@ -56,6 +56,17 @@ public class EamBookingService {
 
     // ---------------------------------------------------------------- 会议室
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、buildingId 入参、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param buildingId buildingId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<MeetingRoom> meetingRooms(String keyword, String buildingId, String status) {
         String tenantId = EamSupport.requireTenant();
         StringBuilder sql = new StringBuilder("""
@@ -92,6 +103,13 @@ public class EamBookingService {
                 .stream().map(this::toMeetingRoom).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MeetingRoom createMeetingRoom(MeetingRoomRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -138,6 +156,21 @@ public class EamBookingService {
 
     // ---------------------------------------------------------------- 预约
 
+    /**
+     * 处理相关数据，入参依次为roomId 入参、业务日期、状态、页码、每页条数。
+     *
+     * @param roomId roomId 入参
+     *
+     * @param date 业务日期
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public BookingPage bookings(String roomId, String date, String status, String page, String size) {
         String tenantId = EamSupport.requireTenant();
         int currentPage = EamSupport.page(page);
@@ -174,6 +207,13 @@ public class EamBookingService {
         return new BookingPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理明细，入参依次为bookingId 入参。
+     *
+     * @param bookingId bookingId 入参
+     *
+     * @return 明细
+     */
     public Booking bookingDetail(String bookingId) {
         String tenantId = EamSupport.requireTenant();
         BookingRow row = requireBooking(tenantId, bookingId);
@@ -195,6 +235,13 @@ public class EamBookingService {
                 .map(this::toBooking).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Booking book(BookingRequest request) {
         String tenantId = EamSupport.requireTenant();
@@ -262,6 +309,15 @@ public class EamBookingService {
         return bookingDetail(id);
     }
 
+    /**
+     * 取消相关数据，入参依次为bookingId 入参、请求体。
+     *
+     * @param bookingId bookingId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Booking cancel(String bookingId, CancelRequest request) {
         String tenantId = EamSupport.requireTenant();

@@ -82,6 +82,15 @@ public class BundleImportService {
 
     // ---------------------------------------------------------------- 入口
 
+    /**
+     * 启动相关数据，入参依次为请求体、幂等密钥。
+     *
+     * @param request 请求体
+     *
+     * @param idempotencyKey 幂等密钥
+     *
+     * @return 相关数据
+     */
     public ImportTaskView start(ImportRequest request, String idempotencyKey) {
         if (request == null || request.uploadId() == null || request.uploadId().isBlank()) {
             throw SuiteFactoryErrors.manifestInvalid("缺少 uploadId");
@@ -148,6 +157,11 @@ public class BundleImportService {
 
     // ---------------------------------------------------------------- 执行
 
+    /**
+     * 执行相关数据，入参依次为导入。
+     *
+     * @param importId 导入
+     */
     public void execute(String importId) {
         SuiteArtifactRepository.ImportRow task = repository.findImport(importId)
                 .orElseThrow(() -> new IllegalStateException("导入任务不存在：" + importId));
@@ -416,6 +430,13 @@ public class BundleImportService {
 
     // ---------------------------------------------------------------- 视图
 
+    /**
+     * 处理视图，入参依次为row 入参。
+     *
+     * @param row row 入参
+     *
+     * @return 视图
+     */
     public ImportTaskView view(SuiteArtifactRepository.ImportRow row) {
         return new ImportTaskView(row.importId(), row.suiteCode(), row.version(), row.status(),
                 parseStages(row.stagesJson()), parseReport(row.reportJson()),
@@ -423,6 +444,13 @@ public class BundleImportService {
                 row.finishedAt() == null ? null : row.finishedAt().toString());
     }
 
+    /**
+     * 获取相关数据，入参依次为导入。
+     *
+     * @param importId 导入
+     *
+     * @return 相关数据
+     */
     public ImportTaskView get(String importId) {
         return repository.findImport(importId).map(this::view)
                 .orElseThrow(() -> ApiException.notFound("导入任务不存在：" + importId));

@@ -59,6 +59,15 @@ public class CrmRetailPromotionService {
 
     // ---------------------------------------------------------------- 活动维护
 
+    /**
+     * 处理相关数据，入参依次为状态、存储。
+     *
+     * @param status 状态
+     *
+     * @param storeId 存储
+     *
+     * @return 相关数据
+     */
     public List<Promotion> promotions(String status, String storeId) {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, campaign_no, name, type, status, priority, "
@@ -79,12 +88,26 @@ public class CrmRetailPromotionService {
                 .stream().map(row -> toPromotion(row, rules(tenantId, row.id()))).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为promotionId 入参。
+     *
+     * @param promotionId promotionId 入参
+     *
+     * @return 相关数据
+     */
     public Promotion promotion(String promotionId) {
         String tenantId = CrmSupport.requireTenant();
         CampaignRow row = requireCampaign(tenantId, promotionId);
         return toPromotion(row, rules(tenantId, promotionId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Promotion create(PromotionRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -140,6 +163,13 @@ public class CrmRetailPromotionService {
         return promotion(campaignId);
     }
 
+    /**
+     * 发布相关数据，入参依次为promotionId 入参。
+     *
+     * @param promotionId promotionId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Promotion publish(String promotionId) {
         String tenantId = CrmSupport.requireTenant();
@@ -184,6 +214,13 @@ public class CrmRetailPromotionService {
 
     // ---------------------------------------------------------------- 价格试算
 
+    /**
+     * 计算相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PriceCalcResult calculate(PriceCalcRequest request) {
         String tenantId = CrmSupport.requireTenant();

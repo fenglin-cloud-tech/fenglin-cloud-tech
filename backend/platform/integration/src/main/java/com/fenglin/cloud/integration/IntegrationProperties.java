@@ -34,6 +34,9 @@ public class IntegrationProperties {
         return security;
     }
 
+    /**
+     * 集成平台域同步组件。
+     */
     public static class Sync {
         /** ASYNC = 接口返回 202 后由有界线程池执行；SYNC 仅供测试/单机排障。 */
         private String mode = "ASYNC";
@@ -50,6 +53,11 @@ public class IntegrationProperties {
             return mode;
         }
 
+        /**
+         * 处理相关数据，入参依次为mode 入参。
+         *
+         * @param mode mode 入参
+         */
         public void setMode(String mode) {
             this.mode = mode;
         }
@@ -58,6 +66,11 @@ public class IntegrationProperties {
             return workerCore;
         }
 
+        /**
+         * 处理相关数据，入参依次为workerCore 入参。
+         *
+         * @param workerCore workerCore 入参
+         */
         public void setWorkerCore(int workerCore) {
             this.workerCore = workerCore;
         }
@@ -66,6 +79,11 @@ public class IntegrationProperties {
             return workerMax;
         }
 
+        /**
+         * 处理相关数据，入参依次为workerMax 入参。
+         *
+         * @param workerMax workerMax 入参
+         */
         public void setWorkerMax(int workerMax) {
             this.workerMax = workerMax;
         }
@@ -74,6 +92,11 @@ public class IntegrationProperties {
             return workerQueue;
         }
 
+        /**
+         * 处理相关数据，入参依次为workerQueue 入参。
+         *
+         * @param workerQueue workerQueue 入参
+         */
         public void setWorkerQueue(int workerQueue) {
             this.workerQueue = workerQueue;
         }
@@ -82,6 +105,11 @@ public class IntegrationProperties {
             return maxAttempts;
         }
 
+        /**
+         * 处理相关数据，入参依次为maxAttempts 入参。
+         *
+         * @param maxAttempts maxAttempts 入参
+         */
         public void setMaxAttempts(int maxAttempts) {
             this.maxAttempts = maxAttempts;
         }
@@ -90,6 +118,11 @@ public class IntegrationProperties {
             return retryBackoffMs;
         }
 
+        /**
+         * 处理相关数据，入参依次为retryBackoffMs 入参。
+         *
+         * @param retryBackoffMs retryBackoffMs 入参
+         */
         public void setRetryBackoffMs(long retryBackoffMs) {
             this.retryBackoffMs = retryBackoffMs;
         }
@@ -98,6 +131,11 @@ public class IntegrationProperties {
             return schedulerEnabled;
         }
 
+        /**
+         * 处理调度器，入参依次为调度器。
+         *
+         * @param schedulerEnabled 调度器
+         */
         public void setSchedulerEnabled(boolean schedulerEnabled) {
             this.schedulerEnabled = schedulerEnabled;
         }
@@ -106,6 +144,11 @@ public class IntegrationProperties {
             return schedulerDelayMs;
         }
 
+        /**
+         * 处理调度器，入参依次为调度器。
+         *
+         * @param schedulerDelayMs 调度器
+         */
         public void setSchedulerDelayMs(long schedulerDelayMs) {
             this.schedulerDelayMs = schedulerDelayMs;
         }
@@ -114,11 +157,19 @@ public class IntegrationProperties {
             return maxPages;
         }
 
+        /**
+         * 处理相关数据，入参依次为maxPages 入参。
+         *
+         * @param maxPages maxPages 入参
+         */
         public void setMaxPages(int maxPages) {
             this.maxPages = maxPages;
         }
     }
 
+    /**
+     * 集成平台域回调组件。
+     */
     public static class Webhook {
         private boolean workerEnabled = true;
         private long workerDelayMs = 5000;
@@ -131,6 +182,11 @@ public class IntegrationProperties {
             return workerEnabled;
         }
 
+        /**
+         * 处理相关数据，入参依次为workerEnabled 入参。
+         *
+         * @param workerEnabled workerEnabled 入参
+         */
         public void setWorkerEnabled(boolean workerEnabled) {
             this.workerEnabled = workerEnabled;
         }
@@ -139,6 +195,11 @@ public class IntegrationProperties {
             return workerDelayMs;
         }
 
+        /**
+         * 处理相关数据，入参依次为workerDelayMs 入参。
+         *
+         * @param workerDelayMs workerDelayMs 入参
+         */
         public void setWorkerDelayMs(long workerDelayMs) {
             this.workerDelayMs = workerDelayMs;
         }
@@ -147,6 +208,11 @@ public class IntegrationProperties {
             return connectTimeoutMs;
         }
 
+        /**
+         * 处理相关数据，入参依次为connectTimeoutMs 入参。
+         *
+         * @param connectTimeoutMs connectTimeoutMs 入参
+         */
         public void setConnectTimeoutMs(long connectTimeoutMs) {
             this.connectTimeoutMs = connectTimeoutMs;
         }
@@ -155,6 +221,11 @@ public class IntegrationProperties {
             return pauseMinutes;
         }
 
+        /**
+         * 处理相关数据，入参依次为pauseMinutes 入参。
+         *
+         * @param pauseMinutes pauseMinutes 入参
+         */
         public void setPauseMinutes(int pauseMinutes) {
             this.pauseMinutes = pauseMinutes;
         }
@@ -163,6 +234,11 @@ public class IntegrationProperties {
             return circuitConsecutiveFailures;
         }
 
+        /**
+         * 处理相关数据，入参依次为circuitConsecutiveFailures 入参。
+         *
+         * @param circuitConsecutiveFailures circuitConsecutiveFailures 入参
+         */
         public void setCircuitConsecutiveFailures(int circuitConsecutiveFailures) {
             this.circuitConsecutiveFailures = circuitConsecutiveFailures;
         }
@@ -171,11 +247,19 @@ public class IntegrationProperties {
             return circuitWindowSeconds;
         }
 
+        /**
+         * 处理相关数据，入参依次为circuitWindowSeconds 入参。
+         *
+         * @param circuitWindowSeconds circuitWindowSeconds 入参
+         */
         public void setCircuitWindowSeconds(int circuitWindowSeconds) {
             this.circuitWindowSeconds = circuitWindowSeconds;
         }
     }
 
+    /**
+     * 集成平台域Health组件。
+     */
     public static class Health {
         private boolean schedulerEnabled = true;
         private long checkIntervalMs = 300000;
@@ -184,6 +268,11 @@ public class IntegrationProperties {
             return schedulerEnabled;
         }
 
+        /**
+         * 处理调度器，入参依次为调度器。
+         *
+         * @param schedulerEnabled 调度器
+         */
         public void setSchedulerEnabled(boolean schedulerEnabled) {
             this.schedulerEnabled = schedulerEnabled;
         }
@@ -192,11 +281,19 @@ public class IntegrationProperties {
             return checkIntervalMs;
         }
 
+        /**
+         * 处理相关数据，入参依次为checkIntervalMs 入参。
+         *
+         * @param checkIntervalMs checkIntervalMs 入参
+         */
         public void setCheckIntervalMs(long checkIntervalMs) {
             this.checkIntervalMs = checkIntervalMs;
         }
     }
 
+    /**
+     * 集成平台域Quota组件。
+     */
     public static class Quota {
         private int maxInstances = 20;
 
@@ -204,11 +301,19 @@ public class IntegrationProperties {
             return maxInstances;
         }
 
+        /**
+         * 处理相关数据，入参依次为maxInstances 入参。
+         *
+         * @param maxInstances maxInstances 入参
+         */
         public void setMaxInstances(int maxInstances) {
             this.maxInstances = maxInstances;
         }
     }
 
+    /**
+     * 集成平台域Security组件。
+     */
     public static class Security {
         private int ingestWindowSeconds = 300;
         private String egressAllowlist = "";
@@ -219,6 +324,11 @@ public class IntegrationProperties {
             return ingestWindowSeconds;
         }
 
+        /**
+         * 处理采集，入参依次为采集。
+         *
+         * @param ingestWindowSeconds 采集
+         */
         public void setIngestWindowSeconds(int ingestWindowSeconds) {
             this.ingestWindowSeconds = ingestWindowSeconds;
         }
@@ -227,6 +337,11 @@ public class IntegrationProperties {
             return egressAllowlist;
         }
 
+        /**
+         * 处理相关数据，入参依次为egressAllowlist 入参。
+         *
+         * @param egressAllowlist egressAllowlist 入参
+         */
         public void setEgressAllowlist(String egressAllowlist) {
             this.egressAllowlist = egressAllowlist;
         }
@@ -235,6 +350,11 @@ public class IntegrationProperties {
             return allowInsecureLocalhost;
         }
 
+        /**
+         * 处理相关数据，入参依次为allowInsecureLocalhost 入参。
+         *
+         * @param allowInsecureLocalhost allowInsecureLocalhost 入参
+         */
         public void setAllowInsecureLocalhost(boolean allowInsecureLocalhost) {
             this.allowInsecureLocalhost = allowInsecureLocalhost;
         }

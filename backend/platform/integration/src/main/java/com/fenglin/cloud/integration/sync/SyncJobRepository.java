@@ -31,6 +31,9 @@ public class SyncJobRepository {
         this.jsons = jsons;
     }
 
+    /**
+     * 集成平台记录，作为集成平台域内部传递的数据载体。
+     */
     public record JobRow(String jobId, String tenantId, String instanceId, String objectCode,
                          String direction, String scheduleJson, String conflictPolicy,
                          String deletePolicy, String loopPreventionJson, int mappingVersion,
@@ -38,9 +41,17 @@ public class SyncJobRepository {
                          Instant lastSuccessAt, Instant createdAt, Instant updatedAt) {
     }
 
+    /**
+     * 集成平台记录，作为集成平台域内部传递的数据载体。
+     */
     public record CursorRow(String watermark, String lastExternalId) {
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insert(JobRow row) {
         jdbc.update("""
                         INSERT INTO sync_job (job_id, tenant_id, instance_id, object_code,
@@ -56,6 +67,15 @@ public class SyncJobRepository {
                 Timestamp.from(row.updatedAt()));
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、jobId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param jobId jobId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<JobRow> find(String tenantId, String jobId) {
         return jdbc.query("SELECT job_id, tenant_id, instance_id, object_code, direction, schedule_json, "
                 + "conflict_policy, delete_policy, loop_prevention_json, mapping_version, lookback_minutes, "
@@ -64,6 +84,15 @@ public class SyncJobRepository {
                 this::map, tenantId, jobId).stream().findFirst();
     }
 
+    /**
+     * 查询列表实例，入参依次为租户标识、实例。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param instanceId 实例
+     *
+     * @return 实例
+     */
     public List<JobRow> listByInstance(String tenantId, String instanceId) {
         return jdbc.query("""
                         SELECT job_id, tenant_id, instance_id, object_code, direction, schedule_json,
@@ -120,6 +149,17 @@ public class SyncJobRepository {
         return false;
     }
 
+    /**
+     * 更新相关数据，入参依次为租户标识、jobId 入参、状态、now 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param jobId jobId 入参
+     *
+     * @param status 状态
+     *
+     * @param now now 入参
+     */
     public void updateStatus(String tenantId, String jobId, String status, Instant now) {
         jdbc.update("""
                         UPDATE sync_job SET status = ?, updated_at = ?
@@ -127,6 +167,15 @@ public class SyncJobRepository {
                         """, status, Timestamp.from(now), tenantId, jobId);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、jobId 入参、startedAt 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param jobId jobId 入参
+     *
+     * @param startedAt startedAt 入参
+     */
     public void markStart(String tenantId, String jobId, Instant startedAt) {
         jdbc.update("""
                         UPDATE sync_job SET last_run_at = ?, updated_at = ?
@@ -134,6 +183,15 @@ public class SyncJobRepository {
                         """, Timestamp.from(startedAt), Timestamp.from(startedAt), tenantId, jobId);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、jobId 入参、finishedAt 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param jobId jobId 入参
+     *
+     * @param finishedAt finishedAt 入参
+     */
     public void markSuccess(String tenantId, String jobId, Instant finishedAt) {
         jdbc.update("""
                         UPDATE sync_job SET last_success_at = ?, updated_at = ?
@@ -141,6 +199,15 @@ public class SyncJobRepository {
                         """, Timestamp.from(finishedAt), Timestamp.from(finishedAt), tenantId, jobId);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、jobId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param jobId jobId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<CursorRow> cursor(String tenantId, String jobId) {
         return jdbc.query("""
                         SELECT watermark, last_external_id FROM sync_cursor

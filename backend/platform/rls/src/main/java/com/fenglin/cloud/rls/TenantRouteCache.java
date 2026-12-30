@@ -36,6 +36,13 @@ public class TenantRouteCache {
         this.clock = clock;
     }
 
+    /**
+     * 解析相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public TenantRoute resolve(String tenantId) {
         return resolve(tenantId, null);
     }
@@ -74,12 +81,20 @@ public class TenantRouteCache {
         return route;
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     */
     public void invalidate(String tenantId) {
         if (tenantId != null) {
             entries.remove(tenantId);
         }
     }
 
+    /**
+     * 处理相关数据。
+     */
     public void invalidateAll() {
         entries.clear();
     }

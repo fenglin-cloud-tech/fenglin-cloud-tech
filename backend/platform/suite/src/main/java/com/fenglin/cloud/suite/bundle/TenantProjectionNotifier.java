@@ -31,6 +31,15 @@ public class TenantProjectionNotifier {
         this.properties = properties;
     }
 
+    /**
+     * 同步相关数据，入参依次为row 入参、状态、replacement 入参。
+     *
+     * @param row row 入参
+     *
+     * @param status 状态
+     *
+     * @param replacement replacement 入参
+     */
     public void sync(SuiteArtifactRepository.VersionRow row, String status, String replacement) {
         String baseUrl = properties.getTenantBaseUrl();
         if (baseUrl == null || baseUrl.isBlank()) {

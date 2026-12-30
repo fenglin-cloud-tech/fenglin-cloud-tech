@@ -87,6 +87,17 @@ public class FinAccountService {
 
     // ---------------------------------------------------------------- 科目
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、账号、includeDisabled 入参。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param accountType 账号
+     *
+     * @param includeDisabled includeDisabled 入参
+     *
+     * @return 相关数据
+     */
     public AccountTree tree(String keyword, String accountType, Boolean includeDisabled) {
         String tenantId = FinSupport.requireTenant();
         List<AccountRow> rows = listRows(tenantId, keyword, accountType, includeDisabled);
@@ -103,6 +114,17 @@ public class FinAccountService {
         return new AccountTree(tenantId, roots, rows.size(), leafCount, maxLevel);
     }
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、账号、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param accountType 账号
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Account> accounts(String keyword, String accountType, String status) {
         String tenantId = FinSupport.requireTenant();
         List<AccountRow> rows = listRows(tenantId, keyword, accountType, null);
@@ -116,6 +138,13 @@ public class FinAccountService {
         return result;
     }
 
+    /**
+     * 创建账号，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 账号
+     */
     @Transactional
     public Account createAccount(CreateAccountRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -169,6 +198,15 @@ public class FinAccountService {
         return toAccount(requireRow(tenantId, id));
     }
 
+    /**
+     * 更新账号，入参依次为账号、请求体。
+     *
+     * @param accountId 账号
+     *
+     * @param request 请求体
+     *
+     * @return 账号
+     */
     @Transactional
     public Account updateAccount(String accountId, UpdateAccountRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -246,6 +284,11 @@ public class FinAccountService {
 
     // ---------------------------------------------------------------- 币种与汇率
 
+    /**
+     * 处理相关数据。
+     *
+     * @return 相关数据
+     */
     public List<Currency> currencies() {
         String tenantId = FinSupport.requireTenant();
         return jdbc.query("""
@@ -258,6 +301,13 @@ public class FinAccountService {
                 tenantId);
     }
 
+    /**
+     * 处理相关数据，入参依次为fromCurrency 入参。
+     *
+     * @param fromCurrency fromCurrency 入参
+     *
+     * @return 相关数据
+     */
     public List<ExchangeRate> exchangeRates(String fromCurrency) {
         String tenantId = FinSupport.requireTenant();
         if (fromCurrency == null || fromCurrency.isBlank()) {
@@ -284,6 +334,13 @@ public class FinAccountService {
                 tenantId, fromCurrency.trim().toUpperCase());
     }
 
+    /**
+     * 新增速率，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 速率
+     */
     @Transactional
     public ExchangeRate addExchangeRate(ExchangeRateRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -327,6 +384,13 @@ public class FinAccountService {
 
     // ---------------------------------------------------------------- 核算维度
 
+    /**
+     * 处理相关数据，入参依次为类型。
+     *
+     * @param type 类型
+     *
+     * @return 相关数据
+     */
     public List<Dimension> dimensions(String type) {
         String tenantId = FinSupport.requireTenant();
         String resolved = upper(type);
@@ -353,6 +417,13 @@ public class FinAccountService {
 
     // ---------------------------------------------------------------- 期初余额
 
+    /**
+     * 处理相关数据，入参依次为fiscalYear 入参。
+     *
+     * @param fiscalYear fiscalYear 入参
+     *
+     * @return 相关数据
+     */
     public OpeningBalancePage openingBalances(Integer fiscalYear) {
         String tenantId = FinSupport.requireTenant();
         int year = fiscalYear == null ? 2026 : fiscalYear;
@@ -381,6 +452,13 @@ public class FinAccountService {
                 totalDebit.compareTo(totalCredit) == 0);
     }
 
+    /**
+     * 保存相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public OpeningBalancePage upsertOpeningBalances(OpeningBalanceUpsertRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -436,6 +514,11 @@ public class FinAccountService {
 
     // ---------------------------------------------------------------- 元数据
 
+    /**
+     * 处理元数据。
+     *
+     * @return 元数据
+     */
     public MetaOptions metaOptions() {
         String tenantId = FinSupport.requireTenant();
         List<Period> periods = calendar.list(tenantId, null).stream()

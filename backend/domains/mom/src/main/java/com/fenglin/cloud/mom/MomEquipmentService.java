@@ -111,10 +111,24 @@ public class MomEquipmentService {
                 .map(MomEquipmentService::toEquipment).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为equipmentId 入参。
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @return 相关数据
+     */
     public Equipment equipment(String equipmentId) {
         return toEquipment(requireEquipment(MomSupport.requireTenant(), equipmentId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Equipment createEquipment(EquipmentRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -158,6 +172,17 @@ public class MomEquipmentService {
 
     // ---------------------------------------------------------------- 点检 / 保养
 
+    /**
+     * 校验相关数据，入参依次为equipmentId 入参、planType 入参、状态。
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @param planType planType 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<CheckPlan> checkPlans(String equipmentId, String planType, String status) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plan_no, equipment_id, equipment_no, plan_type, "
@@ -183,6 +208,13 @@ public class MomEquipmentService {
                 .map(MomEquipmentService::toCheckPlan).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CheckPlan createCheckPlan(CheckPlanRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -216,6 +248,17 @@ public class MomEquipmentService {
         return toCheckPlan(requireCheckPlan(tenantId, id));
     }
 
+    /**
+     * 校验相关数据，入参依次为equipmentId 入参、planId 入参、状态。
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @param planId planId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<CheckTask> checkTasks(String equipmentId, String planId, String status) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, task_no, plan_id, equipment_id, equipment_no, "
@@ -241,6 +284,13 @@ public class MomEquipmentService {
                 .map(MomEquipmentService::toCheckTask).toList();
     }
 
+    /**
+     * 创建任务，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 任务
+     */
     @Transactional
     public CheckTask createCheckTask(CheckTaskRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -267,6 +317,15 @@ public class MomEquipmentService {
         return toCheckTask(requireCheckTask(tenantId, id));
     }
 
+    /**
+     * 执行任务，入参依次为任务、请求体。
+     *
+     * @param taskId 任务
+     *
+     * @param request 请求体
+     *
+     * @return 任务
+     */
     @Transactional
     public CheckTask executeCheckTask(String taskId, CheckTaskResultRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -301,6 +360,15 @@ public class MomEquipmentService {
 
     // ---------------------------------------------------------------- 维修 / 备件
 
+    /**
+     * 处理相关数据，入参依次为状态、equipmentId 入参。
+     *
+     * @param status 状态
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @return 相关数据
+     */
     public List<MaintenanceOrder> maintenanceOrders(String status, String equipmentId) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, order_no, equipment_id, equipment_no, "
@@ -322,6 +390,13 @@ public class MomEquipmentService {
                 .map(MomEquipmentService::toMaintenance).toList();
     }
 
+    /**
+     * 创建订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public MaintenanceOrder createMaintenanceOrder(MaintenanceOrderRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -347,6 +422,13 @@ public class MomEquipmentService {
         return toMaintenance(requireMaintenance(tenantId, id));
     }
 
+    /**
+     * 启动相关数据，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MaintenanceOrder startMaintenance(String orderId) {
         String tenantId = MomSupport.requireTenant();
@@ -387,6 +469,15 @@ public class MomEquipmentService {
         return toMaintenance(requireMaintenance(tenantId, orderId));
     }
 
+    /**
+     * 处理相关数据，入参依次为equipmentId 入参、订单。
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @param maintenanceOrderId 订单
+     *
+     * @return 相关数据
+     */
     public List<SparePartIssue> sparePartIssues(String equipmentId, String maintenanceOrderId) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, issue_no, maintenance_order_id, equipment_id, "
@@ -408,6 +499,13 @@ public class MomEquipmentService {
                 .map(MomEquipmentService::toSpareIssue).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public SparePartIssue createSparePartIssue(SparePartIssueRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -443,6 +541,17 @@ public class MomEquipmentService {
 
     // ---------------------------------------------------------------- 停机 / OEE / IoT
 
+    /**
+     * 处理相关数据，入参依次为equipmentId 入参、起始时间、截止时间。
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 相关数据
+     */
     public List<EquipmentDowntime> downtimes(String equipmentId, String from, String to) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, equipment_id, equipment_no, "
@@ -560,6 +669,19 @@ public class MomEquipmentService {
                 performance, quality, oee);
     }
 
+    /**
+     * 处理相关数据，入参依次为equipmentId 入参、metric 入参、起始时间、截止时间。
+     *
+     * @param equipmentId equipmentId 入参
+     *
+     * @param metric metric 入参
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 相关数据
+     */
     public List<IotReading> iotReadings(String equipmentId, String metric, String from, String to) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, equipment_id, equipment_no, metric, "

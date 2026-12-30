@@ -57,12 +57,26 @@ public class PerfController {
                 parsePositive(page, 1, "page"), parsePositive(size, 20, "size")));
     }
 
+    /**
+     * 处理明细，入参依次为cycleId 入参。
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @return 明细
+     */
     @GetMapping("/cycles/{cycleId}")
     @RequirePermission({"hcm:perf:read"})
     public ApiResponse<CycleDetail> detail(@PathVariable String cycleId) {
         return ApiResponse.ok(perfService.detail(cycleId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/cycles")
     @RequirePermission({"hcm:perf:write"})
     public ApiResponse<Cycle> createCycle(@Valid @RequestBody CycleRequest request) {
@@ -139,6 +153,13 @@ public class PerfController {
         return ApiResponse.ok(perfService.calibrate(cycleId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为cycleId 入参。
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/cycles/{cycleId}/results")
     @RequirePermission({"hcm:perf:read"})
     public ApiResponse<List<Result>> results(@PathVariable String cycleId) {

@@ -19,10 +19,24 @@ public class TrainingAccess {
         this.hcmRepository = hcmRepository;
     }
 
+    /**
+     * 处理目录，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 目录
+     */
     public HcmScope catalogScope(String tenantId) {
         return scopeResolver.resolve(tenantId);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public HcmScope manageScope(String tenantId) {
         HcmScope scope = scopeResolver.resolve(tenantId);
         if (scope.level() == HcmScope.Level.SELF) {

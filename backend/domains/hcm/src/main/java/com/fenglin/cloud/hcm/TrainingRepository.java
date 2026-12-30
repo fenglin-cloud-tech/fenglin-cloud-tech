@@ -136,6 +136,19 @@ public class TrainingRepository {
                 (rs, i) -> mapCourse(rs), params.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、状态、分类、检索关键字。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param status 状态
+     *
+     * @param category 分类
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public int countCourses(String tenantId, String status, String category, String keyword) {
         List<Object> params = new ArrayList<>();
         String where = courseWhere(tenantId, status, category, keyword, params);
@@ -165,12 +178,30 @@ public class TrainingRepository {
         return where.toString();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<CourseRow> findCourse(String tenantId, String id) {
         return jdbc.query("SELECT " + COURSE_COLUMNS
                                 + " FROM trn_course c WHERE c.tenant_id = ? AND c.id = ?",
                         (rs, i) -> mapCourse(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、courseNo 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param courseNo courseNo 入参
+     *
+     * @return 相关数据
+     */
     public boolean courseNoExists(String tenantId, String courseNo) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM trn_course WHERE tenant_id = ? AND course_no = ?
@@ -178,6 +209,11 @@ public class TrainingRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertCourse(CourseRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -207,6 +243,19 @@ public class TrainingRepository {
                 tenantId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为租户标识、主键、fromStatus 入参、toStatus 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @param fromStatus fromStatus 入参
+     *
+     * @param toStatus toStatus 入参
+     *
+     * @return 相关数据
+     */
     public int updateCourseStatus(String tenantId, String id, String fromStatus, String toStatus) {
         return jdbc.update("""
                 UPDATE trn_course SET status = ?, updated_at = ?
@@ -214,6 +263,15 @@ public class TrainingRepository {
                 """, toStatus, Timestamp.from(Instant.now()), tenantId, id, fromStatus);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、课程标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param courseId 课程标识
+     *
+     * @return 相关数据
+     */
     public List<MaterialRow> findMaterials(String tenantId, String courseId) {
         return jdbc.query("SELECT " + MATERIAL_COLUMNS
                         + " FROM trn_course_material WHERE tenant_id = ? AND course_id = ?"
@@ -221,6 +279,11 @@ public class TrainingRepository {
                 (rs, i) -> mapMaterial(rs), tenantId, courseId);
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertMaterial(MaterialRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -262,12 +325,30 @@ public class TrainingRepository {
                 (rs, i) -> mapInstructor(rs), params.toArray());
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<InstructorRow> findInstructor(String tenantId, String id) {
         return jdbc.query("SELECT " + INSTRUCTOR_COLUMNS
                                 + " FROM trn_instructor WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> mapInstructor(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、instructorNo 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param instructorNo instructorNo 入参
+     *
+     * @return 相关数据
+     */
     public boolean instructorNoExists(String tenantId, String instructorNo) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM trn_instructor WHERE tenant_id = ? AND instructor_no = ?
@@ -275,6 +356,11 @@ public class TrainingRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertInstructor(InstructorRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -343,12 +429,30 @@ public class TrainingRepository {
         return where.toString();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<PlanRow> findPlan(String tenantId, String id) {
         return jdbc.query("SELECT " + PLAN_COLUMNS
                                 + " FROM trn_plan p WHERE p.tenant_id = ? AND p.id = ?",
                         (rs, i) -> mapPlan(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、planNo 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param planNo planNo 入参
+     *
+     * @return 相关数据
+     */
     public boolean planNoExists(String tenantId, String planNo) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM trn_plan WHERE tenant_id = ? AND plan_no = ?
@@ -356,6 +460,11 @@ public class TrainingRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertPlan(PlanRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -455,12 +564,30 @@ public class TrainingRepository {
         return where.toString();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<SessionRow> findSession(String tenantId, String id) {
         return jdbc.query("SELECT " + SESSION_COLUMNS
                                 + " FROM trn_session s WHERE s.tenant_id = ? AND s.id = ?",
                         (rs, i) -> mapSession(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、sessionNo 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param sessionNo sessionNo 入参
+     *
+     * @return 相关数据
+     */
     public boolean sessionNoExists(String tenantId, String sessionNo) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM trn_session WHERE tenant_id = ? AND session_no = ?
@@ -468,6 +595,11 @@ public class TrainingRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertSession(SessionRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -492,6 +624,15 @@ public class TrainingRepository {
                 """, toStatus, note, Timestamp.from(Instant.now()), tenantId, id, fromStatus);
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、sessionId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param sessionId sessionId 入参
+     *
+     * @return 相关数据
+     */
     public int countApprovedEnrollments(String tenantId, String sessionId) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM trn_enrollment
@@ -553,6 +694,15 @@ public class TrainingRepository {
         return where.toString();
     }
 
+    /**
+     * 查询入学，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 入学
+     */
     public Optional<EnrollmentRow> findEnrollment(String tenantId, String id) {
         return jdbc.query("SELECT " + ENROLLMENT_COLUMNS
                                 + " FROM trn_enrollment e WHERE e.tenant_id = ? AND e.id = ?",
@@ -568,6 +718,11 @@ public class TrainingRepository {
                 (rs, i) -> mapEnrollment(rs), tenantId, sessionId, employeeId).stream().findFirst();
     }
 
+    /**
+     * 写入入学，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertEnrollment(EnrollmentRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -592,6 +747,15 @@ public class TrainingRepository {
                 Timestamp.from(Instant.now()), tenantId, id, fromStatus);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、sessionId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param sessionId sessionId 入参
+     *
+     * @return 相关数据
+     */
     public List<EnrollmentRow> findSessionEnrollments(String tenantId, String sessionId) {
         return jdbc.query("SELECT " + ENROLLMENT_COLUMNS
                         + " FROM trn_enrollment e WHERE e.tenant_id = ? AND e.session_id = ?"
@@ -601,6 +765,15 @@ public class TrainingRepository {
 
     // ---------------------------------------------------------------- 签到与学时
 
+    /**
+     * 查询相关数据，入参依次为租户标识、sessionId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param sessionId sessionId 入参
+     *
+     * @return 相关数据
+     */
     public List<AttendanceRow> findAttendances(String tenantId, String sessionId) {
         return jdbc.query("SELECT " + ATTENDANCE_COLUMNS
                         + " FROM trn_attendance a WHERE a.tenant_id = ? AND a.session_id = ?"
@@ -616,6 +789,11 @@ public class TrainingRepository {
                 (rs, i) -> mapAttendance(rs), tenantId, sessionId, employeeId).stream().findFirst();
     }
 
+    /**
+     * 写入考勤，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertAttendance(AttendanceRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -648,6 +826,11 @@ public class TrainingRepository {
                 (rs, i) -> mapRecord(rs), tenantId, employeeId, sessionId).stream().findFirst();
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertRecord(RecordRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -693,6 +876,15 @@ public class TrainingRepository {
 
     // ---------------------------------------------------------------- 题库与考试
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<QuestionRow> findQuestion(String tenantId, String id) {
         return jdbc.query("""
                         SELECT id, tenant_id, course_id, question_type, stem, options_json, answer,
@@ -702,6 +894,15 @@ public class TrainingRepository {
                 (rs, i) -> mapQuestion(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、课程标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param courseId 课程标识
+     *
+     * @return 相关数据
+     */
     public List<QuestionRow> findQuestions(String tenantId, String courseId) {
         return jdbc.query("""
                         SELECT id, tenant_id, course_id, question_type, stem, options_json, answer,
@@ -712,6 +913,11 @@ public class TrainingRepository {
                 (rs, i) -> mapQuestion(rs), tenantId, courseId);
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertQuestion(QuestionRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -723,12 +929,32 @@ public class TrainingRepository {
                 row.optionsJson(), row.answer(), row.score(), row.difficulty(), "ACTIVE", now, now);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<ExamRow> findExam(String tenantId, String id) {
         return jdbc.query("SELECT " + EXAM_COLUMNS
                                 + " FROM trn_exam x WHERE x.tenant_id = ? AND x.id = ?",
                         (rs, i) -> mapExam(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、课程标识、状态。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param courseId 课程标识
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<ExamRow> findExams(String tenantId, String courseId, String status) {
         List<Object> params = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE x.tenant_id = ?");
@@ -746,6 +972,11 @@ public class TrainingRepository {
                 (rs, i) -> mapExam(rs), params.toArray());
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertExam(ExamRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -769,6 +1000,17 @@ public class TrainingRepository {
                 fromStatus);
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、examId 入参、questionId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param examId examId 入参
+     *
+     * @param questionId questionId 入参
+     *
+     * @return 相关数据
+     */
     public boolean examQuestionExists(String tenantId, String examId, String questionId) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM trn_exam_question
@@ -777,6 +1019,15 @@ public class TrainingRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、examId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param examId examId 入参
+     *
+     * @return 相关数据
+     */
     public int nextQuestionNo(String tenantId, String examId) {
         Integer max = jdbc.queryForObject("""
                 SELECT COALESCE(MAX(question_no), 0) FROM trn_exam_question
@@ -795,6 +1046,17 @@ public class TrainingRepository {
                 Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、examId 入参、员工标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param examId examId 入参
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     public int nextAttemptNo(String tenantId, String examId, String employeeId) {
         Integer max = jdbc.queryForObject("""
                 SELECT COALESCE(MAX(attempt_no), 0) FROM trn_exam_attempt
@@ -803,6 +1065,11 @@ public class TrainingRepository {
         return (max == null ? 0 : max) + 1;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertAttempt(AttemptRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -816,12 +1083,32 @@ public class TrainingRepository {
                 timestamp(row.startedAt()), timestamp(row.submittedAt()), now, now);
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<AttemptRow> findAttempt(String tenantId, String id) {
         return jdbc.query("SELECT " + ATTEMPT_COLUMNS
                                 + " FROM trn_exam_attempt t WHERE t.tenant_id = ? AND t.id = ?",
                         (rs, i) -> mapAttempt(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、examId 入参、员工标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param examId examId 入参
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     public List<AttemptRow> findAttempts(String tenantId, String examId, String employeeId) {
         List<Object> params = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE t.tenant_id = ?");
@@ -912,18 +1199,45 @@ public class TrainingRepository {
         return jdbc.query(sql.toString(), (rs, i) -> mapCertificate(rs), params.toArray());
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<CertificateRow> findCertificate(String tenantId, String id) {
         return jdbc.query("SELECT " + CERTIFICATE_COLUMNS
                                 + " FROM trn_certificate ct WHERE ct.tenant_id = ? AND ct.id = ?",
                         (rs, i) -> mapCertificate(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、attemptId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param attemptId attemptId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<CertificateRow> findCertificateByAttempt(String tenantId, String attemptId) {
         return jdbc.query("SELECT " + CERTIFICATE_COLUMNS
                                 + " FROM trn_certificate ct WHERE ct.tenant_id = ? AND ct.attempt_id = ?",
                         (rs, i) -> mapCertificate(rs), tenantId, attemptId).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、certificateNo 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param certificateNo certificateNo 入参
+     *
+     * @return 相关数据
+     */
     public boolean certificateNoExists(String tenantId, String certificateNo) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM trn_certificate WHERE tenant_id = ? AND certificate_no = ?
@@ -931,6 +1245,15 @@ public class TrainingRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 统计序列，入参依次为租户标识、prefix 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param prefix prefix 入参
+     *
+     * @return 序列
+     */
     public int countCertificateSequence(String tenantId, String prefix) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM trn_certificate
@@ -939,6 +1262,11 @@ public class TrainingRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertCertificate(CertificateRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -1006,6 +1334,15 @@ public class TrainingRepository {
         return where.toString();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、sessionId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param sessionId sessionId 入参
+     *
+     * @return 相关数据
+     */
     public List<RecordRow> findSessionRecords(String tenantId, String sessionId) {
         return jdbc.query("SELECT " + RECORD_COLUMNS
                         + " FROM trn_record r WHERE r.tenant_id = ? AND r.session_id = ?"
@@ -1053,6 +1390,15 @@ public class TrainingRepository {
                 rs.getInt("completed_courses"), rs.getInt("sessions")), params.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、员工标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     public int countActiveCertificates(String tenantId, String employeeId) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM trn_certificate
@@ -1061,6 +1407,13 @@ public class TrainingRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public List<ComplianceRow> findComplianceRequirements(String tenantId) {
         return jdbc.query("""
                         SELECT cr.id, cr.course_id, cr.name, cr.target_type, cr.target_id,
@@ -1082,6 +1435,17 @@ public class TrainingRepository {
                         rs.getString("status")), tenantId);
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、targetType 入参、targetId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param targetType targetType 入参
+     *
+     * @param targetId targetId 入参
+     *
+     * @return 相关数据
+     */
     public int countTargetEmployees(String tenantId, String targetType, String targetId) {
         if ("DEPARTMENT".equals(targetType)) {
             Integer count = jdbc.queryForObject("""
@@ -1266,6 +1630,9 @@ public class TrainingRepository {
 
     // ---------------------------------------------------------------- 行记录
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record CourseRow(String id, String tenantId, String courseNo, String title,
                             String category, String deliveryMode, String provider,
                             BigDecimal creditHours, boolean compliance, String status,
@@ -1274,18 +1641,27 @@ public class TrainingRepository {
                             int materialCount) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record MaterialRow(String id, String tenantId, String courseId, String title,
                               String materialType, String articleId, String fileName,
                               String contentType, Long sizeBytes, String storageKey,
                               Integer durationMinutes, int sortOrder, Instant createdAt) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record InstructorRow(String id, String tenantId, String instructorNo, String name,
                                 String instructorType, String employeeId, String organization,
                                 String title, String mobile, String email, String expertise,
                                 String status, Instant createdAt) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record PlanRow(String id, String tenantId, String planNo, String name, int year,
                           LocalDate periodStart, LocalDate periodEnd, String departmentId,
                           String ownerEmployeeId, BigDecimal budgetAmount, BigDecimal usedAmount,
@@ -1294,6 +1670,9 @@ public class TrainingRepository {
                           Instant createdAt, String departmentName) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record SessionRow(String id, String tenantId, String sessionNo, String planId,
                              String courseId, String instructorId, String title,
                              LocalDateTime startAt, LocalDateTime endAt, String location,
@@ -1303,6 +1682,9 @@ public class TrainingRepository {
                              String instructorName, int enrolledCount) {
     }
 
+    /**
+     * 入学记录，作为人力资源域内部传递的数据载体。
+     */
     public record EnrollmentRow(String id, String tenantId, String sessionId, String employeeId,
                                 String planId, String status, String source,
                                 String approvalComment, String approvedBy,
@@ -1310,17 +1692,26 @@ public class TrainingRepository {
                                 Instant createdAt, String sessionNo, String employeeName) {
     }
 
+    /**
+     * 考勤记录，作为人力资源域内部传递的数据载体。
+     */
     public record AttendanceRow(String id, String tenantId, String sessionId, String employeeId,
                                 String enrollmentId, LocalDateTime checkInAt,
                                 LocalDateTime checkOutAt, String status, BigDecimal earnedHours,
                                 String remark, Instant createdAt, String employeeName) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record QuestionRow(String id, String tenantId, String courseId, String questionType,
                               String stem, String optionsJson, String answer, int score,
                               String difficulty, String status, Instant createdAt) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record ExamRow(String id, String tenantId, String courseId, String sessionId,
                           String title, String examType, int passScore, int durationMinutes,
                           String status, LocalDateTime publishedAt, String createdBy,
@@ -1328,12 +1719,18 @@ public class TrainingRepository {
                           int totalScore) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record AttemptRow(String id, String tenantId, String examId, String employeeId,
                              String enrollmentId, int attemptNo, BigDecimal score, boolean passed,
                              String status, LocalDateTime startedAt, LocalDateTime submittedAt,
                              String employeeName) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record CertificateRow(String id, String tenantId, String certificateNo,
                                  String employeeId, String courseId, String sessionId,
                                  String attemptId, String title, String issuer,
@@ -1342,6 +1739,9 @@ public class TrainingRepository {
                                  String employeeName, String courseTitle) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record RecordRow(String id, String tenantId, String employeeId, String courseId,
                             String sessionId, String planId, String completionStatus,
                             BigDecimal earnedHours, BigDecimal finalScore, Boolean passed,
@@ -1349,10 +1749,16 @@ public class TrainingRepository {
                             String employeeName, String courseTitle) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record HourStatRow(String employeeId, String employeeName, BigDecimal totalHours,
                               int completedCourses, int sessions) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record ComplianceRow(String id, String name, String courseId, String courseTitle,
                                 String targetType, String targetId, String targetName,
                                 LocalDate requiredBy, String status) {

@@ -50,13 +50,26 @@ public class TenantMemberAdminController {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 租户记录，作为身份与权限域内部传递的数据载体。
+     */
     public record TenantMember(String userId, String username, String displayName,
                                String status, List<String> roles) {
     }
 
+    /**
+     * 租户请求体，字段与契约 schema 一一对应。
+     */
     public record AssignTenantRolesRequest(List<String> roles) {
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @GetMapping
     @RequirePermission({"admin.tenant.read"})
     public ApiResponse<Map<String, Object>> members(@PathVariable String tenantId) {

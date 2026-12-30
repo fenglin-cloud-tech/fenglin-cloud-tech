@@ -45,6 +45,15 @@ public class OacAdminDormService {
 
     // ---------------------------------------------------------------- 宿舍房间
 
+    /**
+     * 处理相关数据，入参依次为状态、检索关键字。
+     *
+     * @param status 状态
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<DormRoom> rooms(String status, String keyword) {
         String tenantId = OacSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -62,6 +71,13 @@ public class OacAdminDormService {
                 .map(this::toRoom).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public DormRoom createRoom(DormRoomRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -129,6 +145,13 @@ public class OacAdminDormService {
                 OacAdminSupport.statusCounts(jdbc, "oac_admin_dorm_assignment", tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public DormAssignment assign(DormAssignmentRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -184,6 +207,15 @@ public class OacAdminDormService {
         return requireAssignment(tenantId, id);
     }
 
+    /**
+     * 校验相关数据，入参依次为assignmentId 入参、请求体。
+     *
+     * @param assignmentId assignmentId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public DormAssignment checkOut(String assignmentId, CheckOutRequest request) {
         String tenantId = OacSupport.requireTenant();

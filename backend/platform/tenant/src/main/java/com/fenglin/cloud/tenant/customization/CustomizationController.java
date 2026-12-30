@@ -31,6 +31,9 @@ import com.fenglin.cloud.tenant.suite.SuiteJson;
 @RequestMapping({
         "/api/v1/admin/tenants/{tenantId}/suite-customizations",
         "/api/admin/tenants/{tenantId}/suite-customizations"})
+/**
+ * 租户平台接口层：租户定制相关端点的入参校验与统一返回体封装。
+ */
 public class CustomizationController {
 
     private final CustomizationService service;

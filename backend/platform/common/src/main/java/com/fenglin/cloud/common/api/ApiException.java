@@ -16,18 +16,46 @@ public class ApiException extends RuntimeException {
         this.status = status;
     }
 
+    /**
+     * 处理相关数据，入参依次为消息。
+     *
+     * @param message 消息
+     *
+     * @return 相关数据
+     */
     public static ApiException unauthorized(String message) {
         return new ApiException("FL100401", message, HttpStatus.UNAUTHORIZED);
     }
 
+    /**
+     * 处理相关数据，入参依次为消息。
+     *
+     * @param message 消息
+     *
+     * @return 相关数据
+     */
     public static ApiException forbidden(String message) {
         return new ApiException("FL100403", message, HttpStatus.FORBIDDEN);
     }
 
+    /**
+     * 处理相关数据，入参依次为消息。
+     *
+     * @param message 消息
+     *
+     * @return 相关数据
+     */
     public static ApiException notFound(String message) {
         return new ApiException("FL100404", message, HttpStatus.NOT_FOUND);
     }
 
+    /**
+     * 处理请求体，入参依次为消息。
+     *
+     * @param message 消息
+     *
+     * @return 请求体
+     */
     public static ApiException badRequest(String message) {
         return new ApiException("FL100400", message, HttpStatus.BAD_REQUEST);
     }
@@ -39,6 +67,13 @@ public class ApiException extends RuntimeException {
         return new ApiException("FL100422", message, HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
+    /**
+     * 处理相关数据，入参依次为消息。
+     *
+     * @param message 消息
+     *
+     * @return 相关数据
+     */
     public static ApiException conflict(String message) {
         return new ApiException("FL100409", message, HttpStatus.CONFLICT);
     }

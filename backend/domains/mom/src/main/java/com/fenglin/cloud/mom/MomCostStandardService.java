@@ -100,6 +100,13 @@ public class MomCostStandardService {
                 .stream().map(this::toStandard).toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为standardId 入参。
+     *
+     * @param standardId standardId 入参
+     *
+     * @return 相关数据
+     */
     public CostStandard standard(String standardId) {
         String tenantId = MomSupport.requireTenant();
         return toStandard(requireStandard(tenantId, standardId));
@@ -107,6 +114,13 @@ public class MomCostStandardService {
 
     // ---------------------------------------------------------------- 手工维护
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CostStandard create(CostStandardRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -129,6 +143,13 @@ public class MomCostStandardService {
 
     // ---------------------------------------------------------------- 成本卷积
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CostStandard rollup(CostRollupRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -254,6 +275,13 @@ public class MomCostStandardService {
 
     // ---------------------------------------------------------------- 发布
 
+    /**
+     * 处理相关数据，入参依次为standardId 入参。
+     *
+     * @param standardId standardId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CostStandard release(String standardId) {
         String tenantId = MomSupport.requireTenant();
@@ -281,6 +309,17 @@ public class MomCostStandardService {
 
     // ---------------------------------------------------------------- 成本还原
 
+    /**
+     * 处理相关数据，入参依次为订单标识、期间、quantity 入参。
+     *
+     * @param orderId 订单标识
+     *
+     * @param period 期间
+     *
+     * @param quantity quantity 入参
+     *
+     * @return 相关数据
+     */
     public CostRestoration restoration(String orderId, String period, BigDecimal quantity) {
         String tenantId = MomSupport.requireTenant();
         OrderRow order = workOrders.requireOrder(tenantId, orderId);

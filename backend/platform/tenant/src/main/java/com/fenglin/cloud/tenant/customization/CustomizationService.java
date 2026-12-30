@@ -78,6 +78,15 @@ public class CustomizationService {
 
     // ---------------------------------------------------------------- 查询
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、objectType 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param objectType objectType 入参
+     *
+     * @return 相关数据
+     */
     public CustomizationList list(String tenantId, String objectType) {
         assertTenantAccess(tenantId);
         String filter = objectType == null || objectType.isBlank() ? null
@@ -87,6 +96,15 @@ public class CustomizationService {
         return new CustomizationList(items);
     }
 
+    /**
+     * 获取相关数据，入参依次为租户标识、租户定制。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param customizationId 租户定制
+     *
+     * @return 相关数据
+     */
     public CustomizationView get(String tenantId, String customizationId) {
         assertTenantAccess(tenantId);
         return view(require(tenantId, customizationId));
@@ -246,6 +264,17 @@ public class CustomizationService {
 
     // ---------------------------------------------------------------- 生效配置
 
+    /**
+     * 处理配置，入参依次为租户标识、套件编码、版本号。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param suiteCode 套件编码
+     *
+     * @param version 版本号
+     *
+     * @return 配置
+     */
     public EffectiveConfig effectiveConfig(String tenantId, String suiteCode, String version) {
         return effective(tenantId, suiteCode, version);
     }

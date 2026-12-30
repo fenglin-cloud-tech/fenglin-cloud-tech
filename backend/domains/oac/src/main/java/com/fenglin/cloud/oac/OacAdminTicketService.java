@@ -63,6 +63,15 @@ public class OacAdminTicketService {
 
     // ---------------------------------------------------------------- 服务目录
 
+    /**
+     * 处理相关数据，入参依次为分类、状态。
+     *
+     * @param category 分类
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<ServiceCatalog> catalogs(String category, String status) {
         String tenantId = OacSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -84,6 +93,13 @@ public class OacAdminTicketService {
                 .map(this::toCatalog).toList();
     }
 
+    /**
+     * 创建目录，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 目录
+     */
     @Transactional
     public ServiceCatalog createCatalog(ServiceCatalogRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -150,11 +166,25 @@ public class OacAdminTicketService {
                 OacAdminSupport.statusCounts(jdbc, "oac_admin_ticket", tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为工单。
+     *
+     * @param ticketId 工单
+     *
+     * @return 明细
+     */
     public TicketDetail detail(String ticketId) {
         TicketRow row = requireTicket(OacSupport.requireTenant(), ticketId);
         return new TicketDetail(toTicket(row), logs(ticketId));
     }
 
+    /**
+     * 处理相关数据，入参依次为工单。
+     *
+     * @param ticketId 工单
+     *
+     * @return 相关数据
+     */
     public List<TicketLog> logs(String ticketId) {
         return jdbc.query("SELECT id, ticket_id, action, operator_id, operator_name, detail,"
                         + " occurred_at FROM oac_admin_ticket_log WHERE tenant_id = ?"
@@ -163,6 +193,13 @@ public class OacAdminTicketService {
                 .map(this::toLog).toList();
     }
 
+    /**
+     * 创建工单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 工单
+     */
     @Transactional
     public Ticket createTicket(TicketCreateRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -198,6 +235,15 @@ public class OacAdminTicketService {
         return detail(id).ticket();
     }
 
+    /**
+     * 处理相关数据，入参依次为工单、请求体。
+     *
+     * @param ticketId 工单
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ticket accept(String ticketId, TicketAcceptRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -226,6 +272,15 @@ public class OacAdminTicketService {
         return detail(ticketId).ticket();
     }
 
+    /**
+     * 处理相关数据，入参依次为工单、请求体。
+     *
+     * @param ticketId 工单
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ticket process(String ticketId, TicketProcessRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -247,6 +302,15 @@ public class OacAdminTicketService {
         return detail(ticketId).ticket();
     }
 
+    /**
+     * 处理相关数据，入参依次为工单、请求体。
+     *
+     * @param ticketId 工单
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ticket complete(String ticketId, TicketCompleteRequest request) {
         String tenantId = OacSupport.requireTenant();
@@ -278,6 +342,15 @@ public class OacAdminTicketService {
         return detail(ticketId).ticket();
     }
 
+    /**
+     * 取消相关数据，入参依次为工单、请求体。
+     *
+     * @param ticketId 工单
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ticket cancel(String ticketId, TicketProcessRequest request) {
         String tenantId = OacSupport.requireTenant();

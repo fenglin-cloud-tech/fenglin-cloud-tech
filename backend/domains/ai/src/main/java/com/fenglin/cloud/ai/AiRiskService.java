@@ -59,18 +59,41 @@ public class AiRiskService {
 
     // ---------------------------------------------------------------- 客户流失
 
+    /**
+     * 处理相关数据，入参依次为level 入参、检索关键字。
+     *
+     * @param level level 入参
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<ChurnScore> churnScores(String level, String keyword) {
         String tenantId = AiSupport.requireTenant();
         String resolved = AiSupport.optionalEnumValue(level, AiSupport.RISK_LEVELS, "level");
         return repository.findChurnScores(tenantId, resolved, keyword);
     }
 
+    /**
+     * 处理相关数据，入参依次为客户标识。
+     *
+     * @param customerId 客户标识
+     *
+     * @return 相关数据
+     */
     public ChurnScore churnScore(String customerId) {
         String tenantId = AiSupport.requireTenant();
         return repository.findChurnScore(tenantId, customerId)
                 .orElseThrow(() -> ApiException.notFound("客户流失评分不存在：" + customerId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ChurnEvaluation evaluateChurn(ChurnEvaluateRequest request) {
         String tenantId = AiSupport.requireTenant();
@@ -132,6 +155,15 @@ public class AiRiskService {
 
     // ---------------------------------------------------------------- 经营异常
 
+    /**
+     * 处理相关数据，入参依次为seriesType 入参、severity 入参。
+     *
+     * @param seriesType seriesType 入参
+     *
+     * @param severity severity 入参
+     *
+     * @return 相关数据
+     */
     public List<AnomalyPoint> anomalies(String seriesType, String severity) {
         String tenantId = AiSupport.requireTenant();
         String series = AiSupport.optionalEnumValue(seriesType, AiSupport.ANOMALY_SERIES,
@@ -140,6 +172,13 @@ public class AiRiskService {
         return repository.findAnomalies(tenantId, series, level, 200);
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public AnomalyDetection detectAnomalies(AnomalyDetectRequest request) {
         String tenantId = AiSupport.requireTenant();
@@ -206,6 +245,15 @@ public class AiRiskService {
 
     // ---------------------------------------------------------------- 预警
 
+    /**
+     * 处理相关数据，入参依次为状态、riskType 入参。
+     *
+     * @param status 状态
+     *
+     * @param riskType riskType 入参
+     *
+     * @return 相关数据
+     */
     public List<RiskAlert> alerts(String status, String riskType) {
         String tenantId = AiSupport.requireTenant();
         String resolvedStatus = AiSupport.optionalEnumValue(status, AiSupport.ALERT_STATUSES,
@@ -215,6 +263,13 @@ public class AiRiskService {
         return repository.findAlerts(tenantId, resolvedStatus, resolvedType);
     }
 
+    /**
+     * 处理相关数据，入参依次为alertId 入参。
+     *
+     * @param alertId alertId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public RiskAlert ackAlert(String alertId) {
         String tenantId = AiSupport.requireTenant();

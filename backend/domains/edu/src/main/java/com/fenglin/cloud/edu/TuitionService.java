@@ -88,6 +88,13 @@ public class TuitionService {
 
     // ---------------------------------------------------------------- 收费项目
 
+    /**
+     * 创建项目，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 项目
+     */
     @Transactional
     public Map<String, Object> createFeeItem(FeeItemRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -212,6 +219,13 @@ public class TuitionService {
 
     // ---------------------------------------------------------------- 账单
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> createBill(BillRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -375,6 +389,13 @@ public class TuitionService {
         return line;
     }
 
+    /**
+     * 创建批次，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 批次
+     */
     public Map<String, Object> createBillBatch(BillBatchRequest request) {
         String tenantId = EduSupport.requireTenant();
         if (request == null) {
@@ -479,6 +500,13 @@ public class TuitionService {
                 tenantId, batchNo));
     }
 
+    /**
+     * 获取批次，入参依次为批次。
+     *
+     * @param batchNo 批次
+     *
+     * @return 批次
+     */
     public Map<String, Object> getBillBatch(String batchNo) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc, """
@@ -491,6 +519,13 @@ public class TuitionService {
         return batchView(row);
     }
 
+    /**
+     * 获取相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> getBill(String billId) {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> bill = requireBill(tenantId, billId);
@@ -545,6 +580,15 @@ public class TuitionService {
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 取消相关数据，入参依次为billId 入参、变更原因。
+     *
+     * @param billId billId 入参
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> cancelBill(String billId, String reason) {
         String tenantId = EduSupport.requireTenant();
@@ -564,6 +608,13 @@ public class TuitionService {
         return billView(requireBill(tenantId, billId), true);
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> recalculateBill(String billId) {
         String tenantId = EduSupport.requireTenant();
@@ -584,6 +635,13 @@ public class TuitionService {
 
     // ---------------------------------------------------------------- 缴费
 
+    /**
+     * 创建支付，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 支付
+     */
     @Transactional
     public Map<String, Object> createPayment(PaymentRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -637,6 +695,15 @@ public class TuitionService {
         return paymentView(requirePayment(tenantId, paymentId));
     }
 
+    /**
+     * 处理支付，入参依次为支付、请求体。
+     *
+     * @param paymentId 支付
+     *
+     * @param request 请求体
+     *
+     * @return 支付
+     */
     @Transactional
     public Map<String, Object> notifyPayment(String paymentId, PaymentNotifyRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -741,6 +808,15 @@ public class TuitionService {
                 payload);
     }
 
+    /**
+     * 处理支付，入参依次为支付、变更原因。
+     *
+     * @param paymentId 支付
+     *
+     * @param reason 变更原因
+     *
+     * @return 支付
+     */
     @Transactional
     public Map<String, Object> reversePayment(String paymentId, String reason) {
         String tenantId = EduSupport.requireTenant();
@@ -773,6 +849,15 @@ public class TuitionService {
         return paymentView(requirePayment(tenantId, paymentId));
     }
 
+    /**
+     * 处理相关数据，入参依次为支付、请求体。
+     *
+     * @param paymentId 支付
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> issueReceipt(String paymentId, ReceiptRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -789,6 +874,13 @@ public class TuitionService {
         return paymentView(requirePayment(tenantId, paymentId));
     }
 
+    /**
+     * 处理批次，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 批次
+     */
     public Map<String, Object> batchDeduct(BatchDeductRequest request) {
         String tenantId = EduSupport.requireTenant();
         if (request == null) {
@@ -870,6 +962,13 @@ public class TuitionService {
         return result;
     }
 
+    /**
+     * 处理批次，入参依次为批次。
+     *
+     * @param batchNo 批次
+     *
+     * @return 批次
+     */
     @Transactional
     public Map<String, Object> retryBatchDeduct(String batchNo) {
         String tenantId = EduSupport.requireTenant();
@@ -922,6 +1021,19 @@ public class TuitionService {
         return result;
     }
 
+    /**
+     * 查询列表相关数据，入参依次为billId 入参、状态、页码、每页条数。
+     *
+     * @param billId billId 入参
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> listPayments(String billId, String status, String page, String size) {
         String tenantId = EduSupport.requireTenant();
         int currentPage = EduSupport.page(page);
@@ -954,6 +1066,13 @@ public class TuitionService {
 
     // ---------------------------------------------------------------- 退费
 
+    /**
+     * 处理报价，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 报价
+     */
     public Map<String, Object> quoteRefund(RefundQuoteRequest request) {
         String tenantId = EduSupport.requireTenant();
         return refundQuote(tenantId, request);
@@ -1066,6 +1185,13 @@ public class TuitionService {
         return quote;
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> createRefund(RefundRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -1117,6 +1243,17 @@ public class TuitionService {
         return refundView(requireRefund(tenantId, refundId));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为refundId 入参、decision 入参、说明。
+     *
+     * @param refundId refundId 入参
+     *
+     * @param decision decision 入参
+     *
+     * @param comment 说明
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> approveRefund(String refundId, String decision, String comment) {
         String tenantId = EduSupport.requireTenant();
@@ -1234,6 +1371,13 @@ public class TuitionService {
         return refundView(updated);
     }
 
+    /**
+     * 处理相关数据，入参依次为refundId 入参。
+     *
+     * @param refundId refundId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> retryRefund(String refundId) {
         String tenantId = EduSupport.requireTenant();
@@ -1249,6 +1393,19 @@ public class TuitionService {
         return refundView(requireRefund(tenantId, refundId));
     }
 
+    /**
+     * 查询列表相关数据，入参依次为billId 入参、状态、页码、每页条数。
+     *
+     * @param billId billId 入参
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> listRefunds(String billId, String status, String page, String size) {
         String tenantId = EduSupport.requireTenant();
         int currentPage = EduSupport.page(page);
@@ -1283,6 +1440,13 @@ public class TuitionService {
 
     // ---------------------------------------------------------------- 减免
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> createReduction(ReductionRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -1343,6 +1507,17 @@ public class TuitionService {
         return reductionView(requireReduction(tenantId, reductionId));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为reductionId 入参、decision 入参、说明。
+     *
+     * @param reductionId reductionId 入参
+     *
+     * @param decision decision 入参
+     *
+     * @param comment 说明
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> approveReduction(String reductionId, String decision, String comment) {
         String tenantId = EduSupport.requireTenant();
@@ -1504,6 +1679,13 @@ public class TuitionService {
         return result;
     }
 
+    /**
+     * 创建发票，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @Transactional
     public Map<String, Object> createInvoice(InvoiceRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -1539,6 +1721,13 @@ public class TuitionService {
                         + "created_at WHERE tenant_id = ? AND id = ?", tenantId, invoiceId));
     }
 
+    /**
+     * 处理发票，入参依次为发票。
+     *
+     * @param invoiceId 发票
+     *
+     * @return 发票
+     */
     @Transactional
     public Map<String, Object> redFlushInvoice(String invoiceId) {
         String tenantId = EduSupport.requireTenant();
@@ -1568,6 +1757,13 @@ public class TuitionService {
 
     // ---------------------------------------------------------------- 定时任务与投影
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     @Transactional
     public int markOverdue(String tenantId) {
         List<Map<String, Object>> overdue = EduRows.query(jdbc, """
@@ -1637,6 +1833,15 @@ public class TuitionService {
         studentService.updateFeeStatus(tenantId, studentId, feeStatus);
     }
 
+    /**
+     * 获取相关数据，入参依次为租户标识、billNo 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param billNo billNo 入参
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> getBillByBillNo(String tenantId, String billNo) {
         return EduRows.one(jdbc, "SELECT id, tenant_id, bill_no, student_id, student_no, campus_id, department_id, "
                 + "major_code, grade, term, bill_type, total_amount, reduction_amount, payable_amount, paid_amount, "

@@ -31,10 +31,16 @@ public class IsolationRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 租户记录，作为租户平台域内部传递的数据载体。
+     */
     public record TenantRow(String tenantId, String tenantCode, String tenantName,
                             int isolationLevel, String status, String planCode) {
     }
 
+    /**
+     * 路由记录，作为租户平台域内部传递的数据载体。
+     */
     public record RouteRow(String routeId, String tenantId, int level, String clusterCode,
                            String databaseName, String schemaName, int shardKey,
                            String dsnSecretRef, int maxPoolSize, String status,
@@ -42,6 +48,9 @@ public class IsolationRepository {
                            Instant updatedAt) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record MigrationRow(String migrationId, String tenantId, int fromLevel, int targetLevel,
                                String strategy, String status, String currentStep,
                                double progressPercent, String progressJson, String sourceRouteId,
@@ -58,10 +67,16 @@ public class IsolationRepository {
                                Instant createdAt, Instant finishedAt) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record StepRow(String migrationId, String stepCode, String status, Instant startedAt,
                           Instant finishedAt, String message) {
     }
 
+    /**
+     * 租户平台记录，作为租户平台域内部传递的数据载体。
+     */
     public record BackupRow(String backupId, String tenantId, int level, String kind,
                             String sourceSchema, String backupSchema, String status,
                             String manifestJson, int tableCount, long rowCount, String checksum,
@@ -69,6 +84,9 @@ public class IsolationRepository {
                             Instant finishedAt, String lastError) {
     }
 
+    /**
+     * 实例记录，作为租户平台域内部传递的数据载体。
+     */
     public record InstanceRow(String instanceCode, String clusterCode, String spec, String region,
                               int maxConnections, int maxStorageGb, String dsnSecretRef,
                               String status) {
@@ -76,6 +94,13 @@ public class IsolationRepository {
 
     // ---------------------------------------------------------------- tenant
 
+    /**
+     * 查询租户，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 租户
+     */
     public Optional<TenantRow> findTenant(String tenantId) {
         return jdbc.query("""
                         SELECT tenant_id, tenant_code, tenant_name, isolation_level, status, plan_code
@@ -87,6 +112,15 @@ public class IsolationRepository {
                 tenantId).stream().findFirst();
     }
 
+    /**
+     * 更新租户隔离，入参依次为租户标识、level 入参、状态。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param level level 入参
+     *
+     * @param status 状态
+     */
     public void updateTenantIsolation(String tenantId, int level, String status) {
         jdbc.update("UPDATE tenant SET isolation_level = ?, status = ?, updated_at = ?"
                 + " WHERE tenant_id = ?", level, status, Timestamp.from(Instant.now()), tenantId);
@@ -99,6 +133,11 @@ public class IsolationRepository {
             dsn_secret_ref, max_pool_size, status, decision_reason, data_region, version, updated_at
             """;
 
+    /**
+     * 写入路由，入参依次为路由。
+     *
+     * @param route 路由
+     */
     public void insertRoute(RouteRow route) {
         jdbc.update("""
                         INSERT INTO tenant_db_route (route_id, tenant_id, level, cluster_code,
@@ -112,17 +151,40 @@ public class IsolationRepository {
                 route.version(), Timestamp.from(route.updatedAt()));
     }
 
+    /**
+     * 查询路由，入参依次为路由。
+     *
+     * @param routeId 路由
+     *
+     * @return 路由
+     */
     public Optional<RouteRow> findRoute(String routeId) {
         return jdbc.query("SELECT " + ROUTE_COLUMNS + " FROM tenant_db_route WHERE route_id = ?",
                 (rs, i) -> mapRoute(rs), routeId).stream().findFirst();
     }
 
+    /**
+     * 查询路由，入参依次为租户标识、databaseName 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param databaseName databaseName 入参
+     *
+     * @return 路由
+     */
     public Optional<RouteRow> findRoute(String tenantId, String databaseName) {
         return jdbc.query("SELECT " + ROUTE_COLUMNS
                                 + " FROM tenant_db_route WHERE tenant_id = ? AND database_name = ?",
                         (rs, i) -> mapRoute(rs), tenantId, databaseName).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public List<RouteRow> findActiveRoutes(String tenantId) {
         return jdbc.query("SELECT " + ROUTE_COLUMNS + """
                          FROM tenant_db_route
@@ -131,6 +193,19 @@ public class IsolationRepository {
                         """, (rs, i) -> mapRoute(rs), tenantId);
     }
 
+    /**
+     * 查询列表相关数据，入参依次为level 入参、编码、offset 入参、limit 入参。
+     *
+     * @param level level 入参
+     *
+     * @param clusterCode 编码
+     *
+     * @param offset offset 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<RouteRow> listRoutes(Integer level, String clusterCode, int offset, int limit) {
         StringBuilder sql = new StringBuilder("SELECT ").append(ROUTE_COLUMNS)
                 .append(" FROM tenant_db_route WHERE 1 = 1");
@@ -149,6 +224,15 @@ public class IsolationRepository {
         return jdbc.query(sql.toString(), (rs, i) -> mapRoute(rs), args.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为level 入参、编码。
+     *
+     * @param level level 入参
+     *
+     * @param clusterCode 编码
+     *
+     * @return 相关数据
+     */
     public long countRoutes(Integer level, String clusterCode) {
         StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM tenant_db_route WHERE 1 = 1");
         List<Object> args = new ArrayList<>();
@@ -164,11 +248,27 @@ public class IsolationRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 更新路由，入参依次为路由、状态。
+     *
+     * @param routeId 路由
+     *
+     * @param status 状态
+     */
     public void updateRouteStatus(String routeId, String status) {
         jdbc.update("UPDATE tenant_db_route SET status = ?, updated_at = ? WHERE route_id = ?",
                 status, Timestamp.from(Instant.now()), routeId);
     }
 
+    /**
+     * 更新路由，入参依次为路由、schemaName 入参、版本号。
+     *
+     * @param routeId 路由
+     *
+     * @param schemaName schemaName 入参
+     *
+     * @param version 版本号
+     */
     public void updateRouteSchema(String routeId, String schemaName, int version) {
         jdbc.update("""
                 UPDATE tenant_db_route SET schema_name = ?, version = ?, updated_at = ?
@@ -189,6 +289,15 @@ public class IsolationRepository {
                 version, truncate(reason), Timestamp.from(Instant.now()), routeId);
     }
 
+    /**
+     * 统计相关数据，入参依次为level 入参、编码。
+     *
+     * @param level level 入参
+     *
+     * @param clusterCode 编码
+     *
+     * @return 相关数据
+     */
     public int countRoutesByLevelAndCluster(int level, String clusterCode) {
         Long count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM tenant_db_route
@@ -209,6 +318,11 @@ public class IsolationRepository {
             rollback_from, rollback_deadline, last_error, created_by, created_at, finished_at
             """;
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertMigration(MigrationRow row) {
         jdbc.update("""
                         INSERT INTO tenant_isolation_migration (migration_id, tenant_id, from_level,
@@ -243,12 +357,26 @@ public class IsolationRepository {
         }
     }
 
+    /**
+     * 查询相关数据，入参依次为migrationId 入参。
+     *
+     * @param migrationId migrationId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<MigrationRow> findMigration(String migrationId) {
         return jdbc.query("SELECT " + MIGRATION_COLUMNS
                                 + " FROM tenant_isolation_migration WHERE migration_id = ?",
                         (rs, i) -> mapMigration(rs), migrationId).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public Optional<MigrationRow> findActiveMigration(String tenantId) {
         return jdbc.query("SELECT " + MIGRATION_COLUMNS + """
                          FROM tenant_isolation_migration
@@ -259,6 +387,13 @@ public class IsolationRepository {
                         """, (rs, i) -> mapMigration(rs), tenantId).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public Optional<MigrationRow> findLatestObserving(String tenantId) {
         return jdbc.query("SELECT " + MIGRATION_COLUMNS + """
                          FROM tenant_isolation_migration
@@ -267,6 +402,19 @@ public class IsolationRepository {
                         """, (rs, i) -> mapMigration(rs), tenantId).stream().findFirst();
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、状态、offset 入参、limit 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param status 状态
+     *
+     * @param offset offset 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<MigrationRow> listMigrations(String tenantId, String status, int offset, int limit) {
         StringBuilder sql = new StringBuilder("SELECT ").append(MIGRATION_COLUMNS)
                 .append(" FROM tenant_isolation_migration WHERE 1 = 1");
@@ -285,6 +433,15 @@ public class IsolationRepository {
         return jdbc.query(sql.toString(), (rs, i) -> mapMigration(rs), args.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、状态。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public long countMigrations(String tenantId, String status) {
         StringBuilder sql = new StringBuilder(
                 "SELECT COUNT(*) FROM tenant_isolation_migration WHERE 1 = 1");
@@ -301,6 +458,11 @@ public class IsolationRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 查询相关数据。
+     *
+     * @return 相关数据
+     */
     public List<MigrationRow> findObservable() {
         return jdbc.query("SELECT " + MIGRATION_COLUMNS
                         + " FROM tenant_isolation_migration WHERE status = 'OBSERVING'",
@@ -335,11 +497,25 @@ public class IsolationRepository {
                 placement.maxPoolSize(), placement.region(), timestamp(snapshotAt), migrationId);
     }
 
+    /**
+     * 更新相关数据，入参依次为migrationId 入参、snapshotAt 入参。
+     *
+     * @param migrationId migrationId 入参
+     *
+     * @param snapshotAt snapshotAt 入参
+     */
     public void updateMigrationSnapshotAt(String migrationId, Instant snapshotAt) {
         jdbc.update("UPDATE tenant_isolation_migration SET snapshot_at = ?"
                 + " WHERE migration_id = ?", timestamp(snapshotAt), migrationId);
     }
 
+    /**
+     * 更新路由，入参依次为migrationId 入参、路由。
+     *
+     * @param migrationId migrationId 入参
+     *
+     * @param targetRouteId 路由
+     */
     public void updateMigrationTargetRoute(String migrationId, String targetRouteId) {
         jdbc.update("UPDATE tenant_isolation_migration SET target_route_id = ?"
                 + " WHERE migration_id = ?", targetRouteId, migrationId);
@@ -355,6 +531,13 @@ public class IsolationRepository {
                 """, verifyJson, confirmToken, timestamp(tokenExpiresAt), migrationId);
     }
 
+    /**
+     * 处理相关数据，入参依次为migrationId 入参、JSON。
+     *
+     * @param migrationId migrationId 入参
+     *
+     * @param verifyJson JSON
+     */
     public void markMigrationVerification(String migrationId, String verifyJson) {
         jdbc.update("UPDATE tenant_isolation_migration SET verification_json = ?"
                 + " WHERE migration_id = ?", verifyJson, migrationId);
@@ -371,6 +554,13 @@ public class IsolationRepository {
                 """, targetRouteId, timestamp(rollbackDeadline), migrationId);
     }
 
+    /**
+     * 处理相关数据，入参依次为migrationId 入参、错误。
+     *
+     * @param migrationId migrationId 入参
+     *
+     * @param error 错误
+     */
     public void markMigrationFailed(String migrationId, String error) {
         jdbc.update("""
                 UPDATE tenant_isolation_migration
@@ -379,6 +569,13 @@ public class IsolationRepository {
                 """, truncate(error), Timestamp.from(Instant.now()), migrationId);
     }
 
+    /**
+     * 处理相关数据，入参依次为migrationId 入参、rollbackFrom 入参。
+     *
+     * @param migrationId migrationId 入参
+     *
+     * @param rollbackFrom rollbackFrom 入参
+     */
     public void markMigrationRolledBack(String migrationId, String rollbackFrom) {
         jdbc.update("""
                 UPDATE tenant_isolation_migration
@@ -388,6 +585,11 @@ public class IsolationRepository {
                 """, rollbackFrom, Timestamp.from(Instant.now()), migrationId);
     }
 
+    /**
+     * 处理相关数据，入参依次为migrationId 入参。
+     *
+     * @param migrationId migrationId 入参
+     */
     public void markMigrationSucceeded(String migrationId) {
         jdbc.update("""
                 UPDATE tenant_isolation_migration
@@ -396,6 +598,17 @@ public class IsolationRepository {
                 """, Timestamp.from(Instant.now()), migrationId);
     }
 
+    /**
+     * 更新相关数据，入参依次为migrationId 入参、编码、状态、消息。
+     *
+     * @param migrationId migrationId 入参
+     *
+     * @param stepCode 编码
+     *
+     * @param status 状态
+     *
+     * @param message 消息
+     */
     public void updateStep(String migrationId, String stepCode, String status, String message) {
         Instant now = Instant.now();
         Integer updated = jdbc.update("""
@@ -419,6 +632,13 @@ public class IsolationRepository {
         }
     }
 
+    /**
+     * 查询相关数据，入参依次为migrationId 入参。
+     *
+     * @param migrationId migrationId 入参
+     *
+     * @return 相关数据
+     */
     public List<StepRow> findSteps(String migrationId) {
         return jdbc.query("""
                         SELECT migration_id, step_code, status, started_at, finished_at, message
@@ -443,6 +663,11 @@ public class IsolationRepository {
             last_error
             """;
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertBackup(BackupRow row) {
         jdbc.update("""
                         INSERT INTO tenant_backup (backup_id, tenant_id, level, kind, source_schema,
@@ -456,11 +681,25 @@ public class IsolationRepository {
                 timestamp(row.createdAt()), timestamp(row.finishedAt()), row.lastError());
     }
 
+    /**
+     * 查询相关数据，入参依次为backupId 入参。
+     *
+     * @param backupId backupId 入参
+     *
+     * @return 相关数据
+     */
     public Optional<BackupRow> findBackup(String backupId) {
         return jdbc.query("SELECT " + BACKUP_COLUMNS + " FROM tenant_backup WHERE backup_id = ?",
                 (rs, i) -> mapBackup(rs), backupId).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public Optional<BackupRow> findLatestVerifiedBackup(String tenantId) {
         return jdbc.query("SELECT " + BACKUP_COLUMNS + """
                          FROM tenant_backup
@@ -469,6 +708,17 @@ public class IsolationRepository {
                         """, (rs, i) -> mapBackup(rs), tenantId).stream().findFirst();
     }
 
+    /**
+     * 查询列表相关数据，入参依次为租户标识、offset 入参、limit 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param offset offset 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<BackupRow> listBackups(String tenantId, int offset, int limit) {
         return jdbc.query("SELECT " + BACKUP_COLUMNS + """
                          FROM tenant_backup WHERE tenant_id = ?
@@ -489,18 +739,37 @@ public class IsolationRepository {
                 truncate(error), backupId);
     }
 
+    /**
+     * 查询相关数据，入参依次为threshold 入参。
+     *
+     * @param threshold threshold 入参
+     *
+     * @return 相关数据
+     */
     public List<BackupRow> findBackupsOlderThan(Instant threshold) {
         return jdbc.query("SELECT " + BACKUP_COLUMNS
                         + " FROM tenant_backup WHERE created_at < ? AND status = 'VERIFIED'",
                 (rs, i) -> mapBackup(rs), Timestamp.from(threshold));
     }
 
+    /**
+     * 删除相关数据，入参依次为backupId 入参。
+     *
+     * @param backupId backupId 入参
+     */
     public void deleteBackup(String backupId) {
         jdbc.update("DELETE FROM tenant_backup WHERE backup_id = ?", backupId);
     }
 
     // ---------------------------------------------------------------- instance
 
+    /**
+     * 查询相关数据，入参依次为region 入参。
+     *
+     * @param region region 入参
+     *
+     * @return 相关数据
+     */
     public List<InstanceRow> findActiveInstances(String region) {
         String sql = """
                 SELECT instance_code, cluster_code, spec, region, max_connections, max_storage_gb,

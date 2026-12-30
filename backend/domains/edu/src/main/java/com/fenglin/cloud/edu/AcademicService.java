@@ -93,6 +93,13 @@ public class AcademicService {
 
     // ---------------------------------------------------------------- 课程库
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> createCourse(CourseRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -226,6 +233,13 @@ public class AcademicService {
 
     // ---------------------------------------------------------------- 教学计划
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> createTeachingPlan(TeachingPlanRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -284,6 +298,15 @@ public class AcademicService {
         return teachingPlanView(requireTeachingPlan(tenantId, planId));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为planId 入参、请求体。
+     *
+     * @param planId planId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> approveTeachingPlan(String planId, ApproveRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -343,6 +366,13 @@ public class AcademicService {
 
     // ---------------------------------------------------------------- 班级
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> createClass(ClassRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -449,6 +479,15 @@ public class AcademicService {
         return classView(updatedRow);
     }
 
+    /**
+     * 处理相关数据，入参依次为classId 入参、请求体。
+     *
+     * @param classId classId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> changeClassMembers(String classId, ClassMemberRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -585,6 +624,13 @@ public class AcademicService {
 
     // ---------------------------------------------------------------- 排课
 
+    /**
+     * 创建排班，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 排班
+     */
     public Outcome createSchedule(ScheduleRequest request) {
         return transactionTemplate.execute(status -> createScheduleInTx(request));
     }
@@ -641,6 +687,13 @@ public class AcademicService {
         return Outcome.ok(scheduleView(requireSchedule(tenantId, scheduleId)));
     }
 
+    /**
+     * 校验相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public Map<String, Object> checkConflicts(ConflictCheckRequest request) {
         String tenantId = EduSupport.requireTenant();
         if (request == null) {
@@ -664,6 +717,15 @@ public class AcademicService {
         return result;
     }
 
+    /**
+     * 处理排班，入参依次为排班、请求体。
+     *
+     * @param scheduleId 排班
+     *
+     * @param request 请求体
+     *
+     * @return 排班
+     */
     public Outcome adjustSchedule(String scheduleId, ScheduleAdjustRequest request) {
         return transactionTemplate.execute(status -> adjustInTx(scheduleId, request));
     }
@@ -750,6 +812,15 @@ public class AcademicService {
         return Outcome.ok(view);
     }
 
+    /**
+     * 处理相关数据，入参依次为排班、请求体。
+     *
+     * @param scheduleId 排班
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public Outcome substituteTeacher(String scheduleId, ScheduleSubstituteRequest request) {
         return transactionTemplate.execute(status -> {
             String tenantId = EduSupport.requireTenant();
@@ -813,6 +884,15 @@ public class AcademicService {
         });
     }
 
+    /**
+     * 取消排班，入参依次为排班、变更原因。
+     *
+     * @param scheduleId 排班
+     *
+     * @param reason 变更原因
+     *
+     * @return 排班
+     */
     @Transactional
     public Map<String, Object> cancelSchedule(String scheduleId, String reason) {
         String tenantId = EduSupport.requireTenant();
@@ -846,6 +926,13 @@ public class AcademicService {
         return scheduleView(requireSchedule(tenantId, scheduleId));
     }
 
+    /**
+     * 发布相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Outcome publishSchedules(SchedulePublishRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -925,6 +1012,13 @@ public class AcademicService {
         return new Outcome(data, List.of());
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> unpublishSchedules(SchedulePublishRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -1077,6 +1171,13 @@ public class AcademicService {
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理批次排班，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 批次排班
+     */
     public Outcome batchSchedule(ScheduleBatchRequest request) {
         String tenantId = EduSupport.requireTenant();
         if (request == null || request.items() == null || request.items().isEmpty()) {
@@ -1125,6 +1226,13 @@ public class AcademicService {
 
     // ---------------------------------------------------------------- 考务
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> createExam(ExamRequest request) {
         String tenantId = EduSupport.requireTenant();
@@ -1217,6 +1325,13 @@ public class AcademicService {
         return examView(requireExam(tenantId, examId));
     }
 
+    /**
+     * 发布相关数据，入参依次为examId 入参。
+     *
+     * @param examId examId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> publishExam(String examId) {
         String tenantId = EduSupport.requireTenant();
@@ -1247,6 +1362,15 @@ public class AcademicService {
         return examView(requireExam(tenantId, examId));
     }
 
+    /**
+     * 取消相关数据，入参依次为examId 入参、变更原因。
+     *
+     * @param examId examId 入参
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> cancelExam(String examId, String reason) {
         String tenantId = EduSupport.requireTenant();
@@ -1264,6 +1388,13 @@ public class AcademicService {
         return examView(requireExam(tenantId, examId));
     }
 
+    /**
+     * 处理相关数据，入参依次为examId 入参。
+     *
+     * @param examId examId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Map<String, Object> finishExam(String examId) {
         String tenantId = EduSupport.requireTenant();

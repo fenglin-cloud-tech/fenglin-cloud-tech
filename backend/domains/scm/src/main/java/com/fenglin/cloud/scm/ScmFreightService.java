@@ -104,6 +104,17 @@ public class ScmFreightService {
 
     // ---------------------------------------------------------------- 规则
 
+    /**
+     * 处理相关数据，入参依次为direction 入参、partyId 入参、状态。
+     *
+     * @param direction direction 入参
+     *
+     * @param partyId partyId 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<FreightRule> rules(String direction, String partyId, String status) {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, rule_code, rule_name, rule_version, direction, "
@@ -131,6 +142,13 @@ public class ScmFreightService {
                 .map(this::toRule).toList();
     }
 
+    /**
+     * 处理明细，入参依次为ruleId 入参。
+     *
+     * @param ruleId ruleId 入参
+     *
+     * @return 明细
+     */
     public FreightRuleDetail ruleDetail(String ruleId) {
         String tenantId = ScmSupport.requireTenant();
         FreightRuleRow rule = requireRule(tenantId, ruleId);
@@ -138,6 +156,13 @@ public class ScmFreightService {
         return new FreightRuleDetail(toRule(rule), rates(ruleId), surcharges(ruleId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public FreightRuleDetail createRule(FreightRuleRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -191,6 +216,17 @@ public class ScmFreightService {
         return ruleDetail(id);
     }
 
+    /**
+     * 更新相关数据，入参依次为ruleId 入参、请求体、版本号。
+     *
+     * @param ruleId ruleId 入参
+     *
+     * @param request 请求体
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     @Transactional
     public FreightRuleDetail updateRule(String ruleId, FreightRuleRequest request, Integer version) {
         String tenantId = ScmSupport.requireTenant();
@@ -240,6 +276,15 @@ public class ScmFreightService {
         return ruleDetail(ruleId);
     }
 
+    /**
+     * 处理相关数据，入参依次为ruleId 入参、inputs 入参。
+     *
+     * @param ruleId ruleId 入参
+     *
+     * @param inputs inputs 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public List<FreightRate> replaceRates(String ruleId, List<FreightRateInput> inputs) {
         String tenantId = ScmSupport.requireTenant();
@@ -322,6 +367,13 @@ public class ScmFreightService {
         return surcharges(ruleId);
     }
 
+    /**
+     * 发布相关数据，入参依次为ruleId 入参。
+     *
+     * @param ruleId ruleId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public FreightRuleDetail publish(String ruleId) {
         String tenantId = ScmSupport.requireTenant();
@@ -365,6 +417,15 @@ public class ScmFreightService {
         return ruleDetail(ruleId);
     }
 
+    /**
+     * 处理相关数据，入参依次为ruleId 入参、replacedByRuleId 入参。
+     *
+     * @param ruleId ruleId 入参
+     *
+     * @param replacedByRuleId replacedByRuleId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public FreightRuleDetail supersede(String ruleId, String replacedByRuleId) {
         String tenantId = ScmSupport.requireTenant();
@@ -402,6 +463,13 @@ public class ScmFreightService {
                 computation.total);
     }
 
+    /**
+     * 计算相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public FreightCalcDetail calculate(FreightCalcRequest request) {
         String tenantId = ScmSupport.requireTenant();
@@ -647,6 +715,13 @@ public class ScmFreightService {
         return new FreightCalcPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 计算明细，入参依次为calcId 入参。
+     *
+     * @param calcId calcId 入参
+     *
+     * @return 明细
+     */
     public FreightCalcDetail calcDetail(String calcId) {
         String tenantId = ScmSupport.requireTenant();
         FreightCalcRow row = requireCalc(tenantId, calcId);
@@ -658,6 +733,13 @@ public class ScmFreightService {
         return new FreightCalcDetail(toCalc(row), lines, balanced, sum);
     }
 
+    /**
+     * 确认相关数据，入参依次为calcId 入参。
+     *
+     * @param calcId calcId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public FreightCalcDetail confirmCalc(String calcId) {
         String tenantId = ScmSupport.requireTenant();
@@ -693,6 +775,17 @@ public class ScmFreightService {
         return calcDetail(calcId);
     }
 
+    /**
+     * 处理相关数据，入参依次为calcId 入参、adjustAmount 入参、变更原因。
+     *
+     * @param calcId calcId 入参
+     *
+     * @param adjustAmount adjustAmount 入参
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public FreightCalcDetail adjustCalc(String calcId, BigDecimal adjustAmount, String reason) {
         String tenantId = ScmSupport.requireTenant();
@@ -731,6 +824,15 @@ public class ScmFreightService {
         return calcDetail(calcId);
     }
 
+    /**
+     * 处理相关数据，入参依次为calcId 入参、变更原因。
+     *
+     * @param calcId calcId 入参
+     *
+     * @param reason 变更原因
+     *
+     * @return 相关数据
+     */
     @Transactional
     public FreightCalcDetail voidCalc(String calcId, String reason) {
         String tenantId = ScmSupport.requireTenant();
@@ -785,6 +887,13 @@ public class ScmFreightService {
         return new FreightReconPage(items, total == null ? 0 : total, currentPage, pageSize);
     }
 
+    /**
+     * 处理明细，入参依次为reconId 入参。
+     *
+     * @param reconId reconId 入参
+     *
+     * @return 明细
+     */
     public FreightReconDetail reconDetail(String reconId) {
         String tenantId = ScmSupport.requireTenant();
         FreightReconRow recon = requireRecon(tenantId, reconId);
@@ -792,6 +901,13 @@ public class ScmFreightService {
         return new FreightReconDetail(toRecon(recon), reconLines(tenantId, reconId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public FreightReconDetail createRecon(FreightReconRequest request) {
         String tenantId = ScmSupport.requireTenant();

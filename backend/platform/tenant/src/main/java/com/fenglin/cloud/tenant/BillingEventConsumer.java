@@ -40,12 +40,24 @@ public class BillingEventConsumer {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * 订阅记录，作为租户平台域内部传递的数据载体。
+     */
     public record SubscriptionChanged(String tenantId, String subscriptionId, String planCode,
                                       Integer planVersion, String status, Integer seats,
                                       String changeType, String currentPeriodStart,
                                       String currentPeriodEnd) {
     }
 
+    /**
+     * 处理采集，入参依次为请求体、topic 入参。
+     *
+     * @param body 请求体
+     *
+     * @param topic topic 入参
+     *
+     * @return 采集
+     */
     @Transactional
     public Map<String, Object> ingest(String body, String topic) {
         EventEnvelope envelope;

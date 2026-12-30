@@ -20,9 +20,15 @@ public final class UsagePricing {
     private UsagePricing() {
     }
 
+    /**
+     * 计费记录，作为计费域内部传递的数据载体。
+     */
     public record Tier(BigDecimal fromQty, BigDecimal toQty, BigDecimal unitPrice) {
     }
 
+    /**
+     * 计费记录，作为计费域内部传递的数据载体。
+     */
     public record Result(BigDecimal overageQty, BigDecimal amount) {
     }
 

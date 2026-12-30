@@ -104,6 +104,13 @@ public class TuitionController {
                 campusId, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为billId 入参。
+     *
+     * @param billId billId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/bills/{billId}")
     @RequirePermission("fin:education:read")
     public ApiResponse<Object> bill(@PathVariable String billId) {
@@ -142,6 +149,13 @@ public class TuitionController {
                 () -> tuitionService.createBillBatch(request)));
     }
 
+    /**
+     * 处理批次，入参依次为批次。
+     *
+     * @param batchNo 批次
+     *
+     * @return 批次
+     */
     @GetMapping("/bill-batches/{batchNo}")
     @RequirePermission("fin:education:read")
     public ApiResponse<Object> billBatch(@PathVariable String batchNo) {
@@ -223,6 +237,13 @@ public class TuitionController {
 
     // ---------------------------------------------------------------- 退费
 
+    /**
+     * 处理报价，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 报价
+     */
     @PostMapping("/refunds/quote")
     @RequirePermission("fin:education:read")
     public ApiResponse<Object> quoteRefund(@Valid @RequestBody RefundQuoteRequest request) {

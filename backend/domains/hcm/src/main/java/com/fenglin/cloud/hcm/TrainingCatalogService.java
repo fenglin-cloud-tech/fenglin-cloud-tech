@@ -90,6 +90,13 @@ public class TrainingCatalogService {
                 .toList(), total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为课程标识。
+     *
+     * @param courseId 课程标识
+     *
+     * @return 相关数据
+     */
     public CourseDetail course(String courseId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = access.catalogScope(tenantId);
@@ -102,6 +109,13 @@ public class TrainingCatalogService {
         return new CourseDetail(TrainingMapper.course(row, lookup.load(tenantId)), materials);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Course createCourse(CourseRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -138,6 +152,15 @@ public class TrainingCatalogService {
         return TrainingMapper.course(row, lookup.load(tenantId));
     }
 
+    /**
+     * 更新相关数据，入参依次为课程标识、请求体。
+     *
+     * @param courseId 课程标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Course updateCourse(String courseId, CourseRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -183,6 +206,13 @@ public class TrainingCatalogService {
                 lookup.load(tenantId));
     }
 
+    /**
+     * 发布相关数据，入参依次为课程标识。
+     *
+     * @param courseId 课程标识
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Course publishCourse(String courseId) {
         String tenantId = HcmSupport.requireTenant();
@@ -198,6 +228,15 @@ public class TrainingCatalogService {
                 lookup.load(tenantId));
     }
 
+    /**
+     * 新增相关数据，入参依次为课程标识、请求体。
+     *
+     * @param courseId 课程标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CourseMaterial addMaterial(String courseId, MaterialRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -242,6 +281,17 @@ public class TrainingCatalogService {
 
     // ---------------------------------------------------------------- 讲师
 
+    /**
+     * 处理相关数据，入参依次为instructorType 入参、状态、检索关键字。
+     *
+     * @param instructorType instructorType 入参
+     *
+     * @param status 状态
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<Instructor> instructors(String instructorType, String status, String keyword) {
         String tenantId = HcmSupport.requireTenant();
         access.catalogScope(tenantId);
@@ -257,6 +307,13 @@ public class TrainingCatalogService {
                 .map(row -> TrainingMapper.instructor(row, snapshot)).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Instructor createInstructor(InstructorRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -287,6 +344,15 @@ public class TrainingCatalogService {
         return TrainingMapper.instructor(row, lookup.load(tenantId));
     }
 
+    /**
+     * 更新相关数据，入参依次为instructorId 入参、请求体。
+     *
+     * @param instructorId instructorId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Instructor updateInstructor(String instructorId, InstructorRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -336,6 +402,19 @@ public class TrainingCatalogService {
 
     // ---------------------------------------------------------------- 计划与预算
 
+    /**
+     * 处理相关数据，入参依次为年度、状态、页码、每页条数。
+     *
+     * @param year 年度
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public PlanPage plans(String year, String status, String page, String size) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = access.manageScope(tenantId);
@@ -356,6 +435,13 @@ public class TrainingCatalogService {
                 total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     public TrainingPlan plan(String planId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = access.manageScope(tenantId);
@@ -363,6 +449,13 @@ public class TrainingCatalogService {
         return TrainingMapper.plan(row, lookup.load(tenantId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TrainingPlan createPlan(PlanRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -413,6 +506,15 @@ public class TrainingCatalogService {
         return TrainingMapper.plan(row, lookup.load(tenantId));
     }
 
+    /**
+     * 处理相关数据，入参依次为planId 入参、请求体。
+     *
+     * @param planId planId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public TrainingPlan changePlanStatus(String planId, PlanStatusRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -475,6 +577,13 @@ public class TrainingCatalogService {
                 currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为sessionId 入参。
+     *
+     * @param sessionId sessionId 入参
+     *
+     * @return 相关数据
+     */
     public SessionDetail session(String sessionId) {
         String tenantId = HcmSupport.requireTenant();
         HcmScope scope = access.manageScope(tenantId);
@@ -486,6 +595,13 @@ public class TrainingCatalogService {
                         .map(TrainingMapper::attendance).toList());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Session createSession(SessionRequest request) {
         String tenantId = HcmSupport.requireTenant();
@@ -548,6 +664,15 @@ public class TrainingCatalogService {
         return TrainingMapper.session(repository.findSession(tenantId, row.id()).orElseThrow());
     }
 
+    /**
+     * 处理相关数据，入参依次为sessionId 入参、请求体。
+     *
+     * @param sessionId sessionId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Session changeSessionStatus(String sessionId, SessionStatusRequest request) {
         String tenantId = HcmSupport.requireTenant();

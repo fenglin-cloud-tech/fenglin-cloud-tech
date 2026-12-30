@@ -35,6 +35,9 @@ public class WorkbenchUnifiedController {
         this.todoService = todoService;
     }
 
+    /**
+     * 统一工作台请求体，字段与契约 schema 一一对应。
+     */
     public record ReadRequest(List<String> todoIds) {
     }
 
@@ -44,6 +47,13 @@ public class WorkbenchUnifiedController {
         return ApiResponse.ok(todoService.stats());
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping({"/api/v1/workbench/todos/read", "/api/workbench/todos/read"})
     @RequirePermission({"workbench:read"})
     public ApiResponse<UnifiedTodoDtos.ReadResult> read(@Valid @RequestBody(required = false) ReadRequest request) {
@@ -85,6 +95,13 @@ public class WorkbenchUnifiedController {
         return ApiResponse.ok(todoService.syncStatus(todoId, request));
     }
 
+    /**
+     * 处理内部明细，入参依次为待办。
+     *
+     * @param todoId 待办
+     *
+     * @return 内部明细
+     */
     @InternalEndpoint
     @GetMapping({"/api/v1/internal/workbench/todos/{todoId}", "/api/internal/workbench/todos/{todoId}"})
     public ApiResponse<UnifiedTodoDtos.TodoDetail> internalDetail(@PathVariable String todoId) {

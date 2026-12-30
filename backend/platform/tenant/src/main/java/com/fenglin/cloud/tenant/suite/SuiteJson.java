@@ -28,6 +28,13 @@ public final class SuiteJson {
     private SuiteJson() {
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static String canonical(Object value) {
         try {
             return MAPPER.writeValueAsString(normalize(value));
@@ -36,6 +43,13 @@ public final class SuiteJson {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static String sha256(String value) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -45,10 +59,24 @@ public final class SuiteJson {
         }
     }
 
+    /**
+     * 处理请求体，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 请求体
+     */
     public static String requestHash(Object request) {
         return sha256(canonical(request));
     }
 
+    /**
+     * 归一化相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     @SuppressWarnings("unchecked")
     public static Object normalize(Object value) {
         if (value instanceof Map<?, ?> map) {
@@ -68,6 +96,13 @@ public final class SuiteJson {
         return value;
     }
 
+    /**
+     * 处理相关数据，入参依次为value 入参。
+     *
+     * @param value value 入参
+     *
+     * @return 相关数据
+     */
     public static Map<String, Object> sortedMap(Object value) {
         Object normalized = normalize(value);
         if (normalized instanceof Map<?, ?> map) {

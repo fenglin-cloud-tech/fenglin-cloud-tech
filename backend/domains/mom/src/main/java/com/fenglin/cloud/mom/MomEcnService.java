@@ -51,6 +51,15 @@ public class MomEcnService {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Ecn> ecns(String keyword, String status) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, ecn_no, title, change_reason, change_type, "
@@ -76,6 +85,13 @@ public class MomEcnService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为ecnId 入参。
+     *
+     * @param ecnId ecnId 入参
+     *
+     * @return 相关数据
+     */
     public Ecn ecn(String ecnId) {
         String tenantId = MomSupport.requireTenant();
         return toEcn(tenantId, requireEcn(tenantId, ecnId));
@@ -100,6 +116,13 @@ public class MomEcnService {
                 + " ORDER BY line_no", MomRepository.ECN_LINE_MAPPER, tenantId, ecnId);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ecn create(EcnRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -179,6 +202,15 @@ public class MomEcnService {
         return ecn(id);
     }
 
+    /**
+     * 提交相关数据，入参依次为ecnId 入参、请求体。
+     *
+     * @param ecnId ecnId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ecn submit(String ecnId, MomActionRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -195,6 +227,15 @@ public class MomEcnService {
         return ecn(ecnId);
     }
 
+    /**
+     * 审批通过相关数据，入参依次为ecnId 入参、请求体。
+     *
+     * @param ecnId ecnId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ecn approve(String ecnId, MomActionRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -211,6 +252,15 @@ public class MomEcnService {
         return ecn(ecnId);
     }
 
+    /**
+     * 驳回相关数据，入参依次为ecnId 入参、请求体。
+     *
+     * @param ecnId ecnId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Ecn reject(String ecnId, MomActionRequest request) {
         String tenantId = MomSupport.requireTenant();

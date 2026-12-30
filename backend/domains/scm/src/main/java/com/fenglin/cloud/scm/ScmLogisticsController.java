@@ -65,6 +65,13 @@ public class ScmLogisticsController {
         return ApiResponse.ok(logisticsService.carriers(keyword, status));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/carriers")
     @RequirePermission({"scm:logistics:write"})
     public ApiResponse<Carrier> createCarrier(@Valid @RequestBody CarrierRequest request) {
@@ -78,6 +85,13 @@ public class ScmLogisticsController {
         return ApiResponse.ok(logisticsService.updateCarrier(carrierId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为carrierId 入参。
+     *
+     * @param carrierId carrierId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/carriers/{carrierId}/lanes")
     @RequirePermission({"scm:logistics:read"})
     public ApiResponse<List<CarrierLane>> lanes(@PathVariable String carrierId) {
@@ -103,18 +117,39 @@ public class ScmLogisticsController {
         return ApiResponse.ok(logisticsService.plans(keyword, status, carrierId, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/transport-plans/{planId}")
     @RequirePermission({"scm:logistics:read"})
     public ApiResponse<TransportPlanDetail> plan(@PathVariable String planId) {
         return ApiResponse.ok(logisticsService.planDetail(planId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/transport-plans")
     @RequirePermission({"scm:logistics:write"})
     public ApiResponse<TransportPlanDetail> createPlan(@Valid @RequestBody TransportPlanRequest request) {
         return ApiResponse.ok(logisticsService.createPlan(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为planId 入参。
+     *
+     * @param planId planId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/transport-plans/{planId}/dispatch")
     @RequirePermission({"scm:logistics:write"})
     public ApiResponse<Shipment> dispatchPlan(@PathVariable String planId) {
@@ -142,6 +177,13 @@ public class ScmLogisticsController {
         return ApiResponse.ok(logisticsService.shipments(keyword, status, carrierId, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为shipmentId 入参。
+     *
+     * @param shipmentId shipmentId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/shipments/{shipmentId}")
     @RequirePermission({"scm:logistics:read"})
     public ApiResponse<ShipmentDetail> shipment(@PathVariable String shipmentId) {
@@ -177,6 +219,13 @@ public class ScmLogisticsController {
         return ApiResponse.ok(logisticsService.deliver(shipmentId, request));
     }
 
+    /**
+     * 计算相关数据，入参依次为shipmentId 入参。
+     *
+     * @param shipmentId shipmentId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/shipments/{shipmentId}/freight/calculate")
     @RequirePermission({"scm:logistics:write"})
     public ApiResponse<Shipment> calculateFreight(@PathVariable String shipmentId) {
@@ -194,6 +243,13 @@ public class ScmLogisticsController {
         return ApiResponse.ok(logisticsService.settlements(status, carrierId, periodNo));
     }
 
+    /**
+     * 处理相关数据，入参依次为settlementId 入参。
+     *
+     * @param settlementId settlementId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/freight-settlements/{settlementId}")
     @RequirePermission({"scm:logistics:read"})
     public ApiResponse<FreightSettlementDetail> settlement(@PathVariable String settlementId) {
@@ -247,6 +303,13 @@ public class ScmLogisticsController {
         return ApiResponse.ok(logisticsService.claim(exceptionId, request));
     }
 
+    /**
+     * 关闭异常，入参依次为异常。
+     *
+     * @param exceptionId 异常
+     *
+     * @return 异常
+     */
     @PostMapping("/transport-exceptions/{exceptionId}/close")
     @RequirePermission({"scm:logistics:settle"})
     public ApiResponse<TransportException> closeException(@PathVariable String exceptionId) {

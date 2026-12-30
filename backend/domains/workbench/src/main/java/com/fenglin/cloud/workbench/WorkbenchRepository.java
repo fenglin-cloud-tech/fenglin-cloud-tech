@@ -111,11 +111,29 @@ public class WorkbenchRepository {
         };
     }
 
+    /**
+     * 查询待办，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 待办
+     */
     public Optional<TodoRow> findTodo(String tenantId, String id) {
         return jdbc.query("SELECT " + TODO_COLUMNS + " FROM wb_todo WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapTodo(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 查询待办，入参依次为租户标识、businessId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param businessId businessId 入参
+     *
+     * @return 待办
+     */
     public Optional<TodoRow> findTodoByBusiness(String tenantId, String businessId) {
         return jdbc.query("SELECT " + TODO_COLUMNS
                         + " FROM wb_todo WHERE tenant_id = ? AND business_id = ?",
@@ -223,6 +241,13 @@ public class WorkbenchRepository {
         return new SummaryCounts(todo, message, apps[0], subscribed[0]);
     }
 
+    /**
+     * 处理待办，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 待办
+     */
     public TodoCounts todoCounts(String tenantId) {
         Map<String, Integer> byStatus = new LinkedHashMap<>();
         // 一次聚合同时得到「按状态计数」与「未读数」，避免对 5 万行待办做两次全量扫描
@@ -254,6 +279,13 @@ public class WorkbenchRepository {
                 byStatus.getOrDefault("REJECTED", 0), byType);
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public int countUnreadTodos(String tenantId) {
         Integer count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM wb_todo WHERE tenant_id = ? AND unread = TRUE",
@@ -261,6 +293,15 @@ public class WorkbenchRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 处理待办，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 待办
+     */
     public boolean markTodoRead(String tenantId, String id) {
         return jdbc.update("""
                 UPDATE wb_todo SET unread = FALSE, updated_at = ? WHERE tenant_id = ? AND id = ?
@@ -279,6 +320,11 @@ public class WorkbenchRepository {
                 Timestamp.from(resolvedAt), tenantId, id) > 0;
     }
 
+    /**
+     * 写入待办，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertTodoIfAbsent(TodoRow row) {
         jdbc.update("""
                         INSERT INTO wb_todo (id, tenant_id, type, title, status, priority, unread,
@@ -317,6 +363,19 @@ public class WorkbenchRepository {
                 (rs, i) -> mapMessage(rs), params.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、分类、状态、检索关键字。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param category 分类
+     *
+     * @param status 状态
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public int countMessages(String tenantId, String category, String status, String keyword) {
         List<Object> params = new ArrayList<>();
         String where = messageWhere(tenantId, category, status, keyword, params);
@@ -347,18 +406,45 @@ public class WorkbenchRepository {
         return where.toString();
     }
 
+    /**
+     * 查询消息，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 消息
+     */
     public Optional<MessageRow> findMessage(String tenantId, String id) {
         return jdbc.query("SELECT " + MESSAGE_COLUMNS
                         + " FROM wb_message WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapMessage(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 处理消息，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 消息
+     */
     public boolean markMessageRead(String tenantId, String id) {
         return jdbc.update("""
                 UPDATE wb_message SET is_read = TRUE, updated_at = ? WHERE tenant_id = ? AND id = ?
                 """, Timestamp.from(Instant.now()), tenantId, id) > 0;
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、分类。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param category 分类
+     *
+     * @return 相关数据
+     */
     public int markAllMessagesRead(String tenantId, String category) {
         Timestamp now = Timestamp.from(Instant.now());
         if (category == null || "ALL".equals(category)) {
@@ -373,6 +459,13 @@ public class WorkbenchRepository {
                 """, now, tenantId, category);
     }
 
+    /**
+     * 处理消息，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 消息
+     */
     public MessageCounts messageCounts(String tenantId) {
         Map<String, Integer> byCategory = new LinkedHashMap<>();
         for (String category : new String[]{"APPROVAL", "SYSTEM", "ANNOUNCEMENT", "SECURITY"}) {
@@ -394,6 +487,13 @@ public class WorkbenchRepository {
         return new MessageCounts(total[0], unread[0], byCategory);
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public int countUnreadMessages(String tenantId) {
         Integer count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM wb_message WHERE tenant_id = ? AND is_read = FALSE",
@@ -401,6 +501,11 @@ public class WorkbenchRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 写入消息，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertMessageIfAbsent(MessageRow row) {
         jdbc.update("""
                         INSERT INTO wb_message (id, tenant_id, category, title, body, level, is_read,
@@ -415,6 +520,15 @@ public class WorkbenchRepository {
 
     // ---------------------------------------------------------------- 应用
 
+    /**
+     * 查询相关数据，入参依次为租户标识、检索关键字。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<AppRow> findApps(String tenantId, String keyword) {
         List<Object> params = new ArrayList<>();
         StringBuilder sql = new StringBuilder("""
@@ -440,6 +554,15 @@ public class WorkbenchRepository {
         return jdbc.query(sql.toString(), (rs, i) -> mapApp(rs), params.toArray());
     }
 
+    /**
+     * 查询应用，入参依次为租户标识、应用。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param appId 应用
+     *
+     * @return 应用
+     */
     public Optional<AppRow> findApp(String tenantId, String appId) {
         return jdbc.query("""
                         SELECT a.app_id, a.name, a.brand, a.domain, a.description, a.availability,
@@ -453,12 +576,26 @@ public class WorkbenchRepository {
                 (rs, i) -> mapApp(rs), tenantId, appId).stream().findFirst();
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public int countApps(String tenantId) {
         Integer count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM wb_app WHERE tenant_id = ?", Integer.class, tenantId);
         return count == null ? 0 : count;
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public int countSubscribedApps(String tenantId) {
         Integer count = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM wb_app a
@@ -470,6 +607,15 @@ public class WorkbenchRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 写入订阅，入参依次为租户标识、应用、模拟。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param appId 应用
+     *
+     * @param mock 模拟
+     */
     public void insertSubscription(String tenantId, String appId, boolean mock) {
         jdbc.update("""
                         INSERT INTO wb_app_subscription (tenant_id, app_id, status, mock_flag,
@@ -478,6 +624,13 @@ public class WorkbenchRepository {
                         """, tenantId, appId, mock, Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 处理应用用量，入参依次为租户标识、应用。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param appId 应用
+     */
     public void touchAppUsage(String tenantId, String appId) {
         jdbc.update("""
                 UPDATE wb_app_subscription SET last_used_at = ?
@@ -487,6 +640,15 @@ public class WorkbenchRepository {
 
     // ---------------------------------------------------------------- 动态
 
+    /**
+     * 查询相关数据，入参依次为租户标识、limit 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<ActivityRow> findActivities(String tenantId, int limit) {
         return jdbc.query("""
                         SELECT id, tenant_id, app_id, app_name, actor, action, object_id, occurred_at
@@ -496,6 +658,11 @@ public class WorkbenchRepository {
                 (rs, i) -> mapActivity(rs), tenantId, limit);
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertActivityIfAbsent(ActivityRow row) {
         jdbc.update("""
                         INSERT INTO wb_activity (id, tenant_id, app_id, app_name, actor, action,
@@ -568,6 +735,9 @@ public class WorkbenchRepository {
                               int subscriptions, int apps) {
     }
 
+    /**
+     * 待办记录，作为统一工作台域内部传递的数据载体。
+     */
     public record TodoRow(String id, String tenantId, String type, String title, String status,
                           String priority, boolean unread, String sourceAppId, String sourceAppName,
                           String applicant, String department, BigDecimal amount, String currency,
@@ -579,10 +749,16 @@ public class WorkbenchRepository {
                           String link, String actionsJson, int version, String claimedBy) {
     }
 
+    /**
+     * 消息记录，作为统一工作台域内部传递的数据载体。
+     */
     public record MessageRow(String id, String tenantId, String category, String title, String body,
                              String level, boolean read, String link, Instant createdAt) {
     }
 
+    /**
+     * 应用记录，作为统一工作台域内部传递的数据载体。
+     */
     public record AppRow(String appId, String name, String brand, String domain, String description,
                          String availability, String entryPath, int sortOrder, String subscription,
                          String unitCode, Instant lastUsedAt, boolean mockFlag) {
@@ -591,6 +767,9 @@ public class WorkbenchRepository {
         }
     }
 
+    /**
+     * 统一工作台记录，作为统一工作台域内部传递的数据载体。
+     */
     public record ActivityRow(String id, String tenantId, String appId, String appName, String actor,
                               String action, String objectId, Instant occurredAt) {
     }

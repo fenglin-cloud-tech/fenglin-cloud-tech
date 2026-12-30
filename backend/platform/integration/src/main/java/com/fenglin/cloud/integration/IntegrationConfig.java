@@ -35,6 +35,13 @@ public class IntegrationConfig {
         return Clock.systemUTC();
     }
 
+    /**
+     * 处理集成同步，入参依次为配置项。
+     *
+     * @param properties 配置项
+     *
+     * @return 集成同步
+     */
     @Bean(name = "integrationSyncExecutor")
     public ThreadPoolTaskExecutor integrationSyncExecutor(IntegrationProperties properties) {
         IntegrationProperties.Sync sync = properties.getSync();
@@ -49,6 +56,13 @@ public class IntegrationConfig {
         return executor;
     }
 
+    /**
+     * 处理集成HTTP客户端，入参依次为配置项。
+     *
+     * @param properties 配置项
+     *
+     * @return 集成HTTP客户端
+     */
     @Bean
     public HttpClient integrationHttpClient(IntegrationProperties properties) {
         return HttpClient.newBuilder()

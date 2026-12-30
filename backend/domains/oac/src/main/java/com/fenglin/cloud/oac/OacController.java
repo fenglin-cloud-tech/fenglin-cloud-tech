@@ -105,6 +105,13 @@ public class OacController {
                 page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为announcementId 入参。
+     *
+     * @param announcementId announcementId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/announcements/{announcementId}")
     @RequirePermission({"oac:read"})
     public ApiResponse<AnnouncementDetail> announcement(@PathVariable String announcementId) {
@@ -150,6 +157,13 @@ public class OacController {
                 request == null ? Boolean.TRUE : request.pinned()));
     }
 
+    /**
+     * 处理相关数据，入参依次为announcementId 入参。
+     *
+     * @param announcementId announcementId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/announcements/{announcementId}/read")
     @RequirePermission({"oac:read"})
     public ApiResponse<ReadReceipt> readAnnouncement(@PathVariable String announcementId) {
@@ -171,6 +185,13 @@ public class OacController {
         return ApiResponse.ok(documentService.folders());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/document-folders")
     @RequirePermission({"oac:document:write"})
     public ApiResponse<Folder> createFolder(@Valid @RequestBody FolderRequest request) {
@@ -196,12 +217,26 @@ public class OacController {
         return ApiResponse.ok(documentService.search(q, page, size));
     }
 
+    /**
+     * 处理文档，入参依次为文档。
+     *
+     * @param documentId 文档
+     *
+     * @return 文档
+     */
     @GetMapping("/documents/{documentId}")
     @RequirePermission({"oac:read"})
     public ApiResponse<DocumentDetail> document(@PathVariable String documentId) {
         return ApiResponse.ok(documentService.detail(documentId));
     }
 
+    /**
+     * 创建文档，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 文档
+     */
     @PostMapping("/documents")
     @RequirePermission({"oac:document:write"})
     public ApiResponse<DocumentDetail> createDocument(@Valid @RequestBody DocumentRequest request) {
@@ -215,6 +250,13 @@ public class OacController {
         return ApiResponse.ok(documentService.update(documentId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为文档。
+     *
+     * @param documentId 文档
+     *
+     * @return 相关数据
+     */
     @GetMapping("/documents/{documentId}/versions")
     @RequirePermission({"oac:read"})
     public ApiResponse<List<DocumentVersion>> versions(@PathVariable String documentId) {
@@ -236,6 +278,13 @@ public class OacController {
         return ApiResponse.ok(meetingService.rooms());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/meeting-rooms")
     @RequirePermission({"oac:meeting:write"})
     public ApiResponse<MeetingRoom> createMeetingRoom(@Valid @RequestBody MeetingRoomRequest request) {
@@ -261,12 +310,26 @@ public class OacController {
         return ApiResponse.ok(meetingService.reminders(withinMinutes));
     }
 
+    /**
+     * 处理相关数据，入参依次为meetingId 入参。
+     *
+     * @param meetingId meetingId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/meetings/{meetingId}")
     @RequirePermission({"oac:read"})
     public ApiResponse<Meeting> meeting(@PathVariable String meetingId) {
         return ApiResponse.ok(meetingService.detail(meetingId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/meetings")
     @RequirePermission({"oac:meeting:write"})
     public ApiResponse<Meeting> createMeeting(@Valid @RequestBody MeetingRequest request) {
@@ -280,12 +343,26 @@ public class OacController {
         return ApiResponse.ok(meetingService.update(meetingId, request));
     }
 
+    /**
+     * 取消相关数据，入参依次为meetingId 入参。
+     *
+     * @param meetingId meetingId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/meetings/{meetingId}/cancel")
     @RequirePermission({"oac:meeting:write"})
     public ApiResponse<Meeting> cancelMeeting(@PathVariable String meetingId) {
         return ApiResponse.ok(meetingService.cancel(meetingId));
     }
 
+    /**
+     * 处理相关数据，入参依次为meetingId 入参。
+     *
+     * @param meetingId meetingId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/meetings/{meetingId}/minutes")
     @RequirePermission({"oac:read"})
     public ApiResponse<Minutes> meetingMinutes(@PathVariable String meetingId) {
@@ -309,6 +386,13 @@ public class OacController {
         return ApiResponse.ok(scheduleService.list(scope, dateFrom, dateTo));
     }
 
+    /**
+     * 创建排班，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 排班
+     */
     @PostMapping("/schedules")
     @RequirePermission({"oac:read"})
     public ApiResponse<Schedule> createSchedule(@Valid @RequestBody ScheduleRequest request) {
@@ -335,12 +419,26 @@ public class OacController {
         return ApiResponse.ok(taskService.list(status, assigneeId, taskType, keyword, page, size));
     }
 
+    /**
+     * 处理任务，入参依次为任务。
+     *
+     * @param taskId 任务
+     *
+     * @return 任务
+     */
     @GetMapping("/tasks/{taskId}")
     @RequirePermission({"oac:read"})
     public ApiResponse<TaskDetail> task(@PathVariable String taskId) {
         return ApiResponse.ok(taskService.detail(taskId));
     }
 
+    /**
+     * 创建任务，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 任务
+     */
     @PostMapping("/tasks")
     @RequirePermission({"oac:task:write"})
     public ApiResponse<TaskDetail> createTask(@Valid @RequestBody TaskRequest request) {
@@ -354,6 +452,13 @@ public class OacController {
         return ApiResponse.ok(taskService.update(taskId, request));
     }
 
+    /**
+     * 处理任务，入参依次为任务。
+     *
+     * @param taskId 任务
+     *
+     * @return 任务
+     */
     @GetMapping("/tasks/{taskId}/comments")
     @RequirePermission({"oac:read"})
     public ApiResponse<List<TaskComment>> taskComments(@PathVariable String taskId) {
@@ -379,6 +484,13 @@ public class OacController {
     @PostMapping("/attachments")
     @RequirePermission({"oac:announcement:write", "oac:document:write", "oac:meeting:write",
             "oac:task:write"})
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     public ApiResponse<Attachment> createAttachment(@Valid @RequestBody AttachmentRequest request) {
         return ApiResponse.ok(attachmentService.create(request));
     }

@@ -70,6 +70,13 @@ public class SearchIndexTaskService {
         return get(taskId);
     }
 
+    /**
+     * 获取相关数据，入参依次为任务。
+     *
+     * @param taskId 任务
+     *
+     * @return 相关数据
+     */
     public SearchDtos.IndexTask get(String taskId) {
         SearchRepository.TaskRow row = repository.findTask(taskId)
                 .orElseThrow(() -> ApiException.notFound("索引任务不存在：" + taskId));

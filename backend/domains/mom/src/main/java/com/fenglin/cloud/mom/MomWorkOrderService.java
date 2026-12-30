@@ -61,6 +61,17 @@ public class MomWorkOrderService {
         this.auditClient = auditClient;
     }
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态、plantId 入参。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @param plantId plantId 入参
+     *
+     * @return 相关数据
+     */
     public List<ProductionOrder> orders(String keyword, String status, String plantId) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, order_no, material_id, material_code, "
@@ -91,6 +102,13 @@ public class MomWorkOrderService {
                 .toList();
     }
 
+    /**
+     * 处理订单，入参依次为订单标识。
+     *
+     * @param orderId 订单标识
+     *
+     * @return 订单
+     */
     public ProductionOrder order(String orderId) {
         String tenantId = MomSupport.requireTenant();
         return toOrder(tenantId, requireOrder(tenantId, orderId));
@@ -116,6 +134,13 @@ public class MomWorkOrderService {
                 orderId);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ProductionOrder create(ProductionOrderRequest request) {
         String tenantId = MomSupport.requireTenant();
@@ -247,6 +272,15 @@ public class MomWorkOrderService {
         return order(orderId);
     }
 
+    /**
+     * 取消相关数据，入参依次为订单标识、请求体。
+     *
+     * @param orderId 订单标识
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ProductionOrder cancel(String orderId, MomActionRequest request) {
         String tenantId = MomSupport.requireTenant();

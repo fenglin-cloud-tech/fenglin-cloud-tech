@@ -24,6 +24,9 @@ public class UsageRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 计费记录，作为计费域内部传递的数据载体。
+     */
     public record RollupRow(String tenantId, String meterCode, Instant periodStart, BigDecimal quantity,
                             BigDecimal includedQty, BigDecimal overageQty, String status,
                             Instant closedAt) {
@@ -72,6 +75,13 @@ public class UsageRepository {
         }
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public List<RollupRow> rollups(String tenantId) {
         return jdbc.query("""
                 SELECT tenant_id, meter_code, period_start, quantity, included_qty, overage_qty, status, closed_at,
@@ -92,6 +102,19 @@ public class UsageRepository {
                 Timestamp.from(to));
     }
 
+    /**
+     * 判断相关数据，入参依次为租户标识、编码、起始时间、截止时间。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param meterCode 编码
+     *
+     * @param from 起始时间
+     *
+     * @param to 截止时间
+     *
+     * @return 相关数据
+     */
     public boolean hasAnyRollup(String tenantId, String meterCode, Instant from, Instant to) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM usage_rollup
@@ -136,6 +159,15 @@ public class UsageRepository {
                 Timestamp.from(periodStart));
     }
 
+    /**
+     * 处理相关数据，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param meterCode 编码
+     *
+     * @return 相关数据
+     */
     public BigDecimal latestQuantity(String tenantId, String meterCode) {
         List<BigDecimal> values = jdbc.query("""
                         SELECT quantity FROM usage_rollup
@@ -145,6 +177,17 @@ public class UsageRepository {
         return values.isEmpty() ? BigDecimal.ZERO : values.get(0);
     }
 
+    /**
+     * 判断相关数据，入参依次为租户标识、编码、periodStart 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param meterCode 编码
+     *
+     * @param periodStart periodStart 入参
+     *
+     * @return 相关数据
+     */
     public boolean hasRollup(String tenantId, String meterCode, Instant periodStart) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM usage_rollup

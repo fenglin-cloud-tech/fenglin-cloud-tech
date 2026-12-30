@@ -58,12 +58,26 @@ public class FinReceivableController {
                 from, to, page, size));
     }
 
+    /**
+     * 处理发票，入参依次为发票。
+     *
+     * @param invoiceId 发票
+     *
+     * @return 发票
+     */
     @GetMapping("/invoices/{invoiceId}")
     @RequirePermission({"fin:ar:read"})
     public ApiResponse<ArInvoice> invoice(@PathVariable String invoiceId) {
         return ApiResponse.ok(receivableService.invoice(invoiceId));
     }
 
+    /**
+     * 创建发票，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 发票
+     */
     @PostMapping("/invoices")
     @RequirePermission({"fin:ar:write"})
     public ApiResponse<ArInvoice> createInvoice(@Valid @RequestBody CreateArInvoiceRequest request) {
@@ -127,12 +141,26 @@ public class FinReceivableController {
         return ApiResponse.ok(receivableService.receipts(customerId, status, keyword, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为receiptId 入参。
+     *
+     * @param receiptId receiptId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/receipts/{receiptId}")
     @RequirePermission({"fin:ar:read"})
     public ApiResponse<ArReceipt> receipt(@PathVariable String receiptId) {
         return ApiResponse.ok(receivableService.receipt(receiptId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/receipts")
     @RequirePermission({"fin:ar:receipt"})
     public ApiResponse<ArReceipt> createReceipt(@Valid @RequestBody CreateArReceiptRequest request) {

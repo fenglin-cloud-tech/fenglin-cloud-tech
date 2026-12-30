@@ -20,6 +20,9 @@ import org.springframework.jdbc.core.RowCallbackHandler;
  */
 import org.springframework.stereotype.Repository;
 
+/**
+ * 身份与权限数据访问层：身份的 SQL 读写，语句显式带 tenant_id 以配合行级安全。
+ */
 @Repository
 public class IamRepository {
 
@@ -35,6 +38,13 @@ public class IamRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 查询相关数据，入参依次为username 入参。
+     *
+     * @param username username 入参
+     *
+     * @return 相关数据
+     */
     public Optional<UserRow> findUser(String username) {
         return jdbc.query("""
                         SELECT id, username, password_hash, display_name, status, token_version,
@@ -45,6 +55,13 @@ public class IamRepository {
                 (rs, i) -> mapUser(rs), username).stream().findFirst();
     }
 
+    /**
+     * 查询相关数据，入参依次为用户标识。
+     *
+     * @param userId 用户标识
+     *
+     * @return 相关数据
+     */
     public Optional<UserRow> findUserById(String userId) {
         return jdbc.query("""
                         SELECT id, username, password_hash, display_name, status, token_version,
@@ -55,6 +72,13 @@ public class IamRepository {
                 (rs, i) -> mapUser(rs), userId).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为用户标识。
+     *
+     * @param userId 用户标识
+     *
+     * @return 相关数据
+     */
     public List<Membership> memberships(String userId) {
         return jdbc.query("""
                         SELECT tenant_id, tenant_name, roles
@@ -65,12 +89,28 @@ public class IamRepository {
                 userId);
     }
 
+    /**
+     * 处理相关数据，入参依次为用户标识、租户标识。
+     *
+     * @param userId 用户标识
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 相关数据
+     */
     public Optional<Membership> membership(String userId, String tenantId) {
         return memberships(userId).stream()
                 .filter(m -> m.tenantId().equals(tenantId))
                 .findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为roles 入参。
+     *
+     * @param roles roles 入参
+     *
+     * @return 相关数据
+     */
     public Set<String> permissions(List<String> roles) {
         Set<String> result = new LinkedHashSet<>();
         for (String role : roles) {
@@ -104,6 +144,13 @@ public class IamRepository {
         return result;
     }
 
+    /**
+     * 处理租户，入参依次为租户标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @return 租户
+     */
     public List<UserRow> usersOfTenant(String tenantId) {
         return jdbc.query("""
                         SELECT u.id, u.username, u.password_hash, u.display_name, u.status,
@@ -170,6 +217,17 @@ public class IamRepository {
                 """, id, username, passwordHash, displayName, status);
     }
 
+    /**
+     * 写入相关数据，入参依次为用户标识、租户标识、租户、roles 入参。
+     *
+     * @param userId 用户标识
+     *
+     * @param tenantId 租户标识
+     *
+     * @param tenantName 租户
+     *
+     * @param roles roles 入参
+     */
     public void insertMembership(String userId, String tenantId, String tenantName, String roles) {
         jdbc.update("""
                 INSERT INTO tenant_membership (user_id, tenant_id, tenant_name, roles)
@@ -177,16 +235,41 @@ public class IamRepository {
                 """, userId, tenantId, tenantName, roles);
     }
 
+    /**
+     * 更新相关数据，入参依次为用户标识、租户标识、roles 入参。
+     *
+     * @param userId 用户标识
+     *
+     * @param tenantId 租户标识
+     *
+     * @param roles roles 入参
+     */
     public void updateMembershipRoles(String userId, String tenantId, String roles) {
         jdbc.update("""
                 UPDATE tenant_membership SET roles = ? WHERE user_id = ? AND tenant_id = ?
                 """, roles, userId, tenantId);
     }
 
+    /**
+     * 更新相关数据，入参依次为用户标识、状态。
+     *
+     * @param userId 用户标识
+     *
+     * @param status 状态
+     */
     public void updateStatus(String userId, String status) {
         jdbc.update("UPDATE app_user SET status = ? WHERE id = ?", status, userId);
     }
 
+    /**
+     * 更新相关数据，入参依次为用户标识、passwordHash 入参、mustChangePassword 入参。
+     *
+     * @param userId 用户标识
+     *
+     * @param passwordHash passwordHash 入参
+     *
+     * @param mustChangePassword mustChangePassword 入参
+     */
     public void updatePassword(String userId, String passwordHash, boolean mustChangePassword) {
         jdbc.update("""
                 UPDATE app_user
@@ -239,11 +322,23 @@ public class IamRepository {
         return value == null ? 0 : value;
     }
 
+    /**
+     * 锁定相关数据，入参依次为用户标识、until 入参。
+     *
+     * @param userId 用户标识
+     *
+     * @param until until 入参
+     */
     public void lockUntil(String userId, Instant until) {
         jdbc.update("UPDATE app_user SET locked_until = ? WHERE id = ?",
                 Timestamp.from(until), userId);
     }
 
+    /**
+     * 处理相关数据，入参依次为用户标识。
+     *
+     * @param userId 用户标识
+     */
     public void clearLock(String userId) {
         jdbc.update("""
                 UPDATE app_user
@@ -252,6 +347,11 @@ public class IamRepository {
                 """, userId);
     }
 
+    /**
+     * 处理相关数据，入参依次为用户标识。
+     *
+     * @param userId 用户标识
+     */
     public void resetFailedLogin(String userId) {
         jdbc.update("""
                 UPDATE app_user SET failed_login_count = 0, last_failed_login_at = NULL
@@ -269,6 +369,11 @@ public class IamRepository {
                 """, passwordHash, Timestamp.from(Instant.now()), userId);
     }
 
+    /**
+     * 处理凭据。
+     *
+     * @return 凭据
+     */
     public List<String> usernamesWithDisabledSeedCredential() {
         return jdbc.query("""
                         SELECT username FROM app_user WHERE password_hash = ?
@@ -276,19 +381,41 @@ public class IamRepository {
                         """, (rs, i) -> rs.getString("username"), SEED_CREDENTIAL_DISABLED);
     }
 
+    /**
+     * 处理相关数据，入参依次为用户标识。
+     *
+     * @param userId 用户标识
+     */
     public void clearMustChangePassword(String userId) {
         jdbc.update("UPDATE app_user SET must_change_password = FALSE WHERE id = ?", userId);
     }
 
+    /**
+     * 处理相关数据，入参依次为username 入参。
+     *
+     * @param username username 入参
+     */
     public void setMustChangePassword(String username) {
         jdbc.update("UPDATE app_user SET must_change_password = TRUE WHERE username = ?", username);
     }
 
+    /**
+     * 处理令牌，入参依次为用户标识。
+     *
+     * @param userId 用户标识
+     */
     public void bumpTokenVersion(String userId) {
         jdbc.update("UPDATE app_user SET token_version = token_version + 1 WHERE id = ?",
                 userId);
     }
 
+    /**
+     * 处理令牌，入参依次为用户标识。
+     *
+     * @param userId 用户标识
+     *
+     * @return 令牌
+     */
     public int tokenVersion(String userId) {
         Integer value = jdbc.queryForObject(
                 "SELECT token_version FROM app_user WHERE id = ?", Integer.class, userId);
@@ -305,6 +432,13 @@ public class IamRepository {
         return value == null ? 0L : value;
     }
 
+    /**
+     * 处理相关数据，入参依次为用户标识。
+     *
+     * @param userId 用户标识
+     *
+     * @return 相关数据
+     */
     public String usernameOf(String userId) {
         return jdbc.query("SELECT username FROM app_user WHERE id = ?",
                 (rs, i) -> rs.getString("username"), userId).stream().findFirst().orElse(null);
@@ -356,6 +490,9 @@ public class IamRepository {
                 .map(String::trim).filter(s -> !s.isEmpty()).toList();
     }
 
+    /**
+     * 身份与权限记录，作为身份与权限域内部传递的数据载体。
+     */
     public record UserRow(String id, String username, String passwordHash,
                           String displayName, String status, int tokenVersion,
                           boolean mustChangePassword, Instant passwordChangedAt,
@@ -367,12 +504,21 @@ public class IamRepository {
         }
     }
 
+    /**
+     * 身份与权限记录，作为身份与权限域内部传递的数据载体。
+     */
     public record Membership(String tenantId, String tenantName, List<String> roles) {
     }
 
+    /**
+     * 身份与权限记录，作为身份与权限域内部传递的数据载体。
+     */
     public record ApproverRow(String userId, String displayName, String role) {
     }
 
+    /**
+     * 平台记录，作为身份与权限域内部传递的数据载体。
+     */
     public record PlatformUserRow(String userId, String username, String displayName, String status,
                                   int tokenVersion, String tenantId, List<String> roles) {
     }

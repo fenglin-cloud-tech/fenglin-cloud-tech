@@ -59,6 +59,19 @@ public class PerfRepository {
 
     // ---------------------------------------------------------------- 绩效周期
 
+    /**
+     * 查询相关数据，入参依次为租户标识、状态、limit 入参、offset 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param status 状态
+     *
+     * @param limit limit 入参
+     *
+     * @param offset offset 入参
+     *
+     * @return 相关数据
+     */
     public List<CycleRow> findCycles(String tenantId, String status, int limit, int offset) {
         List<Object> params = new ArrayList<>();
         StringBuilder sql = new StringBuilder("SELECT " + CYCLE_COLUMNS + " FROM perf_cycle"
@@ -74,6 +87,15 @@ public class PerfRepository {
         return jdbc.query(sql.toString(), (rs, i) -> mapCycle(rs), params.toArray());
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、状态。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public int countCycles(String tenantId, String status) {
         Integer count = status == null || status.isBlank() || "ALL".equals(status)
                 ? jdbc.queryForObject("SELECT COUNT(*) FROM perf_cycle WHERE tenant_id = ?",
@@ -84,12 +106,30 @@ public class PerfRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<CycleRow> findCycle(String tenantId, String id) {
         return jdbc.query("SELECT " + CYCLE_COLUMNS
                                 + " FROM perf_cycle WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> mapCycle(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 处理编码，入参依次为租户标识、编码。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param code 编码
+     *
+     * @return 编码
+     */
     public boolean cycleCodeExists(String tenantId, String code) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM perf_cycle WHERE tenant_id = ? AND code = ?
@@ -97,6 +137,11 @@ public class PerfRepository {
         return count != null && count > 0;
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertCycle(CycleRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -133,6 +178,15 @@ public class PerfRepository {
                 tenantId, id, fromStatus);
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、cycleId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @return 相关数据
+     */
     public int countGoals(String tenantId, String cycleId) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM perf_goal WHERE tenant_id = ? AND cycle_id = ?
@@ -140,6 +194,15 @@ public class PerfRepository {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 统计相关数据，入参依次为租户标识、cycleId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @return 相关数据
+     */
     public int countReviews(String tenantId, String cycleId) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM perf_review WHERE tenant_id = ? AND cycle_id = ?
@@ -149,6 +212,17 @@ public class PerfRepository {
 
     // ---------------------------------------------------------------- 目标
 
+    /**
+     * 查询相关数据，入参依次为租户标识、cycleId 入参、员工标识。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 相关数据
+     */
     public List<GoalRow> findGoals(String tenantId, String cycleId, String employeeId) {
         List<Object> params = new ArrayList<>();
         StringBuilder sql = new StringBuilder("SELECT " + GOAL_COLUMNS + " FROM perf_goal"
@@ -163,12 +237,26 @@ public class PerfRepository {
         return jdbc.query(sql.toString(), (rs, i) -> mapGoal(rs), params.toArray());
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 相关数据
+     */
     public Optional<GoalRow> findGoal(String tenantId, String id) {
         return jdbc.query("SELECT " + GOAL_COLUMNS
                                 + " FROM perf_goal WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> mapGoal(rs), tenantId, id).stream().findFirst();
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertGoal(GoalRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -190,6 +278,19 @@ public class PerfRepository {
                 tenantId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为租户标识、主键、progress 入参、状态。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @param progress progress 入参
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public int updateGoalProgress(String tenantId, String id, BigDecimal progress, String status) {
         return jdbc.update("""
                 UPDATE perf_goal SET progress = ?, status = ?, updated_at = ?
@@ -197,12 +298,26 @@ public class PerfRepository {
                 """, progress, status, Timestamp.from(Instant.now()), tenantId, id);
     }
 
+    /**
+     * 查询密钥，入参依次为租户标识、goalId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param goalId goalId 入参
+     *
+     * @return 密钥
+     */
     public List<KeyResultRow> findKeyResults(String tenantId, String goalId) {
         return jdbc.query("SELECT " + KEY_RESULT_COLUMNS
                         + " FROM perf_key_result WHERE tenant_id = ? AND goal_id = ? ORDER BY title",
                 (rs, i) -> mapKeyResult(rs), tenantId, goalId);
     }
 
+    /**
+     * 写入密钥，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertKeyResult(KeyResultRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -214,6 +329,15 @@ public class PerfRepository {
                 row.currentValue(), row.unit(), row.weight(), row.progress(), now, now);
     }
 
+    /**
+     * 删除密钥，入参依次为租户标识、goalId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param goalId goalId 入参
+     *
+     * @return 密钥
+     */
     public int deleteKeyResults(String tenantId, String goalId) {
         return jdbc.update("DELETE FROM perf_key_result WHERE tenant_id = ? AND goal_id = ?",
                 tenantId, goalId);
@@ -240,6 +364,15 @@ public class PerfRepository {
         return jdbc.query(sql.toString(), (rs, i) -> mapReview(rs), params.toArray());
     }
 
+    /**
+     * 查询审阅，入参依次为租户标识、主键。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param id 主键
+     *
+     * @return 审阅
+     */
     public Optional<ReviewRow> findReview(String tenantId, String id) {
         return jdbc.query("SELECT " + REVIEW_COLUMNS
                                 + " FROM perf_review WHERE tenant_id = ? AND id = ?",
@@ -265,6 +398,11 @@ public class PerfRepository {
                 .findFirst();
     }
 
+    /**
+     * 写入审阅，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertReview(ReviewRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update("""
@@ -290,6 +428,15 @@ public class PerfRepository {
 
     // ---------------------------------------------------------------- 校准与结果
 
+    /**
+     * 查询相关数据，入参依次为租户标识、cycleId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @return 相关数据
+     */
     public List<CalibrationRow> findCalibrations(String tenantId, String cycleId) {
         return jdbc.query("SELECT " + CALIBRATION_COLUMNS
                         + " FROM perf_calibration WHERE tenant_id = ? AND cycle_id = ?"
@@ -297,6 +444,11 @@ public class PerfRepository {
                 (rs, i) -> mapCalibration(rs), tenantId, cycleId);
     }
 
+    /**
+     * 写入相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void insertCalibration(CalibrationRow row) {
         jdbc.update("""
                         INSERT INTO perf_calibration (id, tenant_id, cycle_id, employee_id,
@@ -309,6 +461,15 @@ public class PerfRepository {
                 row.calibratedGrade(), row.comment(), Timestamp.from(Instant.now()));
     }
 
+    /**
+     * 查询相关数据，入参依次为租户标识、cycleId 入参。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param cycleId cycleId 入参
+     *
+     * @return 相关数据
+     */
     public List<ResultRow> findResults(String tenantId, String cycleId) {
         return jdbc.query("SELECT " + RESULT_COLUMNS
                         + " FROM perf_result WHERE tenant_id = ? AND cycle_id = ?"
@@ -316,6 +477,11 @@ public class PerfRepository {
                 (rs, i) -> mapResult(rs), tenantId, cycleId);
     }
 
+    /**
+     * 保存相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void upsertResult(ResultRow row) {
         Timestamp now = Timestamp.from(Instant.now());
         Integer count = jdbc.queryForObject("""
@@ -413,6 +579,9 @@ public class PerfRepository {
 
     // ---------------------------------------------------------------- 行记录
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record CycleRow(String id, String tenantId, String code, String name, String periodType,
                            LocalDate periodStart, LocalDate periodEnd, String scopeType,
                            String scopeDepartmentId, String status, LocalDate selfReviewDue,
@@ -420,28 +589,43 @@ public class PerfRepository {
                            Instant createdAt) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record GoalRow(String id, String tenantId, String cycleId, String employeeId,
                           String objective, String category, BigDecimal weight,
                           BigDecimal progress, String status, Instant createdAt) {
     }
 
+    /**
+     * 密钥记录，作为人力资源域内部传递的数据载体。
+     */
     public record KeyResultRow(String id, String tenantId, String goalId, String title,
                                BigDecimal targetValue, BigDecimal currentValue, String unit,
                                BigDecimal weight, BigDecimal progress) {
     }
 
+    /**
+     * 审阅记录，作为人力资源域内部传递的数据载体。
+     */
     public record ReviewRow(String id, String tenantId, String cycleId, String employeeId,
                             String reviewerEmployeeId, String reviewType, BigDecimal score,
                             String grade, String comment, String status,
                             LocalDateTime submittedAt, Instant createdAt) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record CalibrationRow(String id, String tenantId, String cycleId, String employeeId,
                                  String calibratedBy, BigDecimal originalScore,
                                  BigDecimal calibratedScore, String originalGrade,
                                  String calibratedGrade, String comment, Instant createdAt) {
     }
 
+    /**
+     * 人力资源记录，作为人力资源域内部传递的数据载体。
+     */
     public record ResultRow(String tenantId, String cycleId, String employeeId, BigDecimal selfScore,
                             BigDecimal managerScore, BigDecimal finalScore, String grade,
                             String bucket, Instant createdAt) {

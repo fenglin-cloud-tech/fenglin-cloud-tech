@@ -61,12 +61,26 @@ public class FinTravelController {
         return ApiResponse.ok(travelService.requests(status, keyword, page, size));
     }
 
+    /**
+     * 处理请求体，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 请求体
+     */
     @GetMapping("/requests/{requestId}")
     @RequirePermission({"fin:travel:read"})
     public ApiResponse<TravelRequest> request(@PathVariable String requestId) {
         return ApiResponse.ok(travelService.request(requestId));
     }
 
+    /**
+     * 创建请求体，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 请求体
+     */
     @PostMapping("/requests")
     @RequirePermission({"fin:travel:write"})
     public ApiResponse<TravelRequest> createRequest(@Valid @RequestBody TravelRequestCreate request) {
@@ -132,6 +146,13 @@ public class FinTravelController {
                 travelDate));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/standards")
     @RequirePermission({"fin:travel:write"})
     public ApiResponse<TravelStandard> createStandard(@Valid @RequestBody TravelStandardRequest request) {
@@ -160,6 +181,13 @@ public class FinTravelController {
                 page, size));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/bookings")
     @RequirePermission({"fin:travel:write"})
     public ApiResponse<TravelBooking> createBooking(@Valid @RequestBody TravelBookingCreate request) {
@@ -190,6 +218,13 @@ public class FinTravelController {
         return ApiResponse.ok(travelService.statements(periodNo));
     }
 
+    /**
+     * 处理相关数据，入参依次为statementId 入参。
+     *
+     * @param statementId statementId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/statements/{statementId}")
     @RequirePermission({"fin:travel:read"})
     public ApiResponse<TravelStatement> statement(@PathVariable String statementId) {

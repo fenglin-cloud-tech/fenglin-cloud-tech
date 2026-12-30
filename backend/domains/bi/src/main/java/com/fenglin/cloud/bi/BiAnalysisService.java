@@ -75,6 +75,13 @@ public class BiAnalysisService {
 
     // ---------------------------------------------------------------- 数据集与语义层
 
+    /**
+     * 处理相关数据，入参依次为检索关键字。
+     *
+     * @param keyword 检索关键字
+     *
+     * @return 相关数据
+     */
     public List<Dataset> datasets(String keyword) {
         String tenantId = BiSupport.requireTenant();
         return repository.findDatasets(tenantId, keyword).stream()
@@ -82,12 +89,28 @@ public class BiAnalysisService {
                 .toList();
     }
 
+    /**
+     * 处理相关数据，入参依次为datasetId 入参。
+     *
+     * @param datasetId datasetId 入参
+     *
+     * @return 相关数据
+     */
     public Dataset dataset(String datasetId) {
         String tenantId = BiSupport.requireTenant();
         Dataset dataset = requireDataset(tenantId, datasetId);
         return detailOf(tenantId, dataset);
     }
 
+    /**
+     * 处理相关数据，入参依次为datasetId 入参、limit 入参。
+     *
+     * @param datasetId datasetId 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public DatasetPreview preview(String datasetId, Integer limit) {
         String tenantId = BiSupport.requireTenant();
         Dataset dataset = requireDataset(tenantId, datasetId);
@@ -105,6 +128,13 @@ public class BiAnalysisService {
         return new DatasetPreview(dataset.id(), dataset.code(), fields, items, dataset.rowCount());
     }
 
+    /**
+     * 处理模型，入参依次为datasetId 入参。
+     *
+     * @param datasetId datasetId 入参
+     *
+     * @return 模型
+     */
     public SemanticModel semanticModel(String datasetId) {
         String tenantId = BiSupport.requireTenant();
         Dataset dataset = requireDataset(tenantId, datasetId);
@@ -112,6 +142,15 @@ public class BiAnalysisService {
                 .orElseThrow(() -> ApiException.notFound("语义模型不存在：" + dataset.code()));
     }
 
+    /**
+     * 保存模型，入参依次为datasetId 入参、请求体。
+     *
+     * @param datasetId datasetId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 模型
+     */
     @Transactional
     public SemanticModel saveSemanticModel(String datasetId, SemanticModelRequest request) {
         String tenantId = BiSupport.requireTenant();
@@ -153,6 +192,15 @@ public class BiAnalysisService {
         return repository.findSemantic(tenantId, dataset.id()).orElse(model);
     }
 
+    /**
+     * 查询相关数据，入参依次为datasetId 入参、spec 入参。
+     *
+     * @param datasetId datasetId 入参
+     *
+     * @param spec spec 入参
+     *
+     * @return 相关数据
+     */
     public QueryResult query(String datasetId, QuerySpec spec) {
         String tenantId = BiSupport.requireTenant();
         Dataset dataset = requireDataset(tenantId, datasetId);
@@ -167,6 +215,19 @@ public class BiAnalysisService {
 
     // ---------------------------------------------------------------- 报表
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态、页码、每页条数。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public ReportPage reports(String keyword, String status, String page, String size) {
         String tenantId = BiSupport.requireTenant();
         int currentPage = BiSupport.page(page);
@@ -177,11 +238,25 @@ public class BiAnalysisService {
         return new ReportPage(items, total, currentPage, pageSize);
     }
 
+    /**
+     * 处理相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     public Report report(String reportId) {
         String tenantId = BiSupport.requireTenant();
         return requireReport(tenantId, reportId);
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Report createReport(ReportRequest request) {
         String tenantId = BiSupport.requireTenant();
@@ -215,6 +290,15 @@ public class BiAnalysisService {
         return requireReport(tenantId, report.id());
     }
 
+    /**
+     * 更新相关数据，入参依次为reportId 入参、请求体。
+     *
+     * @param reportId reportId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Report updateReport(String reportId, ReportRequest request) {
         String tenantId = BiSupport.requireTenant();
@@ -252,11 +336,25 @@ public class BiAnalysisService {
         return requireReport(tenantId, reportId);
     }
 
+    /**
+     * 执行相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ReportExecution runReport(String reportId) {
         return generate(reportId, "MANUAL", null, "JSON");
     }
 
+    /**
+     * 导出相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     @Transactional
     public CsvExport exportCsv(String reportId) {
         ReportExecution execution = generate(reportId, "EXPORT", null, "CSV");
@@ -266,6 +364,15 @@ public class BiAnalysisService {
                 execution.result().rowCount());
     }
 
+    /**
+     * 处理相关数据，入参依次为reportId 入参、limit 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<ReportRun> runs(String reportId, Integer limit) {
         String tenantId = BiSupport.requireTenant();
         Report report = requireReport(tenantId, reportId);
@@ -275,6 +382,15 @@ public class BiAnalysisService {
 
     // ---------------------------------------------------------------- 订阅与定时报表
 
+    /**
+     * 处理相关数据，入参依次为reportId 入参、请求体。
+     *
+     * @param reportId reportId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Schedule subscribe(String reportId, ScheduleRequest request) {
         String tenantId = BiSupport.requireTenant();
@@ -298,6 +414,13 @@ public class BiAnalysisService {
         return repository.findSchedule(tenantId, schedule.id()).orElse(schedule);
     }
 
+    /**
+     * 处理相关数据，入参依次为reportId 入参。
+     *
+     * @param reportId reportId 入参
+     *
+     * @return 相关数据
+     */
     public List<Schedule> schedules(String reportId) {
         String tenantId = BiSupport.requireTenant();
         if (reportId == null || reportId.isBlank()) {
@@ -307,6 +430,13 @@ public class BiAnalysisService {
         return repository.findSchedulesByReport(tenantId, report.id());
     }
 
+    /**
+     * 执行排班，入参依次为排班。
+     *
+     * @param scheduleId 排班
+     *
+     * @return 排班
+     */
     @Transactional
     public ReportExecution runSchedule(String scheduleId) {
         String tenantId = BiSupport.requireTenant();
@@ -322,6 +452,13 @@ public class BiAnalysisService {
         return execution;
     }
 
+    /**
+     * 取消排班，入参依次为排班。
+     *
+     * @param scheduleId 排班
+     *
+     * @return 排班
+     */
     @Transactional
     public Schedule cancelSchedule(String scheduleId) {
         String tenantId = BiSupport.requireTenant();

@@ -22,6 +22,9 @@ public class TrustedKeyRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 密钥记录，作为套件域内部传递的数据载体。
+     */
     public record TrustedKey(String keyId, String algorithm, String publicKey, String publisherId,
                              String status, Instant revokedAt) {
         public boolean active() {
@@ -29,6 +32,13 @@ public class TrustedKeyRepository {
         }
     }
 
+    /**
+     * 查询相关数据，入参依次为密钥。
+     *
+     * @param keyId 密钥
+     *
+     * @return 相关数据
+     */
     public Optional<TrustedKey> find(String keyId) {
         if (keyId == null || keyId.isBlank()) {
             return Optional.empty();
@@ -69,6 +79,13 @@ public class TrustedKeyRepository {
                 """, Timestamp.from(Instant.now()), keyId);
     }
 
+    /**
+     * 核验相关数据，入参依次为密钥、algorithm 入参。
+     *
+     * @param keyId 密钥
+     *
+     * @param algorithm algorithm 入参
+     */
     public void verifyUsable(String keyId, String algorithm) {
         TrustedKey key = find(keyId)
                 .orElseThrow(() -> SuiteFactoryErrors.signatureInvalid(

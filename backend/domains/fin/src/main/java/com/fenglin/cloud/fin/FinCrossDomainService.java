@@ -93,6 +93,13 @@ public class FinCrossDomainService {
 
     // ---------------------------------------------------------------- C4 CRM → 应收
 
+    /**
+     * 处理发票订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 发票订单
+     */
     @Transactional
     public ArInvoice invoiceFromOrder(OrderInvoiceRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -124,6 +131,13 @@ public class FinCrossDomainService {
                 new FinArapDtos.IssueInvoiceRequest(request.overrideCreditLimit(), "CRM 订单开票"));
     }
 
+    /**
+     * 处理订单，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 订单
+     */
     @Transactional
     public ArReceipt receiptFromOrder(OrderReceiptRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -280,6 +294,13 @@ public class FinCrossDomainService {
 
     // ---------------------------------------------------------------- 预算占用 / 释放
 
+    /**
+     * 处理预算，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 预算
+     */
     @Transactional
     public BudgetCommitResult commitBudget(BudgetCommitRequest request) {
         String tenantId = FinSupport.requireTenant();
@@ -307,6 +328,17 @@ public class FinCrossDomainService {
                 execution.periodNo(), execution.amount(), availableAfter);
     }
 
+    /**
+     * 处理预算，入参依次为businessType 入参、businessId 入参、变更原因。
+     *
+     * @param businessType businessType 入参
+     *
+     * @param businessId businessId 入参
+     *
+     * @param reason 变更原因
+     *
+     * @return 预算
+     */
     @Transactional
     public int releaseBudget(String businessType, String businessId, String reason) {
         String tenantId = FinSupport.requireTenant();
@@ -476,6 +508,15 @@ public class FinCrossDomainService {
 
     // ---------------------------------------------------------------- C7 PM 成本/收入 → 凭证
 
+    /**
+     * 提交成本，入参依次为租户标识、事件载荷。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param payload 事件载荷
+     *
+     * @return 成本
+     */
     @Transactional
     public Voucher applyProjectCost(String tenantId, Map<String, Object> payload) {
         String costEntryId = FinSupport.text(payload.get("costEntryId"));
@@ -505,6 +546,15 @@ public class FinCrossDomainService {
                 businessDate, projectId, FinSupport.text(payload.get("costCenterId")), lines);
     }
 
+    /**
+     * 提交相关数据，入参依次为租户标识、事件载荷。
+     *
+     * @param tenantId 租户标识
+     *
+     * @param payload 事件载荷
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Voucher applyProjectRevenue(String tenantId, Map<String, Object> payload) {
         String revenueId = FinSupport.text(payload.get("revenueId"));

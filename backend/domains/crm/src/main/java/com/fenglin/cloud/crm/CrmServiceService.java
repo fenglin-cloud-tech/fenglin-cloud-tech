@@ -83,6 +83,15 @@ public class CrmServiceService {
 
     // ---------------------------------------------------------------- 工程师
 
+    /**
+     * 处理相关数据，入参依次为检索关键字、状态。
+     *
+     * @param keyword 检索关键字
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<Engineer> engineers(String keyword, String status) {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -106,6 +115,13 @@ public class CrmServiceService {
                 args.toArray()).stream().map(this::toEngineer).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Engineer createEngineer(EngineerRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -172,11 +188,25 @@ public class CrmServiceService {
                 args.toArray()).stream().map(this::toServiceContract).toList();
     }
 
+    /**
+     * 处理服务合同，入参依次为合同。
+     *
+     * @param contractId 合同
+     *
+     * @return 服务合同
+     */
     public ServiceContract serviceContract(String contractId) {
         String tenantId = CrmSupport.requireTenant();
         return toServiceContract(requireServiceContractRow(tenantId, contractId));
     }
 
+    /**
+     * 创建服务合同，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 服务合同
+     */
     @Transactional
     public ServiceContract createServiceContract(ServiceContractRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -229,6 +259,15 @@ public class CrmServiceService {
 
     // ---------------------------------------------------------------- 保养计划
 
+    /**
+     * 处理相关数据，入参依次为服务合同、状态。
+     *
+     * @param serviceContractId 服务合同
+     *
+     * @param status 状态
+     *
+     * @return 相关数据
+     */
     public List<MaintenancePlan> maintenancePlans(String serviceContractId, String status) {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -250,6 +289,13 @@ public class CrmServiceService {
                 .map(this::toMaintenancePlan).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public MaintenancePlan createMaintenancePlan(MaintenancePlanRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -359,6 +405,13 @@ public class CrmServiceService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 处理明细，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 明细
+     */
     public ServiceRequest detail(String requestId) {
         String tenantId = CrmSupport.requireTenant();
         ServiceRequestRow row = requireRequestRow(tenantId, requestId);
@@ -366,11 +419,25 @@ public class CrmServiceService {
                 logs(tenantId, requestId));
     }
 
+    /**
+     * 处理相关数据，入参依次为请求体。
+     *
+     * @param requestId 请求体
+     *
+     * @return 相关数据
+     */
     public SlaView sla(String requestId) {
         String tenantId = CrmSupport.requireTenant();
         return toSla(requireRequestRow(tenantId, requestId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public ServiceRequest create(CreateRequest request) {
         String tenantId = CrmSupport.requireTenant();

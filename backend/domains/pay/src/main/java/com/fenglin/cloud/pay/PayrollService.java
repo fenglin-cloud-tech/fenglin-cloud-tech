@@ -110,6 +110,19 @@ public class PayrollService {
 
     // ---------------------------------------------------------------- 查询
 
+    /**
+     * 处理相关数据，入参依次为periodNo 入参、状态、页码、每页条数。
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @param status 状态
+     *
+     * @param page 页码
+     *
+     * @param size 每页条数
+     *
+     * @return 相关数据
+     */
     public PayrollBatchPage batches(String periodNo, String status, String page, String size) {
         String tenantId = PaySupport.requireTenant();
         int currentPage = PaySupport.page(page);
@@ -147,6 +160,13 @@ public class PayrollService {
         return new PayrollBatchPage(items, total == null ? 0 : total, currentPage, pageSize, counts);
     }
 
+    /**
+     * 处理明细，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 明细
+     */
     public PayrollBatchDetail detail(String batchId) {
         String tenantId = PaySupport.requireTenant();
         BatchRow row = requireBatch(tenantId, batchId);
@@ -154,6 +174,13 @@ public class PayrollService {
                 taxRecords(row.periodNo(), null));
     }
 
+    /**
+     * 处理相关数据，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 相关数据
+     */
     public List<PayrollItem> items(String batchId) {
         String tenantId = PaySupport.requireTenant();
         requireBatch(tenantId, batchId);
@@ -169,6 +196,15 @@ public class PayrollService {
                 PayRepository.ITEM_MAPPER, tenantId, batchId);
     }
 
+    /**
+     * 处理个税，入参依次为periodNo 入参、员工标识。
+     *
+     * @param periodNo periodNo 入参
+     *
+     * @param employeeId 员工标识
+     *
+     * @return 个税
+     */
     public List<TaxRecord> taxRecords(String periodNo, String employeeId) {
         String tenantId = PaySupport.requireTenant();
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
@@ -191,6 +227,13 @@ public class PayrollService {
 
     // ---------------------------------------------------------------- 建批次与算薪
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PayrollBatch create(PayrollBatchRequest request) {
         String tenantId = PaySupport.requireTenant();
@@ -216,6 +259,13 @@ public class PayrollService {
         return toBatch(requireBatch(tenantId, id));
     }
 
+    /**
+     * 计算相关数据，入参依次为批次。
+     *
+     * @param batchId 批次
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PayrollBatch calculate(String batchId) {
         String tenantId = PaySupport.requireTenant();
@@ -278,6 +328,15 @@ public class PayrollService {
         return toBatch(requireBatch(tenantId, batchId));
     }
 
+    /**
+     * 提交相关数据，入参依次为批次、请求体。
+     *
+     * @param batchId 批次
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PayrollBatch submit(String batchId, SubmitRequest request) {
         String tenantId = PaySupport.requireTenant();
@@ -296,6 +355,15 @@ public class PayrollService {
         return toBatch(requireBatch(tenantId, batchId));
     }
 
+    /**
+     * 审批通过相关数据，入参依次为批次、请求体。
+     *
+     * @param batchId 批次
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PayrollBatch approve(String batchId, ApprovalRequest request) {
         String tenantId = PaySupport.requireTenant();
@@ -327,6 +395,15 @@ public class PayrollService {
         return toBatch(updated);
     }
 
+    /**
+     * 锁定相关数据，入参依次为批次、请求体。
+     *
+     * @param batchId 批次
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public PayrollBatch lock(String batchId, ActionRequest request) {
         String tenantId = PaySupport.requireTenant();

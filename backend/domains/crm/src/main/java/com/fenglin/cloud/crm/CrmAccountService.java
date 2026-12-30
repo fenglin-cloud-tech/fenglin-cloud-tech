@@ -94,6 +94,13 @@ public class CrmAccountService {
                 statusCounts(tenantId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Account create(AccountRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -153,6 +160,15 @@ public class CrmAccountService {
         return toAccount(requireAccount(tenantId, id));
     }
 
+    /**
+     * 更新相关数据，入参依次为账号、请求体。
+     *
+     * @param accountId 账号
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Account update(String accountId, AccountRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -217,6 +233,13 @@ public class CrmAccountService {
         return toAccount(updated);
     }
 
+    /**
+     * 处理明细，入参依次为账号。
+     *
+     * @param accountId 账号
+     *
+     * @return 明细
+     */
     public Account detail(String accountId) {
         String tenantId = CrmSupport.requireTenant();
         return toAccount(requireAccount(tenantId, accountId));
@@ -224,6 +247,13 @@ public class CrmAccountService {
 
     // ---------------------------------------------------------------- 联系人
 
+    /**
+     * 处理相关数据，入参依次为账号。
+     *
+     * @param accountId 账号
+     *
+     * @return 相关数据
+     */
     public List<Contact> contacts(String accountId) {
         String tenantId = CrmSupport.requireTenant();
         requireAccount(tenantId, accountId);
@@ -236,6 +266,15 @@ public class CrmAccountService {
                 .map(this::toContact).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为账号、请求体。
+     *
+     * @param accountId 账号
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contact createContact(String accountId, ContactRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -263,6 +302,17 @@ public class CrmAccountService {
         return requireContact(tenantId, accountId, id);
     }
 
+    /**
+     * 更新相关数据，入参依次为账号、contactId 入参、请求体。
+     *
+     * @param accountId 账号
+     *
+     * @param contactId contactId 入参
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Contact updateContact(String accountId, String contactId, ContactRequest request) {
         String tenantId = CrmSupport.requireTenant();
@@ -300,6 +350,15 @@ public class CrmAccountService {
 
     // ---------------------------------------------------------------- 活动时间线
 
+    /**
+     * 处理相关数据，入参依次为账号、limit 入参。
+     *
+     * @param accountId 账号
+     *
+     * @param limit limit 入参
+     *
+     * @return 相关数据
+     */
     public List<Activity> activities(String accountId, String limit) {
         String tenantId = CrmSupport.requireTenant();
         requireAccount(tenantId, accountId);
@@ -316,6 +375,15 @@ public class CrmAccountService {
                 .map(this::toActivity).toList();
     }
 
+    /**
+     * 创建相关数据，入参依次为账号、请求体。
+     *
+     * @param accountId 账号
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @Transactional
     public Activity createActivity(String accountId, ActivityRequest request) {
         String tenantId = CrmSupport.requireTenant();

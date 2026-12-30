@@ -59,12 +59,26 @@ public class OacKnowledgeController {
         return ApiResponse.ok(knowledgeService.spaces());
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/knowledge-spaces")
     @RequirePermission({"oac:knowledge:write"})
     public ApiResponse<KnowledgeSpace> createSpace(@Valid @RequestBody KnowledgeSpaceRequest request) {
         return ApiResponse.ok(knowledgeService.createSpace(request));
     }
 
+    /**
+     * 处理相关数据，入参依次为spaceId 入参。
+     *
+     * @param spaceId spaceId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/knowledge-spaces/{spaceId}/categories")
     @RequirePermission({"oac:knowledge:read"})
     public ApiResponse<List<KnowledgeCategory>> categories(@PathVariable String spaceId) {
@@ -101,12 +115,26 @@ public class OacKnowledgeController {
         return ApiResponse.ok(knowledgeService.search(q, page, size));
     }
 
+    /**
+     * 处理相关数据，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/knowledge/articles/{articleId}")
     @RequirePermission({"oac:knowledge:read"})
     public ApiResponse<ArticleDetail> article(@PathVariable String articleId) {
         return ApiResponse.ok(knowledgeService.detail(articleId));
     }
 
+    /**
+     * 创建相关数据，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 相关数据
+     */
     @PostMapping("/knowledge/articles")
     @RequirePermission({"oac:knowledge:write"})
     public ApiResponse<ArticleDetail> createArticle(@Valid @RequestBody ArticleRequest request) {
@@ -120,12 +148,26 @@ public class OacKnowledgeController {
         return ApiResponse.ok(knowledgeService.update(articleId, request));
     }
 
+    /**
+     * 提交相关数据，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/knowledge/articles/{articleId}/submit")
     @RequirePermission({"oac:knowledge:write"})
     public ApiResponse<ArticleDetail> submitArticle(@PathVariable String articleId) {
         return ApiResponse.ok(knowledgeService.submit(articleId));
     }
 
+    /**
+     * 发布相关数据，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 相关数据
+     */
     @PostMapping("/knowledge/articles/{articleId}/publish")
     @RequirePermission({"oac:knowledge:publish"})
     public ApiResponse<ArticleDetail> publishArticle(@PathVariable String articleId) {
@@ -140,6 +182,13 @@ public class OacKnowledgeController {
         return ApiResponse.ok(knowledgeService.reject(articleId, request));
     }
 
+    /**
+     * 处理相关数据，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/knowledge/articles/{articleId}/versions")
     @RequirePermission({"oac:knowledge:read"})
     public ApiResponse<List<ArticleVersion>> versions(@PathVariable String articleId) {
@@ -155,6 +204,13 @@ public class OacKnowledgeController {
 
     // ---------------------------------------------------------------- 评论
 
+    /**
+     * 处理相关数据，入参依次为articleId 入参。
+     *
+     * @param articleId articleId 入参
+     *
+     * @return 相关数据
+     */
     @GetMapping("/knowledge/articles/{articleId}/comments")
     @RequirePermission({"oac:knowledge:read"})
     public ApiResponse<List<KnowledgeComment>> comments(@PathVariable String articleId) {

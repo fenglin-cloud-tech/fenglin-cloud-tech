@@ -49,6 +49,13 @@ public final class PlatformRoles {
     private PlatformRoles() {
     }
 
+    /**
+     * 处理平台，入参依次为roles 入参。
+     *
+     * @param roles roles 入参
+     *
+     * @return 平台
+     */
     public static Set<String> platformRoles(Collection<String> roles) {
         if (roles == null || roles.isEmpty()) {
             return Set.of();
@@ -62,6 +69,13 @@ public final class PlatformRoles {
         return result;
     }
 
+    /**
+     * 判断平台，入参依次为roles 入参。
+     *
+     * @param roles roles 入参
+     *
+     * @return 平台
+     */
     public static boolean hasPlatformRole(Collection<String> roles) {
         return !platformRoles(roles).isEmpty();
     }

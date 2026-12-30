@@ -66,12 +66,26 @@ public class FinController {
         return ApiResponse.ok(accountService.accounts(keyword, type, status));
     }
 
+    /**
+     * 创建账号，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 账号
+     */
     @PostMapping("/accounts")
     @RequirePermission({"fin:account:write"})
     public ApiResponse<Account> createAccount(@Valid @RequestBody CreateAccountRequest request) {
         return ApiResponse.ok(accountService.createAccount(request));
     }
 
+    /**
+     * 更新账号，入参依次为请求体。
+     *
+     * @param request 请求体
+     *
+     * @return 账号
+     */
     @PutMapping("/accounts")
     @RequirePermission({"fin:account:write"})
     public ApiResponse<Account> updateAccount(@Valid @RequestBody UpdateAccountRequest request) {
@@ -90,6 +104,13 @@ public class FinController {
 
     // ---------------------------------------------------------------- 期间
 
+    /**
+     * 处理相关数据，入参依次为年度。
+     *
+     * @param year 年度
+     *
+     * @return 相关数据
+     */
     @GetMapping("/periods")
     @RequirePermission({"fin:read"})
     public ApiResponse<List<Period>> periods(@RequestParam(required = false) String year) {
@@ -138,6 +159,13 @@ public class FinController {
 
     // ---------------------------------------------------------------- 核算维度与期初
 
+    /**
+     * 处理相关数据，入参依次为类型。
+     *
+     * @param type 类型
+     *
+     * @return 相关数据
+     */
     @GetMapping("/dimensions")
     @RequirePermission({"fin:read"})
     public ApiResponse<List<Dimension>> dimensions(@RequestParam(required = false) String type) {

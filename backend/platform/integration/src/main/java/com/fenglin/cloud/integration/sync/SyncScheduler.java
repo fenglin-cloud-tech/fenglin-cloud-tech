@@ -36,6 +36,9 @@ public class SyncScheduler {
         this.clock = clock;
     }
 
+    /**
+     * 处理相关数据。
+     */
     @Scheduled(fixedDelayString = "${fl.integration.sync.scheduler-delay-ms:30000}")
     public void tick() {
         if (!properties.getSync().isSchedulerEnabled()) {

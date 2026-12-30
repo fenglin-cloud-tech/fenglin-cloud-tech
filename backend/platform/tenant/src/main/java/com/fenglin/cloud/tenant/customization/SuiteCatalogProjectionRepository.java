@@ -21,11 +21,23 @@ public class SuiteCatalogProjectionRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 投影记录，作为租户平台域内部传递的数据载体。
+     */
     public record ProjectionRow(String suiteCode, String version, String manifestJson,
                                 String configSchemaJson, String checksum, String signatureKeyId,
                                 String status, String replacement, Instant syncedAt) {
     }
 
+    /**
+     * 查询相关数据，入参依次为套件编码、版本号。
+     *
+     * @param suiteCode 套件编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public Optional<ProjectionRow> find(String suiteCode, String version) {
         return jdbc.query("""
                         SELECT suite_code, version, manifest_json, config_schema_json, checksum,
@@ -35,6 +47,13 @@ public class SuiteCatalogProjectionRepository {
                         """, mapper(), suiteCode, version).stream().findFirst();
     }
 
+    /**
+     * 处理相关数据，入参依次为套件编码。
+     *
+     * @param suiteCode 套件编码
+     *
+     * @return 相关数据
+     */
     public Optional<ProjectionRow> latestPublished(String suiteCode) {
         return jdbc.query("""
                         SELECT suite_code, version, manifest_json, config_schema_json, checksum,
@@ -45,6 +64,13 @@ public class SuiteCatalogProjectionRepository {
                         """, mapper(), suiteCode).stream().findFirst();
     }
 
+    /**
+     * 查询列表相关数据，入参依次为套件编码。
+     *
+     * @param suiteCode 套件编码
+     *
+     * @return 相关数据
+     */
     public List<ProjectionRow> list(String suiteCode) {
         return jdbc.query("""
                 SELECT suite_code, version, manifest_json, config_schema_json, checksum,
@@ -53,6 +79,15 @@ public class SuiteCatalogProjectionRepository {
                 """, mapper(), suiteCode);
     }
 
+    /**
+     * 查询相关数据，入参依次为套件编码、版本号。
+     *
+     * @param suiteCode 套件编码
+     *
+     * @param version 版本号
+     *
+     * @return 相关数据
+     */
     public Optional<String> findStatus(String suiteCode, String version) {
         return jdbc.query("""
                         SELECT status FROM suite_catalog_projection
@@ -61,6 +96,11 @@ public class SuiteCatalogProjectionRepository {
                 .stream().findFirst();
     }
 
+    /**
+     * 保存相关数据，入参依次为row 入参。
+     *
+     * @param row row 入参
+     */
     public void upsert(ProjectionRow row) {
         int updated = jdbc.update("""
                 UPDATE suite_catalog_projection

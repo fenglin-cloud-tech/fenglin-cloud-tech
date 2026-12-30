@@ -12,24 +12,39 @@ public final class EduMasterDtos {
     private EduMasterDtos() {
     }
 
+    /**
+     * 教育记录，作为教育域内部传递的数据载体。
+     */
     public record Campus(String id, String campusNo, String name, String city, String address,
                          String contactName, String contactPhone, String status,
                          String createdAt, String updatedAt) {
     }
 
+    /**
+     * 教育记录，作为教育域内部传递的数据载体。
+     */
     public record Semester(String id, String term, String name, String schoolYear, String startDate,
                            String endDate, String status, boolean current) {
     }
 
+    /**
+     * 教育记录，作为教育域内部传递的数据载体。
+     */
     public record Grade(String id, String gradeCode, String name, String level, int entryYear,
                         String status) {
     }
 
+    /**
+     * 教育记录，作为教育域内部传递的数据载体。
+     */
     public record Course(String id, String courseCode, String name, BigDecimal credits,
                          int totalHours, int theoryHours, int practiceHours, String courseType,
                          String assessmentType, String departmentId, boolean active, int version) {
     }
 
+    /**
+     * 教育记录，作为教育域内部传递的数据载体。
+     */
     public record ClassInfo(String id, String classNo, String className, String classType,
                             String term, String courseId, String teachingPlanId, String teacherId,
                             String teacherName, String campusId, String departmentId,
@@ -37,6 +52,9 @@ public final class EduMasterDtos {
                             String status, String publishStatus, String headTeacherId, int version) {
     }
 
+    /**
+     * 分页记录，作为教育域内部传递的数据载体。
+     */
     public record Page<T>(List<T> items, int total, int page, int size, int pages) {
     }
 
