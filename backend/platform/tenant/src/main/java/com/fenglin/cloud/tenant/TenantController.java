@@ -12,6 +12,7 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.AuthenticatedEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.tenant.TenantContext;
 /**
@@ -47,6 +48,7 @@ public class TenantController {
         return ApiResponse.ok(tenants);
     }
 
+    @AuthenticatedEndpoint
     @GetMapping({"/api/v1/tenants/current", "/api/tenants/current"})
     public ApiResponse<TenantView> current() {
         String tenantId = TenantContext.tenantId();

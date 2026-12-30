@@ -10,6 +10,7 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import com.fenglin.cloud.common.api.GlobalExceptionHandler;
+import com.fenglin.cloud.common.security.EndpointAccessInterceptor;
 import com.fenglin.cloud.common.security.PermissionInterceptor;
 import com.fenglin.cloud.common.security.UnitEntitlementInterceptor;
 import com.fenglin.cloud.common.serviceauth.ServiceAuthFilter;
@@ -68,6 +69,14 @@ public class FlCommonConfiguration {
         return new PermissionInterceptor();
     }
 
+    /**
+     * 端点访问策略守卫：未声明 {@code @RequirePermission} 或任何访问标记的端点默认拒绝。
+     */
+    @Bean
+    public EndpointAccessInterceptor endpointAccessInterceptor() {
+        return new EndpointAccessInterceptor();
+    }
+
     @Bean
     public UnitEntitlementInterceptor unitEntitlementInterceptor() {
         return new UnitEntitlementInterceptor();
@@ -75,10 +84,12 @@ public class FlCommonConfiguration {
 
     @Bean
     public WebMvcConfigurer permissionWebMvcConfigurer(PermissionInterceptor permissionInterceptor,
+                                                       EndpointAccessInterceptor endpointAccessInterceptor,
                                                        UnitEntitlementInterceptor unitEntitlementInterceptor) {
         return new WebMvcConfigurer() {
             @Override
             public void addInterceptors(InterceptorRegistry registry) {
+                registry.addInterceptor(endpointAccessInterceptor).addPathPatterns("/**");
                 registry.addInterceptor(permissionInterceptor).addPathPatterns("/**");
                 registry.addInterceptor(unitEntitlementInterceptor).addPathPatterns("/**");
             }

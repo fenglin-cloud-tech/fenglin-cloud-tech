@@ -8,12 +8,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 
 /**
  * 内部消息投递：由各业务域在事务提交后调用，dedupeKey 24 小时内幂等。
  */
 @Tag(name = "统一工作台 · WorkbenchMessageInternal")
 @RestController
+@InternalEndpoint
 @RequestMapping({"/api/v1/internal/workbench/messages", "/api/internal/workbench/messages"})
 public class WorkbenchMessageInternalController {
 

@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.fin.FinArapDtos.ArInvoice;
 import com.fenglin.cloud.fin.FinArapDtos.ArReceipt;
 import com.fenglin.cloud.fin.FinCrossDomainDtos.BudgetCommitRequest;
@@ -28,6 +29,7 @@ import com.fenglin.cloud.fin.FinCrossDomainDtos.OrderReceiptRequest;
  */
 @Tag(name = "财务 · FinInternal")
 @RestController
+@InternalEndpoint
 @RequestMapping({"/api/v1/internal/fin", "/api/internal/fin"})
 public class FinInternalController {
 

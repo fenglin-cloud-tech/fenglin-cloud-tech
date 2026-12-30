@@ -24,6 +24,7 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
@@ -34,6 +35,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
  */
 @Tag(name = "身份与权限 · IamTenantRole")
 @RestController
+@InternalEndpoint
 @RequestMapping({"/api/v1/internal/iam/tenants/{tenantId}/roles", "/api/internal/iam/tenants/{tenantId}/roles"})
 public class IamTenantRoleController {
 

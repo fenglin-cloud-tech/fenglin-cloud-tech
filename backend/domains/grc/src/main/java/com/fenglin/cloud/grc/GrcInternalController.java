@@ -12,10 +12,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 
 /** 合同内部接口：供 CRM（合同 SoR = GRC）与跨域生效流程调用。 */
 @Tag(name = "治理合规 · GrcInternal")
 @RestController
+@InternalEndpoint
 @RequestMapping({"/api/v1/internal/grc", "/api/internal/grc"})
 public class GrcInternalController {
 

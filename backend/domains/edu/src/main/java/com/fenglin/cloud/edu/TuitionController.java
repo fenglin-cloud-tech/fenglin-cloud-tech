@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.PublicEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.edu.TuitionDtos.BatchDeductRequest;
 import com.fenglin.cloud.edu.TuitionDtos.BillBatchRequest;
@@ -168,6 +169,7 @@ public class TuitionController {
         return ApiResponse.ok(tuitionService.listPayments(billId, status, page, size));
     }
 
+    @PublicEndpoint
     @PostMapping("/payments/{paymentId}/notify")
     public ApiResponse<Object> notifyPayment(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,

@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.AuthenticatedEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
@@ -17,6 +18,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
  */
 @Tag(name = "授权 · Authz")
 @RestController
+@AuthenticatedEndpoint
 public class AuthzController {
 
     @GetMapping({"/api/v1/authz/permissions", "/api/authz/permissions"})

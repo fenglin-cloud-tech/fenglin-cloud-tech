@@ -9,12 +9,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 
 /**
  * 集群内席位用量（billing 快照/tenant 权益展示调用）。
  */
 @Tag(name = "身份与权限 · IamInternal")
 @RestController
+@InternalEndpoint
 public class IamInternalController {
 
     private final SeatQuotaService seatQuotaService;

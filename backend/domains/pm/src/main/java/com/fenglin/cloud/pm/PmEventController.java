@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.EventEnvelope;
 import com.fenglin.cloud.eventbus.IdempotentEventHandler;
@@ -36,6 +37,7 @@ import com.fenglin.cloud.eventbus.IdempotentEventHandler;
  */
 @Tag(name = "项目管理 · PmEvent")
 @RestController
+@InternalEndpoint
 public class PmEventController {
 
     private static final Logger log = LoggerFactory.getLogger(PmEventController.class);

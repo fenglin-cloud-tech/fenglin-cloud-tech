@@ -10,12 +10,14 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 
 /**
  * 内部事件入口（不经用户端网关暴露）：接收 FIN 教育账单/收款/退费事件。
  */
 @Tag(name = "教育 · EduEvent")
 @RestController
+@InternalEndpoint
 public class EduEventController {
 
     private final EduEventConsumer consumer;

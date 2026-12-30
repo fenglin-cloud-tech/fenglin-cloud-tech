@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.AuthenticatedEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 
 /**
@@ -22,6 +23,7 @@ import com.fenglin.cloud.common.security.RequirePermission;
  */
 @Tag(name = "身份与权限 · PlatformConsole")
 @RestController
+@AuthenticatedEndpoint
 @RequestMapping({"/api/v1/admin/console", "/api/admin/console"})
 public class PlatformConsoleController {
 

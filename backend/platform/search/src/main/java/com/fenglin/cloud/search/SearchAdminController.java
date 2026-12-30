@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.tenant.TenantContext;
 
@@ -93,6 +94,7 @@ public class SearchAdminController {
         return ApiResponse.ok(taskService.get(taskId));
     }
 
+    @InternalEndpoint
     @PutMapping({"/api/v1/internal/search/documents/{type}/{docId}", "/api/internal/search/documents/{type}/{docId}"})
     public ApiResponse<SearchDtos.UpsertResult> upsertDocument(
             @PathVariable String type,

@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.tenant.TenantContext;
 
@@ -57,6 +58,7 @@ public class AuditController {
         this.anchorService = anchorService;
     }
 
+    @InternalEndpoint
     @PostMapping({"/api/v1/audit/events", "/api/audit/events"})
     public ApiResponse<Map<String, String>> ingest(@Valid @RequestBody AuditEvent event) {
         AuditIngestService.IngestOutcome outcome = ingestService.ingest(event);

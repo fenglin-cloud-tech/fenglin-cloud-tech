@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fenglin.cloud.billing.api.BillingDtos;
 import com.fenglin.cloud.billing.service.payment.PaymentGatewayService;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.PublicEndpoint;
 
 /**
  * 支付渠道异步回调（公开端点，无用户上下文）：安全边界是渠道签名验签 + 时间窗 +
@@ -21,6 +22,7 @@ import com.fenglin.cloud.common.api.ApiResponse;
  */
 @Tag(name = "计费 · PaymentCallback")
 @RestController
+@PublicEndpoint
 @RequestMapping({"/api/v1/billing/payments/callback", "/api/billing/payments/callback"})
 public class PaymentCallbackController {
 

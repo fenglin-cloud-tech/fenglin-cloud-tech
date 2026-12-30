@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.PublicEndpoint;
 
 /**
  * 连接器开放入站端点（PUSH 接入，设计 02 §11.2）。
@@ -20,6 +21,7 @@ import com.fenglin.cloud.common.api.ApiResponse;
  */
 @Tag(name = "集成中台 · OpenIngest")
 @RestController
+@PublicEndpoint
 @RequestMapping({"/api/v1/open/connectors/{instanceId}/ingest", "/api/open/connectors/{instanceId}/ingest"})
 public class OpenIngestController {
 

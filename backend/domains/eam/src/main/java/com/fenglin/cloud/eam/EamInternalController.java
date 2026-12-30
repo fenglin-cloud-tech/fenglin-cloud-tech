@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eam.EamDtos.IssueRequest;
 import com.fenglin.cloud.eam.EamFacilityDtos.WorkOrderRequest;
@@ -29,6 +30,7 @@ import com.fenglin.cloud.eventbus.DomainEventPublisher;
  */
 @Tag(name = "设备资产 · EamInternal")
 @RestController
+@InternalEndpoint
 @RequestMapping({"/api/v1/internal/eam", "/api/internal/eam"})
 public class EamInternalController {
 

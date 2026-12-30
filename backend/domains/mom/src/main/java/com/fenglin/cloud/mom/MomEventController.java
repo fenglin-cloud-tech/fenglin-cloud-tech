@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.EventEnvelope;
 import com.fenglin.cloud.eventbus.IdempotentEventHandler;
@@ -28,6 +29,7 @@ import com.fenglin.cloud.eventbus.IdempotentEventHandler;
  */
 @Tag(name = "制造执行 · MomEvent")
 @RestController
+@InternalEndpoint
 public class MomEventController {
 
     static final String CONSUMER = "mom-scm-material-projection";

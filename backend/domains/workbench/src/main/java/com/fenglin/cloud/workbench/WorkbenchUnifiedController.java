@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 
 /**
@@ -63,6 +64,7 @@ public class WorkbenchUnifiedController {
         return ApiResponse.ok(todoService.act(todoId, request, key));
     }
 
+    @InternalEndpoint
     @PutMapping({"/api/v1/internal/workbench/todos", "/api/internal/workbench/todos"})
     public ApiResponse<UnifiedTodoDtos.TodoView> upsert(
             @Valid @RequestBody(required = false) UnifiedTodoDtos.Upsert request) {
@@ -72,6 +74,7 @@ public class WorkbenchUnifiedController {
         return ApiResponse.ok(todoService.upsert(request));
     }
 
+    @InternalEndpoint
     @PutMapping({"/api/v1/internal/workbench/todos/{todoId}/status", "/api/internal/workbench/todos/{todoId}/status"})
     public ApiResponse<UnifiedTodoDtos.TodoView> syncStatus(
             @PathVariable String todoId,
@@ -82,6 +85,7 @@ public class WorkbenchUnifiedController {
         return ApiResponse.ok(todoService.syncStatus(todoId, request));
     }
 
+    @InternalEndpoint
     @GetMapping({"/api/v1/internal/workbench/todos/{todoId}", "/api/internal/workbench/todos/{todoId}"})
     public ApiResponse<UnifiedTodoDtos.TodoDetail> internalDetail(@PathVariable String todoId) {
         return ApiResponse.ok(todoService.detail(todoId));

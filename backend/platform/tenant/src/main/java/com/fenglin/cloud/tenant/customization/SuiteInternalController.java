@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.api.SuiteFactoryErrors;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.tenant.customization.CustomizationDtos.EffectiveConfig;
 
 /**
@@ -27,6 +28,7 @@ import com.fenglin.cloud.tenant.customization.CustomizationDtos.EffectiveConfig;
  */
 @Tag(name = "租户 · SuiteInternal")
 @RestController
+@InternalEndpoint
 public class SuiteInternalController {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
@@ -25,6 +26,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
  */
 @Tag(name = "供应链 · ScmInternal")
 @RestController
+@InternalEndpoint
 public class ScmInternalController {
 
     private final ScmInventoryService inventoryService;

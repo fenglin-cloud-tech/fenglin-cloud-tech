@@ -21,6 +21,7 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
@@ -31,6 +32,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
  */
 @Tag(name = "统一工作台 · WorkbenchSuiteInternal")
 @RestController
+@InternalEndpoint
 @RequestMapping({"/api/v1/internal/workbench/apps", "/api/internal/workbench/apps"})
 public class WorkbenchSuiteInternalController {
 

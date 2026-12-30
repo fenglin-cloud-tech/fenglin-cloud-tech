@@ -10,12 +10,14 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 
 /**
  * 内部事件入口：接收费用域审批通过事件，不通过用户端网关暴露。
  */
 @Tag(name = "财务 · FinEvent")
 @RestController
+@InternalEndpoint
 public class FinEventController {
 
     private final FinEventConsumer consumer;

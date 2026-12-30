@@ -27,6 +27,7 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.AuthenticatedEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.security.RequireUnit;
 import com.fenglin.cloud.common.tenant.TenantContext;
@@ -83,6 +84,7 @@ public class ExpenseController {
         return ApiResponse.ok(employeeService.view());
     }
 
+    @AuthenticatedEndpoint
     @GetMapping({"/api/v1/expense/meta", "/api/expense/meta"})
     public ApiResponse<Map<String, String>> meta() {
         return ApiResponse.ok(Map.of(

@@ -16,7 +16,9 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.AuthenticatedEndpoint;
 import com.fenglin.cloud.common.security.JwtService;
+import com.fenglin.cloud.common.security.PublicEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.iam.mfa.MfaService;
 
@@ -43,6 +45,7 @@ public class MfaController {
         this.auditClient = auditClient;
     }
 
+    @PublicEndpoint
     @PostMapping({"/api/v1/auth/mfa/enroll", "/api/auth/mfa/enroll"})
     public ApiResponse<IamDtos.MfaEnrollResponse> enroll(
             @Valid @RequestBody(required = false) IamDtos.MfaEnrollRequest request,
@@ -55,6 +58,7 @@ public class MfaController {
                 result.otpauthUri(), result.recoveryCodes()));
     }
 
+    @PublicEndpoint
     @PostMapping({"/api/v1/auth/mfa/activate", "/api/auth/mfa/activate"})
     public ApiResponse<Map<String, Object>> activate(@Valid @RequestBody IamDtos.MfaCodeRequest request,
                                                      HttpServletRequest http) {
@@ -65,6 +69,7 @@ public class MfaController {
         return ApiResponse.ok(Map.of("status", "ACTIVE", "mfaEnabled", true));
     }
 
+    @PublicEndpoint
     @PostMapping({"/api/v1/auth/mfa/verify", "/api/auth/mfa/verify"})
     public ApiResponse<IamDtos.LoginResponse> verify(@Valid @RequestBody IamDtos.MfaCodeRequest request,
                                                      HttpServletRequest http) {
@@ -75,6 +80,7 @@ public class MfaController {
                 authService.completeMfaLogin(request.mfaToken(), request.code(), ip(http)));
     }
 
+    @AuthenticatedEndpoint
     @GetMapping({"/api/v1/auth/mfa/status", "/api/auth/mfa/status"})
     public ApiResponse<Map<String, Object>> status() {
         String userId = requireUser();
@@ -86,6 +92,7 @@ public class MfaController {
                 "recoveryCodesLeft", status.recoveryCodesLeft()));
     }
 
+    @AuthenticatedEndpoint
     @PostMapping({"/api/v1/auth/mfa/disable", "/api/auth/mfa/disable"})
     public ApiResponse<Map<String, Object>> disable(@Valid @RequestBody IamDtos.MfaDisableRequest request,
                                                     HttpServletRequest http) {
@@ -96,6 +103,7 @@ public class MfaController {
         return ApiResponse.ok(Map.of("status", "DISABLED", "mfaEnabled", false));
     }
 
+    @AuthenticatedEndpoint
     @GetMapping({"/api/v1/auth/mfa/recovery-codes", "/api/auth/mfa/recovery-codes"})
     public ApiResponse<List<String>> recoveryCodesHint() {
         requireUser();

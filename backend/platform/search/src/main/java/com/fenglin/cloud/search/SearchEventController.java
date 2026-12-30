@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.InternalEndpoint;
 
 /**
  * 内部事件入口：由 Kafka/HTTP 事件适配器投递领域事件，不通过用户端网关暴露。
@@ -17,6 +18,7 @@ import com.fenglin.cloud.common.api.ApiResponse;
  */
 @Tag(name = "统一搜索 · SearchEvent")
 @RestController
+@InternalEndpoint
 public class SearchEventController {
 
     private final SearchIndexEventConsumer consumer;
