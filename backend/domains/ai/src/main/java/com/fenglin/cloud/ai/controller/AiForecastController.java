@@ -1,4 +1,4 @@
-package com.fenglin.cloud.ai;
+package com.fenglin.cloud.ai.controller;
 
 import java.util.List;
 
@@ -13,12 +13,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.fenglin.cloud.ai.AiDtos.ForecastAccuracy;
-import com.fenglin.cloud.ai.AiDtos.ForecastRunDetail;
-import com.fenglin.cloud.ai.AiDtos.ForecastRunPage;
-import com.fenglin.cloud.ai.AiDtos.ForecastRunRequest;
-import com.fenglin.cloud.ai.AiDtos.ModelProfile;
-import com.fenglin.cloud.ai.AiDtos.ModelProfileRequest;
+import com.fenglin.cloud.ai.dto.AiDtos.ForecastAccuracy;
+import com.fenglin.cloud.ai.dto.AiDtos.ForecastRunDetail;
+import com.fenglin.cloud.ai.dto.AiDtos.ForecastRunPage;
+import com.fenglin.cloud.ai.dto.AiDtos.ForecastRunRequest;
+import com.fenglin.cloud.ai.dto.AiDtos.ModelProfile;
+import com.fenglin.cloud.ai.dto.AiDtos.ModelProfileRequest;
+import com.fenglin.cloud.ai.service.AiForecastService;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 

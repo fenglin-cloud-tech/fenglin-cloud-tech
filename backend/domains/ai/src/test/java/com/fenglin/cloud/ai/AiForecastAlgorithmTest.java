@@ -6,11 +6,11 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.fenglin.cloud.ai.inference.ExponentialSmoothingAlgorithm;
-import com.fenglin.cloud.ai.inference.ForecastAlgorithm;
-import com.fenglin.cloud.ai.inference.ForecastEngine;
-import com.fenglin.cloud.ai.inference.LinearRegressionAlgorithm;
-import com.fenglin.cloud.ai.inference.MovingAverageAlgorithm;
+import com.fenglin.cloud.ai.inference.service.ForecastAlgorithm;
+import com.fenglin.cloud.ai.inference.service.ForecastEngine;
+import com.fenglin.cloud.ai.inference.service.impl.ExponentialSmoothingAlgorithm;
+import com.fenglin.cloud.ai.inference.service.impl.LinearRegressionAlgorithm;
+import com.fenglin.cloud.ai.inference.service.impl.MovingAverageAlgorithm;
 import com.fenglin.cloud.common.api.ApiException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

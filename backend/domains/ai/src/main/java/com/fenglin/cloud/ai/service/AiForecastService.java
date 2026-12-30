@@ -1,4 +1,4 @@
-package com.fenglin.cloud.ai;
+package com.fenglin.cloud.ai.service;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -11,17 +11,19 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fenglin.cloud.ai.AiDtos.BacktestSample;
-import com.fenglin.cloud.ai.AiDtos.ForecastAccuracy;
-import com.fenglin.cloud.ai.AiDtos.ForecastPoint;
-import com.fenglin.cloud.ai.AiDtos.ForecastRun;
-import com.fenglin.cloud.ai.AiDtos.ForecastRunDetail;
-import com.fenglin.cloud.ai.AiDtos.ForecastRunPage;
-import com.fenglin.cloud.ai.AiDtos.ForecastRunRequest;
-import com.fenglin.cloud.ai.AiDtos.ModelProfile;
-import com.fenglin.cloud.ai.AiDtos.ModelProfileRequest;
-import com.fenglin.cloud.ai.inference.ForecastAlgorithm;
-import com.fenglin.cloud.ai.inference.ForecastEngine;
+import com.fenglin.cloud.ai.dao.AiRepository;
+import com.fenglin.cloud.ai.dto.AiDtos.BacktestSample;
+import com.fenglin.cloud.ai.dto.AiDtos.ForecastAccuracy;
+import com.fenglin.cloud.ai.dto.AiDtos.ForecastPoint;
+import com.fenglin.cloud.ai.dto.AiDtos.ForecastRun;
+import com.fenglin.cloud.ai.dto.AiDtos.ForecastRunDetail;
+import com.fenglin.cloud.ai.dto.AiDtos.ForecastRunPage;
+import com.fenglin.cloud.ai.dto.AiDtos.ForecastRunRequest;
+import com.fenglin.cloud.ai.dto.AiDtos.ModelProfile;
+import com.fenglin.cloud.ai.dto.AiDtos.ModelProfileRequest;
+import com.fenglin.cloud.ai.event.AiTopics;
+import com.fenglin.cloud.ai.inference.service.ForecastAlgorithm;
+import com.fenglin.cloud.ai.inference.service.ForecastEngine;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;

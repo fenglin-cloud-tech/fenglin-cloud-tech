@@ -1,4 +1,4 @@
-package com.fenglin.cloud.ai.inference;
+package com.fenglin.cloud.ai.inference.service.impl;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.ai.inference.service.ChurnScoringModel;
 
 /**
  * 加权规则评分基线：活跃度、订单频次、金额下滑、投诉工单四维加权。

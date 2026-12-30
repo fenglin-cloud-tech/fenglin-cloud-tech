@@ -1,4 +1,4 @@
-package com.fenglin.cloud.ai.inference;
+package com.fenglin.cloud.ai.inference.service.impl;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -6,6 +6,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.ai.inference.service.ForecastAlgorithm;
+import com.fenglin.cloud.ai.inference.service.Statistics;
 
 /**
  * 一元线性回归基线：最小二乘拟合期间趋势并外推。

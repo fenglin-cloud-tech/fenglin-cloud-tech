@@ -1,4 +1,4 @@
-package com.fenglin.cloud.ai.inference;
+package com.fenglin.cloud.ai.inference.service.impl;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.ai.inference.service.ReviewModelAdvisor;
 
 /**
  * 规则加权建议基线：按命中项严重程度折算合规风险分（高 40 / 中 20 / 低 8，上限 100），

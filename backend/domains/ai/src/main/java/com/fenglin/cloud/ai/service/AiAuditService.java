@@ -1,4 +1,4 @@
-package com.fenglin.cloud.ai;
+package com.fenglin.cloud.ai.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -14,15 +14,17 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fenglin.cloud.ai.AiDtos.ReviewCase;
-import com.fenglin.cloud.ai.AiDtos.ReviewCaseDetail;
-import com.fenglin.cloud.ai.AiDtos.ReviewCasePage;
-import com.fenglin.cloud.ai.AiDtos.ReviewCaseRequest;
-import com.fenglin.cloud.ai.AiDtos.ReviewDecisionRequest;
-import com.fenglin.cloud.ai.AiDtos.ReviewFinding;
-import com.fenglin.cloud.ai.AiDtos.ReviewRule;
-import com.fenglin.cloud.ai.AiDtos.ReviewRuleRequest;
-import com.fenglin.cloud.ai.inference.ReviewModelAdvisor;
+import com.fenglin.cloud.ai.dao.AiRepository;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewCase;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewCaseDetail;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewCasePage;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewCaseRequest;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewDecisionRequest;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewFinding;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewRule;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewRuleRequest;
+import com.fenglin.cloud.ai.event.AiTopics;
+import com.fenglin.cloud.ai.inference.service.ReviewModelAdvisor;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;

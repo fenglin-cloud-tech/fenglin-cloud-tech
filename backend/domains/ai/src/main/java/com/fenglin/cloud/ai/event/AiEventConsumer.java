@@ -1,4 +1,4 @@
-package com.fenglin.cloud.ai;
+package com.fenglin.cloud.ai.event;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -11,7 +11,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fenglin.cloud.ai.AiDtos.EventIngestResult;
+import com.fenglin.cloud.ai.dao.AiRepository;
+import com.fenglin.cloud.ai.dto.AiDtos.EventIngestResult;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.EventEnvelope;
@@ -27,7 +28,7 @@ public class AiEventConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(AiEventConsumer.class);
 
-    static final String CONSUMER = "ai-metric-reference";
+    public static final String CONSUMER = "ai-metric-reference";
 
     private final AiRepository repository;
     private final IdempotentEventHandler idempotentEventHandler;

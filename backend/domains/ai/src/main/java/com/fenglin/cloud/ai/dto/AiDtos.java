@@ -1,4 +1,4 @@
-package com.fenglin.cloud.ai;
+package com.fenglin.cloud.ai.dto;
 
 import java.math.BigDecimal;
 import java.util.List;

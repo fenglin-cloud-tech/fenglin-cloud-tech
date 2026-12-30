@@ -1,4 +1,4 @@
-package com.fenglin.cloud.ai;
+package com.fenglin.cloud.ai.controller;
 
 import java.util.List;
 
@@ -13,12 +13,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.fenglin.cloud.ai.AiDtos.ReviewCaseDetail;
-import com.fenglin.cloud.ai.AiDtos.ReviewCasePage;
-import com.fenglin.cloud.ai.AiDtos.ReviewCaseRequest;
-import com.fenglin.cloud.ai.AiDtos.ReviewDecisionRequest;
-import com.fenglin.cloud.ai.AiDtos.ReviewRule;
-import com.fenglin.cloud.ai.AiDtos.ReviewRuleRequest;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewCaseDetail;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewCasePage;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewCaseRequest;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewDecisionRequest;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewRule;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewRuleRequest;
+import com.fenglin.cloud.ai.service.AiAuditService;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 

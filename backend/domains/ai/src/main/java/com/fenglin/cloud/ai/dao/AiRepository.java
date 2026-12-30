@@ -1,4 +1,4 @@
-package com.fenglin.cloud.ai;
+package com.fenglin.cloud.ai.dao;
 
 import java.math.BigDecimal;
 import java.sql.ResultSet;
@@ -18,22 +18,23 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-import com.fenglin.cloud.ai.AiDtos.AnomalyPoint;
-import com.fenglin.cloud.ai.AiDtos.AnswerCaliber;
-import com.fenglin.cloud.ai.AiDtos.AnswerSource;
-import com.fenglin.cloud.ai.AiDtos.AssistantAnswer;
-import com.fenglin.cloud.ai.AiDtos.BacktestSample;
-import com.fenglin.cloud.ai.AiDtos.CatalogEntry;
-import com.fenglin.cloud.ai.AiDtos.ChurnFeature;
-import com.fenglin.cloud.ai.AiDtos.ChurnScore;
-import com.fenglin.cloud.ai.AiDtos.ForecastPoint;
-import com.fenglin.cloud.ai.AiDtos.ForecastRun;
-import com.fenglin.cloud.ai.AiDtos.ModelProfile;
-import com.fenglin.cloud.ai.AiDtos.ReviewCase;
-import com.fenglin.cloud.ai.AiDtos.ReviewFinding;
-import com.fenglin.cloud.ai.AiDtos.ReviewRule;
-import com.fenglin.cloud.ai.AiDtos.RiskAlert;
-import com.fenglin.cloud.ai.inference.ForecastAlgorithm;
+import com.fenglin.cloud.ai.dto.AiDtos.AnomalyPoint;
+import com.fenglin.cloud.ai.dto.AiDtos.AnswerCaliber;
+import com.fenglin.cloud.ai.dto.AiDtos.AnswerSource;
+import com.fenglin.cloud.ai.dto.AiDtos.AssistantAnswer;
+import com.fenglin.cloud.ai.dto.AiDtos.BacktestSample;
+import com.fenglin.cloud.ai.dto.AiDtos.CatalogEntry;
+import com.fenglin.cloud.ai.dto.AiDtos.ChurnFeature;
+import com.fenglin.cloud.ai.dto.AiDtos.ChurnScore;
+import com.fenglin.cloud.ai.dto.AiDtos.ForecastPoint;
+import com.fenglin.cloud.ai.dto.AiDtos.ForecastRun;
+import com.fenglin.cloud.ai.dto.AiDtos.ModelProfile;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewCase;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewFinding;
+import com.fenglin.cloud.ai.dto.AiDtos.ReviewRule;
+import com.fenglin.cloud.ai.dto.AiDtos.RiskAlert;
+import com.fenglin.cloud.ai.inference.service.ForecastAlgorithm;
+import com.fenglin.cloud.ai.service.AiSupport;
 
 /**
  * 智能应用域数据访问：所有查询显式带 tenant_id，与 PostgreSQL RLS 形成双保险。

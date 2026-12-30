@@ -1,4 +1,4 @@
-package com.fenglin.cloud.ai;
+package com.fenglin.cloud.ai.controller;
 
 import java.util.List;
 
@@ -12,13 +12,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.fenglin.cloud.ai.AiDtos.AnomalyDetectRequest;
-import com.fenglin.cloud.ai.AiDtos.AnomalyDetection;
-import com.fenglin.cloud.ai.AiDtos.AnomalyPoint;
-import com.fenglin.cloud.ai.AiDtos.ChurnEvaluateRequest;
-import com.fenglin.cloud.ai.AiDtos.ChurnEvaluation;
-import com.fenglin.cloud.ai.AiDtos.ChurnScore;
-import com.fenglin.cloud.ai.AiDtos.RiskAlert;
+import com.fenglin.cloud.ai.dto.AiDtos.AnomalyDetectRequest;
+import com.fenglin.cloud.ai.dto.AiDtos.AnomalyDetection;
+import com.fenglin.cloud.ai.dto.AiDtos.AnomalyPoint;
+import com.fenglin.cloud.ai.dto.AiDtos.ChurnEvaluateRequest;
+import com.fenglin.cloud.ai.dto.AiDtos.ChurnEvaluation;
+import com.fenglin.cloud.ai.dto.AiDtos.ChurnScore;
+import com.fenglin.cloud.ai.dto.AiDtos.RiskAlert;
+import com.fenglin.cloud.ai.service.AiRiskService;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 

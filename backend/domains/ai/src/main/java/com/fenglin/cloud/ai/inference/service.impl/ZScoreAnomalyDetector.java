@@ -1,4 +1,4 @@
-package com.fenglin.cloud.ai.inference;
+package com.fenglin.cloud.ai.inference.service.impl;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -6,6 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.ai.inference.service.AnomalyDetector;
+import com.fenglin.cloud.ai.inference.service.ForecastAlgorithm;
+import com.fenglin.cloud.ai.inference.service.Statistics;
 
 /**
  * Z 分数离群点检测基线：以每期前 window 期为参照窗口，计算均值与样本标准差，

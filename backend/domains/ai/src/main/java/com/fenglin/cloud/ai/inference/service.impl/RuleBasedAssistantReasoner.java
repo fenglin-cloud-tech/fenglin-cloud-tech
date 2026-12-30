@@ -1,9 +1,11 @@
-package com.fenglin.cloud.ai.inference;
+package com.fenglin.cloud.ai.inference.service.impl;
 
 import java.math.BigDecimal;
 import java.util.Map;
 
 import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.ai.inference.service.AssistantReasoner;
 
 /**
  * 规则基线问答编排：关键词识别意图 + 固定模板填充已检索事实。

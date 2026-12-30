@@ -1,4 +1,4 @@
-package com.fenglin.cloud.ai;
+package com.fenglin.cloud.ai.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -13,17 +13,19 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fenglin.cloud.ai.AiDtos.AnomalyDetectRequest;
-import com.fenglin.cloud.ai.AiDtos.AnomalyDetection;
-import com.fenglin.cloud.ai.AiDtos.AnomalyPoint;
-import com.fenglin.cloud.ai.AiDtos.ChurnEvaluateRequest;
-import com.fenglin.cloud.ai.AiDtos.ChurnEvaluation;
-import com.fenglin.cloud.ai.AiDtos.ChurnFeature;
-import com.fenglin.cloud.ai.AiDtos.ChurnScore;
-import com.fenglin.cloud.ai.AiDtos.RiskAlert;
-import com.fenglin.cloud.ai.inference.AnomalyDetector;
-import com.fenglin.cloud.ai.inference.ChurnScoringModel;
-import com.fenglin.cloud.ai.inference.ForecastAlgorithm;
+import com.fenglin.cloud.ai.dao.AiRepository;
+import com.fenglin.cloud.ai.dto.AiDtos.AnomalyDetectRequest;
+import com.fenglin.cloud.ai.dto.AiDtos.AnomalyDetection;
+import com.fenglin.cloud.ai.dto.AiDtos.AnomalyPoint;
+import com.fenglin.cloud.ai.dto.AiDtos.ChurnEvaluateRequest;
+import com.fenglin.cloud.ai.dto.AiDtos.ChurnEvaluation;
+import com.fenglin.cloud.ai.dto.AiDtos.ChurnFeature;
+import com.fenglin.cloud.ai.dto.AiDtos.ChurnScore;
+import com.fenglin.cloud.ai.dto.AiDtos.RiskAlert;
+import com.fenglin.cloud.ai.event.AiTopics;
+import com.fenglin.cloud.ai.inference.service.AnomalyDetector;
+import com.fenglin.cloud.ai.inference.service.ChurnScoringModel;
+import com.fenglin.cloud.ai.inference.service.ForecastAlgorithm;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;

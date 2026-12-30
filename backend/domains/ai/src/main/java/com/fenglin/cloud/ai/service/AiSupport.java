@@ -1,4 +1,4 @@
-package com.fenglin.cloud.ai;
+package com.fenglin.cloud.ai.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -20,7 +20,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
 /**
  * 智能应用域通用工具：租户上下文、ID/编号生成、枚举校验、期间运算与数值归一。
  */
-final class AiSupport {
+public final class AiSupport {
 
     static final Set<String> TARGET_TYPES = Set.of("SALES", "CASHFLOW");
     static final Set<String> ALGORITHMS =
@@ -67,7 +67,7 @@ final class AiSupport {
         return tenantId;
     }
 
-    static String operatorId() {
+    public static String operatorId() {
         String userId = TenantContext.userId();
         return userId == null || userId.isBlank() ? "system" : userId;
     }
@@ -82,7 +82,7 @@ final class AiSupport {
         return prefix + YearMonth.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
     }
 
-    static String id(String prefix) {
+    public static String id(String prefix) {
         return prefix + "_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
     }
 
@@ -167,7 +167,7 @@ final class AiSupport {
         }
     }
 
-    static String iso(Timestamp timestamp) {
+    public static String iso(Timestamp timestamp) {
         return timestamp == null ? null : timestamp.toInstant().toString();
     }
 
