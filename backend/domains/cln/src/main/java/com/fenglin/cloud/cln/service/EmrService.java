@@ -1,4 +1,4 @@
-package com.fenglin.cloud.cln;
+package com.fenglin.cloud.cln.service;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -13,15 +13,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fenglin.cloud.cln.ClnDtos.Diagnosis;
-import com.fenglin.cloud.cln.ClnDtos.EmrAmendRequest;
-import com.fenglin.cloud.cln.ClnDtos.EmrCreateRequest;
-import com.fenglin.cloud.cln.ClnDtos.EmrDocumentView;
-import com.fenglin.cloud.cln.ClnDtos.EmrSignRequest;
-import com.fenglin.cloud.cln.ClnDtos.EmrTemplateView;
-import com.fenglin.cloud.cln.ClnDtos.EmrUpdateRequest;
-import com.fenglin.cloud.cln.ClnDtos.EmrVersionView;
-import com.fenglin.cloud.cln.ClnRows.VisitRow;
+import com.fenglin.cloud.cln.dao.ClnRows.VisitRow;
+import com.fenglin.cloud.cln.dto.ClnDtos.Diagnosis;
+import com.fenglin.cloud.cln.dto.ClnDtos.EmrAmendRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.EmrCreateRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.EmrDocumentView;
+import com.fenglin.cloud.cln.dto.ClnDtos.EmrSignRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.EmrTemplateView;
+import com.fenglin.cloud.cln.dto.ClnDtos.EmrUpdateRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.EmrVersionView;
+import com.fenglin.cloud.cln.event.ClnTopics;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 

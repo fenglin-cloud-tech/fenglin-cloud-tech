@@ -1,11 +1,12 @@
-package com.fenglin.cloud.cln;
+package com.fenglin.cloud.cln.controller;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.fenglin.cloud.cln.ClnOrgService.OrgOptions;
+import com.fenglin.cloud.cln.service.ClnOrgService;
+import com.fenglin.cloud.cln.service.ClnOrgService.OrgOptions;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 

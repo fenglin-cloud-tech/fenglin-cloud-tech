@@ -14,6 +14,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import com.fenglin.cloud.cln.service.PatientService;
+
 import static com.fenglin.cloud.cln.ClnTestSupport.asAll;
 import static com.fenglin.cloud.cln.ClnTestSupport.createPatient;
 import static com.fenglin.cloud.cln.ClnTestSupport.createSlot;

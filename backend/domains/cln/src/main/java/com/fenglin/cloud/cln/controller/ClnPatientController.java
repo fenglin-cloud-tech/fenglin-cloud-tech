@@ -1,4 +1,4 @@
-package com.fenglin.cloud.cln;
+package com.fenglin.cloud.cln.controller;
 
 import java.util.List;
 
@@ -14,18 +14,21 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.fenglin.cloud.cln.ClnDtos.PatientCreateRequest;
-import com.fenglin.cloud.cln.ClnDtos.PatientIdentifierRequest;
-import com.fenglin.cloud.cln.ClnDtos.PatientIdentifierView;
-import com.fenglin.cloud.cln.ClnDtos.PatientMatchRequest;
-import com.fenglin.cloud.cln.ClnDtos.PatientMatchResponse;
-import com.fenglin.cloud.cln.ClnDtos.PatientMergeRequest;
-import com.fenglin.cloud.cln.ClnDtos.PatientMergeResult;
-import com.fenglin.cloud.cln.ClnDtos.PatientPage;
-import com.fenglin.cloud.cln.ClnDtos.PatientSplitRequest;
-import com.fenglin.cloud.cln.ClnDtos.PatientUpdateRequest;
-import com.fenglin.cloud.cln.ClnDtos.PatientView;
-import com.fenglin.cloud.cln.ClnDtos.TimelineEntry;
+import com.fenglin.cloud.cln.dto.ClnDtos.PatientCreateRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.PatientIdentifierRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.PatientIdentifierView;
+import com.fenglin.cloud.cln.dto.ClnDtos.PatientMatchRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.PatientMatchResponse;
+import com.fenglin.cloud.cln.dto.ClnDtos.PatientMergeRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.PatientMergeResult;
+import com.fenglin.cloud.cln.dto.ClnDtos.PatientPage;
+import com.fenglin.cloud.cln.dto.ClnDtos.PatientSplitRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.PatientUpdateRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.PatientView;
+import com.fenglin.cloud.cln.dto.ClnDtos.TimelineEntry;
+import com.fenglin.cloud.cln.service.ClnIdempotency;
+import com.fenglin.cloud.cln.service.ClnSupport;
+import com.fenglin.cloud.cln.service.PatientService;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.cln;
+package com.fenglin.cloud.cln.controller;
 
 import java.util.List;
 
@@ -14,12 +14,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.fenglin.cloud.cln.ClnDtos.EmrAmendRequest;
-import com.fenglin.cloud.cln.ClnDtos.EmrCreateRequest;
-import com.fenglin.cloud.cln.ClnDtos.EmrDocumentView;
-import com.fenglin.cloud.cln.ClnDtos.EmrSignRequest;
-import com.fenglin.cloud.cln.ClnDtos.EmrTemplateView;
-import com.fenglin.cloud.cln.ClnDtos.EmrUpdateRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.EmrAmendRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.EmrCreateRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.EmrDocumentView;
+import com.fenglin.cloud.cln.dto.ClnDtos.EmrSignRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.EmrTemplateView;
+import com.fenglin.cloud.cln.dto.ClnDtos.EmrUpdateRequest;
+import com.fenglin.cloud.cln.service.ClnIdempotency;
+import com.fenglin.cloud.cln.service.ClnSupport;
+import com.fenglin.cloud.cln.service.EmrService;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 

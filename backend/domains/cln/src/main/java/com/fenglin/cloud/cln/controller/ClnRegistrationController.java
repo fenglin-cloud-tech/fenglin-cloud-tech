@@ -1,4 +1,4 @@
-package com.fenglin.cloud.cln;
+package com.fenglin.cloud.cln.controller;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -11,18 +11,22 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.fenglin.cloud.cln.ClnDtos.RegistrationCancelRequest;
-import com.fenglin.cloud.cln.ClnDtos.RegistrationCancelResult;
-import com.fenglin.cloud.cln.ClnDtos.RegistrationCreateRequest;
-import com.fenglin.cloud.cln.ClnDtos.RegistrationPage;
-import com.fenglin.cloud.cln.ClnDtos.RegistrationReassignRequest;
-import com.fenglin.cloud.cln.ClnDtos.RegistrationView;
-import com.fenglin.cloud.cln.ClnDtos.SlotBatchResult;
-import com.fenglin.cloud.cln.ClnDtos.SlotCloseRequest;
-import com.fenglin.cloud.cln.ClnDtos.SlotCreateRequest;
-import com.fenglin.cloud.cln.ClnDtos.SlotPage;
-import com.fenglin.cloud.cln.ClnDtos.SlotPublishRequest;
-import com.fenglin.cloud.cln.ClnDtos.SlotView;
+import com.fenglin.cloud.cln.dto.ClnDtos.RegistrationCancelRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.RegistrationCancelResult;
+import com.fenglin.cloud.cln.dto.ClnDtos.RegistrationCreateRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.RegistrationPage;
+import com.fenglin.cloud.cln.dto.ClnDtos.RegistrationReassignRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.RegistrationView;
+import com.fenglin.cloud.cln.dto.ClnDtos.SlotBatchResult;
+import com.fenglin.cloud.cln.dto.ClnDtos.SlotCloseRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.SlotCreateRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.SlotPage;
+import com.fenglin.cloud.cln.dto.ClnDtos.SlotPublishRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.SlotView;
+import com.fenglin.cloud.cln.service.ClnIdempotency;
+import com.fenglin.cloud.cln.service.ClnSupport;
+import com.fenglin.cloud.cln.service.RegistrationService;
+import com.fenglin.cloud.cln.service.ScheduleService;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 

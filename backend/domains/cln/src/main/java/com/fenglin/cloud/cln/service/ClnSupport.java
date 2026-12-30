@@ -1,4 +1,4 @@
-package com.fenglin.cloud.cln;
+package com.fenglin.cloud.cln.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -26,7 +26,7 @@ import com.fenglin.cloud.common.tenant.TenantContext;
 /**
  * 临床域通用校验与取值口径：枚举、金额精度、分页、数据范围（院区）与操作人。
  */
-final class ClnSupport {
+public final class ClnSupport {
 
     static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
 
@@ -249,7 +249,7 @@ final class ClnSupport {
     }
 
     /** 写接口要求 Idempotency-Key（契约 required: true）。 */
-    static String idempotencyKey(String headerValue) {
+    public static String idempotencyKey(String headerValue) {
         String trimmed = trimToNull(headerValue);
         if (trimmed == null) {
             throw ApiException.badRequest("缺少 Idempotency-Key 幂等键");

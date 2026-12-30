@@ -1,4 +1,4 @@
-package com.fenglin.cloud.cln;
+package com.fenglin.cloud.cln.controller;
 
 import java.util.Map;
 
@@ -13,18 +13,21 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.fenglin.cloud.cln.ClnDtos.CheckInResult;
-import com.fenglin.cloud.cln.ClnDtos.QueueSkipRequest;
-import com.fenglin.cloud.cln.ClnDtos.QueueTicketView;
-import com.fenglin.cloud.cln.ClnDtos.QueueView;
-import com.fenglin.cloud.cln.ClnDtos.TriageRequest;
-import com.fenglin.cloud.cln.ClnDtos.TriageView;
-import com.fenglin.cloud.cln.ClnDtos.VisitFinishRequest;
-import com.fenglin.cloud.cln.ClnDtos.VisitFinishResult;
-import com.fenglin.cloud.cln.ClnDtos.VisitPage;
-import com.fenglin.cloud.cln.ClnDtos.VisitStartRequest;
-import com.fenglin.cloud.cln.ClnDtos.VisitTransferRequest;
-import com.fenglin.cloud.cln.ClnDtos.VisitView;
+import com.fenglin.cloud.cln.dto.ClnDtos.CheckInResult;
+import com.fenglin.cloud.cln.dto.ClnDtos.QueueSkipRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.QueueTicketView;
+import com.fenglin.cloud.cln.dto.ClnDtos.QueueView;
+import com.fenglin.cloud.cln.dto.ClnDtos.TriageRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.TriageView;
+import com.fenglin.cloud.cln.dto.ClnDtos.VisitFinishRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.VisitFinishResult;
+import com.fenglin.cloud.cln.dto.ClnDtos.VisitPage;
+import com.fenglin.cloud.cln.dto.ClnDtos.VisitStartRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.VisitTransferRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.VisitView;
+import com.fenglin.cloud.cln.service.ClnIdempotency;
+import com.fenglin.cloud.cln.service.ClnSupport;
+import com.fenglin.cloud.cln.service.VisitService;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 

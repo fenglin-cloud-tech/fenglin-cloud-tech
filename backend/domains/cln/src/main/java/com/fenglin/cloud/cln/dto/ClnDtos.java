@@ -1,4 +1,4 @@
-package com.fenglin.cloud.cln;
+package com.fenglin.cloud.cln.dto;
 
 import java.math.BigDecimal;
 import java.util.List;

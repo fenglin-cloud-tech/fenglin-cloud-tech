@@ -1,4 +1,4 @@
-package com.fenglin.cloud.cln;
+package com.fenglin.cloud.cln.controller;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -8,13 +8,16 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.fenglin.cloud.cln.ClnDtos.HisPatientRequest;
-import com.fenglin.cloud.cln.ClnDtos.LisResultAck;
-import com.fenglin.cloud.cln.ClnDtos.LisResultRequest;
-import com.fenglin.cloud.cln.ClnDtos.LisSpecimenRequest;
-import com.fenglin.cloud.cln.ClnDtos.PacsReportRequest;
-import com.fenglin.cloud.cln.ClnDtos.PacsStudyRequest;
-import com.fenglin.cloud.cln.ClnDtos.PatientView;
+import com.fenglin.cloud.cln.dto.ClnDtos.HisPatientRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.LisResultAck;
+import com.fenglin.cloud.cln.dto.ClnDtos.LisResultRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.LisSpecimenRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.PacsReportRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.PacsStudyRequest;
+import com.fenglin.cloud.cln.dto.ClnDtos.PatientView;
+import com.fenglin.cloud.cln.service.ClnIdempotency;
+import com.fenglin.cloud.cln.service.ClnSupport;
+import com.fenglin.cloud.cln.service.OrderService;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 
