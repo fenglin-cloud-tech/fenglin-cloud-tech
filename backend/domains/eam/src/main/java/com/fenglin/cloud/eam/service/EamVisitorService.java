@@ -26,7 +26,7 @@ import com.fenglin.cloud.eam.dto.EamFacilityDtos.Visitor;
 import com.fenglin.cloud.eam.dto.EamFacilityDtos.VisitorPage;
 import com.fenglin.cloud.eam.dto.EamFacilityDtos.VisitorRequest;
 import com.fenglin.cloud.eam.event.EamTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 访客预约与登记放行：预约 → 登记发证 → 闸机放行 → 离场，形成完整访客轨迹。

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.event;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -14,6 +14,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+
+import com.fenglin.cloud.eventbus.dao.OutboxStore;
+import com.fenglin.cloud.eventbus.service.OutboxMessage;
 
 /**
  * Outbox 中继：**单个领取线程 + N 个按租户分片的投递线程**，批量领取、批量标记已发送。

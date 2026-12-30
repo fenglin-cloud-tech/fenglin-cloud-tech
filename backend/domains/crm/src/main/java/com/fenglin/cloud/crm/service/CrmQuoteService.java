@@ -30,7 +30,7 @@ import com.fenglin.cloud.crm.dto.CrmDtos.QuoteLineInput;
 import com.fenglin.cloud.crm.dto.CrmDtos.QuotePage;
 import com.fenglin.cloud.crm.dto.CrmDtos.QuoteRequest;
 import com.fenglin.cloud.crm.event.CrmTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 报价管理：多版本报价单、行项目、折扣与审批、转销售合同。

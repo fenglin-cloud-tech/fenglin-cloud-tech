@@ -31,7 +31,7 @@ import com.fenglin.cloud.common.security.AuthenticatedEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.security.RequireUnit;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 import com.fenglin.cloud.expense.service.EmployeeProjectionService;
 import com.fenglin.cloud.expense.service.ExpenseEmployeeService;
 import com.fenglin.cloud.expense.service.ExpenseIntegrationClient;

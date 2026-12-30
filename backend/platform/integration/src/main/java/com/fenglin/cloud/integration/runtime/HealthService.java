@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 import com.fenglin.cloud.integration.adapter.AdapterException;
 import com.fenglin.cloud.integration.adapter.AdapterModels.ProbeRequest;
 import com.fenglin.cloud.integration.adapter.AdapterRegistry;

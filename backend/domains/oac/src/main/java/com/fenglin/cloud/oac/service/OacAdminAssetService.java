@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 行政资产领用（OAC → EAM）：OAC 只做申请单与 EAM 单据引用，不复制资产台账。

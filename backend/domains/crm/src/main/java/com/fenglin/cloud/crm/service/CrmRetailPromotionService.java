@@ -34,7 +34,7 @@ import com.fenglin.cloud.crm.dto.CrmRetailDtos.PromotionRequest;
 import com.fenglin.cloud.crm.dto.CrmRetailDtos.PromotionRule;
 import com.fenglin.cloud.crm.dto.CrmRetailDtos.PromotionRuleInput;
 import com.fenglin.cloud.crm.event.CrmTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 促销、价格与优惠分摊引擎。

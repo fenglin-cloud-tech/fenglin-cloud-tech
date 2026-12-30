@@ -37,7 +37,7 @@ import com.fenglin.cloud.cln.dto.ClnDtos.VisitStartRequest;
 import com.fenglin.cloud.cln.dto.ClnDtos.VisitTransferRequest;
 import com.fenglin.cloud.cln.dto.ClnDtos.VisitView;
 import com.fenglin.cloud.cln.event.ClnTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 签到、分诊、叫号与接诊（CLN-V02b）。

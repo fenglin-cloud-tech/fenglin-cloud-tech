@@ -16,7 +16,7 @@ import com.fenglin.cloud.eam.dto.EamDtos.IssueRequest;
 import com.fenglin.cloud.eam.dto.EamFacilityDtos;
 import com.fenglin.cloud.eam.dto.EamFacilityDtos.WorkOrderRequest;
 import com.fenglin.cloud.eam.event.EamTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * OAC 转 EAM 的内部编排：报修单转物业工单、资产领用转外部发放记录。

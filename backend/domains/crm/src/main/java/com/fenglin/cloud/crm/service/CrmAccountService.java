@@ -29,7 +29,7 @@ import com.fenglin.cloud.crm.dto.CrmDtos.ActivityRequest;
 import com.fenglin.cloud.crm.dto.CrmDtos.Contact;
 import com.fenglin.cloud.crm.dto.CrmDtos.ContactRequest;
 import com.fenglin.cloud.crm.event.CrmTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 客户主数据：客户档案（行业/规模/区域/等级/负责人/上级集团/标签/地址/银行）、联系人、

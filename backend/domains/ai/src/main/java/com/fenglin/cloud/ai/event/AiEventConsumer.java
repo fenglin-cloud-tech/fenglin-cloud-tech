@@ -15,8 +15,8 @@ import com.fenglin.cloud.ai.dao.AiRepository;
 import com.fenglin.cloud.ai.dto.AiDtos.EventIngestResult;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.EventEnvelope;
-import com.fenglin.cloud.eventbus.IdempotentEventHandler;
+import com.fenglin.cloud.eventbus.service.EventEnvelope;
+import com.fenglin.cloud.eventbus.service.IdempotentEventHandler;
 
 /**
  * 智能应用域事件消费：把数据域指标口径变更投影为指标引用（编码/版本），

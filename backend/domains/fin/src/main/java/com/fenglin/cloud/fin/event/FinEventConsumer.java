@@ -22,8 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.EventEnvelope;
-import com.fenglin.cloud.eventbus.IdempotentEventHandler;
+import com.fenglin.cloud.eventbus.service.EventEnvelope;
+import com.fenglin.cloud.eventbus.service.IdempotentEventHandler;
 import com.fenglin.cloud.fin.dto.FinDtos.Voucher;
 import com.fenglin.cloud.fin.service.FinCrossDomainService;
 import com.fenglin.cloud.fin.service.FinSupport;

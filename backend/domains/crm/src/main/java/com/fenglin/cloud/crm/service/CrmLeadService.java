@@ -32,7 +32,7 @@ import com.fenglin.cloud.crm.dto.CrmDtos.LeadRequest;
 import com.fenglin.cloud.crm.dto.CrmDtos.Opportunity;
 import com.fenglin.cloud.crm.dto.CrmDtos.OpportunityRequest;
 import com.fenglin.cloud.crm.event.CrmTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 线索管理：来源/状态/负责人，确认有效后转化为客户与商机。

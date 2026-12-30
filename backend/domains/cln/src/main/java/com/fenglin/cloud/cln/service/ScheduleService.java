@@ -26,7 +26,7 @@ import com.fenglin.cloud.cln.dto.ClnDtos.SlotPage;
 import com.fenglin.cloud.cln.dto.ClnDtos.SlotView;
 import com.fenglin.cloud.cln.event.ClnTopics;
 import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 号源（排班产出）管理：按院区/科室/医生/日期/时段维护名额，支持批量发布与停诊。

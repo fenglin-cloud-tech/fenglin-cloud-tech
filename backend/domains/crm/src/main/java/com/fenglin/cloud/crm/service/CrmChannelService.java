@@ -48,7 +48,7 @@ import com.fenglin.cloud.crm.dto.CrmChannelDtos.Settlement;
 import com.fenglin.cloud.crm.dto.CrmChannelDtos.SettlementRequest;
 import com.fenglin.cloud.crm.dto.CrmChannelDtos.SuspendRequest;
 import com.fenglin.cloud.crm.event.CrmTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 渠道与经销：经销商准入与等级、渠道政策与价格、返利规则与结算、渠道订单（独立单据，

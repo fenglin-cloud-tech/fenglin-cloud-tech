@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.event;
 
 import java.time.Instant;
 import java.util.ArrayList;

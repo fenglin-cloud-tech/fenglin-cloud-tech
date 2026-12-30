@@ -35,7 +35,7 @@ import com.fenglin.cloud.crm.dto.CrmMarketingDtos.MemberRequest;
 import com.fenglin.cloud.crm.dto.CrmMarketingDtos.PointsLedgerEntry;
 import com.fenglin.cloud.crm.dto.CrmMarketingDtos.PointsRequest;
 import com.fenglin.cloud.crm.event.CrmTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 会员档案、等级、积分台账与优惠券。

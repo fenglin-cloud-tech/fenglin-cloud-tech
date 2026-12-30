@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.config;
 
 import java.time.Duration;
 
@@ -16,6 +16,19 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.eventbus.dao.OutboxStore;
+import com.fenglin.cloud.eventbus.dao.ProcessedEventStore;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.OutboxDispatcher;
+import com.fenglin.cloud.eventbus.event.OutboxRelay;
+import com.fenglin.cloud.eventbus.event.RoutingOutboxDispatcher;
+import com.fenglin.cloud.eventbus.service.AuditEventDispatcher;
+import com.fenglin.cloud.eventbus.service.EventTransport;
+import com.fenglin.cloud.eventbus.service.IdempotentEventHandler;
+import com.fenglin.cloud.eventbus.service.OutboxAuditClient;
+import com.fenglin.cloud.eventbus.service.impl.HttpEventTransport;
+import com.fenglin.cloud.eventbus.service.impl.KafkaEventTransport;
+import com.fenglin.cloud.eventbus.service.impl.LoggingEventTransport;
 
 /**
  * 事件总线自动装配：引入 fl-eventbus 的服务自动获得 Outbox、中继与审计客户端，

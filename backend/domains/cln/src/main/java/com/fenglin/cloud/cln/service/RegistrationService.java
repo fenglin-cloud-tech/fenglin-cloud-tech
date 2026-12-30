@@ -31,8 +31,8 @@ import com.fenglin.cloud.cln.dto.ClnDtos.RegistrationPage;
 import com.fenglin.cloud.cln.dto.ClnDtos.RegistrationReassignRequest;
 import com.fenglin.cloud.cln.dto.ClnDtos.RegistrationView;
 import com.fenglin.cloud.cln.event.ClnTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.eventbus.SearchIndexEvents;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.SearchIndexEvents;
 
 /**
  * 号源挂号（CLN-V02a）：窗口/自助/线上多渠道挂号、退号与改约。

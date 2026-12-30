@@ -19,8 +19,8 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.EventEnvelope;
-import com.fenglin.cloud.eventbus.IdempotentEventHandler;
+import com.fenglin.cloud.eventbus.service.EventEnvelope;
+import com.fenglin.cloud.eventbus.service.IdempotentEventHandler;
 
 /** OAC 内部事件入口：消费 EAM 工单关闭/资产领用事件，回写行政单据状态。 */
 @Tag(name = "协同办公 · OacEvent")

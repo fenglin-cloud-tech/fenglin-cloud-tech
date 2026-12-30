@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.event;
 
 /**
  * Outbox 追加完成事件：用于在事务提交后立即触发一次内联投递，

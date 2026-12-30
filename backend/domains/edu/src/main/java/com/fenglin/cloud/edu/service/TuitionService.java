@@ -42,7 +42,7 @@ import com.fenglin.cloud.edu.dto.TuitionDtos.ReductionRequest;
 import com.fenglin.cloud.edu.dto.TuitionDtos.RefundQuoteRequest;
 import com.fenglin.cloud.edu.dto.TuitionDtos.RefundRequest;
 import com.fenglin.cloud.edu.event.EduTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 教育收费与退费（FIN-V02）：收费项目、学期账单与批量出账、缴费与票据、减免、退费试算/审批/打款、欠费账龄。

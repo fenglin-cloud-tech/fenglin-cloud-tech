@@ -31,8 +31,8 @@ import com.fenglin.cloud.edu.dto.StudentDtos.StudentUpdateRequest;
 import com.fenglin.cloud.edu.dto.StudentDtos.TermRegisterBatchRequest;
 import com.fenglin.cloud.edu.dto.StudentDtos.TermRegisterRequest;
 import com.fenglin.cloud.edu.event.EduTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.eventbus.SearchIndexEvents;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.SearchIndexEvents;
 
 /**
  * 学籍与异动（EDU-V02）：学生档案、学期学籍快照、学期注册、异动审批与生效、毕业审核、学籍统计。

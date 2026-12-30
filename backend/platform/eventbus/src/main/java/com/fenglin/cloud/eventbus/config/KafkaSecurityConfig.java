@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.config;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

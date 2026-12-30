@@ -31,7 +31,7 @@ import com.fenglin.cloud.eam.dto.EamFacilityDtos.CancelRequest;
 import com.fenglin.cloud.eam.dto.EamFacilityDtos.MeetingRoom;
 import com.fenglin.cloud.eam.dto.EamFacilityDtos.MeetingRoomRequest;
 import com.fenglin.cloud.eam.event.EamTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 会议室与预约：会议室台账、预约规则（开放时段/时长/提前天数/周末）与冲突校验。

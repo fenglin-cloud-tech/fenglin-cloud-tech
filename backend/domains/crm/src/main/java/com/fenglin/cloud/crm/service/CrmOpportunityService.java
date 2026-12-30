@@ -30,7 +30,7 @@ import com.fenglin.cloud.crm.dto.CrmDtos.PipelineStage;
 import com.fenglin.cloud.crm.dto.CrmDtos.StageRequest;
 import com.fenglin.cloud.crm.dto.CrmDtos.WinRequest;
 import com.fenglin.cloud.crm.event.CrmTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 商机管理：阶段（资格/方案/谈判/赢单/输单）、金额、概率与预测金额、赢输原因、竞争对手。

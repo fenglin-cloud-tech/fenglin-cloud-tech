@@ -54,8 +54,8 @@ import com.fenglin.cloud.crm.dto.CrmRetailDtos.ShiftRequest;
 import com.fenglin.cloud.crm.dto.CrmRetailDtos.Store;
 import com.fenglin.cloud.crm.dto.CrmRetailDtos.StoreRequest;
 import com.fenglin.cloud.crm.event.CrmTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.eventbus.SearchIndexEvents;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.SearchIndexEvents;
 
 /**
  * POS 收银与门店日结：门店/收银台、开班交班、POS 订单、聚合支付、退款冲正与日结。

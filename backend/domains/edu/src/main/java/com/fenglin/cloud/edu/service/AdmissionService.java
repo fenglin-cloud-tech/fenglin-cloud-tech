@@ -36,7 +36,7 @@ import com.fenglin.cloud.edu.dto.AdmissionDtos.PlanRequest;
 import com.fenglin.cloud.edu.dto.AdmissionDtos.ReviewRequest;
 import com.fenglin.cloud.edu.dto.StudentDtos.StudentRequest;
 import com.fenglin.cloud.edu.event.EduTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 招生与录取（EDU-V03）：招生计划、报名与审核、入学考试、录取通知、缴费确认、报到注册、招生漏斗。

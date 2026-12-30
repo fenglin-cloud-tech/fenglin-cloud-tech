@@ -1,10 +1,12 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.event;
 
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
 import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.eventbus.dao.OutboxStore;
+import com.fenglin.cloud.eventbus.service.EventEnvelope;
 
 /**
  * 领域事件发布入口：业务服务通过它写入 Outbox，由中继投递到 Kafka 或本地日志适配器。

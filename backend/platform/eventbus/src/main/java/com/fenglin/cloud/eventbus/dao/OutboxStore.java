@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.dao;
 
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -15,6 +15,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
+
+import com.fenglin.cloud.eventbus.event.OutboxAppendedEvent;
+import com.fenglin.cloud.eventbus.service.EventEnvelope;
+import com.fenglin.cloud.eventbus.service.OutboxMessage;
 
 /**
  * 本地事务性 Outbox 存储：业务写入与事件写入同库同事务，
@@ -162,7 +166,7 @@ public class OutboxStore {
     }
 
     /** 与 PostgreSQL {@code MOD(ABS(HASHTEXT(tenant_id)), N)} 等价的分片函数（非 PG 方言使用）。 */
-    static int shardOf(String tenantId, int shards) {
+    public static int shardOf(String tenantId, int shards) {
         return Math.floorMod(tenantId == null ? 0 : tenantId.hashCode(), Math.max(1, shards));
     }
 

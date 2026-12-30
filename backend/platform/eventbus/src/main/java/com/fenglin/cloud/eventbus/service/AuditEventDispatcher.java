@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.service;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -78,7 +78,7 @@ public class AuditEventDispatcher {
                 .toBodilessEntity();
     }
 
-    String auditPayload(String envelopeJson) throws JsonProcessingException {
+    public String auditPayload(String envelopeJson) throws JsonProcessingException {
         JsonNode root = objectMapper.readTree(envelopeJson);
         JsonNode payload = root.path("payload");
         try {

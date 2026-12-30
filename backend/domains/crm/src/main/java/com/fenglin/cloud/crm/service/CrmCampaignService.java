@@ -39,7 +39,7 @@ import com.fenglin.cloud.crm.dto.CrmMarketingDtos.MetricRequest;
 import com.fenglin.cloud.crm.dto.CrmMarketingDtos.Segment;
 import com.fenglin.cloud.crm.dto.CrmMarketingDtos.SegmentRequest;
 import com.fenglin.cloud.crm.event.CrmTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 营销活动、客群分群、活动成员、ROI 指标与营销事件。

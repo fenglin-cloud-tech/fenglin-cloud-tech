@@ -24,7 +24,7 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 import com.fenglin.cloud.workbench.dao.WorkbenchRepository;
 import com.fenglin.cloud.workbench.dao.WorkbenchRepository.ActivityRow;
 import com.fenglin.cloud.workbench.dao.WorkbenchRepository.AppRow;

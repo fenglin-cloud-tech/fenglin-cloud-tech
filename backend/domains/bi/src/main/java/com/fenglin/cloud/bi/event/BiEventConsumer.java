@@ -14,8 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.fenglin.cloud.bi.dao.BiRepository;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.EventEnvelope;
-import com.fenglin.cloud.eventbus.IdempotentEventHandler;
+import com.fenglin.cloud.eventbus.service.EventEnvelope;
+import com.fenglin.cloud.eventbus.service.IdempotentEventHandler;
 
 /**
  * 数据域事件消费：把指标口径变更投影到指标目录读模型。

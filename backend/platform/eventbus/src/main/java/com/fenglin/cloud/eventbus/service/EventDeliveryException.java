@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.service;
 
 /**
  * 事件投递失败（传输层重试语义）：由事件传输适配器抛出，Outbox 中继据此退避重投。

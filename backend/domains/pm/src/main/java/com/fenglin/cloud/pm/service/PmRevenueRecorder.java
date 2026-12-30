@@ -10,7 +10,7 @@ import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 import com.fenglin.cloud.pm.dao.PmRepository;
 import com.fenglin.cloud.pm.dao.PmRepository.ProjectRow;
 import com.fenglin.cloud.pm.dao.PmRepository.RevenueRow;

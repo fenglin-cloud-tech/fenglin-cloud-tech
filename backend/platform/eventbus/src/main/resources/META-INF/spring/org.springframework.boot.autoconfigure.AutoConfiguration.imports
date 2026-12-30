@@ -1,1 +1,1 @@
-com.fenglin.cloud.eventbus.FlEventBusAutoConfiguration
+com.fenglin.cloud.eventbus.config.FlEventBusAutoConfiguration

@@ -30,7 +30,7 @@ import com.fenglin.cloud.eam.dto.EamDtos.DepreciationRun;
 import com.fenglin.cloud.eam.dto.EamDtos.DepreciationRunPage;
 import com.fenglin.cloud.eam.dto.EamDtos.DepreciationRunRequest;
 import com.fenglin.cloud.eam.event.EamTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 固定资产折旧：直线法与双倍余额递减法、残值率、使用年限、月度计提、折旧明细，

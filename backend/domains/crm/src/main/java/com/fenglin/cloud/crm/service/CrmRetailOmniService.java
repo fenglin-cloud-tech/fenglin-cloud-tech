@@ -42,7 +42,7 @@ import com.fenglin.cloud.crm.dto.CrmRetailDtos.OmniSplitInput;
 import com.fenglin.cloud.crm.dto.CrmRetailDtos.OmniSplitLineInput;
 import com.fenglin.cloud.crm.dto.CrmRetailDtos.OmniSplitRequest;
 import com.fenglin.cloud.crm.event.CrmTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 全渠道订单中心：渠道接入、门店路由、拆单、锁库履约与自提核销。

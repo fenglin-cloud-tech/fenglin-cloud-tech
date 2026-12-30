@@ -13,8 +13,8 @@ import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.edu.dao.EduRows;
 import com.fenglin.cloud.edu.dto.AdmissionDtos;
 import com.fenglin.cloud.edu.service.AdmissionService;
-import com.fenglin.cloud.eventbus.EventEnvelope;
-import com.fenglin.cloud.eventbus.IdempotentEventHandler;
+import com.fenglin.cloud.eventbus.service.EventEnvelope;
+import com.fenglin.cloud.eventbus.service.IdempotentEventHandler;
 
 /**
  * EDU 对 FIN 教育事件的消费：缴费到账驱动录取确认、退费打款驱动录取撤回/名额回退。

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.dao;
 
 import java.sql.Timestamp;
 import java.time.Instant;

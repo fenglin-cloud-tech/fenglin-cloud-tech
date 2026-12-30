@@ -1,10 +1,12 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.service;
 
 import java.util.function.Consumer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.fenglin.cloud.eventbus.dao.ProcessedEventStore;
 
 /**
  * 幂等消费处理器：先查重，再按配置重试执行，成功后落消费记录。

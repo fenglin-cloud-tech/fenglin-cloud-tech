@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.service.impl;
 
 import java.util.ArrayList;
 import java.util.Deque;
@@ -7,6 +7,9 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.fenglin.cloud.eventbus.service.EventTransport;
+import com.fenglin.cloud.eventbus.service.OutboxMessage;
 
 /**
  * 本地事件总线适配器：写入日志并保留最近 N 条事件，便于本地联调与测试断言。

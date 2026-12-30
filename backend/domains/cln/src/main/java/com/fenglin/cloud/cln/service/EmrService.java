@@ -24,7 +24,7 @@ import com.fenglin.cloud.cln.dto.ClnDtos.EmrUpdateRequest;
 import com.fenglin.cloud.cln.dto.ClnDtos.EmrVersionView;
 import com.fenglin.cloud.cln.event.ClnTopics;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 门诊电子病历（CLN-V03）：按模板书写、草稿版本化、签名不可篡改、签名后仅可修订。

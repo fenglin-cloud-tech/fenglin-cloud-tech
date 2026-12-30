@@ -41,8 +41,8 @@ import com.fenglin.cloud.cln.event.ClnTopics;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.eventbus.SearchIndexEvents;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.SearchIndexEvents;
 
 /**
  * 患者主索引（EMPI）：建档查重、强弱匹配、合并/拆分与标识管理。

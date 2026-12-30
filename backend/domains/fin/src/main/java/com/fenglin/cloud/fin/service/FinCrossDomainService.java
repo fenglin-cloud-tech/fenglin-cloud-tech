@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 import com.fenglin.cloud.fin.dto.FinArapDtos;
 import com.fenglin.cloud.fin.dto.FinArapDtos.AllocationLineRequest;
 import com.fenglin.cloud.fin.dto.FinArapDtos.AllocationRequest;

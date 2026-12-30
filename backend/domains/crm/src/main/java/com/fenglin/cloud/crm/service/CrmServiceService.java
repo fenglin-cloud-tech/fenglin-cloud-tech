@@ -49,7 +49,7 @@ import com.fenglin.cloud.crm.dto.CrmServiceDtos.ServiceRequest;
 import com.fenglin.cloud.crm.dto.CrmServiceDtos.ServiceRequestPage;
 import com.fenglin.cloud.crm.dto.CrmServiceDtos.SlaView;
 import com.fenglin.cloud.crm.event.CrmTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 售后服务与工单：服务请求受理、派单与工程师、SLA 计时与升级、备件领用、服务记录与回访、

@@ -1,4 +1,8 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.event;
+
+import com.fenglin.cloud.eventbus.service.AuditEventDispatcher;
+import com.fenglin.cloud.eventbus.service.EventTransport;
+import com.fenglin.cloud.eventbus.service.OutboxMessage;
 
 /**
  * 按 topic 路由：fl.audit.* 投递审计中心，其余走事件总线传输适配器。

@@ -13,7 +13,7 @@ import java.util.function.Function;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 import com.fenglin.cloud.oac.dto.OacDtos.Option;
 import com.fenglin.cloud.oac.event.OacTopics;
 

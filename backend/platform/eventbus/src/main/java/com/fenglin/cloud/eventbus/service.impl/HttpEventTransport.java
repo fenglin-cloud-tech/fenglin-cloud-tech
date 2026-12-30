@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.service.impl;
 
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
@@ -13,6 +13,8 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
+import com.fenglin.cloud.eventbus.service.EventTransport;
+import com.fenglin.cloud.eventbus.service.OutboxMessage;
 
 /**
  * 本地/私有化 HTTP 事件总线适配器：把 Outbox 中的事件信封投递到订阅方内部事件端点，

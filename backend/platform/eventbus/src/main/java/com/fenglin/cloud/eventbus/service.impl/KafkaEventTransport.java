@@ -1,4 +1,4 @@
-package com.fenglin.cloud.eventbus;
+package com.fenglin.cloud.eventbus.service.impl;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -10,6 +10,11 @@ import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.serialization.StringSerializer;
+
+import com.fenglin.cloud.eventbus.config.KafkaSecurityConfig;
+import com.fenglin.cloud.eventbus.service.EventDeliveryException;
+import com.fenglin.cloud.eventbus.service.EventTransport;
+import com.fenglin.cloud.eventbus.service.OutboxMessage;
 
 /**
  * Kafka 事件总线适配器。同步等待 broker ack，失败抛出异常交给 Outbox 重试，
@@ -34,11 +39,11 @@ public class KafkaEventTransport implements EventTransport, AutoCloseable {
                 securityProps));
     }
 
-    static Map<String, Object> producerConfig(String bootstrapServers, String clientId) {
+    public static Map<String, Object> producerConfig(String bootstrapServers, String clientId) {
         return producerConfig(bootstrapServers, clientId, Map.of());
     }
 
-    static Map<String, Object> producerConfig(String bootstrapServers, String clientId,
+    public static Map<String, Object> producerConfig(String bootstrapServers, String clientId,
                                               Map<String, String> securityProps) {
         Map<String, Object> config = new HashMap<>();
         config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);

@@ -37,7 +37,7 @@ import com.fenglin.cloud.crm.dto.CrmDtos.InstallmentInput;
 import com.fenglin.cloud.crm.dto.CrmDtos.Term;
 import com.fenglin.cloud.crm.dto.CrmDtos.TermInput;
 import com.fenglin.cloud.crm.event.CrmTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 销售合同：条款、金额、分期与状态，可选关联 GRC 合同（仅保存 {@code grcContractId}）。

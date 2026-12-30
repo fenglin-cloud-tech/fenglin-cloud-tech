@@ -38,8 +38,8 @@ import com.fenglin.cloud.edu.dto.AcademicDtos.ScheduleRequest;
 import com.fenglin.cloud.edu.dto.AcademicDtos.ScheduleSubstituteRequest;
 import com.fenglin.cloud.edu.dto.AcademicDtos.TeachingPlanRequest;
 import com.fenglin.cloud.edu.event.EduTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.eventbus.SearchIndexEvents;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.SearchIndexEvents;
 
 /**
  * 教务排课与考务（EDU-V01）：课程库、教学计划、行政班/教学班、排课与冲突检测、课表、考试编排。

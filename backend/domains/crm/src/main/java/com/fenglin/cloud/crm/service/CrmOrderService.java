@@ -56,7 +56,7 @@ import com.fenglin.cloud.crm.dto.CrmOrderDtos.ReturnRequest;
 import com.fenglin.cloud.crm.dto.CrmOrderDtos.ShipLineInput;
 import com.fenglin.cloud.crm.dto.CrmOrderDtos.ShipRequest;
 import com.fenglin.cloud.crm.event.CrmTopics;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 
 /**
  * 销售订单与履约：订单行、状态机、库存分配、发货签收、退货、回款与发票关联。

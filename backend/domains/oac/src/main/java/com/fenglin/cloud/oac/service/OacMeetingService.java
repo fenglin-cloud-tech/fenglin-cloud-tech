@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 import com.fenglin.cloud.oac.dao.OacRepository;
 import com.fenglin.cloud.oac.dao.OacRepository.MeetingRow;
 import com.fenglin.cloud.oac.dao.OacRepository.MinutesRow;

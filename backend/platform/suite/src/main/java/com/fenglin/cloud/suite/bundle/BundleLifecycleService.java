@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.SuiteFactoryErrors;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.eventbus.event.DomainEventPublisher;
 import com.fenglin.cloud.suite.config.SuiteFactoryProperties;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.BundleListItem;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.BundlePage;

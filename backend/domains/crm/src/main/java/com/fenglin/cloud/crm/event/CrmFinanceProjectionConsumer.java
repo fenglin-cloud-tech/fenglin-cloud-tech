@@ -21,8 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.crm.service.CrmSupport;
-import com.fenglin.cloud.eventbus.EventEnvelope;
-import com.fenglin.cloud.eventbus.IdempotentEventHandler;
+import com.fenglin.cloud.eventbus.service.EventEnvelope;
+import com.fenglin.cloud.eventbus.service.IdempotentEventHandler;
 
 /**
  * 客户 360 财务投影消费者（C1）：把 FIN 应收发票/收款事件投影到本域只读快照。
