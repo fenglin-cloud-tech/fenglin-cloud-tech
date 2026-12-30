@@ -1,4 +1,4 @@
-package com.fenglin.cloud.gateway;
+package com.fenglin.cloud.gateway.config;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

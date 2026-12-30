@@ -1,4 +1,4 @@
-package com.fenglin.cloud.gateway;
+package com.fenglin.cloud.gateway.service;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -9,6 +9,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
+
+import com.fenglin.cloud.gateway.config.EntitlementProperties;
 
 /**
  * 租户权益快照缓存：TTL 默认 60s；刷新失败时允许 5 分钟内的旧快照并标记 stale，

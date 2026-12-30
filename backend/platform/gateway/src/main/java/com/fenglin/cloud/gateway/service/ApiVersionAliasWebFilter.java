@@ -1,4 +1,4 @@
-package com.fenglin.cloud.gateway;
+package com.fenglin.cloud.gateway.service;
 
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -50,7 +50,7 @@ public class ApiVersionAliasWebFilter implements WebFilter {
      * @param path 原始请求路径
      * @return 归一化路径；不属于 {@code /api/v1} 前缀时返回 {@code null} 表示无需改写
      */
-    static String normalize(String path) {
+    public static String normalize(String path) {
         if (path == null || !path.startsWith(VERSIONED_PREFIX)) {
             return null;
         }

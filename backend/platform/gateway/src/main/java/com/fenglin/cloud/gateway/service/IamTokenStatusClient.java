@@ -1,4 +1,4 @@
-package com.fenglin.cloud.gateway;
+package com.fenglin.cloud.gateway.service;
 
 import java.time.Duration;
 import java.util.Map;
@@ -157,7 +157,7 @@ public class IamTokenStatusClient implements TokenStatusClient {
     }
 
     /** 仅供测试观察缓存状态。 */
-    int cachedUsers() {
+    public int cachedUsers() {
         return cache.size();
     }
 

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.gateway;
+package com.fenglin.cloud.gateway.service;
 
 import reactor.core.publisher.Mono;
 

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.gateway;
+package com.fenglin.cloud.gateway.service;
 
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.core.env.Environment;

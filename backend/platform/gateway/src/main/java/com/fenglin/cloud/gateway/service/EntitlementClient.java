@@ -1,4 +1,4 @@
-package com.fenglin.cloud.gateway;
+package com.fenglin.cloud.gateway.service;
 
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -14,6 +14,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
 import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
+import com.fenglin.cloud.gateway.config.EntitlementProperties;
 
 /**
  * 租户权益快照客户端：读取 {@code /api/internal/tenant/entitlements}。

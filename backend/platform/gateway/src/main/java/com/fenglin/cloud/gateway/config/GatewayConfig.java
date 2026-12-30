@@ -1,4 +1,4 @@
-package com.fenglin.cloud.gateway;
+package com.fenglin.cloud.gateway.config;
 
 import java.util.Arrays;
 import java.util.List;
@@ -11,10 +11,8 @@ import org.springframework.core.env.Environment;
 
 import com.fenglin.cloud.common.security.JwtService;
 import com.fenglin.cloud.common.serviceauth.ServiceAuthProperties;
-/**
- * gateway 装配配置：注册本模块运行时 Bean 与属性绑定。
- */
 import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
+import com.fenglin.cloud.gateway.service.TlsConfigurationGuard;
 
 /**
  * 网关装配配置：注册运行时 Bean 并绑定网关配置项。

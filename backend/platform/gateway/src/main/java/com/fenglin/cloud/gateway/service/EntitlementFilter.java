@@ -1,4 +1,4 @@
-package com.fenglin.cloud.gateway;
+package com.fenglin.cloud.gateway.service;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
@@ -18,6 +18,8 @@ import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
+
+import com.fenglin.cloud.gateway.config.EntitlementProperties;
 
 /**
  * 网关权益过滤（拦截点 3）：认证后读取租户权益快照，注入单元与版本头，并按路由单元组拦截。
