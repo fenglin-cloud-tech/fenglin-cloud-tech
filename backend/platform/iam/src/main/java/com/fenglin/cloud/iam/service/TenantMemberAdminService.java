@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.service;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -17,6 +17,7 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.iam.dao.IamRepository;
 
 /**
  * 管理端租户成员角色授权服务（设计 01 §2.2、04 §4.3）。
@@ -141,7 +142,7 @@ public class TenantMemberAdminService {
      * @param raw {@code tenant_membership.roles} 列的原始值，为 {@code null} 或空白时视为无角色
      * @return 保序去重的角色编码列表，不会返回 {@code null}
      */
-    static List<String> splitRoles(String raw) {
+    public static List<String> splitRoles(String raw) {
         if (raw == null || raw.isBlank()) {
             return List.of();
         }

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.controller;
 
 import java.util.List;
 import java.util.Map;
@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.AuthenticatedEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.iam.dto.PlatformConsoleDtos;
+import com.fenglin.cloud.iam.service.PlatformAdminService;
 
 /**
  * 平台三员控制台：三个入口物理分离，权限点在服务端二次校验（不依赖前端隐藏）。

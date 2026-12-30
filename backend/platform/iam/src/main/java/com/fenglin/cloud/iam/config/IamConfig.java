@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.config;
 
 import java.util.Arrays;
 import java.util.List;

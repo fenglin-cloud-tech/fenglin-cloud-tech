@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.dto;
 
 /**
  * 内部账号开通契约：仅由 HCM 等服务在服务端调用，不通过用户端网关暴露。

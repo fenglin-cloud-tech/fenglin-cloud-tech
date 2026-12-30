@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.service;
 
 import java.util.Optional;
 
@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.iam.config.IdentityProperties;
+import com.fenglin.cloud.iam.dao.IamAccountRepository;
 
 /**
  * 席位配额硬校验：创建/激活账号前检查 tenant_entitlement.seat.quota。

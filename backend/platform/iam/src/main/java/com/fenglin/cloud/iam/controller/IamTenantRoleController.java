@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.controller;
 
 import java.util.Map;
 
@@ -14,8 +14,9 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.iam.IamTenantRoleService.ApplyRolesRequest;
-import com.fenglin.cloud.iam.IamTenantRoleService.DisableRolesRequest;
+import com.fenglin.cloud.iam.service.IamTenantRoleService;
+import com.fenglin.cloud.iam.service.IamTenantRoleService.ApplyRolesRequest;
+import com.fenglin.cloud.iam.service.IamTenantRoleService.DisableRolesRequest;
 
 /**
  * 套件角色下发内部接口（设计 04 §2.3.1、01 §2.2）。

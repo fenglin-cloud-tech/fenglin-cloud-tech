@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.service;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -21,6 +21,8 @@ import com.fenglin.cloud.common.crypto.KeyRotationService;
 import com.fenglin.cloud.common.crypto.KmsKeyRef;
 import com.fenglin.cloud.common.crypto.KmsProvider;
 import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.iam.dao.IamRepository;
+import com.fenglin.cloud.iam.dto.PlatformConsoleDtos;
 
 /**
  * 平台三员控制台服务：三个入口分别只接受对应角色，职责分离在服务端强制。

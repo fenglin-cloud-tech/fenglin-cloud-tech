@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.controller;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,7 +18,8 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.iam.TenantMemberAdminService.AssignTenantRolesRequest;
+import com.fenglin.cloud.iam.service.TenantMemberAdminService;
+import com.fenglin.cloud.iam.service.TenantMemberAdminService.AssignTenantRolesRequest;
 
 /**
  * 管理端「租户成员与角色」控制台接口（设计 01 §2.2、04 §4.3）。

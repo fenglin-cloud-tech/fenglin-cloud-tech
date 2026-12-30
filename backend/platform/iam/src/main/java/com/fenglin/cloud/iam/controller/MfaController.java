@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.controller;
 
 import java.time.Instant;
 import java.util.List;
@@ -20,7 +20,9 @@ import com.fenglin.cloud.common.security.AuthenticatedEndpoint;
 import com.fenglin.cloud.common.security.JwtService;
 import com.fenglin.cloud.common.security.PublicEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.iam.dto.IamDtos;
 import com.fenglin.cloud.iam.mfa.MfaService;
+import com.fenglin.cloud.iam.service.AuthService;
 
 /**
  * 管理端 MFA（TOTP）：

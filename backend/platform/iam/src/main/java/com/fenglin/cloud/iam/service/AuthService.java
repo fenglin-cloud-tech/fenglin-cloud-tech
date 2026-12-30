@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.service;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -15,6 +15,9 @@ import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.security.JwtClaims;
 import com.fenglin.cloud.common.security.JwtService;
 import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.iam.config.IdentityProperties;
+import com.fenglin.cloud.iam.dao.IamRepository;
+import com.fenglin.cloud.iam.dto.IamDtos;
 import com.fenglin.cloud.iam.mfa.MfaProperties;
 import com.fenglin.cloud.iam.mfa.MfaService;
 /**
@@ -26,7 +29,7 @@ public class AuthService {
     private static final Set<String> CLIENTS = Set.of("fl-work", "fl-admin");
 
     /** 统一失败话术：账号不存在、口令错误、账号锁定三种情况返回同一提示，避免账号枚举。 */
-    static final String GENERIC_LOGIN_FAILURE = "用户名或密码错误";
+    public static final String GENERIC_LOGIN_FAILURE = "用户名或密码错误";
 
     private final IamRepository repository;
     private final JwtService jwtService;

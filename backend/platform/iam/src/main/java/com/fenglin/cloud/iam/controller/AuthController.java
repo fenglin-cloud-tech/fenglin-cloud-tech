@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.controller;
 
 import java.util.List;
 import java.util.Map;
@@ -17,6 +17,9 @@ import com.fenglin.cloud.common.security.AuthenticatedEndpoint;
 import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.security.PublicEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.iam.dto.IamDtos;
+import com.fenglin.cloud.iam.service.AuthService;
+import com.fenglin.cloud.iam.service.IamAccountService;
 
 /**
  * iam 对外接口控制器，路径与参数遵循 ecosystem/contracts/openapi 契约。

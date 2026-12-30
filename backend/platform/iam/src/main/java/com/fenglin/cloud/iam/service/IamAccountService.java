@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -20,6 +20,9 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.iam.dao.IamAccountRepository;
+import com.fenglin.cloud.iam.dao.IamRepository;
+import com.fenglin.cloud.iam.dto.IamAccountDtos;
 
 /**
  * 员工账号生命周期：HCM 入职时开通账号并绑定 employee_id，离职停用，调岗同步组织归属。

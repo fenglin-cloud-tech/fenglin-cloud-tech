@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.dao;
 
 import java.sql.Timestamp;
 import java.time.Instant;

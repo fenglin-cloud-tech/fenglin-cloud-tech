@@ -15,6 +15,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.iam.service.TenantEntitlementClient;
+import com.fenglin.cloud.iam.service.TenantSubscriptionGuard;
 
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;

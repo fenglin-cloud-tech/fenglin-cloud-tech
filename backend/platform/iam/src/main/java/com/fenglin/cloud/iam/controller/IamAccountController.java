@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.controller;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.InternalEndpoint;
+import com.fenglin.cloud.iam.dto.IamAccountDtos;
+import com.fenglin.cloud.iam.service.IamAccountService;
 
 /**
  * 内部账号接口：仅由 HCM 等服务在生产网络内调用，用户端网关不暴露 /api/internal/**。

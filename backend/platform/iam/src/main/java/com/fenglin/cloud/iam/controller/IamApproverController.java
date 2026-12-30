@@ -1,4 +1,4 @@
-package com.fenglin.cloud.iam;
+package com.fenglin.cloud.iam.controller;
 
 import java.util.List;
 
@@ -12,6 +12,8 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.iam.dao.IamRepository;
+import com.fenglin.cloud.iam.dto.IamDtos;
 
 /**
  * 内部审批人查询：费用域在“员工无直属上级 / 上级不可审批 / 金额超阈值”时回退到
