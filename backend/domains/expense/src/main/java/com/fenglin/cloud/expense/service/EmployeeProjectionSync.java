@@ -1,4 +1,4 @@
-package com.fenglin.cloud.expense;
+package com.fenglin.cloud.expense.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

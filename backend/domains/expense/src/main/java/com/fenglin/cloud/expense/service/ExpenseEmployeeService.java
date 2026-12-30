@@ -1,4 +1,4 @@
-package com.fenglin.cloud.expense;
+package com.fenglin.cloud.expense.service;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.expense.EmployeeProjectionService.Projection;
+import com.fenglin.cloud.expense.service.EmployeeProjectionService.Projection;
 
 /**
  * 报销申请人组织解析与审批路由：

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.expense;
+package com.fenglin.cloud.expense.controller;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -32,6 +32,9 @@ import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.security.RequireUnit;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.expense.service.EmployeeProjectionService;
+import com.fenglin.cloud.expense.service.ExpenseEmployeeService;
+import com.fenglin.cloud.expense.service.ExpenseIntegrationClient;
 
 /**
  * 示例业务域：丰麟云财务·费用报销。仅用于验证主链与多租户隔离，P0 使用 mock 数据。

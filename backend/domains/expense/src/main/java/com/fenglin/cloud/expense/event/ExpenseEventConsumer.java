@@ -1,4 +1,4 @@
-package com.fenglin.cloud.expense;
+package com.fenglin.cloud.expense.event;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -22,6 +22,8 @@ import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.eventbus.EventEnvelope;
 import com.fenglin.cloud.eventbus.IdempotentEventHandler;
+import com.fenglin.cloud.expense.service.EmployeeProjectionService;
+import com.fenglin.cloud.expense.service.ExpenseIntegrationClient;
 
 /**
  * 费用域事件消费：接收工作台审批结果事件，更新报销单状态并发布报销审批事件。
