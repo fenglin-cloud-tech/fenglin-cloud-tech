@@ -235,7 +235,7 @@ public final class EamFacilityDtos {
      * 资产设备请求体，字段与契约 schema 一一对应。
      */
     public record VisitorRequest(@NotBlank String visitorName, String visitorPhone, String visitorCompany,
-                                 @NotBlank String hostId, String hostName, String hostDepartment,
+                                 String hostId, String hostName, String hostDepartment,
                                  String purpose, String buildingId, String floorId, String roomId,
                                  String scheduledStart, String scheduledEnd, String remark) {
     }

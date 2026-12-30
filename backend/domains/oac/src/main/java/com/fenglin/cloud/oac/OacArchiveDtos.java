@@ -68,7 +68,7 @@ public final class OacArchiveDtos {
      */
     public record ArchiveRequest(String categoryId, String parentId, @NotBlank String archiveNo,
                                  @NotBlank String title, String description, String archiveLevel,
-                                 String securityLevel, String departmentId, @NotBlank String custodianId,
+                                 String securityLevel, String departmentId, String custodianId,
                                  String custodianName, String storageLocation,
                                  Integer retentionYears, String changeNote) {
     }

@@ -62,7 +62,7 @@ public class SyncConflictRepository {
         return jdbc.query("""
                         SELECT conflict_id, tenant_id, job_id, object_code, external_id, field_code, local_value,
                                remote_value, status, resolution, resolved_by, resolved_at,
-                               created_at WHERE tenant_id = ? AND status = 'OPEN'
+                               created_at FROM sync_conflict WHERE tenant_id = ? AND status = 'OPEN'
                          ORDER BY created_at ASC LIMIT ?
                         """, this::map, tenantId, limit);
     }
@@ -80,7 +80,7 @@ public class SyncConflictRepository {
         return jdbc.query("""
                         SELECT conflict_id, tenant_id, job_id, object_code, external_id, field_code, local_value,
                                remote_value, status, resolution, resolved_by, resolved_at,
-                               created_at WHERE tenant_id = ? AND conflict_id = ?
+                               created_at FROM sync_conflict WHERE tenant_id = ? AND conflict_id = ?
                         """, this::map, tenantId, conflictId).stream().findFirst();
     }
 

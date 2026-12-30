@@ -127,7 +127,7 @@ public class ScmTmsDispatchService {
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, vehicle_no, asset_id, vehicle_type, "
                 + "is_refrigerated, temp_min_c, temp_max_c, rated_weight_kg, rated_volume_m3, max_load_rate, "
                 + "owner_type, carrier_id, device_id, site_id, status, next_maintenance_at, created_at, updated_at, "
-                + "version WHERE tenant_id = ?");
+                + "version FROM scm_tms_vehicle WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (keyword != null && !keyword.isBlank()) {
@@ -263,7 +263,7 @@ public class ScmTmsDispatchService {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, driver_id, driver_name, shift_date, start_at, "
                 + "end_at, shift_type, vehicle_id, driver_license_type, qualification_valid_to, max_driving_minutes, "
-                + "max_continuous_minutes, status, created_at, updated_at, version"
+                + "max_continuous_minutes, status, created_at, updated_at, version FROM scm_tms_driver_shift"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -426,7 +426,8 @@ public class ScmTmsDispatchService {
                 + "actual_distance_km, planned_minutes, driving_minutes, idle_minutes, waiting_minutes, load_weight, "
                 + "load_volume, load_rate, trip_started_at, trip_completed_at, start_odometer_km, end_odometer_km, "
                 + "status, reassign_count, reassign_log, adjust_log, override_by, override_reason, cancelled_at, "
-                + "cancel_reason, remark, version, created_at, created_by, updated_at, updated_by" + where
+                + "cancel_reason, remark, version, created_at, created_by, updated_at, "
+                + "updated_by FROM scm_tms_dispatch" + where
                         + " ORDER BY dispatch_date DESC, dispatch_no DESC LIMIT ? OFFSET ?",
                 ScmTmsRepository.DISPATCH_MAPPER, pageArgs.toArray()).stream()
                 .map(this::toDispatch).toList();
@@ -653,7 +654,7 @@ public class ScmTmsDispatchService {
         List<TmsVehicleRow> vehicles = jdbc.query("SELECT id, tenant_id, vehicle_no, asset_id, vehicle_type, "
                 + "is_refrigerated, temp_min_c, temp_max_c, rated_weight_kg, rated_volume_m3, max_load_rate, "
                 + "owner_type, carrier_id, device_id, site_id, status, next_maintenance_at, created_at, updated_at, "
-                + "version"
+                + "version FROM scm_tms_vehicle"
                         + " WHERE tenant_id = ? AND site_id = ? ORDER BY vehicle_no",
                 ScmTmsRepository.VEHICLE_MAPPER, tenantId, siteId);
         List<TmsCandidate> candidates = new ArrayList<>();
@@ -680,7 +681,8 @@ public class ScmTmsDispatchService {
             }
             List<TmsShiftRow> shifts = jdbc.query("SELECT id, tenant_id, driver_id, driver_name, shift_date, "
                     + "start_at, end_at, shift_type, vehicle_id, driver_license_type, qualification_valid_to, "
-                    + "max_driving_minutes, max_continuous_minutes, status, created_at, updated_at, version"
+                    + "max_driving_minutes, max_continuous_minutes, status, created_at, updated_at, "
+                    + "version FROM scm_tms_driver_shift"
                             + " WHERE tenant_id = ? AND shift_date = ?"
                             + " AND status IN ('PLANNED', 'ACTIVE') ORDER BY start_at",
                     ScmTmsRepository.SHIFT_MAPPER, tenantId, Date.valueOf(planDate));
@@ -1190,7 +1192,8 @@ public class ScmTmsDispatchService {
         } else {
             List<TmsShiftRow> shifts = jdbc.query("SELECT id, tenant_id, driver_id, driver_name, shift_date, "
                     + "start_at, end_at, shift_type, vehicle_id, driver_license_type, qualification_valid_to, "
-                    + "max_driving_minutes, max_continuous_minutes, status, created_at, updated_at, version"
+                    + "max_driving_minutes, max_continuous_minutes, status, created_at, updated_at, "
+                    + "version FROM scm_tms_driver_shift"
                             + " WHERE tenant_id = ? AND driver_id = ? AND status IN ('PLANNED', 'ACTIVE')"
                             + " AND start_at < ? AND end_at > ? ORDER BY start_at",
                     ScmTmsRepository.SHIFT_MAPPER, tenantId, driverId, windowEnd, windowStart);
@@ -1348,7 +1351,7 @@ public class ScmTmsDispatchService {
             List<ScmTmsRepository.TmsPositionRow> points = jdbc.query("SELECT id, tenant_id, shipment_id, "
                     + "dispatch_id, vehicle_id, vehicle_no, device_id, seq_no, source, event_time, received_at, lat, "
                     + "lng, speed_kph, direction, mileage_km, acc_on, is_backfill, is_post_delivery, "
-                    + "idempotency_key, raw, created_at"
+                    + "idempotency_key, raw, created_at FROM scm_tms_position"
                             + " WHERE tenant_id = ? AND shipment_id = ? ORDER BY event_time",
                     ScmTmsRepository.POSITION_MAPPER, tenantId, shipmentId);
             for (int i = 1; i < points.size(); i++) {
@@ -1363,12 +1366,12 @@ public class ScmTmsDispatchService {
     private TmsDispatchDetail buildDetail(String tenantId, TmsDispatchRow row) {
         TmsRouteRow route = jdbc.query("SELECT id, tenant_id, dispatch_id, route_mode, total_distance_km, "
                 + "total_duration_min, optimize_strategy, optimize_score, optimized_at, threshold_deviation_km, "
-                + "created_at, updated_at"
+                + "created_at, updated_at FROM scm_tms_route"
                         + " WHERE tenant_id = ? AND dispatch_id = ?", ScmTmsRepository.ROUTE_MAPPER,
                 tenantId, row.id()).stream().findFirst().orElse(null);
         List<TmsRouteStop> stops = jdbc.query("SELECT id, tenant_id, route_id, seq, stop_type, order_id, address, "
                 + "city, lat, lng, planned_arrive_at, planned_leave_at, actual_arrive_at, actual_leave_at, "
-                + "geofence_id, created_at, updated_at"
+                + "geofence_id, created_at, updated_at FROM scm_tms_route_stop"
                                 + " WHERE tenant_id = ? AND route_id = ? ORDER BY seq",
                         ScmTmsRepository.ROUTE_STOP_MAPPER, tenantId,
                         route == null ? row.id() : route.id()).stream()
@@ -1379,7 +1382,7 @@ public class ScmTmsDispatchService {
                 .toList();
         List<TmsSegment> segments = jdbc.query("SELECT id, tenant_id, dispatch_id, seq, segment_type, "
                 + "transport_mode, carrier_id, vehicle_id, driver_id, from_stop_seq, to_stop_seq, distance_km, "
-                + "status, created_at, updated_at"
+                + "status, created_at, updated_at FROM scm_tms_segment"
                                 + " WHERE tenant_id = ? AND dispatch_id = ? ORDER BY seq",
                         ScmTmsRepository.SEGMENT_MAPPER, tenantId, row.id()).stream()
                 .map(segment -> new TmsSegment(segment.id(), segment.seq(), segment.segmentType(),
@@ -1404,7 +1407,7 @@ public class ScmTmsDispatchService {
     private List<TmsDispatchLineRow> dispatchLines(String tenantId, String dispatchId) {
         return jdbc.query("SELECT id, tenant_id, dispatch_id, order_id, order_no, active_order_key, line_no, "
                 + "plan_id, shipment_id, shipment_no, pickup_seq, delivery_seq, weight, volume, package_count, "
-                + "status, created_at"
+                + "status, created_at FROM scm_tms_dispatch_line"
                         + " WHERE tenant_id = ? AND dispatch_id = ? ORDER BY line_no",
                 ScmTmsRepository.DISPATCH_LINE_MAPPER, tenantId, dispatchId);
     }
@@ -1423,7 +1426,7 @@ public class ScmTmsDispatchService {
                 + "load_rate, trip_started_at, trip_completed_at, start_odometer_km, end_odometer_km, status, "
                 + "reassign_count, reassign_log, adjust_log, override_by, override_reason, cancelled_at, "
                 + "cancel_reason, remark, version, created_at, created_by, updated_at, "
-                + "updated_by WHERE tenant_id = ? AND id = ?",
+                + "updated_by FROM scm_tms_dispatch WHERE tenant_id = ? AND id = ?",
                         ScmTmsRepository.DISPATCH_MAPPER, tenantId, resolved).stream().findFirst()
                 .orElseThrow(() -> ScmTmsSupport.notFound(ScmTmsSupport.ERR_DISPATCH_NOT_FOUND,
                         "调度单不存在：" + dispatchId));
@@ -1434,7 +1437,7 @@ public class ScmTmsDispatchService {
         return jdbc.query("SELECT id, tenant_id, vehicle_no, asset_id, vehicle_type, is_refrigerated, temp_min_c, "
                 + "temp_max_c, rated_weight_kg, rated_volume_m3, max_load_rate, owner_type, carrier_id, device_id, "
                 + "site_id, status, next_maintenance_at, created_at, updated_at, "
-                + "version WHERE tenant_id = ? AND id = ?",
+                + "version FROM scm_tms_vehicle WHERE tenant_id = ? AND id = ?",
                         ScmTmsRepository.VEHICLE_MAPPER, tenantId, resolved).stream().findFirst()
                 .orElseThrow(() -> ScmTmsSupport.notFound(ScmTmsSupport.ERR_DISPATCH_NOT_FOUND,
                         "车辆不存在：" + vehicleId));
@@ -1444,7 +1447,8 @@ public class ScmTmsDispatchService {
         String resolved = ScmSupport.requireText(shiftId, "司机班次");
         return jdbc.query("SELECT id, tenant_id, driver_id, driver_name, shift_date, start_at, end_at, shift_type, "
                 + "vehicle_id, driver_license_type, qualification_valid_to, max_driving_minutes, "
-                + "max_continuous_minutes, status, created_at, updated_at, version WHERE tenant_id = ? AND id = ?",
+                + "max_continuous_minutes, status, created_at, updated_at, "
+                + "version FROM scm_tms_driver_shift WHERE tenant_id = ? AND id = ?",
                         ScmTmsRepository.SHIFT_MAPPER, tenantId, resolved).stream().findFirst()
                 .orElseThrow(() -> ScmTmsSupport.notFound(ScmTmsSupport.ERR_DISPATCH_NOT_FOUND,
                         "司机班次不存在：" + shiftId));

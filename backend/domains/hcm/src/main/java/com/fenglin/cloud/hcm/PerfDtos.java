@@ -81,7 +81,7 @@ public final class PerfDtos {
      * 人力资源请求体，字段与契约 schema 一一对应。
      */
     public record CycleRequest(@NotBlank String code, @NotBlank String name, @NotBlank String periodType,
-                               String periodStart, String periodEnd, @NotBlank String scopeType,
+                               String periodStart, String periodEnd, String scopeType,
                                String scopeDepartmentId, String selfReviewDue, String managerReviewDue) {
     }
 
@@ -102,7 +102,7 @@ public final class PerfDtos {
      * 人力资源请求体，字段与契约 schema 一一对应。
      */
     public record GoalRequest(@NotBlank String employeeId, @NotBlank String objective, String category,
-                              BigDecimal weight, BigDecimal progress, @NotBlank String status,
+                              BigDecimal weight, BigDecimal progress, String status,
                               List<KeyResultRequest> keyResults) {
     }
 

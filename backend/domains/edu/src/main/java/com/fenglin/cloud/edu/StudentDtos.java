@@ -21,8 +21,8 @@ final class StudentDtos {
                           String expectedGraduationDate, String sourceType, String remark) {
     }
 
-    record StudentUpdateRequest(@NotBlank String name, @NotBlank String idCard, String phone, String classId,
-                                @NotBlank String majorCode, @NotBlank String expectedGraduationDate, String remark,
+    record StudentUpdateRequest(String name, String idCard, String phone, String classId,
+                                String majorCode, String expectedGraduationDate, String remark,
                                 Integer version) {
     }
 

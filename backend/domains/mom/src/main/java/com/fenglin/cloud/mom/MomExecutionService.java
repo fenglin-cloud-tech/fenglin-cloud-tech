@@ -84,7 +84,7 @@ public class MomExecutionService {
     public List<Team> teams(String plantId, String keyword) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plant_id, workshop_id, code, name, leader, "
-                + "shift, status, created_at, updated_at WHERE tenant_id = ?");
+                + "shift, status, created_at, updated_at FROM mom_team WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (plantId != null && !plantId.isBlank()) {
@@ -148,7 +148,8 @@ public class MomExecutionService {
     public List<Workstation> workstations(String workCenterId, String teamId, String keyword) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plant_id, workshop_id, work_center_id, team_id, "
-                + "equipment_id, code, name, status, created_at, updated_at WHERE tenant_id = ?");
+                + "equipment_id, code, name, status, created_at, "
+                + "updated_at FROM mom_workstation WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (workCenterId != null && !workCenterId.isBlank()) {
@@ -217,7 +218,7 @@ public class MomExecutionService {
                 + "work_center_code, work_center_name, workstation_id, workstation_code, team_id, team_code, "
                 + "assigned_to, planned_qty, good_qty, defect_qty, run_minutes_per_unit, status, planned_start, "
                 + "planned_end, dispatched_by, dispatched_at, started_at, completed_at, remark, created_at, "
-                + "updated_at WHERE tenant_id = ?");
+                + "updated_at FROM mom_dispatch WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (orderId != null && !orderId.isBlank()) {
@@ -372,7 +373,7 @@ public class MomExecutionService {
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, report_no, dispatch_id, order_id, order_no, "
                 + "operation_seq, operation_code, operation_name, workstation_id, team_id, equipment_id, batch_no, "
                 + "good_qty, defect_qty, rework_qty, labor_minutes, standard_minutes, shift, defect_reason, "
-                + "reported_by, reported_at, remark, created_at"
+                + "reported_by, reported_at, remark, created_at FROM mom_production_report"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -477,7 +478,7 @@ public class MomExecutionService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, barcode, barcode_type, order_id, order_no, "
                 + "batch_no, operation_seq, material_id, material_code, quantity, status, printed_at, "
-                + "created_at WHERE tenant_id = ?");
+                + "created_at FROM mom_barcode WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (orderId != null && !orderId.isBlank()) {
@@ -550,7 +551,7 @@ public class MomExecutionService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, order_id, order_no, operation_seq, "
                 + "operation_code, workstation_id, batch_no, input_qty, good_qty, defect_qty, wip_qty, status, "
-                + "updated_at WHERE tenant_id = ?");
+                + "updated_at FROM mom_wip WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (orderId != null && !orderId.isBlank()) {
@@ -578,7 +579,8 @@ public class MomExecutionService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, call_no, order_id, order_no, dispatch_id, "
                 + "workstation_id, work_center_id, call_type, call_level, description, status, raised_by, raised_at, "
-                + "responded_by, responded_at, resolved_by, resolved_at, resolution, created_at WHERE tenant_id = ?");
+                + "responded_by, responded_at, resolved_by, resolved_at, resolution, "
+                + "created_at FROM mom_andon_call WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -694,7 +696,7 @@ public class MomExecutionService {
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, order_no, material_id, material_code, "
                 + "material_name, unit, plant_id, quantity, status, planned_start_date, planned_end_date, "
                 + "source_type, source_ref, mps_id, mrp_run_id, planned_order_id, released_by, released_at, "
-                + "closed_at, remark, created_at, updated_at WHERE tenant_id = ?"
+                + "closed_at, remark, created_at, updated_at FROM mom_production_order WHERE tenant_id = ?"
                 + " AND status IN ('RELEASED','IN_PROGRESS','COMPLETED')");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -741,7 +743,7 @@ public class MomExecutionService {
 
     TeamRow requireTeam(String tenantId, String teamId) {
         List<TeamRow> rows = jdbc.query("SELECT id, tenant_id, plant_id, workshop_id, code, name, leader, shift, "
-                + "status, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "status, created_at, updated_at FROM mom_team WHERE tenant_id = ? AND id = ?",
                 MomRepository.TEAM_MAPPER, tenantId, teamId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("班组不存在：" + teamId);
@@ -751,7 +753,7 @@ public class MomExecutionService {
 
     WorkstationRow requireWorkstation(String tenantId, String workstationId) {
         List<WorkstationRow> rows = jdbc.query("SELECT id, tenant_id, plant_id, workshop_id, work_center_id, "
-                + "team_id, equipment_id, code, name, status, created_at, updated_at"
+                + "team_id, equipment_id, code, name, status, created_at, updated_at FROM mom_workstation"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.WORKSTATION_MAPPER,
                 tenantId, workstationId);
         if (rows.isEmpty()) {
@@ -766,7 +768,7 @@ public class MomExecutionService {
                 + "work_center_code, work_center_name, workstation_id, workstation_code, team_id, team_code, "
                 + "assigned_to, planned_qty, good_qty, defect_qty, run_minutes_per_unit, status, planned_start, "
                 + "planned_end, dispatched_by, dispatched_at, started_at, completed_at, remark, created_at, "
-                + "updated_at"
+                + "updated_at FROM mom_dispatch"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.DISPATCH_MAPPER,
                 tenantId, dispatchId);
         if (rows.isEmpty()) {
@@ -779,7 +781,7 @@ public class MomExecutionService {
         List<ReportRow> rows = jdbc.query("SELECT id, tenant_id, report_no, dispatch_id, order_id, order_no, "
                 + "operation_seq, operation_code, operation_name, workstation_id, team_id, equipment_id, batch_no, "
                 + "good_qty, defect_qty, rework_qty, labor_minutes, standard_minutes, shift, defect_reason, "
-                + "reported_by, reported_at, remark, created_at"
+                + "reported_by, reported_at, remark, created_at FROM mom_production_report"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.REPORT_MAPPER,
                 tenantId, reportId);
         if (rows.isEmpty()) {
@@ -790,7 +792,8 @@ public class MomExecutionService {
 
     private BarcodeRow requireBarcode(String tenantId, String barcodeId) {
         List<BarcodeRow> rows = jdbc.query("SELECT id, tenant_id, barcode, barcode_type, order_id, order_no, "
-                + "batch_no, operation_seq, material_id, material_code, quantity, status, printed_at, created_at"
+                + "batch_no, operation_seq, material_id, material_code, quantity, status, printed_at, "
+                + "created_at FROM mom_barcode"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.BARCODE_MAPPER,
                 tenantId, barcodeId);
         if (rows.isEmpty()) {
@@ -802,7 +805,7 @@ public class MomExecutionService {
     private AndonRow requireAndon(String tenantId, String callId) {
         List<AndonRow> rows = jdbc.query("SELECT id, tenant_id, call_no, order_id, order_no, dispatch_id, "
                 + "workstation_id, work_center_id, call_type, call_level, description, status, raised_by, raised_at, "
-                + "responded_by, responded_at, resolved_by, resolved_at, resolution, created_at"
+                + "responded_by, responded_at, resolved_by, resolved_at, resolution, created_at FROM mom_andon_call"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.ANDON_MAPPER,
                 tenantId, callId);
         if (rows.isEmpty()) {
@@ -836,14 +839,14 @@ public class MomExecutionService {
                            BigDecimal defect, String batchNo, Timestamp now) {
         List<WipRow> existing = jdbc.query("SELECT id, tenant_id, order_id, order_no, operation_seq, operation_code, "
                 + "workstation_id, batch_no, input_qty, good_qty, defect_qty, wip_qty, status, "
-                + "updated_at WHERE tenant_id = ?"
+                + "updated_at FROM mom_wip WHERE tenant_id = ?"
                         + " AND order_id = ? AND operation_seq = ?", MomRepository.WIP_MAPPER,
                 tenantId, dispatch.orderId(), dispatch.operationSeq());
         OrderRow order = orderOf(tenantId, dispatch.orderId());
         BigDecimal input = order.quantity();
         List<WipRow> previous = jdbc.query("SELECT id, tenant_id, order_id, order_no, operation_seq, operation_code, "
                 + "workstation_id, batch_no, input_qty, good_qty, defect_qty, wip_qty, status, "
-                + "updated_at WHERE tenant_id = ?"
+                + "updated_at FROM mom_wip WHERE tenant_id = ?"
                         + " AND order_id = ? AND operation_seq < ? ORDER BY operation_seq DESC"
                         + " LIMIT 1", MomRepository.WIP_MAPPER, tenantId, dispatch.orderId(),
                 dispatch.operationSeq());

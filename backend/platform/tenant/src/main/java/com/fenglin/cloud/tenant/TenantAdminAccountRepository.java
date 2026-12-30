@@ -36,7 +36,8 @@ public class TenantAdminAccountRepository {
      */
     public Optional<Row> find(String tenantId) {
         return jdbc.query("SELECT tenant_id, user_id, username, employee_id, status, activation_link, "
-                + "activation_expires_at, provisioning_id, created_at, updated_at WHERE tenant_id = ?",
+                + "activation_expires_at, provisioning_id, created_at, "
+                + "updated_at FROM tenant_admin_account WHERE tenant_id = ?",
                 (rs, i) -> new Row(rs.getString("tenant_id"), rs.getString("user_id"),
                         rs.getString("username"), rs.getString("employee_id"),
                         rs.getString("status"), rs.getString("activation_link"),

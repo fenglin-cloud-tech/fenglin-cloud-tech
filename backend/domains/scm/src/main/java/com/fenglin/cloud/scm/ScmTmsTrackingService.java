@@ -237,7 +237,8 @@ public class ScmTmsTrackingService {
         }
         List<TmsPositionRow> positions = jdbc.query("SELECT id, tenant_id, shipment_id, dispatch_id, vehicle_id, "
                 + "vehicle_no, device_id, seq_no, source, event_time, received_at, lat, lng, speed_kph, direction, "
-                + "mileage_km, acc_on, is_backfill, is_post_delivery, idempotency_key, raw, created_at"
+                + "mileage_km, acc_on, is_backfill, is_post_delivery, idempotency_key, raw, "
+                + "created_at FROM scm_tms_position"
                         + " WHERE tenant_id = ? AND shipment_id = ? ORDER BY event_time",
                 ScmTmsRepository.POSITION_MAPPER, tenantId, shipmentId);
         List<TmsTrackPoint> points = new ArrayList<>();
@@ -283,7 +284,7 @@ public class ScmTmsTrackingService {
         }
         List<TmsTemperatureRow> rows = jdbc.query("SELECT id, tenant_id, shipment_id, device_id, position_id, "
                 + "event_time, temperature_c, humidity_pct, temp_min_c, temp_max_c, is_excursion, is_sampled, "
-                + "created_at"
+                + "created_at FROM scm_tms_temperature"
                         + " WHERE tenant_id = ? AND shipment_id = ? ORDER BY event_time",
                 ScmTmsRepository.TEMPERATURE_MAPPER, tenantId, shipmentId);
         BigDecimal min = null;
@@ -363,7 +364,7 @@ public class ScmTmsTrackingService {
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, code, name, site_id, fence_type, purpose, "
                 + "center_lat, center_lng, radius_m, polygon, priority, alert_on_enter, alert_on_exit, "
                 + "debounce_minutes, status, version, created_at, created_by, updated_at, "
-                + "updated_by WHERE tenant_id = ?");
+                + "updated_by FROM scm_tms_geofence WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (siteId != null && !siteId.isBlank()) {
@@ -530,7 +531,7 @@ public class ScmTmsTrackingService {
         List<TmsAlert> items = jdbc.query("SELECT id, tenant_id, shipment_id, dispatch_id, vehicle_id, driver_id, "
                 + "alert_type, severity, geofence_id, occurred_at, lat, lng, threshold_value, actual_value, status, "
                 + "acked_by, acked_at, exception_id, closed_at, dedup_key, remark, version, created_at, "
-                + "updated_at" + where
+                + "updated_at FROM scm_tms_alert" + where
                         + " ORDER BY occurred_at DESC LIMIT ? OFFSET ?",
                 ScmTmsRepository.ALERT_MAPPER, pageArgs.toArray()).stream().map(this::toAlert)
                 .toList();
@@ -668,7 +669,7 @@ public class ScmTmsTrackingService {
         }
         List<TmsTemperatureRow> recent = jdbc.query("SELECT id, tenant_id, shipment_id, device_id, position_id, "
                 + "event_time, temperature_c, humidity_pct, temp_min_c, temp_max_c, is_excursion, is_sampled, "
-                + "created_at"
+                + "created_at FROM scm_tms_temperature"
                         + " WHERE tenant_id = ? AND shipment_id = ? ORDER BY event_time DESC LIMIT 3",
                 ScmTmsRepository.TEMPERATURE_MAPPER, tenantId, shipmentId);
         boolean sustained = recent.size() >= 3 && recent.stream().allMatch(TmsTemperatureRow::isExcursion);
@@ -711,7 +712,8 @@ public class ScmTmsTrackingService {
         }
         List<TmsGeofenceRow> fences = jdbc.query("SELECT id, tenant_id, code, name, site_id, fence_type, purpose, "
                 + "center_lat, center_lng, radius_m, polygon, priority, alert_on_enter, alert_on_exit, "
-                + "debounce_minutes, status, version, created_at, created_by, updated_at, updated_by"
+                + "debounce_minutes, status, version, created_at, created_by, updated_at, "
+                + "updated_by FROM scm_tms_geofence"
                         + " WHERE tenant_id = ? AND site_id = ? AND status = 'ACTIVE'"
                         + " ORDER BY priority DESC", ScmTmsRepository.GEOFENCE_MAPPER, tenantId,
                 order.siteId());
@@ -787,7 +789,8 @@ public class ScmTmsTrackingService {
         }
         List<TmsPositionRow> recent = jdbc.query("SELECT id, tenant_id, shipment_id, dispatch_id, vehicle_id, "
                 + "vehicle_no, device_id, seq_no, source, event_time, received_at, lat, lng, speed_kph, direction, "
-                + "mileage_km, acc_on, is_backfill, is_post_delivery, idempotency_key, raw, created_at"
+                + "mileage_km, acc_on, is_backfill, is_post_delivery, idempotency_key, raw, "
+                + "created_at FROM scm_tms_position"
                         + " WHERE tenant_id = ? AND shipment_id = ? ORDER BY event_time DESC LIMIT 3",
                 ScmTmsRepository.POSITION_MAPPER, tenantId, shipmentId);
         boolean continuous = recent.size() >= 3 && recent.stream().allMatch(item ->
@@ -942,7 +945,7 @@ public class ScmTmsTrackingService {
         return jdbc.query("SELECT id, tenant_id, shipment_id, dispatch_id, vehicle_id, vehicle_no, device_id, "
                 + "seq_no, source, event_time, received_at, lat, lng, speed_kph, direction, mileage_km, acc_on, "
                 + "is_backfill, is_post_delivery, idempotency_key, raw, "
-                + "created_at WHERE tenant_id = ? AND shipment_id = ?"
+                + "created_at FROM scm_tms_position WHERE tenant_id = ? AND shipment_id = ?"
                         + " AND event_time < ? ORDER BY event_time DESC LIMIT 1",
                 ScmTmsRepository.POSITION_MAPPER, tenantId, shipmentId, eventTime).stream()
                 .findFirst().orElse(null);
@@ -997,7 +1000,7 @@ public class ScmTmsTrackingService {
                 + "shipment_no, parent_order_id, status, submitted_at, confirmed_at, confirmed_by, dispatched_at, "
                 + "delivered_at, receiver, cancelled_at, cancel_reason, credit_override_by, remark, version, "
                 + "created_at, created_by, updated_at, updated_by, deleted_at, "
-                + "deleted_by WHERE tenant_id = ? AND shipment_id = ?"
+                + "deleted_by FROM scm_tms_order WHERE tenant_id = ? AND shipment_id = ?"
                         + " AND deleted_at IS NULL ORDER BY created_at LIMIT 1",
                 ScmTmsRepository.ORDER_MAPPER, tenantId, shipmentId).stream().findFirst()
                 .orElse(null);
@@ -1054,7 +1057,8 @@ public class ScmTmsTrackingService {
         String resolved = ScmSupport.requireText(geofenceId, "围栏");
         return jdbc.query("SELECT id, tenant_id, code, name, site_id, fence_type, purpose, center_lat, center_lng, "
                 + "radius_m, polygon, priority, alert_on_enter, alert_on_exit, debounce_minutes, status, version, "
-                + "created_at, created_by, updated_at, updated_by WHERE tenant_id = ? AND id = ?",
+                + "created_at, created_by, updated_at, "
+                + "updated_by FROM scm_tms_geofence WHERE tenant_id = ? AND id = ?",
                         ScmTmsRepository.GEOFENCE_MAPPER, tenantId, resolved).stream().findFirst()
                 .orElseThrow(() -> ScmTmsSupport.notFound(ScmTmsSupport.ERR_TRACK_NOT_FOUND,
                         "围栏不存在：" + geofenceId));
@@ -1065,7 +1069,7 @@ public class ScmTmsTrackingService {
         return jdbc.query("SELECT id, tenant_id, shipment_id, dispatch_id, vehicle_id, driver_id, alert_type, "
                 + "severity, geofence_id, occurred_at, lat, lng, threshold_value, actual_value, status, acked_by, "
                 + "acked_at, exception_id, closed_at, dedup_key, remark, version, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM scm_tms_alert WHERE tenant_id = ? AND id = ?",
                         ScmTmsRepository.ALERT_MAPPER, tenantId, resolved).stream().findFirst()
                 .orElseThrow(() -> ScmTmsSupport.notFound(ScmTmsSupport.ERR_TRACK_NOT_FOUND,
                         "告警不存在：" + alertId));
@@ -1104,7 +1108,8 @@ public class ScmTmsTrackingService {
     private void publishTrackUpdated(String tenantId, String shipmentId, Timestamp now) {
         TmsPositionRow last = jdbc.query("SELECT id, tenant_id, shipment_id, dispatch_id, vehicle_id, vehicle_no, "
                 + "device_id, seq_no, source, event_time, received_at, lat, lng, speed_kph, direction, mileage_km, "
-                + "acc_on, is_backfill, is_post_delivery, idempotency_key, raw, created_at WHERE tenant_id = ?"
+                + "acc_on, is_backfill, is_post_delivery, idempotency_key, raw, "
+                + "created_at FROM scm_tms_position WHERE tenant_id = ?"
                         + " AND shipment_id = ? ORDER BY event_time DESC LIMIT 1",
                 ScmTmsRepository.POSITION_MAPPER, tenantId, shipmentId).stream().findFirst()
                 .orElse(null);

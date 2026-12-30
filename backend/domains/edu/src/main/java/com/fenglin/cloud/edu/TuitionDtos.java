@@ -16,8 +16,8 @@ final class TuitionDtos {
     record FeeItemRequest(@NotBlank String itemCode, @NotBlank String name, String feeType, String schoolYear,
                           String term, String level, String majorCode, BigDecimal amount,
                           String currency, String taxCode, String invoiceType,
-                          Boolean reductionAllowed, String refundRuleCode, @NotBlank String effectiveFrom,
-                          @NotBlank String effectiveTo, String status, Integer version) {
+                          Boolean reductionAllowed, String refundRuleCode, String effectiveFrom,
+                          String effectiveTo, String status, Integer version) {
     }
 
     record BillLineRequest(String feeItemId, BigDecimal quantity, BigDecimal unitPrice,
@@ -53,7 +53,7 @@ final class TuitionDtos {
 
     record RefundQuoteRequest(@NotBlank String billId, String refundType, String calcMode,
                               String effectiveDate, BigDecimal consumedHours, BigDecimal totalHours,
-                              BigDecimal customAmount, @NotBlank String termStartDate) {
+                              BigDecimal customAmount, String termStartDate) {
     }
 
     record RefundRequest(String billId, String refundType, String calcMode, String effectiveDate,

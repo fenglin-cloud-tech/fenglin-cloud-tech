@@ -118,7 +118,7 @@ public final class BiDtos {
     /**
      * 经营分析请求体，字段与契约 schema 一一对应。
      */
-    public record ReportRequest(@NotBlank String code, @NotBlank String name, String datasetId, String semanticModelId,
+    public record ReportRequest(String code, @NotBlank String name, String datasetId, String semanticModelId,
                                 String description, QuerySpec definition, String status,
                                 List<String> tags, String ownerId, String ownerName) {
     }
@@ -193,7 +193,7 @@ public final class BiDtos {
     /**
      * 经营分析请求体，字段与契约 schema 一一对应。
      */
-    public record DashboardRequest(@NotBlank String code, @NotBlank String name, String description,
+    public record DashboardRequest(String code, @NotBlank String name, String description,
                                    JsonNode layout, JsonNode filters, Integer refreshIntervalSec,
                                    String ownerId, String ownerName,
                                    List<WidgetRequest> widgets) {

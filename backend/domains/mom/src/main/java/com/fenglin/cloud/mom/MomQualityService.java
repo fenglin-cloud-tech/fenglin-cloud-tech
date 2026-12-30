@@ -85,7 +85,7 @@ public class MomQualityService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plan_no, name, inspection_type, lot_size_min, "
                 + "lot_size_max, sample_size, aql, accept_qty, reject_qty, status, remark, created_at, "
-                + "updated_at WHERE tenant_id = ?");
+                + "updated_at FROM mom_sampling_plan WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (inspectionType != null && !inspectionType.isBlank()) {
@@ -149,7 +149,7 @@ public class MomQualityService {
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, inspection_no, inspection_type, order_id, "
                 + "order_no, material_id, material_code, material_name, batch_no, serial_no, sampling_plan_id, "
                 + "lot_qty, sample_qty, defect_qty, result, status, inspector, inspected_at, remark, created_at, "
-                + "updated_at WHERE tenant_id = ?");
+                + "updated_at FROM mom_inspection WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (inspectionType != null && !inspectionType.isBlank()) {
@@ -288,7 +288,7 @@ public class MomQualityService {
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, ncr_no, inspection_id, inspection_no, order_id, "
                 + "order_no, material_id, material_code, material_name, batch_no, defect_qty, defect_type, "
                 + "defect_desc, severity, disposition, status, owner, raised_by, raised_at, disposed_by, "
-                + "disposed_at, closed_at, remark, created_at, updated_at WHERE tenant_id = ?");
+                + "disposed_at, closed_at, remark, created_at, updated_at FROM mom_ncr WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -427,7 +427,8 @@ public class MomQualityService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, report_no, ncr_id, ncr_no, title, team_leader, "
                 + "team_members, d1_content, d2_content, d3_content, d4_content, d5_content, d6_content, d7_content, "
-                + "d8_content, status, opened_at, closed_at, created_by, created_at, updated_at WHERE tenant_id = ?");
+                + "d8_content, status, opened_at, closed_at, created_by, created_at, "
+                + "updated_at FROM mom_8d_report WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (ncrId != null && !ncrId.isBlank()) {
@@ -505,7 +506,7 @@ public class MomQualityService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, trace_no, trace_type, ref_no, order_id, "
                 + "order_no, material_id, material_code, operation_seq, batch_no, serial_no, parent_ref, event_type, "
-                + "quantity, occurred_at, remark, created_at WHERE tenant_id = ?");
+                + "quantity, occurred_at, remark, created_at FROM mom_traceability WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (traceType != null && !traceType.isBlank()) {
@@ -542,7 +543,7 @@ public class MomQualityService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, chart_type, item_name, material_code, batch_no, "
                 + "subgroup_no, sample_values, sample_size, mean_value, range_value, std_dev, ucl, lcl, cl, "
-                + "measured_at, recorded_by, created_at WHERE tenant_id = ?");
+                + "measured_at, recorded_by, created_at FROM mom_spc_sample WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (itemName != null && !itemName.isBlank()) {
@@ -616,7 +617,8 @@ public class MomQualityService {
 
     private SamplingPlanRow requirePlan(String tenantId, String planId) {
         List<SamplingPlanRow> rows = jdbc.query("SELECT id, tenant_id, plan_no, name, inspection_type, lot_size_min, "
-                + "lot_size_max, sample_size, aql, accept_qty, reject_qty, status, remark, created_at, updated_at"
+                + "lot_size_max, sample_size, aql, accept_qty, reject_qty, status, remark, created_at, "
+                + "updated_at FROM mom_sampling_plan"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.SAMPLING_PLAN_MAPPER,
                 tenantId, planId);
         if (rows.isEmpty()) {
@@ -629,7 +631,7 @@ public class MomQualityService {
         List<InspectionRow> rows = jdbc.query("SELECT id, tenant_id, inspection_no, inspection_type, order_id, "
                 + "order_no, material_id, material_code, material_name, batch_no, serial_no, sampling_plan_id, "
                 + "lot_qty, sample_qty, defect_qty, result, status, inspector, inspected_at, remark, created_at, "
-                + "updated_at"
+                + "updated_at FROM mom_inspection"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.INSPECTION_MAPPER,
                 tenantId, inspectionId);
         if (rows.isEmpty()) {
@@ -642,7 +644,8 @@ public class MomQualityService {
         List<NcrRow> rows = jdbc.query("SELECT id, tenant_id, ncr_no, inspection_id, inspection_no, order_id, "
                 + "order_no, material_id, material_code, material_name, batch_no, defect_qty, defect_type, "
                 + "defect_desc, severity, disposition, status, owner, raised_by, raised_at, disposed_by, "
-                + "disposed_at, closed_at, remark, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "disposed_at, closed_at, remark, created_at, "
+                + "updated_at FROM mom_ncr WHERE tenant_id = ? AND id = ?",
                 MomRepository.NCR_MAPPER, tenantId, ncrId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("NCR 不存在：" + ncrId);
@@ -653,7 +656,7 @@ public class MomQualityService {
     private EightDRow requireEightD(String tenantId, String reportId) {
         List<EightDRow> rows = jdbc.query("SELECT id, tenant_id, report_no, ncr_id, ncr_no, title, team_leader, "
                 + "team_members, d1_content, d2_content, d3_content, d4_content, d5_content, d6_content, d7_content, "
-                + "d8_content, status, opened_at, closed_at, created_by, created_at, updated_at"
+                + "d8_content, status, opened_at, closed_at, created_by, created_at, updated_at FROM mom_8d_report"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.EIGHTD_MAPPER, tenantId,
                 reportId);
         if (rows.isEmpty()) {
@@ -665,7 +668,7 @@ public class MomQualityService {
     private SpcRow requireSpc(String tenantId, String id) {
         List<SpcRow> rows = jdbc.query("SELECT id, tenant_id, chart_type, item_name, material_code, batch_no, "
                 + "subgroup_no, sample_values, sample_size, mean_value, range_value, std_dev, ucl, lcl, cl, "
-                + "measured_at, recorded_by, created_at WHERE tenant_id = ? AND id = ?",
+                + "measured_at, recorded_by, created_at FROM mom_spc_sample WHERE tenant_id = ? AND id = ?",
                 MomRepository.SPC_MAPPER, tenantId, id);
         if (rows.isEmpty()) {
             throw ApiException.notFound("SPC 数据不存在：" + id);
@@ -675,7 +678,8 @@ public class MomQualityService {
 
     private List<InspectionItemRow> itemsOf(String tenantId, String inspectionId) {
         return jdbc.query("SELECT id, tenant_id, inspection_id, item_no, item_name, item_type, standard_value, "
-                + "measured_value, sample_qty, defect_qty, result, remark, created_at WHERE tenant_id = ?"
+                + "measured_value, sample_qty, defect_qty, result, remark, "
+                + "created_at FROM mom_inspection_item WHERE tenant_id = ?"
                 + " AND inspection_id = ? ORDER BY item_no", MomRepository.INSPECTION_ITEM_MAPPER,
                 tenantId, inspectionId);
     }

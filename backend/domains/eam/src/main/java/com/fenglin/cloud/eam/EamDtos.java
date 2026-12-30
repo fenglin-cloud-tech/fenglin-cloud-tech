@@ -76,7 +76,7 @@ public final class EamDtos {
     /**
      * 资产设备请求体，字段与契约 schema 一一对应。
      */
-    public record AccessoryRequest(@NotBlank String name, String spec, Integer quantity, String unit,
+    public record AccessoryRequest(String name, String spec, Integer quantity, String unit,
                                    BigDecimal amount, String remark) {
     }
 
@@ -283,7 +283,7 @@ public final class EamDtos {
     /**
      * 任务请求体，字段与契约 schema 一一对应。
      */
-    public record CheckTaskRequest(String actualLocationId, String result, @NotBlank String surplusName,
+    public record CheckTaskRequest(String actualLocationId, String result, String surplusName,
                                    String surplusSpec, String surplusCategoryId,
                                    BigDecimal surplusOriginalCost, String remark) {
     }

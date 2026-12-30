@@ -80,7 +80,7 @@ public class SyncJobRepository {
         return jdbc.query("SELECT job_id, tenant_id, instance_id, object_code, direction, schedule_json, "
                 + "conflict_policy, delete_policy, loop_prevention_json, mapping_version, lookback_minutes, "
                 + "page_size, status, last_run_at, last_success_at, created_at, "
-                + "updated_at WHERE tenant_id = ? AND job_id = ?",
+                + "updated_at FROM sync_job WHERE tenant_id = ? AND job_id = ?",
                 this::map, tenantId, jobId).stream().findFirst();
     }
 
@@ -98,7 +98,7 @@ public class SyncJobRepository {
                         SELECT job_id, tenant_id, instance_id, object_code, direction, schedule_json,
                                conflict_policy, delete_policy, loop_prevention_json, mapping_version,
                                lookback_minutes, page_size, status, last_run_at, last_success_at, created_at,
-                               updated_at WHERE tenant_id = ? AND instance_id = ?
+                               updated_at FROM sync_job WHERE tenant_id = ? AND instance_id = ?
                          ORDER BY created_at DESC
                         """, this::map, tenantId, instanceId);
     }
@@ -109,7 +109,7 @@ public class SyncJobRepository {
                         SELECT job_id, tenant_id, instance_id, object_code, direction, schedule_json,
                                conflict_policy, delete_policy, loop_prevention_json, mapping_version,
                                lookback_minutes, page_size, status, last_run_at, last_success_at, created_at,
-                               updated_at WHERE status = 'ACTIVE'
+                               updated_at FROM sync_job WHERE status = 'ACTIVE'
                          ORDER BY COALESCE(last_run_at, created_at) ASC LIMIT ?
                         """, this::map, limit);
         List<JobRow> due = new ArrayList<>();

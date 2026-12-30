@@ -130,7 +130,8 @@ public class InstanceRepository {
                         SELECT instance_id, tenant_id, connector_code, name, endpoint, auth_type, credential_cipher,
                                credential_fp, prev_credential_cipher, prev_credential_fp, prev_credential_expires_at,
                                credential_rotated_at, network_profile, rate_limit_json, timezone, tags_json, status,
-                               health_status, health_message, last_check_at, created_by, created_at, updated_at
+                               health_status, health_message, last_check_at, created_by, created_at,
+                               updated_at FROM connector_instance
                          WHERE tenant_id = ? AND instance_id = ?
                         """, this::map, tenantId, instanceId).stream().findFirst();
     }
@@ -141,7 +142,7 @@ public class InstanceRepository {
                 + "credential_cipher, credential_fp, prev_credential_cipher, prev_credential_fp, "
                 + "prev_credential_expires_at, credential_rotated_at, network_profile, rate_limit_json, timezone, "
                 + "tags_json, status, health_status, health_message, last_check_at, created_by, created_at, "
-                + "updated_at WHERE instance_id = ?",
+                + "updated_at FROM connector_instance WHERE instance_id = ?",
                 this::map, instanceId).stream().findFirst();
     }
 
@@ -156,7 +157,7 @@ public class InstanceRepository {
                 + "credential_cipher, credential_fp, prev_credential_cipher, prev_credential_fp, "
                 + "prev_credential_expires_at, credential_rotated_at, network_profile, rate_limit_json, timezone, "
                 + "tags_json, status, health_status, health_message, last_check_at, created_by, created_at, "
-                + "updated_at WHERE tenant_id = ? " + where
+                + "updated_at FROM connector_instance WHERE tenant_id = ? " + where
                 + " ORDER BY created_at DESC LIMIT ? OFFSET ?", this::map, args.toArray());
     }
 
@@ -207,7 +208,8 @@ public class InstanceRepository {
                         SELECT instance_id, tenant_id, connector_code, name, endpoint, auth_type, credential_cipher,
                                credential_fp, prev_credential_cipher, prev_credential_fp, prev_credential_expires_at,
                                credential_rotated_at, network_profile, rate_limit_json, timezone, tags_json, status,
-                               health_status, health_message, last_check_at, created_by, created_at, updated_at
+                               health_status, health_message, last_check_at, created_by, created_at,
+                               updated_at FROM connector_instance
                          WHERE status = 'ACTIVE'
                          ORDER BY COALESCE(last_check_at, created_at) ASC
                          LIMIT ?

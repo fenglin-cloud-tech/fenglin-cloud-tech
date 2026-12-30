@@ -87,7 +87,8 @@ public class SyncRunRepository {
      */
     public Optional<RunRow> find(String tenantId, String runId) {
         return jdbc.query("SELECT run_id, tenant_id, job_id, instance_id, object_code, mode, status, counters_json, "
-                + "started_at, finished_at, error_code, error_message WHERE tenant_id = ? AND run_id = ?",
+                + "started_at, finished_at, error_code, "
+                + "error_message FROM sync_run WHERE tenant_id = ? AND run_id = ?",
                 this::map, tenantId, runId).stream().findFirst();
     }
 
@@ -118,7 +119,8 @@ public class SyncRunRepository {
         args.add(limit);
         args.add(offset);
         return jdbc.query("SELECT run_id, tenant_id, job_id, instance_id, object_code, mode, status, counters_json, "
-                + "started_at, finished_at, error_code, error_message WHERE tenant_id = ? AND job_id = ? " + where
+                + "started_at, finished_at, error_code, "
+                + "error_message FROM sync_run WHERE tenant_id = ? AND job_id = ? " + where
                 + " ORDER BY started_at DESC LIMIT ? OFFSET ?", this::map, args.toArray());
     }
 

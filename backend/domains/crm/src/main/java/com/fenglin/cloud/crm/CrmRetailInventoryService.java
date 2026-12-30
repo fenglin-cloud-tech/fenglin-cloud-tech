@@ -61,7 +61,7 @@ public class CrmRetailInventoryService {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, store_id, store_name, sku_code, sku_name, "
                 + "on_hand_quantity, reserved_quantity, available_quantity, sold_quantity, unit_cost, created_at, "
-                + "updated_at WHERE tenant_id = ?");
+                + "updated_at FROM crm_retail_inventory WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (storeId != null && !storeId.isBlank()) {
@@ -108,7 +108,7 @@ public class CrmRetailInventoryService {
         List<StockRow> existing = jdbc.query("""
                 SELECT id, tenant_id, store_id, store_name, sku_code, sku_name, on_hand_quantity, reserved_quantity,
                        available_quantity, sold_quantity, unit_cost, created_at,
-                       updated_at WHERE tenant_id = ? AND store_id = ?
+                       updated_at FROM crm_retail_inventory WHERE tenant_id = ? AND store_id = ?
                     AND sku_code = ?
                 """, CrmRetailRepository.STOCK_MAPPER, tenantId, storeId, skuCode);
         if (existing.isEmpty()) {
@@ -232,7 +232,7 @@ public class CrmRetailInventoryService {
         return jdbc.query("""
                 SELECT id, tenant_id, store_id, store_name, sku_code, sku_name, on_hand_quantity, reserved_quantity,
                        available_quantity, sold_quantity, unit_cost, created_at,
-                       updated_at WHERE tenant_id = ? AND store_id = ?
+                       updated_at FROM crm_retail_inventory WHERE tenant_id = ? AND store_id = ?
                     AND sku_code = ?
                 """, CrmRetailRepository.STOCK_MAPPER, tenantId, storeId, skuCode).stream().findFirst();
     }
@@ -302,7 +302,8 @@ public class CrmRetailInventoryService {
         StringBuilder sql = new StringBuilder(
                 "SELECT id, tenant_id, recon_no, store_id, store_name, business_date, status, line_count, "
                         + "system_quantity, channel_quantity, diff_quantity, diff_amount, remark, created_by, "
-                        + "created_at, updated_at, confirmed_at, confirmed_by WHERE tenant_id = ?");
+                        + "created_at, updated_at, confirmed_at, "
+                        + "confirmed_by FROM crm_retail_inventory_recon WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (storeId != null && !storeId.isBlank()) {
@@ -464,7 +465,8 @@ public class CrmRetailInventoryService {
     private ReconRow requireRecon(String tenantId, String reconId) {
         return jdbc.query("SELECT id, tenant_id, recon_no, store_id, store_name, business_date, status, line_count, "
                 + "system_quantity, channel_quantity, diff_quantity, diff_amount, remark, created_by, created_at, "
-                + "updated_at, confirmed_at, confirmed_by WHERE tenant_id = ? AND id = ?",
+                + "updated_at, confirmed_at, "
+                + "confirmed_by FROM crm_retail_inventory_recon WHERE tenant_id = ? AND id = ?",
                         CrmRetailRepository.RECON_MAPPER, tenantId, reconId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("库存对账单不存在"));
     }
@@ -472,7 +474,8 @@ public class CrmRetailInventoryService {
     private List<ReconLineRow> reconLines(String tenantId, String reconId) {
         return jdbc.query("""
                 SELECT id, tenant_id, recon_id, sku_code, sku_name, system_quantity, channel_quantity, diff_quantity,
-                       unit_cost, diff_amount, reason, created_at WHERE tenant_id = ? AND recon_id = ?
+                       unit_cost, diff_amount, reason,
+                       created_at FROM crm_retail_inventory_recon_line WHERE tenant_id = ? AND recon_id = ?
                 ORDER BY sku_code
                 """, CrmRetailRepository.RECON_LINE_MAPPER, tenantId, reconId);
     }

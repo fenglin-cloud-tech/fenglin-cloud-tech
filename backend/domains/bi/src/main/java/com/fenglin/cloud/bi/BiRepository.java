@@ -62,8 +62,8 @@ public class BiRepository {
         List<Object> params = new ArrayList<>();
         String where = datasetWhere(tenantId, keyword, params);
         return jdbc.query("SELECT id, tenant_id, code, name, source_domain, description, sync_mode, sync_owner, "
-                + "last_synced_at, row_count, status, owner_id, owner_name, created_by, "
-                + "created_at, updated_at" + where + " ORDER BY code",
+                + "last_synced_at, row_count, status, owner_id, owner_name, created_by, created_at, "
+                + "updated_at FROM bi_dataset" + where + " ORDER BY code",
                 (rs, i) -> mapDataset(rs), params.toArray());
     }
 
@@ -79,7 +79,7 @@ public class BiRepository {
     public Optional<Dataset> findDataset(String tenantId, String id) {
         return jdbc.query("SELECT id, tenant_id, code, name, source_domain, description, sync_mode, sync_owner, "
                 + "last_synced_at, row_count, status, owner_id, owner_name, created_by, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM bi_dataset WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapDataset(rs), tenantId, id).stream().findFirst();
     }
 
@@ -95,7 +95,7 @@ public class BiRepository {
     public Optional<Dataset> findDatasetByCode(String tenantId, String code) {
         return jdbc.query("SELECT id, tenant_id, code, name, source_domain, description, sync_mode, sync_owner, "
                 + "last_synced_at, row_count, status, owner_id, owner_name, created_by, created_at, "
-                + "updated_at WHERE tenant_id = ? AND code = ?",
+                + "updated_at FROM bi_dataset WHERE tenant_id = ? AND code = ?",
                 (rs, i) -> mapDataset(rs), tenantId, code).stream().findFirst();
     }
 
@@ -126,7 +126,7 @@ public class BiRepository {
     public List<DatasetField> findFields(String tenantId, String datasetId) {
         return jdbc.query("""
                         SELECT id, tenant_id, dataset_id, field_code, name, role, data_type, semantic_type, unit,
-                               sort_order, description, created_at
+                               sort_order, description, created_at FROM bi_dataset_field
                         WHERE tenant_id = ? AND dataset_id = ?
                         ORDER BY sort_order, field_code
                         """,
@@ -185,7 +185,7 @@ public class BiRepository {
         return jdbc.query("""
                         SELECT id, tenant_id, dataset_id, name, description, status, dimensions_json, measures_json,
                                relationships_json, version, updated_by, created_at,
-                               updated_at WHERE tenant_id = ? AND dataset_id = ?
+                               updated_at FROM bi_semantic_model WHERE tenant_id = ? AND dataset_id = ?
                         """,
                 (rs, i) -> mapSemantic(rs), tenantId, datasetId).stream().findFirst();
     }
@@ -394,7 +394,7 @@ public class BiRepository {
     public List<ReportRun> findRuns(String tenantId, String reportId, int limit) {
         return jdbc.query("""
                         SELECT id, tenant_id, report_id, schedule_id, run_no, trigger_type, format, status,
-                               row_count, column_count, generated_by, generated_at, created_at
+                               row_count, column_count, generated_by, generated_at, created_at FROM bi_report_run
                         WHERE tenant_id = ? AND report_id = ?
                         ORDER BY generated_at DESC LIMIT ?
                         """,
@@ -435,7 +435,7 @@ public class BiRepository {
     public Optional<Schedule> findSchedule(String tenantId, String id) {
         return jdbc.query("SELECT id, tenant_id, report_id, name, frequency, cron, format, recipients, status, "
                 + "next_run_at, last_run_at, last_run_status, created_by, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM bi_report_schedule WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapSchedule(rs), tenantId, id).stream().findFirst();
     }
 
@@ -451,7 +451,8 @@ public class BiRepository {
     public List<Schedule> findSchedulesByReport(String tenantId, String reportId) {
         return jdbc.query("""
                         SELECT id, tenant_id, report_id, name, frequency, cron, format, recipients, status,
-                               next_run_at, last_run_at, last_run_status, created_by, created_at, updated_at
+                               next_run_at, last_run_at, last_run_status, created_by, created_at,
+                               updated_at FROM bi_report_schedule
                         WHERE tenant_id = ? AND report_id = ? ORDER BY created_at DESC
                         """,
                 (rs, i) -> mapSchedule(rs), tenantId, reportId);
@@ -470,7 +471,7 @@ public class BiRepository {
         return jdbc.query("""
                         SELECT id, tenant_id, report_id, name, frequency, cron, format, recipients, status,
                                next_run_at, last_run_at, last_run_status, created_by, created_at,
-                               updated_at WHERE tenant_id = ?
+                               updated_at FROM bi_report_schedule WHERE tenant_id = ?
                         ORDER BY next_run_at, id LIMIT ?
                         """,
                 (rs, i) -> mapSchedule(rs), tenantId, limit);
@@ -533,7 +534,7 @@ public class BiRepository {
         where.append(" ORDER BY updated_at DESC, code");
         return jdbc.query("SELECT id, tenant_id, code, name, description, status, layout_json, filters_json, "
                 + "refresh_interval_sec, version, owner_id, owner_name, last_refreshed_at, published_at, "
-                + "published_by, created_by, created_at, updated_at" + where,
+                + "published_by, created_by, created_at, updated_at FROM bi_dashboard" + where,
                 (rs, i) -> mapDashboard(rs), params.toArray());
     }
 
@@ -549,7 +550,7 @@ public class BiRepository {
     public Optional<Dashboard> findDashboard(String tenantId, String id) {
         return jdbc.query("SELECT id, tenant_id, code, name, description, status, layout_json, filters_json, "
                 + "refresh_interval_sec, version, owner_id, owner_name, last_refreshed_at, published_at, "
-                + "published_by, created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "published_by, created_by, created_at, updated_at FROM bi_dashboard WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapDashboard(rs), tenantId, id).stream().findFirst();
     }
 
@@ -565,7 +566,8 @@ public class BiRepository {
     public Optional<Dashboard> findDashboardByCode(String tenantId, String code) {
         return jdbc.query("SELECT id, tenant_id, code, name, description, status, layout_json, filters_json, "
                 + "refresh_interval_sec, version, owner_id, owner_name, last_refreshed_at, published_at, "
-                + "published_by, created_by, created_at, updated_at WHERE tenant_id = ? AND code = ?",
+                + "published_by, created_by, created_at, "
+                + "updated_at FROM bi_dashboard WHERE tenant_id = ? AND code = ?",
                 (rs, i) -> mapDashboard(rs), tenantId, code).stream().findFirst();
     }
 
@@ -719,7 +721,7 @@ public class BiRepository {
     public List<DashboardVersion> findDashboardVersions(String tenantId, String dashboardId) {
         return jdbc.query("""
                         SELECT id, tenant_id, dashboard_id, version_no, snapshot_json, change_note, published_by,
-                               published_at
+                               published_at FROM bi_dashboard_version
                         WHERE tenant_id = ? AND dashboard_id = ?
                         ORDER BY version_no DESC
                         """,
@@ -740,7 +742,7 @@ public class BiRepository {
         params.add(offset);
         return jdbc.query("SELECT id, tenant_id, code, name, domain, metric_type, formula, caliber, unit, "
                 + "source_dataset_id, dimensions_json, status, version, owner_id, owner_name, description, "
-                + "created_by, created_at, updated_at" + where
+                + "created_by, created_at, updated_at FROM bi_metric" + where
                         + " ORDER BY domain, code LIMIT ? OFFSET ?",
                 (rs, i) -> mapMetric(rs), params.toArray());
     }
@@ -801,7 +803,7 @@ public class BiRepository {
     public Optional<Metric> findMetric(String tenantId, String id) {
         return jdbc.query("SELECT id, tenant_id, code, name, domain, metric_type, formula, caliber, unit, "
                 + "source_dataset_id, dimensions_json, status, version, owner_id, owner_name, description, "
-                + "created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "created_by, created_at, updated_at FROM bi_metric WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapMetric(rs), tenantId, id).stream().findFirst();
     }
 
@@ -817,7 +819,7 @@ public class BiRepository {
     public Optional<Metric> findMetricByCode(String tenantId, String code) {
         return jdbc.query("SELECT id, tenant_id, code, name, domain, metric_type, formula, caliber, unit, "
                 + "source_dataset_id, dimensions_json, status, version, owner_id, owner_name, description, "
-                + "created_by, created_at, updated_at WHERE tenant_id = ? AND code = ?",
+                + "created_by, created_at, updated_at FROM bi_metric WHERE tenant_id = ? AND code = ?",
                 (rs, i) -> mapMetric(rs), tenantId, code).stream().findFirst();
     }
 
@@ -876,7 +878,7 @@ public class BiRepository {
     public List<MetricVersion> findMetricVersions(String tenantId, String metricId) {
         return jdbc.query("""
                         SELECT id, tenant_id, metric_id, version_no, formula, caliber, change_note, changed_by,
-                               changed_at
+                               changed_at FROM bi_metric_version
                         WHERE tenant_id = ? AND metric_id = ? ORDER BY version_no DESC
                         """,
                 (rs, i) -> new MetricVersion(rs.getString("id"),
@@ -909,7 +911,7 @@ public class BiRepository {
     public List<Lineage> findLineage(String tenantId, String metricId) {
         return jdbc.query("""
                         SELECT id, tenant_id, metric_id, upstream_type, upstream_id, upstream_name, relation_type,
-                               created_at
+                               created_at FROM bi_metric_lineage
                         WHERE tenant_id = ? AND metric_id = ? ORDER BY upstream_type, upstream_name
                         """,
                 (rs, i) -> new Lineage(rs.getString("id"), rs.getString("upstream_type"),
@@ -1011,7 +1013,7 @@ public class BiRepository {
         where.append(" ORDER BY domain, asset_type, code");
         return jdbc.query("SELECT id, tenant_id, code, name, asset_type, domain, source_system, table_name, "
                 + "field_name, data_type, description, owner_id, owner_name, sensitivity, status, row_count, "
-                + "last_synced_at, created_at, updated_at" + where, (rs, i) -> mapAsset(rs),
+                + "last_synced_at, created_at, updated_at FROM bi_data_asset" + where, (rs, i) -> mapAsset(rs),
                 params.toArray());
     }
 
@@ -1027,7 +1029,7 @@ public class BiRepository {
     public Optional<Asset> findAsset(String tenantId, String id) {
         return jdbc.query("SELECT id, tenant_id, code, name, asset_type, domain, source_system, table_name, "
                 + "field_name, data_type, description, owner_id, owner_name, sensitivity, status, row_count, "
-                + "last_synced_at, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "last_synced_at, created_at, updated_at FROM bi_data_asset WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapAsset(rs), tenantId, id).stream().findFirst();
     }
 
@@ -1043,7 +1045,7 @@ public class BiRepository {
     public Optional<Asset> findAssetByCode(String tenantId, String code) {
         return jdbc.query("SELECT id, tenant_id, code, name, asset_type, domain, source_system, table_name, "
                 + "field_name, data_type, description, owner_id, owner_name, sensitivity, status, row_count, "
-                + "last_synced_at, created_at, updated_at WHERE tenant_id = ? AND code = ?",
+                + "last_synced_at, created_at, updated_at FROM bi_data_asset WHERE tenant_id = ? AND code = ?",
                 (rs, i) -> mapAsset(rs), tenantId, code).stream().findFirst();
     }
 
@@ -1182,7 +1184,7 @@ public class BiRepository {
     public List<QualityCheck> findQualityChecks(String tenantId, String ruleId, int limit) {
         return jdbc.query("""
                         SELECT id, tenant_id, rule_id, result, total_rows, failed_rows, message, checked_at,
-                               created_at
+                               created_at FROM bi_quality_check
                         WHERE tenant_id = ? AND rule_id = ?
                         ORDER BY checked_at DESC LIMIT ?
                         """,
@@ -1225,7 +1227,7 @@ public class BiRepository {
         }
         where.append(" ORDER BY domain, term");
         return jdbc.query("SELECT id, tenant_id, code, term, definition, domain, synonyms, related_metric_code, "
-                + "owner_name, status, created_at, updated_at" + where,
+                + "owner_name, status, created_at, updated_at FROM bi_glossary_term" + where,
                 (rs, i) -> mapGlossary(rs), params.toArray());
     }
 
@@ -1240,7 +1242,7 @@ public class BiRepository {
      */
     public Optional<GlossaryTerm> findGlossaryTerm(String tenantId, String id) {
         return jdbc.query("SELECT id, tenant_id, code, term, definition, domain, synonyms, related_metric_code, "
-                + "owner_name, status, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "owner_name, status, created_at, updated_at FROM bi_glossary_term WHERE tenant_id = ? AND id = ?",
                 (rs, i) -> mapGlossary(rs), tenantId, id).stream().findFirst();
     }
 
@@ -1255,7 +1257,7 @@ public class BiRepository {
      */
     public Optional<GlossaryTerm> findGlossaryByCode(String tenantId, String code) {
         return jdbc.query("SELECT id, tenant_id, code, term, definition, domain, synonyms, related_metric_code, "
-                + "owner_name, status, created_at, updated_at WHERE tenant_id = ? AND code = ?",
+                + "owner_name, status, created_at, updated_at FROM bi_glossary_term WHERE tenant_id = ? AND code = ?",
                 (rs, i) -> mapGlossary(rs), tenantId, code).stream().findFirst();
     }
 

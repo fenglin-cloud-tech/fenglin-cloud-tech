@@ -110,7 +110,7 @@ public class CrmAccount360Service {
                         SELECT id, tenant_id, opportunity_no, name, account_id, account_name, lead_id, stage, amount,
                                probability, forecast_amount, currency, expected_close_date, owner_id, owner_name,
                                competitor, win_reason, loss_reason, closed_at, remark, created_by, created_at,
-                               updated_at WHERE tenant_id = ? AND account_id = ?
+                               updated_at FROM crm_opportunity WHERE tenant_id = ? AND account_id = ?
                         ORDER BY opportunity_no
                         """, CrmRepository.OPPORTUNITY_MAPPER, tenantId, accountId);
     }
@@ -121,7 +121,8 @@ public class CrmAccount360Service {
                                opportunity_id, opportunity_name, status, currency, subtotal_amount, discount_rate,
                                discount_amount, total_amount, valid_until, owner_id, owner_name, approval_note,
                                approved_by, approved_at, reject_reason, converted_contract_id, remark, created_by,
-                               created_at, updated_at WHERE tenant_id = ? AND account_id = ? AND latest = TRUE
+                               created_at,
+                               updated_at FROM crm_quote WHERE tenant_id = ? AND account_id = ? AND latest = TRUE
                         ORDER BY quote_no
                         """, CrmRepository.QUOTE_MAPPER, tenantId, accountId);
     }
@@ -131,7 +132,8 @@ public class CrmAccount360Service {
                         SELECT id, tenant_id, contract_no, name, account_id, account_name, opportunity_id, quote_id,
                                grc_contract_id, amount, currency, status, owner_id, owner_name, sign_date,
                                start_date, end_date, signed_by, signed_at, terminated_reason, remark, created_by,
-                               created_at, updated_at, grc_sync_status WHERE tenant_id = ? AND account_id = ?
+                               created_at, updated_at,
+                               grc_sync_status FROM crm_sales_contract WHERE tenant_id = ? AND account_id = ?
                         ORDER BY contract_no
                         """, CrmRepository.CONTRACT_MAPPER, tenantId, accountId);
     }
@@ -140,7 +142,7 @@ public class CrmAccount360Service {
         return jdbc.query("""
                         SELECT id, tenant_id, account_id, invoice_no, invoice_date, amount, paid_amount, currency,
                                status, source_system, synced_at, source_id, source_event_id, source_revision,
-                               updated_at
+                               updated_at FROM crm_account_invoice_snapshot
                         WHERE tenant_id = ? AND account_id = ? ORDER BY invoice_date DESC
                         """, CrmRepository.INVOICE_MAPPER, tenantId, accountId).stream()
                 .map(this::toInvoice).toList();

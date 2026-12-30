@@ -370,7 +370,7 @@ public class RegistrationService {
                 SELECT id, tenant_id, registration_no, patient_id, slot_id, campus_id, department_id, doctor_id,
                        visit_date, period, reg_type, channel, queue_no, fee_amount, charge_id, insurance_type,
                        status, payment_status, hold_expires_at, cancel_reason, cancelled_at, cancelled_by, remark,
-                       active_token, version, created_by, created_at, updated_at
+                       active_token, version, created_by, created_at, updated_at FROM cln_registration
                 WHERE tenant_id = ? AND status = 'PENDING_PAYMENT' AND hold_expires_at < ?
                 """, ClnRows::registration, tenantId, ClnSupport.now());
         int count = 0;
@@ -401,7 +401,7 @@ public class RegistrationService {
                 + "doctor_id, visit_date, period, reg_type, channel, queue_no, fee_amount, charge_id, "
                 + "insurance_type, status, payment_status, hold_expires_at, cancel_reason, cancelled_at, "
                 + "cancelled_by, remark, active_token, version, created_by, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM cln_registration WHERE tenant_id = ? AND id = ?",
                         ClnRows::registration, tenantId, registrationId).stream().findFirst()
                 .orElseThrow(ClnErrors::registrationNotFound);
     }
@@ -411,7 +411,7 @@ public class RegistrationService {
                 SELECT id, tenant_id, registration_no, patient_id, slot_id, campus_id, department_id, doctor_id,
                        visit_date, period, reg_type, channel, queue_no, fee_amount, charge_id, insurance_type,
                        status, payment_status, hold_expires_at, cancel_reason, cancelled_at, cancelled_by, remark,
-                       active_token, version, created_by, created_at, updated_at
+                       active_token, version, created_by, created_at, updated_at FROM cln_registration
                 WHERE tenant_id = ? AND slot_id = ? AND patient_id = ? AND active_token IS NOT NULL
                 """, ClnRows::registration, tenantId, slotId, patientId).stream().findFirst()
                 .orElse(null);
@@ -505,7 +505,8 @@ public class RegistrationService {
         }
         SlotRow slot = jdbc.query("SELECT id, tenant_id, campus_id, department_id, doctor_id, doctor_name, "
                 + "slot_date, period, start_time, end_time, reg_type, fee_amount, capacity, booked_count, "
-                + "held_count, status, version, created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "held_count, status, version, created_by, created_at, "
+                + "updated_at FROM cln_schedule_slot WHERE tenant_id = ? AND id = ?",
                 ClnRows::slot, tenantId, row.slotId()).stream().findFirst().orElse(null);
         if (slot == null) {
             return;

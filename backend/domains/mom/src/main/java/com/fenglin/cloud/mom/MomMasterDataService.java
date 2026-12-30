@@ -59,7 +59,7 @@ public class MomMasterDataService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, code, name, spec, unit, category, "
                 + "material_type, source_type, scm_material_id, planning_strategy, lead_days, safety_stock, status, "
-                + "created_at, updated_at WHERE tenant_id = ?");
+                + "created_at, updated_at FROM mom_material WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (keyword != null && !keyword.isBlank()) {
@@ -184,7 +184,7 @@ public class MomMasterDataService {
         }
         List<MaterialRow> rows = jdbc.query("SELECT id, tenant_id, code, name, spec, unit, category, material_type, "
                 + "source_type, scm_material_id, planning_strategy, lead_days, safety_stock, status, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM mom_material WHERE tenant_id = ? AND id = ?",
                 MomRepository.MATERIAL_MAPPER, tenantId, materialId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("物料不存在：" + materialId);
@@ -196,7 +196,7 @@ public class MomMasterDataService {
         List<MaterialRow> rows = jdbc.query(
                 "SELECT id, tenant_id, code, name, spec, unit, category, material_type, source_type, "
                         + "scm_material_id, planning_strategy, lead_days, safety_stock, status, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND code = ?",
+                        + "updated_at FROM mom_material WHERE tenant_id = ? AND code = ?",
                 MomRepository.MATERIAL_MAPPER, tenantId, code);
         return rows.isEmpty() ? null : rows.get(0);
     }
@@ -206,7 +206,7 @@ public class MomMasterDataService {
         Map<String, MaterialRow> index = new HashMap<>();
         jdbc.query("SELECT id, tenant_id, code, name, spec, unit, category, material_type, source_type, "
                 + "scm_material_id, planning_strategy, lead_days, safety_stock, status, created_at, "
-                + "updated_at WHERE tenant_id = ?",
+                + "updated_at FROM mom_material WHERE tenant_id = ?",
                 rs -> {
                     MaterialRow row = MomRepository.MATERIAL_MAPPER.mapRow(rs, 0);
                     index.put(row.id(), row);
@@ -228,7 +228,7 @@ public class MomMasterDataService {
     public List<Plant> plants(String keyword, String status) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, code, name, address, manager, status, "
-                + "created_at, updated_at WHERE tenant_id = ?");
+                + "created_at, updated_at FROM mom_plant WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (keyword != null && !keyword.isBlank()) {
@@ -277,7 +277,7 @@ public class MomMasterDataService {
 
     PlantRow requirePlant(String tenantId, String plantId) {
         List<PlantRow> rows = jdbc.query("SELECT id, tenant_id, code, name, address, manager, status, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM mom_plant WHERE tenant_id = ? AND id = ?",
                 MomRepository.PLANT_MAPPER, tenantId, plantId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("工厂不存在：" + plantId);
@@ -297,7 +297,7 @@ public class MomMasterDataService {
     public List<Workshop> workshops(String plantId, String keyword) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plant_id, plant_code, code, name, manager, "
-                + "status, created_at, updated_at WHERE tenant_id = ?");
+                + "status, created_at, updated_at FROM mom_workshop WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (plantId != null && !plantId.isBlank()) {
@@ -348,7 +348,7 @@ public class MomMasterDataService {
 
     WorkshopRow requireWorkshop(String tenantId, String workshopId) {
         List<WorkshopRow> rows = jdbc.query("SELECT id, tenant_id, plant_id, plant_code, code, name, manager, "
-                + "status, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "status, created_at, updated_at FROM mom_workshop WHERE tenant_id = ? AND id = ?",
                 MomRepository.WORKSHOP_MAPPER, tenantId, workshopId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("车间不存在：" + workshopId);
@@ -372,7 +372,8 @@ public class MomMasterDataService {
     public List<WorkCenter> workCenters(String workshopId, String plantId, String keyword) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plant_id, workshop_id, workshop_code, code, "
-                + "name, capacity_minutes_per_day, efficiency, status, created_at, updated_at WHERE tenant_id = ?");
+                + "name, capacity_minutes_per_day, efficiency, status, created_at, "
+                + "updated_at FROM mom_work_center WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (workshopId != null && !workshopId.isBlank()) {
@@ -433,7 +434,8 @@ public class MomMasterDataService {
     WorkCenterRow requireWorkCenter(String tenantId, String workCenterId) {
         List<WorkCenterRow> rows = jdbc.query(
                 "SELECT id, tenant_id, plant_id, workshop_id, workshop_code, code, name, capacity_minutes_per_day, "
-                        + "efficiency, status, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                        + "efficiency, status, created_at, "
+                        + "updated_at FROM mom_work_center WHERE tenant_id = ? AND id = ?",
                 MomRepository.WORK_CENTER_MAPPER, tenantId, workCenterId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("工作中心不存在：" + workCenterId);
@@ -459,7 +461,7 @@ public class MomMasterDataService {
         LocalDate toDate = MomSupport.date(to, "结束日期", fromDate.plusDays(30));
         return jdbc.query("""
                 SELECT id, tenant_id, work_center_id, calendar_date, available_minutes, status, remark, created_at,
-                       updated_at
+                       updated_at FROM mom_work_center_calendar
                 WHERE tenant_id = ? AND work_center_id = ? AND calendar_date BETWEEN ? AND ?
                 ORDER BY calendar_date
                 """, MomRepository.CALENDAR_MAPPER, tenantId, workCenterId, Date.valueOf(fromDate),
@@ -508,7 +510,7 @@ public class MomMasterDataService {
         audit(tenantId, "MOM_CALENDAR_UPSERT", workCenterId, "维护工作日历 " + day);
         return jdbc.query("""
                 SELECT id, tenant_id, work_center_id, calendar_date, available_minutes, status, remark, created_at,
-                       updated_at
+                       updated_at FROM mom_work_center_calendar
                 WHERE tenant_id = ? AND work_center_id = ? AND calendar_date = ?
                 """, MomRepository.CALENDAR_MAPPER, tenantId, workCenterId, Date.valueOf(day)).stream()
                 .findFirst().map(MomMasterDataService::toCalendarDay)
@@ -529,7 +531,8 @@ public class MomMasterDataService {
     public List<Inventory> inventory(String plantId, String materialId) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, material_id, material_code, plant_id, "
-                + "warehouse_id, on_hand_qty, in_transit_qty, safety_stock, updated_at WHERE tenant_id = ?");
+                + "warehouse_id, on_hand_qty, in_transit_qty, safety_stock, "
+                + "updated_at FROM mom_inventory WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (plantId != null && !plantId.isBlank()) {
@@ -581,7 +584,7 @@ public class MomMasterDataService {
         List<InventoryRow> rows = jdbc.query(
                 "SELECT id, tenant_id, material_id, material_code, plant_id, warehouse_id, on_hand_qty, "
                         + "in_transit_qty, safety_stock, "
-                        + "updated_at WHERE tenant_id = ? AND material_id = ? AND plant_id = ?"
+                        + "updated_at FROM mom_inventory WHERE tenant_id = ? AND material_id = ? AND plant_id = ?"
                         + " ORDER BY warehouse_id NULLS FIRST",
                 MomRepository.INVENTORY_MAPPER, tenantId, materialId, plantId);
         return rows.isEmpty() ? null : rows.get(0);
@@ -589,7 +592,7 @@ public class MomMasterDataService {
 
     List<InventoryRow> inventoryRows(String tenantId, String plantId) {
         return jdbc.query("SELECT id, tenant_id, material_id, material_code, plant_id, warehouse_id, on_hand_qty, "
-                + "in_transit_qty, safety_stock, updated_at WHERE tenant_id = ? AND plant_id = ?",
+                + "in_transit_qty, safety_stock, updated_at FROM mom_inventory WHERE tenant_id = ? AND plant_id = ?",
                 MomRepository.INVENTORY_MAPPER, tenantId, plantId);
     }
 

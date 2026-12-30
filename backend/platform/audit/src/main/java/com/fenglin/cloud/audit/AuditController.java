@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -65,9 +64,9 @@ public class AuditController {
      *
      * @return 采集
      */
-    @InternalEndpoint
     @PostMapping({"/api/v1/audit/events", "/api/audit/events"})
-    public ApiResponse<Map<String, String>> ingest(@Valid @RequestBody AuditEvent event) {
+    @InternalEndpoint
+    public ApiResponse<Map<String, String>> ingest(@RequestBody AuditEvent event) {
         AuditIngestService.IngestOutcome outcome = ingestService.ingest(event);
         return outcome.duplicate()
                 ? ApiResponse.ok(Map.of("id", outcome.id(), "duplicate", "true"))
@@ -81,7 +80,7 @@ public class AuditController {
      *
      * @return 相关数据
      */
-    @GetMapping({"/api/v1/audit/events", "/api/audit/events"})
+    @GetMapping("/api/audit/events")
     @RequirePermission({"audit.read", "admin.audit.read"})
     public ApiResponse<List<AuditRow>> list(@RequestParam(defaultValue = "50") int limit) {
         int size = Math.max(1, Math.min(limit, 200));
@@ -90,14 +89,14 @@ public class AuditController {
             rows = jdbc.query("""
                             SELECT id, tenant_id, actor_id, actor_name, client_id, action, object_type, object_id,
                                    result, detail, request_id, ip, occurred_at, chain_scope, chain_seq, prev_hash,
-                                   record_hash, hash_algo ORDER BY occurred_at DESC LIMIT ?
+                                   record_hash, hash_algo FROM audit_event ORDER BY occurred_at DESC LIMIT ?
                             """,
                     (rs, i) -> map(rs), size);
         } else {
             rows = jdbc.query("""
                             SELECT id, tenant_id, actor_id, actor_name, client_id, action, object_type, object_id,
                                    result, detail, request_id, ip, occurred_at, chain_scope, chain_seq, prev_hash,
-                                   record_hash, hash_algo WHERE tenant_id = ?
+                                   record_hash, hash_algo FROM audit_event WHERE tenant_id = ?
                             ORDER BY occurred_at DESC LIMIT ?
                             """,
                     (rs, i) -> map(rs), TenantContext.tenantId(), size);
@@ -108,7 +107,7 @@ public class AuditController {
     /**
      * 管理端审计检索：租户用户强制限定本租户；平台管理员可按参数跨租户检索。
      */
-    @GetMapping({"/api/v1/audit/search", "/api/audit/search"})
+    @GetMapping("/api/audit/search")
     @RequirePermission({"audit.read", "admin.audit.read"})
     public ApiResponse<AuditQueryService.AuditPage> search(
             @RequestParam(required = false) String tenantId,
@@ -132,7 +131,7 @@ public class AuditController {
      * 管理端审计导出（CSV，UTF-8 BOM，便于 Excel 直接打开）。导出行为本身应可追溯，
      * 由网关访问日志与操作审计共同留痕。
      */
-    @GetMapping({"/api/v1/audit/export", "/api/audit/export"})
+    @GetMapping("/api/audit/export")
     @RequirePermission({"audit.read", "admin.audit.read"})
     public ResponseEntity<byte[]> export(
             @RequestParam(required = false) String tenantId,
@@ -164,7 +163,7 @@ public class AuditController {
     /**
      * 哈希链校验：不传 tenantId 时，平台管理员校验全部作用域；租户用户只能校验本租户。
      */
-    @GetMapping({"/api/v1/audit/chain/verify", "/api/audit/chain/verify"})
+    @GetMapping("/api/audit/chain/verify")
     @RequirePermission({"audit.read", "admin.audit.read"})
     public ApiResponse<List<AuditChainVerifier.ChainReport>> verify(
             @RequestParam(required = false) String tenantId) {
@@ -182,7 +181,7 @@ public class AuditController {
     /**
      * 按区间校验：重算到 to 的链，并与覆盖该区间的日终锚定比对。
      */
-    @GetMapping({"/api/v1/audit/chain/verify/range", "/api/audit/chain/verify/range"})
+    @GetMapping("/api/audit/chain/verify/range")
     @RequirePermission({"audit.read", "admin.audit.read"})
     public ApiResponse<AuditAnchorService.RangeReport> verifyRange(
             @RequestParam String scope,
@@ -198,7 +197,7 @@ public class AuditController {
     }
 
     /** 日终锚定（可手工补采；定时任务见 AuditAnchorScheduler）。 */
-    @PostMapping({"/api/v1/audit/anchor/run", "/api/audit/anchor/run"})
+    @PostMapping("/api/audit/anchor/run")
     @RequirePermission({"audit.anchor.run"})
     public ApiResponse<List<AuditAnchorService.AnchorRow>> runAnchor(
             @RequestParam(required = false) String date,
@@ -210,7 +209,7 @@ public class AuditController {
                 TenantContext.userId() == null ? trigger : TenantContext.userId()));
     }
 
-    @GetMapping({"/api/v1/audit/anchors", "/api/audit/anchors"})
+    @GetMapping("/api/audit/anchors")
     @RequirePermission({"audit.anchor.read", "admin.audit.read"})
     public ApiResponse<List<AuditAnchorService.AnchorRow>> anchors(
             @RequestParam(required = false) String scope) {
@@ -218,7 +217,7 @@ public class AuditController {
     }
 
     /** 锚定比对：逐条校验链尾哈希、签名与锚定链连续性。 */
-    @GetMapping({"/api/v1/audit/anchor/verify", "/api/audit/anchor/verify"})
+    @GetMapping("/api/audit/anchor/verify")
     @RequirePermission({"audit.anchor.read", "admin.audit.read"})
     public ApiResponse<List<AuditAnchorService.RangeReport>> verifyAnchors(
             @RequestParam(required = false) String scope) {
@@ -234,7 +233,7 @@ public class AuditController {
      *
      * @return 相关数据
      */
-    @GetMapping({"/api/v1/audit/summary", "/api/audit/summary"})
+    @GetMapping("/api/audit/summary")
     @RequirePermission({"audit.read", "admin.audit.read"})
     public ApiResponse<Summary> summary() {
         boolean all = TenantContext.isPlatformOperator();

@@ -77,7 +77,7 @@ public class StudentService {
                             + "enrollment_date, expected_graduation_date, actual_graduation_date, status, "
                             + "fee_status, application_id, offer_id, enrollment_id, external_ref, remark, "
                             + "active_token, version, created_by, created_at, "
-                            + "updated_at WHERE tenant_id = ? AND application_id = ?",
+                            + "updated_at FROM edu_student WHERE tenant_id = ? AND application_id = ?",
                     tenantId, request.applicationId());
             if (existing != null) {
                 return studentCreatedView(existing, true);
@@ -107,7 +107,7 @@ public class StudentService {
                             + "enrollment_date, expected_graduation_date, actual_graduation_date, status, "
                             + "fee_status, application_id, offer_id, enrollment_id, external_ref, remark, "
                             + "active_token, version, created_by, created_at, "
-                            + "updated_at WHERE tenant_id = ? AND application_id = ?",
+                            + "updated_at FROM edu_student WHERE tenant_id = ? AND application_id = ?",
                     tenantId, request.applicationId());
             if (existing != null) {
                 return studentCreatedView(existing, true);
@@ -154,7 +154,7 @@ public class StudentService {
                        department_id, major_code, major_name, class_id, grade, level, study_form, enrollment_date,
                        expected_graduation_date, actual_graduation_date, status, fee_status, application_id,
                        offer_id, enrollment_id, external_ref, remark, active_token, version, created_by, created_at,
-                       updated_at WHERE tenant_id = ? AND id_card_hash = ? AND level = ?
+                       updated_at FROM edu_student WHERE tenant_id = ? AND id_card_hash = ? AND level = ?
                   AND active_token = 'Y'
                 """, tenantId, idCardHash, level);
         if (duplicated != null) {
@@ -194,7 +194,8 @@ public class StudentService {
                            department_id, major_code, major_name, class_id, grade, level, study_form,
                            enrollment_date, expected_graduation_date, actual_graduation_date, status, fee_status,
                            application_id, offer_id, enrollment_id, external_ref, remark, active_token, version,
-                           created_by, created_at, updated_at WHERE tenant_id = ? AND id_card_hash = ? AND level = ?
+                           created_by, created_at,
+                           updated_at FROM edu_student WHERE tenant_id = ? AND id_card_hash = ? AND level = ?
                       AND active_token = 'Y'
                     """, tenantId, idCardHash, level);
             if (existing != null) {
@@ -272,7 +273,8 @@ public class StudentService {
                         + "campus_id, department_id, major_code, major_name, class_id, grade, level, study_form, "
                         + "enrollment_date, expected_graduation_date, actual_graduation_date, status, fee_status, "
                         + "application_id, offer_id, enrollment_id, external_ref, remark, active_token, version, "
-                        + "created_by, created_at, updated_at" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                        + "created_by, created_at, "
+                        + "updated_at FROM edu_student" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(row -> studentView(row, false)).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
@@ -375,7 +377,8 @@ public class StudentService {
         Map<String, Object> snapshot = EduRows.one(jdbc,
                 "SELECT id, tenant_id, student_id, term, school_year, campus_id, grade, major_code, class_id, "
                         + "status, registration_status, registered_at, registered_by, fee_status, source, version, "
-                        + "created_at, updated_at WHERE tenant_id = ? AND student_id = ? AND term = ?",
+                        + "created_at, "
+                        + "updated_at FROM edu_student_status WHERE tenant_id = ? AND student_id = ? AND term = ?",
                 tenantId, studentId, term);
         if (snapshot != null && "REGISTERED".equals(EduRows.str(snapshot, "registration_status"))) {
             return statusSnapshotView(snapshot);
@@ -396,7 +399,8 @@ public class StudentService {
         return statusSnapshotView(EduRows.one(jdbc,
                 "SELECT id, tenant_id, student_id, term, school_year, campus_id, grade, major_code, class_id, "
                         + "status, registration_status, registered_at, registered_by, fee_status, source, version, "
-                        + "created_at, updated_at WHERE tenant_id = ? AND student_id = ? AND term = ?",
+                        + "created_at, "
+                        + "updated_at FROM edu_student_status WHERE tenant_id = ? AND student_id = ? AND term = ?",
                 tenantId, studentId, term));
     }
 
@@ -442,7 +446,7 @@ public class StudentService {
                         + "campus_id, department_id, major_code, major_name, class_id, grade, level, study_form, "
                         + "enrollment_date, expected_graduation_date, actual_graduation_date, status, fee_status, "
                         + "application_id, offer_id, enrollment_id, external_ref, remark, active_token, version, "
-                        + "created_by, created_at, updated_at" + where, args.toArray());
+                        + "created_by, created_at, updated_at FROM edu_student" + where, args.toArray());
         int total = request.studentIds() != null && !request.studentIds().isEmpty()
                 ? request.studentIds().size() : students.size();
         if (total > importMaxRows) {
@@ -634,7 +638,7 @@ public class StudentService {
                         + "from_department_id, to_department_id, suspend_reason, expected_resume_date, "
                         + "withdraw_reason, extend_to_term, reason, attachments, approval_status, approver_id, "
                         + "approver_name, approved_at, approval_chain, effective_at, diff_json, active_token, "
-                        + "version, created_by, created_at, updated_at" + where
+                        + "version, created_by, created_at, updated_at FROM edu_status_change" + where
                         + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(row -> statusChangeView(row, 1)).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
@@ -835,7 +839,8 @@ public class StudentService {
         Map<String, Object> existing = EduRows.one(jdbc, """
                 SELECT id, tenant_id, student_id, term, graduation_type, audit_status, credits_ok, fee_ok,
                        discipline_ok, materials_ok, audit_detail, certificate_no, issued_at, issued_by, remark,
-                       active_token, version, created_at, updated_at WHERE tenant_id = ? AND student_id = ?
+                       active_token, version, created_at,
+                       updated_at FROM edu_graduation WHERE tenant_id = ? AND student_id = ?
                   AND active_token = 'Y'
                 """, tenantId, studentId);
         if (existing != null) {
@@ -982,7 +987,8 @@ public class StudentService {
         Map<String, Object> row = EduRows.one(jdbc, """
                 SELECT id, tenant_id, student_id, term, graduation_type, audit_status, credits_ok, fee_ok,
                        discipline_ok, materials_ok, audit_detail, certificate_no, issued_at, issued_by, remark,
-                       active_token, version, created_at, updated_at WHERE tenant_id = ? AND student_id = ?
+                       active_token, version, created_at,
+                       updated_at FROM edu_graduation WHERE tenant_id = ? AND student_id = ?
                 ORDER BY created_at DESC LIMIT 1
                 """, tenantId, studentId);
         if (row == null) {
@@ -1046,7 +1052,7 @@ public class StudentService {
                        department_id, major_code, major_name, class_id, grade, level, study_form, enrollment_date,
                        expected_graduation_date, actual_graduation_date, status, fee_status, application_id,
                        offer_id, enrollment_id, external_ref, remark, active_token, version, created_by, created_at,
-                       updated_at WHERE tenant_id = ? AND (id = ? OR student_no = ?)
+                       updated_at FROM edu_student WHERE tenant_id = ? AND (id = ? OR student_no = ?)
                 """, tenantId, studentNoOrId, studentNoOrId);
         if (student == null) {
             throw EduErrors.studentNotFound();
@@ -1054,7 +1060,7 @@ public class StudentService {
         Map<String, Object> latest = EduRows.one(jdbc, """
                 SELECT id, tenant_id, student_id, term, school_year, campus_id, grade, major_code, class_id, status,
                        registration_status, registered_at, registered_by, fee_status, source, version, created_at,
-                       updated_at WHERE tenant_id = ? AND student_id = ?
+                       updated_at FROM edu_student_status WHERE tenant_id = ? AND student_id = ?
                 ORDER BY term DESC LIMIT 1
                 """, tenantId, EduRows.str(student, "id"));
         Map<String, Object> view = new LinkedHashMap<>();
@@ -1186,7 +1192,7 @@ public class StudentService {
                 + "campus_id, department_id, major_code, major_name, class_id, grade, level, study_form, "
                 + "enrollment_date, expected_graduation_date, actual_graduation_date, status, fee_status, "
                 + "application_id, offer_id, enrollment_id, external_ref, remark, active_token, version, created_by, "
-                + "created_at, updated_at WHERE tenant_id = ? AND student_no = ?",
+                + "created_at, updated_at FROM edu_student WHERE tenant_id = ? AND student_no = ?",
                 tenantId, studentNo);
     }
 
@@ -1199,7 +1205,8 @@ public class StudentService {
                         + "campus_id, department_id, major_code, major_name, class_id, grade, level, study_form, "
                         + "enrollment_date, expected_graduation_date, actual_graduation_date, status, fee_status, "
                         + "application_id, offer_id, enrollment_id, external_ref, remark, active_token, version, "
-                        + "created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?", tenantId, studentId);
+                        + "created_by, created_at, "
+                        + "updated_at FROM edu_student WHERE tenant_id = ? AND id = ?", tenantId, studentId);
         if (row == null) {
             throw EduErrors.studentNotFound();
         }
@@ -1214,7 +1221,7 @@ public class StudentService {
                         + "withdraw_reason, extend_to_term, reason, attachments, approval_status, approver_id, "
                         + "approver_name, approved_at, approval_chain, effective_at, diff_json, active_token, "
                         + "version, created_by, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, changeId);
+                        + "updated_at FROM edu_status_change WHERE tenant_id = ? AND id = ?", tenantId, changeId);
         if (row == null) {
             throw EduErrors.studentNotFound();
         }
@@ -1226,7 +1233,7 @@ public class StudentService {
                 "SELECT id, tenant_id, student_id, term, graduation_type, audit_status, credits_ok, fee_ok, "
                         + "discipline_ok, materials_ok, audit_detail, certificate_no, issued_at, issued_by, remark, "
                         + "active_token, version, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, graduationId);
+                        + "updated_at FROM edu_graduation WHERE tenant_id = ? AND id = ?", tenantId, graduationId);
         if (row == null) {
             throw EduErrors.studentNotFound();
         }

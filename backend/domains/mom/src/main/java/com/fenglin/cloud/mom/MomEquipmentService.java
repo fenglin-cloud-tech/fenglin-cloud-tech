@@ -83,7 +83,7 @@ public class MomEquipmentService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, equipment_no, name, eam_asset_id, eam_asset_no, "
                 + "equipment_type, model, spec, plant_id, work_center_id, work_center_code, location, status, "
-                + "commissioned_date, remark, created_at, updated_at WHERE tenant_id = ?");
+                + "commissioned_date, remark, created_at, updated_at FROM mom_equipment WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -187,7 +187,7 @@ public class MomEquipmentService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plan_no, equipment_id, equipment_no, plan_type, "
                 + "name, cycle_days, standard_minutes, items, next_due_date, assignee, status, remark, created_at, "
-                + "updated_at"
+                + "updated_at FROM mom_equipment_check_plan"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -263,7 +263,7 @@ public class MomEquipmentService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, task_no, plan_id, equipment_id, equipment_no, "
                 + "plan_type, planned_date, status, result, executor, executed_at, consumed_minutes, remark, "
-                + "created_at, updated_at"
+                + "created_at, updated_at FROM mom_equipment_check_task"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -373,7 +373,8 @@ public class MomEquipmentService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, order_no, equipment_id, equipment_no, "
                 + "maintenance_type, priority, fault_desc, status, reported_by, reported_at, assigned_to, "
-                + "started_at, completed_at, downtime_minutes, remark, created_at, updated_at"
+                + "started_at, completed_at, downtime_minutes, remark, created_at, "
+                + "updated_at FROM mom_maintenance_order"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -482,7 +483,7 @@ public class MomEquipmentService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, issue_no, maintenance_order_id, equipment_id, "
                 + "eam_asset_id, scm_material_id, material_code, material_name, warehouse_id, quantity, unit, "
-                + "status, issued_by, issued_at, remark, created_at"
+                + "status, issued_by, issued_at, remark, created_at FROM mom_spare_part_issue"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -556,7 +557,7 @@ public class MomEquipmentService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, equipment_id, equipment_no, "
                 + "maintenance_order_id, order_id, downtime_type, reason_code, reason, start_at, end_at, minutes, "
-                + "recorded_by, recorded_at, remark, created_at"
+                + "recorded_by, recorded_at, remark, created_at FROM mom_equipment_downtime"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -646,7 +647,7 @@ public class MomEquipmentService {
         List<ReportRow> reports = jdbc.query("SELECT id, tenant_id, report_no, dispatch_id, order_id, order_no, "
                 + "operation_seq, operation_code, operation_name, workstation_id, team_id, equipment_id, batch_no, "
                 + "good_qty, defect_qty, rework_qty, labor_minutes, standard_minutes, shift, defect_reason, "
-                + "reported_by, reported_at, remark, created_at"
+                + "reported_by, reported_at, remark, created_at FROM mom_production_report"
                         + " WHERE tenant_id = ? AND equipment_id = ? AND reported_at >= ?"
                         + " AND reported_at < ?", MomRepository.REPORT_MAPPER, tenantId,
                 equipmentId, Timestamp.valueOf(fromDate.atStartOfDay()),
@@ -685,7 +686,8 @@ public class MomEquipmentService {
     public List<IotReading> iotReadings(String equipmentId, String metric, String from, String to) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, equipment_id, equipment_no, metric, "
-                + "metric_value, unit, quality, source, collected_at, created_at WHERE tenant_id = ?");
+                + "metric_value, unit, quality, source, collected_at, "
+                + "created_at FROM mom_iot_reading WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (equipmentId != null && !equipmentId.isBlank()) {
@@ -743,7 +745,7 @@ public class MomEquipmentService {
     EquipmentRow requireEquipment(String tenantId, String equipmentId) {
         List<EquipmentRow> rows = jdbc.query("SELECT id, tenant_id, equipment_no, name, eam_asset_id, eam_asset_no, "
                 + "equipment_type, model, spec, plant_id, work_center_id, work_center_code, location, status, "
-                + "commissioned_date, remark, created_at, updated_at"
+                + "commissioned_date, remark, created_at, updated_at FROM mom_equipment"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.EQUIPMENT_MAPPER,
                 tenantId, equipmentId);
         if (rows.isEmpty()) {
@@ -755,7 +757,7 @@ public class MomEquipmentService {
     private CheckPlanRow requireCheckPlan(String tenantId, String planId) {
         List<CheckPlanRow> rows = jdbc.query("SELECT id, tenant_id, plan_no, equipment_id, equipment_no, plan_type, "
                 + "name, cycle_days, standard_minutes, items, next_due_date, assignee, status, remark, created_at, "
-                + "updated_at"
+                + "updated_at FROM mom_equipment_check_plan"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.CHECK_PLAN_MAPPER,
                 tenantId, planId);
         if (rows.isEmpty()) {
@@ -767,7 +769,7 @@ public class MomEquipmentService {
     private CheckTaskRow requireCheckTask(String tenantId, String taskId) {
         List<CheckTaskRow> rows = jdbc.query("SELECT id, tenant_id, task_no, plan_id, equipment_id, equipment_no, "
                 + "plan_type, planned_date, status, result, executor, executed_at, consumed_minutes, remark, "
-                + "created_at, updated_at"
+                + "created_at, updated_at FROM mom_equipment_check_task"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.CHECK_TASK_MAPPER,
                 tenantId, taskId);
         if (rows.isEmpty()) {
@@ -779,7 +781,8 @@ public class MomEquipmentService {
     private MaintenanceRow requireMaintenance(String tenantId, String orderId) {
         List<MaintenanceRow> rows = jdbc.query("SELECT id, tenant_id, order_no, equipment_id, equipment_no, "
                 + "maintenance_type, priority, fault_desc, status, reported_by, reported_at, assigned_to, "
-                + "started_at, completed_at, downtime_minutes, remark, created_at, updated_at"
+                + "started_at, completed_at, downtime_minutes, remark, created_at, "
+                + "updated_at FROM mom_maintenance_order"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.MAINTENANCE_MAPPER,
                 tenantId, orderId);
         if (rows.isEmpty()) {
@@ -791,7 +794,7 @@ public class MomEquipmentService {
     private SpareIssueRow requireSpareIssue(String tenantId, String issueId) {
         List<SpareIssueRow> rows = jdbc.query("SELECT id, tenant_id, issue_no, maintenance_order_id, equipment_id, "
                 + "eam_asset_id, scm_material_id, material_code, material_name, warehouse_id, quantity, unit, "
-                + "status, issued_by, issued_at, remark, created_at"
+                + "status, issued_by, issued_at, remark, created_at FROM mom_spare_part_issue"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.SPARE_ISSUE_MAPPER,
                 tenantId, issueId);
         if (rows.isEmpty()) {
@@ -803,7 +806,7 @@ public class MomEquipmentService {
     private DowntimeRow requireDowntime(String tenantId, String downtimeId) {
         List<DowntimeRow> rows = jdbc.query("SELECT id, tenant_id, equipment_id, equipment_no, maintenance_order_id, "
                 + "order_id, downtime_type, reason_code, reason, start_at, end_at, minutes, recorded_by, "
-                + "recorded_at, remark, created_at"
+                + "recorded_at, remark, created_at FROM mom_equipment_downtime"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.DOWNTIME_MAPPER,
                 tenantId, downtimeId);
         if (rows.isEmpty()) {
@@ -814,7 +817,7 @@ public class MomEquipmentService {
 
     private IotRow requireIot(String tenantId, String readingId) {
         List<IotRow> rows = jdbc.query("SELECT id, tenant_id, equipment_id, equipment_no, metric, metric_value, "
-                + "unit, quality, source, collected_at, created_at"
+                + "unit, quality, source, collected_at, created_at FROM mom_iot_reading"
                         + " WHERE tenant_id = ? AND id = ?", MomRepository.IOT_MAPPER, tenantId,
                 readingId);
         if (rows.isEmpty()) {

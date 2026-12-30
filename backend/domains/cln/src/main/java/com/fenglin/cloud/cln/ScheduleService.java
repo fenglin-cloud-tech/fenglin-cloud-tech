@@ -188,7 +188,7 @@ public class ScheduleService {
             SlotRow slot = jdbc.query("SELECT id, tenant_id, campus_id, department_id, doctor_id, doctor_name, "
                     + "slot_date, period, start_time, end_time, reg_type, fee_amount, capacity, booked_count, "
                     + "held_count, status, version, created_by, created_at, "
-                    + "updated_at WHERE tenant_id = ? AND id = ?",
+                    + "updated_at FROM cln_schedule_slot WHERE tenant_id = ? AND id = ?",
                     ClnRows::slot, tenantId, slotId).stream().findFirst().orElse(null);
             if (slot == null) {
                 skipped++;
@@ -257,7 +257,7 @@ public class ScheduleService {
     SlotRow require(String tenantId, String slotId) {
         return jdbc.query("SELECT id, tenant_id, campus_id, department_id, doctor_id, doctor_name, slot_date, "
                 + "period, start_time, end_time, reg_type, fee_amount, capacity, booked_count, held_count, status, "
-                + "version, created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "version, created_by, created_at, updated_at FROM cln_schedule_slot WHERE tenant_id = ? AND id = ?",
                         ClnRows::slot, tenantId, slotId).stream().findFirst()
                 .orElseThrow(ClnErrors::registrationNotFound);
     }

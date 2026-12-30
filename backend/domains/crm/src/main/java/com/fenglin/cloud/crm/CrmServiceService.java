@@ -110,7 +110,7 @@ public class CrmServiceService {
             args.add(status.trim().toUpperCase());
         }
         return jdbc.query("SELECT id, tenant_id, engineer_no, name, phone, email, skill_tags, region, level, status, "
-                + "open_requests, created_by, created_at, updated_at" + where
+                + "open_requests, created_by, created_at, updated_at FROM crm_service_engineer" + where
                         + " ORDER BY engineer_no", CrmServiceRepository.ENGINEER_MAPPER,
                 args.toArray()).stream().map(this::toEngineer).toList();
     }
@@ -183,7 +183,8 @@ public class CrmServiceService {
         }
         return jdbc.query("SELECT id, tenant_id, contract_no, name, account_id, account_name, sales_contract_id, "
                 + "service_level, start_date, end_date, amount, currency, response_minutes, resolve_minutes, status, "
-                + "signed_at, owner_id, owner_name, remark, created_by, created_at, updated_at" + where
+                + "signed_at, owner_id, owner_name, remark, created_by, created_at, "
+                + "updated_at FROM crm_service_contract" + where
                         + " ORDER BY contract_no", CrmServiceRepository.SERVICE_CONTRACT_MAPPER,
                 args.toArray()).stream().map(this::toServiceContract).toList();
     }
@@ -283,7 +284,8 @@ public class CrmServiceService {
         }
         return jdbc.query("SELECT id, tenant_id, plan_no, name, service_contract_id, account_id, account_name, "
                 + "equipment_name, equipment_code, cycle_type, cycle_days, last_service_date, next_service_date, "
-                + "status, owner_id, owner_name, remark, created_by, created_at, updated_at" + where
+                + "status, owner_id, owner_name, remark, created_by, created_at, "
+                + "updated_at FROM crm_service_maintenance_plan" + where
                         + " ORDER BY next_service_date, plan_no",
                 CrmServiceRepository.MAINTENANCE_PLAN_MAPPER, args.toArray()).stream()
                 .map(this::toMaintenancePlan).toList();
@@ -397,7 +399,7 @@ public class CrmServiceService {
                 + "completed_at, follow_up_at, closed_at, response_minutes, resolve_minutes, response_due_at, "
                 + "resolve_due_at, response_breached, resolve_breached, escalation_level, escalated_at, "
                 + "satisfaction_score, satisfaction_comment, completion_summary, close_remark, cancel_reason, "
-                + "created_by, created_at, updated_at" + where
+                + "created_by, created_at, updated_at FROM crm_service_request" + where
                         + " ORDER BY reported_at DESC, request_no DESC LIMIT ? OFFSET ?",
                 CrmServiceRepository.SERVICE_REQUEST_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toServiceRequest(row, null, null, null)).toList();
@@ -805,7 +807,7 @@ public class CrmServiceService {
                 + "completed_at, follow_up_at, closed_at, response_minutes, resolve_minutes, response_due_at, "
                 + "resolve_due_at, response_breached, resolve_breached, escalation_level, escalated_at, "
                 + "satisfaction_score, satisfaction_comment, completion_summary, close_remark, cancel_reason, "
-                + "created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "created_by, created_at, updated_at FROM crm_service_request WHERE tenant_id = ? AND id = ?",
                         CrmServiceRepository.SERVICE_REQUEST_MAPPER, tenantId, requestId)
                 .stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("服务请求不存在：" + requestId));
@@ -813,7 +815,8 @@ public class CrmServiceService {
 
     private EngineerRow requireEngineerRow(String tenantId, String engineerId) {
         return jdbc.query("SELECT id, tenant_id, engineer_no, name, phone, email, skill_tags, region, level, status, "
-                + "open_requests, created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "open_requests, created_by, created_at, "
+                + "updated_at FROM crm_service_engineer WHERE tenant_id = ? AND id = ?",
                         CrmServiceRepository.ENGINEER_MAPPER, tenantId, engineerId)
                 .stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("服务工程师不存在：" + engineerId));
@@ -823,7 +826,7 @@ public class CrmServiceService {
         return jdbc.query("SELECT id, tenant_id, contract_no, name, account_id, account_name, sales_contract_id, "
                 + "service_level, start_date, end_date, amount, currency, response_minutes, resolve_minutes, status, "
                 + "signed_at, owner_id, owner_name, remark, created_by, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM crm_service_contract WHERE tenant_id = ? AND id = ?",
                         CrmServiceRepository.SERVICE_CONTRACT_MAPPER, tenantId, contractId)
                 .stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("服务合同不存在：" + contractId));
@@ -833,7 +836,7 @@ public class CrmServiceService {
         return jdbc.query("SELECT id, tenant_id, plan_no, name, service_contract_id, account_id, account_name, "
                 + "equipment_name, equipment_code, cycle_type, cycle_days, last_service_date, next_service_date, "
                 + "status, owner_id, owner_name, remark, created_by, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM crm_service_maintenance_plan WHERE tenant_id = ? AND id = ?",
                         CrmServiceRepository.MAINTENANCE_PLAN_MAPPER, tenantId, planId)
                 .stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("保养计划不存在：" + planId));
@@ -842,21 +845,22 @@ public class CrmServiceService {
     private List<PartUsageRow> parts(String tenantId, String requestId) {
         return jdbc.query("SELECT id, tenant_id, request_id, material_code, material_name, quantity, unit, "
                 + "warehouse_id, stock_ref, unit_price, amount, status, issued_at, remark, created_by, "
-                + "created_at WHERE tenant_id = ? AND request_id = ?"
+                + "created_at FROM crm_service_part_usage WHERE tenant_id = ? AND request_id = ?"
                 + " ORDER BY created_at, id", CrmServiceRepository.PART_USAGE_MAPPER, tenantId,
                 requestId);
     }
 
     private List<FollowUpRow> followUps(String tenantId, String requestId) {
         return jdbc.query("SELECT id, tenant_id, request_id, method, contacted_name, result, satisfaction_score, "
-                + "comment, followed_at, operator, created_at WHERE tenant_id = ? AND request_id = ?"
+                + "comment, followed_at, operator, "
+                + "created_at FROM crm_service_follow_up WHERE tenant_id = ? AND request_id = ?"
                         + " ORDER BY followed_at, id", CrmServiceRepository.FOLLOW_UP_MAPPER,
                 tenantId, requestId);
     }
 
     private List<LogRow> logs(String tenantId, String requestId) {
         return jdbc.query("SELECT id, tenant_id, request_id, action, detail, operator, occurred_at, "
-                + "created_at WHERE tenant_id = ?"
+                + "created_at FROM crm_service_request_log WHERE tenant_id = ?"
                         + " AND request_id = ? ORDER BY occurred_at, id",
                 CrmServiceRepository.LOG_MAPPER, tenantId, requestId);
     }

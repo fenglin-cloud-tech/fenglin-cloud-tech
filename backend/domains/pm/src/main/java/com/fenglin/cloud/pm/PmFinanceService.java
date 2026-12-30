@@ -80,7 +80,7 @@ public class PmFinanceService {
         }
         return jdbc.query("SELECT id, tenant_id, project_id, cost_no, cost_type, source_type, source_id, amount, "
                 + "hours, incurred_on, vendor, description, created_by, created_at, "
-                + "voucher_no WHERE tenant_id = ? AND project_id = ?"
+                + "voucher_no FROM pm_cost_entry WHERE tenant_id = ? AND project_id = ?"
                         + suffix + " ORDER BY incurred_on DESC, cost_no", PmRepository.COST_MAPPER,
                 args.toArray()).stream().map(this::toCost).toList();
     }
@@ -119,7 +119,7 @@ public class PmFinanceService {
                 PmSupport.trimToNull(request.description()), PmSupport.operatorId(), now);
         CostRow row = jdbc.query("SELECT id, tenant_id, project_id, cost_no, cost_type, source_type, source_id, "
                 + "amount, hours, incurred_on, vendor, description, created_by, created_at, "
-                + "voucher_no WHERE tenant_id = ? AND id = ?",
+                + "voucher_no FROM pm_cost_entry WHERE tenant_id = ? AND id = ?",
                         PmRepository.COST_MAPPER, tenantId, id).stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("成本写入失败：" + id));
         publishCostPosted(tenantId, project, row);
@@ -152,7 +152,7 @@ public class PmFinanceService {
                 "system", now);
         CostRow row = jdbc.query("SELECT id, tenant_id, project_id, cost_no, cost_type, source_type, source_id, "
                 + "amount, hours, incurred_on, vendor, description, created_by, created_at, "
-                + "voucher_no WHERE tenant_id = ? AND id = ?",
+                + "voucher_no FROM pm_cost_entry WHERE tenant_id = ? AND id = ?",
                         PmRepository.COST_MAPPER, tenantId, id).stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("成本写入失败：" + id));
         publishCostPosted(tenantId, project, row);
@@ -175,7 +175,8 @@ public class PmFinanceService {
         projectService.requireProject(tenantId, projectId);
         return jdbc.query("""
                         SELECT id, tenant_id, project_id, revenue_no, method, milestone_id, percent_value, amount,
-                               recognized_on, remark, created_by, created_at WHERE tenant_id = ? AND project_id = ?
+                               recognized_on, remark, created_by,
+                               created_at FROM pm_revenue WHERE tenant_id = ? AND project_id = ?
                         ORDER BY recognized_on DESC, revenue_no
                         """, PmRepository.REVENUE_MAPPER, tenantId, projectId).stream()
                 .map(this::toRevenue).toList();
@@ -210,7 +211,8 @@ public class PmFinanceService {
             }
             MilestoneRow milestone = jdbc.query("""
                             SELECT id, tenant_id, project_id, name, planned_date, actual_date, status, weight,
-                                   revenue_amount, description, reached_by, reached_at, created_at, updated_at
+                                   revenue_amount, description, reached_by, reached_at, created_at,
+                                   updated_at FROM pm_milestone
                             WHERE tenant_id = ? AND project_id = ? AND id = ?
                             """, PmRepository.MILESTONE_MAPPER, tenantId, projectId, milestoneId)
                     .stream().findFirst()
@@ -276,7 +278,7 @@ public class PmFinanceService {
         return jdbc.query("""
                         SELECT id, tenant_id, project_id, milestone_id, seq_no, name, amount, plan_date, status,
                                invoice_no, invoiced_at, remark, created_at,
-                               updated_at WHERE tenant_id = ? AND project_id = ?
+                               updated_at FROM pm_invoice_plan WHERE tenant_id = ? AND project_id = ?
                         ORDER BY seq_no
                         """, PmRepository.INVOICE_MAPPER, tenantId, projectId).stream()
                 .map(this::toInvoice).toList();
@@ -325,7 +327,7 @@ public class PmFinanceService {
                 "项目 " + project.projectNo() + " 新增开票计划 " + name + " " + amount + " 元");
         return toInvoice(jdbc.query("SELECT id, tenant_id, project_id, milestone_id, seq_no, name, amount, "
                 + "plan_date, status, invoice_no, invoiced_at, remark, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM pm_invoice_plan WHERE tenant_id = ? AND id = ?",
                         PmRepository.INVOICE_MAPPER, tenantId, id).stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("开票计划写入失败：" + id)));
     }
@@ -344,7 +346,7 @@ public class PmFinanceService {
         String tenantId = PmSupport.requireTenant();
         InvoiceRow row = jdbc.query("SELECT id, tenant_id, project_id, milestone_id, seq_no, name, amount, "
                 + "plan_date, status, invoice_no, invoiced_at, remark, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM pm_invoice_plan WHERE tenant_id = ? AND id = ?",
                         PmRepository.INVOICE_MAPPER, tenantId, planId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("开票计划不存在：" + planId));
         if (!"PLANNED".equals(row.status())) {
@@ -368,7 +370,7 @@ public class PmFinanceService {
         audit(tenantId, "PM_INVOICE_ISSUED", planId, "开票计划已开票：" + invoiceNo);
         return toInvoice(jdbc.query("SELECT id, tenant_id, project_id, milestone_id, seq_no, name, amount, "
                 + "plan_date, status, invoice_no, invoiced_at, remark, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM pm_invoice_plan WHERE tenant_id = ? AND id = ?",
                         PmRepository.INVOICE_MAPPER, tenantId, planId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("开票计划不存在：" + planId)));
     }
@@ -405,7 +407,7 @@ public class PmFinanceService {
                 """, BigDecimal.class, tenantId, projectId);
         List<Budget> budgets = jdbc.query("""
                         SELECT id, tenant_id, project_id, category, budget_amount, remark, created_at,
-                               updated_at WHERE tenant_id = ? AND project_id = ?
+                               updated_at FROM pm_project_budget WHERE tenant_id = ? AND project_id = ?
                         ORDER BY category
                         """, PmRepository.BUDGET_MAPPER, tenantId, projectId).stream()
                 .map(row -> projectService.toBudget(row)).toList();

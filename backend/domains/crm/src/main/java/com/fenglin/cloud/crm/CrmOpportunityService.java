@@ -91,7 +91,7 @@ public class CrmOpportunityService {
         List<Opportunity> items = jdbc.query("SELECT id, tenant_id, opportunity_no, name, account_id, account_name, "
                 + "lead_id, stage, amount, probability, forecast_amount, currency, expected_close_date, owner_id, "
                 + "owner_name, competitor, win_reason, loss_reason, closed_at, remark, created_by, created_at, "
-                + "updated_at" + where
+                + "updated_at FROM crm_opportunity" + where
                         + " ORDER BY opportunity_no DESC LIMIT ? OFFSET ?",
                 CrmRepository.OPPORTUNITY_MAPPER, pageArgs.toArray()).stream()
                 .map(this::toOpportunity).toList();
@@ -372,7 +372,7 @@ public class CrmOpportunityService {
         return jdbc.query("SELECT id, tenant_id, opportunity_no, name, account_id, account_name, lead_id, stage, "
                 + "amount, probability, forecast_amount, currency, expected_close_date, owner_id, owner_name, "
                 + "competitor, win_reason, loss_reason, closed_at, remark, created_by, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM crm_opportunity WHERE tenant_id = ? AND id = ?",
                         CrmRepository.OPPORTUNITY_MAPPER, tenantId, opportunityId).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("商机不存在：" + opportunityId));

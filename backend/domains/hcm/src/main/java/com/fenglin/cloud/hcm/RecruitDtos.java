@@ -85,7 +85,7 @@ public final class RecruitDtos {
      */
     public record RequisitionRequest(@NotBlank String requisitionNo, @NotBlank String title,
                                      @NotBlank String departmentId, @NotBlank String positionId, Integer headcount,
-                                     @NotBlank String employmentType, String ownerEmployeeId, String description) {
+                                     String employmentType, String ownerEmployeeId, String description) {
     }
 
     /**
@@ -112,7 +112,7 @@ public final class RecruitDtos {
      * 人力资源请求体，字段与契约 schema 一一对应。
      */
     public record InterviewRequest(Integer roundNo, String roundName, String interviewerEmployeeId,
-                                   String scheduledAt, Integer durationMinutes, @NotBlank String mode) {
+                                   String scheduledAt, Integer durationMinutes, String mode) {
     }
 
     /**

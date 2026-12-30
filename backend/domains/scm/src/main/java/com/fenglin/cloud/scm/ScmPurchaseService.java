@@ -141,7 +141,8 @@ public class ScmPurchaseService {
         pageArgs.add((currentPage - 1) * pageSize);
         List<Requisition> items = jdbc.query("SELECT id, tenant_id, requisition_no, title, department_id, "
                 + "department_name, applicant, required_date, status, currency, total_amount, remark, submitted_by, "
-                + "submitted_at, approved_by, approved_at, reject_reason, created_at, updated_at" + where
+                + "submitted_at, approved_by, approved_at, reject_reason, created_at, "
+                + "updated_at FROM scm_purchase_requisition" + where
                         + " ORDER BY requisition_no DESC LIMIT ? OFFSET ?",
                 ScmRepository.REQUISITION_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toRequisition(row, false)).toList();
@@ -450,7 +451,8 @@ public class ScmPurchaseService {
         String tenantId = ScmSupport.requireTenant();
         RfqRow row = requireRfq(tenantId, rfqId);
         List<Quote> quotes = jdbc.query("SELECT id, tenant_id, rfq_id, supplier_id, supplier_name, quote_no, "
-                + "lead_days, valid_until, total_amount, selected, status, remark, created_at WHERE tenant_id = ?"
+                + "lead_days, valid_until, total_amount, selected, status, remark, "
+                + "created_at FROM scm_purchase_quote WHERE tenant_id = ?"
                         + " AND rfq_id = ? ORDER BY total_amount", ScmRepository.QUOTE_MAPPER, tenantId,
                 rfqId).stream().map(quote -> toQuote(quote, true)).toList();
         return new RfqDetail(toRfq(row, quotes.size()), quotes);
@@ -564,7 +566,8 @@ public class ScmPurchaseService {
         audit(tenantId, "SCM_RFQ_QUOTE", quoteId,
                 "询价单 " + rfq.rfqNo() + " 录入报价 " + quoteNo + "，合计=" + total);
         return toQuote(jdbc.query("SELECT id, tenant_id, rfq_id, supplier_id, supplier_name, quote_no, lead_days, "
-                + "valid_until, total_amount, selected, status, remark, created_at WHERE tenant_id = ? AND id = ?",
+                + "valid_until, total_amount, selected, status, remark, "
+                + "created_at FROM scm_purchase_quote WHERE tenant_id = ? AND id = ?",
                 ScmRepository.QUOTE_MAPPER, tenantId, quoteId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("报价不存在：" + quoteId)), true);
     }
@@ -582,7 +585,7 @@ public class ScmPurchaseService {
         }
         String quoteId = ScmSupport.requireText(request == null ? null : request.quoteId(), "报价");
         QuoteRow quote = jdbc.query("SELECT id, tenant_id, rfq_id, supplier_id, supplier_name, quote_no, lead_days, "
-                + "valid_until, total_amount, selected, status, remark, created_at"
+                + "valid_until, total_amount, selected, status, remark, created_at FROM scm_purchase_quote"
                         + " WHERE tenant_id = ? AND rfq_id = ? AND id = ?", ScmRepository.QUOTE_MAPPER,
                 tenantId, rfqId, quoteId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("报价不存在或不属于该询价单：" + quoteId));
@@ -667,7 +670,7 @@ public class ScmPurchaseService {
         List<PurchaseOrder> items = jdbc.query("SELECT id, tenant_id, order_no, requisition_id, rfq_id, supplier_id, "
                 + "supplier_code, supplier_name, contract_id, order_date, expected_date, status, currency, "
                 + "amount_net, tax_amount, total_amount, payment_terms, remark, submitted_by, submitted_at, "
-                + "approved_by, approved_at, cancel_reason, created_at, updated_at" + where
+                + "approved_by, approved_at, cancel_reason, created_at, updated_at FROM scm_purchase_order" + where
                         + " ORDER BY order_no DESC LIMIT ? OFFSET ?", ScmRepository.ORDER_MAPPER,
                 pageArgs.toArray()).stream().map(row -> toOrder(row, false)).toList();
         return new PurchaseOrderPage(items, total == null ? 0 : total, currentPage, pageSize,
@@ -925,7 +928,8 @@ public class ScmPurchaseService {
         pageArgs.add((currentPage - 1) * pageSize);
         List<GoodsReceipt> items = jdbc.query("SELECT id, tenant_id, receipt_no, type, status, order_id, order_no, "
                 + "supplier_id, supplier_name, warehouse_id, receipt_date, total_amount, operator, remark, "
-                + "created_at, confirmed_at, ap_invoice_id, ap_invoice_no, ap_sync_status" + where
+                + "created_at, confirmed_at, ap_invoice_id, ap_invoice_no, "
+                + "ap_sync_status FROM scm_goods_receipt" + where
                         + " ORDER BY receipt_no DESC LIMIT ? OFFSET ?", ScmRepository.RECEIPT_MAPPER,
                 pageArgs.toArray()).stream().map(row -> toReceipt(row, false)).toList();
         return new ReceiptPage(items, total == null ? 0 : total, currentPage, pageSize);
@@ -1148,7 +1152,7 @@ public class ScmPurchaseService {
         }
         return jdbc.query("SELECT id, tenant_id, material_id, material_code, material_name, supplier_id, "
                 + "supplier_name, price, currency, effective_from, effective_to, source, source_ref, "
-                + "created_at" + where
+                + "created_at FROM scm_price_library" + where
                         + " ORDER BY created_at DESC LIMIT 100", ScmRepository.PRICE_MAPPER,
                 args.toArray()).stream().map(this::toPrice).toList();
     }
@@ -1158,7 +1162,8 @@ public class ScmPurchaseService {
     private RequisitionRow requireRequisition(String tenantId, String requisitionId) {
         return jdbc.query("SELECT id, tenant_id, requisition_no, title, department_id, department_name, applicant, "
                 + "required_date, status, currency, total_amount, remark, submitted_by, submitted_at, approved_by, "
-                + "approved_at, reject_reason, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "approved_at, reject_reason, created_at, "
+                + "updated_at FROM scm_purchase_requisition WHERE tenant_id = ? AND id = ?",
                         ScmRepository.REQUISITION_MAPPER, tenantId, requisitionId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("请购单不存在：" + requisitionId));
     }
@@ -1166,7 +1171,7 @@ public class ScmPurchaseService {
     private RfqRow requireRfq(String tenantId, String rfqId) {
         return jdbc.query("SELECT id, tenant_id, rfq_no, requisition_id, title, status, deadline, buyer, "
                 + "awarded_supplier_id, awarded_supplier_name, awarded_quote_id, remark, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM scm_purchase_rfq WHERE tenant_id = ? AND id = ?",
                         ScmRepository.RFQ_MAPPER, tenantId, rfqId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("询价单不存在：" + rfqId));
     }
@@ -1175,7 +1180,7 @@ public class ScmPurchaseService {
         return jdbc.query("SELECT id, tenant_id, order_no, requisition_id, rfq_id, supplier_id, supplier_code, "
                 + "supplier_name, contract_id, order_date, expected_date, status, currency, amount_net, tax_amount, "
                 + "total_amount, payment_terms, remark, submitted_by, submitted_at, approved_by, approved_at, "
-                + "cancel_reason, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "cancel_reason, created_at, updated_at FROM scm_purchase_order WHERE tenant_id = ? AND id = ?",
                         ScmRepository.ORDER_MAPPER, tenantId, orderId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("采购订单不存在：" + orderId));
     }
@@ -1183,7 +1188,8 @@ public class ScmPurchaseService {
     private ReceiptRow requireReceipt(String tenantId, String receiptId) {
         return jdbc.query("SELECT id, tenant_id, receipt_no, type, status, order_id, order_no, supplier_id, "
                 + "supplier_name, warehouse_id, receipt_date, total_amount, operator, remark, created_at, "
-                + "confirmed_at, ap_invoice_id, ap_invoice_no, ap_sync_status WHERE tenant_id = ? AND id = ?",
+                + "confirmed_at, ap_invoice_id, ap_invoice_no, "
+                + "ap_sync_status FROM scm_goods_receipt WHERE tenant_id = ? AND id = ?",
                         ScmRepository.RECEIPT_MAPPER, tenantId, receiptId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("收货单不存在：" + receiptId));
     }
@@ -1191,28 +1197,28 @@ public class ScmPurchaseService {
     private List<RequisitionLineRow> requisitionLines(String tenantId, String requisitionId) {
         return jdbc.query("SELECT id, tenant_id, requisition_id, line_no, material_id, material_code, material_name, "
                 + "spec, unit, quantity, estimated_unit_price, amount, remark, created_at, "
-                + "updated_at WHERE tenant_id = ?"
+                + "updated_at FROM scm_purchase_requisition_line WHERE tenant_id = ?"
                         + " AND requisition_id = ? ORDER BY line_no", ScmRepository.REQUISITION_LINE_MAPPER,
                 tenantId, requisitionId);
     }
 
     private List<QuoteLineRow> quoteLines(String tenantId, String quoteId) {
         return jdbc.query("SELECT id, tenant_id, quote_id, material_id, material_code, material_name, unit, "
-                + "quantity, unit_price, amount WHERE tenant_id = ? AND quote_id = ?"
+                + "quantity, unit_price, amount FROM scm_purchase_quote_line WHERE tenant_id = ? AND quote_id = ?"
                         + " ORDER BY material_code", ScmRepository.QUOTE_LINE_MAPPER, tenantId, quoteId);
     }
 
     private List<OrderLineRow> orderLines(String tenantId, String orderId) {
         return jdbc.query("SELECT id, tenant_id, order_id, line_no, material_id, material_code, material_name, spec, "
                 + "unit, quantity, received_quantity, unit_price, amount, created_at, "
-                + "updated_at WHERE tenant_id = ? AND order_id = ?"
+                + "updated_at FROM scm_purchase_order_line WHERE tenant_id = ? AND order_id = ?"
                         + " ORDER BY line_no", ScmRepository.ORDER_LINE_MAPPER, tenantId, orderId);
     }
 
     private List<ReceiptLineRow> receiptLines(String tenantId, String receiptId) {
         return jdbc.query("SELECT id, tenant_id, receipt_id, order_line_id, material_id, material_code, "
                 + "material_name, unit, quantity, unit_price, amount, batch_no, location_id, remark, "
-                + "created_at WHERE tenant_id = ? AND receipt_id = ?"
+                + "created_at FROM scm_goods_receipt_line WHERE tenant_id = ? AND receipt_id = ?"
                         + " ORDER BY material_code", ScmRepository.RECEIPT_LINE_MAPPER, tenantId,
                 receiptId);
     }

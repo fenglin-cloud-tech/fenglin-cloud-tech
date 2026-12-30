@@ -199,10 +199,10 @@ public final class HcmDtos {
     /**
      * 人力资源请求体，字段与契约 schema 一一对应。
      */
-    public record OnboardRequest(@NotBlank String employeeNo, @NotBlank String name, @NotBlank String gender,
+    public record OnboardRequest(@NotBlank String employeeNo, @NotBlank String name, String gender,
                                  String mobile, String email, String idCardNo, String birthDate,
                                  String legalEntityId, @NotBlank String departmentId, @NotBlank String positionId,
-                                 String managerId, @NotBlank String employmentType, String hireDate,
+                                 String managerId, String employmentType, String hireDate,
                                  Integer probationMonths, String username) {
     }
 

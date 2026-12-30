@@ -83,7 +83,7 @@ public class WebhookRepository {
         return jdbc.query("""
                         SELECT subscription_id, tenant_id, instance_id, object_code, events, url, secret_cipher,
                                secret_last4, headers_json, ordering_mode, max_attempts, timeout_ms, status,
-                               consecutive_failures, paused_until, created_at, updated_at
+                               consecutive_failures, paused_until, created_at, updated_at FROM webhook_subscription
                          WHERE tenant_id = ? AND instance_id = ? ORDER BY created_at DESC
                         """, this::mapSubscription, tenantId, instanceId);
     }
@@ -101,7 +101,7 @@ public class WebhookRepository {
         return jdbc.query("""
                         SELECT subscription_id, tenant_id, instance_id, object_code, events, url, secret_cipher,
                                secret_last4, headers_json, ordering_mode, max_attempts, timeout_ms, status,
-                               consecutive_failures, paused_until, created_at, updated_at
+                               consecutive_failures, paused_until, created_at, updated_at FROM webhook_subscription
                          WHERE tenant_id = ? AND subscription_id = ?
                         """, this::mapSubscription, tenantId, subscriptionId).stream().findFirst();
     }
@@ -116,7 +116,8 @@ public class WebhookRepository {
     public Optional<SubscriptionRow> findSubscriptionById(String subscriptionId) {
         return jdbc.query("SELECT subscription_id, tenant_id, instance_id, object_code, events, url, secret_cipher, "
                 + "secret_last4, headers_json, ordering_mode, max_attempts, timeout_ms, status, "
-                + "consecutive_failures, paused_until, created_at, updated_at WHERE subscription_id = ?",
+                + "consecutive_failures, paused_until, created_at, "
+                + "updated_at FROM webhook_subscription WHERE subscription_id = ?",
                 this::mapSubscription, subscriptionId).stream().findFirst();
     }
 
@@ -125,7 +126,7 @@ public class WebhookRepository {
         return jdbc.query("""
                         SELECT subscription_id, tenant_id, instance_id, object_code, events, url, secret_cipher,
                                secret_last4, headers_json, ordering_mode, max_attempts, timeout_ms, status,
-                               consecutive_failures, paused_until, created_at, updated_at
+                               consecutive_failures, paused_until, created_at, updated_at FROM webhook_subscription
                          WHERE tenant_id = ? AND instance_id = ? AND object_code = ?
                            AND status = 'ACTIVE'
                         """, this::mapSubscription, tenantId, instanceId, objectCode)
@@ -204,7 +205,8 @@ public class WebhookRepository {
         return jdbc.query("""
                         SELECT delivery_id, tenant_id, subscription_id, instance_id, object_code, event_id,
                                event_type, status, attempts, next_attempt_at, last_http_status, last_error,
-                               payload_cipher, created_at, updated_at WHERE tenant_id = ? AND delivery_id = ?
+                               payload_cipher, created_at,
+                               updated_at FROM webhook_delivery WHERE tenant_id = ? AND delivery_id = ?
                         """, this::mapDelivery, tenantId, deliveryId).stream().findFirst();
     }
 
@@ -218,7 +220,7 @@ public class WebhookRepository {
     public Optional<DeliveryRow> findDeliveryById(String deliveryId) {
         return jdbc.query("SELECT delivery_id, tenant_id, subscription_id, instance_id, object_code, event_id, "
                 + "event_type, status, attempts, next_attempt_at, last_http_status, last_error, payload_cipher, "
-                + "created_at, updated_at WHERE delivery_id = ?",
+                + "created_at, updated_at FROM webhook_delivery WHERE delivery_id = ?",
                 this::mapDelivery, deliveryId).stream().findFirst();
     }
 
@@ -239,7 +241,7 @@ public class WebhookRepository {
         args.add(offset);
         return jdbc.query("SELECT delivery_id, tenant_id, subscription_id, instance_id, object_code, event_id, "
                 + "event_type, status, attempts, next_attempt_at, last_http_status, last_error, payload_cipher, "
-                + "created_at, updated_at WHERE tenant_id = ? " + where
+                + "created_at, updated_at FROM webhook_delivery WHERE tenant_id = ? " + where
                 + " ORDER BY created_at DESC LIMIT ? OFFSET ?", this::mapDelivery, args.toArray());
     }
 
@@ -276,7 +278,7 @@ public class WebhookRepository {
         return jdbc.query("""
                         SELECT delivery_id, tenant_id, subscription_id, instance_id, object_code, event_id,
                                event_type, status, attempts, next_attempt_at, last_http_status, last_error,
-                               payload_cipher, created_at, updated_at
+                               payload_cipher, created_at, updated_at FROM webhook_delivery
                          WHERE status IN ('PENDING', 'RETRYING') AND next_attempt_at <= ?
                          ORDER BY next_attempt_at ASC LIMIT ?
                         """, this::mapDelivery, Timestamp.from(now), limit);

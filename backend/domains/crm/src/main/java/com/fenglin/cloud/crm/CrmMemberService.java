@@ -91,7 +91,7 @@ public class CrmMemberService {
         pageArgs.add((currentPage - 1) * pageSize);
         List<Member> items = jdbc.query("SELECT id, tenant_id, member_no, name, mobile, email, gender, birthday, "
                 + "account_id, account_name, level_code, points_balance, total_points, status, join_date, tags, "
-                + "remark, created_by, created_at, updated_at" + where
+                + "remark, created_by, created_at, updated_at FROM crm_member" + where
                         + " ORDER BY member_no DESC LIMIT ? OFFSET ?",
                 CrmMarketingRepository.MEMBER_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toMember(tenantId, row)).toList();
@@ -320,7 +320,7 @@ public class CrmMemberService {
         int max = parseLimit(limit);
         return jdbc.query("""
                         SELECT id, tenant_id, member_id, change_type, points, balance_after, source, business_no,
-                               remark, operator, occurred_at, created_at
+                               remark, operator, occurred_at, created_at FROM crm_member_points_ledger
                         WHERE tenant_id = ? AND member_id = ?
                         ORDER BY occurred_at DESC, id DESC LIMIT ?
                         """, CrmMarketingRepository.POINTS_MAPPER, tenantId, memberId, max).stream()
@@ -358,7 +358,7 @@ public class CrmMemberService {
         pageArgs.add((currentPage - 1) * pageSize);
         List<Coupon> items = jdbc.query("SELECT id, tenant_id, coupon_code, name, type, face_value, discount_rate, "
                 + "min_amount, member_id, campaign_id, status, valid_from, valid_to, issued_at, used_at, remark, "
-                + "created_at" + where
+                + "created_at FROM crm_coupon" + where
                         + " ORDER BY coupon_code DESC LIMIT ? OFFSET ?",
                 CrmMarketingRepository.COUPON_MAPPER, pageArgs.toArray()).stream()
                 .map(this::toCoupon).toList();
@@ -457,7 +457,7 @@ public class CrmMemberService {
     MemberRow requireMember(String tenantId, String memberId) {
         return jdbc.query("SELECT id, tenant_id, member_no, name, mobile, email, gender, birthday, account_id, "
                 + "account_name, level_code, points_balance, total_points, status, join_date, tags, remark, "
-                + "created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "created_by, created_at, updated_at FROM crm_member WHERE tenant_id = ? AND id = ?",
                         CrmMarketingRepository.MEMBER_MAPPER, tenantId, memberId).stream()
                 .findFirst().orElseThrow(() -> ApiException.notFound("会员不存在：" + memberId));
     }
@@ -465,7 +465,7 @@ public class CrmMemberService {
     CouponRow requireCoupon(String tenantId, String couponId) {
         return jdbc.query("SELECT id, tenant_id, coupon_code, name, type, face_value, discount_rate, min_amount, "
                 + "member_id, campaign_id, status, valid_from, valid_to, issued_at, used_at, remark, "
-                + "created_at WHERE tenant_id = ? AND id = ?",
+                + "created_at FROM crm_coupon WHERE tenant_id = ? AND id = ?",
                         CrmMarketingRepository.COUPON_MAPPER, tenantId, couponId).stream()
                 .findFirst().orElseThrow(() -> ApiException.notFound("优惠券不存在：" + couponId));
     }
@@ -473,7 +473,7 @@ public class CrmMemberService {
     private CrmMarketingRepository.CampaignRow requireCampaign(String tenantId, String campaignId) {
         return jdbc.query("SELECT id, tenant_id, campaign_no, name, type, channel, segment_id, status, budget, "
                 + "start_date, end_date, goal, description, launched_at, launched_by, created_by, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM crm_campaign WHERE tenant_id = ? AND id = ?",
                         CrmMarketingRepository.CAMPAIGN_MAPPER, tenantId, campaignId).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("营销活动不存在：" + campaignId));
@@ -481,7 +481,7 @@ public class CrmMemberService {
 
     private List<MemberLevelRow> levels(String tenantId) {
         return jdbc.query("SELECT id, tenant_id, code, name, min_points, discount_rate, sort_order, description, "
-                + "created_at WHERE tenant_id = ?"
+                + "created_at FROM crm_member_level WHERE tenant_id = ?"
                 + " ORDER BY min_points, sort_order", CrmMarketingRepository.LEVEL_MAPPER, tenantId);
     }
 

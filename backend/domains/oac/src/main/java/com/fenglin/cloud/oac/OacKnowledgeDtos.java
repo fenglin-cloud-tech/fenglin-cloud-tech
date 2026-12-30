@@ -79,7 +79,7 @@ public final class OacKnowledgeDtos {
     /**
      * 协同办公请求体，字段与契约 schema 一一对应。
      */
-    public record ArticleRequest(@NotBlank String spaceId, String categoryId, @NotBlank String title, String summary,
+    public record ArticleRequest(String spaceId, String categoryId, String title, String summary,
                                  @NotBlank String content, String keywords, String visibility,
                                  String departmentId, String changeNote) {
     }

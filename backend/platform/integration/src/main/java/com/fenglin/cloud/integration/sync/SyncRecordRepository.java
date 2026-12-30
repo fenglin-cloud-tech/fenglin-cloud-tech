@@ -42,7 +42,8 @@ public class SyncRecordRepository {
                                     String externalId) {
         return jdbc.query("""
                         SELECT tenant_id, instance_id, object_code, external_id, version, content_hash, payload_json,
-                               deleted, source_system, remote_updated_at, last_run_id, created_at, updated_at
+                               deleted, source_system, remote_updated_at, last_run_id, created_at,
+                               updated_at FROM sync_record
                          WHERE tenant_id = ? AND instance_id = ? AND object_code = ?
                            AND external_id = ?
                         """,
@@ -84,7 +85,7 @@ public class SyncRecordRepository {
                                              String objectCode, int limit) {
         return jdbc.query("""
                         SELECT outbound_id, tenant_id, instance_id, object_code, external_id, version, payload_json,
-                               status, last_error, created_at, updated_at
+                               status, last_error, created_at, updated_at FROM sync_outbound_record
                          WHERE tenant_id = ? AND instance_id = ? AND object_code = ?
                            AND status = 'PENDING'
                          ORDER BY created_at ASC LIMIT ?

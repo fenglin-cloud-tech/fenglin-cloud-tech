@@ -163,7 +163,7 @@ public class ScmSupplierService {
                 + "category_name, level, status, tax_no, contact_name, contact_phone, contact_email, address, "
                 + "bank_name, bank_account, payment_terms, currency, remark, created_by, submitted_by, submitted_at, "
                 + "approved_by, approved_at, reject_reason, freeze_reason, blacklist_reason, created_at, "
-                + "updated_at" + where
+                + "updated_at FROM scm_supplier" + where
                         + " ORDER BY code LIMIT ? OFFSET ?", ScmRepository.SUPPLIER_MAPPER,
                 pageArgs.toArray()).stream().map(this::toSupplier).toList();
         return new SupplierPage(items, total == null ? 0 : total, currentPage, pageSize,
@@ -657,7 +657,7 @@ public class ScmSupplierService {
                 + "status, tax_no, contact_name, contact_phone, contact_email, address, bank_name, bank_account, "
                 + "payment_terms, currency, remark, created_by, submitted_by, submitted_at, approved_by, "
                 + "approved_at, reject_reason, freeze_reason, blacklist_reason, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM scm_supplier WHERE tenant_id = ? AND id = ?",
                         ScmRepository.SUPPLIER_MAPPER, tenantId, supplierId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("供应商不存在：" + supplierId));
     }

@@ -122,7 +122,7 @@ public class ScmFreightService {
                 + "goods_category, freight_mode, stair_mode, volume_weight_ratio, min_charge, currency, tax_code, "
                 + "tax_rate, effective_from, effective_to, priority, status, published_at, published_by, "
                 + "replaced_by_rule_id, diff_summary, version, created_at, created_by, updated_at, "
-                + "updated_by WHERE tenant_id = ?");
+                + "updated_by FROM scm_freight_rule WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (direction != null && !direction.isBlank()) {
@@ -561,7 +561,7 @@ public class ScmFreightService {
                     + "freight_estimate_amount, plan_id, plan_no, shipment_id, shipment_no, parent_order_id, status, "
                     + "submitted_at, confirmed_at, confirmed_by, dispatched_at, delivered_at, receiver, "
                     + "cancelled_at, cancel_reason, credit_override_by, remark, version, created_at, created_by, "
-                    + "updated_at, updated_by, deleted_at, deleted_by WHERE tenant_id = ?"
+                    + "updated_at, updated_by, deleted_at, deleted_by FROM scm_tms_order WHERE tenant_id = ?"
                             + " AND id = ? AND deleted_at IS NULL",
                     ScmTmsRepository.ORDER_MAPPER, tenantId, orderId).stream().findFirst()
                     .orElseThrow(() -> ScmTmsSupport.notFound(ScmTmsSupport.ERR_ORDER_NOT_FOUND,
@@ -641,7 +641,7 @@ public class ScmFreightService {
                     + "chargeable_weight_kg, distance_km, base_amount, min_charge_adjust, surcharge_amount, "
                     + "discount_amount, untaxed_amount, tax_rate, tax_amount, total_amount, currency, status, "
                     + "calc_source, confirmed_at, confirmed_by, void_reason, version, created_at, created_by, "
-                    + "updated_at, updated_by"
+                    + "updated_at, updated_by FROM scm_freight_calc"
                             + " WHERE tenant_id = ? AND calc_unique_key = ?",
                     ScmTmsRepository.CALC_MAPPER, tenantId, uniqueKey).stream().findFirst()
                     .orElseThrow(() -> ScmTmsSupport.conflict(ScmTmsSupport.ERR_FREIGHT_VERSION,
@@ -709,7 +709,7 @@ public class ScmFreightService {
                 + "chargeable_weight_kg, distance_km, base_amount, min_charge_adjust, surcharge_amount, "
                 + "discount_amount, untaxed_amount, tax_rate, tax_amount, total_amount, currency, status, "
                 + "calc_source, confirmed_at, confirmed_by, void_reason, version, created_at, created_by, "
-                + "updated_at, updated_by" + where
+                + "updated_at, updated_by FROM scm_freight_calc" + where
                         + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 ScmTmsRepository.CALC_MAPPER, pageArgs.toArray()).stream().map(this::toCalc).toList();
         return new FreightCalcPage(items, total == null ? 0 : total, currentPage, pageSize);
@@ -808,7 +808,8 @@ public class ScmFreightService {
         jdbc.update("UPDATE scm_freight_calc_line SET amount = ?"
                 + " WHERE tenant_id = ? AND calc_id = ? AND line_type = 'TAX'", tax, tenantId, calcId);
         for (FreightCalcLineRow line : jdbc.query("SELECT id, tenant_id, calc_id, seq, line_type, surcharge_id, "
-                + "description, quantity, unit, unit_price, rate, amount, formula, is_taxable, created_at"
+                + "description, quantity, unit, unit_price, rate, amount, formula, is_taxable, "
+                + "created_at FROM scm_freight_calc_line"
                         + " WHERE tenant_id = ? AND calc_id = ? AND line_type = 'ROUNDING_DIFF'",
                 ScmTmsRepository.CALC_LINE_MAPPER, tenantId, calcId)) {
             jdbc.update("DELETE FROM scm_freight_calc_line WHERE tenant_id = ? AND id = ?", tenantId,
@@ -880,7 +881,7 @@ public class ScmFreightService {
                 + "legal_entity_id, period_start, period_end, currency, line_count, matched_count, diff_count, "
                 + "our_amount, party_amount, variance_amount, variance_rate, write_off_amount, status, post_status, "
                 + "ar_ref, ap_ref, settlement_id, import_batch_id, confirmed_at, confirmed_by, dispute_reason, "
-                + "version, created_at, created_by, updated_at, updated_by" + where
+                + "version, created_at, created_by, updated_at, updated_by FROM scm_freight_recon" + where
                         + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 ScmTmsRepository.RECON_MAPPER, pageArgs.toArray()).stream().map(this::toRecon)
                 .toList();
@@ -935,7 +936,7 @@ public class ScmFreightService {
                                chargeable_weight_kg, distance_km, base_amount, min_charge_adjust, surcharge_amount,
                                discount_amount, untaxed_amount, tax_rate, tax_amount, total_amount, currency, status,
                                calc_source, confirmed_at, confirmed_by, void_reason, version, created_at, created_by,
-                               updated_at, updated_by WHERE tenant_id = ? AND direction = ?
+                               updated_at, updated_by FROM scm_freight_calc WHERE tenant_id = ? AND direction = ?
                           AND party_id = ? AND status = 'CONFIRMED'
                           AND bill_date >= ? AND bill_date <= ?
                         ORDER BY bill_date, calc_no
@@ -1344,7 +1345,7 @@ public class ScmFreightService {
                                freight_mode, stair_mode, volume_weight_ratio, min_charge, currency, tax_code,
                                tax_rate, effective_from, effective_to, priority, status, published_at, published_by,
                                replaced_by_rule_id, diff_summary, version, created_at, created_by, updated_at,
-                               updated_by WHERE tenant_id = ? AND direction = ?
+                               updated_by FROM scm_freight_rule WHERE tenant_id = ? AND direction = ?
                           AND party_id = ? AND status = 'PUBLISHED' AND effective_from <= ?
                         ORDER BY priority DESC, effective_from DESC
                         """, ScmTmsRepository.RULE_MAPPER, tenantId, direction, partyId,
@@ -1371,7 +1372,7 @@ public class ScmFreightService {
                                freight_mode, stair_mode, volume_weight_ratio, min_charge, currency, tax_code,
                                tax_rate, effective_from, effective_to, priority, status, published_at, published_by,
                                replaced_by_rule_id, diff_summary, version, created_at, created_by, updated_at,
-                               updated_by WHERE tenant_id = ? AND direction = ?
+                               updated_by FROM scm_freight_rule WHERE tenant_id = ? AND direction = ?
                           AND party_id = ? AND freight_mode = ? AND status = 'PUBLISHED'
                           AND COALESCE(lane_id, '') = COALESCE(?, '')
                         """, ScmTmsRepository.RULE_MAPPER, tenantId, draft.direction(),
@@ -1395,7 +1396,8 @@ public class ScmFreightService {
     private void rebalance(String tenantId, String calcId, int seq, BigDecimal total,
                            BigDecimal taxRate) {
         List<FreightCalcLineRow> lines = jdbc.query("SELECT id, tenant_id, calc_id, seq, line_type, surcharge_id, "
-                + "description, quantity, unit, unit_price, rate, amount, formula, is_taxable, created_at"
+                + "description, quantity, unit, unit_price, rate, amount, formula, is_taxable, "
+                + "created_at FROM scm_freight_calc_line"
                         + " WHERE tenant_id = ? AND calc_id = ? ORDER BY seq",
                 ScmTmsRepository.CALC_LINE_MAPPER, tenantId, calcId);
         BigDecimal sum = lines.stream().map(FreightCalcLineRow::amount)
@@ -1409,7 +1411,7 @@ public class ScmFreightService {
         List<FreightReconLineRow> lines = jdbc.query("SELECT id, tenant_id, recon_id, line_key, calc_id, "
                 + "shipment_id, shipment_no, external_waybill_no, ship_date, our_amount, party_amount, diff_amount, "
                 + "diff_type, resolution, resolution_note, attachment_refs, resolved_by, resolved_at, created_at, "
-                + "updated_at"
+                + "updated_at FROM scm_freight_recon_line"
                         + " WHERE tenant_id = ? AND recon_id = ?", ScmTmsRepository.RECON_LINE_MAPPER,
                 tenantId, reconId);
         BigDecimal our = BigDecimal.ZERO;
@@ -1492,7 +1494,7 @@ public class ScmFreightService {
                 + "shipment_no, parent_order_id, status, submitted_at, confirmed_at, confirmed_by, dispatched_at, "
                 + "delivered_at, receiver, cancelled_at, cancel_reason, credit_override_by, remark, version, "
                 + "created_at, created_by, updated_at, updated_by, deleted_at, "
-                + "deleted_by WHERE tenant_id = ? AND shipment_id = ?"
+                + "deleted_by FROM scm_tms_order WHERE tenant_id = ? AND shipment_id = ?"
                         + " AND deleted_at IS NULL ORDER BY created_at LIMIT 1",
                 ScmTmsRepository.ORDER_MAPPER, tenantId, shipmentId).stream().findFirst()
                 .orElse(null);
@@ -1513,7 +1515,8 @@ public class ScmFreightService {
     private List<FreightCalcLine> calcLines(String calcId) {
         String tenantId = ScmSupport.requireTenant();
         return jdbc.query("SELECT id, tenant_id, calc_id, seq, line_type, surcharge_id, description, quantity, unit, "
-                + "unit_price, rate, amount, formula, is_taxable, created_at WHERE tenant_id = ? AND calc_id = ?"
+                + "unit_price, rate, amount, formula, is_taxable, "
+                + "created_at FROM scm_freight_calc_line WHERE tenant_id = ? AND calc_id = ?"
                         + " ORDER BY seq", ScmTmsRepository.CALC_LINE_MAPPER, tenantId, calcId)
                 .stream().map(line -> new FreightCalcLine(line.id(), line.seq(), line.lineType(),
                         line.description(), line.quantity(), line.unit(), line.unitPrice(),
@@ -1524,7 +1527,7 @@ public class ScmFreightService {
     private List<FreightRate> rates(String ruleId) {
         String tenantId = ScmSupport.requireTenant();
         return jdbc.query("SELECT id, tenant_id, rule_id, seq, lower_bound, upper_bound, unit_price, base_charge, "
-                + "rate_unit, created_at WHERE tenant_id = ? AND rule_id = ?"
+                + "rate_unit, created_at FROM scm_freight_rate WHERE tenant_id = ? AND rule_id = ?"
                         + " ORDER BY seq", ScmTmsRepository.RATE_MAPPER, tenantId, ruleId).stream()
                 .map(row -> new FreightRate(row.id(), row.seq(), row.lowerBound(), row.upperBound(),
                         row.unitPrice(), row.baseCharge(), row.rateUnit())).toList();
@@ -1533,14 +1536,15 @@ public class ScmFreightService {
     private List<FreightRateRow> rateRows(String ruleId) {
         String tenantId = ScmSupport.requireTenant();
         return jdbc.query("SELECT id, tenant_id, rule_id, seq, lower_bound, upper_bound, unit_price, base_charge, "
-                + "rate_unit, created_at WHERE tenant_id = ? AND rule_id = ?"
+                + "rate_unit, created_at FROM scm_freight_rate WHERE tenant_id = ? AND rule_id = ?"
                 + " ORDER BY seq", ScmTmsRepository.RATE_MAPPER, tenantId, ruleId);
     }
 
     private List<FreightSurcharge> surcharges(String ruleId) {
         String tenantId = ScmSupport.requireTenant();
         return jdbc.query("SELECT id, tenant_id, rule_id, seq, surcharge_type, calc_method, rate, free_minutes, "
-                + "free_stops, min_amount, max_amount, is_taxable, created_at WHERE tenant_id = ? AND rule_id = ?"
+                + "free_stops, min_amount, max_amount, is_taxable, "
+                + "created_at FROM scm_freight_surcharge WHERE tenant_id = ? AND rule_id = ?"
                         + " ORDER BY seq", ScmTmsRepository.SURCHARGE_MAPPER, tenantId, ruleId)
                 .stream().map(row -> new FreightSurcharge(row.id(), row.seq(),
                         row.surchargeType(), row.calcMethod(), row.rate(), row.freeMinutes(),
@@ -1551,7 +1555,8 @@ public class ScmFreightService {
     private List<FreightSurchargeRow> surchargeRows(String ruleId) {
         String tenantId = ScmSupport.requireTenant();
         return jdbc.query("SELECT id, tenant_id, rule_id, seq, surcharge_type, calc_method, rate, free_minutes, "
-                + "free_stops, min_amount, max_amount, is_taxable, created_at WHERE tenant_id = ? AND rule_id = ?"
+                + "free_stops, min_amount, max_amount, is_taxable, "
+                + "created_at FROM scm_freight_surcharge WHERE tenant_id = ? AND rule_id = ?"
                 + " ORDER BY seq", ScmTmsRepository.SURCHARGE_MAPPER, tenantId, ruleId);
     }
 
@@ -1582,7 +1587,7 @@ public class ScmFreightService {
         return jdbc.query("SELECT id, tenant_id, recon_id, line_key, calc_id, shipment_id, shipment_no, "
                 + "external_waybill_no, ship_date, our_amount, party_amount, diff_amount, diff_type, resolution, "
                 + "resolution_note, attachment_refs, resolved_by, resolved_at, created_at, "
-                + "updated_at WHERE tenant_id = ? AND recon_id = ?"
+                + "updated_at FROM scm_freight_recon_line WHERE tenant_id = ? AND recon_id = ?"
                         + " ORDER BY line_key", ScmTmsRepository.RECON_LINE_MAPPER, tenantId,
                 reconId);
     }
@@ -1594,7 +1599,7 @@ public class ScmFreightService {
                 + "freight_mode, stair_mode, volume_weight_ratio, min_charge, currency, tax_code, tax_rate, "
                 + "effective_from, effective_to, priority, status, published_at, published_by, replaced_by_rule_id, "
                 + "diff_summary, version, created_at, created_by, updated_at, "
-                + "updated_by WHERE tenant_id = ? AND id = ?",
+                + "updated_by FROM scm_freight_rule WHERE tenant_id = ? AND id = ?",
                         ScmTmsRepository.RULE_MAPPER, tenantId, resolved).stream().findFirst()
                 .orElseThrow(() -> ScmTmsSupport.notFound(ScmTmsSupport.ERR_FREIGHT_NOT_FOUND,
                         "计费规则不存在：" + ruleId));
@@ -1608,7 +1613,7 @@ public class ScmFreightService {
                 + "distance_km, base_amount, min_charge_adjust, surcharge_amount, discount_amount, untaxed_amount, "
                 + "tax_rate, tax_amount, total_amount, currency, status, calc_source, confirmed_at, confirmed_by, "
                 + "void_reason, version, created_at, created_by, updated_at, "
-                + "updated_by WHERE tenant_id = ? AND id = ?",
+                + "updated_by FROM scm_freight_calc WHERE tenant_id = ? AND id = ?",
                         ScmTmsRepository.CALC_MAPPER, tenantId, resolved).stream().findFirst()
                 .orElseThrow(() -> ScmTmsSupport.notFound(ScmTmsSupport.ERR_FREIGHT_NOT_FOUND,
                         "计费单不存在：" + calcId));
@@ -1620,7 +1625,8 @@ public class ScmFreightService {
                 + "period_start, period_end, currency, line_count, matched_count, diff_count, our_amount, "
                 + "party_amount, variance_amount, variance_rate, write_off_amount, status, post_status, ar_ref, "
                 + "ap_ref, settlement_id, import_batch_id, confirmed_at, confirmed_by, dispute_reason, version, "
-                + "created_at, created_by, updated_at, updated_by WHERE tenant_id = ? AND id = ?",
+                + "created_at, created_by, updated_at, "
+                + "updated_by FROM scm_freight_recon WHERE tenant_id = ? AND id = ?",
                         ScmTmsRepository.RECON_MAPPER, tenantId, resolved).stream().findFirst()
                 .orElseThrow(() -> ScmTmsSupport.notFound(ScmTmsSupport.ERR_FREIGHT_NOT_FOUND,
                         "对账单不存在：" + reconId));

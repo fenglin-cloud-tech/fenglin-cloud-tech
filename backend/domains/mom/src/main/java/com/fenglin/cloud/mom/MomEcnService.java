@@ -65,7 +65,7 @@ public class MomEcnService {
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, ecn_no, title, change_reason, change_type, "
                 + "material_id, material_code, material_name, target_bom_id, target_routing_id, status, "
                 + "effective_date, submitted_by, submitted_at, approved_by, approved_at, reject_reason, "
-                + "effective_at, created_by, created_at, updated_at WHERE tenant_id = ?");
+                + "effective_at, created_by, created_at, updated_at FROM mom_ecn WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -101,7 +101,7 @@ public class MomEcnService {
         List<EcnRow> rows = jdbc.query("SELECT id, tenant_id, ecn_no, title, change_reason, change_type, "
                 + "material_id, material_code, material_name, target_bom_id, target_routing_id, status, "
                 + "effective_date, submitted_by, submitted_at, approved_by, approved_at, reject_reason, "
-                + "effective_at, created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "effective_at, created_by, created_at, updated_at FROM mom_ecn WHERE tenant_id = ? AND id = ?",
                 MomRepository.ECN_MAPPER, tenantId, ecnId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("设计变更单不存在：" + ecnId);
@@ -112,7 +112,7 @@ public class MomEcnService {
     private List<EcnLineRow> linesOf(String tenantId, String ecnId) {
         return jdbc.query("SELECT id, tenant_id, ecn_id, line_no, change_action, bom_line_id, component_material_id, "
                 + "component_code, component_name, unit, quantity, loss_rate, substitute_group, substitute_rank, "
-                + "remark, created_at WHERE tenant_id = ? AND ecn_id = ?"
+                + "remark, created_at FROM mom_ecn_line WHERE tenant_id = ? AND ecn_id = ?"
                 + " ORDER BY line_no", MomRepository.ECN_LINE_MAPPER, tenantId, ecnId);
     }
 
@@ -357,7 +357,7 @@ public class MomEcnService {
         }
         List<BomLineRow> rows = jdbc.query("SELECT id, tenant_id, bom_id, line_no, component_material_id, "
                 + "component_code, component_name, unit, quantity, loss_rate, substitute_group, substitute_rank, "
-                + "remark, created_at, updated_at"
+                + "remark, created_at, updated_at FROM mom_bom_line"
                         + " WHERE tenant_id = ? AND bom_id = ? AND id = ?",
                 MomRepository.BOM_LINE_MAPPER, tenantId, bomId, bomLineId);
         if (rows.isEmpty()) {

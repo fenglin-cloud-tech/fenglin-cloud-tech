@@ -238,7 +238,7 @@ public class ScmLogisticsService {
         requireCarrier(tenantId, carrierId);
         return jdbc.query("SELECT id, tenant_id, carrier_id, lane_code, origin_city, destination_city, "
                 + "transport_mode, distance_km, transit_hours, base_freight, price_per_kg, price_per_km, min_charge, "
-                + "status, created_at, updated_at WHERE tenant_id = ? AND carrier_id = ?"
+                + "status, created_at, updated_at FROM scm_carrier_lane WHERE tenant_id = ? AND carrier_id = ?"
                         + " ORDER BY lane_code", ScmLogisticsRepository.LANE_MAPPER, tenantId,
                 carrierId).stream().map(this::toLane).toList();
     }
@@ -248,7 +248,7 @@ public class ScmLogisticsService {
         String tenantId = ScmSupport.requireTenant();
         return jdbc.query("SELECT id, tenant_id, carrier_id, lane_code, origin_city, destination_city, "
                 + "transport_mode, distance_km, transit_hours, base_freight, price_per_kg, price_per_km, min_charge, "
-                + "status, created_at, updated_at WHERE tenant_id = ? ORDER BY lane_code",
+                + "status, created_at, updated_at FROM scm_carrier_lane WHERE tenant_id = ? ORDER BY lane_code",
                         ScmLogisticsRepository.LANE_MAPPER, tenantId).stream()
                 .map(this::toLane).toList();
     }
@@ -335,7 +335,7 @@ public class ScmLogisticsService {
                 + "lane_code, origin_warehouse_id, origin_name, destination_warehouse_id, destination_name, "
                 + "plan_date, expected_arrival, transport_mode, status, total_quantity, total_weight, total_volume, "
                 + "vehicle_capacity, load_rate, estimated_freight, remark, created_by, dispatched_at, created_at, "
-                + "updated_at" + where
+                + "updated_at FROM scm_transport_plan" + where
                         + " ORDER BY plan_date DESC, plan_no DESC LIMIT ? OFFSET ?",
                 ScmLogisticsRepository.PLAN_MAPPER, pageArgs.toArray()).stream()
                 .map(this::toPlan).toList();
@@ -357,7 +357,7 @@ public class ScmLogisticsService {
                 + "carrier_id, carrier_name, lane_id, lane_code, origin_name, destination_name, transport_mode, "
                 + "status, ship_date, expected_arrival, departed_at, delivered_at, receiver, driver, vehicle_no, "
                 + "total_quantity, total_weight, total_volume, freight_amount, deduction_amount, payable_amount, "
-                + "settlement_id, settled, remark, created_at, updated_at"
+                + "settlement_id, settled, remark, created_at, updated_at FROM scm_shipment"
                                 + " WHERE tenant_id = ? AND plan_id = ? ORDER BY created_at DESC LIMIT 1",
                         ScmLogisticsRepository.SHIPMENT_MAPPER, tenantId, planId).stream()
                 .findFirst();
@@ -564,7 +564,7 @@ public class ScmLogisticsService {
                 + "carrier_name, lane_id, lane_code, origin_name, destination_name, transport_mode, status, "
                 + "ship_date, expected_arrival, departed_at, delivered_at, receiver, driver, vehicle_no, "
                 + "total_quantity, total_weight, total_volume, freight_amount, deduction_amount, payable_amount, "
-                + "settlement_id, settled, remark, created_at, updated_at" + where
+                + "settlement_id, settled, remark, created_at, updated_at FROM scm_shipment" + where
                         + " ORDER BY ship_date DESC, shipment_no DESC LIMIT ? OFFSET ?",
                 ScmLogisticsRepository.SHIPMENT_MAPPER, pageArgs.toArray()).stream()
                 .map(this::toShipment).toList();
@@ -751,7 +751,7 @@ public class ScmLogisticsService {
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, settlement_no, carrier_id, carrier_name, "
                 + "period_no, status, currency, shipment_count, matched_count, mismatch_count, total_freight, "
                 + "total_deduction, payable_amount, variance_amount, prepared_by, prepared_at, reconciled_at, "
-                + "confirmed_at, remark, created_at, updated_at"
+                + "confirmed_at, remark, created_at, updated_at FROM scm_freight_settlement"
                 + " WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -808,7 +808,8 @@ public class ScmLogisticsService {
                                lane_code, origin_name, destination_name, transport_mode, status, ship_date,
                                expected_arrival, departed_at, delivered_at, receiver, driver, vehicle_no,
                                total_quantity, total_weight, total_volume, freight_amount, deduction_amount,
-                               payable_amount, settlement_id, settled, remark, created_at, updated_at
+                               payable_amount, settlement_id, settled, remark, created_at,
+                               updated_at FROM scm_shipment
                         WHERE tenant_id = ? AND carrier_id = ? AND status = 'DELIVERED'
                           AND settled = FALSE AND ship_date >= ? AND ship_date < ?
                         ORDER BY ship_date, shipment_no
@@ -1174,7 +1175,7 @@ public class ScmLogisticsService {
     private List<PlanLineRow> planLineRows(String tenantId, String planId) {
         return jdbc.query("SELECT id, tenant_id, plan_id, line_no, source_type, source_ref, material_id, "
                 + "material_code, material_name, unit, quantity, weight, volume, "
-                + "created_at WHERE tenant_id = ? AND plan_id = ?"
+                + "created_at FROM scm_transport_plan_line WHERE tenant_id = ? AND plan_id = ?"
                 + " ORDER BY line_no", ScmLogisticsRepository.PLAN_LINE_MAPPER, tenantId, planId);
     }
 
@@ -1188,7 +1189,7 @@ public class ScmLogisticsService {
     private List<ShipmentLineRow> shipmentLineRows(String tenantId, String shipmentId) {
         return jdbc.query("SELECT id, tenant_id, shipment_id, line_no, source_type, source_ref, material_id, "
                 + "material_code, material_name, unit, quantity, weight, volume, "
-                + "created_at WHERE tenant_id = ? AND shipment_id = ?"
+                + "created_at FROM scm_shipment_line WHERE tenant_id = ? AND shipment_id = ?"
                 + " ORDER BY line_no", ScmLogisticsRepository.SHIPMENT_LINE_MAPPER, tenantId,
                 shipmentId);
     }
@@ -1202,7 +1203,7 @@ public class ScmLogisticsService {
 
     private List<ShipmentTrack> tracks(String tenantId, String shipmentId) {
         return jdbc.query("SELECT id, tenant_id, shipment_id, node_type, location, description, operator, node_time, "
-                + "created_at WHERE tenant_id = ? AND shipment_id = ?"
+                + "created_at FROM scm_shipment_track WHERE tenant_id = ? AND shipment_id = ?"
                                 + " ORDER BY node_time, id", ScmLogisticsRepository.TRACK_MAPPER,
                         tenantId, shipmentId).stream().map(row -> new ShipmentTrack(row.id(),
                         row.nodeType(), trackNodeLabel(row.nodeType()), row.location(),
@@ -1211,7 +1212,8 @@ public class ScmLogisticsService {
 
     private List<SettlementLineRow> settlementLineRows(String tenantId, String settlementId) {
         return jdbc.query("SELECT id, tenant_id, settlement_id, shipment_id, shipment_no, ship_date, freight_amount, "
-                + "deduction_amount, carrier_amount, variance_amount, matched, remark, created_at WHERE tenant_id = ?"
+                + "deduction_amount, carrier_amount, variance_amount, matched, remark, "
+                + "created_at FROM scm_freight_settlement_line WHERE tenant_id = ?"
                 + " AND settlement_id = ? ORDER BY shipment_no",
                 ScmLogisticsRepository.SETTLEMENT_LINE_MAPPER, tenantId, settlementId);
     }
@@ -1244,7 +1246,7 @@ public class ScmLogisticsService {
         String resolved = ScmSupport.requireText(laneId, "承运线路");
         return jdbc.query("SELECT id, tenant_id, carrier_id, lane_code, origin_city, destination_city, "
                 + "transport_mode, distance_km, transit_hours, base_freight, price_per_kg, price_per_km, min_charge, "
-                + "status, created_at, updated_at WHERE tenant_id = ? AND carrier_id = ?"
+                + "status, created_at, updated_at FROM scm_carrier_lane WHERE tenant_id = ? AND carrier_id = ?"
                                 + " AND id = ?", ScmLogisticsRepository.LANE_MAPPER, tenantId,
                         carrierId, resolved).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("承运线路不存在：" + laneId));
@@ -1256,7 +1258,7 @@ public class ScmLogisticsService {
                 + "origin_warehouse_id, origin_name, destination_warehouse_id, destination_name, plan_date, "
                 + "expected_arrival, transport_mode, status, total_quantity, total_weight, total_volume, "
                 + "vehicle_capacity, load_rate, estimated_freight, remark, created_by, dispatched_at, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM scm_transport_plan WHERE tenant_id = ? AND id = ?",
                         ScmLogisticsRepository.PLAN_MAPPER, tenantId, resolved).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("运输计划不存在：" + planId));
     }
@@ -1267,7 +1269,7 @@ public class ScmLogisticsService {
                 + "lane_code, origin_name, destination_name, transport_mode, status, ship_date, expected_arrival, "
                 + "departed_at, delivered_at, receiver, driver, vehicle_no, total_quantity, total_weight, "
                 + "total_volume, freight_amount, deduction_amount, payable_amount, settlement_id, settled, remark, "
-                + "created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "created_at, updated_at FROM scm_shipment WHERE tenant_id = ? AND id = ?",
                         ScmLogisticsRepository.SHIPMENT_MAPPER, tenantId, resolved).stream()
                 .findFirst().orElseThrow(() -> ApiException.notFound("运单不存在：" + shipmentId));
     }
@@ -1277,7 +1279,7 @@ public class ScmLogisticsService {
         return jdbc.query("SELECT id, tenant_id, settlement_no, carrier_id, carrier_name, period_no, status, "
                 + "currency, shipment_count, matched_count, mismatch_count, total_freight, total_deduction, "
                 + "payable_amount, variance_amount, prepared_by, prepared_at, reconciled_at, confirmed_at, remark, "
-                + "created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "created_at, updated_at FROM scm_freight_settlement WHERE tenant_id = ? AND id = ?",
                         ScmLogisticsRepository.SETTLEMENT_MAPPER, tenantId, resolved).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("运费结算单不存在：" + settlementId));

@@ -171,7 +171,8 @@ public class AdmissionService {
                         + "major_name, level, plan_count, issued_count, accepted_count, enroll_count, "
                         + "deferred_count, fee_standard_item_id, deposit_amount, application_start_at, "
                         + "application_end_at, exam_required, min_score, status, remark, version, created_by, "
-                        + "created_at, updated_at" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                        + "created_at, "
+                        + "updated_at FROM edu_admission_plan" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::planView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
@@ -381,7 +382,7 @@ public class AdmissionService {
                        second_choice_major, exam_id, exam_score, interview_score, total_score, qualified,
                        attachments, status, payment_status, offer_id, student_id, bill_id, submitted_at,
                        confirmed_at, checked_in_at, review_deadline, active_token, remark, version, created_by,
-                       created_at, updated_at WHERE tenant_id = ? AND plan_id = ?
+                       created_at, updated_at FROM edu_application WHERE tenant_id = ? AND plan_id = ?
                   AND id_card_hash = ? AND active_token = 'Y'
                 """, tenantId, planId, idCardHash);
         if (existing != null) {
@@ -434,7 +435,8 @@ public class AdmissionService {
                            first_choice_major, second_choice_major, exam_id, exam_score, interview_score,
                            total_score, qualified, attachments, status, payment_status, offer_id, student_id,
                            bill_id, submitted_at, confirmed_at, checked_in_at, review_deadline, active_token, remark,
-                           version, created_by, created_at, updated_at WHERE tenant_id = ? AND plan_id = ?
+                           version, created_by, created_at,
+                           updated_at FROM edu_application WHERE tenant_id = ? AND plan_id = ?
                       AND id_card_hash = ? AND active_token = 'Y'
                     """, tenantId, planId, idCardHash);
             if (duplicated != null) {
@@ -487,7 +489,8 @@ public class AdmissionService {
                         + "total_score, qualified, attachments, status, payment_status, offer_id, student_id, "
                         + "bill_id, submitted_at, confirmed_at, checked_in_at, review_deadline, active_token, "
                         + "remark, version, created_by, "
-                        + "created_at, updated_at" + where + " ORDER BY submitted_at DESC LIMIT ? OFFSET ?",
+                        + "created_at, "
+                        + "updated_at FROM edu_application" + where + " ORDER BY submitted_at DESC LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::applicationView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
@@ -786,7 +789,7 @@ public class AdmissionService {
                         + "level, accept_deadline, deposit_amount, bill_id, payment_id, paid_amount, "
                         + "manual_payment_no, status, issued_at, accepted_at, revoked_at, remark, active_token, "
                         + "version, created_by, created_at, "
-                        + "updated_at" + where + " ORDER BY issued_at DESC LIMIT ? OFFSET ?",
+                        + "updated_at FROM edu_offer" + where + " ORDER BY issued_at DESC LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::offerView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
@@ -886,7 +889,7 @@ public class AdmissionService {
                         + "level, accept_deadline, deposit_amount, bill_id, payment_id, paid_amount, "
                         + "manual_payment_no, status, issued_at, accepted_at, revoked_at, remark, active_token, "
                         + "version, created_by, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, offerId);
+                        + "updated_at FROM edu_offer WHERE tenant_id = ? AND id = ?", tenantId, offerId);
         if (offer == null) {
             return null;
         }
@@ -1071,7 +1074,7 @@ public class AdmissionService {
                 "SELECT id, tenant_id, enrollment_no, offer_id, application_id, student_id, campus_id, "
                         + "department_id, major_code, class_id, checkin_at, status, defer_to_year, term, bill_id, "
                         + "operator_id, operator_name, version, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND offer_id = ?", tenantId, offerId);
+                        + "updated_at FROM edu_enrollment WHERE tenant_id = ? AND offer_id = ?", tenantId, offerId);
         if (existing != null) {
             return enrollmentView(existing);
         }
@@ -1158,7 +1161,7 @@ public class AdmissionService {
                 "SELECT id, tenant_id, enrollment_no, offer_id, application_id, student_id, campus_id, "
                         + "department_id, major_code, class_id, checkin_at, status, defer_to_year, term, bill_id, "
                         + "operator_id, operator_name, version, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, enrollmentId));
+                        + "updated_at FROM edu_enrollment WHERE tenant_id = ? AND id = ?", tenantId, enrollmentId));
     }
 
     public Map<String, Object> listEnrollments(String campusId, String status, String page,
@@ -1187,7 +1190,8 @@ public class AdmissionService {
                 "SELECT id, tenant_id, enrollment_no, offer_id, application_id, student_id, campus_id, "
                         + "department_id, major_code, class_id, checkin_at, status, defer_to_year, term, bill_id, "
                         + "operator_id, operator_name, "
-                        + "version, created_at, updated_at" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                        + "version, created_at, "
+                        + "updated_at FROM edu_enrollment" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::enrollmentView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
@@ -1208,7 +1212,7 @@ public class AdmissionService {
                 "SELECT id, tenant_id, enrollment_no, offer_id, application_id, student_id, campus_id, "
                         + "department_id, major_code, class_id, checkin_at, status, defer_to_year, term, bill_id, "
                         + "operator_id, operator_name, version, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, enrollmentId);
+                        + "updated_at FROM edu_enrollment WHERE tenant_id = ? AND id = ?", tenantId, enrollmentId);
         if (enrollment == null) {
             throw EduErrors.admissionNotFound();
         }
@@ -1235,7 +1239,7 @@ public class AdmissionService {
                 "SELECT id, tenant_id, enrollment_no, offer_id, application_id, student_id, campus_id, "
                         + "department_id, major_code, class_id, checkin_at, status, defer_to_year, term, bill_id, "
                         + "operator_id, operator_name, version, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, enrollmentId));
+                        + "updated_at FROM edu_enrollment WHERE tenant_id = ? AND id = ?", tenantId, enrollmentId));
     }
 
     // ---------------------------------------------------------------- 漏斗
@@ -1309,7 +1313,7 @@ public class AdmissionService {
                 SELECT id, tenant_id, offer_no, application_id, plan_id, campus_id, department_id, major_code, level,
                        accept_deadline, deposit_amount, bill_id, payment_id, paid_amount, manual_payment_no, status,
                        issued_at, accepted_at, revoked_at, remark, active_token, version, created_by, created_at,
-                       updated_at WHERE tenant_id = ? AND status = 'ISSUED'
+                       updated_at FROM edu_offer WHERE tenant_id = ? AND status = 'ISSUED'
                   AND accept_deadline < ?
                 """, tenantId, EduSupport.now());
         int count = 0;
@@ -1375,7 +1379,7 @@ public class AdmissionService {
         return EduRows.one(jdbc, "SELECT id, tenant_id, offer_no, application_id, plan_id, campus_id, department_id, "
                 + "major_code, level, accept_deadline, deposit_amount, bill_id, payment_id, paid_amount, "
                 + "manual_payment_no, status, issued_at, accepted_at, revoked_at, remark, active_token, version, "
-                + "created_by, created_at, updated_at WHERE tenant_id = ? AND bill_id = ?",
+                + "created_by, created_at, updated_at FROM edu_offer WHERE tenant_id = ? AND bill_id = ?",
                 tenantId, billId);
     }
 
@@ -1387,7 +1391,8 @@ public class AdmissionService {
                         + "major_name, level, plan_count, issued_count, accepted_count, enroll_count, "
                         + "deferred_count, fee_standard_item_id, deposit_amount, application_start_at, "
                         + "application_end_at, exam_required, min_score, status, remark, version, created_by, "
-                        + "created_at, updated_at WHERE tenant_id = ? AND id = ?", tenantId, planId);
+                        + "created_at, "
+                        + "updated_at FROM edu_admission_plan WHERE tenant_id = ? AND id = ?", tenantId, planId);
         if (row == null) {
             throw EduErrors.admissionNotFound();
         }
@@ -1403,7 +1408,7 @@ public class AdmissionService {
                         + "total_score, qualified, attachments, status, payment_status, offer_id, student_id, "
                         + "bill_id, submitted_at, confirmed_at, checked_in_at, review_deadline, active_token, "
                         + "remark, version, created_by, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId,
+                        + "updated_at FROM edu_application WHERE tenant_id = ? AND id = ?", tenantId,
                 applicationId);
         if (row == null) {
             throw EduErrors.admissionNotFound();
@@ -1417,7 +1422,7 @@ public class AdmissionService {
                         + "level, accept_deadline, deposit_amount, bill_id, payment_id, paid_amount, "
                         + "manual_payment_no, status, issued_at, accepted_at, revoked_at, remark, active_token, "
                         + "version, created_by, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, offerId);
+                        + "updated_at FROM edu_offer WHERE tenant_id = ? AND id = ?", tenantId, offerId);
         if (row == null) {
             throw EduErrors.admissionNotFound();
         }
@@ -1428,7 +1433,8 @@ public class AdmissionService {
         Map<String, Object> row = EduRows.one(jdbc,
                 "SELECT id, tenant_id, exam_no, plan_id, campus_id, exam_type, exam_date, start_time, end_time, "
                         + "venue_room_id, venue_text, capacity, applicant_count, invigilator_ids, status, version, "
-                        + "created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?", tenantId, examId);
+                        + "created_by, created_at, "
+                        + "updated_at FROM edu_admission_exam WHERE tenant_id = ? AND id = ?", tenantId, examId);
         if (row == null) {
             throw EduErrors.admissionNotFound();
         }
@@ -1438,7 +1444,8 @@ public class AdmissionService {
     private Map<String, Object> requireLog(String tenantId, String logId) {
         return EduRows.one(jdbc,
                 "SELECT id, tenant_id, application_id, action, from_status, to_status, operator_id, operator_name, "
-                        + "reason, diff_json, created_at WHERE tenant_id = ? AND id = ?", tenantId, logId);
+                        + "reason, diff_json, "
+                        + "created_at FROM edu_application_log WHERE tenant_id = ? AND id = ?", tenantId, logId);
     }
 
     // ---------------------------------------------------------------- 视图

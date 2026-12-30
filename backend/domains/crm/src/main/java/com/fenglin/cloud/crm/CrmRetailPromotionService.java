@@ -72,7 +72,7 @@ public class CrmRetailPromotionService {
         String tenantId = CrmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, campaign_no, name, type, status, priority, "
                 + "stackable, store_id, start_at, end_at, min_amount, discount_rate, reduce_amount, description, "
-                + "created_by, created_at, updated_at WHERE tenant_id = ?");
+                + "created_by, created_at, updated_at FROM crm_promo_campaign WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -346,7 +346,7 @@ public class CrmRetailPromotionService {
         List<CampaignRow> rows = jdbc.query("""
                 SELECT id, tenant_id, campaign_no, name, type, status, priority, stackable, store_id, start_at,
                        end_at, min_amount, discount_rate, reduce_amount, description, created_by, created_at,
-                       updated_at WHERE tenant_id = ? AND status = 'ACTIVE'
+                       updated_at FROM crm_promo_campaign WHERE tenant_id = ? AND status = 'ACTIVE'
                 ORDER BY priority DESC, campaign_no
                 """, CrmRetailRepository.CAMPAIGN_MAPPER, tenantId);
         Set<String> allowed = promotionIds == null || promotionIds.isEmpty() ? null
@@ -404,7 +404,7 @@ public class CrmRetailPromotionService {
     private CampaignRow requireCampaign(String tenantId, String campaignId) {
         return jdbc.query("SELECT id, tenant_id, campaign_no, name, type, status, priority, stackable, store_id, "
                 + "start_at, end_at, min_amount, discount_rate, reduce_amount, description, created_by, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM crm_promo_campaign WHERE tenant_id = ? AND id = ?",
                         CrmRetailRepository.CAMPAIGN_MAPPER, tenantId, campaignId).stream()
                 .findFirst().orElseThrow(() -> ApiException.notFound("促销活动不存在"));
     }
@@ -412,7 +412,7 @@ public class CrmRetailPromotionService {
     private List<PromoRuleRow> rules(String tenantId, String campaignId) {
         return jdbc.query("""
                 SELECT id, tenant_id, campaign_id, sku_code, min_quantity, min_amount, discount_rate, reduce_amount,
-                       created_at WHERE tenant_id = ? AND campaign_id = ?
+                       created_at FROM crm_promo_rule WHERE tenant_id = ? AND campaign_id = ?
                 ORDER BY created_at, id
                 """, CrmRetailRepository.PROMO_RULE_MAPPER, tenantId, campaignId);
     }
@@ -455,7 +455,7 @@ public class CrmRetailPromotionService {
         List<CampaignRow> active = jdbc.query("""
                 SELECT id, tenant_id, campaign_no, name, type, status, priority, stackable, store_id, start_at,
                        end_at, min_amount, discount_rate, reduce_amount, description, created_by, created_at,
-                       updated_at WHERE tenant_id = ? AND status = 'ACTIVE'
+                       updated_at FROM crm_promo_campaign WHERE tenant_id = ? AND status = 'ACTIVE'
                     AND priority = ?
                 """, CrmRetailRepository.CAMPAIGN_MAPPER, tenantId, row.priority());
         for (CampaignRow other : active) {

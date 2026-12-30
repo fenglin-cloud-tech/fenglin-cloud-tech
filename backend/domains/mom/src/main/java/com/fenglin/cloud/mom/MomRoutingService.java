@@ -67,7 +67,7 @@ public class MomRoutingService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, routing_no, material_id, material_code, "
                 + "material_name, version, status, plant_id, effective_from, effective_to, description, created_by, "
-                + "released_by, released_at, created_at, updated_at WHERE tenant_id = ?");
+                + "released_by, released_at, created_at, updated_at FROM mom_routing WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (materialId != null && !materialId.isBlank()) {
@@ -107,7 +107,7 @@ public class MomRoutingService {
     RoutingRow requireRouting(String tenantId, String routingId) {
         List<RoutingRow> rows = jdbc.query("SELECT id, tenant_id, routing_no, material_id, material_code, "
                 + "material_name, version, status, plant_id, effective_from, effective_to, description, created_by, "
-                + "released_by, released_at, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "released_by, released_at, created_at, updated_at FROM mom_routing WHERE tenant_id = ? AND id = ?",
                 MomRepository.ROUTING_MAPPER, tenantId, routingId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("工艺路线不存在：" + routingId);
@@ -118,13 +118,14 @@ public class MomRoutingService {
     List<OperationRow> operationsOf(String tenantId, String routingId) {
         return jdbc.query("SELECT id, tenant_id, routing_id, seq_no, operation_code, name, work_center_id, "
                 + "work_center_code, work_center_name, setup_minutes, run_minutes_per_unit, queue_minutes, "
-                + "description, created_at, updated_at WHERE tenant_id = ? AND routing_id = ?"
+                + "description, created_at, "
+                + "updated_at FROM mom_routing_operation WHERE tenant_id = ? AND routing_id = ?"
                 + " ORDER BY seq_no", MomRepository.OPERATION_MAPPER, tenantId, routingId);
     }
 
     private List<ParameterRow> parametersOf(String tenantId, String operationId) {
         return jdbc.query("SELECT id, tenant_id, operation_id, param_key, param_value, unit, remark, "
-                + "created_at WHERE tenant_id = ?"
+                + "created_at FROM mom_operation_parameter WHERE tenant_id = ?"
                 + " AND operation_id = ? ORDER BY param_key", MomRepository.PARAMETER_MAPPER,
                 tenantId, operationId);
     }
@@ -134,7 +135,7 @@ public class MomRoutingService {
         List<RoutingRow> rows = jdbc.query("""
                 SELECT id, tenant_id, routing_no, material_id, material_code, material_name, version, status,
                        plant_id, effective_from, effective_to, description, created_by, released_by, released_at,
-                       created_at, updated_at
+                       created_at, updated_at FROM mom_routing
                 WHERE tenant_id = ? AND material_id = ? AND status = 'RELEASED'
                   AND (effective_from IS NULL OR effective_from <= ?)
                   AND (effective_to IS NULL OR effective_to >= ?)

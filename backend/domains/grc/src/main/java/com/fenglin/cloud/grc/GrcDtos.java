@@ -52,8 +52,8 @@ public final class GrcDtos {
     /**
      * 治理合规请求体，字段与契约 schema 一一对应。
      */
-    public record ClauseRequest(@NotBlank String code, @NotBlank String name, String category, String riskLevel,
-                                @NotBlank String content, String status) {
+    public record ClauseRequest(String code, String name, String category, String riskLevel,
+                                String content, String status) {
     }
 
     /**
@@ -68,7 +68,7 @@ public final class GrcDtos {
     /**
      * 治理合规请求体，字段与契约 schema 一一对应。
      */
-    public record TemplateRequest(@NotBlank String code, @NotBlank String name, String typeId, String version,
+    public record TemplateRequest(String code, String name, String typeId, String version,
                                   String status, String content, String remark,
                                   List<String> clauseIds) {
     }
@@ -87,7 +87,7 @@ public final class GrcDtos {
     /**
      * 治理合规请求体，字段与契约 schema 一一对应。
      */
-    public record CounterpartyRequest(@NotBlank String code, @NotBlank String name, String type, String creditCode,
+    public record CounterpartyRequest(String code, String name, String type, String creditCode,
                                       String contact, String phone, String email, String address,
                                       String status, String remark) {
     }
@@ -130,8 +130,8 @@ public final class GrcDtos {
      * 合同请求体，字段与契约 schema 一一对应。
      */
     public record UpdateContractRequest(String name, String typeId, String counterpartyId,
-                                        BigDecimal amount, String currency, @NotBlank String startDate,
-                                        @NotBlank String endDate, String ownerId, String ownerName,
+                                        BigDecimal amount, String currency, String startDate,
+                                        String endDate, String ownerId, String ownerName,
                                         String departmentId, String departmentName, String remark) {
     }
 

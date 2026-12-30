@@ -55,7 +55,8 @@ public class PatientService {
             + "id_type, id_no_encrypted, id_no_hash, phone_encrypted, phone_hash, insurance_type, "
             + "insurance_no_encrypted, insurance_no_hash, address_province, address_city, address_district, "
             + "address_detail, guardian_name, guardian_phone_encrypted, primary_campus_id, status, merged_into, "
-            + "allergy_summary, privacy_consent_at, photo_file_id, ext, version, created_by, created_at, updated_at ";
+            + "allergy_summary, privacy_consent_at, photo_file_id, ext, version, created_by, created_at, "
+            + "updated_at FROM cln_patient ";
     private static final int MERGE_REVOKE_DAYS = 30;
 
     private final JdbcTemplate jdbc;

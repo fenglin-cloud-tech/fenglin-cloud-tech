@@ -136,7 +136,7 @@ public class ScmTmsOrderService {
                 + "plan_no, shipment_id, shipment_no, parent_order_id, status, submitted_at, confirmed_at, "
                 + "confirmed_by, dispatched_at, delivered_at, receiver, cancelled_at, cancel_reason, "
                 + "credit_override_by, remark, version, created_at, created_by, updated_at, updated_by, deleted_at, "
-                + "deleted_by" + where
+                + "deleted_by FROM scm_tms_order" + where
                         + " ORDER BY created_at DESC, order_no DESC LIMIT ? OFFSET ?",
                 ScmTmsRepository.ORDER_MAPPER, pageArgs.toArray()).stream().map(this::toOrder).toList();
         return new TmsOrderPage(items, total == null ? 0 : total, currentPage, pageSize,
@@ -181,7 +181,7 @@ public class ScmTmsOrderService {
                 + "plan_no, shipment_id, shipment_no, parent_order_id, status, submitted_at, confirmed_at, "
                 + "confirmed_by, dispatched_at, delivered_at, receiver, cancelled_at, cancel_reason, "
                 + "credit_override_by, remark, version, created_at, created_by, updated_at, updated_by, deleted_at, "
-                + "deleted_by"
+                + "deleted_by FROM scm_tms_order"
                 + " WHERE deleted_at IS NULL AND tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
@@ -247,7 +247,7 @@ public class ScmTmsOrderService {
                     + "freight_estimate_amount, plan_id, plan_no, shipment_id, shipment_no, parent_order_id, status, "
                     + "submitted_at, confirmed_at, confirmed_by, dispatched_at, delivered_at, receiver, "
                     + "cancelled_at, cancel_reason, credit_override_by, remark, version, created_at, created_by, "
-                    + "updated_at, updated_by, deleted_at, deleted_by"
+                    + "updated_at, updated_by, deleted_at, deleted_by FROM scm_tms_order"
                             + " WHERE tenant_id = ? AND source_unique_key = ?", ScmTmsRepository.ORDER_MAPPER,
                     tenantId, sourceKey);
             if (!existing.isEmpty()) {
@@ -862,7 +862,7 @@ public class ScmTmsOrderService {
                 + "shipment_no, parent_order_id, status, submitted_at, confirmed_at, confirmed_by, dispatched_at, "
                 + "delivered_at, receiver, cancelled_at, cancel_reason, credit_override_by, remark, version, "
                 + "created_at, created_by, updated_at, updated_by, deleted_at, "
-                + "deleted_by WHERE tenant_id = ? AND id = ?"
+                + "deleted_by FROM scm_tms_order WHERE tenant_id = ? AND id = ?"
                                 + " AND deleted_at IS NULL", ScmTmsRepository.ORDER_MAPPER,
                         tenantId, resolved).stream().findFirst()
                 .orElseThrow(() -> ScmTmsSupport.notFound(ScmTmsSupport.ERR_ORDER_NOT_FOUND,
@@ -881,7 +881,8 @@ public class ScmTmsOrderService {
     public List<TmsOrderLineRow> lineRows(String tenantId, String orderId) {
         return jdbc.query("SELECT id, tenant_id, order_id, line_no, source_type, source_ref, material_id, "
                 + "material_code, material_name, unit, quantity, unit_weight, unit_volume, package_count, weight, "
-                + "volume, goods_note, temp_required, is_split_out, created_at WHERE tenant_id = ? AND order_id = ?"
+                + "volume, goods_note, temp_required, is_split_out, "
+                + "created_at FROM scm_tms_order_line WHERE tenant_id = ? AND order_id = ?"
                 + " ORDER BY line_no", ScmTmsRepository.ORDER_LINE_MAPPER, tenantId, orderId);
     }
 
@@ -1047,7 +1048,7 @@ public class ScmTmsOrderService {
                                 + "confirmed_at, confirmed_by, dispatched_at, delivered_at, receiver, cancelled_at, "
                                 + "cancel_reason, credit_override_by, remark, version, created_at, created_by, "
                                 + "updated_at, updated_by, deleted_at, "
-                                + "deleted_by WHERE tenant_id = ? AND deleted_at IS NULL",
+                                + "deleted_by FROM scm_tms_order WHERE tenant_id = ? AND deleted_at IS NULL",
                         ScmTmsRepository.ORDER_MAPPER, tenant)) {
                     indexWaybill(row);
                     count++;

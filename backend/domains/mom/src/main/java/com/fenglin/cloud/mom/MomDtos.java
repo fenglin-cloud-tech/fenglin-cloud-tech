@@ -404,7 +404,7 @@ public final class MomDtos {
     /**
      * 订单请求体，字段与契约 schema 一一对应。
      */
-    public record ProductionOrderRequest(String plannedOrderId, @NotBlank String materialId, @NotBlank String plantId,
+    public record ProductionOrderRequest(String plannedOrderId, String materialId, String plantId,
                                          BigDecimal quantity, String plannedStartDate,
                                          String plannedEndDate, String remark) {
     }
@@ -622,7 +622,7 @@ public final class MomDtos {
     /**
      * 生产制造请求体，字段与契约 schema 一一对应。
      */
-    public record NcrRequest(String inspectionId, String orderId, @NotBlank String materialId,
+    public record NcrRequest(String inspectionId, String orderId, String materialId,
                              String batchNo, BigDecimal defectQty, String defectType,
                              @NotBlank String defectDesc, String severity, String owner, String remark) {
     }

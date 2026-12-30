@@ -75,7 +75,7 @@ public class MomBomService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, bom_no, material_id, material_code, "
                 + "material_name, version, status, base_qty, plant_id, effective_from, effective_to, description, "
-                + "created_by, released_by, released_at, created_at, updated_at WHERE tenant_id = ?");
+                + "created_by, released_by, released_at, created_at, updated_at FROM mom_bom WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (materialId != null && !materialId.isBlank()) {
@@ -127,7 +127,7 @@ public class MomBomService {
     BomRow requireBom(String tenantId, String bomId) {
         List<BomRow> rows = jdbc.query("SELECT id, tenant_id, bom_no, material_id, material_code, material_name, "
                 + "version, status, base_qty, plant_id, effective_from, effective_to, description, created_by, "
-                + "released_by, released_at, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "released_by, released_at, created_at, updated_at FROM mom_bom WHERE tenant_id = ? AND id = ?",
                 MomRepository.BOM_MAPPER, tenantId, bomId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("BOM 不存在：" + bomId);
@@ -138,7 +138,7 @@ public class MomBomService {
     List<BomLineRow> linesOf(String tenantId, String bomId) {
         return jdbc.query("SELECT id, tenant_id, bom_id, line_no, component_material_id, component_code, "
                 + "component_name, unit, quantity, loss_rate, substitute_group, substitute_rank, remark, created_at, "
-                + "updated_at WHERE tenant_id = ? AND bom_id = ?"
+                + "updated_at FROM mom_bom_line WHERE tenant_id = ? AND bom_id = ?"
                 + " ORDER BY line_no", MomRepository.BOM_LINE_MAPPER, tenantId, bomId);
     }
 
@@ -153,7 +153,7 @@ public class MomBomService {
         Map<String, List<BomLineRow>> grouped = new HashMap<>();
         jdbc.query("SELECT id, tenant_id, bom_id, line_no, component_material_id, component_code, component_name, "
                 + "unit, quantity, loss_rate, substitute_group, substitute_rank, remark, created_at, "
-                + "updated_at WHERE tenant_id = ? ORDER BY bom_id, line_no",
+                + "updated_at FROM mom_bom_line WHERE tenant_id = ? ORDER BY bom_id, line_no",
                 (rs, i) -> {
                     BomLineRow row = MomRepository.BOM_LINE_MAPPER.mapRow(rs, i);
                     grouped.computeIfAbsent(row.bomId(), key -> new ArrayList<>()).add(row);
@@ -170,7 +170,7 @@ public class MomBomService {
         List<BomRow> rows = jdbc.query("""
                 SELECT id, tenant_id, bom_no, material_id, material_code, material_name, version, status, base_qty,
                        plant_id, effective_from, effective_to, description, created_by, released_by, released_at,
-                       created_at, updated_at
+                       created_at, updated_at FROM mom_bom
                 WHERE tenant_id = ? AND material_id = ? AND status = 'RELEASED'
                   AND (effective_from IS NULL OR effective_from <= ?)
                   AND (effective_to IS NULL OR effective_to >= ?)

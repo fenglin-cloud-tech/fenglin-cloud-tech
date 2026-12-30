@@ -29,7 +29,7 @@ final class AcademicDtos {
     }
 
     record ClassRequest(String classType, String classNo, @NotBlank String className, String term,
-                        @NotBlank String courseId, @NotBlank String teachingPlanId, String teacherId,
+                        String courseId, String teachingPlanId, String teacherId,
                         @NotBlank String campusId, @NotBlank String departmentId, String majorCode, String grade,
                         Integer capacity, String headTeacherId) {
     }

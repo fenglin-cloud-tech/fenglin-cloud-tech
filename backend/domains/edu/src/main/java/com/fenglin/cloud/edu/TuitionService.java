@@ -212,7 +212,8 @@ public class TuitionService {
                 "SELECT id, tenant_id, item_code, name, fee_type, school_year, term, level, major_code, amount, "
                         + "currency, tax_code, invoice_type, reduction_allowed, refund_rule_code, effective_from, "
                         + "effective_to, status, version, "
-                        + "created_by, created_at, updated_at" + where + " ORDER BY item_code LIMIT ? OFFSET ?",
+                        + "created_by, created_at, "
+                        + "updated_at FROM fin_edu_fee_item" + where + " ORDER BY item_code LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::feeItemView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
@@ -251,7 +252,7 @@ public class TuitionService {
                     + "guardian_phone_encrypted, campus_id, department_id, major_code, major_name, class_id, grade, "
                     + "level, study_form, enrollment_date, expected_graduation_date, actual_graduation_date, status, "
                     + "fee_status, application_id, offer_id, enrollment_id, external_ref, remark, active_token, "
-                    + "version, created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                    + "version, created_by, created_at, updated_at FROM edu_student WHERE tenant_id = ? AND id = ?",
                     tenantId, studentId);
             if (student == null) {
                 throw EduErrors.finNotFound();
@@ -364,7 +365,7 @@ public class TuitionService {
                 SELECT id, tenant_id, item_code, name, fee_type, school_year, term, level, major_code, amount,
                        currency, tax_code, invoice_type, reduction_allowed, refund_rule_code, effective_from,
                        effective_to, status, version, created_by, created_at,
-                       updated_at WHERE tenant_id = ? AND term = ? AND level = ?
+                       updated_at FROM fin_edu_fee_item WHERE tenant_id = ? AND term = ? AND level = ?
                   AND (major_code = ? OR major_code = '') AND status = 'ACTIVE'
                 ORDER BY fee_type, item_code
                 """, tenantId, term, EduRows.str(student, "level"), EduRows.str(student, "major_code"));
@@ -404,7 +405,8 @@ public class TuitionService {
         String batchNo = EduSupport.requireText(request.batchNo(), "batchNo");
         Map<String, Object> existing = EduRows.one(jdbc, """
                 SELECT tenant_id, batch_no, term, total, succeeded, skipped, failed, total_amount, status,
-                       failed_items, elapsed_ms, created_at, updated_at WHERE tenant_id = ? AND batch_no = ?
+                       failed_items, elapsed_ms, created_at,
+                       updated_at FROM fin_edu_bill_batch WHERE tenant_id = ? AND batch_no = ?
                 """, tenantId, batchNo);
         if (existing != null) {
             return batchView(existing);
@@ -441,7 +443,8 @@ public class TuitionService {
                         + "campus_id, department_id, major_code, major_name, class_id, grade, level, study_form, "
                         + "enrollment_date, expected_graduation_date, actual_graduation_date, status, fee_status, "
                         + "application_id, offer_id, enrollment_id, external_ref, remark, active_token, version, "
-                        + "created_by, created_at, updated_at" + where + " ORDER BY student_no", args.toArray());
+                        + "created_by, created_at, "
+                        + "updated_at FROM edu_student" + where + " ORDER BY student_no", args.toArray());
         if (students.size() > billBatchMax) {
             throw EduErrors.finCapacity("单批出账不得超过 " + billBatchMax + " 人");
         }
@@ -496,7 +499,8 @@ public class TuitionService {
                 tenantId, batchNo);
         return batchView(EduRows.one(jdbc,
                 "SELECT tenant_id, batch_no, term, total, succeeded, skipped, failed, total_amount, status, "
-                        + "failed_items, elapsed_ms, created_at, updated_at WHERE tenant_id = ? AND batch_no = ?",
+                        + "failed_items, elapsed_ms, created_at, "
+                        + "updated_at FROM fin_edu_bill_batch WHERE tenant_id = ? AND batch_no = ?",
                 tenantId, batchNo));
     }
 
@@ -511,7 +515,8 @@ public class TuitionService {
         String tenantId = EduSupport.requireTenant();
         Map<String, Object> row = EduRows.one(jdbc, """
                 SELECT tenant_id, batch_no, term, total, succeeded, skipped, failed, total_amount, status,
-                       failed_items, elapsed_ms, created_at, updated_at WHERE tenant_id = ? AND batch_no = ?
+                       failed_items, elapsed_ms, created_at,
+                       updated_at FROM fin_edu_bill_batch WHERE tenant_id = ? AND batch_no = ?
                 """, tenantId, batchNo);
         if (row == null) {
             throw EduErrors.finNotFound();
@@ -575,7 +580,8 @@ public class TuitionService {
                         + "refunded_amount, status, payment_status, due_date, issued_at, batch_no, source_type, "
                         + "source_id, applicant_ref, ar_invoice_id, ar_sync_status, currency, adjust_reason, "
                         + "active_token, version, "
-                        + "created_by, created_at, updated_at" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                        + "created_by, created_at, "
+                        + "updated_at FROM fin_edu_bill" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(row -> billView(row, false)).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
@@ -659,7 +665,7 @@ public class TuitionService {
                     SELECT id, tenant_id, payment_no, bill_id, student_id, student_no, amount, currency, channel,
                            channel_trade_no, paid_at, status, batch_no, fail_code, fail_reason, receipt_no,
                            receipt_status, operator_id, operator_name, original_payment_id, version, created_at,
-                           updated_at WHERE tenant_id = ? AND channel = ?
+                           updated_at FROM fin_edu_payment WHERE tenant_id = ? AND channel = ?
                       AND channel_trade_no = ?
                     """, tenantId, channel, tradeNo);
             if (duplicated != null) {
@@ -719,7 +725,7 @@ public class TuitionService {
                     "SELECT id, tenant_id, payment_no, bill_id, student_id, student_no, amount, currency, channel, "
                             + "channel_trade_no, paid_at, status, batch_no, fail_code, fail_reason, receipt_no, "
                             + "receipt_status, operator_id, operator_name, original_payment_id, version, created_at, "
-                            + "updated_at WHERE tenant_id = ? AND id = ?", tenantId,
+                            + "updated_at FROM fin_edu_payment WHERE tenant_id = ? AND id = ?", tenantId,
                     paymentId);
             if (payment != null && (!channel.equals(EduRows.str(payment, "channel"))
                     || !tradeNo.equals(EduRows.str(payment, "channel_trade_no")))) {
@@ -731,7 +737,7 @@ public class TuitionService {
                     SELECT id, tenant_id, payment_no, bill_id, student_id, student_no, amount, currency, channel,
                            channel_trade_no, paid_at, status, batch_no, fail_code, fail_reason, receipt_no,
                            receipt_status, operator_id, operator_name, original_payment_id, version, created_at,
-                           updated_at WHERE tenant_id = ? AND channel = ?
+                           updated_at FROM fin_edu_payment WHERE tenant_id = ? AND channel = ?
                       AND channel_trade_no = ?
                     """, tenantId, channel, tradeNo);
         }
@@ -922,7 +928,8 @@ public class TuitionService {
                         + "term, bill_type, total_amount, reduction_amount, payable_amount, paid_amount, "
                         + "refunded_amount, status, payment_status, due_date, issued_at, batch_no, source_type, "
                         + "source_id, applicant_ref, ar_invoice_id, ar_sync_status, currency, adjust_reason, "
-                        + "active_token, version, created_by, created_at, updated_at" + where, args.toArray());
+                        + "active_token, version, created_by, created_at, "
+                        + "updated_at FROM fin_edu_bill" + where, args.toArray());
         if (bills.size() > billBatchMax) {
             throw EduErrors.finCapacity("单批代扣不得超过 " + billBatchMax + " 笔");
         }
@@ -976,7 +983,7 @@ public class TuitionService {
                 SELECT id, tenant_id, payment_no, bill_id, student_id, student_no, amount, currency, channel,
                        channel_trade_no, paid_at, status, batch_no, fail_code, fail_reason, receipt_no,
                        receipt_status, operator_id, operator_name, original_payment_id, version, created_at,
-                       updated_at WHERE tenant_id = ? AND batch_no = ?
+                       updated_at FROM fin_edu_payment WHERE tenant_id = ? AND batch_no = ?
                   AND status = 'FAILED'
                 """, tenantId, batchNo);
         Integer any = jdbc.queryForObject("""
@@ -1058,7 +1065,7 @@ public class TuitionService {
                 "SELECT id, tenant_id, payment_no, bill_id, student_id, student_no, amount, currency, channel, "
                         + "channel_trade_no, paid_at, status, batch_no, fail_code, fail_reason, receipt_no, "
                         + "receipt_status, operator_id, operator_name, original_payment_id, version, created_at, "
-                        + "updated_at" + where
+                        + "updated_at FROM fin_edu_payment" + where
                         + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::paymentView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
@@ -1147,7 +1154,7 @@ public class TuitionService {
         List<Map<String, Object>> lines = EduRows.query(jdbc, """
                 SELECT id, tenant_id, bill_id, line_no, fee_item_id, item_name, fee_type, quantity, unit_price,
                        amount, reduction_amount, payable_amount, refund_rule_code,
-                       remark WHERE tenant_id = ? AND bill_id = ? ORDER BY line_no
+                       remark FROM fin_edu_bill_line WHERE tenant_id = ? AND bill_id = ? ORDER BY line_no
                 """, tenantId, EduRows.str(bill, "id"));
         BigDecimal payableTotal = EduRows.dec(bill, "payable_amount");
         BigDecimal remainingRefund = refundAmount;
@@ -1431,9 +1438,8 @@ public class TuitionService {
                         + "base_amount, consumed_hours, total_hours, refund_ratio, refund_amount, deducted_amount, "
                         + "effective_date, status, approval_chain, required_levels, approved_levels, "
                         + "original_payment_id, payee_channel, payee_account_encrypted, invoice_action, invoice_no, "
-                        + "paid_at, voucher_no, remark, "
-                        + "version, created_by, created_at, updated_at"
-                        + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                        + "paid_at, voucher_no, remark, version, created_by, created_at, "
+                        + "updated_at FROM fin_edu_refund" + where + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::refundView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
     }
@@ -1460,7 +1466,8 @@ public class TuitionService {
                         + "campus_id, department_id, major_code, major_name, class_id, grade, level, study_form, "
                         + "enrollment_date, expected_graduation_date, actual_graduation_date, status, fee_status, "
                         + "application_id, offer_id, enrollment_id, external_ref, remark, active_token, version, "
-                        + "created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?", tenantId, studentId);
+                        + "created_by, created_at, "
+                        + "updated_at FROM edu_student WHERE tenant_id = ? AND id = ?", tenantId, studentId);
         if (student == null) {
             throw EduErrors.finNotFound();
         }
@@ -1571,7 +1578,7 @@ public class TuitionService {
         List<Map<String, Object>> items = EduRows.query(jdbc,
                 "SELECT id, tenant_id, reduction_no, student_id, student_no, bill_id, fee_item_id, term, "
                         + "reduction_type, amount, ratio, defer_to_date, status, approval_chain, evidence, remark, "
-                        + "version, created_by, created_at, updated_at" + where
+                        + "version, created_by, created_at, updated_at FROM fin_edu_reduction" + where
                         + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 pageArgs.toArray()).stream().map(this::reductionView).toList();
         return EduSupport.page(items, total == null ? 0 : total, currentPage, pageSize);
@@ -1621,7 +1628,7 @@ public class TuitionService {
                         + "refunded_amount, status, payment_status, due_date, issued_at, batch_no, source_type, "
                         + "source_id, applicant_ref, ar_invoice_id, ar_sync_status, currency, adjust_reason, "
                         + "active_token, version, created_by, "
-                        + "created_at, updated_at" + where + " ORDER BY due_date", args.toArray());
+                        + "created_at, updated_at FROM fin_edu_bill" + where + " ORDER BY due_date", args.toArray());
         int minDays = minDaysOverdue == null ? 0 : minDaysOverdue;
         List<Map<String, Object>> items = new ArrayList<>();
         long d0 = 0;
@@ -1700,7 +1707,7 @@ public class TuitionService {
         Map<String, Object> existing = EduRows.one(jdbc,
                 "SELECT id, tenant_id, payment_id, bill_id, invoice_type, invoice_no, status, title, tax_no, "
                         + "issued_at, red_flushed_at, fail_reason, "
-                        + "created_at WHERE tenant_id = ? AND payment_id = ?", tenantId,
+                        + "created_at FROM fin_edu_invoice WHERE tenant_id = ? AND payment_id = ?", tenantId,
                 paymentId);
         if (existing != null) {
             return invoiceView(existing);
@@ -1718,7 +1725,7 @@ public class TuitionService {
         return invoiceView(EduRows.one(jdbc,
                 "SELECT id, tenant_id, payment_id, bill_id, invoice_type, invoice_no, status, title, tax_no, "
                         + "issued_at, red_flushed_at, fail_reason, "
-                        + "created_at WHERE tenant_id = ? AND id = ?", tenantId, invoiceId));
+                        + "created_at FROM fin_edu_invoice WHERE tenant_id = ? AND id = ?", tenantId, invoiceId));
     }
 
     /**
@@ -1734,7 +1741,7 @@ public class TuitionService {
         Map<String, Object> invoice = EduRows.one(jdbc,
                 "SELECT id, tenant_id, payment_id, bill_id, invoice_type, invoice_no, status, title, tax_no, "
                         + "issued_at, red_flushed_at, fail_reason, "
-                        + "created_at WHERE tenant_id = ? AND id = ?", tenantId, invoiceId);
+                        + "created_at FROM fin_edu_invoice WHERE tenant_id = ? AND id = ?", tenantId, invoiceId);
         if (invoice == null) {
             throw EduErrors.finNotFound();
         }
@@ -1752,7 +1759,7 @@ public class TuitionService {
         return invoiceView(EduRows.one(jdbc,
                 "SELECT id, tenant_id, payment_id, bill_id, invoice_type, invoice_no, status, title, tax_no, "
                         + "issued_at, red_flushed_at, fail_reason, "
-                        + "created_at WHERE tenant_id = ? AND id = ?", tenantId, invoiceId));
+                        + "created_at FROM fin_edu_invoice WHERE tenant_id = ? AND id = ?", tenantId, invoiceId));
     }
 
     // ---------------------------------------------------------------- 定时任务与投影
@@ -1771,7 +1778,7 @@ public class TuitionService {
                        term, bill_type, total_amount, reduction_amount, payable_amount, paid_amount, refunded_amount,
                        status, payment_status, due_date, issued_at, batch_no, source_type, source_id, applicant_ref,
                        ar_invoice_id, ar_sync_status, currency, adjust_reason, active_token, version, created_by,
-                       created_at, updated_at WHERE tenant_id = ? AND due_date < ?
+                       created_at, updated_at FROM fin_edu_bill WHERE tenant_id = ? AND due_date < ?
                   AND payment_status IN ('UNPAID','PARTIALLY_PAID')
                 """, tenantId, Date.valueOf(EduSupport.today()));
         int count = 0;
@@ -1847,7 +1854,7 @@ public class TuitionService {
                 + "major_code, grade, term, bill_type, total_amount, reduction_amount, payable_amount, paid_amount, "
                 + "refunded_amount, status, payment_status, due_date, issued_at, batch_no, source_type, source_id, "
                 + "applicant_ref, ar_invoice_id, ar_sync_status, currency, adjust_reason, active_token, version, "
-                + "created_by, created_at, updated_at WHERE tenant_id = ? AND bill_no = ?",
+                + "created_by, created_at, updated_at FROM fin_edu_bill WHERE tenant_id = ? AND bill_no = ?",
                 tenantId, billNo);
     }
 
@@ -1858,7 +1865,7 @@ public class TuitionService {
                 "SELECT id, tenant_id, item_code, name, fee_type, school_year, term, level, major_code, amount, "
                         + "currency, tax_code, invoice_type, reduction_allowed, refund_rule_code, effective_from, "
                         + "effective_to, status, version, created_by, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, itemId);
+                        + "updated_at FROM fin_edu_fee_item WHERE tenant_id = ? AND id = ?", tenantId, itemId);
         if (row == null) {
             throw EduErrors.finNotFound();
         }
@@ -1872,7 +1879,7 @@ public class TuitionService {
                         + "refunded_amount, status, payment_status, due_date, issued_at, batch_no, source_type, "
                         + "source_id, applicant_ref, ar_invoice_id, ar_sync_status, currency, adjust_reason, "
                         + "active_token, version, created_by, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, billId);
+                        + "updated_at FROM fin_edu_bill WHERE tenant_id = ? AND id = ?", tenantId, billId);
         if (row == null) {
             throw EduErrors.finNotFound();
         }
@@ -1884,7 +1891,7 @@ public class TuitionService {
                 "SELECT id, tenant_id, payment_no, bill_id, student_id, student_no, amount, currency, channel, "
                         + "channel_trade_no, paid_at, status, batch_no, fail_code, fail_reason, receipt_no, "
                         + "receipt_status, operator_id, operator_name, original_payment_id, version, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, paymentId);
+                        + "updated_at FROM fin_edu_payment WHERE tenant_id = ? AND id = ?", tenantId, paymentId);
         if (row == null) {
             throw EduErrors.finNotFound();
         }
@@ -1898,7 +1905,7 @@ public class TuitionService {
                         + "effective_date, status, approval_chain, required_levels, approved_levels, "
                         + "original_payment_id, payee_channel, payee_account_encrypted, invoice_action, invoice_no, "
                         + "paid_at, voucher_no, remark, version, created_by, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND id = ?", tenantId, refundId);
+                        + "updated_at FROM fin_edu_refund WHERE tenant_id = ? AND id = ?", tenantId, refundId);
         if (row == null) {
             throw EduErrors.finNotFound();
         }
@@ -1909,7 +1916,8 @@ public class TuitionService {
         Map<String, Object> row = EduRows.one(jdbc,
                 "SELECT id, tenant_id, reduction_no, student_id, student_no, bill_id, fee_item_id, term, "
                         + "reduction_type, amount, ratio, defer_to_date, status, approval_chain, evidence, remark, "
-                        + "version, created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?", tenantId,
+                        + "version, created_by, created_at, "
+                        + "updated_at FROM fin_edu_reduction WHERE tenant_id = ? AND id = ?", tenantId,
                 reductionId);
         if (row == null) {
             throw EduErrors.finNotFound();
@@ -2019,7 +2027,7 @@ public class TuitionService {
             view.put("lines", EduRows.query(jdbc, """
                     SELECT id, tenant_id, bill_id, line_no, fee_item_id, item_name, fee_type, quantity, unit_price,
                            amount, reduction_amount, payable_amount, refund_rule_code,
-                           remark WHERE tenant_id = ? AND bill_id = ?
+                           remark FROM fin_edu_bill_line WHERE tenant_id = ? AND bill_id = ?
                     ORDER BY line_no
                     """, tenantId, EduRows.str(row, "id")).stream().map(line -> {
                 Map<String, Object> item = new LinkedHashMap<>();
@@ -2037,7 +2045,7 @@ public class TuitionService {
                     SELECT id, tenant_id, payment_no, bill_id, student_id, student_no, amount, currency, channel,
                            channel_trade_no, paid_at, status, batch_no, fail_code, fail_reason, receipt_no,
                            receipt_status, operator_id, operator_name, original_payment_id, version, created_at,
-                           updated_at WHERE tenant_id = ? AND bill_id = ?
+                           updated_at FROM fin_edu_payment WHERE tenant_id = ? AND bill_id = ?
                     ORDER BY created_at
                     """, tenantId, EduRows.str(row, "id")).stream().map(this::paymentView).toList());
             view.put("refunds", EduRows.query(jdbc, """
@@ -2046,13 +2054,14 @@ public class TuitionService {
                            effective_date, status, approval_chain, required_levels, approved_levels,
                            original_payment_id, payee_channel, payee_account_encrypted, invoice_action, invoice_no,
                            paid_at, voucher_no, remark, version, created_by, created_at,
-                           updated_at WHERE tenant_id = ? AND bill_id = ?
+                           updated_at FROM fin_edu_refund WHERE tenant_id = ? AND bill_id = ?
                     ORDER BY created_at
                     """, tenantId, EduRows.str(row, "id")).stream().map(this::refundView).toList());
             view.put("reductions", EduRows.query(jdbc, """
                     SELECT id, tenant_id, reduction_no, student_id, student_no, bill_id, fee_item_id, term,
                            reduction_type, amount, ratio, defer_to_date, status, approval_chain, evidence, remark,
-                           version, created_by, created_at, updated_at WHERE tenant_id = ? AND bill_id = ?
+                           version, created_by, created_at,
+                           updated_at FROM fin_edu_reduction WHERE tenant_id = ? AND bill_id = ?
                     ORDER BY created_at
                     """, tenantId, EduRows.str(row, "id")).stream().map(this::reductionView).toList());
         }

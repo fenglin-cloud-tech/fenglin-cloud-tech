@@ -87,7 +87,7 @@ public class CrmAccountService {
         List<Account> items = jdbc.query("SELECT id, tenant_id, code, name, short_name, industry, company_scale, "
                 + "region, level, status, owner_id, owner_name, parent_account_id, parent_account_name, tags, phone, "
                 + "website, tax_no, province, city, address, bank_name, bank_account, bank_branch, source, remark, "
-                + "created_by, created_at, updated_at" + where
+                + "created_by, created_at, updated_at FROM crm_account" + where
                         + " ORDER BY code LIMIT ? OFFSET ?", CrmRepository.ACCOUNT_MAPPER,
                 pageArgs.toArray()).stream().map(this::toAccount).toList();
         return new AccountPage(items, total == null ? 0 : total, currentPage, pageSize,
@@ -260,7 +260,7 @@ public class CrmAccountService {
         return jdbc.query("""
                         SELECT id, tenant_id, account_id, name, title, department, phone, mobile, email, wechat,
                                primary_flag, status, remark, created_at,
-                               updated_at WHERE tenant_id = ? AND account_id = ?
+                               updated_at FROM crm_contact WHERE tenant_id = ? AND account_id = ?
                         ORDER BY primary_flag DESC, created_at
                         """, CrmRepository.CONTACT_MAPPER, tenantId, accountId).stream()
                 .map(this::toContact).toList();
@@ -449,7 +449,7 @@ public class CrmAccountService {
         return jdbc.query("SELECT id, tenant_id, code, name, short_name, industry, company_scale, region, level, "
                 + "status, owner_id, owner_name, parent_account_id, parent_account_name, tags, phone, website, "
                 + "tax_no, province, city, address, bank_name, bank_account, bank_branch, source, remark, "
-                + "created_by, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "created_by, created_at, updated_at FROM crm_account WHERE tenant_id = ? AND id = ?",
                         CrmRepository.ACCOUNT_MAPPER, tenantId, accountId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("客户不存在：" + accountId));
     }
@@ -457,7 +457,7 @@ public class CrmAccountService {
     private ContactRow requireContactRow(String tenantId, String accountId, String contactId) {
         return jdbc.query("""
                         SELECT id, tenant_id, account_id, name, title, department, phone, mobile, email, wechat,
-                               primary_flag, status, remark, created_at, updated_at
+                               primary_flag, status, remark, created_at, updated_at FROM crm_contact
                         WHERE tenant_id = ? AND account_id = ? AND id = ?
                         """, CrmRepository.CONTACT_MAPPER, tenantId, accountId, contactId).stream()
                 .findFirst()

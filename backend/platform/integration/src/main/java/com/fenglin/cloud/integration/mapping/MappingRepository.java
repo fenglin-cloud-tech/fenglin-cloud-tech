@@ -73,7 +73,7 @@ public class MappingRepository {
                                            String direction) {
         return jdbc.query("""
                         SELECT mapping_id, tenant_id, instance_id, object_code, direction, version, status,
-                               mapping_json, checksum, created_by, created_at, activated_at
+                               mapping_json, checksum, created_by, created_at, activated_at FROM connector_mapping
                          WHERE tenant_id = ? AND instance_id = ? AND object_code = ?
                            AND direction = ? AND status = 'ACTIVE'
                          ORDER BY version DESC LIMIT 1
@@ -85,7 +85,7 @@ public class MappingRepository {
                                            String direction) {
         return jdbc.query("""
                         SELECT mapping_id, tenant_id, instance_id, object_code, direction, version, status,
-                               mapping_json, checksum, created_by, created_at, activated_at
+                               mapping_json, checksum, created_by, created_at, activated_at FROM connector_mapping
                          WHERE tenant_id = ? AND instance_id = ? AND object_code = ?
                            AND direction = ?
                          ORDER BY version DESC LIMIT 1
@@ -105,7 +105,7 @@ public class MappingRepository {
     public Optional<MappingRow> findById(String tenantId, String mappingId) {
         return jdbc.query("SELECT mapping_id, tenant_id, instance_id, object_code, direction, version, status, "
                 + "mapping_json, checksum, created_by, created_at, "
-                + "activated_at WHERE tenant_id = ? AND mapping_id = ?",
+                + "activated_at FROM connector_mapping WHERE tenant_id = ? AND mapping_id = ?",
                 this::map, tenantId, mappingId).stream().findFirst();
     }
 

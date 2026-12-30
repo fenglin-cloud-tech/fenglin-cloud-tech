@@ -287,7 +287,7 @@ public class PmProgressService {
         }
         return jdbc.query("SELECT id, tenant_id, project_id, period_no, milestone_id, node_name, planned_percent, "
                 + "actual_percent, description, status, reporter_id, reporter_name, confirmed_by, confirmed_at, "
-                + "created_at, updated_at WHERE tenant_id = ? AND project_id = ?"
+                + "created_at, updated_at FROM pm_visual_progress WHERE tenant_id = ? AND project_id = ?"
                         + suffix + " ORDER BY period_no DESC, node_name",
                 PmConstructionRepository.VISUAL_PROGRESS_MAPPER, args.toArray()).stream()
                 .map(this::toVisualProgress).toList();
@@ -415,7 +415,7 @@ public class PmProgressService {
     private WbsRow requireWbs(String tenantId, String projectId, String wbsId) {
         return jdbc.query("""
                         SELECT id, tenant_id, project_id, parent_id, code, name, wbs_level, sort_order, weight,
-                               description, created_at, updated_at
+                               description, created_at, updated_at FROM pm_wbs_node
                         WHERE tenant_id = ? AND project_id = ? AND id = ?
                         """, PmRepository.WBS_MAPPER, tenantId, projectId, wbsId).stream()
                 .findFirst()
@@ -458,7 +458,7 @@ public class PmProgressService {
     private VisualProgressRow requireVisualProgressRow(String tenantId, String progressId) {
         return jdbc.query("SELECT id, tenant_id, project_id, period_no, milestone_id, node_name, planned_percent, "
                 + "actual_percent, description, status, reporter_id, reporter_name, confirmed_by, confirmed_at, "
-                + "created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "created_at, updated_at FROM pm_visual_progress WHERE tenant_id = ? AND id = ?",
                         PmConstructionRepository.VISUAL_PROGRESS_MAPPER, tenantId, progressId)
                 .stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("形象进度不存在：" + progressId));

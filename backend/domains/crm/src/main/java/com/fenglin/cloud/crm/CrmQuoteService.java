@@ -96,7 +96,7 @@ public class CrmQuoteService {
                 + "account_name, opportunity_id, opportunity_name, status, currency, subtotal_amount, discount_rate, "
                 + "discount_amount, total_amount, valid_until, owner_id, owner_name, approval_note, approved_by, "
                 + "approved_at, reject_reason, converted_contract_id, remark, created_by, created_at, "
-                + "updated_at" + where
+                + "updated_at FROM crm_quote" + where
                         + " ORDER BY quote_no DESC, quote_version DESC LIMIT ? OFFSET ?",
                 CrmRepository.QUOTE_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toQuote(row, null)).toList();
@@ -392,7 +392,7 @@ public class CrmQuoteService {
                 + "opportunity_id, opportunity_name, status, currency, subtotal_amount, discount_rate, "
                 + "discount_amount, total_amount, valid_until, owner_id, owner_name, approval_note, approved_by, "
                 + "approved_at, reject_reason, converted_contract_id, remark, created_by, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM crm_quote WHERE tenant_id = ? AND id = ?",
                         CrmRepository.QUOTE_MAPPER, tenantId, quoteId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("报价单不存在：" + quoteId));
     }
@@ -400,7 +400,8 @@ public class CrmQuoteService {
     private List<QuoteLineRow> lines(String tenantId, String quoteId) {
         return jdbc.query("""
                         SELECT id, tenant_id, quote_id, line_no, product_code, product_name, spec, unit, quantity,
-                               list_price, unit_price, amount, remark, created_at WHERE tenant_id = ? AND quote_id = ?
+                               list_price, unit_price, amount, remark,
+                               created_at FROM crm_quote_line WHERE tenant_id = ? AND quote_id = ?
                         ORDER BY line_no
                         """, CrmRepository.QUOTE_LINE_MAPPER, tenantId, quoteId);
     }

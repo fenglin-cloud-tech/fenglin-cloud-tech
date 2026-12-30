@@ -118,7 +118,7 @@ public class CrmContractService {
         List<Contract> items = jdbc.query("SELECT id, tenant_id, contract_no, name, account_id, account_name, "
                 + "opportunity_id, quote_id, grc_contract_id, amount, currency, status, owner_id, owner_name, "
                 + "sign_date, start_date, end_date, signed_by, signed_at, terminated_reason, remark, created_by, "
-                + "created_at, updated_at, grc_sync_status" + where
+                + "created_at, updated_at, grc_sync_status FROM crm_sales_contract" + where
                         + " ORDER BY contract_no DESC LIMIT ? OFFSET ?",
                 CrmRepository.CONTRACT_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toContract(row, null, null)).toList();
@@ -535,7 +535,7 @@ public class CrmContractService {
         return jdbc.query("SELECT id, tenant_id, contract_no, name, account_id, account_name, opportunity_id, "
                 + "quote_id, grc_contract_id, amount, currency, status, owner_id, owner_name, sign_date, start_date, "
                 + "end_date, signed_by, signed_at, terminated_reason, remark, created_by, created_at, updated_at, "
-                + "grc_sync_status WHERE tenant_id = ? AND id = ?",
+                + "grc_sync_status FROM crm_sales_contract WHERE tenant_id = ? AND id = ?",
                         CrmRepository.CONTRACT_MAPPER, tenantId, contractId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("销售合同不存在：" + contractId));
     }
@@ -550,7 +550,7 @@ public class CrmContractService {
     private List<InstallmentRow> installments(String tenantId, String contractId) {
         return jdbc.query("""
                         SELECT id, tenant_id, contract_id, seq_no, name, amount, due_date, status, paid_at, remark,
-                               created_at
+                               created_at FROM crm_contract_installment
                         WHERE tenant_id = ? AND contract_id = ? ORDER BY seq_no
                         """, CrmRepository.INSTALLMENT_MAPPER, tenantId, contractId);
     }

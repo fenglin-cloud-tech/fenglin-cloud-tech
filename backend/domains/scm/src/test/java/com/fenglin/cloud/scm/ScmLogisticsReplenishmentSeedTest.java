@@ -41,7 +41,7 @@ class ScmLogisticsReplenishmentSeedTest {
                 + "carrier_id, carrier_name, lane_id, lane_code, origin_name, destination_name, transport_mode, "
                 + "status, ship_date, expected_arrival, departed_at, delivered_at, receiver, driver, vehicle_no, "
                 + "total_quantity, total_weight, total_volume, freight_amount, deduction_amount, payable_amount, "
-                + "settlement_id, settled, remark, created_at, updated_at"
+                + "settlement_id, settled, remark, created_at, updated_at FROM scm_shipment"
                 + " WHERE tenant_id = 'tnt_demo' AND id = 'shp_demo_002'");
         assertEquals("DELIVERED", shipment.get("status"));
         assertEquals(0, new BigDecimal("3100.00").compareTo((BigDecimal) shipment.get("freight_amount")));
@@ -75,7 +75,7 @@ class ScmLogisticsReplenishmentSeedTest {
         Map<String, Object> forecast = jdbc.queryForMap("SELECT id, tenant_id, forecast_no, period_no, warehouse_id, "
                 + "warehouse_name, scope, method, window_periods, smoothing_alpha, status, item_count, "
                 + "total_forecast_qty, avg_accuracy, run_by, run_at, confirmed_by, confirmed_at, remark, created_at, "
-                + "updated_at"
+                + "updated_at FROM scm_demand_forecast"
                 + " WHERE id = 'fc_demo_001'");
         assertEquals("CONFIRMED", forecast.get("status"));
         assertEquals("MOVING_AVERAGE", forecast.get("method"));

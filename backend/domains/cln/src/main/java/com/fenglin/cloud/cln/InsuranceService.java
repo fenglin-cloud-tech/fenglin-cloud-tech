@@ -106,7 +106,7 @@ public class InsuranceService {
         pageArgs.add((currentPage - 1) * pageSize);
         List<InsuranceCatalogView> items = jdbc.query("SELECT id, tenant_id, region_code, policy_version, "
                 + "catalog_type, insurance_code, item_code, reimburse_grade, self_pay_ratio, limit_amount, "
-                + "effective_from, effective_to, status, created_at" + where
+                + "effective_from, effective_to, status, created_at FROM fin_med_insurance_catalog" + where
                         + " ORDER BY region_code, policy_version, insurance_code LIMIT ? OFFSET ?",
                 this::mapCatalog, pageArgs.toArray()).stream().map(this::toCatalogView).toList();
         int totalValue = total == null ? 0 : total;
@@ -469,7 +469,7 @@ public class InsuranceService {
                 + "patient_id, region_code, policy_version, insurance_type, total_amount, fund_amount, "
                 + "account_amount, self_pay_amount, self_fund_amount, deductible_amount, reimburse_ratio, "
                 + "platform_serial, status, active_token, settled_at, void_reason, revision, created_at, "
-                + "updated_at" + where
+                + "updated_at FROM fin_med_settlement" + where
                         + " ORDER BY created_at DESC LIMIT ? OFFSET ?", ClnRows::settlement,
                 pageArgs.toArray()).stream().map(this::toView).toList();
         int totalValue = total == null ? 0 : total;
@@ -781,7 +781,8 @@ public class InsuranceService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<ReconDiffView> items = jdbc.query("SELECT id, tenant_id, claim_id, settlement_id, diff_type, "
-                + "diff_amount, reason, status, resolved_by, resolved_at, voucher_ref, created_at" + where
+                + "diff_amount, reason, status, resolved_by, resolved_at, voucher_ref, "
+                + "created_at FROM fin_med_recon_diff" + where
                         + " ORDER BY created_at DESC LIMIT ? OFFSET ?", this::mapDiff,
                 pageArgs.toArray());
         int totalValue = total == null ? 0 : total;
@@ -803,7 +804,7 @@ public class InsuranceService {
         String tenantId = ClnSupport.requireTenant();
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT id, tenant_id, claim_id, settlement_id, diff_type, diff_amount, reason, status, resolved_by,
-                       resolved_at, voucher_ref, created_at WHERE tenant_id = ? AND id = ?
+                       resolved_at, voucher_ref, created_at FROM fin_med_recon_diff WHERE tenant_id = ? AND id = ?
                 """, tenantId, diffId);
         if (rows.isEmpty()) {
             throw ClnErrors.settlementNotFound();
@@ -826,7 +827,7 @@ public class InsuranceService {
                 tenantId, diffId);
         return mapDiffRow(jdbc.queryForList("""
                 SELECT id, tenant_id, claim_id, settlement_id, diff_type, diff_amount, reason, status, resolved_by,
-                       resolved_at, voucher_ref, created_at WHERE tenant_id = ? AND id = ?
+                       resolved_at, voucher_ref, created_at FROM fin_med_recon_diff WHERE tenant_id = ? AND id = ?
                 """, tenantId, diffId).get(0));
     }
 
@@ -937,7 +938,8 @@ public class InsuranceService {
         }
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT id, tenant_id, region_code, policy_version, catalog_type, insurance_code, item_code,
-                       reimburse_grade, self_pay_ratio, limit_amount, effective_from, effective_to, status, created_at
+                       reimburse_grade, self_pay_ratio, limit_amount, effective_from, effective_to, status,
+                       created_at FROM fin_med_insurance_catalog
                 WHERE tenant_id = ? AND region_code = ? AND item_code = ? AND status = 'ACTIVE'
                   AND (policy_version = ? OR ? IS NULL)
                 ORDER BY effective_from DESC
@@ -967,7 +969,8 @@ public class InsuranceService {
         return jdbc.query("SELECT id, tenant_id, settlement_no, visit_id, charge_id, patient_id, region_code, "
                 + "policy_version, insurance_type, total_amount, fund_amount, account_amount, self_pay_amount, "
                 + "self_fund_amount, deductible_amount, reimburse_ratio, platform_serial, status, active_token, "
-                + "settled_at, void_reason, revision, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "settled_at, void_reason, revision, created_at, "
+                + "updated_at FROM fin_med_settlement WHERE tenant_id = ? AND id = ?",
                         ClnRows::settlement, tenantId, settlementId).stream().findFirst()
                 .orElseThrow(ClnErrors::settlementNotFound);
     }
@@ -976,7 +979,8 @@ public class InsuranceService {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT id, tenant_id, claim_no, period_start, period_end, region_code, settlement_count,
                        total_amount, fund_amount, status, platform_batch_no, submitted_at, accepted_at,
-                       reject_reason, idempotency_key, revision, created_at, updated_at WHERE tenant_id = ? AND id = ?
+                       reject_reason, idempotency_key, revision, created_at,
+                       updated_at FROM fin_med_claim WHERE tenant_id = ? AND id = ?
                 """, tenantId, claimId);
         if (rows.isEmpty()) {
             throw ClnErrors.settlementNotFound();
@@ -988,7 +992,7 @@ public class InsuranceService {
         Map<String, Object> claim = requireClaim(tenantId, claimId);
         List<ClaimLineView> lines = jdbc.query("""
                 SELECT id, tenant_id, claim_id, settlement_id, amount, fund_amount,
-                       status WHERE tenant_id = ? AND claim_id = ?
+                status FROM fin_med_claim_line WHERE tenant_id = ? AND claim_id = ?
                 ORDER BY created_at, id
                 """.replace("created_at, id", "settlement_id"),
                 (rs, i) -> new ClaimLineView(rs.getString("settlement_id"),
@@ -1013,7 +1017,8 @@ public class InsuranceService {
         String tenantId = ClnSupport.requireTenant();
         List<SettlementLineView> lines = jdbc.query("""
                 SELECT id, tenant_id, settlement_id, charge_line_id, insurance_code, grade, amount, fund_amount,
-                       self_pay_amount, self_fund_amount, reject_reason WHERE tenant_id = ? AND settlement_id = ?
+                       self_pay_amount, self_fund_amount,
+                       reject_reason FROM fin_med_settlement_line WHERE tenant_id = ? AND settlement_id = ?
                 ORDER BY id
                 """, (rs, i) -> new SettlementLineView(rs.getString("charge_line_id"),
                 rs.getString("insurance_code"), rs.getString("grade"),
@@ -1043,7 +1048,7 @@ public class InsuranceService {
     private InsuranceCatalogView mapCatalogById(String tenantId, String catalogId) {
         return jdbc.query("SELECT id, tenant_id, region_code, policy_version, catalog_type, insurance_code, "
                 + "item_code, reimburse_grade, self_pay_ratio, limit_amount, effective_from, effective_to, status, "
-                + "created_at WHERE tenant_id = ? AND id = ?",
+                + "created_at FROM fin_med_insurance_catalog WHERE tenant_id = ? AND id = ?",
                         this::mapCatalog, tenantId, catalogId).stream().findFirst()
                 .orElseThrow(ClnErrors::settlementNotFound);
     }

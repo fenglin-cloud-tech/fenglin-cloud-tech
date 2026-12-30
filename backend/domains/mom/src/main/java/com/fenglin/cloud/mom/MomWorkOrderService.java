@@ -77,7 +77,7 @@ public class MomWorkOrderService {
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, order_no, material_id, material_code, "
                 + "material_name, unit, plant_id, quantity, status, planned_start_date, planned_end_date, "
                 + "source_type, source_ref, mps_id, mrp_run_id, planned_order_id, released_by, released_at, "
-                + "closed_at, remark, created_at, updated_at WHERE tenant_id = ?");
+                + "closed_at, remark, created_at, updated_at FROM mom_production_order WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -119,7 +119,7 @@ public class MomWorkOrderService {
                 "SELECT id, tenant_id, order_no, material_id, material_code, material_name, unit, plant_id, "
                         + "quantity, status, planned_start_date, planned_end_date, source_type, source_ref, mps_id, "
                         + "mrp_run_id, planned_order_id, released_by, released_at, closed_at, remark, created_at, "
-                        + "updated_at WHERE tenant_id = ? AND id = ?",
+                        + "updated_at FROM mom_production_order WHERE tenant_id = ? AND id = ?",
                 MomRepository.ORDER_MAPPER, tenantId, orderId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("生产工单不存在：" + orderId);
@@ -129,7 +129,8 @@ public class MomWorkOrderService {
 
     List<OrderLineRow> linesOf(String tenantId, String orderId) {
         return jdbc.query("SELECT id, tenant_id, order_id, line_no, line_type, material_id, material_code, "
-                + "material_name, unit, required_qty, issued_qty, operation_seq, remark WHERE tenant_id = ?"
+                + "material_name, unit, required_qty, issued_qty, operation_seq, "
+                + "remark FROM mom_production_order_line WHERE tenant_id = ?"
                 + " AND order_id = ? ORDER BY line_no", MomRepository.ORDER_LINE_MAPPER, tenantId,
                 orderId);
     }
@@ -162,7 +163,7 @@ public class MomWorkOrderService {
         if (request.plannedOrderId() != null && !request.plannedOrderId().isBlank()) {
             List<PlannedOrderRow> rows = jdbc.query("SELECT id, tenant_id, run_id, order_no, material_id, "
                     + "material_code, material_name, unit, order_type, quantity, start_date, due_date, status, "
-                    + "source_type, source_ref, created_at"
+                    + "source_type, source_ref, created_at FROM mom_planned_order"
                             + " WHERE tenant_id = ? AND id = ?", MomRepository.PLANNED_ORDER_MAPPER,
                     tenantId, request.plannedOrderId().trim());
             if (rows.isEmpty()) {

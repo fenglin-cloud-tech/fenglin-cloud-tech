@@ -64,7 +64,7 @@ public class SubscriptionRepository {
                         SELECT subscription_id, tenant_id, product_code, plan_code, plan_version, status,
                                billing_cycle, start_at, current_period_start, current_period_end, trial_end_at,
                                cancel_at_period_end, seats, auto_renew, source, revision, created_at,
-                               updated_at WHERE subscription_id = ?
+                               updated_at FROM subscription WHERE subscription_id = ?
                         """, (rs, i) -> map(rs), subscriptionId).stream().findFirst();
     }
 
@@ -81,7 +81,8 @@ public class SubscriptionRepository {
         return jdbc.query("""
                         SELECT subscription_id, tenant_id, product_code, plan_code, plan_version, status,
                                billing_cycle, start_at, current_period_start, current_period_end, trial_end_at,
-                               cancel_at_period_end, seats, auto_renew, source, revision, created_at, updated_at
+                               cancel_at_period_end, seats, auto_renew, source, revision, created_at,
+                               updated_at FROM subscription
                         WHERE tenant_id = ? AND product_code = ? AND status IN (%s)
                         ORDER BY created_at DESC
                         """.formatted(ACTIVE_STATUSES),
@@ -99,7 +100,7 @@ public class SubscriptionRepository {
         return jdbc.query("SELECT subscription_id, tenant_id, product_code, plan_code, plan_version, status, "
                 + "billing_cycle, start_at, current_period_start, current_period_end, trial_end_at, "
                 + "cancel_at_period_end, seats, auto_renew, source, revision, created_at, "
-                + "updated_at WHERE status = ? ORDER BY created_at",
+                + "updated_at FROM subscription WHERE status = ? ORDER BY created_at",
                 (rs, i) -> map(rs), status);
     }
 
@@ -114,7 +115,7 @@ public class SubscriptionRepository {
         return jdbc.query("""
                 SELECT subscription_id, tenant_id, product_code, plan_code, plan_version, status, billing_cycle,
                        start_at, current_period_start, current_period_end, trial_end_at, cancel_at_period_end, seats,
-                       auto_renew, source, revision, created_at, updated_at
+                       auto_renew, source, revision, created_at, updated_at FROM subscription
                 WHERE status = 'ACTIVE' AND auto_renew = TRUE AND current_period_end <= ?
                 ORDER BY current_period_end
                 """, (rs, i) -> map(rs), Timestamp.from(until));
@@ -134,7 +135,7 @@ public class SubscriptionRepository {
                 SELECT subscription_id, tenant_id, product_code, plan_code, plan_version, status, billing_cycle,
                        start_at, current_period_start, current_period_end, trial_end_at, cancel_at_period_end, seats,
                        auto_renew, source, revision, created_at,
-                       updated_at WHERE status = ? AND current_period_end <= ?
+                       updated_at FROM subscription WHERE status = ? AND current_period_end <= ?
                 ORDER BY current_period_end
                 """, (rs, i) -> map(rs), status, Timestamp.from(before));
     }
@@ -227,7 +228,7 @@ public class SubscriptionRepository {
     public List<ItemRow> items(String subscriptionId) {
         return jdbc.query("""
                 SELECT item_id, subscription_id, tenant_id, item_type, item_code, quantity, unit_price, currency,
-                       effective_from, effective_to, status WHERE subscription_id = ?
+                       effective_from, effective_to, status FROM subscription_item WHERE subscription_id = ?
                 ORDER BY item_type, item_code
                 """, (rs, i) -> mapItem(rs), subscriptionId);
     }
@@ -246,7 +247,7 @@ public class SubscriptionRepository {
     public Optional<ItemRow> findActiveItem(String subscriptionId, String itemType, String itemCode) {
         return jdbc.query("""
                         SELECT item_id, subscription_id, tenant_id, item_type, item_code, quantity, unit_price,
-                               currency, effective_from, effective_to, status
+                               currency, effective_from, effective_to, status FROM subscription_item
                         WHERE subscription_id = ? AND item_type = ? AND item_code = ? AND status = 'ACTIVE'
                         """, (rs, i) -> mapItem(rs), subscriptionId, itemType, itemCode)
                 .stream().findFirst();
@@ -324,7 +325,7 @@ public class SubscriptionRepository {
     public List<ChangeRow> dueChanges(Instant now) {
         return jdbc.query("""
                 SELECT change_id, subscription_id, tenant_id, change_type, target_json, effective_at, status, reason,
-                       created_at, applied_at
+                       created_at, applied_at FROM subscription_change
                 WHERE status = 'PENDING' AND effective_at <= ?
                 ORDER BY effective_at
                 """, (rs, i) -> mapChange(rs), Timestamp.from(now));
@@ -340,7 +341,7 @@ public class SubscriptionRepository {
     public List<ChangeRow> pendingChanges(String subscriptionId) {
         return jdbc.query("""
                 SELECT change_id, subscription_id, tenant_id, change_type, target_json, effective_at, status, reason,
-                       created_at, applied_at WHERE subscription_id = ? AND status = 'PENDING'
+                       created_at, applied_at FROM subscription_change WHERE subscription_id = ? AND status = 'PENDING'
                 ORDER BY created_at
                 """, (rs, i) -> mapChange(rs), subscriptionId);
     }

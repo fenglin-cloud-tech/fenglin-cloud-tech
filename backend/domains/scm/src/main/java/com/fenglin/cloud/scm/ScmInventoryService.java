@@ -187,7 +187,7 @@ public class ScmInventoryService {
         String tenantId = ScmSupport.requireTenant();
         requireWarehouseRow(tenantId, warehouseId);
         return jdbc.query("SELECT id, tenant_id, warehouse_id, code, name, status, created_at, "
-                + "updated_at WHERE tenant_id = ? AND warehouse_id = ?"
+                + "updated_at FROM scm_location WHERE tenant_id = ? AND warehouse_id = ?"
                         + " ORDER BY code", ScmRepository.LOCATION_MAPPER, tenantId, warehouseId)
                 .stream().map(this::toLocation).toList();
     }
@@ -221,7 +221,7 @@ public class ScmInventoryService {
         }
         audit(tenantId, "SCM_LOCATION_CREATE", id, "新增库位 " + code + " " + name);
         return toLocation(jdbc.query("SELECT id, tenant_id, warehouse_id, code, name, status, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM scm_location WHERE tenant_id = ? AND id = ?",
                 ScmRepository.LOCATION_MAPPER, tenantId, id).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("库位不存在：" + id)));
     }
@@ -635,7 +635,7 @@ public class ScmInventoryService {
             ReservationRow existing = jdbc.query("""
                             SELECT id, tenant_id, material_id, material_code, material_name, warehouse_id, quantity,
                                    status, source_type, source_ref, remark, created_at, updated_at,
-                                   consumed_quantity, expires_at
+                                   consumed_quantity, expires_at FROM scm_stock_reservation
                             WHERE tenant_id = ? AND source_type = ? AND source_ref = ?
                             """, ScmRepository.RESERVATION_MAPPER, tenantId, sourceType, key)
                     .stream().findFirst().orElse(null);
@@ -670,7 +670,7 @@ public class ScmInventoryService {
             ReservationRow saved = jdbc.query("""
                             SELECT id, tenant_id, material_id, material_code, material_name, warehouse_id, quantity,
                                    status, source_type, source_ref, remark, created_at, updated_at,
-                                   consumed_quantity, expires_at
+                                   consumed_quantity, expires_at FROM scm_stock_reservation
                             WHERE tenant_id = ? AND source_type = ? AND source_ref = ?
                             """, ScmRepository.RESERVATION_MAPPER, tenantId, sourceType, key)
                     .stream().findFirst().orElseThrow();
@@ -702,7 +702,7 @@ public class ScmInventoryService {
             ReservationRow reservation = jdbc.query("""
                             SELECT id, tenant_id, material_id, material_code, material_name, warehouse_id, quantity,
                                    status, source_type, source_ref, remark, created_at, updated_at,
-                                   consumed_quantity, expires_at
+                                   consumed_quantity, expires_at FROM scm_stock_reservation
                             WHERE tenant_id = ? AND source_ref = ?
                             """, ScmRepository.RESERVATION_MAPPER, tenantId, key)
                     .stream().findFirst()
@@ -741,7 +741,7 @@ public class ScmInventoryService {
                     reservation.id());
             ReservationRow updated = jdbc.query("SELECT id, tenant_id, material_id, material_code, material_name, "
                     + "warehouse_id, quantity, status, source_type, source_ref, remark, created_at, updated_at, "
-                    + "consumed_quantity, expires_at"
+                    + "consumed_quantity, expires_at FROM scm_stock_reservation"
                             + " WHERE tenant_id = ? AND id = ?", ScmRepository.RESERVATION_MAPPER,
                     tenantId, reservation.id()).stream().findFirst().orElseThrow();
             Map<String, Object> payload = reservationEventPayload(updated);
@@ -812,7 +812,7 @@ public class ScmInventoryService {
         List<ReservationRow> rows = jdbc.query("""
                         SELECT id, tenant_id, material_id, material_code, material_name, warehouse_id, quantity,
                                status, source_type, source_ref, remark, created_at, updated_at, consumed_quantity,
-                               expires_at
+                               expires_at FROM scm_stock_reservation
                         WHERE tenant_id = ? AND source_ref LIKE ?
                           AND status IN ('ACTIVE', 'PARTIAL')
                         """, ScmRepository.RESERVATION_MAPPER, tenantId, sourceRef + "%");
@@ -864,7 +864,7 @@ public class ScmInventoryService {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, material_id, material_code, material_name, "
                 + "warehouse_id, quantity, status, source_type, source_ref, remark, created_at, updated_at, "
-                + "consumed_quantity, expires_at WHERE tenant_id = ?");
+                + "consumed_quantity, expires_at FROM scm_stock_reservation WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (materialId != null && !materialId.isBlank()) {
@@ -918,7 +918,8 @@ public class ScmInventoryService {
         pageArgs.add(pageSize);
         pageArgs.add((currentPage - 1) * pageSize);
         List<Stocktake> items = jdbc.query("SELECT id, tenant_id, stocktake_no, warehouse_id, warehouse_name, name, "
-                + "status, planned_date, completed_at, adjusted_at, operator, remark, created_at, updated_at" + where
+                + "status, planned_date, completed_at, adjusted_at, operator, remark, created_at, "
+                + "updated_at FROM scm_stocktake" + where
                         + " ORDER BY stocktake_no DESC LIMIT ? OFFSET ?",
                 ScmRepository.STOCKTAKE_MAPPER, pageArgs.toArray()).stream()
                 .map(row -> toStocktake(row, false)).toList();
@@ -1148,7 +1149,7 @@ public class ScmInventoryService {
         String tenantId = ScmSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, material_id, material_code, material_name, "
                 + "warehouse_id, warehouse_name, unit, quantity, safety_stock, status, event_id, detected_at, "
-                + "resolved_at, last_detected_at, created_at, updated_at WHERE tenant_id = ?");
+                + "resolved_at, last_detected_at, created_at, updated_at FROM scm_stock_alert WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -1300,7 +1301,8 @@ public class ScmInventoryService {
     }
 
     private LocationRow requireLocationRow(String tenantId, String warehouseId, String locationId) {
-        return jdbc.query("SELECT id, tenant_id, warehouse_id, code, name, status, created_at, updated_at"
+        return jdbc.query("SELECT id, tenant_id, warehouse_id, code, name, status, created_at, "
+                + "updated_at FROM scm_location"
                         + " WHERE tenant_id = ? AND warehouse_id = ? AND id = ?",
                 ScmRepository.LOCATION_MAPPER, tenantId, warehouseId, locationId).stream()
                 .findFirst()
@@ -1459,7 +1461,7 @@ public class ScmInventoryService {
     private ReservationRow requireReservation(String tenantId, String reservationId) {
         return jdbc.query("SELECT id, tenant_id, material_id, material_code, material_name, warehouse_id, quantity, "
                 + "status, source_type, source_ref, remark, created_at, updated_at, consumed_quantity, "
-                + "expires_at WHERE tenant_id = ? AND id = ?",
+                + "expires_at FROM scm_stock_reservation WHERE tenant_id = ? AND id = ?",
                         ScmRepository.RESERVATION_MAPPER, tenantId, reservationId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("预留记录不存在：" + reservationId));
     }
@@ -1471,7 +1473,7 @@ public class ScmInventoryService {
     private StocktakeRow requireStocktake(String tenantId, String stocktakeId) {
         return jdbc.query("SELECT id, tenant_id, stocktake_no, warehouse_id, warehouse_name, name, status, "
                 + "planned_date, completed_at, adjusted_at, operator, remark, created_at, "
-                + "updated_at WHERE tenant_id = ? AND id = ?",
+                + "updated_at FROM scm_stocktake WHERE tenant_id = ? AND id = ?",
                         ScmRepository.STOCKTAKE_MAPPER, tenantId, stocktakeId).stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("盘点单不存在：" + stocktakeId));
     }
@@ -1479,7 +1481,7 @@ public class ScmInventoryService {
     private StocktakeLineRow requireStocktakeLine(String tenantId, String stocktakeId, String lineId) {
         return jdbc.query("SELECT id, tenant_id, stocktake_id, material_id, material_code, material_name, unit, "
                 + "location_id, location_name, batch_no, book_quantity, counted_quantity, difference_quantity, "
-                + "unit_cost, difference_amount, adjusted, remark, created_at, updated_at"
+                + "unit_cost, difference_amount, adjusted, remark, created_at, updated_at FROM scm_stocktake_line"
                         + " WHERE tenant_id = ? AND stocktake_id = ? AND id = ?",
                 ScmRepository.STOCKTAKE_LINE_MAPPER, tenantId, stocktakeId, lineId).stream()
                 .findFirst()
@@ -1490,7 +1492,7 @@ public class ScmInventoryService {
         return jdbc.query("SELECT id, tenant_id, stocktake_id, material_id, material_code, material_name, unit, "
                 + "location_id, location_name, batch_no, book_quantity, counted_quantity, difference_quantity, "
                 + "unit_cost, difference_amount, adjusted, remark, created_at, "
-                + "updated_at WHERE tenant_id = ? AND stocktake_id = ?"
+                + "updated_at FROM scm_stocktake_line WHERE tenant_id = ? AND stocktake_id = ?"
                         + " ORDER BY material_code, batch_no", ScmRepository.STOCKTAKE_LINE_MAPPER,
                 tenantId, stocktakeId);
     }
@@ -1537,7 +1539,7 @@ public class ScmInventoryService {
         boolean low = quantity.compareTo(material.safetyStock()) < 0;
         AlertRow existing = jdbc.query("SELECT id, tenant_id, material_id, material_code, material_name, "
                 + "warehouse_id, warehouse_name, unit, quantity, safety_stock, status, event_id, detected_at, "
-                + "resolved_at, last_detected_at, created_at, updated_at"
+                + "resolved_at, last_detected_at, created_at, updated_at FROM scm_stock_alert"
                         + " WHERE tenant_id = ? AND material_id = ? AND warehouse_id = ?",
                 ScmRepository.ALERT_MAPPER, tenantId, material.id(), warehouseId).stream()
                 .findFirst().orElse(null);

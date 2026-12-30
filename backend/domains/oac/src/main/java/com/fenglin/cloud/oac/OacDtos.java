@@ -89,7 +89,7 @@ public final class OacDtos {
      * 协同办公请求体，字段与契约 schema 一一对应。
      */
     public record AnnouncementRequest(String categoryId, @NotBlank String title, String summary,
-                                      @NotBlank String content, Boolean pinned) {
+                                      String content, Boolean pinned) {
     }
 
     /**
@@ -161,8 +161,8 @@ public final class OacDtos {
     /**
      * 文档请求体，字段与契约 schema 一一对应。
      */
-    public record DocumentRequest(String folderId, @NotBlank String title, String summary, String visibility,
-                                  String departmentId, @NotBlank String content, String changeNote) {
+    public record DocumentRequest(String folderId, String title, String summary, String visibility,
+                                  String departmentId, String content, String changeNote) {
     }
 
     /**
@@ -220,7 +220,7 @@ public final class OacDtos {
     /**
      * 协同办公请求体，字段与契约 schema 一一对应。
      */
-    public record MeetingRequest(@NotBlank String title, String roomId, String startTime, String endTime,
+    public record MeetingRequest(String title, String roomId, String startTime, String endTime,
                                  String agenda, Integer reminderMinutes,
                                  List<ParticipantRequest> participants) {
     }
@@ -290,7 +290,7 @@ public final class OacDtos {
     /**
      * 任务请求体，字段与契约 schema 一一对应。
      */
-    public record TaskRequest(@NotBlank String title, String description, String taskType,
+    public record TaskRequest(String title, String description, String taskType,
                               String assigneeId, String assigneeName, String departmentId,
                               String priority, String dueDate, String status) {
     }

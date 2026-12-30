@@ -62,7 +62,7 @@ public class PaymentChannelRepository {
     public Optional<OrderRow> find(String orderId) {
         return jdbc.query("SELECT order_id, tenant_id, bill_id, channel, mode, amount, currency, status, pay_url, "
                 + "prepay_ref, instruction, idempotency_key, expire_at, created_by, created_at, "
-                + "updated_at WHERE order_id = ?",
+                + "updated_at FROM payment_order WHERE order_id = ?",
                 (rs, i) -> mapOrder(rs), orderId).stream().findFirst();
     }
 
@@ -79,7 +79,7 @@ public class PaymentChannelRepository {
         return jdbc.query("""
                         SELECT order_id, tenant_id, bill_id, channel, mode, amount, currency, status, pay_url,
                                prepay_ref, instruction, idempotency_key, expire_at, created_by, created_at,
-                               updated_at WHERE bill_id = ? AND idempotency_key = ?
+                               updated_at FROM payment_order WHERE bill_id = ? AND idempotency_key = ?
                         """, (rs, i) -> mapOrder(rs), billId, idempotencyKey).stream().findFirst();
     }
 
@@ -97,7 +97,8 @@ public class PaymentChannelRepository {
     public List<OrderRow> list(String tenantId, int offset, int limit) {
         return jdbc.query("""
                 SELECT order_id, tenant_id, bill_id, channel, mode, amount, currency, status, pay_url, prepay_ref,
-                       instruction, idempotency_key, expire_at, created_by, created_at, updated_at WHERE tenant_id = ?
+                       instruction, idempotency_key, expire_at, created_by, created_at,
+                       updated_at FROM payment_order WHERE tenant_id = ?
                 ORDER BY created_at DESC LIMIT ? OFFSET ?
                 """, (rs, i) -> mapOrder(rs), tenantId, limit, offset);
     }
@@ -116,7 +117,7 @@ public class PaymentChannelRepository {
     public List<OrderRow> paid(String channel, Instant from, Instant to) {
         return jdbc.query("""
                 SELECT order_id, tenant_id, bill_id, channel, mode, amount, currency, status, pay_url, prepay_ref,
-                       instruction, idempotency_key, expire_at, created_by, created_at, updated_at
+                       instruction, idempotency_key, expire_at, created_by, created_at, updated_at FROM payment_order
                 WHERE channel = ? AND status = 'PAID' AND updated_at >= ? AND updated_at < ?
                 ORDER BY updated_at
                 """, (rs, i) -> mapOrder(rs), channel, Timestamp.from(from), Timestamp.from(to));
@@ -194,7 +195,7 @@ public class PaymentChannelRepository {
     public Optional<CallbackRow> findCallback(String channel, String channelCallbackId) {
         return jdbc.query("""
                         SELECT callback_id, channel, channel_callback_id, order_id, tenant_id, verified, processed,
-                               amount, transaction_id, result, payload, created_at
+                               amount, transaction_id, result, payload, created_at FROM payment_callback_log
                         WHERE channel = ? AND channel_callback_id = ?
                         """, (rs, i) -> mapCallback(rs), channel, channelCallbackId).stream().findFirst();
     }
@@ -237,7 +238,7 @@ public class PaymentChannelRepository {
         return jdbc.query("""
                         SELECT reconciliation_id, channel, bill_date, statement_count, matched_count,
                                only_local_count, only_channel_count, mismatch_count, status, detail_json,
-                               created_at WHERE channel = ? AND bill_date = ?
+                               created_at FROM payment_reconciliation WHERE channel = ? AND bill_date = ?
                         """, (rs, i) -> mapReconciliation(rs), channel, billDate).stream().findFirst();
     }
 

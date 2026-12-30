@@ -24,7 +24,7 @@ public final class AttDtos {
     /**
      * 人力资源请求体，字段与契约 schema 一一对应。
      */
-    public record ShiftRequest(String id, @NotBlank String code, @NotBlank String name, String startTime,
+    public record ShiftRequest(String id, String code, @NotBlank String name, String startTime,
                                String endTime, Integer breakMinutes, Integer flexMinutes, Integer lateGraceMinutes,
                                Integer earlyGraceMinutes, String status) {
     }
@@ -47,7 +47,7 @@ public final class AttDtos {
     /**
      * 排班请求体，字段与契约 schema 一一对应。
      */
-    public record ScheduleRequest(String employeeId, String departmentId, @NotBlank String shiftId,
+    public record ScheduleRequest(String employeeId, String departmentId, String shiftId,
                                   String templateId, String startDate, String endDate,
                                   List<Integer> workdays, String source) {
     }

@@ -84,7 +84,7 @@ public class MomCapacityService {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, plant_id, work_center_id, work_center_code, "
                 + "work_center_name, load_date, required_minutes, available_minutes, load_rate, source_type, "
-                + "source_ref, created_at WHERE tenant_id = ?");
+                + "source_ref, created_at FROM mom_capacity_load WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (runId != null && !runId.isBlank()) {
@@ -193,7 +193,7 @@ public class MomCapacityService {
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, schedule_no, plant_id, order_id, order_no, "
                 + "material_id, material_code, material_name, operation_seq, operation_code, operation_name, "
                 + "work_center_id, work_center_code, work_center_name, planned_start, planned_end, required_minutes, "
-                + "priority, status, created_at WHERE tenant_id = ?");
+                + "priority, status, created_at FROM mom_schedule WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (runId != null && !runId.isBlank()) {
@@ -336,7 +336,7 @@ public class MomCapacityService {
     private BigDecimal availability(WorkCenterRow center, LocalDate date) {
         String tenantId = MomSupport.requireTenant();
         List<CalendarRow> rows = jdbc.query("SELECT id, tenant_id, work_center_id, calendar_date, available_minutes, "
-                + "status, remark, created_at, updated_at"
+                + "status, remark, created_at, updated_at FROM mom_work_center_calendar"
                 + " WHERE tenant_id = ? AND work_center_id = ? AND calendar_date = ?",
                 MomRepository.CALENDAR_MAPPER, tenantId, center.id(), Date.valueOf(date));
         if (!rows.isEmpty()) {

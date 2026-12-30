@@ -59,7 +59,7 @@ public class MomPlanningService {
     public List<Mps> mpsList(String keyword, String status, String plantId) {
         String tenantId = MomSupport.requireTenant();
         StringBuilder sql = new StringBuilder("SELECT id, tenant_id, mps_no, name, plant_id, period, status, remark, "
-                + "created_by, released_by, released_at, created_at, updated_at WHERE tenant_id = ?");
+                + "created_by, released_by, released_at, created_at, updated_at FROM mom_mps WHERE tenant_id = ?");
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
         if (status != null && !status.isBlank()) {
@@ -96,7 +96,8 @@ public class MomPlanningService {
 
     MpsRow requireMps(String tenantId, String mpsId) {
         List<MpsRow> rows = jdbc.query("SELECT id, tenant_id, mps_no, name, plant_id, period, status, remark, "
-                + "created_by, released_by, released_at, created_at, updated_at WHERE tenant_id = ? AND id = ?",
+                + "created_by, released_by, released_at, created_at, "
+                + "updated_at FROM mom_mps WHERE tenant_id = ? AND id = ?",
                 MomRepository.MPS_MAPPER, tenantId, mpsId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("主生产计划不存在：" + mpsId);
@@ -106,7 +107,8 @@ public class MomPlanningService {
 
     List<MpsLineRow> linesOf(String tenantId, String mpsId) {
         return jdbc.query("SELECT id, tenant_id, mps_id, line_no, material_id, material_code, material_name, unit, "
-                + "demand_date, quantity, priority, status, remark WHERE tenant_id = ? AND mps_id = ?"
+                + "demand_date, quantity, priority, status, "
+                + "remark FROM mom_mps_line WHERE tenant_id = ? AND mps_id = ?"
                 + " ORDER BY line_no", MomRepository.MPS_LINE_MAPPER, tenantId, mpsId);
     }
 

@@ -51,7 +51,7 @@ public final class TrainingDtos {
      * 人力资源请求体，字段与契约 schema 一一对应。
      */
     public record CourseRequest(@NotBlank String courseNo, @NotBlank String title, @NotBlank String category,
-                                @NotBlank String deliveryMode, @NotBlank String provider, BigDecimal creditHours,
+                                String deliveryMode, String provider, BigDecimal creditHours,
                                 Boolean compliance, String description, String targetAudience,
                                 String coverArticleId, String ownerEmployeeId) {
     }
@@ -217,7 +217,7 @@ public final class TrainingDtos {
      */
     public record QuestionRequest(String questionId, @NotBlank String questionType, @NotBlank String stem,
                                   String optionsJson, @NotBlank String answer, Integer score,
-                                  @NotBlank String difficulty) {
+                                  String difficulty) {
     }
 
     /**
