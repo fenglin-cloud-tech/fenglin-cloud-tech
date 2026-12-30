@@ -1,4 +1,4 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.service;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -18,6 +18,9 @@ import org.springframework.stereotype.Service;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.search.dao.SearchRepository;
+import com.fenglin.cloud.search.dto.SearchDocumentRecord;
+import com.fenglin.cloud.search.dto.SearchDtos;
 
 /**
  * 索引任务：全量重建走「新版本物理索引 + 别名原子切换」，查询无感知；同一范围禁止并发任务。

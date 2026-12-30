@@ -1,4 +1,4 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.controller;
 
 import java.util.Map;
 
@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.InternalEndpoint;
+import com.fenglin.cloud.search.event.SearchIndexEventConsumer;
 
 /**
  * 内部事件入口：由 Kafka/HTTP 事件适配器投递领域事件，不通过用户端网关暴露。

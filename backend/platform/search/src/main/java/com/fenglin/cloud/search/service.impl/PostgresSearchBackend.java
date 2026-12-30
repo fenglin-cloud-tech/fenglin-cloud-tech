@@ -1,4 +1,4 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.service.impl;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -15,6 +15,13 @@ import java.util.Set;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.search.dao.SearchRepository;
+import com.fenglin.cloud.search.dto.SearchDtos;
+import com.fenglin.cloud.search.dto.SearchFilters;
+import com.fenglin.cloud.search.service.SearchAclSql;
+import com.fenglin.cloud.search.service.SearchBackend;
+import com.fenglin.cloud.search.service.SearchText;
 
 /**
  * 默认检索后端：PostgreSQL 全文检索。

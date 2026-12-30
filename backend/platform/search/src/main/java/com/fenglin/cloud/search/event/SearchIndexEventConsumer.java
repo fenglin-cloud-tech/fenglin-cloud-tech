@@ -1,4 +1,4 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.event;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -18,6 +18,9 @@ import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.EventEnvelope;
 import com.fenglin.cloud.eventbus.IdempotentEventHandler;
+import com.fenglin.cloud.search.dao.SearchRepository;
+import com.fenglin.cloud.search.dto.SearchDocumentRecord;
+import com.fenglin.cloud.search.service.SearchIndexService;
 
 /**
  * 事件驱动索引：消费 {@code fl.{domain}.{aggregate}.created|updated|deleted.v1}。

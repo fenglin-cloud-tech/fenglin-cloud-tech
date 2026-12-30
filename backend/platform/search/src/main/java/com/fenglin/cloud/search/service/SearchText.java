@@ -1,4 +1,4 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.service;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;

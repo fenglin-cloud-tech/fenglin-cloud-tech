@@ -1,4 +1,4 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.controller;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -9,6 +9,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.search.dto.SearchDtos;
+import com.fenglin.cloud.search.service.SearchAcl;
+import com.fenglin.cloud.search.service.SearchAclResolver;
+import com.fenglin.cloud.search.service.SearchQueryService;
 
 /**
  * 统一搜索对外接口，契约见 docs/design-any/contracts/search.openapi.yaml。

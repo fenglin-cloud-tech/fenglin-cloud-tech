@@ -1,4 +1,4 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.dto;
 
 import java.math.BigDecimal;
 import java.time.Instant;

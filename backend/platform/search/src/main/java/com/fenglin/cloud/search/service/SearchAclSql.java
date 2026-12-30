@@ -1,9 +1,11 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.service;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+
+import com.fenglin.cloud.search.dto.SearchFilters;
 
 /**
  * 四层 ACL 的 SQL 收敛器：所有检索（结果、联想、聚合、计数）都必须经过同一构建器，

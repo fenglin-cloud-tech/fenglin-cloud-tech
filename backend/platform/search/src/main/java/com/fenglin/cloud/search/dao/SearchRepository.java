@@ -1,4 +1,4 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.dao;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -10,6 +10,9 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+
+import com.fenglin.cloud.search.dto.SearchDocumentRecord;
+import com.fenglin.cloud.search.dto.SearchIndexDef;
 
 /**
  * 索引与注册表数据访问：全部语句显式带 tenant_id，与 PostgreSQL RLS 形成双保险。
@@ -421,7 +424,7 @@ public class SearchRepository {
         return values == null || values.isEmpty() ? "" : String.join(",", values);
     }
 
-    static List<String> split(String column) {
+    public static List<String> split(String column) {
         if (column == null || column.isBlank()) {
             return List.of();
         }

@@ -1,4 +1,4 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.service;
 
 import java.time.Instant;
 
@@ -9,6 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.search.dao.SearchRepository;
+import com.fenglin.cloud.search.dto.SearchDocumentRecord;
+import com.fenglin.cloud.search.dto.SearchIndexDef;
 
 /**
  * 索引写入：docId + version 外部版本控制，重复/乱序事件按 max(version) 收敛；

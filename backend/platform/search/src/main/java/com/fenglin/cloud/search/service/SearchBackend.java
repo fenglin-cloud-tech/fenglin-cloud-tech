@@ -1,8 +1,11 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.service;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+
+import com.fenglin.cloud.search.dto.SearchDtos;
+import com.fenglin.cloud.search.dto.SearchFilters;
 
 /**
  * 检索后端适配接口：默认实现为 PostgreSQL 全文检索（零外部依赖）；

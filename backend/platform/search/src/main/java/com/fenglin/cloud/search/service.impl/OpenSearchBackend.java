@@ -1,4 +1,4 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.service.impl;
 
 import java.util.List;
 
@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.search.dto.SearchDtos;
+import com.fenglin.cloud.search.service.SearchBackend;
 
 /**
  * OpenSearch 2.x 适配器占位：与 {@link PostgresSearchBackend} 实现同一 {@link SearchBackend} 接口。

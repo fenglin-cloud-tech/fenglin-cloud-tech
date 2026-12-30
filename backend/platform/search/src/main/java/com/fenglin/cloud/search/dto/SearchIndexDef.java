@@ -1,4 +1,4 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.dto;
 
 /**
  * 对象注册表一行：type → 索引族、默认应用/单元、可过滤字段白名单与卡片模板。

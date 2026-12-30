@@ -1,4 +1,4 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.controller;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -25,6 +25,12 @@ import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.InternalEndpoint;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.search.dao.SearchRepository;
+import com.fenglin.cloud.search.dto.SearchDocumentRecord;
+import com.fenglin.cloud.search.dto.SearchDtos;
+import com.fenglin.cloud.search.service.SearchAclResolver;
+import com.fenglin.cloud.search.service.SearchIndexService;
+import com.fenglin.cloud.search.service.SearchIndexTaskService;
 
 /**
  * 索引管理接口：重建任务（管理端）与内部文档写入（回填/补偿）。

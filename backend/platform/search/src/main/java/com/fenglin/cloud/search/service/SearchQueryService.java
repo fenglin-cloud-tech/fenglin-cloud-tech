@@ -1,4 +1,4 @@
-package com.fenglin.cloud.search;
+package com.fenglin.cloud.search.service;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -19,6 +19,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.search.dao.SearchRepository;
+import com.fenglin.cloud.search.dto.SearchDtos;
+import com.fenglin.cloud.search.dto.SearchFilters;
 
 /**
  * 查询编排：参数校验、深分页保护、超时降级（partial=true）、联想与聚合。
